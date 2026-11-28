@@ -6,12 +6,16 @@ import {
   findTables,
 } from "@/features/docs/doc-view/tables";
 
+/** 1 行の表のマーカーの JSON の引数を返す */
+const markerArgs = (line: string): unknown =>
+  JSON.parse(line.replace(/^<!--\s*table:\s*/, "").replace(/\s*-->\s*$/, ""));
+
 const MARKDOWN = [
   "| a | b |",
   "| --- | --- |",
   "| 1 | 2 |",
   "",
-  "<!-- table: data +columns -->",
+  '<!-- table: {"kind": "data", "features": {"columns": {}}} -->',
   "",
   "| 名前 | 備考 |",
   "| --- | --- |",
@@ -33,7 +37,7 @@ test("test_find_tables", () => {
     { key: "t1", marker: null, columns: false },
     {
       key: "t2",
-      marker: { start: 4, end: 4, text: "<!-- table: data +columns -->" },
+      marker: { start: 4, end: 4, text: '<!-- table: {"kind": "data", "features": {"columns": {}}} -->' },
       columns: true,
     },
   ]);
@@ -46,9 +50,45 @@ test("test_apply_hidden_columns", () => {
     columns: { t1: ["a"], t2: ["備考"] },
   });
 
-  expect(result.split("\n")[4]).toBe("<!-- table: data +columns hide=備考 -->");
+  expect(markerArgs(result.split("\n")[4])).toEqual({
+    kind: "data",
+    features: { columns: {} },
+    columns: { 備考: { hidden: true } },
+  });
   expect(result.split("\n").slice(0, 3)).toEqual(MARKDOWN.split("\n").slice(0, 3));
-  expect(result).not.toContain("hide=a");
+});
+
+const LEGACY_MARKDOWN = [
+  "<!-- table: data +columns -->",
+  "",
+  "| 名前 | 備考 |",
+  "| --- | --- |",
+  "| x | y |",
+  "",
+  "<!-- /table -->",
+  "",
+].join("\n");
+
+test("test_find_tables_when_legacy_marker", () => {
+  const tables = findTables({ markdown: LEGACY_MARKDOWN, tableKeys: ["t1"] });
+
+  expect(tables).toEqual([
+    {
+      key: "t1",
+      marker: { start: 0, end: 0, text: "<!-- table: data +columns -->" },
+      columns: false,
+    },
+  ]);
+});
+
+test("test_apply_hidden_columns_when_legacy_marker", () => {
+  const result = applyHiddenColumns({
+    markdown: LEGACY_MARKDOWN,
+    tableKeys: ["t1"],
+    columns: { t1: ["備考"] },
+  });
+
+  expect(result).toBe(LEGACY_MARKDOWN);
 });
 
 test("test_column_table_keys", () => {
@@ -102,10 +142,6 @@ test("test_find_tables_when_json_marker", () => {
   expect(tables[1].marker?.start).toBe(8);
   expect(tables[1].marker?.end).toBe(10);
 });
-
-/** 1 行の表のマーカーの JSON の引数を返す */
-const markerArgs = (line: string): unknown =>
-  JSON.parse(line.replace(/^<!--\s*table:\s*/, "").replace(/\s*-->\s*$/, ""));
 
 test("test_apply_hidden_columns_when_json_marker", () => {
   const markdown = [
