@@ -1,0 +1,20 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: changed
+    detail: 列の表示・非表示の確認に使う文書の表のマーカーを、mdmark の今の記載（JSON の引数）だけにする。利用者の操作と見え方は変わらない
+    depends_on: []
+docs:
+  - page: docs/library/LIB-155-9.yaml
+    new: false
+    change: onColumnsChange の tableIndex の説明から、前の記載方法の `+columns` の記述を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-28T22:11:07.526543+00:00'
+scope_out:
+  - item: tests/integration/server/test_get_document.py の変換が出す表のマーカーの前の記載方法（`legacy_mark`）の検査
+    reason: 変換（サーバー）の出すマーカーの検査で、#238 で JSON の記載へ移し済み。要望は画面とテストの準備の Markdown に限る
+    plan: none
+  - item: 画面の表を mdmark の部品のカスタム要素に置き換える変更
+    reason: '要望に含まれない。進行中の作業 PR #354（起点 #353）が扱う'
+    plan: '#353'

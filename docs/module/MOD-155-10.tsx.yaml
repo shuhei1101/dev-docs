@@ -44,9 +44,9 @@ components:
       - name: test_doc_body
         case: 正常
         summary: 見出し 1 と列の初期の非表示
-        condition: '`# A` で始まり `+columns` の表を 1 つ持ち、`columns` にその表のキーで `["備考"]`'
+        condition: '`# A` で始まり `{"kind": "data", "features": {"columns": {}}}` の表を 1 つ持ち、`columns` にその表のキーで `["備考"]`'
         mock: mdmark（`mount` を記録する偽物）
-        expected: '`mount` に渡る `markdown` が `# A` を含まず、表に `hide=備考`'
+        expected: '`mount` に渡る `markdown` が `# A` を含まず、表のマーカーの `備考` の列が `"hidden": true`'
       - name: test_doc_body_when_internal_link
         case: 正常
         summary: 同じ配信元のリンクを画面の中で開く
@@ -62,9 +62,9 @@ components:
       - name: test_doc_body_when_base
         case: 正常
         summary: 比較元を mdmark に指定する
-        condition: '`baseMarkdown` に `# A` で始まり `+columns` の表を持つ本文と表のキー、`columns` にその表のキーで `["備考"]`'
+        condition: '`baseMarkdown` に `# A` で始まり `{"kind": "data", "features": {"columns": {}}}` の表を持つ本文と表のキー、`columns` にその表のキーで `["備考"]`'
         mock: mdmark（`mount` を記録する偽物）
-        expected: '`mount` の `baseMarkdown` が `# A` を含まず、表に `hide=備考`'
+        expected: '`mount` の `baseMarkdown` が `# A` を含まず、表のマーカーの `備考` の列が `"hidden": true`'
       - name: test_doc_body_when_comments_changed
         case: 正常
         summary: コメントが変わるとマーカーを再描画する

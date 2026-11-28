@@ -89,7 +89,6 @@ const parseMarkerArgs = (text: string): MarkerArgs | null => {
 
 /** 表のマーカーが列の表示・非表示の機能を持つか */
 const hasColumnsFeature = (text: string): boolean => {
-  if (!markerArgsText(text).startsWith("{")) return text.includes("+columns");
   const args = parseMarkerArgs(text);
   if (args === null) return false;
   const feature = args.features?.columns;
@@ -106,7 +105,7 @@ const markerOf = (scan: Scan): TableBlock["marker"] =>
     ? scan.lastText
     : null;
 
-/** Markdown の表を出る順に表のキーと対にし、直前の表のマーカーと `+columns` の有無を返却する */
+/** Markdown の表を出る順に表のキーと対にし、直前の表のマーカーと列の表示・非表示の機能の有無を返却する */
 export const findTables = ({
   markdown,
   tableKeys,
@@ -172,12 +171,9 @@ export const applyHiddenColumns = ({
     if (!table.columns || table.marker === null || hidden === undefined) continue;
     const { start, end, text } = table.marker;
     const args = parseMarkerArgs(text);
-    if (args !== null) {
-      const replaced = `<!-- table: ${JSON.stringify(replaceHidden(args, hidden))} -->`;
-      lines.splice(start, end - start + 1, replaced);
-    } else if (hidden.length > 0) {
-      lines[start] = lines[start].replace(/\s*-->\s*$/, ` hide=${hidden.join(",")} -->`);
-    }
+    if (args === null) continue;
+    const replaced = `<!-- table: ${JSON.stringify(replaceHidden(args, hidden))} -->`;
+    lines.splice(start, end - start + 1, replaced);
   }
   return lines.join("\n");
 };

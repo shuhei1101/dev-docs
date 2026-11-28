@@ -51,7 +51,7 @@ beforeEach(() => {
 test("test_doc_body", async () => {
   const document = documentResponse({
     markdown:
-      "# A\n\n<!-- table: data +columns -->\n\n| 名前 | 備考 |\n| --- | --- |\n| x | y |\n\n<!-- /table -->\n",
+      "# A\n\n<!-- table: {\"kind\": \"data\", \"features\": {\"columns\": {}}} -->\n\n| 名前 | 備考 |\n| --- | --- |\n| x | y |\n\n<!-- /table -->\n",
     tableKeys: ["t1"],
     columns: { t1: ["備考"] },
   });
@@ -63,7 +63,7 @@ test("test_doc_body", async () => {
   await waitFor(() => expect(mount).toHaveBeenCalled());
   const options = mount.mock.calls[0][1] as { markdown: string };
   expect(options.markdown).not.toContain("# A");
-  expect(options.markdown).toContain("hide=備考");
+  expect(options.markdown).toContain('"columns":{"備考":{"hidden":true}}');
 });
 
 test("test_doc_body_when_internal_link", async () => {
@@ -107,7 +107,7 @@ test("test_doc_body_when_base", async () => {
   const document = documentResponse({ tableKeys: ["t1"], columns: { t1: ["備考"] } });
   const baseMarkdown = {
     markdown:
-      "# A\n\n<!-- table: data +columns -->\n\n| 名前 | 備考 |\n| --- | --- |\n| x | z |\n\n<!-- /table -->\n",
+      "# A\n\n<!-- table: {\"kind\": \"data\", \"features\": {\"columns\": {}}} -->\n\n| 名前 | 備考 |\n| --- | --- |\n| x | z |\n\n<!-- /table -->\n",
     tableKeys: ["t1"],
   };
 
@@ -118,7 +118,7 @@ test("test_doc_body_when_base", async () => {
   await waitFor(() => expect(mount).toHaveBeenCalled());
   const options = mount.mock.calls[0][1] as { baseMarkdown: string };
   expect(options.baseMarkdown).not.toContain("# A");
-  expect(options.baseMarkdown).toContain("hide=備考");
+  expect(options.baseMarkdown).toContain('"columns":{"備考":{"hidden":true}}');
 });
 
 test("test_doc_body_when_comments_changed", async () => {
