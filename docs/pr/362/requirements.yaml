@@ -1,0 +1,16 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 狭い幅でレビュー中のパネルを開いたまま編集・差分確認・コミットする流れは変わらないが、パネルが画面の高さを占める割合が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: none
+    detail: 文書の画面の参照の流れは変わらない（ファイル全体の編集のストーリーの準備か表示の条件だけを直す）
+    depends_on: []
+scope_out:
+  - item: コメントのパネル（comment-panel.tsx）と Markdown の項目のパネル（markdown-field-panel.tsx）の狭い幅の高さ（どちらもレビュー中のパネルと同じ max-h-2/3 で下から出す）
+    reason: '#358 の要望はレビュー中のパネルだけ。同じ型の箇所だが、この作業 PR の部品設計で決める上限を横展開するかは判断が分かれるため、部品設計のレビューで含めるかを確定する'
+    plan: to_file
+docs: []
