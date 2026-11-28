@@ -1218,7 +1218,7 @@ test.describe("列の表示のメニュー", () => {
     await expect(page.getByRole("dialog", { name: "テーブル設定" })).toBeVisible();
   };
 
-  // `+columns` の表に表のメニューのボタンを出し、メニューに `テーブル設定` の項目を並べる（正常系）
+  // 列の表示・非表示の機能を持つ表に表のメニューのボタンを出し、メニューに `テーブル設定` の項目を並べる（正常系）
   test("columns_menu_visible", async ({ page }) => {
     await openRendered(page);
     await expect(page.getByRole("button", { name: "表のメニュー", exact: true })).toBeVisible();
@@ -1276,9 +1276,9 @@ test.describe("列の表示のメニュー", () => {
     await expect(page.locator("th:visible")).toHaveText(["キー", "名称"]);
   });
 
-  // `+columns` でない表を挟んでも、onColumnsChange の表の番号を `+columns` の表のキーにして保存する（正常系）
+  // 列の表示・非表示の機能を持たない表を挟んでも、onColumnsChange の表の番号を機能を持つ表のキーにして保存する（正常系）
   test("columns_menu_save_when_tables_mixed", async ({ page }) => {
-    // 準備（1 つ目は `+columns` でない表、2・3 つ目が `+columns` の表）
+    // 準備（1 つ目は列の表示・非表示の機能を持たない表、2・3 つ目が機能を持つ表）
     const table = (marker: string, head: string) =>
       [marker, "", `| ${head} | 名称 | 備考 |`, "| --- | --- | --- |", "| k1 | 名称 1 | 備考 1 |", "", "<!-- /table -->", ""].join("\n");
     const markdown = [
@@ -1286,9 +1286,9 @@ test.describe("列の表示のメニュー", () => {
       "",
       "## 概要",
       "",
-      table("<!-- table: data -->", "固定"),
-      table("<!-- table: data +columns -->", "表 A"),
-      table("<!-- table: data +columns -->", "表 B"),
+      table('<!-- table: {"kind": "data"} -->', "固定"),
+      table('<!-- table: {"kind": "data", "features": {"columns": {}}} -->', "表 A"),
+      table('<!-- table: {"kind": "data", "features": {"columns": {}}} -->', "表 B"),
     ].join("\n");
     const api = await openRendered(page, "/sample/docs/doc-1", {
       document: ({ path }) => ({

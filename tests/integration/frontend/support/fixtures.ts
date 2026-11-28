@@ -20,7 +20,7 @@ export const DOC_MARKDOWN = [
   "",
   "### 項目の表",
   "",
-  "<!-- table: data +columns -->",
+  '<!-- table: {"kind": "data", "features": {"columns": {}}} -->',
   "",
   "| キー | 名称 | 備考 |",
   "| --- | --- | --- |",
