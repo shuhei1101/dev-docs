@@ -7,7 +7,7 @@ import { viewPutColumns } from "@/shared/api/generated/view/view";
 type Params = {
   /** 配信元の ID */
   source: string;
-  /** `+columns` の表のキーを出る順に並べたもの */
+  /** 列の表示・非表示の機能を持つ表のキーを出る順に並べたもの */
   columnKeys: string[];
 };
 
