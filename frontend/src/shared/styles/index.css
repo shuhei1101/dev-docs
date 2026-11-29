@@ -11,11 +11,15 @@
 @utility max-h-sheet {
   max-height: 75dvh;
 }
+@utility max-h-review-sheet {
+  max-height: 25dvh;
+}
 
 /*
  * 残す行を残せない低い画面。境界は残す行の高さを測って決めた値。
  * コメントのパネル: 見出し 64px・フッター 65px・一覧の `すべて選択` とコメント 1 件の場所・引用 93px の計 222px が 75dvh 以上になる高さ（296px 以下）
  * Markdown の項目のパネル: 見出し 78px が 75dvh を超える高さ（104px 未満）
+ * レビュー中のパネル: タイトルとボタンの行 約 90px が 25dvh を超える 360px に余裕を持たせた高さ（24rem 以下）
  */
 @custom-variant short-comment-sheet {
   @media (max-height: 18.5rem) {
@@ -24,6 +28,11 @@
 }
 @custom-variant short-markdown-sheet {
   @media (max-height: 6.49rem) {
+    @slot;
+  }
+}
+@custom-variant short-review-sheet {
+  @media (max-height: 24rem) {
     @slot;
   }
 }

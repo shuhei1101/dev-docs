@@ -36,9 +36,9 @@ import { useMediaQuery } from "@/shared/hooks/use-media-query";
  * 狭い幅のパネル（画面の高さの 25% 以内）。タイトルとボタンの行を残し、間を縦にスクロールする。
  * タイトルとボタンの行（約 90px）だけで 25dvh に収まらない低い画面（高さ 24rem 未満）では、パネル全体を縦にスクロールする
  */
-const NARROW_CONTENT = "max-h-[25dvh] w-full gap-0 overflow-y-auto";
+const NARROW_CONTENT = "max-h-review-sheet w-full gap-0 overflow-y-auto";
 const NARROW_BODY =
-  "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-2 [@media(max-height:24rem)]:flex-none [@media(max-height:24rem)]:overflow-visible";
+  "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-2 short-review-sheet:flex-none short-review-sheet:overflow-visible";
 
 const OP_LABEL = { update: "変更", add: "追加", delete: "削除" } as const;
 const MESSAGE_MAX = 200;
