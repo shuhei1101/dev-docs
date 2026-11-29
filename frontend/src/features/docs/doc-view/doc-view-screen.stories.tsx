@@ -460,11 +460,30 @@ const previewOf = (content: string): string => {
   return [description, "", "## 概要", "", body.join("\n"), ""].join("\n");
 };
 
+/** 書き換えた YAML のプレビューの応答。タブで字下げした行（YAML として解析できない）があれば変換の失敗を返す */
+const previewResponseOf = (content: string) => {
+  const line = content.split("\n").findIndex((text) => text.startsWith("\t"));
+  if (line >= 0) {
+    return {
+      markdown: null,
+      conversionError: {
+        reason: "invalid_yaml",
+        kind: "rule",
+        detail: "字下げにタブは使用できません",
+        line: line + 1,
+        column: 1,
+      },
+      fallback: false,
+    };
+  }
+  return { markdown: previewOf(content), conversionError: null, fallback: false };
+};
+
 const editHandlers = (document: Record<string, unknown>) => [
   ...handlers(document),
   http.post(PREVIEW, async ({ request }) => {
     const { content } = (await request.json()) as { content: string };
-    return HttpResponse.json({ markdown: previewOf(content) });
+    return HttpResponse.json(previewResponseOf(content));
   }),
 ];
 
@@ -491,11 +510,12 @@ const withEdits = (items: PendingEdit[]) => () => {
   return () => usePendingEditsStore.setState({ bySource: {}, baseCommitBySource: {} });
 };
 
+/** 文書の本文の編集中の変更。`docId` は文書の取得の `edit.docId`（`docs/a` は `docs-a`）に合わせ、編集の表示が同じキーで引けるようにする */
 const bodyEdit = (path: string, label: string, before: string, value: string, docPath = "docs/a"): PendingEdit => ({
-  key: `body:${docPath}:${path}`,
+  key: `body:${docPath.replaceAll("/", "-")}:${path}`,
   kind: "body",
   op: "update",
-  docId: docPath,
+  docId: docPath.replaceAll("/", "-"),
   docKind: "rule",
   expectedVersion: "a1b2c3",
   docPath,

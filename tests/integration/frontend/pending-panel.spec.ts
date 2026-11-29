@@ -115,7 +115,17 @@ test.describe("LongLabels", () => {
 test.describe("Narrow", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  // 幅 48rem 未満では画面の下から出し、横にスクロールさせない（正常系）
+  /** 要素がパネルの見えている範囲に収まっているか */
+  const insidePanel = async (page: Page, name: string, role: "heading" | "button") => {
+    const area = await boxOf(panel(page));
+    const box = await page.getByRole(role, { name, exact: true }).boundingBox();
+    return box !== null && box.y >= area.y - 1 && box.y + box.height <= area.y + area.height + 1;
+  };
+
+  /** パネルの高さが画面の高さの 25% 以内か */
+  const withinQuarter = async (page: Page) => (await boxOf(panel(page))).height <= viewportOf(page).height * 0.25 + 1;
+
+  // 幅 48rem 未満では画面の下から、画面の高さの 25% 以内で出し、横にスクロールさせない（正常系）
   test("narrow", async ({ page }) => {
     // 準備・実行
     await openStory(page, "layout-pendingpanel--narrow");
@@ -124,6 +134,48 @@ test.describe("Narrow", () => {
     const viewport = viewportOf(page);
     expect(box.width).toBeGreaterThanOrEqual(viewport.width - 1);
     expect(Math.round(box.y + box.height)).toBeGreaterThanOrEqual(viewport.height - 1);
+    expect(await withinQuarter(page)).toBe(true);
+    expect(await insidePanel(page, "レビュー中", "heading")).toBe(true);
+    expect(await insidePanel(page, "コミット", "button")).toBe(true);
     expect(await noHorizontalScroll(page)).toBe(true);
+  });
+
+  // 360x640 でも、タイトルと差分確認・コミットのボタンを残したまま、画面の高さの 25% 以内で出す（正常系）
+  test("narrow_small_screen", async ({ page }) => {
+    // 準備
+    await page.setViewportSize({ width: 360, height: 640 });
+    // 実行
+    await openStory(page, "layout-pendingpanel--narrow");
+    // 検証
+    expect(await withinQuarter(page)).toBe(true);
+    expect(await insidePanel(page, "レビュー中", "heading")).toBe(true);
+    expect(await insidePanel(page, "差分確認", "button")).toBe(true);
+    expect(await insidePanel(page, "コミット", "button")).toBe(true);
+  });
+
+  // 切り替えの境界のすぐ上（高さ 400px）では、タイトルとボタンの行を残す（境界値）
+  test("narrow_above_switch_height", async ({ page }) => {
+    // 準備
+    await page.setViewportSize({ width: 390, height: 400 });
+    // 実行
+    await openStory(page, "layout-pendingpanel--narrow");
+    // 検証
+    expect(await withinQuarter(page)).toBe(true);
+    expect(await insidePanel(page, "レビュー中", "heading")).toBe(true);
+    expect(await insidePanel(page, "コミット", "button")).toBe(true);
+  });
+
+  // タイトルとボタンの行が 25% に収まらない高さ（380px）では、パネル全体のスクロールでボタンへ届く（境界値）
+  test("narrow_below_switch_height", async ({ page }) => {
+    // 準備
+    await page.setViewportSize({ width: 390, height: 380 });
+    await openStory(page, "layout-pendingpanel--narrow");
+    expect(await withinQuarter(page)).toBe(true);
+    expect(await insidePanel(page, "コミット", "button")).toBe(false);
+    // 実行
+    await panel(page).getByRole("button", { name: "コミット", exact: true }).scrollIntoViewIfNeeded();
+    // 検証
+    expect(await insidePanel(page, "コミット", "button")).toBe(true);
+    expect(await withinQuarter(page)).toBe(true);
   });
 });

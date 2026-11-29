@@ -41,7 +41,7 @@ components:
         initial: 'false'
         description: コミットの確認のダイアログ
         notes: '`useState`'
-    description: shadcn/ui の `Sheet` を `modal={false}` で開き、狭い幅は `side="bottom"`、広い幅は右にする。差分確認・コミットは編集中の変更の直コミットを呼ぶ。失敗の Problem Details の `errors[].key` で変更ごとに理由を出し、コミットのボタンを `再試行` にする。`title` が `BaseCommitUnusableError` のときはボタンを `最新の内容で続ける` にし、押すと最新の内容で続けるを呼び、取り消した変更があれば `outcome` を取り消した変更の一覧に、無ければ `null` にする。コミットが `conflict` を持つ 200 を返却したときは、送信した変更を `edits` に記録して衝突の結果（`role="status"`）を出し、差分確認が `conflict` を返却したときは差分確認の衝突の注意と `reasons[].key` の変更の下の理由を出す。説明の文は変更が 1 件以上のときだけ出す。本文の変更の行は `label` と、`string`・`enum` の値は `{変更前} → {変更後}`、`markdown`・`table`・`@file` は `差分確認で表示します` を出し、行を押すと `onLocate` を呼ぶ。コミットの確認は shadcn/ui の `Dialog` で、コミットの説明（必須・200 文字）を入力する
+    description: shadcn/ui の `Sheet` を `modal={false}` で開き、狭い幅は `side="bottom"` で高さを画面の高さの 25%（`max-h-[25dvh]`）以内にし、`SheetTitle` と差分確認・コミットのボタンの行を上下に残して、その間の説明の文（`SheetDescription`）・結果・変更の一覧を縦にスクロールさせる。タイトルとボタンの行だけで 25dvh に収まらない高さ（`max-height` のメディアクエリで判定）では、パネル全体を縦にスクロールさせる。広い幅は右にする。差分確認・コミットは編集中の変更の直コミットを呼ぶ。失敗の Problem Details の `errors[].key` で変更ごとに理由を出し、コミットのボタンを `再試行` にする。`title` が `BaseCommitUnusableError` のときはボタンを `最新の内容で続ける` にし、押すと最新の内容で続けるを呼び、取り消した変更があれば `outcome` を取り消した変更の一覧に、無ければ `null` にする。コミットが `conflict` を持つ 200 を返却したときは、送信した変更を `edits` に記録して衝突の結果（`role="status"`）を出し、差分確認が `conflict` を返却したときは差分確認の衝突の注意と `reasons[].key` の変更の下の理由を出す。説明の文は変更が 1 件以上のときだけ出す。本文の変更の行は `label` と、`string`・`enum` の値は `{変更前} → {変更後}`、`markdown`・`table`・`@file` は `差分確認で表示します` を出し、行を押すと `onLocate` を呼ぶ。コミットの確認は shadcn/ui の `Dialog` で、コミットの説明（必須・200 文字）を入力する
     unit_tests:
       - name: test_pending_panel_when_dry_run
         case: 正常
