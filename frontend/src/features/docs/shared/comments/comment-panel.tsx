@@ -26,6 +26,14 @@ import {
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
+import { cn } from "@/shared/lib/utils";
+
+/**
+ * 狭い幅のパネル（画面の高さの 75% 以内）。見出しとフッターを残し、間の一覧を縦にスクロールする。
+ * 見出しとフッターを残すと一覧にコメント 1 件分を残せない低い画面では、パネル全体を縦にスクロールする
+ */
+const NARROW_CONTENT = "max-h-sheet w-full gap-0 overflow-y-auto";
+const NARROW_LIST = "min-h-0 short-comment-sheet:flex-none short-comment-sheet:overflow-visible";
 
 type Props = {
   open: boolean;
@@ -127,12 +135,15 @@ export const CommentPanel = ({
         showCloseButton={false}
         overlay={false}
         className={
-          narrow
-            ? "max-h-2/3 w-full"
-            : "top-12! bottom-0! h-auto! w-96 max-w-full"
+          narrow ? NARROW_CONTENT : "top-12! bottom-0! h-auto! w-96 max-w-full"
         }
       >
-        <SheetHeader className="flex-row items-center justify-between">
+        <SheetHeader
+          className={cn(
+            "flex-row items-center justify-between",
+            narrow && "shrink-0",
+          )}
+        >
           <SheetTitle>
             コメント{" "}
             <span className="text-sm font-normal text-muted-foreground">
@@ -148,7 +159,12 @@ export const CommentPanel = ({
             <X />
           </Button>
         </SheetHeader>
-        <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4">
+        <div
+          className={cn(
+            "flex flex-1 flex-col gap-3 overflow-y-auto px-4",
+            narrow && NARROW_LIST,
+          )}
+        >
           {comments.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               コメントはありません。本文の文字列を選ぶと追加できます。
@@ -268,7 +284,12 @@ export const CommentPanel = ({
           )}
         </div>
         {comments.length > 0 && (
-          <div className="flex gap-2 border-t border-border p-4">
+          <div
+            className={cn(
+              "flex gap-2 border-t border-border p-4",
+              narrow && "shrink-0",
+            )}
+          >
             <Button disabled={chosen.length === 0} onClick={onCopy}>
               選択 {chosen.length} 件をコピー
             </Button>

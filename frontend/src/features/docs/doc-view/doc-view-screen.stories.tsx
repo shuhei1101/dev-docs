@@ -3,6 +3,7 @@ import { HttpResponse, http } from "msw";
 import { expect, userEvent, within } from "storybook/test";
 
 import { DocViewScreen } from "@/features/docs/doc-view/doc-view-screen";
+import { type DocComment, useCommentStore } from "@/features/docs/shared/comments/comment-store";
 import type { DocumentEdit as DocEdit } from "@/shared/api/generated/model";
 import { type PendingEdit, usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import { SIDEBAR_WIDTH, usePreferencesStore } from "@/shared/stores/preferences";
@@ -268,6 +269,42 @@ export const NarrowDrawer: Story = {
     await userEvent.click(
       await canvas.findByRole("button", { name: "文書の一覧を開く" }),
     );
+  },
+};
+
+/** 溜めたコメント。`count` 件を本文の同じ見出しに並べる */
+const commentsOf = (count: number): DocComment[] =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `c${index + 1}`,
+    docId: "sample@develop:docs/a",
+    source: "sample",
+    ref: "develop",
+    path: "docs/a",
+    docTitle: "文書 A",
+    headings: ["概要"],
+    quote: "本文の選んだ文字列",
+    prefix: "",
+    suffix: "",
+    body: `${index + 1} 件目のコメント`,
+    selected: true,
+    createdAt: "2026-11-29T00:00:00.000Z",
+  }));
+
+const withComments = (comments: DocComment[]) => () => {
+  useCommentStore.setState({ comments });
+  return () => useCommentStore.setState({ comments: [] });
+};
+
+/** 画面幅 48rem 未満で開いたコメントのパネル。画面の高さの 75% 以内で下から出し、見出しとフッターを残して一覧をスクロールする */
+export const CommentPanelNarrow: Story = {
+  beforeEach: withComments(commentsOf(3)),
+  parameters: { msw: handlers(documentResponse({ tabs: groupedTabs })) },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "コメント 3 件" }));
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(await body.findByRole("dialog", { name: /^コメント/ })).toBeInTheDocument();
   },
 };
 
@@ -591,6 +628,19 @@ export const EditFieldsTable: Story = {
 export const EditMarkdownField: Story = {
   beforeEach: withEdits([]),
   parameters: { initialPath: "/sample/docs/a?edit=fields", msw: editHandlers(ruleDoc()) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "概要 を編集" }));
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(await body.findByRole("dialog", { name: "概要 の編集" })).toBeInTheDocument();
+  },
+};
+
+/** 画面幅 48rem 未満で開いた Markdown の項目のパネル。画面の高さの 75% 以内で下から出し、見出しを残してエディタとプレビューをスクロールする */
+export const EditMarkdownFieldNarrow: Story = {
+  beforeEach: withEdits([]),
+  parameters: { initialPath: "/sample/docs/a?edit=fields", msw: editHandlers(ruleDoc()) },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "概要 を編集" }));

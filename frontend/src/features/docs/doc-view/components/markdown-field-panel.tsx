@@ -12,6 +12,12 @@ import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 
 const NARROW_QUERY = "(max-width: 47.99rem)";
+/**
+ * 狭い幅のパネル（画面の高さの 75% 以内）。見出しを残し、エディタとプレビューを縦にスクロールする。
+ * 見出しだけで 75dvh に収まらない低い画面では、パネル全体を縦にスクロールする
+ */
+const NARROW_CONTENT = "max-h-sheet w-full gap-0 overflow-y-auto";
+const NARROW_BODY = "min-h-0 flex-1 overflow-y-auto short-markdown-sheet:flex-none short-markdown-sheet:overflow-visible";
 
 type FormProps = {
   source: string;
@@ -82,24 +88,26 @@ export const MarkdownFieldPanel = ({ source, docId, edit, block, onClose }: Prop
         overlay={false}
         initialFocus={editorRef}
         className={
-          narrow ? "max-h-2/3 w-full overflow-y-auto" : "top-12! bottom-0! h-auto! w-lg max-w-full overflow-y-auto"
+          narrow ? NARROW_CONTENT : "top-12! bottom-0! h-auto! w-lg max-w-full overflow-y-auto"
         }
       >
-        <SheetHeader>
+        <SheetHeader className={narrow ? "shrink-0" : undefined}>
           <SheetTitle className="wrap-anywhere">{block?.label ?? ""} の編集</SheetTitle>
           <SheetDescription>
             <code className="font-mono wrap-anywhere">{block?.path ?? ""}</code>
           </SheetDescription>
         </SheetHeader>
         {block !== null && (
-          <MarkdownFieldForm
-            key={block.path}
-            source={source}
-            docId={docId}
-            edit={edit}
-            block={block}
-            editorRef={editorRef}
-          />
+          <div className={narrow ? NARROW_BODY : undefined}>
+            <MarkdownFieldForm
+              key={block.path}
+              source={source}
+              docId={docId}
+              edit={edit}
+              block={block}
+              editorRef={editorRef}
+            />
+          </div>
         )}
       </SheetContent>
     </Sheet>
