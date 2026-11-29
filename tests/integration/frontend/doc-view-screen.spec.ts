@@ -2624,6 +2624,21 @@ test.describe("Markdown の項目のパネル", () => {
     expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   });
 
+  // 見出しが 75% に収まる最も低い高さでは、パネル全体をスクロールせずに見出しを残す（境界値）
+  test("markdown_field_panel_above_switch", async ({ page }) => {
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    await page.setViewportSize({ width: 390, height: 104 });
+    await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
+    const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
+    await expect(sheet).toBeAttached();
+    const box = await boxOf(sheet);
+    expect(box.height).toBeLessThanOrEqual(104 * 0.75 + 1);
+    const title = await boxOf(sheet.getByRole("heading", { name: "overview の 本文 の編集" }));
+    expect(title.y).toBeGreaterThanOrEqual(box.y - 1);
+    expect(title.y + title.height).toBeLessThanOrEqual(box.y + box.height + 1);
+    expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  });
+
   // 見出しだけで 75% に収まらない高さでは、パネル全体をスクロールしてエディタへ届く（境界値）
   test("markdown_field_panel_below_switch", async ({ page }) => {
     await openEditable(page, `${RULE_URL}?edit=fields`);
