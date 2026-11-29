@@ -1578,6 +1578,45 @@ test.describe("コメントのパネルの位置", () => {
     expect(box.width).toBeGreaterThanOrEqual(389);
     expect(box.y).toBeGreaterThan(200);
   });
+
+  // 画面幅が 48rem 未満では画面の高さの 75% 以内で、見出しとフッターを残して一覧をスクロールする（正常系）
+  for (const [width, height] of [
+    [390, 844],
+    [360, 640],
+    [390, 297],
+  ] as const) {
+    test(`panel_height_when_narrow_${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await seed(page, TWO_COMMENTS);
+      await openDoc(page);
+      await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
+      await expect(panel(page).getByRole("listitem")).toHaveCount(2);
+      const box = await boxOf(panel(page));
+      expect(box.height).toBeLessThanOrEqual(height * 0.75 + 1);
+      for (const kept of [
+        panel(page).getByRole("button", { name: "閉じる" }),
+        panel(page).getByRole("button", { name: /^選択 \d+ 件をコピー$/ }),
+      ]) {
+        const keptBox = await boxOf(kept);
+        expect(keptBox.y).toBeGreaterThanOrEqual(box.y - 1);
+        expect(keptBox.y + keptBox.height).toBeLessThanOrEqual(box.y + box.height + 1);
+      }
+      expect(await panel(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    });
+  }
+
+  // 見出しとフッターを残すと一覧にコメント 1 件分を残せない高さでは、パネル全体をスクロールしてフッターのボタンへ届く（境界値）
+  test("panel_height_below_switch", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 296 });
+    await seed(page, TWO_COMMENTS);
+    await openDoc(page);
+    await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
+    await expect(panel(page).getByRole("listitem")).toHaveCount(2);
+    expect(await panel(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
+    const copy = panel(page).getByRole("button", { name: /^選択 \d+ 件をコピー$/ });
+    await copy.scrollIntoViewIfNeeded();
+    await expect(copy).toBeInViewport();
+  });
 });
 
 test.describe("コメントのパネルを閉じる", () => {
@@ -2568,6 +2607,34 @@ test.describe("Markdown の項目のパネル", () => {
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
     await expect(open).toBeFocused();
+  });
+
+  // 画面幅が 48rem 未満では画面の高さの 75% 以内で、見出しを残してエディタとプレビューをスクロールする（正常系）
+  test("markdown_field_panel_narrow", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
+    const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
+    await expect(sheet.getByRole("textbox", { name: "本文" })).toBeVisible();
+    const box = await boxOf(sheet);
+    expect(box.height).toBeLessThanOrEqual(844 * 0.75 + 1);
+    expect(box.y + box.height).toBeGreaterThanOrEqual(843);
+    const title = await boxOf(sheet.getByRole("heading", { name: "overview の 本文 の編集" }));
+    expect(title.y).toBeGreaterThanOrEqual(box.y - 1);
+    expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  });
+
+  // 見出しだけで 75% に収まらない高さでは、パネル全体をスクロールしてエディタへ届く（境界値）
+  test("markdown_field_panel_below_switch", async ({ page }) => {
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    await page.setViewportSize({ width: 390, height: 103 });
+    await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
+    const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
+    await expect(sheet).toBeAttached();
+    expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
+    const editor = sheet.getByRole("textbox", { name: "本文" });
+    await editor.scrollIntoViewIfNeeded();
+    await expect(editor).toBeInViewport({ ratio: 0.1 });
   });
 });
 
