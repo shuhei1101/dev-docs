@@ -1,0 +1,29 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 狭い幅でレビュー中のパネルを開いて差分確認・コミットする流れと、パネルが画面の高さを占める割合は変わらないが、パネルの高さと低い画面の切り替えの記載方法が変わる
+    depends_on: []
+docs:
+  - page: docs/module/MOD-155-50.css.yaml
+    new: false
+    change: スタイル bottom-sheet-height の values にレビュー中のパネルの高さの上限の @utility と低い画面の @custom-variant を追加し、補足『再利用と新規作成の判定』を合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T08:02:15.289276+00:00'
+  - page: docs/module/MOD-155-224.tsx.yaml
+    new: false
+    change: PendingPanel の説明の max-h-[25dvh] と max-height のメディアクエリを、index.css に登録したクラス・バリアントに置き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T08:02:15.289276+00:00'
+  - page: docs/library/LIB-155-2.yaml
+    new: false
+    change: eslint-plugin-better-tailwindcss の行に、名前が大文字の定数を検査の対象に加える設定を記載する。verification は実装で lint を回した後に書き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T08:16:18.079219+00:00'
+scope_out:
+  - item: shadcn/ui のコピー（frontend/src/shared/components/ui/）の任意値
+    reason: eslint.config.js が shadcn/ui のコピーを任意値の検査から除外する決まりで、今回の要望に含まれない
+    plan: none

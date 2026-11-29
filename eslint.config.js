@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import betterTailwindcss from "eslint-plugin-better-tailwindcss";
+import { getDefaultSelectors } from "eslint-plugin-better-tailwindcss/defaults";
 import boundaries from "eslint-plugin-boundaries";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import reactHooks from "eslint-plugin-react-hooks";
@@ -37,7 +38,14 @@ export default tseslint.config(
       "better-tailwindcss": betterTailwindcss,
     },
     settings: {
-      "better-tailwindcss": { entryPoint: `${SRC}/shared/styles/index.css` },
+      "better-tailwindcss": {
+        entryPoint: `${SRC}/shared/styles/index.css`,
+        // 既定の対象に加え、名前が大文字の定数に記載したクラスの文字列も検査する
+        selectors: [
+          ...getDefaultSelectors(),
+          { kind: "variable", name: "^[A-Z][A-Z0-9_]*$", match: [{ type: "strings" }] },
+        ],
+      },
       "boundaries/elements": [
         { type: "app", pattern: `${SRC}/app/**` },
         { type: "routes", pattern: `${SRC}/routes/**` },
