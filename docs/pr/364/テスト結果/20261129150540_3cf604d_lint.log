@@ -1,0 +1,10 @@
+$ (rc=0; npm run lint || rc=1; npm run typecheck || rc=1; exit $rc)  # 変更は tests/integration/frontend/doc-view-screen.spec.ts だけのため、TypeScript の検査を回す
+
+> lint
+> eslint frontend tests/unit/frontend tests/integration/frontend eslint.config.js
+
+
+> typecheck
+> node node_modules/typescript-native/bin/tsc --noEmit -p frontend/tsconfig.json
+
+lint_rc=0
