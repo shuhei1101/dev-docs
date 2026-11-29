@@ -29,10 +29,10 @@ import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/utils";
 
 /**
- * 狭い幅のパネル（画面の高さの 25% 以内）。見出しとフッターを残し、間の一覧を縦にスクロールする。
+ * 狭い幅のパネル（画面の高さの 75% 以内）。見出しとフッターを残し、間の一覧を縦にスクロールする。
  * 見出しとフッターを残すと一覧にコメント 1 件分を残せない低い画面では、パネル全体を縦にスクロールする
  */
-const NARROW_CONTENT = "max-h-sheet-quarter w-full gap-0 overflow-y-auto";
+const NARROW_CONTENT = "max-h-sheet w-full gap-0 overflow-y-auto";
 const NARROW_LIST = "min-h-0 short-comment-sheet:flex-none short-comment-sheet:overflow-visible";
 
 type Props = {

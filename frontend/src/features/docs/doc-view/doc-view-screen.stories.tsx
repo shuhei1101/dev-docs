@@ -295,7 +295,7 @@ const withComments = (comments: DocComment[]) => () => {
   return () => useCommentStore.setState({ comments: [] });
 };
 
-/** 画面幅 48rem 未満で開いたコメントのパネル。画面の高さの 25% 以内で下から出し、見出しとフッターを残して一覧をスクロールする（高さ 888px 以下はパネル全体をスクロールする） */
+/** 画面幅 48rem 未満で開いたコメントのパネル。画面の高さの 75% 以内で下から出し、見出しとフッターを残して一覧をスクロールする */
 export const CommentPanelNarrow: Story = {
   beforeEach: withComments(commentsOf(3)),
   parameters: { msw: handlers(documentResponse({ tabs: groupedTabs })) },
@@ -636,7 +636,7 @@ export const EditMarkdownField: Story = {
   },
 };
 
-/** 画面幅 48rem 未満で開いた Markdown の項目のパネル。画面の高さの 50% 以内で下から出し、見出しを残してエディタとプレビューをスクロールする */
+/** 画面幅 48rem 未満で開いた Markdown の項目のパネル。画面の高さの 75% 以内で下から出し、見出しを残してエディタとプレビューをスクロールする */
 export const EditMarkdownFieldNarrow: Story = {
   beforeEach: withEdits([]),
   parameters: { initialPath: "/sample/docs/a?edit=fields", msw: editHandlers(ruleDoc()) },

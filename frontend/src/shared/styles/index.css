@@ -8,25 +8,22 @@
 @custom-variant dark (&:is(.dark *));
 
 /* 狭い幅で下から出すパネルの高さの上限（画面の高さに対する割合） */
-@utility max-h-sheet-quarter {
-  max-height: 25dvh;
-}
-@utility max-h-sheet-half {
-  max-height: 50dvh;
+@utility max-h-sheet {
+  max-height: 75dvh;
 }
 
 /*
  * 残す行を残せない低い画面。境界は残す行の高さを測って決めた値。
- * コメントのパネル: 見出し 64px・フッター 65px・一覧の `すべて選択` とコメント 1 件の場所・引用 93px の計 222px が 25dvh 以上になる高さ（888px 以下）
- * Markdown の項目のパネル: 見出し 78px が 50dvh に収まらない高さ（156px 未満）
+ * コメントのパネル: 見出し 64px・フッター 65px・一覧の `すべて選択` とコメント 1 件の場所・引用 93px の計 222px が 75dvh 以上になる高さ（296px 以下）
+ * Markdown の項目のパネル: 見出し 78px が 75dvh を超える高さ（104px 未満）
  */
 @custom-variant short-comment-sheet {
-  @media (max-height: 55.5rem) {
+  @media (max-height: 18.5rem) {
     @slot;
   }
 }
 @custom-variant short-markdown-sheet {
-  @media (max-height: 9.74rem) {
+  @media (max-height: 6.49rem) {
     @slot;
   }
 }

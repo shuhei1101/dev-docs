@@ -13,10 +13,10 @@ import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 
 const NARROW_QUERY = "(max-width: 47.99rem)";
 /**
- * 狭い幅のパネル（画面の高さの 50% 以内）。見出しを残し、エディタとプレビューを縦にスクロールする。
- * 見出しだけで 50dvh に収まらない低い画面では、パネル全体を縦にスクロールする
+ * 狭い幅のパネル（画面の高さの 75% 以内）。見出しを残し、エディタとプレビューを縦にスクロールする。
+ * 見出しだけで 75dvh に収まらない低い画面では、パネル全体を縦にスクロールする
  */
-const NARROW_CONTENT = "max-h-sheet-half w-full gap-0 overflow-y-auto";
+const NARROW_CONTENT = "max-h-sheet w-full gap-0 overflow-y-auto";
 const NARROW_BODY = "min-h-0 flex-1 overflow-y-auto short-markdown-sheet:flex-none short-markdown-sheet:overflow-visible";
 
 type FormProps = {
