@@ -112,18 +112,15 @@ styles:
     summary: 狭い幅で下から出すパネルの高さの上限のユーティリティと、残す行を残せない低い画面のバリアントを登録する
     description: 画面設計の上限は画面の高さ（`dvh`）に対する割合で、Tailwind の標準のクラスには無く、任意値は規約『Tailwind』の `arbitrary-01` で禁じられているため、`@utility`・`@custom-variant` で登録する。低い画面のバリアントの境界の高さは、パネルごとに残す行の高さを実装で測って決める
     values:
-      - class_name: '@utility max-h-sheet-quarter'
-        target: コメントのパネルの狭い幅の高さの上限
-        value: '`max-height: 25dvh`'
-      - class_name: '@utility max-h-sheet-half'
-        target: Markdown の項目のパネルの狭い幅の高さの上限
-        value: '`max-height: 50dvh`'
+      - class_name: '@utility max-h-sheet'
+        target: コメントのパネルと Markdown の項目のパネルの狭い幅の高さの上限
+        value: '`max-height: 75dvh`'
       - class_name: '@custom-variant short-comment-sheet'
         target: コメントのパネルで見出しとフッターを残すと一覧にコメント 1 件分を残せない低い画面
-        value: '`@media (max-height: 55.5rem)`（見出し 64px・フッター 65px・一覧の `すべて選択` とコメント 1 件の場所・引用 93px の計 222px が 25dvh 以上になる 888px 以下）'
+        value: '`@media (max-height: 18.49rem)`（見出し 64px・フッター 65px・一覧の `すべて選択` とコメント 1 件の場所・引用 93px の計 222px が 75dvh を超える 296px 未満）'
       - class_name: '@custom-variant short-markdown-sheet'
-        target: Markdown の項目のパネルで見出しだけで 50dvh に収まらない低い画面
-        value: '`@media (max-height: 9.74rem)`（見出し 78px が 50dvh を超える 156px 未満）'
+        target: Markdown の項目のパネルで見出しだけで 75dvh に収まらない低い画面
+        value: '`@media (max-height: 6.49rem)`（見出し 78px が 75dvh を超える 104px 未満）'
     refs:
       - to: SCR-155-1
         item: elements[コメントのパネル]
@@ -137,7 +134,7 @@ styles:
       再利用と新規作成の判定: |-
         | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
         | --- | --- | --- | --- |
-        | `max-h-sheet-quarter`・`max-h-sheet-half`（高さの上限） | `@utility`・`dvh`・`max-h-`・高さの上限 | `index.css` に登録済みの `@utility` は無い。`pending-panel.tsx` の `max-h-[25dvh]` は任意値で登録されていない | 別に新規作成する。使用できる既存が無い |
+        | `max-h-sheet`（高さの上限） | `@utility`・`dvh`・`max-h-`・高さの上限 | `index.css` に登録済みの `@utility` は無い。`pending-panel.tsx` の `max-h-[25dvh]` は任意値で、上限の値も違う | 別に新規作成する。2 つのパネルが同じ上限なので 1 つのクラスを共用する |
         | `short-comment-sheet`・`short-markdown-sheet`（低い画面のバリアント） | `@custom-variant`・`max-height`・低い画面 | `index.css` の `@custom-variant dark`（役割が違う）。`pending-panel.tsx` の `[@media(max-height:24rem)]:`（任意のバリアント） | 別に新規作成する。境界はパネルごとに残す行の高さで違うため、パネルごとに登録する |
 notes:
   補足: Tailwind の読み込みと色のトークンに加え、mdmark が描く本文への上書きを持つ。
