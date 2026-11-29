@@ -32,7 +32,7 @@ components:
         type: () => void
         required: true
         description: 閉じる（項目の編集ボタンへフォーカスを戻す）
-    description: 'shadcn/ui の `Sheet` を `modal={false}` で開き、外を押しても閉じない（`onInteractOutside` を止める）。広い幅は右、狭い幅（`(max-width: 47.99rem)`）は `side="bottom"`。見出しは `{label} の編集`、説明は項目のパス（等幅）。エディタは shadcn/ui の `Textarea`（ラベル `本文`、等幅・16px 以上）で、初期値は編集中の本文の値（無ければ `block.value`）、入力のたびに本文の変更の追加を呼ぶ。プレビューは `useDeferredValue` の値を Markdown のプレビューで描く（`aria-label` は `プレビュー`）。編集中の変更がある間は、見出しに変更ありのバッジと右に `元に戻す` を出し、押すとエディタを `block.value` に戻して編集中の変更のストアの `remove` を呼ぶ'
+    description: 'shadcn/ui の `Sheet` を `modal={false}` で開き、外を押しても閉じない（`onInteractOutside` を止める）。広い幅は右、狭い幅（`(max-width: 47.99rem)`）は `side="bottom"` で高さを画面の高さの 50%（`max-h-[50dvh]`）以内にし、`SheetHeader`（見出し・項目のパス・閉じるボタン）を上に残して、その下のエディタ・`元に戻す`・プレビューを縦にスクロールさせる。見出しだけで 50dvh に収まらない高さ（`max-height` のメディアクエリで判定）では、パネル全体を縦にスクロールさせる。見出しは `{label} の編集`、説明は項目のパス（等幅）。エディタは shadcn/ui の `Textarea`（ラベル `本文`、等幅・16px 以上）で、初期値は編集中の本文の値（無ければ `block.value`）、入力のたびに本文の変更の追加を呼ぶ。プレビューは `useDeferredValue` の値を Markdown のプレビューで描く（`aria-label` は `プレビュー`）。編集中の変更がある間は、見出しに変更ありのバッジと右に `元に戻す` を出し、押すとエディタを `block.value` に戻して編集中の変更のストアの `remove` を呼ぶ'
     unit_tests:
       - name: test_markdown_field_panel
         case: 正常
