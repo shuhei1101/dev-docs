@@ -69,11 +69,12 @@ components:
     notes:
       削除の取り消し: 削除のボタンで `useCommentStore` の `remove` を呼び、戻り値があれば sonner の `toast` で `コメントを削除しました。` と操作 `元に戻す` を出す。`元に戻す` で `restore` を呼び、mdmark の `reloadComments` で本文のマーカーを描き直す
       読み上げ名: 修正・削除のアイコンだけのボタンは `{順番} 件目のコメントを修正`・`{順番} 件目のコメントを削除` を `aria-label` に持ち、shadcn/ui の `Tooltip` で `修正`・`削除` を出す
-      狭い幅の高さ: 狭い幅の `SheetContent` は `max-h-[25dvh]` で、`SheetHeader`（見出し・件数・閉じるボタン）とフッター（コピー・起票のボタン）を上下に残し、間の一覧（`すべて選択` とコメントの並び）を縦にスクロールさせる。見出しとフッターを残すと一覧に `すべて選択` の行とコメント 1 件分の場所・引用の行を残せない高さ（`max-height` のメディアクエリで判定し、境界の値は実装で測る）では、`SheetContent` 全体を縦にスクロールさせる。クラスはファイルの中の定数（`NARROW_CONTENT`・`NARROW_LIST`）に持つ
+      狭い幅の高さ: 狭い幅の `SheetContent` は `max-h-sheet-quarter`（`index.css` に登録する画面の高さの 25%）で、`SheetHeader`（見出し・件数・閉じるボタン）とフッター（コピー・起票のボタン）を上下に残し、間の一覧（`すべて選択` とコメントの並び）を縦にスクロールさせる。見出しとフッターを残すと一覧に `すべて選択` の行とコメント 1 件分の場所・引用の行を残せない高さ（`index.css` に登録するバリアント `short-comment-sheet:`）では、`SheetContent` 全体を縦にスクロールさせる。任意値のクラスは使用しない。クラスはファイルの中の定数（`NARROW_CONTENT`・`NARROW_LIST`）に持つ
       再利用と新規作成の判定: |-
         | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
         | --- | --- | --- | --- |
         | 定数 `NARROW_CONTENT`・`NARROW_LIST`（狭い幅のパネルと一覧のクラス） | `NARROW`・`25dvh`・`max-h-`・狭い幅の高さ | `pending-panel.tsx` の `NARROW_CONTENT`・`NARROW_BODY`（レビュー中のパネル。切り替えの境界は 24rem） | 別に新規作成する。役割は似ているが、残す行の高さと切り替えの境界がパネルごとに違い、共通化すると境界を切り替える引数が増える |
+        | 高さの上限と低い画面のバリアント | `@utility`・`@custom-variant`・`dvh` | `index.css`（`MOD-155-50`）の `bottom-sheet-height` | 既存を使用する（この PR で `index.css` に登録する `max-h-sheet-quarter`・`short-comment-sheet`） |
 tags:
   - name: topic:文書
     main: true
