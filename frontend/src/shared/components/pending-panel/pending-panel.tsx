@@ -1,5 +1,5 @@
 import { Undo2 } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { useCommitEdits, useRestartFromLatest } from "@/shared/components/pending-panel/queries";
 import {
@@ -31,6 +31,14 @@ import {
 import { Textarea } from "@/shared/components/ui/textarea";
 import { AppError, type Problem } from "@/shared/core/app-error";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
+
+/**
+ * 狭い幅のパネル（画面の高さの 25% 以内）。タイトルとボタンの行を残し、間を縦にスクロールする。
+ * タイトルとボタンの行（約 90px）だけで 25dvh に収まらない低い画面（高さ 24rem 未満）では、パネル全体を縦にスクロールする
+ */
+const NARROW_CONTENT = "max-h-review-sheet w-full gap-0 overflow-y-auto";
+const NARROW_BODY =
+  "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-2 short-review-sheet:flex-none short-review-sheet:overflow-visible";
 
 const OP_LABEL = { update: "変更", add: "追加", delete: "削除" } as const;
 const MESSAGE_MAX = 200;
@@ -338,6 +346,66 @@ const OutcomeSummary = ({ outcome }: { outcome: Outcome }) => {
   );
 };
 
+type PanelActionsProps = {
+  narrow: boolean;
+  busy: boolean;
+  /** 2 つ目のボタンの文言（`コミット`・`再試行`・`最新の内容で続ける`） */
+  label: string;
+  onDryRun: () => void;
+  onCommit: () => void;
+};
+
+/** 差分確認と、コミット（再試行・最新の内容で続ける）のボタンの行。狭い幅ではパネルの下に残す */
+const PanelActions = ({ narrow, busy, label, onDryRun, onCommit }: PanelActionsProps) => (
+  <div className={narrow ? "flex shrink-0 gap-2 border-t px-4 py-2" : "flex gap-2 pb-4"}>
+    <Button variant="outline" disabled={busy} onClick={onDryRun}>
+      差分確認
+    </Button>
+    <Button disabled={busy} onClick={onCommit}>
+      {label}
+    </Button>
+  </div>
+);
+
+type PanelFrameProps = {
+  narrow: boolean;
+  /** 説明の文（変更が 0 件のときは `false`） */
+  description: ReactNode;
+  /** ボタンの行（変更が 0 件のときは `false`） */
+  actions: ReactNode;
+  /** 結果と変更の一覧 */
+  children: ReactNode;
+};
+
+/**
+ * パネルの枠。広い幅は右に出し、パネル全体をスクロールする。
+ * 狭い幅は下から出し、タイトルとボタンの行を残して、説明の文・結果・変更の一覧をスクロールする
+ */
+const PanelFrame = ({ narrow, description, actions, children }: PanelFrameProps) =>
+  narrow ? (
+    <SheetContent side="bottom" overlay={false} className={NARROW_CONTENT}>
+      <SheetHeader className="shrink-0 pb-2">
+        <SheetTitle>レビュー中</SheetTitle>
+      </SheetHeader>
+      <div className={NARROW_BODY}>
+        {description}
+        {children}
+      </div>
+      {actions}
+    </SheetContent>
+  ) : (
+    <SheetContent side="right" overlay={false} className="top-12! bottom-0! h-auto! w-96 max-w-full overflow-y-auto">
+      <SheetHeader>
+        <SheetTitle>レビュー中</SheetTitle>
+        {description}
+      </SheetHeader>
+      <div className="flex flex-col gap-3 px-4">
+        {children}
+        {actions}
+      </div>
+    </SheetContent>
+  );
+
 type Props = {
   source: string;
   branch: string | null;
@@ -394,58 +462,41 @@ export const PendingPanel = ({ source, branch, open, onOpenChange, onLocate }: P
   const unusable = outcome?.kind === "failed" && outcome.problem?.title === BASE_COMMIT_UNUSABLE;
   const busy = commit.isPending || restart.isPending;
 
+  const description = edits.length > 0 && (
+    <SheetDescription>
+      {source} の {branchLabel} へ、{edits.length} 件の変更をまとめてコミットします。
+    </SheetDescription>
+  );
+  const actions = edits.length > 0 && (
+    <PanelActions
+      narrow={narrow}
+      busy={busy}
+      label={unusable ? "最新の内容で続ける" : outcome?.kind === "failed" ? "再試行" : "コミット"}
+      onDryRun={() => void send(true)}
+      onCommit={unusable ? () => void restartFromLatest() : () => setConfirmOpen(true)}
+    />
+  );
+
   return (
     <>
       <Sheet modal={false} disablePointerDismissal open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side={narrow ? "bottom" : "right"}
-          overlay={false}
-          className={
-            narrow ? "max-h-2/3 w-full overflow-y-auto" : "top-12! bottom-0! h-auto! w-96 max-w-full overflow-y-auto"
-          }
-        >
-          <SheetHeader>
-            <SheetTitle>レビュー中</SheetTitle>
-            {edits.length > 0 && (
-              <SheetDescription>
-                {source} の {branchLabel} へ、{edits.length} 件の変更をまとめてコミットします。
-              </SheetDescription>
-            )}
-          </SheetHeader>
-          <div className="flex flex-col gap-3 px-4">
-            <OutcomeSummary outcome={outcome} />
-            {edits.length === 0 && <p className="text-sm text-muted-foreground">編集中の変更はありません。</p>}
-            <ul className="flex flex-col gap-2">
-              {edits.map((edit) => (
-                <EditItem
-                  key={edit.key}
-                  edit={edit}
-                  diff={diffs.get(edit.key)}
-                  reasons={reasons.get(edit.key) ?? []}
-                  busy={busy}
-                  onLocate={() => onLocate(edit)}
-                  onDiscard={() => remove(source, edit.key)}
-                />
-              ))}
-            </ul>
-            {edits.length > 0 && (
-              <div className="flex gap-2 pb-4">
-                <Button variant="outline" disabled={busy} onClick={() => void send(true)}>
-                  差分確認
-                </Button>
-                {unusable ? (
-                  <Button disabled={busy} onClick={() => void restartFromLatest()}>
-                    最新の内容で続ける
-                  </Button>
-                ) : (
-                  <Button disabled={busy} onClick={() => setConfirmOpen(true)}>
-                    {outcome?.kind === "failed" ? "再試行" : "コミット"}
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-        </SheetContent>
+        <PanelFrame narrow={narrow} description={description} actions={actions}>
+          <OutcomeSummary outcome={outcome} />
+          {edits.length === 0 && <p className="text-sm text-muted-foreground">編集中の変更はありません。</p>}
+          <ul className="flex flex-col gap-2">
+            {edits.map((edit) => (
+              <EditItem
+                key={edit.key}
+                edit={edit}
+                diff={diffs.get(edit.key)}
+                reasons={reasons.get(edit.key) ?? []}
+                busy={busy}
+                onLocate={() => onLocate(edit)}
+                onDiscard={() => remove(source, edit.key)}
+              />
+            ))}
+          </ul>
+        </PanelFrame>
       </Sheet>
       <CommitConfirm
         open={confirmOpen}

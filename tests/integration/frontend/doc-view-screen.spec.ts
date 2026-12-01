@@ -78,7 +78,7 @@ const openRendered = async (
 
 const seed = async (page: Page, rows: SeedComment[]) => {
   await page.addInitScript((value) => {
-    sessionStorage.setItem("dev-docs:comments", value);
+    sessionStorage.setItem("dev-docs:v1:doc-view:comments", value);
   }, seededComments(rows));
 };
 
@@ -229,7 +229,7 @@ test.describe("トップバー", () => {
     const toggle = page.getByRole("button", { name: "明暗を固定する" });
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
-    const stored = await page.evaluate(() => localStorage.getItem("dev-docs:preferences"));
+    const stored = await page.evaluate(() => localStorage.getItem("dev-docs:v1:shared:preferences"));
     expect(stored).toContain('"colorScheme":"dark"');
   });
 
@@ -1218,7 +1218,7 @@ test.describe("列の表示のメニュー", () => {
     await expect(page.getByRole("dialog", { name: "テーブル設定" })).toBeVisible();
   };
 
-  // `+columns` の表に表のメニューのボタンを出し、メニューに `テーブル設定` の項目を並べる（正常系）
+  // 列の表示・非表示の機能を持つ表に表のメニューのボタンを出し、メニューに `テーブル設定` の項目を並べる（正常系）
   test("columns_menu_visible", async ({ page }) => {
     await openRendered(page);
     await expect(page.getByRole("button", { name: "表のメニュー", exact: true })).toBeVisible();
@@ -1276,9 +1276,9 @@ test.describe("列の表示のメニュー", () => {
     await expect(page.locator("th:visible")).toHaveText(["キー", "名称"]);
   });
 
-  // `+columns` でない表を挟んでも、onColumnsChange の表の番号を `+columns` の表のキーにして保存する（正常系）
+  // 列の表示・非表示の機能を持たない表を挟んでも、onColumnsChange の表の番号を機能を持つ表のキーにして保存する（正常系）
   test("columns_menu_save_when_tables_mixed", async ({ page }) => {
-    // 準備（1 つ目は `+columns` でない表、2・3 つ目が `+columns` の表）
+    // 準備（1 つ目は列の表示・非表示の機能を持たない表、2・3 つ目が機能を持つ表）
     const table = (marker: string, head: string) =>
       [marker, "", `| ${head} | 名称 | 備考 |`, "| --- | --- | --- |", "| k1 | 名称 1 | 備考 1 |", "", "<!-- /table -->", ""].join("\n");
     const markdown = [
@@ -1286,9 +1286,9 @@ test.describe("列の表示のメニュー", () => {
       "",
       "## 概要",
       "",
-      table("<!-- table: data -->", "固定"),
-      table("<!-- table: data +columns -->", "表 A"),
-      table("<!-- table: data +columns -->", "表 B"),
+      table('<!-- table: {"kind": "data"} -->', "固定"),
+      table('<!-- table: {"kind": "data", "features": {"columns": {}}} -->', "表 A"),
+      table('<!-- table: {"kind": "data", "features": {"columns": {}}} -->', "表 B"),
     ].join("\n");
     const api = await openRendered(page, "/sample/docs/doc-1", {
       document: ({ path }) => ({
@@ -1577,6 +1577,45 @@ test.describe("コメントのパネルの位置", () => {
     expect(box.y + box.height).toBeGreaterThanOrEqual(843);
     expect(box.width).toBeGreaterThanOrEqual(389);
     expect(box.y).toBeGreaterThan(200);
+  });
+
+  // 画面幅が 48rem 未満では画面の高さの 75% 以内で、見出しとフッターを残して一覧をスクロールする（正常系）
+  for (const [width, height] of [
+    [390, 844],
+    [360, 640],
+    [390, 297],
+  ] as const) {
+    test(`panel_height_when_narrow_${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await seed(page, TWO_COMMENTS);
+      await openDoc(page);
+      await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
+      await expect(panel(page).getByRole("listitem")).toHaveCount(2);
+      const box = await boxOf(panel(page));
+      expect(box.height).toBeLessThanOrEqual(height * 0.75 + 1);
+      for (const kept of [
+        panel(page).getByRole("button", { name: "閉じる" }),
+        panel(page).getByRole("button", { name: /^選択 \d+ 件をコピー$/ }),
+      ]) {
+        const keptBox = await boxOf(kept);
+        expect(keptBox.y).toBeGreaterThanOrEqual(box.y - 1);
+        expect(keptBox.y + keptBox.height).toBeLessThanOrEqual(box.y + box.height + 1);
+      }
+      expect(await panel(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    });
+  }
+
+  // 見出しとフッターを残すと一覧にコメント 1 件分を残せない高さでは、パネル全体をスクロールしてフッターのボタンへ届く（境界値）
+  test("panel_height_below_switch", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 296 });
+    await seed(page, TWO_COMMENTS);
+    await openDoc(page);
+    await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
+    await expect(panel(page).getByRole("listitem")).toHaveCount(2);
+    expect(await panel(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
+    const copy = panel(page).getByRole("button", { name: /^選択 \d+ 件をコピー$/ });
+    await copy.scrollIntoViewIfNeeded();
+    await expect(copy).toBeInViewport();
   });
 });
 
@@ -2079,7 +2118,7 @@ test.describe("キーボードのショートカット", () => {
     // 準備
     await page.addInitScript(() => {
       localStorage.setItem(
-        "dev-docs:preferences",
+        "dev-docs:v1:shared:preferences",
         JSON.stringify({ state: { colorScheme: "system", singleKeyShortcuts: false }, version: 1 }),
       );
     });
@@ -2256,7 +2295,8 @@ test.describe("レビュー中のボタン", () => {
     await openDoc(page);
     const button = page.getByRole("button", { name: /^レビュー中( \d+ 件)?$/ });
     await button.click();
-    await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
+    // レビュー中のパネルの開閉は URL の `panel` に保つ
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-1\?panel=edits$/);
     const panel = page.getByRole("dialog", { name: "レビュー中" }).or(page.getByRole("complementary", { name: "レビュー中" }));
     await expect(panel).toBeVisible();
     await page.keyboard.press("Escape");
@@ -2568,6 +2608,49 @@ test.describe("Markdown の項目のパネル", () => {
     await expect(sheet).toHaveCount(0);
     await expect(open).toBeFocused();
   });
+
+  // 画面幅が 48rem 未満では画面の高さの 75% 以内で、見出しを残してエディタとプレビューをスクロールする（正常系）
+  test("markdown_field_panel_narrow", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
+    const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
+    await expect(sheet.getByRole("textbox", { name: "本文" })).toBeVisible();
+    const box = await boxOf(sheet);
+    expect(box.height).toBeLessThanOrEqual(844 * 0.75 + 1);
+    expect(box.y + box.height).toBeGreaterThanOrEqual(843);
+    const title = await boxOf(sheet.getByRole("heading", { name: "overview の 本文 の編集" }));
+    expect(title.y).toBeGreaterThanOrEqual(box.y - 1);
+    expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  });
+
+  // 見出しが 75% に収まる最も低い高さでは、パネル全体をスクロールせずに見出しを残す（境界値）
+  test("markdown_field_panel_above_switch", async ({ page }) => {
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    await page.setViewportSize({ width: 390, height: 104 });
+    await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
+    const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
+    await expect(sheet).toBeAttached();
+    const box = await boxOf(sheet);
+    expect(box.height).toBeLessThanOrEqual(104 * 0.75 + 1);
+    const title = await boxOf(sheet.getByRole("heading", { name: "overview の 本文 の編集" }));
+    expect(title.y).toBeGreaterThanOrEqual(box.y - 1);
+    expect(title.y + title.height).toBeLessThanOrEqual(box.y + box.height + 1);
+    expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  });
+
+  // 見出しだけで 75% に収まらない高さでは、パネル全体をスクロールしてエディタへ届く（境界値）
+  test("markdown_field_panel_below_switch", async ({ page }) => {
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    await page.setViewportSize({ width: 390, height: 103 });
+    await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
+    const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
+    await expect(sheet).toBeAttached();
+    expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
+    const editor = sheet.getByRole("textbox", { name: "本文" });
+    await editor.scrollIntoViewIfNeeded();
+    await expect(editor).toBeInViewport({ ratio: 0.1 });
+  });
 });
 
 test.describe("ファイル全体のエディタとプレビュー", () => {
@@ -2630,7 +2713,7 @@ test.describe("レビュー中のパネル（文書の画面）", () => {
     await pendingButton(page, 1).click();
     const panel = page.getByRole("dialog", { name: "レビュー中" }).or(page.getByRole("complementary", { name: "レビュー中" }));
     await expect(panel).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`${RULE_URL}$`));
+    await expect(page).toHaveURL(new RegExp(`${RULE_URL}\\?panel=edits$`));
     await panel.getByRole("button", { name: "説明（docs/rule/rule-sample.yaml） の行へ移動" }).click();
     await expect(page).toHaveURL(/edit=fields/);
     await expect(panel).toBeVisible();
@@ -2783,5 +2866,90 @@ test.describe("差分の案内の文字色", () => {
       .withRules(["color-contrast"])
       .analyze();
     expect(result.violations).toEqual([]);
+  });
+});
+
+test.describe("コメントのパネルの URL", () => {
+  // コメントのパネルの開閉を URL の `panel` に保ち、再読み込みしても開いたまま始める（正常系）
+  test("comment_panel_in_url", async ({ page }) => {
+    await seed(page, TWO_COMMENTS);
+    await openDoc(page);
+
+    await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
+
+    await expect(page).toHaveURL(/[?&]panel=comments/);
+    await page.reload();
+    await expect(panel(page)).toBeVisible();
+  });
+});
+
+test.describe("コメントの削除の取り消し", () => {
+  // 削除した後の通知の「元に戻す」で、削除する前の位置にコメントを戻す（正常系）
+  test("delete_undo", async ({ page }) => {
+    await seed(page, TWO_COMMENTS);
+    await openDoc(page);
+    await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
+    const items = panel(page).getByRole("listitem");
+    const first = (await items.first().textContent()) ?? "";
+
+    await panel(page).getByRole("button", { name: "1 件目のコメントを削除" }).click();
+    await expect(page.getByText("コメントを削除しました。")).toBeVisible();
+    await page.getByRole("button", { name: "元に戻す" }).click();
+
+    await expect(items).toHaveCount(2);
+    await expect(items.first()).toHaveText(first);
+  });
+});
+
+test.describe("本文のスクロール位置", () => {
+  // 別の文書へ移ってから戻ると、本文の領域のスクロール位置を戻す（正常系）
+  test("body_scroll_restored_on_back", async ({ page }) => {
+    const long = `# 文書 1\n\n## 概要\n\n${"段落の本文。\n\n".repeat(200)}`;
+    await openRendered(page, "/sample/docs/doc-1", {
+      document: ({ path }) => ({ body: documentResponse({ path, tabs: TABS_WITH_DOCS, markdown: long }) }),
+    });
+    const body = page.locator('[data-scroll-restoration-id="doc-body"]');
+    await body.evaluate((element) => element.scrollTo({ top: 600 }));
+    await page.waitForTimeout(300);
+
+    await page.getByRole("link", { name: "文書 2" }).first().click();
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-2$/);
+    await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBe(0);
+    await page.goBack();
+
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
+    await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBe(600);
+  });
+});
+
+test.describe("離脱の警告", () => {
+  // 開いている配信元に編集中の変更があるときは、タブを閉じる前にブラウザの確認を出す（正常系）
+  test("leave_guard_on_unload", async ({ page }) => {
+    const edit = {
+      key: "body:docs/doc-1:@file",
+      kind: "body",
+      op: "update",
+      docId: "docs/doc-1",
+      docKind: "rule",
+      expectedVersion: "v1",
+      docPath: "docs/doc-1.yaml",
+      values: { "@file": "title: 修正後\n" },
+      before: { "@file": "title: 文書 1\n" },
+      label: "ファイル全体（docs/doc-1.yaml）",
+    };
+    await page.addInitScript((stored) => {
+      sessionStorage.setItem("dev-docs:v2:shared:pending-edits", stored);
+    }, JSON.stringify({ state: { bySource: { sample: [edit] }, baseCommitBySource: { sample: "8b1d4e0" } }, version: 2 }));
+    await openDoc(page);
+    await page.getByRole("main").getByRole("heading", { level: 1 }).click();
+    const dialogs: string[] = [];
+    page.on("dialog", (dialog) => {
+      dialogs.push(dialog.type());
+      void dialog.dismiss();
+    });
+
+    await page.close({ runBeforeUnload: true });
+
+    await expect.poll(() => dialogs).toContain("beforeunload");
   });
 });

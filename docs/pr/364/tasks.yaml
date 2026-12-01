@@ -1,0 +1,105 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-11-29T01:51:49.465354+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更する設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-11-29T01:51:49.465354+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-11-29T01:51:49.465354+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない（既存の Sheet の高さとスクロールの範囲の修正）
+    updated_by: planner
+    updated_at: '2026-11-29T01:51:49.465354+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖は変わらない
+    updated_by: planner
+    updated_at: '2026-11-29T01:51:49.465354+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: '判定フローチャート『モック要否』: デザイン方針があり、見た目の方向を変えない'
+    updated_by: planner
+    updated_at: '2026-11-29T01:51:49.465354+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: '判定フローチャート『モック要否』: 画面の追加・削除と画面遷移の変更が無い'
+    updated_by: planner
+    updated_at: '2026-11-29T01:51:49.465354+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作は変わらない
+    updated_by: planner
+    updated_at: '2026-11-29T01:51:49.465354+00:00'
+  - process: モック作成
+    status: skipped
+    reason: '判定フローチャート『モック要否』: 見た目の結果（下から出すパネルの高さの上限と残す行）は画面設計で決めるため、作る人が決める余地が無い'
+    updated_by: planner
+    updated_at: '2026-11-29T01:51:49.465354+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造は変わらない
+    updated_by: planner
+    updated_at: '2026-11-29T01:51:49.465354+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: API・コマンドは変わらない
+    updated_by: planner
+    updated_at: '2026-11-29T01:51:49.465354+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを扱わない
+    updated_by: planner
+    updated_at: '2026-11-29T01:51:49.465354+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを扱わない
+    updated_by: planner
+    updated_at: '2026-11-29T01:51:49.465354+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しを扱わない
+    updated_by: planner
+    updated_at: '2026-11-29T01:51:49.465354+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: コメントのパネルと Markdown の項目のパネルは部品設計（docs/component/）を持たず、画面設計 SCR-155-1 の pane とモジュール構成 MOD-155-35・MOD-155-233 が持つ
+    updated_by: planner
+    updated_at: '2026-11-29T01:51:49.465354+00:00'
+  - process: 画面設計
+    status: done
+    note: ユーザーの指示（2 つのパネルの上限を画面の高さの 75% 程度にする）で SCR-155-1 の補足『狭い幅の高さ』を修正する
+    updated_by: planner
+    updated_at: '2026-11-29T03:34:13.607127+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-155-35・MOD-155-233・MOD-155-50 の高さの上限のクラスと低い画面の境界を 75% に合わせる
+    updated_by: planner
+    updated_at: '2026-11-29T03:34:13.607127+00:00'
+  - process: ドキュメント修正
+    status: skipped
+    reason: 設計書のほかに更新するドキュメントのページが無い（NFR-155-1・docs/guide/画面で参照する.md は下から出すことだけを記載し、高さを持たない）
+    updated_by: planner
+    updated_at: '2026-11-29T01:51:49.465354+00:00'
+  - process: 単体テスト作成
+    status: skipped
+    reason: 設計の変更は MOD-155-35・MOD-155-233 の説明と補足（狭い幅の高さのクラスとスクロールする範囲）、MOD-155-50 のスタイルの追加だけで unit_tests の行は増えていない。高さは jsdom では測れず、結合テスト（doc-view-screen.spec.ts）で確認する。既存の単体テストは実装の後に回帰確認として全件実行する
+    updated_by: planner
+    updated_at: '2026-11-29T03:04:14.511919+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T03:41:24.361320+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: doc-view-screen.spec.ts の `コメントのパネルの位置` と `Markdown の項目のパネル` に狭い幅の高さと低い画面の境界の確認を追加（SCR-155-1 の test_file）
+    updated_by: planner
+    updated_at: '2026-11-29T03:51:37.597879+00:00'

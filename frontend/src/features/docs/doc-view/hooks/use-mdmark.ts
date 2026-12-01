@@ -49,7 +49,7 @@ export type MdmarkCommentStore = {
   remove: (target: { docId: string; id: string }) => Promise<void>;
 };
 
-/** `onColumnsChange` が受け取る列の表示（`tableIndex` は `+columns` の表だけの出る順の番号） */
+/** `onColumnsChange` が受け取る列の表示（`tableIndex` は列の表示・非表示の機能を持つ表だけの出る順の番号） */
 export type MdmarkColumnsChange = { tableIndex: number; hidden: string[] };
 
 export type MdmarkColumnsChangeHandler = (event: MdmarkColumnsChange) => void;
@@ -64,7 +64,7 @@ export type MdmarkOptions = {
   config?: { features?: Record<string, boolean>; map?: typeof MDMARK_MAP };
   /** 比較元の本文（変わった箇所を本文で強調する。null は強調しない） */
   baseMarkdown?: string | null;
-  /** `+columns` の表で列を出し入れしたとき */
+  /** 列の表示・非表示の機能を持つ表で列を出し入れしたとき */
   onColumnsChange?: MdmarkColumnsChangeHandler;
 };
 

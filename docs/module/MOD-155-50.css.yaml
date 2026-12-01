@@ -105,6 +105,48 @@ styles:
         item: elements[文書のタイトル]
         type: requires
         when: 文書のタイトルの見た目を変えるときに、文書の画面の文書のタイトルと突き合わせる。
+  - name: bottom-sheet-height
+    title: 下から出すパネルの高さ
+    container: shared/styles/index.css
+    usecase: 共通
+    summary: 狭い幅で下から出すパネルの高さの上限のユーティリティと、残す行を残せない低い画面のバリアントを登録する
+    description: 画面設計の上限は画面の高さ（`dvh`）に対する割合で、Tailwind の標準のクラスには無く、任意値は規約『Tailwind』の `arbitrary-01` で禁じられているため、`@utility`・`@custom-variant` で登録する。低い画面のバリアントの境界の高さは、パネルごとに残す行の高さを実装で測って決める
+    values:
+      - class_name: '@utility max-h-sheet'
+        target: コメントのパネルと Markdown の項目のパネルの狭い幅の高さの上限
+        value: '`max-height: 75dvh`'
+      - class_name: '@custom-variant short-comment-sheet'
+        target: コメントのパネルで見出しとフッターを残すと一覧にコメント 1 件分を残せない低い画面
+        value: '`@media (max-height: 18.5rem)`（見出し 64px・フッター 65px・一覧の `すべて選択` とコメント 1 件の場所・引用 93px の計 222px が 75dvh 以上になる 296px 以下。296px ちょうどでは一覧が 92px で 1px 足りないため含める）'
+      - class_name: '@custom-variant short-markdown-sheet'
+        target: Markdown の項目のパネルで見出しだけで 75dvh に収まらない低い画面
+        value: '`@media (max-height: 6.49rem)`（見出し 78px が 75dvh を超える 104px 未満）'
+      - class_name: '@utility max-h-review-sheet'
+        target: レビュー中のパネルの狭い幅の高さの上限
+        value: '`max-height: 25dvh`'
+      - class_name: '@custom-variant short-review-sheet'
+        target: レビュー中のパネルでタイトルとボタンの行だけで 25dvh に収まらない低い画面
+        value: '`@media (max-height: 24rem)`（タイトルとボタンの行 約 90px が 25dvh を超える 360px に余裕を持たせた境界）'
+    refs:
+      - to: SCR-155-1
+        item: elements[コメントのパネル]
+        type: requires
+        when: コメントのパネルの狭い幅の高さを変えるときに、補足『狭い幅の高さ』と突き合わせる。
+      - to: SCR-155-1
+        item: elements[Markdown の項目のパネル]
+        type: requires
+        when: Markdown の項目のパネルの狭い幅の高さを変えるときに、補足『狭い幅の高さ』と突き合わせる。
+      - to: CMP-155-4
+        type: requires
+        when: レビュー中のパネルの狭い幅の高さを変えるときに、補足『狭い幅の高さ』と突き合わせる。
+    notes:
+      再利用と新規作成の判定: |-
+        | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+        | --- | --- | --- | --- |
+        | `max-h-sheet`（高さの上限） | `@utility`・`dvh`・`max-h-`・高さの上限 | `index.css` に登録済みの `@utility` は無い。`pending-panel.tsx` の `max-h-[25dvh]` は任意値で、上限の値も違う | 別に新規作成する。2 つのパネルが同じ上限なので 1 つのクラスを共用する |
+        | `short-comment-sheet`・`short-markdown-sheet`（低い画面のバリアント） | `@custom-variant`・`max-height`・低い画面 | `index.css` の `@custom-variant dark`（役割が違う）。`pending-panel.tsx` の `[@media(max-height:24rem)]:`（任意のバリアント） | 別に新規作成する。境界はパネルごとに残す行の高さで違うため、パネルごとに登録する |
+        | `max-h-review-sheet`（レビュー中のパネルの高さの上限） | `@utility`・`dvh`・`max-h-`・高さの上限 | `index.css` の `max-h-sheet`（75dvh） | 別に新規作成する。役割は似ているが、上限の割合がパネルごとに違う意味の値で、同じ知識ではない |
+        | `short-review-sheet`（レビュー中のパネルの低い画面のバリアント） | `@custom-variant`・`max-height`・低い画面 | `index.css` の `short-comment-sheet`・`short-markdown-sheet` | 別に新規作成する。境界はパネルごとに残す行の高さで違うため、パネルごとに登録する |
 notes:
   補足: Tailwind の読み込みと色のトークンに加え、mdmark が描く本文への上書きを持つ。
 tags:

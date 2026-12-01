@@ -8,6 +8,12 @@ import { documentResponse } from "@tests/helpers/fixtures";
 import { renderInRouter } from "@tests/helpers/render";
 
 const mount = vi.hoisted(() => vi.fn());
+const savedScroll = vi.hoisted(() => vi.fn<() => { scrollX: number; scrollY: number } | undefined>(() => undefined));
+
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  useElementScrollRestoration: savedScroll,
+}));
 
 vi.mock("https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js", () => ({ mount }));
 
@@ -35,6 +41,8 @@ const comment = (docId: string, id: string) => ({
 });
 
 beforeEach(() => {
+  savedScroll.mockReset();
+  savedScroll.mockReturnValue(undefined);
   mount.mockReset();
   mount.mockReturnValue(handle());
   useCommentStore.setState({ comments: [] });
@@ -43,7 +51,7 @@ beforeEach(() => {
 test("test_doc_body", async () => {
   const document = documentResponse({
     markdown:
-      "# A\n\n<!-- table: data +columns -->\n\n| 名前 | 備考 |\n| --- | --- |\n| x | y |\n\n<!-- /table -->\n",
+      "# A\n\n<!-- table: {\"kind\": \"data\", \"features\": {\"columns\": {}}} -->\n\n| 名前 | 備考 |\n| --- | --- |\n| x | y |\n\n<!-- /table -->\n",
     tableKeys: ["t1"],
     columns: { t1: ["備考"] },
   });
@@ -55,7 +63,7 @@ test("test_doc_body", async () => {
   await waitFor(() => expect(mount).toHaveBeenCalled());
   const options = mount.mock.calls[0][1] as { markdown: string };
   expect(options.markdown).not.toContain("# A");
-  expect(options.markdown).toContain("hide=備考");
+  expect(options.markdown).toContain('"columns":{"備考":{"hidden":true}}');
 });
 
 test("test_doc_body_when_internal_link", async () => {
@@ -99,7 +107,7 @@ test("test_doc_body_when_base", async () => {
   const document = documentResponse({ tableKeys: ["t1"], columns: { t1: ["備考"] } });
   const baseMarkdown = {
     markdown:
-      "# A\n\n<!-- table: data +columns -->\n\n| 名前 | 備考 |\n| --- | --- |\n| x | z |\n\n<!-- /table -->\n",
+      "# A\n\n<!-- table: {\"kind\": \"data\", \"features\": {\"columns\": {}}} -->\n\n| 名前 | 備考 |\n| --- | --- |\n| x | z |\n\n<!-- /table -->\n",
     tableKeys: ["t1"],
   };
 
@@ -110,7 +118,7 @@ test("test_doc_body_when_base", async () => {
   await waitFor(() => expect(mount).toHaveBeenCalled());
   const options = mount.mock.calls[0][1] as { baseMarkdown: string };
   expect(options.baseMarkdown).not.toContain("# A");
-  expect(options.baseMarkdown).toContain("hide=備考");
+  expect(options.baseMarkdown).toContain('"columns":{"備考":{"hidden":true}}');
 });
 
 test("test_doc_body_when_comments_changed", async () => {
@@ -147,4 +155,32 @@ test("test_doc_body_when_locating", async () => {
   );
   expect(current.focusComment).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(onLocated).toHaveBeenCalledTimes(1));
+});
+
+test("test_doc_body_when_scroll_restored", async () => {
+  savedScroll.mockReturnValue({ scrollX: 0, scrollY: 400 });
+  // jsdom は配置を計算せず `scrollTop` の書き込みを捨てるので、書き込んだ値を保つ
+  const positions = new WeakMap<Element, number>();
+  const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
+  Object.defineProperty(Element.prototype, "scrollTop", {
+    get() {
+      return positions.get(this as Element) ?? 0;
+    },
+    set(value: number) {
+      positions.set(this as Element, value);
+    },
+    configurable: true,
+  });
+  try {
+    renderInRouter(
+      <div data-scroll-restoration-id="doc-body" data-testid="area">
+        <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />
+      </div>,
+    );
+
+    await waitFor(() => expect(mount).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByTestId("area").scrollTop).toBe(400));
+  } finally {
+    if (descriptor) Object.defineProperty(Element.prototype, "scrollTop", descriptor);
+  }
 });

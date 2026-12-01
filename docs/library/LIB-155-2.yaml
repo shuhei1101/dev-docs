@@ -23,6 +23,7 @@ catalogs:
         purpose: Tailwind のクラスの検査
         notes:
           バージョン: 4.10.0
+        description: 既定の検査の対象（`className` の属性・`cn` などの関数の引数・名前が `className`・`classes`・`styles` の変数）に、名前が大文字の定数（`^[A-Z][A-Z0-9_]*$`）の文字列を、設定の `settings["better-tailwindcss"].selectors` で加える。定数の文字列に任意値を記載しても `no-restricted-classes` で検出するため
       - name: eslint-plugin-react-hooks
         kind: プラグイン
         purpose: フックの規則と React Compiler の検査
@@ -42,8 +43,8 @@ used_in:
 upstream: eslint/eslint
 verification:
   state: 済
-  date: '2026-10-30'
-  detail: '`npm run lint` で任意値の禁止・import の向き・react-hooks・jsx-a11y・複雑さが検出され、画面が通ることを確認した。'
+  date: '2026-11-29'
+  detail: '`npm run lint` で任意値の禁止・import の向き・react-hooks・jsx-a11y・複雑さが検出され、画面が通ることを確認した。名前が大文字の定数に記載したクラスの文字列の任意値（`max-h-[25dvh]`・`[@media(max-height:24rem)]:`）も `no-restricted-classes` で検出され、ほかの大文字の定数に誤検出が出ないことを確認した。'
 license: MIT（商用利用可）
 official_url: https://eslint.org/
 docs_url: https://eslint.org/docs/latest/use/configure/
