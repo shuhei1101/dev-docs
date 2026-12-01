@@ -13,13 +13,21 @@ data_models:
     properties:
       - name: tab
         type: NavTab
-        description: '`active` のタブ'
+        description: '`active` のタブ（`listed` が false のときは `tabIndex` のタブ、省いたときは先頭のタブ）'
       - name: groups
         type: string[]
         description: ページを入れている group の名前を、タブの直下の group から外側から順に並べたもの（group に入っていない page と文書の無いタブは空）
       - name: page
         type: NavItem | null
         description: 開いている page（文書の無いタブは null）
+      - name: listed
+        type: boolean
+        description: 開いている文書が `nav` のどれかのタブにあるか。`false` のとき `tab` はサイドバーに並べるタブで、現在地にしない
+    notes:
+      再利用と新規作成の判定: |-
+        | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+        | --- | --- | --- | --- |
+        | `ActivePage.listed` | listed・active・nav に無い・現在地 | `NavTab.active`（タブごとの値）・`ActivePage.page`（`null` は文書の無いタブと兼用） | 既存を広げる（`ActivePage` に `listed` を追加する。`page` が `null` だけでは文書の無いタブと見分けられない） |
 functions:
   - name: findActivePage
     title: 開いているページの特定
@@ -47,9 +55,9 @@ functions:
         description: URL の `tab`（選んだタブの番号）
     returns:
       type: ActivePage
-      description: '`active` のタブが無いときは先頭のタブ'
+      description: '`active` のタブが無いときは `listed` が false で、`tabIndex` のタブ（無ければ先頭のタブ）'
     process: |-
-      1. `tabIndex` のタブがあり、その `items` に `path` の page があればそのタブ、無ければ `active` のタブ（無ければ先頭）を取る
+      1. `tabIndex` のタブがあり、その `items` に `path` の page があればそのタブ、無ければ `active` のタブを取る（どちらも `listed` を true）。`active` のタブも無ければ、`tabIndex` のタブ（省いたか無ければ先頭）を取り、`listed` を false・`page` を null・`groups` を空にして返却する
       2. タブの `items` を深さ優先でたどり、`path` が一致する page と、たどった group の名前を外側から順に並べた配列を返却する（降りるたびに内側の group の名前を末尾へ追加し、外側の名前を残す）
     unit_tests:
       - name: test_find_active_page
@@ -76,6 +84,12 @@ functions:
         condition: '`active` のタブの `items` が空'
         mock: なし
         expected: '`page` が null、`groups` が空'
+      - name: test_find_active_page_when_unlisted
+        case: 正常
+        summary: nav のどのタブにも無い文書
+        condition: どのタブも `active` でなく `a.md` を持たない 2 つのタブで、`tabIndex` を 1 にしたときと省いたとき
+        mock: なし
+        expected: どちらも `listed` が false、`page` が null、`groups` が空。`tab` は `tabIndex` 1 のとき 2 つ目のタブ、省いたとき先頭のタブ
   - name: firstPagePath
     title: タブの最初の文書
     kind: 関数
@@ -126,10 +140,20 @@ functions:
         required: true
         passing: positional
         description: 配信元の ID
+      - name: emptyTab
+        type: NavTab | null
+        required: false
+        passing: positional
+        description: 文書の無いタブを選んだときのタブ（既定 null）
+      - name: docName
+        type: string
+        required: false
+        passing: positional
+        description: 文書の取得の `name`
     returns:
       type: string
-      description: '`{文書の名前} | {配信元の ID} | dev-docs`（文書の無いタブはタブ名）'
-    process: 1. page があればその `title`、無ければタブの `title` を頭に配置する
+      description: '`{文書の名前} | {配信元の ID} | dev-docs`（文書の無いタブはタブ名、`nav` のどのタブにも無い文書は `docName`）'
+    process: 1. `emptyTab` があればその `title`、無ければ page の `title`、page も無ければ `docName`（省いたときはタブの `title`）を頭に配置する
     unit_tests:
       - name: test_page_title
         case: 正常
@@ -137,6 +161,12 @@ functions:
         condition: page の `title` が `A`、配信元 `s`
         mock: なし
         expected: '`A | s | dev-docs`'
+      - name: test_page_title_when_unlisted
+        case: 正常
+        summary: nav のどのタブにも無い文書
+        condition: '`listed` が false・`page` が null、`docName` が `メモ 1`、配信元 `s`'
+        mock: なし
+        expected: '`メモ 1 | s | dev-docs`'
 tags:
   - name: topic:文書
     main: true

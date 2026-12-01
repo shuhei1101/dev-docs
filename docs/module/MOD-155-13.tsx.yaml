@@ -10,7 +10,7 @@ components:
     container: features/docs/doc-view/components/doc-main.tsx
     usecase: 文書を参照する
     role: 部品
-    summary: '`main`（`id="main"`・`tabIndex={-1}`・`aria-busy`）にパンくず（文書の無いタブを指定する）を配置し、文書の無いタブを選んでいればそのタブの見出しと空のタブを、そうでなければ文書の中身を出す'
+    summary: '`main`（`id="main"`・`tabIndex={-1}`・`aria-busy`）にパンくず（文書の無いタブと、`doc.kindTitle`・`doc.name` を指定する）を配置し、文書の無いタブを選んでいればそのタブの見出しと空のタブを、そうでなければ文書の中身を出す'
     props:
       - name: doc
         type: DocumentResponse
@@ -64,7 +64,7 @@ components:
         type: () => void
         required: true
         description: 差分の帯で比較をやめたとき
-    description: 文書の中身は、文書のヘッダー（ページのタイトル。無ければパス）、`doc.diff` とリビジョンの一覧があるときの差分の帯、`doc.conversionError` があれば変換の失敗、無ければ本文の順に出す
+    description: 文書の中身は、文書のヘッダー（タイトルはページのタイトル。無ければ `doc.name`。種類は `active.listed` ならタブ名、そうでなければ `doc.kindTitle` で、null なら出さない）、`doc.diff` とリビジョンの一覧があるときの差分の帯、`doc.conversionError` があれば変換の失敗、無ければ本文の順に出す
     unit_tests:
       - name: test_doc_main
         case: 正常
@@ -90,6 +90,12 @@ components:
         condition: '`diff` を持つ文書とリビジョンの一覧'
         mock: 本文（偽物）
         expected: 差分の帯が出る
+      - name: test_doc_main_when_unlisted
+        case: 正常
+        summary: nav のどのタブにも無い文書
+        condition: '`active` が `listed` false・タブ `はじめに`・page null、文書の `name` が `メモ 1`・`kindTitle` が `メモ`'
+        mock: 本文（偽物）
+        expected: 文書のタイトルが `メモ 1`、種類のバッジが `メモ`、パンくずが `s` / `メモ` / `メモ 1`。文書のパスと `はじめに` はタイトル・パンくずに出ない
 tags:
   - name: topic:文書
     main: true

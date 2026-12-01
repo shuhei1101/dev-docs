@@ -17,9 +17,9 @@ components:
         required: true
         description: 文書の取得の `tabs`
       - name: currentIndex
-        type: number
+        type: number | null
         required: true
-        description: 現在地のタブ
+        description: 現在地のタブ。null はどのタブも現在地にしない（`nav` のどのタブにも無い文書）
       - name: source
         type: string
         required: true
@@ -46,6 +46,12 @@ components:
         condition: '`items` が空のタブを押す'
         mock: なし
         expected: '`onEmptyTab` がそのタブで 1 回'
+      - name: test_doc_tabs_when_no_current
+        case: 正常
+        summary: 現在地のタブが無い
+        condition: '`currentIndex` が null'
+        mock: なし（メモリの履歴のルーター）
+        expected: どのタブも `aria-current` を持たない
 tags:
   - name: topic:文書
     main: true
