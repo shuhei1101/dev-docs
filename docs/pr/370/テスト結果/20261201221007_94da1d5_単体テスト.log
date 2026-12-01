@@ -1,0 +1,43 @@
+# 単体テスト（Red）
+
+## 実装の前から pass したテスト
+
+- tests/unit/frontend/src/features/docs/doc-view/components/doc-tabs.test.tsx > test_doc_tabs_when_no_current
+  - 振る舞いを持つコード: frontend/src/features/docs/doc-view/components/doc-tabs.tsx の `const current = index === currentIndex;`（null はどの番号とも一致しないため、どのタブも aria-current を持たない）
+  - 入れた commit: 58048a5（画面（文書・設定・見つからない画面）を React（Vite + shadcn/ui）の SPA で作る (#36)）。型を number | null に広げるのは実装の工程
+
+## 単体テスト（バック）: run_runner（layer=backend-unit）
+
+$ gh workflow run test.yml --ref fix/doc-view/unlisted-doc-title-breadcrumb -f layer=backend-unit ...
+2026-12-01T13:07:40.4400726Z collecting ... collected 643 items / 1 error
+2026-12-01T13:07:40.5069819Z ImportError while importing test module '/home/runner/work/dev-docs/dev-docs/tests/unit/dev_docs/features/view/test_nav.py'.
+2026-12-01T13:07:40.5072315Z E   ImportError: cannot import name 'document_name' from 'dev_docs.features.view.nav' (/home/runner/work/dev-docs/dev-docs/src/dev_docs/features/view/nav.py)
+2026-12-01T13:07:40.5073167Z =========================== short test summary info ============================
+2026-12-01T13:07:40.5078815Z !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+2026-12-01T13:07:40.5079417Z =============================== 1 error in 1.91s ===============================
+
+test_nav.py は実装の無い row_title・document_name の import で収集が止まるため、test_document.py を手元の個別実行で確認した。
+
+$ uv run pytest tests/unit/dev_docs/features/view/test_document.py -q -p no:cacheprovider --basetemp=/tmp/pr370/pt
+E                   AttributeError: 'DocumentResponse' object has no attribute 'name'
+E                   AttributeError: 'DocumentResponse' object has no attribute 'name'
+FAILED tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_decision_name
+FAILED tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_not_in_nav
+2 failed, 22 passed in 0.82s
+
+## 単体テスト（フロント）: run_runner（layer=frontend-unit）
+
+$ gh workflow run test.yml --ref fix/doc-view/unlisted-doc-title-breadcrumb -f layer=frontend-unit ...
+      Tests  6 failed | 305 passed (311)
+ FAIL  tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx > test_doc_breadcrumb_when_no_kind_title
+ FAIL  tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx > test_doc_breadcrumb_when_unlisted
+ FAIL  tests/unit/frontend/src/features/docs/doc-view/components/doc-main.test.tsx > test_doc_main_when_unlisted
+ FAIL  tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_unlisted
+ FAIL  tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_find_active_page_when_unlisted
+ FAIL  tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_page_title_when_unlisted
+ Test Files  4 failed | 66 passed (70)
+AssertionError: expected 'はじめに | s | dev-docs' to be 'メモ 1 | s | dev-docs' // Object.is equality
+AssertionError: expected [ 's', 'はじめに' ] to deeply equal [ 's', 'D-1' ]
+AssertionError: expected [ 's', 'はじめに' ] to deeply equal [ 's', 'メモ', 'メモ 1' ]
+AssertionError: expected undefined to be false // Object.is equality
+TestingLibraryElementError: Unable to find role="heading" and name "メモ 1"
