@@ -1,9 +1,8 @@
 import { readFileSync } from "node:fs";
 
-import { expect, test } from "@playwright/test";
-
 import { mockApi } from "./support/api-mock";
 import { axeViolations, openStory } from "./support/storybook";
+import { expect, test } from "./support/test";
 
 /** 本物の project-index（2588d67）を相手にした画面の検索の結合テストが確かめた応答 */
 const matchCountResponse: unknown = JSON.parse(

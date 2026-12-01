@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
 import { boxOf, viewportOf } from "./support/geometry";
@@ -14,6 +14,7 @@ import {
 } from "./support/fixtures";
 import type { SeedComment } from "./support/fixtures";
 import type { AliasItem, DocumentEdit } from "@/shared/api/generated/model";
+import { expect, test } from "./support/test";
 
 type Overrides = Partial<Record<Operation, Handler>>;
 

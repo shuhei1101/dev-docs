@@ -1,7 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { openStory } from "./support/storybook";
+import { expect, test } from "./support/test";
 
 const ALERT = '[data-slot="alert"]';
 

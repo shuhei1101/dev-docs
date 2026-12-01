@@ -1,7 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type Page, type Route, expect, test } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
+import { expect, test } from "./support/test";
 
 const SOURCE = "sample";
 const METADATA_PATH = `/_api/sources/${SOURCE}/metadata`;

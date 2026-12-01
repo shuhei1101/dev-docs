@@ -1,6 +1,7 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { axeViolations, openStory } from "./support/storybook";
+import { expect, test } from "./support/test";
 
 const dialog = (page: Page) =>
   page.getByRole("dialog", { name: "キーボードのショートカット" });
