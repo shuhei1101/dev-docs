@@ -60,7 +60,8 @@ test("test_doc_view_screen_when_unlisted", async () => {
       name: "メモ 1",
       kindTitle: "メモ",
       tabs: [
-        { title: "設計書", active: false, items: [group("設計", [page("A", "a.md")])] },
+        // 開いている文書を配下に持たない group は閉じるため、サイドバーの文書は group に入れない
+        { title: "設計書", active: false, items: [page("A", "a.md")] },
         { title: "規約", active: false, items: [page("R", "r.md")] },
       ],
     }),
