@@ -82,6 +82,8 @@ export const documentResponse = (
   source: "sample",
   ref: "develop",
   path: "docs/doc-1",
+  name: "文書 1",
+  kindTitle: "規約",
   bodyPath: null,
   markdown: DOC_MARKDOWN,
   conversionError: null,
