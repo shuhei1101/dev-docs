@@ -75,7 +75,7 @@ const fetchWithRetry = async (url: string): Promise<CachedResponse> => {
 /** 同じ worker の中で同じ URL を同時に取得しない */
 const inFlight = new Map<string, Promise<CachedResponse>>();
 
-/** キャッシュにあればその内容を、無ければ取得して保存した内容を返却する */
+/** キャッシュにあればその内容を、無ければ取得した内容を返却する（200 の応答だけを保存し、それ以外は後の要求で取り直す） */
 export const cachedResponse = (url: string): Promise<CachedResponse> => {
   const key = cacheKey(url);
   const running = inFlight.get(key);
@@ -84,6 +84,7 @@ export const cachedResponse = (url: string): Promise<CachedResponse> => {
     const cached = await readCached(key);
     if (cached) return cached;
     const fetched = await fetchWithRetry(url);
+    if (fetched.status !== 200) return fetched;
     await writeAtomically(bodyPath(key), fetched.body);
     await writeAtomically(metaPath(key), JSON.stringify({ status: fetched.status, headers: fetched.headers }));
     return fetched;
@@ -106,7 +107,15 @@ export const routeJsdelivr = async (context: BrowserContext): Promise<void> => {
       await route.continue();
       return;
     }
-    const response = await cachedResponse(request.url());
+    let response: CachedResponse;
+    try {
+      response = await cachedResponse(request.url());
+    } catch (error) {
+      // 要求を保留のまま残さず、取得できなかった原因を出して中断する
+      console.error(error);
+      await route.abort("failed");
+      return;
+    }
     await route.fulfill({ status: response.status, headers: response.headers, body: response.body });
   });
 };
