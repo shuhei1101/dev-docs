@@ -21,9 +21,9 @@ export const DocHeader = ({ title, kind, path, updatedAt, actions, titleNode }: 
       {titleNode ?? <h1 className="min-w-0 text-doc-title font-doc-title wrap-anywhere">{title}</h1>}
       {actions}
     </div>
-    {kind !== undefined && (
+    {(kind !== undefined || path !== undefined) && (
       <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-        <Badge variant="secondary">{kind}</Badge>
+        {kind !== undefined && <Badge variant="secondary">{kind}</Badge>}
         {path !== undefined && (
           <code className="font-mono text-xs">{path}</code>
         )}
