@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
 import type { Handler } from "./support/api-mock";
@@ -8,6 +8,7 @@ import {
   settingsSource,
   settingsView,
 } from "./support/fixtures";
+import { expect, test } from "./support/test";
 
 const TOAST = "端末の設定を保存し、配信元を再読み込みしました。";
 
