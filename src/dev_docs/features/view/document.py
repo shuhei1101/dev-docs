@@ -15,7 +15,13 @@ from dev_docs.features.convert.types import ConvertFailure
 from dev_docs.features.documents.aliases import collect_aliases
 from dev_docs.features.view.document_lists import CachedDocumentList, resolve_commit
 from dev_docs.features.view.edit import DocumentEdit, build_document_edit
-from dev_docs.features.view.nav import build_nav, first_page, mark_nav_changes
+from dev_docs.features.view.nav import (
+    build_nav,
+    document_name,
+    first_page,
+    mark_nav_changes,
+    row_title,
+)
 from dev_docs.features.view.paths import find_page, page_path
 from dev_docs.features.view.types import (
     AliasItem,
@@ -93,6 +99,12 @@ async def _unreadable(
     if failure is not None and failure.reason == "invalid_yaml":
         return failure
     return None
+
+
+def _kind_title(view: SourceView, kind: str) -> str:
+    """種類（文書の行の ID）の文書の行の名前を返却する。行が無ければ種類をそのまま返却する。"""
+    row = next((row for row in view.documents if row.id == kind), None)
+    return row_title(row) if row is not None else kind
 
 
 def _activate(tabs: list[NavTab], path: str | None) -> list[NavTab]:
@@ -306,6 +318,8 @@ async def _get_document(
             table_keys=[],
             diff=None,
             updated_at=datetime.now(tz=UTC),
+            name=decision,
+            kind_title=None,
         )
 
     # 返却する文書を決める
@@ -336,6 +350,8 @@ async def _get_document(
             table_keys=[],
             diff=None,
             updated_at=datetime.now(tz=UTC),
+            name=path,
+            kind_title=_kind_title(view, broken.kind),
         )
 
     # 文書の詳細と検討事項の一覧を取り、変換する
@@ -406,6 +422,8 @@ async def _get_document(
         diff=diff,
         updated_at=_updated_at(view, detail.document or document),
         edit=edit,
+        name=document_name(document),
+        kind_title=_kind_title(view, document.kind),
     )
 
 

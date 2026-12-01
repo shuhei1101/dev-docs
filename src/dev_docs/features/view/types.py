@@ -103,6 +103,10 @@ class DocumentResponse(ApiModel):
     updated_at: datetime
     # 文書の画面で本文を編集するときの元の内容・バージョン・表示した場所で修正できる項目（編集できない文書は `None`）
     edit: DocumentEdit | None = None
+    # 文書の名前（検討事項の文書は検討事項の ID、YAML を読み込めない文書は文書のページのパス）
+    name: str
+    # 文書の行の名前（文書の行を持たない検討事項の文書は `None`）
+    kind_title: str | None
 
 
 class ScreenSearchItem(ApiModel):

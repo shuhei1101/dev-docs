@@ -25,11 +25,16 @@ INDEX_FILE = "index.yaml"
 GLOB_CHARS = ("*", "?", "[")
 
 
+def document_name(document: IndexedDocument) -> str:
+    """文書の名前（メタデータの `name`、空か無ければ文書の ID）を返却する。"""
+    return str(document.metadata.get("name") or document.id)
+
+
 def _link(document: IndexedDocument, title: str | None = None) -> NavItem:
     """文書をサイドバーの `page` の項目にする。"""
     return NavItem(
         kind="page",
-        title=title or str(document.metadata.get("name") or document.id),
+        title=title or document_name(document),
         path=page_path(document),
         excluded=document.excluded,
     )
@@ -265,8 +270,8 @@ def _link_titled(entry: NavItem, title: str) -> NavItem:
     return NavItem(kind="page", title=title, path=entry.path, excluded=entry.excluded)
 
 
-def _tab_title(row: DocumentRow) -> str:
-    """nav が無いときのタブの名前（行の `title`、無ければ `id`）。"""
+def row_title(row: DocumentRow) -> str:
+    """文書の行の名前（行の `title`、無ければ `id`）。nav が無いときのタブの名前にもする。"""
     return row.title or row.id
 
 
@@ -295,7 +300,7 @@ def build_nav(view: SourceView, documents: Sequence[IndexedDocument]) -> list[Na
     if not nav:
         return [
             NavTab(
-                title=_tab_title(row),
+                title=row_title(row),
                 active=False,
                 items=_auto(
                     documents,
