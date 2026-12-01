@@ -92,7 +92,7 @@ constants:
     title: 長い値の文字数
     container: features/convert/markdown.py
     usecase: 文書の取得
-    summary: 「項目 / 値」の表で、これを超える値と改行を含む値は行の詳細（`<!-- row-detail -->`）に入れる
+    summary: '「項目 / 値」の表で、これを超える値と改行を含む値は行の詳細（`<!-- row-detail: {"at": 行の位置} -->`）に入れる'
     value: '100'
   - name: WIDE_KEYS
     title: 幅を広く取る列のキー
@@ -524,7 +524,7 @@ functions:
       description: '`<!-- table: {"kind": "plain"} -->` で囲んだ表と、長い値の行の詳細'
     process: |-
       1. 列名を `項目`・`値` にし、組ごとに 1 行を配置する。真偽の値は `CHECK_MARK` か空、参照のリンクに該当する値はリンクにする
-      2. `LONG_VALUE_CHARS` を超える値と改行を含む値は、セルに最初の行の先頭 `LONG_VALUE_CHARS` 文字と `…` を配置し、表の後ろの `<!-- row-detail: {行の位置} -->` 〜 `<!-- /row-detail -->` に本文の書き換えにかけた値を配置する
+      2. `LONG_VALUE_CHARS` を超える値と改行を含む値は、セルに最初の行の先頭 `LONG_VALUE_CHARS` 文字と `…` を配置し、表の後ろの `<!-- row-detail: {"at": 行の位置} -->` 〜 `<!-- /row-detail -->` に本文の書き換えにかけた値を配置する
     unit_tests:
       - name: test_render_attributes
         case: 正常
@@ -537,7 +537,7 @@ functions:
         summary: 長い値
         condition: 120 文字の値と、改行を含む値
         mock: なし
-        expected: '2 つのセルが `…` で終わり、表の後ろに `<!-- row-detail: 1 -->` と `<!-- row-detail: 2 -->` の範囲に全文がある'
+        expected: '2 つのセルが `…` で終わり、表の後ろに `<!-- row-detail: {"at": 1} -->` と `<!-- row-detail: {"at": 2} -->` の範囲に全文がある'
   - name: heading_anchors
     title: 見出しのアンカーの一覧
     kind: 関数

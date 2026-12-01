@@ -216,7 +216,7 @@ def render_attributes(
         if link is None and (len(text) > LONG_VALUE_CHARS or "\n" in text):
             cell = f"{_escape_cell(text.splitlines()[0][:LONG_VALUE_CHARS])}…"
             details.append(
-                f"<!-- row-detail: {position} -->\n\n"
+                f"<!-- row-detail: {json.dumps({'at': position})} -->\n\n"
                 f"{rewrite_text(text, context, head)}\n\n<!-- /row-detail -->"
             )
         else:
