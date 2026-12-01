@@ -7,7 +7,8 @@ import { cn } from "@/shared/lib/utils";
 
 type Props = {
   tabs: NavTab[];
-  currentIndex: number;
+  /** 現在地のタブ。null はどのタブも現在地にしない（`nav` のどのタブにも無い文書） */
+  currentIndex: number | null;
   source: string;
   search: DocViewSearch;
   onEmptyTab: (tab: NavTab) => void;

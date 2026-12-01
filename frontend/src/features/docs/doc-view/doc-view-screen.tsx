@@ -122,7 +122,7 @@ export const DocViewScreen = () => {
   ).data;
   const base = diffBase(doc, baseMarkdown);
 
-  useDocScreenEffects(pageTitle(active, source, emptyTab), source);
+  useDocScreenEffects(pageTitle(active, source, emptyTab, doc.name), source);
   const idle = !panels.search && !panels.help;
   useShortcut("search", () => open("search"), { enabled: idle });
   useShortcut("help", () => open("help"), { enabled: idle });
@@ -182,7 +182,9 @@ export const DocViewScreen = () => {
       <div className="shrink-0 bg-background px-3">
         <DocTabs
           tabs={doc.tabs}
-          currentIndex={Math.max(0, doc.tabs.indexOf(active.tab))}
+          currentIndex={
+            emptyTab || active.listed ? Math.max(0, doc.tabs.indexOf(active.tab)) : null
+          }
           source={source}
           search={search}
           onEmptyTab={(tab) => setEmpty({ tab, path: doc.path })}

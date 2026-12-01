@@ -1,10 +1,13 @@
 import type { NavItem, NavTab } from "@/shared/api/generated/model";
 
 export type ActivePage = {
+  /** 現在地のタブ。`listed` が false のときはサイドバーに並べるタブ */
   tab: NavTab;
   /** page を入れている group の名前（タブの直下の group から外側から順） */
   groups: string[];
   page: NavItem | null;
+  /** 開いている文書が `nav` のどれかのタブにあるか */
+  listed: boolean;
 };
 
 const findPage = (
@@ -23,7 +26,10 @@ const findPage = (
   return null;
 };
 
-/** `tabIndex` のタブ（省いたか、`path` がそのタブに無いときは `active` のタブ）から `path` の page と、その page を入れている group の並びを探す */
+/**
+ * `tabIndex` のタブ（省いたか、`path` がそのタブに無いときは `active` のタブ）から `path` の page と、その page を入れている group の並びを探す。
+ * `active` のタブも無ければ（`nav` のどのタブにも無い文書）、`tabIndex` のタブ（無ければ先頭）を `listed: false` で返却する
+ */
 export const findActivePage = (
   tabs: NavTab[],
   path: string,
@@ -33,11 +39,14 @@ export const findActivePage = (
   const inSelected = selected && findPage(selected.items, path, []);
   // 選んだタブに文書があればそのタブ、無ければ active のタブを現在地にする
   if (selected && inSelected) {
-    return { tab: selected, groups: inSelected.groups, page: inSelected.page };
+    return { tab: selected, groups: inSelected.groups, page: inSelected.page, listed: true };
   }
-  const tab = tabs.find((item) => item.active) ?? tabs[0];
-  const found = findPage(tab.items, path, []);
-  return { tab, groups: found?.groups ?? [], page: found?.page ?? null };
+  const activeTab = tabs.find((item) => item.active);
+  if (!activeTab) {
+    return { tab: selected ?? tabs[0], groups: [], page: null, listed: false };
+  }
+  const found = findPage(activeTab.items, path, []);
+  return { tab: activeTab, groups: found?.groups ?? [], page: found?.page ?? null, listed: true };
 };
 
 /** タブのサイドバーの一番上の page のパスを返却する */
@@ -53,10 +62,11 @@ export const firstPagePath = (tab: NavTab): string | null => {
   return walk(tab.items);
 };
 
-/** ブラウザのタブに出すタイトルを作る */
+/** ブラウザのタブに出すタイトルを作る（`docName` は文書の取得の `name`） */
 export const pageTitle = (
   active: ActivePage,
   source: string,
   emptyTab: NavTab | null = null,
+  docName?: string,
 ): string =>
-  `${emptyTab?.title ?? active.page?.title ?? active.tab.title} | ${source} | dev-docs`;
+  `${emptyTab?.title ?? active.page?.title ?? docName ?? active.tab.title} | ${source} | dev-docs`;

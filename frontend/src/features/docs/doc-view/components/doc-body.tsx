@@ -98,7 +98,7 @@ export const DocBody = ({
       .map((item) => `${item.id}:${item.body}`)
       .join("\n"),
   );
-  const title = findActivePage(doc.tabs, doc.path).page?.title ?? doc.path;
+  const title = findActivePage(doc.tabs, doc.path).page?.title ?? doc.name;
 
   const { ready, handle } = useMdmark(ref, {
     markdown,
