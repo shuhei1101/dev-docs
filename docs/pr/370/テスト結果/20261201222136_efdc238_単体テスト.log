@@ -1,0 +1,986 @@
+# 単体テスト（全 pass）
+
+## 単体テスト（バック）: run_runner（layer=backend-unit、commit 7569aa8。efdc238 はフロントのテストだけを変えた）
+
+$ gh workflow run test.yml --ref fix/doc-view/unlisted-doc-title-breadcrumb -f layer=backend-unit ...（実行 46654427750）
+tests/unit/dev_docs/features/admin/test_render.py::test_render_status PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_no_sources PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_unreachable PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_leftover_sources PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_render.py::test_source_row PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_render.py::test_source_row_when_not_served PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_service.py::test_get_status PASSED [  1%]
+tests/unit/dev_docs/features/admin/test_service.py::test_get_status_when_port_env PASSED [  1%]
+tests/unit/dev_docs/features/admin/test_service.py::test_get_status_when_unreachable PASSED [  1%]
+tests/unit/dev_docs/features/admin/test_service.py::test_get_status_when_leftover_sources PASSED [  1%]
+tests/unit/dev_docs/features/admin/test_service.py::test_version_state[same] PASSED [  1%]
+tests/unit/dev_docs/features/admin/test_service.py::test_version_state[older] PASSED [  1%]
+tests/unit/dev_docs/features/admin/test_service.py::test_version_state[newer] PASSED [  1%]
+tests/unit/dev_docs/features/admin/test_service.py::test_version_state_when_not_integer PASSED [  2%]
+tests/unit/dev_docs/features/changes/test_compare.py::test_changed_keys PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[other] PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[outside] PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[lowercase] PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[actor] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[external] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[process] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[system] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[store] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[start] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[question] PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[action] PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[result] PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[none] PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_hint_and_tip PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unknown_line PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[flowchart] PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[dataflow] PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[architecture] PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[dataflow-td] PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_frame PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unsafe_id PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state_representative PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state_without_representative PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_er PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_er_relation_dropped PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_marker_text PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unknown_kind PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_er_table_titles PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_er_table_titles_when_duplicated_or_untitled PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[flowchart] PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[graph] PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[er] PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[state-v2] PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[state] PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_not_mappable PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_clicks PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_clicks_unsafe_id PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_id_click PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_id_click_not_flowchart PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_embed_paths PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_in_code_block PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_missing PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_mermaid PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_tree PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_steps PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_issue PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_heading_link PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_no_issue_url PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_choices PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_id_link PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_id_link_no_heading PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_mermaid_click PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference_when_heading PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference_when_unknown PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_decisions PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_heading_anchor PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_target PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_target_when_unknown PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_no_schema PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_title_and_lead PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_hidden PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_attributes PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_multiline PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_diagram PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_er PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_section PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_not_heading PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_nested_brackets PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[unclosed] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[extra_close] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[reversed] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[name_after_close] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[empty_name] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order[order] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order[same_value_first] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[over] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[zero] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[no_element] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[superscript] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[key] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[title] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[missing] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_consecutive_brackets PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[name] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[dict_key] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[inside_empty] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[name] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[dict_key] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[inside_hidden] PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_other_item PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_text_heading PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_code_block PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_hidden PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_not_atx PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_closing_hashes PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_tilde_fence PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_test_files PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_examples PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key_physical_name PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key_duplicate_heading PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_objects PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_physical_name PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_closed_and_hidden PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_decisions PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_wide PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_decisions PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes_when_long PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_item_ranges PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_converter PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_failure PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_markdown PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_records PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_id_link PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_id_link_duplicate PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish_when_table_marker PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish_when_embed PASSED [ 22%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_alias_schema PASSED [ 22%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document PASSED [ 22%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document_when_aliases_number PASSED [ 22%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document_when_required_missing PASSED [ 22%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document_when_aliases_string PASSED [ 22%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_collect_aliases PASSED [ 22%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_collect_aliases_when_no_alias_rows PASSED [ 23%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path PASSED [ 23%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path_when_invalid[empty-key] PASSED [ 23%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path_when_invalid[bad-index] PASSED [ 23%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path_when_selector PASSED [ 23%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_get_field PASSED [ 23%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_missing[a.x] PASSED [ 23%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_missing[a.b[3].c] PASSED [ 24%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_missing[a.b.c] PASSED [ 24%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_selector PASSED [ 24%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[markdown] PASSED [ 24%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[upper-case] PASSED [ 24%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[source-code] PASSED [ 24%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[no-body-file] PASSED [ 25%]
+tests/unit/dev_docs/features/filter/test_fields.py::test_field_values PASSED [ 25%]
+tests/unit/dev_docs/features/filter/test_fields.py::test_field_values_when_columns PASSED [ 25%]
+tests/unit/dev_docs/features/filter/test_fields.py::test_heading_lines PASSED [ 25%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_parse_compare_value PASSED [ 25%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_parse_compare_value_when_invalid PASSED [ 25%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter PASSED [ 25%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_match_all PASSED [ 26%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_case_sensitive PASSED [ 26%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_regex_lines PASSED [ 26%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_not PASSED [ 26%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_glob PASSED [ 26%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_check_filter_when_group_keys PASSED [ 26%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_check_filter_when_not_child PASSED [ 26%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_check_filter_when_matches PASSED [ 27%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_compile_regex PASSED [ 27%]
+tests/unit/dev_docs/features/lifecycle/test_control.py::test_attach PASSED [ 27%]
+tests/unit/dev_docs/features/lifecycle/test_control.py::test_request PASSED [ 27%]
+tests/unit/dev_docs/features/lifecycle/test_control.py::test_request_when_in_progress PASSED [ 27%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone PASSED [ 27%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_up_to_date PASSED [ 28%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_migration_needed PASSED [ 28%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_in_progress PASSED [ 28%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_up_to_date_then_again PASSED [ 28%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_failed_then_again PASSED [ 28%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_run PASSED   [ 28%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_run_when_failed PASSED [ 28%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_run_when_timeout PASSED [ 29%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_run_when_not_found PASSED [ 29%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations PASSED [ 29%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_mapped_tags PASSED [ 29%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_unmappable PASSED [ 29%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_mapped_name PASSED [ 29%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits PASSED [ 30%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_validation_failed PASSED [ 30%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_not_permitted PASSED [ 30%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_timed_out PASSED [ 30%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_dry_run PASSED [ 30%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_mapped_tags PASSED [ 30%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_base_commit_unusable PASSED [ 30%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_conflict PASSED [ 31%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions PASSED [ 31%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions_when_not_found PASSED [ 31%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_conflict PASSED [ 31%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_conflict_when_version_mismatch PASSED [ 31%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_conflict_when_script_missing PASSED [ 31%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_conflict_when_no_pr_url PASSED [ 31%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions_when_key_missing PASSED [ 32%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions_when_base_commit_missing PASSED [ 32%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_body PASSED [ 32%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_whole_file_unparsable PASSED [ 32%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_body_path_unknown[unknown-path] PASSED [ 32%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_body_path_unknown[not-editable] PASSED [ 32%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions_when_body PASSED [ 33%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits PASSED [ 33%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_column_not_editable[description] PASSED [ 33%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_column_not_editable[path] PASSED [ 33%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_whole_file_mixed PASSED [ 33%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_whole_file_unparsable PASSED [ 33%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_replaced PASSED [ 33%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_key_mapping PASSED [ 34%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata PASSED [ 34%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_mapped PASSED [ 34%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_rule_index_missing PASSED [ 34%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_unreachable PASSED [ 34%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_ref_omitted PASSED [ 34%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_ref PASSED [ 34%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_ref_not_found PASSED [ 35%]
+tests/unit/dev_docs/features/metadata/test_route.py::test_build_metadata_router_when_metadata PASSED [ 35%]
+tests/unit/dev_docs/features/metadata/test_route.py::test_build_metadata_router_when_cross_origin PASSED [ 35%]
+tests/unit/dev_docs/features/metadata/test_route.py::test_build_metadata_router_when_ref PASSED [ 35%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_resolve_target PASSED [ 35%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_plan_migration PASSED [ 35%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_plan_migration_when_current PASSED [ 36%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_plan_migration_when_newer PASSED [ 36%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_plan_migration_when_no_version PASSED [ 36%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration PASSED [ 36%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_record PASSED [ 36%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_destructive PASSED [ 36%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_invalid_result PASSED [ 36%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_changed PASSED [ 37%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_export_sources PASSED [ 37%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_export_unreachable PASSED [ 37%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_export_unexpected_status PASSED [ 37%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources PASSED [ 37%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_id_omitted PASSED [ 37%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_name_unresolved PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_save_timeout PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_save_timeout_with_id_omitted PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_save_unconfirmed PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_fetch_unreachable PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_rejected PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_conflict PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_disabled_id_omitted PASSED [ 39%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_storage PASSED [ 39%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_load_steps PASSED [ 39%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_load_steps_when_none PASSED [ 39%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_load_steps_when_invalid_op PASSED [ 39%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_rename PASSED [ 39%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_add PASSED [ 39%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_delete PASSED [ 40%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_rename_conflict PASSED [ 40%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_delete_value PASSED [ 40%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_lift PASSED [ 40%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_unwrap PASSED [ 40%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_lift_conflict PASSED [ 40%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_flatten_vars PASSED [ 41%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_environment PASSED [ 41%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_environment_when_traced PASSED [ 41%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_values PASSED [ 41%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_values_when_type_mismatch PASSED [ 41%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_compile_parts PASSED [ 41%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_compile_parts_when_syntax_error PASSED [ 41%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_compile_parts_when_condition_braced PASSED [ 42%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example PASSED [ 42%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_condition_false PASSED [ 42%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_hook PASSED [ 42%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_agent PASSED [ 42%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_lang_missing PASSED [ 42%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_undefined PASSED [ 42%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_syntax_error PASSED [ 43%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_runtime_error PASSED [ 43%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompt_set_render PASSED [ 43%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompt_set_render_when_lang_missing PASSED [ 43%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompts_dir PASSED [ 43%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompts_dir_when_env PASSED [ 43%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts PASSED [ 44%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_agent PASSED [ 44%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_schema_violation PASSED [ 44%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_many_violations PASSED [ 44%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_id_mismatch PASSED [ 44%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_syntax_error PASSED [ 44%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_undefined_variable PASSED [ 44%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_required_missing PASSED [ 45%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_bundled PASSED [ 45%]
+tests/unit/dev_docs/features/settings/test_query.py::test_config_path PASSED [ 45%]
+tests/unit/dev_docs/features/settings/test_query.py::test_config_path_when_unset PASSED [ 45%]
+tests/unit/dev_docs/features/settings/test_query.py::test_config_path_when_xdg_config_home_set PASSED [ 45%]
+tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir PASSED [ 45%]
+tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir_when_unset_or_relative[env0] PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir_when_unset_or_relative[env1] PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir_when_unset_or_relative[env2] PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path_when_config_value PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path_when_xdg_state_home_set PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path_when_unset PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_mdmark_version PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_state_dir_env_set PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_missing PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_yaml_broken PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_schema_invalid PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_leftover_sources PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_newer_version PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_project_index_invalid PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_leftover_sources PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_query.py::test_listen_port PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_query.py::test_listen_port_when_unset PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_query.py::test_listen_port_when_invalid PASSED [ 49%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_get PASSED [ 49%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_put PASSED [ 49%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_pending_reload PASSED [ 49%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_rejected PASSED [ 49%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_unexpected_status PASSED [ 49%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_unreachable PASSED [ 49%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_version_conflict PASSED [ 50%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_storage PASSED [ 50%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources PASSED [ 50%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_defaults PASSED [ 50%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_outside_read_false PASSED [ 50%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_rejected PASSED [ 50%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_expected_version PASSED [ 50%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_version_conflict PASSED [ 51%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_storage PASSED [ 51%]
+tests/unit/dev_docs/features/view/test_columns.py::test_save PASSED      [ 51%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document PASSED [ 51%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_diff PASSED [ 51%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_convert_failed PASSED [ 51%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_yaml_unreadable PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_missing PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_not_git PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_aliases PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_decision PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_decision_name PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_not_in_nav PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_decision_ambiguous PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_body_path PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_embed PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_unreachable PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_document.py::test_not_found_fields PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_requests_concurrent PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_total_timeout PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_list_reused PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_diff_list_reused PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_config_changed PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_list_not_cacheable PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_source_unknown PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_edit PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_edit_other_ref PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_get_when_used PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_put_when_limit_exceeded PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_fetch_when_shared PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_fetch_when_failed PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_fetch_when_waiter_cancelled PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit_when_unresolvable[expression] PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit_when_unresolvable[unknown-branch] PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit_when_unresolvable[not-git] PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_markdown PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[not-write-api-kind] PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[sqlite] PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[metadata-only] PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[not-markdown-body] PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_converter PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_failure PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_edit.py::test_dump_source PASSED  [ 57%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_keyed_array PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_sections PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_hidden PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_ranges_missing PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_markdown PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[not-markdown-body] PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[metadata-only] PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[not-write-api-kind] PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_rendered PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_yaml_invalid PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_converter PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_markdown PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_missing PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav PASSED     [ 60%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_no_nav PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_metadata_filter PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_metadata_column_renamed PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_folder PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_common_keys PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_yaml_kind PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_nav.py::test_folder_items PASSED  [ 61%]
+tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_multiple_globs PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_records PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_nav.py::test_mark_nav_changes PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_nav.py::test_mark_nav_changes_when_deleted PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_nav.py::test_mark_nav_changes_when_group_missing PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_filter PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_records_filter PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_excluded PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_nav.py::test_row_title PASSED     [ 62%]
+tests/unit/dev_docs/features/view/test_nav.py::test_row_title_when_no_title PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_nav.py::test_document_name PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_nav.py::test_document_name_when_no_name PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_paths.py::test_page_path PASSED   [ 63%]
+tests/unit/dev_docs/features/view/test_paths.py::test_find_page PASSED   [ 63%]
+tests/unit/dev_docs/features/view/test_paths.py::test_find_page_when_body_path PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_paths.py::test_find_page_when_missing PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_document PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_document_missing PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_search PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_query_too_long PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_refs PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_columns PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_cross_origin PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_project_index_unreachable PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_preview PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_preview_not_yaml PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_search.py::test_screen_search PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_search.py::test_screen_search_when_unreachable PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_search.py::test_screen_search_when_excluded PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_search.py::test_screen_search_when_match_count PASSED [ 65%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_refused PASSED [ 66%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_timeout PASSED [ 66%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_total_timeout PASSED [ 66%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[source] PASSED [ 66%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[not_served] PASSED [ 66%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[ref] PASSED [ 66%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[doc] PASSED [ 66%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_unexpected_status PASSED [ 67%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_sources PASSED [ 67%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view PASSED [ 67%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view_when_not_git PASSED [ 67%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view_when_source_unknown PASSED [ 67%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_config PASSED [ 67%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_build_source_view_when_not_git PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_documents PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_fetch_document_list PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_documents_when_records PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_failure PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_record PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_yaml_unreadable PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_decisions PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_decision_when_ambiguous PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_search PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_refs_when_not_git PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_settings_sources PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_rejected PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_expected_version PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_conflict PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources_when_conflict PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources_when_invalid PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_sources_when_loading PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_timed_out PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_conflict PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_item_versions PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_item_versions_when_missing PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_search_when_excluded PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_search_when_match_count PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_when_value_null PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_when_common_keys_null PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_when_key_missing PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_list_when_records PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_when_excluded PASSED [ 72%]
+tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp PASSED [ 73%]
+tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_status PASSED [ 73%]
+tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_restart_in_progress PASSED [ 73%]
+tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_descriptions PASSED [ 73%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_to_tool_result PASSED [ 73%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_to_tool_result_when_json PASSED [ 73%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_tool_error PASSED    [ 73%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_tool_error_when_validation PASSED [ 74%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_tool_prompt_id PASSED [ 74%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_mcp_prompt_ids PASSED [ 74%]
+tests/unit/dev_docs/server/test_app.py::test_build_app PASSED            [ 74%]
+tests/unit/dev_docs/server/test_app.py::test_build_app_when_openapi PASSED [ 74%]
+tests/unit/dev_docs/server/test_app.py::test_build_app_when_screen PASSED [ 74%]
+tests/unit/dev_docs/server/test_app.py::test_build_app_when_mcp_without_slash PASSED [ 74%]
+tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware PASSED [ 75%]
+tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[with_slash] PASSED [ 75%]
+tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[prefix] PASSED [ 75%]
+tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[removed] PASSED [ 75%]
+tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[lifespan] PASSED [ 75%]
+tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware PASSED  [ 75%]
+tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware_when_other_path[/_admin/mcp/] PASSED [ 76%]
+tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware_when_other_path[/] PASSED [ 76%]
+tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware_when_other_path[/_apix] PASSED [ 76%]
+tests/unit/dev_docs/server/test_app.py::test_build_app_when_gzip PASSED  [ 76%]
+tests/unit/dev_docs/server/test_app.py::test_route_operation_id PASSED   [ 76%]
+tests/unit/dev_docs/server/test_app.py::test_route_operation_id_when_no_tag PASSED [ 76%]
+tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers PASSED [ 76%]
+tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_request_invalid PASSED [ 77%]
+tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_http_error PASSED [ 77%]
+tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_http_error_headers PASSED [ 77%]
+tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_details_snake PASSED [ 77%]
+tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_project_index_unreachable PASSED [ 77%]
+tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_project_index_failed PASSED [ 77%]
+tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_project_index_timed_out PASSED [ 77%]
+tests/unit/dev_docs/server/test_lifespan.py::test_build_lifespan PASSED  [ 78%]
+tests/unit/dev_docs/server/test_origin.py::test_require_same_origin PASSED [ 78%]
+tests/unit/dev_docs/server/test_origin.py::test_require_same_origin_when_fetch_site PASSED [ 78%]
+tests/unit/dev_docs/server/test_origin.py::test_require_same_origin_when_cross_origin PASSED [ 78%]
+tests/unit/dev_docs/server/test_origin.py::test_require_same_origin_when_unknown PASSED [ 78%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router PASSED [ 78%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_mdmark_version PASSED [ 79%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_asset PASSED [ 79%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_asset_missing PASSED [ 79%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded[/_api/none] PASSED [ 79%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded[/mcp/none] PASSED [ 79%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded[/_admin/none] PASSED [ 79%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_not_get[post-admin] PASSED [ 79%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_not_get[put-api] PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_not_get[delete-admin] PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_wrong_method PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_not_get PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_build_missing PASSED [ 80%]
+tests/unit/dev_docs/shared/test_errors.py::test_dev_docs_error_details PASSED [ 80%]
+tests/unit/dev_docs/shared/test_errors.py::test_dev_docs_error_details_when_no_extra PASSED [ 80%]
+tests/unit/dev_docs/shared/test_errors.py::test_project_index_unreachable_error PASSED [ 81%]
+tests/unit/dev_docs/shared/test_files.py::test_replace_file PASSED       [ 81%]
+tests/unit/dev_docs/shared/test_files.py::test_replace_file_when_new_folder PASSED [ 81%]
+tests/unit/dev_docs/shared/test_files.py::test_replace_file_when_replace_fails PASSED [ 81%]
+tests/unit/dev_docs/shared/test_hashing.py::test_content_hash PASSED     [ 81%]
+tests/unit/dev_docs/shared/test_hashing.py::test_value_hash PASSED       [ 81%]
+tests/unit/dev_docs/shared/test_paths.py::test_normalize_path PASSED     [ 82%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_format_path PASSED [ 82%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_format_path_when_index_first PASSED [ 82%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_format_path_when_empty PASSED [ 82%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_as_list PASSED     [ 82%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_as_list_when_not_list PASSED [ 82%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_from_error_when_required PASSED [ 82%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_from_error_when_additional_properties PASSED [ 83%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_from_error_when_type PASSED [ 83%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_from_error_when_enum PASSED [ 83%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_from_error_when_other PASSED [ 83%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations PASSED [ 83%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_many PASSED [ 83%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_registry PASSED [ 84%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml PASSED        [ 84%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml_when_syntax_error PASSED [ 84%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml_when_duplicate_key PASSED [ 84%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_roundtrip PASSED   [ 84%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_roundtrip_when_quotes PASSED [ 84%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_roundtrip_when_not_mapping PASSED [ 84%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_dump_roundtrip PASSED   [ 85%]
+tests/unit/dev_docs/test_main.py::test_build_parser PASSED               [ 85%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_serve PASSED    [ 85%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_migrate PASSED  [ 85%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_plan_and_record PASSED [ 85%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_removed_command[files] PASSED [ 85%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_removed_command[prompt-doc] PASSED [ 85%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_removed_command[migrate-source] PASSED [ 86%]
+tests/unit/dev_docs/test_main.py::test_main_when_version PASSED          [ 86%]
+tests/unit/dev_docs/test_main.py::test_main_when_help PASSED             [ 86%]
+tests/unit/dev_docs/test_main.py::test_main_when_no_command PASSED       [ 86%]
+tests/unit/dev_docs/test_serve.py::test_run_serve PASSED                 [ 86%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_config_invalid PASSED [ 86%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_port_in_use PASSED [ 87%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_startup_fails PASSED [ 87%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_prompt_invalid PASSED [ 87%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_restart PASSED    [ 87%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_leftover_sources PASSED [ 87%]
+tests/unit/dev_docs/test_serve.py::test_check_port PASSED                [ 87%]
+tests/unit/dev_docs/test_serve.py::test_check_port_when_time_wait PASSED [ 87%]
+tests/unit/dev_docs/test_serve.py::test_check_port_when_in_use PASSED    [ 88%]
+tests/unit/dev_docs/test_serve.py::test_find_port_owner PASSED           [ 88%]
+tests/unit/dev_docs/test_serve.py::test_find_port_owner_when_bind_is_hostname PASSED [ 88%]
+tests/unit/dev_docs/test_serve.py::test_find_port_owner_when_not_listening PASSED [ 88%]
+tests/unit/dev_docs/test_serve.py::test_find_port_owner_when_proc_missing PASSED [ 88%]
+tests/unit/dev_docs/test_serve.py::test_build_handlers PASSED            [ 88%]
+tests/unit/dev_docs/test_serve.py::test_build_handlers_when_prompt_invalid PASSED [ 88%]
+tests/unit/dev_docs/test_serve.py::test_announce_sources PASSED          [ 89%]
+tests/unit/dev_docs/test_serve.py::test_announce_sources_when_unreachable PASSED [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_plan PASSED     [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate PASSED               [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_current PASSED  [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_record PASSED   [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_destructive PASSED [ 90%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_newer PASSED    [ 90%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_config_invalid PASSED [ 90%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_sources_moved PASSED [ 90%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_project_index_unreachable PASSED [ 90%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_no_export PASSED [ 90%]
+tests/unit/dev_docs/test_serve.py::test_announce_sources_when_loading PASSED [ 90%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_listening PASSED [ 91%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_cleared PASSED [ 91%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_down PASSED [ 91%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_config_missing PASSED [ 91%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_input_unparsable PASSED [ 91%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_is_listening PASSED [ 91%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_is_listening_when_closed PASSED [ 92%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path PASSED [ 92%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_xdg_config_home_set PASSED [ 92%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_unset_or_relative[env0] PASSED [ 92%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_unset_or_relative[env1] PASSED [ 92%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_unset_or_relative[env2] PASSED [ 92%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_read_clone PASSED [ 92%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_read_clone_when_missing PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_server PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_server_when_no_venv PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_unit_exists PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_unit_start_fails PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_unit_check_times_out PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_name PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_name_when_empty PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_exists PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_exists_when_no_systemctl PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_exists_when_timeout PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_unit PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_unit_when_failed PASSED [ 94%]
+tests/unit/scripts/test_build_pages.py::test_main PASSED                 [ 95%]
+tests/unit/scripts/test_build_pages.py::test_main_when_no_public PASSED  [ 95%]
+tests/unit/scripts/test_build_pages.py::test_main_when_build_failed PASSED [ 95%]
+tests/unit/scripts/test_build_pages.py::test_list_public_guides PASSED   [ 95%]
+tests/unit/scripts/test_build_pages.py::test_list_public_guides_when_no_file PASSED [ 95%]
+tests/unit/scripts/test_build_pages.py::test_list_public_guides_when_invalid_row[no_category] PASSED [ 95%]
+tests/unit/scripts/test_build_pages.py::test_list_public_guides_when_invalid_row[no_file] PASSED [ 95%]
+tests/unit/scripts/test_build_pages.py::test_load_public_flowcharts PASSED [ 96%]
+tests/unit/scripts/test_build_pages.py::test_load_public_flowcharts_when_no_folder PASSED [ 96%]
+tests/unit/scripts/test_build_pages.py::test_load_public_flowcharts_when_invalid PASSED [ 96%]
+tests/unit/scripts/test_build_pages.py::test_index_document_paths PASSED [ 96%]
+tests/unit/scripts/test_build_pages.py::test_render_page PASSED          [ 96%]
+tests/unit/scripts/test_build_pages.py::test_render_page_when_nested_group PASSED [ 96%]
+tests/unit/scripts/test_build_pages.py::test_item_anchors PASSED         [ 96%]
+tests/unit/scripts/test_build_pages.py::test_item_anchors_when_in_code_block PASSED [ 97%]
+tests/unit/scripts/test_build_pages.py::test_rewrite_references PASSED   [ 97%]
+tests/unit/scripts/test_build_pages.py::test_rewrite_references_when_guide_path PASSED [ 97%]
+tests/unit/scripts/test_build_pages.py::test_rewrite_references_when_internal_document PASSED [ 97%]
+tests/unit/scripts/test_build_pages.py::test_rewrite_references_when_in_code_block PASSED [ 97%]
+tests/unit/scripts/test_build_pages.py::test_rewrite_references_when_unresolved PASSED [ 97%]
+tests/unit/scripts/test_build_pages.py::test_write_bundle_config PASSED  [ 98%]
+tests/unit/scripts/test_build_pages.py::test_run_mdmark PASSED           [ 98%]
+tests/unit/scripts/test_build_pages.py::test_run_mdmark_when_failed PASSED [ 98%]
+tests/unit/scripts/test_build_pages.py::test_run_mdmark_when_npx_missing PASSED [ 98%]
+tests/unit/scripts/test_on_conflict_script.py::test_main PASSED          [ 98%]
+tests/unit/scripts/test_on_conflict_script.py::test_main_when_env_missing PASSED [ 98%]
+tests/unit/scripts/test_on_conflict_script.py::test_main_when_push_failed PASSED [ 98%]
+tests/unit/scripts/test_on_conflict_script.py::test_main_when_pr_create_failed PASSED [ 99%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_no_record PASSED [ 99%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_runtime_changed PASSED [ 99%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_runtime_unchanged PASSED [ 99%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_record_unknown PASSED [ 99%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_sync_failed PASSED [ 99%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_restart_failed PASSED [100%]
+============================= 663 passed in 9.18s ==============================
+
+## 単体テスト（フロント）: run_runner（layer=frontend-unit、commit efdc238）
+
+$ gh workflow run test.yml --ref fix/doc-view/unlisted-doc-title-breadcrumb -f layer=frontend-unit ...（実行 46654944629）
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_dry_run 337ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog 467ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_edit 68ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_rejected 278ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_message_empty 88ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_invalid 85ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_outside_read 85ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_conflict 85ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_conflict 171ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_conflict_script_failed 161ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_conflict_script_not_configured 119ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_dry_run_conflict 53ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_storage 276ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_storage_field 155ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_base_commit_unusable 182ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_storage_field_when_not_stored 122ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_outside_click 83ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen 411ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_restart_dropped 212ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_body 43ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_empty_tab 137ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_unlisted 59ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_saving 183ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_leave_guard 60ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_conversion_error 40ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_navigation_blocked 128ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_sidebar_closed 257ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_edit_fields 69ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_not_editable 58ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_pending_panel 192ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_layout 40ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_comment_panel_in_url 209ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_leave_guard 44ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_scroll_restored 99ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark 84ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark_when_doc_changes 114ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark_when_doc_changes_ready 111ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark_when_load_failed 58ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark_when_aliases 58ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark_when_base_changes 63ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark_when_callbacks_change 57ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_to_mdmark_index 9ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark_when_map_config 56ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_mdmark_urls 9ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_mdmark_urls_when_meta_missing 6ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog 547ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx > test_use_commit_edits 73ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx > test_use_commit_edits_when_dry_run 11ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx > test_use_commit_edits_when_rejected 66ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx > test_use_commit_edits_when_conflict 7ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx > test_use_restart_from_latest 5ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx > test_use_restart_from_latest_when_body 6ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx > test_use_restart_from_latest_when_body_doc_missing 10ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_empty_query 432ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_excluded_count 333ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_only_excluded 314ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar 174ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_deleted 32ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_excluded 26ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_include_excluded 334ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_group_toggled 62ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_current_changed 41ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_changed_in_group 26ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_nested 26ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_moved_keeps_closed 31ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_change_appeared 31ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_long_name 8ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_all_sources 306ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen 320ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_locate 192ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_sorted 336ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_locate_body(summary) 107ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_locate_body(@file) 81ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_not_found 40ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_unreachable 44ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_source_failed 283ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_pending 61ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_not_pending 54ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_query_in_url 124ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_pending_source 281ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_search 243ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_leave_guard 145ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_over_limit 350ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body 91ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_internal_link 154ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_body_path 29ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_base 57ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_comments_changed 59ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_locating 59ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_scroll_restored 58ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_source_form_schema 13ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_source_form_schema_when_duplicate_id 5ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_source_form_schema_when_blank_line 1ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_to_form_values 0ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_apply_source 5ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_apply_source_when_edit 1ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_remove_source 0ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_to_form_values_when_outside_read 0ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_apply_source_when_outside_read 1ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_source_key 0ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_find_source 0ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_stored_storage 0ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_to_form_values_when_storage 0ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_apply_source_when_storage 1ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_edited 272ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_readonly 17ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_doc_field_editor 299ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_add_duplicate 158ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_edited_label 81ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_add_focus 59ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_doc_field_editor_when_enum 226ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_doc_field_editor_when_table 89ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_doc_field_editor_when_composing 27ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_doc_field_editor_when_markdown 20ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_doc_field_editor_when_value_not_in_markdown 56ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_add_cancel 76ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > 押した位置 > test_metadata_table_when_caret_at_clicked 29ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_caret_keyboard 24ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_tooltip 54ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_doc_field_editor_when_value_repeated 47ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_doc_field_editor_when_value_has_dollar 95ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_editable_title 56ms
+ ✓ tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts > test_to_commit_edits 3ms
+ ✓ tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts > test_upsert 1ms
+ ✓ tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts > test_upsert_when_base_commit 1ms
+ ✓ tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts > test_rebase 1ms
+ ✓ tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts > test_rebase_when_latest_changed 0ms
+ ✓ tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts > test_rebase_when_body_changed 1ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/tables.test.ts > test_find_tables 4ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/tables.test.ts > test_apply_hidden_columns 1ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/tables.test.ts > test_find_tables_when_legacy_marker 1ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/tables.test.ts > test_apply_hidden_columns_when_legacy_marker 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/tables.test.ts > test_column_table_keys 1ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/tables.test.ts > test_find_tables_when_json_marker 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/tables.test.ts > test_apply_hidden_columns_when_json_marker 1ms
+ ✓ tests/unit/frontend/src/features/settings/settings/hooks/use-source-form.test.tsx > test_use_source_form 65ms
+ ✓ tests/unit/frontend/src/features/settings/settings/hooks/use-source-form.test.tsx > test_use_source_form_when_422 22ms
+ ✓ tests/unit/frontend/src/features/settings/settings/hooks/use-source-form.test.tsx > test_use_source_form_when_conflict 14ms
+ ✓ tests/unit/frontend/src/features/settings/settings/hooks/use-source-form.test.tsx > test_use_source_form_when_row_moved 17ms
+ ✓ tests/unit/frontend/src/features/settings/settings/hooks/use-source-form.test.tsx > test_use_source_form_when_gone 8ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_compare_base 1ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_compare_base_when_other_rev 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_compare_base_when_no_commits 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_use_doc_navigation 43ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_use_doc_navigation_when_select_ref 6ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_use_doc_navigation_when_start_compare 6ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_use_doc_navigation_when_clear_diff 5ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_use_doc_navigation_when_locate 7ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_use_doc_navigation_when_search_result_in_other_source 9ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx > test_whole_file_editor 849ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx > test_source_delete_dialog 230ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx > test_source_delete_dialog_when_failed 45ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx > test_source_delete_dialog_when_conflict 36ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx > test_source_delete_dialog_when_gone 16ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx > test_source_delete_dialog_when_saving 65ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx > test_whole_file_editor_when_invalid 594ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx > test_comment_panel 265ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx > test_whole_file_editor_when_fallback 548ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx > test_whole_file_editor_when_markdown 27ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx > test_comment_panel_when_indeterminate 105ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx > test_comment_panel_when_clipboard_failed 54ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx > test_comment_panel_when_deleted 100ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx > test_comment_panel_when_accessible_name 37ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx > test_doc_breadcrumb 202ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx > test_doc_breadcrumb_when_nested_group 22ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx > test_doc_breadcrumb_when_empty_tab 15ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx > test_doc_breadcrumb_when_unlisted 17ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx > test_doc_breadcrumb_when_no_kind_title 13ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-leave-guard.test.tsx > test_use_leave_guard_when_active 132ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-leave-guard.test.tsx > test_use_leave_guard_when_inactive 45ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/edit.test.ts > test_body_edit_key 2ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/edit.test.ts > test_upsert_body_edit 2ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/edit.test.ts > test_use_pending_body_mode 15ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/edit.test.ts > test_preview_query_options 46ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-leave-guard.test.tsx > test_use_leave_guard_when_navigation_cancelled 196ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-leave-guard.test.tsx > test_use_leave_guard_when_navigation_confirmed 61ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-main.test.tsx > test_doc_main 167ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-main.test.tsx > test_doc_main_when_empty_tab 24ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-main.test.tsx > test_doc_main_when_conversion_error 16ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-main.test.tsx > test_doc_main_when_diff 34ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-main.test.tsx > test_doc_main_when_unlisted 26ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_find_active_page 2ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_find_active_page_when_nested_group 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_find_active_page_when_no_group 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_find_active_page_when_empty_tab 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_find_active_page_when_unlisted 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_first_page_path 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_first_page_path_when_empty 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_page_title 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_page_title_when_unlisted 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/queries.test.ts > test_document_query_options 60ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/queries.test.ts > test_base_markdown_query_options 5ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/queries.test.ts > test_base_markdown_query_options_when_added 6ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/queries.test.ts > test_load_document_when_not_found 6ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/markdown-field-panel.test.tsx > test_markdown_field_panel 319ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/markdown-field-panel.test.tsx > test_markdown_field_panel_when_reverted 88ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/markdown-field-panel.test.tsx > test_markdown_field_panel_when_closed 50ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/not-found-screen.test.tsx > test_not_found_screen 308ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/not-found-screen.test.tsx > test_not_found_screen_when_source_missing 46ms
+ ✓ tests/unit/frontend/src/features/settings/settings/queries.test.tsx > test_use_save_sources 139ms
+ ✓ tests/unit/frontend/src/features/settings/settings/queries.test.tsx > test_use_save_sources_when_expected_version 20ms
+ ✓ tests/unit/frontend/src/features/settings/settings/settings-screen.test.tsx > test_settings_screen 278ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/not-found-screen.test.tsx > test_not_found_screen_when_search_other_source 583ms
+ ✓ tests/unit/frontend/src/features/settings/settings/settings-screen.test.tsx > test_settings_screen_when_empty 45ms
+ ✓ tests/unit/frontend/src/features/settings/settings/settings-screen.test.tsx > test_settings_screen_when_single_key_off 123ms
+ ✓ tests/unit/frontend/src/features/settings/settings/settings-screen.test.tsx > test_settings_screen_when_project_index_failed 128ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-edit-bar.test.tsx > test_doc_edit_bar 162ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-edit-bar.test.tsx > test_doc_edit_bar_when_markdown 28ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-edit-bar.test.tsx > test_doc_edit_bar_when_other_mode_pending 33ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts > test_comments_of 5ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts > test_remove 4ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts > test_remove_when_missing 1ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts > test_restore 1ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts > test_restore_when_exists 1ms
+ ✓ tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx > test_to_project_index_unreachable 5ms
+ ✓ tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx > test_to_project_index_unreachable_when_kind_missing 1ms
+ ✓ tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx > test_to_project_index_unreachable_when_other 0ms
+ ✓ tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx > test_project_index_unreachable_alert unreachable 54ms
+ ✓ tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx > test_project_index_unreachable_alert timeout 9ms
+ ✓ tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx > test_project_index_unreachable_alert failed 7ms
+ ✓ tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx > test_project_index_unreachable_alert_when_reload 106ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-scroll-restoration.test.tsx > test_use_scroll_restoration_when_key_changed 13ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-scroll-restoration.test.tsx > test_use_scroll_restoration_when_first_render 2ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-scroll-restoration.test.tsx > test_use_scroll_restoration_when_new_key 2ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/hooks/use-missing-view.test.tsx > test_use_missing_view 154ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/hooks/use-missing-view.test.tsx > test_use_missing_view_when_source_missing 65ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx > test_source_table 179ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx > test_source_table_when_edit 119ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx > test_source_table_when_outside_read_disabled 19ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx > test_source_table_when_tooltip 61ms
+ ✓ tests/unit/frontend/src/app/error-fallback.test.tsx > test_error_fallback 123ms
+ ✓ tests/unit/frontend/src/app/error-fallback.test.tsx > test_error_fallback_when_project_index_failed 12ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/sidebar-resizer.test.tsx > test_sidebar_resizer_when_dragged 137ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/sidebar-resizer.test.tsx > test_sidebar_resizer_when_dragged_over_max 8ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/sidebar-resizer.test.tsx > test_sidebar_resizer_when_key 29ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/sidebar-resizer.test.tsx > test_sidebar_resizer_when_double_clicked 21ms
+ ✓ tests/unit/frontend/src/shared/core/app-error.test.ts > test_from_response 9ms
+ ✓ tests/unit/frontend/src/shared/core/app-error.test.ts > test_from_response_when_not_found 2ms
+ ✓ tests/unit/frontend/src/shared/core/app-error.test.ts > test_from_response_when_not_problem 1ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-tabs.test.tsx > test_doc_tabs 141ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-tabs.test.tsx > test_doc_tabs_when_empty 34ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-tabs.test.tsx > test_doc_tabs_when_no_current 15ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/components/missing-links.test.tsx > test_missing_links 189ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/components/missing-links.test.tsx > test_missing_links_when_source_missing 30ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/components/missing-links.test.tsx > test_missing_links_when_no_serving 8ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-column-persistence.test.ts > test_use_column_persistence 18ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-column-persistence.test.ts > test_use_column_persistence_when_failed 54ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-format.test.ts > test_format_comments 1ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-format.test.ts > test_build_issue_url 1ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-format.test.ts > test_build_issue_url_when_too_long 8ms
+ ✓ tests/unit/frontend/src/features/docs/shared/serving-sources.test.ts > test_serving_sources 2ms
+ ✓ tests/unit/frontend/src/features/docs/shared/serving-sources.test.ts > test_serving_sources_when_write_scope 1ms
+ ✓ tests/unit/frontend/src/features/docs/shared/serving-sources.test.ts > test_serving_sources_when_undefined 0ms
+ ✓ tests/unit/frontend/src/features/docs/shared/serving-sources.test.ts > test_unserved_sources 1ms
+ ✓ tests/unit/frontend/src/features/docs/shared/serving-sources.test.ts > test_unserved_sources_when_undefined 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-locating.test.ts > test_use_locating 19ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-locating.test.ts > test_use_locating_when_same_doc 3ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-locating.test.ts > test_use_locating_when_doc_left 5ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-locating.test.ts > test_use_locating_when_located 4ms
+ ✓ tests/unit/frontend/src/shared/core/handle-app-error.test.ts > test_handle_app_error 6ms
+ ✓ tests/unit/frontend/src/shared/core/handle-app-error.test.ts > test_handle_app_error_when_message 1ms
+ ✓ tests/unit/frontend/src/shared/core/handle-app-error.test.ts > test_handle_app_error_when_unknown 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/conversion-error-alert.test.tsx > test_conversion_error_alert 163ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/conversion-error-alert.test.tsx > test_conversion_error_alert_when_yaml 6ms
+ ✓ tests/unit/frontend/src/routes/index.test.ts > test_redirect_to_first_source 43ms
+ ✓ tests/unit/frontend/src/routes/index.test.ts > test_redirect_to_first_source_when_none 6ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/missing.test.ts > test_describe_missing 4ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/missing.test.ts > test_describe_missing_when_not_served 1ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/missing.test.ts > test_describe_missing_when_route 0ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/missing.test.ts > test_describe_missing_when_ref 1ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-shortcut.test.tsx > test_use_shortcut 31ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-shortcut.test.tsx > test_use_shortcut_when_input_focused 220ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-shortcut.test.tsx > test_use_shortcut_when_single_key_off 10ms
+ ✓ tests/unit/frontend/src/shared/components/confirm-dialog.test.tsx > test_use_confirm_dialog 323ms
+ ✓ tests/unit/frontend/src/shared/components/confirm-dialog.test.tsx > test_use_confirm_dialog_when_cancel 86ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-media-query.test.tsx > test_use_media_query 17ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-media-query.test.tsx > test_use_media_query_when_changed 3ms
+ ✓ tests/unit/frontend/src/shared/stores/legacy-key-storage.test.ts > test_legacy_key_storage_when_legacy 3ms
+ ✓ tests/unit/frontend/src/shared/stores/legacy-key-storage.test.ts > test_legacy_key_storage_when_both 1ms
+ ✓ tests/unit/frontend/src/shared/stores/legacy-key-storage.test.ts > test_legacy_key_storage_when_empty 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/sidebar-toggle.test.tsx > test_sidebar_toggle 228ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/sidebar-toggle.test.tsx > test_sidebar_toggle_when_closed 48ms
+ ✓ tests/unit/frontend/src/shared/adapters/api-client.test.ts > test_api_client 47ms
+ ✓ tests/unit/frontend/src/shared/adapters/api-client.test.ts > test_api_client_when_problem 9ms
+ ✓ tests/unit/frontend/src/shared/adapters/api-client.test.ts > test_api_client_when_network_error 9ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/diff-banner.test.tsx > test_diff_banner 398ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/diff-banner.test.tsx > test_diff_banner_when_clear 25ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/status-badge.test.tsx > test_status_badge 45ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/status-badge.test.tsx > test_status_badge_when_old_config_version 6ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/markdown-preview.test.tsx > test_markdown_preview 89ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-delayed-flag.test.tsx > test_use_delayed_flag 20ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-delayed-flag.test.tsx > test_use_delayed_flag_when_finished 4ms
+ ✓ tests/unit/frontend/src/app/query-client.test.ts > test_create_query_client 2ms
+ ✓ tests/unit/frontend/src/app/query-client.test.ts > test_create_query_client_when_meta_off 2ms
+ ✓ tests/unit/frontend/src/shared/core/shortcuts.test.ts > test_shortcuts_for 2ms
+ ✓ tests/unit/frontend/src/shared/core/shortcuts.test.ts > test_shortcuts_for_when_single_key_off 0ms
+ ✓ tests/unit/frontend/src/shared/core/shortcuts.test.ts > test_shortcuts_for_when_settings 0ms
+ ✓ tests/unit/frontend/src/app/router.test.tsx > test_create_app_router 6ms
+ ✓ tests/unit/frontend/src/app/router.test.tsx > test_parse_search_when_numeric_rev 1ms
+ ✓ tests/unit/frontend/src/app/router.test.tsx > test_stringify_search_when_numeric_rev 0ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/highlight.test.ts > test_split_highlight 3ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/highlight.test.ts > test_split_highlight_when_symbol 2ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-header.test.tsx > test_doc_header 116ms
+ ✓ tests/unit/frontend/src/shared/lib/logger.test.ts > test_create_logger 4ms
+ ✓ tests/unit/frontend/src/features/settings/settings/problem-errors.test.ts > test_to_field_errors 3ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/empty-tab.test.tsx > test_empty_tab_when_not_git 32ms
+ ✓ tests/unit/frontend/src/shared/components/shortcut-dialog/shortcut-dialog.test.tsx > test_shortcut_dialog 147ms
+ ✓ tests/unit/frontend/src/shared/components/skip-link.test.tsx > test_skip_link 136ms
+ ✓ tests/unit/frontend/src/shared/lib/format.test.ts > test_format_jst 1ms
+ ✓ tests/unit/frontend/src/shared/lib/format.test.ts > test_format_jst_when_date_changes 0ms
+ ✓ tests/unit/frontend/src/shared/stores/preferences.test.ts > test_clamp_sidebar_width 2ms
+ Test Files  70 passed (70)
+   Duration  34.19s (environment 46%, tests 26%, import 15%, setup 9%, transform 3%, worker 1%)
