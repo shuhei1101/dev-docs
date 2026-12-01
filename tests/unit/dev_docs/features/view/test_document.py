@@ -247,6 +247,52 @@ def test_get_document_when_decision(
     assert [tab.active for tab in response.tabs] == [False]
 
 
+def test_get_document_when_decision_name(
+    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+) -> None:
+    """検討事項の文書の名前（正常系）。"""
+    # 準備
+    _serve(fake_index, [doc_json("a", "docs/a.yaml")], decisions=["tmp/a", "tmp/b"])
+    fake_index.decision_texts[("sample", "D-1")] = "# D-1 の本文\n"
+    # 実行
+    response = _get(make_handlers(), "_decisions/D-1")
+    # 検証
+    assert response.name == "D-1"
+    assert response.kind_title is None
+
+
+def test_get_document_when_not_in_nav(
+    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+) -> None:
+    """nav に並べていない文書（正常系）。"""
+    # 準備
+    nav = {"tabs": [{"title": "規約", "items": [{"auto": {"document": "rules"}}]}]}
+    documents = [
+        doc_json("a", "docs/a.yaml", name="A"),
+        doc_json("m1", "memo/m1.yaml", kind="memo", name="メモ 1"),
+        doc_json("l1", "log/l1.yaml", kind="log", metadata={"id": "l1"}),
+    ]
+    _serve(
+        fake_index,
+        documents,
+        nav=nav,
+        documents=[
+            _row("rules", ["docs/*.yaml"]),
+            _row("memo", ["memo/*.yaml"], title="メモ"),
+            _row("log", ["log/*.yaml"]),
+        ],
+    )
+    handlers = make_handlers()
+    # 実行
+    memo = _get(handlers, "memo/m1")
+    log = _get(handlers, "log/l1")
+    # 検証
+    assert (memo.name, memo.kind_title) == ("メモ 1", "メモ")
+    assert (log.name, log.kind_title) == ("l1", "log")
+    assert [tab.active for tab in memo.tabs] == [False]
+    assert [tab.active for tab in log.tabs] == [False]
+
+
 def test_get_document_when_decision_ambiguous(
     fake_index: FakeIndex, make_handlers: Callable[..., Any]
 ) -> None:

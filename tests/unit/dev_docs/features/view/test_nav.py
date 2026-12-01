@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from dev_docs.features.view import nav as nav_module
-from dev_docs.features.view.nav import build_nav, mark_nav_changes
+from dev_docs.features.view.nav import build_nav, document_name, mark_nav_changes, row_title
 from dev_docs.features.view.types import NavItem, NavTab
 from dev_docs.integrations.project_index.types import DocumentRow, SourceView
 from dev_docs.integrations.project_index.types import IndexedDocument as Document
@@ -660,3 +660,43 @@ def test_build_nav_when_excluded(
     assert [(item.path, item.excluded) for item in tabs[1].items] == [
         ("docs/design/architecture", True)
     ]
+
+
+def test_row_title() -> None:
+    """行の title（正常系）。"""
+    # 準備
+    row = DocumentRow(id="memo", paths=["memo/*.yaml"], schema={}, title="メモ")
+    # 実行
+    title = row_title(row)
+    # 検証
+    assert title == "メモ"
+
+
+def test_row_title_when_no_title() -> None:
+    """title を持たない行（正常系）。"""
+    # 準備
+    row = DocumentRow(id="log", paths=["log/*.yaml"], schema={})
+    # 実行
+    title = row_title(row)
+    # 検証
+    assert title == "log"
+
+
+def test_document_name(make_document: Callable[..., Document]) -> None:
+    """メタデータの name（正常系）。"""
+    # 準備
+    document = make_document(id="m1", metadata={"id": "m1", "name": "メモ 1"})
+    # 実行
+    name = document_name(document)
+    # 検証
+    assert name == "メモ 1"
+
+
+def test_document_name_when_no_name(make_document: Callable[..., Document]) -> None:
+    """name を持たない文書（正常系）。"""
+    # 準備
+    document = make_document(id="l1", metadata={"id": "l1"})
+    # 実行
+    name = document_name(document)
+    # 検証
+    assert name == "l1"

@@ -53,6 +53,28 @@ test("test_doc_view_screen_when_empty_tab", async () => {
   expect(router.state.location.pathname).toBe("/s/a.md");
 });
 
+test("test_doc_view_screen_when_unlisted", async () => {
+  useHandlers(
+    documentResponse({
+      path: "memo/m1",
+      name: "メモ 1",
+      kindTitle: "メモ",
+      tabs: [
+        { title: "設計書", active: false, items: [group("設計", [page("A", "a.md")])] },
+        { title: "規約", active: false, items: [page("R", "r.md")] },
+      ],
+    }),
+  );
+
+  renderApp("/s/memo/m1");
+
+  expect(await screen.findByRole("heading", { level: 1, name: "メモ 1" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "設計書" })).not.toHaveAttribute("aria-current");
+  expect(screen.getByRole("link", { name: "規約" })).not.toHaveAttribute("aria-current");
+  expect(screen.getByRole("link", { name: "A" })).toBeInTheDocument();
+  await waitFor(() => expect(document.title).toBe("メモ 1 | s | dev-docs"));
+});
+
 test("test_doc_view_screen_when_conversion_error", async () => {
   useHandlers(
     documentResponse({
