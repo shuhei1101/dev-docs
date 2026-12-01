@@ -51,7 +51,7 @@ functions:
       type: list[NavTab]
       description: タブの並び
     process: |-
-      1. `view.nav` が無い場合、`view.documents` の行ごとに 1 つのタブを作り、`auto: {document: 行の id, group_by: '@folder'}` と同じ並びにする
+      1. `view.nav` が無い場合、`view.documents` の行ごとに、文書の行の名前をタブの名前にした 1 つのタブを作り、`auto: {document: 行の id, group_by: '@folder'}` と同じ並びにする
       2. `nav.tabs[]` ごとに、先にタブの `items[]` を `group` の入れ子までたどって `page` が指す文書を集め、そのタブの `auto` の結果から除く。その上で `items[]` を上から次のように参照する
          - `group` は `kind` が `group` の項目を作り、子の `items[]` を同じ読み方で入れ子にする
          - `page` は、文書の行が 1 ファイルだけならその文書、`{行の id}/{文書の ID}` ならその文書の `kind` が `page` の項目にする。無い文書は飛ばす（`nav` の検査は project-index が行う）
@@ -254,6 +254,80 @@ functions:
         condition: '行 `notes`（`records: files`、`paths: [notes/index/files.yaml]`）の要素 2 件'
         mock: なし
         expected: '`group` の項目が無く、要素 2 件の `page` の項目が文書のページのパスの順に並ぶ'
+  - name: row_title
+    title: 文書の行の名前
+    kind: 関数
+    container: features/view/nav.py
+    usecase: 文書の取得
+    role: 変換
+    summary: 文書の行の名前（`nav` が無いときのタブの名前）を返却する
+    scope: public
+    args:
+      - name: row
+        title: 文書の行
+        type: DocumentRow
+        required: true
+        passing: positional
+        description: '`view.documents` の 1 行'
+    returns:
+      type: str
+      description: 行の `title`。無ければ行の `id`
+    process: 1. `row.title` があればそれ、無ければ `row.id` を返却する
+    notes:
+      再利用と新規作成の判定: |-
+        | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+        | --- | --- | --- | --- |
+        | `row_title` | 行の名前・タブの名前・title | 同じファイルの内部関数 `_tab_title`（`row.title or row.id`） | 既存を広げる（`_tab_title` を公開の `row_title` に改名し、document.py も使用する） |
+    unit_tests:
+      - name: test_row_title
+        case: 正常
+        summary: 行の title
+        condition: '`title` が `メモ`、`id` が `memo` の行'
+        mock: なし
+        expected: '`メモ`'
+      - name: test_row_title_when_no_title
+        case: 正常
+        summary: title を持たない行
+        condition: '`title` が無く `id` が `log` の行'
+        mock: なし
+        expected: '`log`'
+  - name: document_name
+    title: 文書の名前
+    kind: 関数
+    container: features/view/nav.py
+    usecase: 文書の取得
+    role: 変換
+    summary: 文書の名前（サイドバーの page の名前）を返却する
+    scope: public
+    args:
+      - name: document
+        title: 文書
+        type: IndexedDocument
+        required: true
+        passing: positional
+        description: 文書の一覧の 1 件
+    returns:
+      type: str
+      description: メタデータの `name`。空か無ければ文書の ID
+    process: 1. `document.metadata` の `name` が空でなければそれ、無ければ `document.id` を返却する。サイドバーの page の名前もこの関数で求める
+    notes:
+      再利用と新規作成の判定: |-
+        | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+        | --- | --- | --- | --- |
+        | `document_name` | 文書の名前・name | 同じファイルの内部関数 `_link` の中の `metadata.get("name") or document.id` | 既存を広げる（その式を公開の `document_name` に切り出し、`_link` と document.py が使用する） |
+    unit_tests:
+      - name: test_document_name
+        case: 正常
+        summary: メタデータの name
+        condition: '`name` が `メモ 1` の文書'
+        mock: なし
+        expected: '`メモ 1`'
+      - name: test_document_name_when_no_name
+        case: 正常
+        summary: name を持たない文書
+        condition: '`name` を持たない ID `l1` の文書'
+        mock: なし
+        expected: '`l1`'
 tags:
   - name: topic:api
     main: true

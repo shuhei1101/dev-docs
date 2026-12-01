@@ -94,7 +94,9 @@ export const ViewGetDocumentDefaultResponse = zod.object({
   "options": zod.union([zod.array(zod.string()),zod.null()]).optional(),
   "columns": zod.union([zod.array(zod.string()),zod.null()]).optional()
 }).describe('表示した場所で修正できる項目 1 つ。'),zod.null()])
-}).describe('文書の取得の `edit`（文書の画面で本文を編集するときの元の内容と項目）。'),zod.null()]).optional()
+}).describe('文書の取得の `edit`（文書の画面で本文を編集するときの元の内容と項目）。'),zod.null()]).optional(),
+  "name": zod.string(),
+  "kindTitle": zod.union([zod.string(),zod.null()])
 }).describe('GET `/_api/sources/{source}/docs[/{path}]` の応答。')
 
 /**
@@ -185,7 +187,9 @@ export const ViewGetDocumentResponse = zod.object({
   "options": zod.union([zod.array(zod.string()),zod.null()]).optional(),
   "columns": zod.union([zod.array(zod.string()),zod.null()]).optional()
 }).describe('表示した場所で修正できる項目 1 つ。'),zod.null()])
-}).describe('文書の取得の `edit`（文書の画面で本文を編集するときの元の内容と項目）。'),zod.null()]).optional()
+}).describe('文書の取得の `edit`（文書の画面で本文を編集するときの元の内容と項目）。'),zod.null()]).optional(),
+  "name": zod.string(),
+  "kindTitle": zod.union([zod.string(),zod.null()])
 }).describe('GET `/_api/sources/{source}/docs[/{path}]` の応答。')
 
 /**

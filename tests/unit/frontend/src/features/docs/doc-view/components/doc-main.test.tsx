@@ -9,11 +9,22 @@ vi.mock("@/features/docs/doc-view/components/doc-body", () => ({
   DocBody: () => <div data-testid="doc-body" />,
 }));
 
-const renderDocMain = (doc: ReturnType<typeof documentResponse>, emptyTab: unknown = null) =>
+const listedActive = (doc: ReturnType<typeof documentResponse>) => ({
+  tab: doc.tabs[0],
+  groups: ["設計"],
+  page: page("A", "a.md"),
+  listed: true,
+});
+
+const renderDocMain = (
+  doc: ReturnType<typeof documentResponse>,
+  emptyTab: unknown = null,
+  active: unknown = listedActive(doc),
+) =>
   renderInRouter(
     <DocMain
       doc={doc as never}
-      active={{ tab: doc.tabs[0], groups: ["設計"], page: page("A", "a.md") } as never}
+      active={active as never}
       search={{}}
       refs={refsResponse() as never}
       emptyTab={emptyTab as never}
@@ -67,4 +78,20 @@ test("test_doc_main_when_diff", async () => {
   renderDocMain(documentResponse({ diff: { base: "7c0aa11" } }));
 
   expect(await screen.findByRole("region", { name: "差分" })).toBeInTheDocument();
+});
+
+test("test_doc_main_when_unlisted", async () => {
+  const doc = documentResponse({ path: "memo/m1", name: "メモ 1", kindTitle: "メモ" });
+
+  renderDocMain(doc, null, { tab: doc.tabs[0], groups: [], page: null, listed: false });
+
+  expect(await screen.findByRole("heading", { level: 1, name: "メモ 1" })).toBeInTheDocument();
+  // 種類のバッジとパンくずの 2 か所に文書の行の title が出る
+  expect(screen.getAllByText("メモ")).toHaveLength(2);
+  const crumbs = within(screen.getByRole("navigation", { name: "パンくず" }))
+    .getAllByRole("listitem")
+    .map((item) => item.textContent);
+  expect(crumbs).toEqual(["s", "メモ", "メモ 1"]);
+  expect(screen.queryByRole("heading", { level: 1, name: "memo/m1" })).toBeNull();
+  expect(screen.queryByText("設計書")).toBeNull();
 });

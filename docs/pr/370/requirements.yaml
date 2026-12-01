@@ -1,0 +1,37 @@
+docs:
+  - page: docs/interface/IF-155-10.yaml
+    new: false
+    change: 応答に文書の名前と文書の行の title を追加し、nav に並べていない文書のテストケースを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T12:38:40.996129+00:00'
+  - page: docs/screen/SCR-155-1.yaml
+    new: false
+    change: nav に並べていない文書のパンくず・文書のタイトル・ページのタイトル・文書の情報の種類を、文書の名前と文書の行の title にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T12:45:29.193139+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: MOD-155-26（nav.ts）・MOD-155-13（doc-main.tsx）・MOD-155-11（doc-breadcrumb.tsx）・MOD-155-16（doc-tabs.tsx）・MOD-155-20（doc-view-screen.tsx）・MOD-155-10（doc-body.tsx）・MOD-155-159（document.py）・MOD-155-160（nav.py）・MOD-155-164（types.py）の現在地と名前の決め方を修正する（目次の index.yaml 自体は変えない）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T13:00:04.563365+00:00'
+scope_out:
+  - item: PR ドキュメントなど nav に並べていない文書を、配信元の設定の nav へ並べる
+    reason: 規約『開発ドキュメントのナビゲーション』のタブの並びから外れるため、配信元の設定ではなく画面の側で扱う（Issue の経緯）
+    plan: none
+  - item: 文書の画面の結合テスト（doc-view-screen.spec.ts）がランナーで実行ごとに異なるテストでタイムアウトする
+    reason: 本文・目次の描画を待つ既存のテストの不安定さで、今回の要望（nav に並べていない文書の見出し・パンくず）に含まれない。reviewer の対象外の報告
+    plan: '#371'
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書を参照する流れは変わらないが、見出しとパンくずの出し方を変えるため回帰を確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: 画面で参照する全体の流れは変わらない
+    depends_on: []

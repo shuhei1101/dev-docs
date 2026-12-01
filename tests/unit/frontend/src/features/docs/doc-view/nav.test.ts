@@ -60,6 +60,24 @@ test("test_find_active_page_when_empty_tab", () => {
   expect(active.groups).toEqual([]);
 });
 
+test("test_find_active_page_when_unlisted", () => {
+  const tabs = [
+    { title: "はじめに", active: false, items: [page("G", "g.md")] },
+    { title: "設計", active: false, items: [page("D", "d.md")] },
+  ];
+
+  const selected = findActivePage(tabs, "a.md", 1);
+  const omitted = findActivePage(tabs, "a.md");
+
+  for (const active of [selected, omitted]) {
+    expect(active.listed).toBe(false);
+    expect(active.page).toBeNull();
+    expect(active.groups).toEqual([]);
+  }
+  expect(selected.tab).toBe(tabs[1]);
+  expect(omitted.tab).toBe(tabs[0]);
+});
+
 test("test_first_page_path", () => {
   const tab = { title: "T", active: true, items: [group("G", [page("B", "b.md")]), page("C", "c.md")] };
 
@@ -73,7 +91,15 @@ test("test_first_page_path_when_empty", () => {
 test("test_page_title", () => {
   const tab = { title: "設計書", active: true, items: [page("A", "a.md")] };
 
-  const title = pageTitle({ tab, groups: [], page: page("A", "a.md") }, "s");
+  const title = pageTitle({ tab, groups: [], page: page("A", "a.md"), listed: true }, "s");
 
   expect(title).toBe("A | s | dev-docs");
+});
+
+test("test_page_title_when_unlisted", () => {
+  const tab = { title: "はじめに", active: false, items: [page("G", "g.md")] };
+
+  const title = pageTitle({ tab, groups: [], page: null, listed: false }, "s", null, "メモ 1");
+
+  expect(title).toBe("メモ 1 | s | dev-docs");
 });

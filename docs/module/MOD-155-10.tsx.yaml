@@ -39,6 +39,7 @@ components:
       - コメントの配置先のこの文書のコメント（`id`・`body` の並び）が変わったら、描き終えた本文で `reloadComments()` を呼んでマーカーを再描画する（パネルの修正・削除と、mdmark の追加・修正・削除のどれも同じ経路）
       - 本文のクリックを取得し、同じ配信元の文書への相対リンクは、`document.bodyPath` があればそれを、無ければ `document.path` を基準に解決して `navigate`（`rev` を保つ）、外の URL は `target="_blank" rel="noopener"` で開く
       - 描き終えたら、ルーターが持つ本文の領域（`data-scroll-restoration-id="doc-body"`）の位置（`useElementScrollRestoration`）が今の位置より下なら、その位置へもう一度戻す。ルーターは描いた直後に戻すが、本文は mdmark が描き終えるまで高さが無いので、戻る・進むで位置が 0 になる。文書ごとに 1 回だけ戻す
+      - mdmark に指定する文書のタイトル（`docTitle`）は、`nav` の開いている page の名前、無ければ `document.name` にする
       - mdmark の `commentStore` はコメントのストアへつなぐ（`docId` は `{source}@{ref}:{path}`。`update`・`remove` はストアの `update(id, body)`・`remove(id)`）
     unit_tests:
       - name: test_doc_body
