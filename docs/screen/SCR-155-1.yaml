@@ -106,7 +106,7 @@ elements:
     kind: nav
     position: 本文の上
     description: 開いている文書の階層
-    label: '`{配信元の ID}` / `{タブ名}` / `{外側の group の名前}` / … / `{内側の group の名前}` / `{文書の名前}`（group に入っていない文書は `{配信元の ID}` / `{タブ名}` / `{文書の名前}`、`nav` のどのタブにも無い文書は `{配信元の ID}` / `{文書の行の title}` / `{文書の名前}`）'
+    label: '`{配信元の ID}` / `{タブ名}` / `{外側の group の名前}` / … / `{内側の group の名前}` / `{文書の名前}`（group に入っていない文書は `{配信元の ID}` / `{タブ名}` / `{文書の名前}`、`nav` のどのタブにも無い文書は `{配信元の ID}` / `{文書の行の title}` / `{文書の名前}`、そのうち文書の行を持たない検討事項の文書（文書の取得.kindTitle が `null`）は `{配信元の ID}` / `{文書の名前}`）'
     visible_when: 常時（文書の無いタブでは `{配信元の ID}` / `{タブ名}`）
     source: 文書の取得.source・文書の取得.tabs[].items（`nav` のどのタブにも無い文書は文書の取得.kindTitle・文書の取得.name）
     action: 配信元の ID のクリックで配信元のトップ、タブ名のクリックで `tab` を保ってそのタブの一番上の文書を開く。group・文書の行の title・末尾はリンクにしない
@@ -128,7 +128,7 @@ elements:
     kind: label
     position: 本文の上 > 文書のタイトルの下
     description: 種類・文書のパス・更新日時
-    label: 種類のバッジ（タブ名。`nav` のどのタブにも無い文書は文書の行の title）、文書のパス（等幅）、`更新 {日時}`
+    label: 種類のバッジ（タブ名。`nav` のどのタブにも無い文書は文書の行の title。文書の取得.kindTitle が `null` の文書は出さない）、文書のパス（等幅）、`更新 {日時}`
     visible_when: 文書があるとき
     display_format: 更新日時は `MM/DD HH:mm JST`（例 `10/26 23:40 JST`）。`time` 要素の `datetime` に ISO 8601 を持つ
     source: 文書の取得.tabs[].title・文書の取得.kindTitle・文書の取得.path・文書の取得.updatedAt

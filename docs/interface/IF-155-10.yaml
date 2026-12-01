@@ -534,7 +534,7 @@ flows:
       ```
     expected:
       - '`_decisions/D-1` が 200 で、`path` が `_decisions/D-1`、`markdown` が `tmp/a/.mindstella/docs/D-1.md` の本文のまま'
-      - '`tabs` は sample の `nav` のタブで、どのサイドバーの項目も選ばれていない'
+      - '`tabs` は sample の `nav` のタブで、どのサイドバーの項目も選ばれていない。`name` が `D-1`、`kindTitle` が `null`'
       - '`updatedAt` が要求した時点の日時で、`bodyPath`・`diff` が `null`'
       - '2 つのフォルダにある `_decisions/D-2` と、どこにも無い `_decisions/D-3` は 404 で、`missing` が `doc`'
     test: test_normal_when_decision_document_returned
@@ -1170,11 +1170,11 @@ response:
   - name: name
     type: str
     description: 返却した文書の名前（共通のキー `name`）
-    notes: '`name` を持たない文書は文書の ID。画面は `nav` に並べていない文書の文書のタイトルとパンくずに出す'
+    notes: '`name` を持たない文書は文書の ID、検討事項の文書は検討事項の ID。画面は `nav` に並べていない文書の文書のタイトルとパンくずに出す'
   - name: kindTitle
-    type: str
+    type: str | None
     description: 返却した文書の行（`documents[]` の 1 行）の `title`
-    notes: '`title` を持たない行は行の ID（`nav` が無いときのタブの名前と同じ）。画面は `nav` に並べていない文書のパンくずと文書の情報の種類に出す'
+    notes: '`title` を持たない行は行の ID（`nav` が無いときのタブの名前と同じ）、文書の行を持たない検討事項の文書は `null`。画面は `nav` に並べていない文書のパンくずと文書の情報の種類に出す'
 response_notes: '本文の描画（mdmark）・リンクの組み立て・コメント・本文の差分の強調は画面が持つ。差分の強調は、`ref` を `diff.base` にして取った `markdown` を mdmark の `baseMarkdown` に指定して付ける。'
 status_codes:
   - code: '200'
