@@ -270,7 +270,7 @@ def test_get_document_when_not_in_nav(
     documents = [
         doc_json("a", "docs/a.yaml", name="A"),
         doc_json("m1", "memo/m1.yaml", kind="memo", name="メモ 1"),
-        doc_json("l1", "log/l1.yaml", kind="log", metadata={"id": "l1"}),
+        doc_json("l1", "log/l1.yaml", kind="log", name="", metadata={"id": "l1", "name": ""}),
     ]
     _serve(
         fake_index,
