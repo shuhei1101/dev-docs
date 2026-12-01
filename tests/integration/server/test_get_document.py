@@ -569,6 +569,44 @@ def test_normal_when_conversion_failed(
         1,
         1,
     )
+    # sample の行は title を持たないため、行の ID が行の名前になる
+    assert (unreadable.json()["name"], unreadable.json()["kindTitle"]) == ("docs/doc-1", "sample")
+
+
+def test_normal_when_not_in_nav(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """`nav` のどのタブにも並べていない文書も、文書の名前と文書の行の `title` を返却する（正常系）。"""
+    # 準備（memo・log の行は nav のどのタブにも並べない。log の行は title を持たない）
+    log_schema = {"type": "object", "properties": {"id": {"type": "string"}}}
+    source = IndexSource(
+        documents=[
+            row("sample", ["docs/*.yaml"], title="サンプル"),
+            row("memo", ["memo/*.yaml"], title="メモ"),
+            row("log", ["log/*.yaml"], schema=log_schema),
+        ],
+        docs={
+            None: _sample(
+                doc("m1", "memo/m1.yaml", kind="memo", data={"id": "m1", "name": "メモ 1"}),
+                doc("l1", "log/l1.yaml", kind="log", data={"id": "l1"}),
+            )
+        },
+        nav=NAV,
+    )
+    real_index.serve("sample", source)
+    env = make_server(real_index)
+    # 実行
+    memo = env.client.get("/_api/sources/sample/docs/memo/m1")
+    log = env.client.get("/_api/sources/sample/docs/log/l1")
+    listed = env.client.get("/_api/sources/sample/docs/docs/doc-1")
+    # 検証
+    assert memo.status_code == 200
+    assert [tab["title"] for tab in memo.json()["tabs"]] == ["規約", "補足"]
+    assert [tab["active"] for tab in memo.json()["tabs"]] == [False, False]
+    assert (memo.json()["name"], memo.json()["kindTitle"]) == ("メモ 1", "メモ")
+    assert log.status_code == 200
+    assert (log.json()["name"], log.json()["kindTitle"]) == ("l1", "log")
+    assert (listed.json()["name"], listed.json()["kindTitle"]) == ("文書 1", "サンプル")
 
 
 def test_error_when_not_found(real_index: RealIndex, make_server: Callable[..., ServerEnv]) -> None:
@@ -1170,6 +1208,7 @@ def test_normal_when_decision_document_returned(
     assert [tab["active"] for tab in body["tabs"]] == [False, False]
     assert datetime.fromisoformat(body["updatedAt"]) >= before
     assert (body["bodyPath"], body["diff"]) == (None, None)
+    assert (body["name"], body["kindTitle"]) == ("D-1", None)
     assert ambiguous.status_code == 404
     assert (ambiguous.json()["missing"], ambiguous.json()["value"]) == ("doc", "_decisions/D-2")
     assert missing.status_code == 404
