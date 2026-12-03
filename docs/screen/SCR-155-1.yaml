@@ -316,7 +316,7 @@ elements:
     notes:
       狭い幅の高さ: |-
         幅 48rem 未満で下から出すときは、パネルの高さを画面の高さ（`dvh`）の 75% 以内にする。一覧を参照しながらコメントを選ぶ区画なので、一覧の高さを優先し、本文には残りの 25% からトップバー（48px）を除いた高さを残す。`detect_screen_issues` の `fixed-area-height`（目安 25%）はトップバーとパネルの合計で判定するため、このパネルを開いた場面では検出が出る（目安を超えるのはこのため）。
-        見出し（`コメント`・件数・閉じるボタン）の行と、コメントの一覧の操作のバー（`すべて選択`・`選択 {件数} 件をコピー`・`Issue を作成`）だけをパネルの上に残し、その下のコメントをスクロールする。
+        見出し（`コメント`・件数・閉じるボタン）の行と、コメントの一覧の操作のバー（`すべて選択`・`{件数} 件選択中`・`Issue を作成`・`コピー`）だけをパネルの上に残し、その下のコメントをスクロールする。
         見出しと操作のバーを残すと、下にコメント 1 件分の場所・引用の行を残せない低い画面では、見出しと操作のバーを残さずパネル全体を縦にスクロールし、操作のバーのボタンへスクロールで届くようにする。
         幅 48rem 以上で右に出すときの高さは変えない。
   - name: コメントのパネルを閉じる
@@ -336,21 +336,16 @@ elements:
     description: このブラウザのタブで溜めたコメントを文書ごとにまとめた一覧と、選んだコメントへの操作のバー
     visible_when: コメントのパネルを開いているとき
     source: コメントの配置先（このブラウザのタブで溜めた全ての文書のコメント）
-    component: CMP-834-1#
-    args:
-      - name: comments
-        value: 溜めたコメント。`id` はコメントの ID、`docId` は `{配信元の ID}:{文書のパス}`、`docTitle` は文書の名前、`location` は直前の見出しを ` › ` でつないだ文字（見出しが無いときは `冒頭`）、`quote` は選んだ文字列、`body` はコメントの本文、`createdAt` は保存した日時
-      - name: selected
-        value: 選んだコメントの ID（追加したコメントは選んだ状態で加える）
-      - name: actions
-        value: '`[{ key: "copy", label: "選択 {件数} 件をコピー" }, { key: "issue", label: "Issue を作成" }]`（`issue` は `文書の取得.github` が `null` のときは並べない。選択が変わるたびに `{件数}` を入れて指定し直す）'
-      - name: quoteLines
-        value: '`2`'
-      - name: emptyText
-        value: '`コメントはありません。本文の文字列を選ぶと追加できます。`'
     notes:
       操作のバーの位置: 操作のバーはコメントの一覧の上端に配置し、パネルの中でスクロールしても見出しの下に留める（画面の CSS）
       読み込み: 文書の画面の mdmark の読み込みを待ってから要素を描く
+      mdmark とのつなぎ: |-
+        mdmark のコメントの一覧のカスタム要素 `<mdmark-comment-list>`（外部ライブラリの設計書『mdmark』と mdmark のガイド『部品をカスタム要素で使用する』）に次を指定する。
+        - `comments`: 溜めたコメント。`id` はコメントの ID、`docId` は `{配信元の ID}:{文書のパス}`、`docTitle` は文書の名前、`location` は直前の見出しを ` › ` でつないだ文字（見出しが無いときは `冒頭`）、`quote` は選んだ文字列、`body` はコメントの本文、`createdAt` は保存した日時
+        - `selected`: 選んだコメントの ID（追加したコメントは選んだ状態で加える）
+        - `actions`: `[{ key: "issue", label: "Issue を作成" }, { key: "copy", label: "コピー" }]`（`issue` は `文書の取得.github` が `null` のときは並べない。最後の `copy` が塗りのボタンになる）
+        - `quoteLines`: `2`
+        - `emptyText`: `コメントはありません。本文の文字列を選ぶと追加できます。`
     overflow:
       type: wrap
       unbounded: true
@@ -467,13 +462,13 @@ elements:
     kind: button
     position: コメントのパネル > コメントの一覧 > 操作のバー
     description: 選んだコメントをまとめてクリップボードへコピーする
-    label: '`選択 {件数} 件をコピー`（プライマリ）'
+    label: '`コピー`（操作のバーの最後のボタンで、塗りのボタン）'
     visible_when: 溜めたコメントがあるとき
     enabled_when: 選んだコメントが 1 件以上のとき
     action: クリックで選んだコメントを一覧の順に、配信元の ID・リビジョン・文書のパス・見出し・引用・本文をまとめてコピーし、結果を通知で出す
     label_display: text_only
     confirm: none
-    disabled_reason: 選んだコメントが 0 件の間は、ボタンの文言の件数と、すべて選択・コメントの選択のチェックボックスで選べることを示す
+    disabled_reason: 選んだコメントが 0 件の間は、操作のバーの `0 件選択中` と、すべて選択・コメントの選択のチェックボックスで選べることを示す
   - name: Issue を作成
     kind: button
     position: コメントのパネル > コメントの一覧 > 操作のバー
@@ -727,17 +722,14 @@ elements:
     source: 文書の取得.edit.blocks[].value
     target: 編集中の変更の直コミット.edits[].values（キーは項目のパス、値は行の配列）
     action: 入力のたびに行の配列を編集中の変更（変更前の値に編集を始めたときの値を持つ）に入れる。行の追加・削除・並べ替えは持たない（ファイル全体の編集で修正する）
-    component: CMP-472-61#
-    args:
-      - name: columns
-        value: '`文書の取得.edit.blocks[].columns` の列（`key` は列のキー、`title` は列の見出し）。全ての列の `render` が、スキーマの型から選んだ入力欄（文字・選択肢・真偽）を返却する。`width` は指定せず、入力欄が収まる幅を列の最小の幅にする'
-      - name: rows
-        value: 編集中の行（無ければ `文書の取得.edit.blocks[].value`）。`key` は行の位置
-      - name: features
-        value: '`sort` を `enabled: false` で削除する（行の並びは配列の順のまま。`pin`・`resize` は種類 `data` の既定）'
     notes:
       読み上げ名: '`{項目の名前} の {行の番号} 行目の {列名}`'
-      mdmark とのつなぎ: 表は mdmark の表のカスタム要素で描き、セルの入力欄は列の `render` が返却する。`columns[].editable` は使用せず、入力のたびに画面が編集中の変更に入れる
+      mdmark とのつなぎ: |-
+        mdmark の表のカスタム要素 `<mdmark-table>`（外部ライブラリの設計書『mdmark』）に次を指定する。
+        - `columns`: `文書の取得.edit.blocks[].columns` の列（`key` は列のキー、`title` は列の見出し）。全ての列の `render` が、スキーマの型から選んだ入力欄（文字・選択肢・真偽）を返却する。`width` は指定せず、入力欄が収まる幅を列の最小の幅にする
+        - `rows`: 編集中の行（無ければ `文書の取得.edit.blocks[].value`）。`key` は行の位置
+        - `features`: `sort` を `enabled: false` で削除する（行の並びは配列の順のまま。`pin`・`resize` は種類 `data` の既定）
+        表は mdmark の表のカスタム要素で描き、セルの入力欄は列の `render` が返却する。`columns[].editable` は使用せず、入力のたびに画面が編集中の変更に入れる
     retained_state:
       - what: 入力した値（編集中の変更）
         store: session_storage

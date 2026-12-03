@@ -131,26 +131,21 @@ elements:
     label: 列はメタデータの取得の `columns[].label`。削除の操作を持つ種類は末尾に操作の列
     visible_when: 選んでいる種類の `served` が `true` で、行が 1 件以上のとき（追加した行だけのときも出す）
     source: メタデータの取得.kinds[].rows[]
-    component: CMP-472-61#
-    args:
-      - name: columns
-        value: 'メタデータの取得の `columns[]`（`key` は列のキー、`title` は `label`、`editable` は列の `editable`）。先頭の列は `pinned: true`。文書・ファイルの列は `render` で行が指す文書のリンクを返却する。削除の操作を持つ種類は末尾に操作の列（`sortable: false`・`addInput: false`、`render` で行の削除ボタンを返却する）'
-      - name: rows
-        value: '`メタデータの取得.kinds[].rows[]` に編集中の変更を重ね、絞り込みの入力欄に一致する行と、追加の変更の行。`key` は `rows[].id`、`values` は編集中の変更があれば変更後の値（`list` の列は文字列の配列）。行の `editable` が `false` の行と削除の変更がある行は `editable: false`。削除の変更がある行は `className` に `is-deleted`、変更した値の列は `cellClassNames` に `is-dirty`'
-      - name: features
-        value: '`count`・`columns`・`reorder` を追加する（`sort`・`pin`・`resize` は種類 `data` の既定。`filter` は付けない）。種類の `canAdd` が `true` のときは `add`（`keyTitle` は `ID`、`emptyKeyMessage`・`duplicateKeyMessage` と `validateKey` は追加の行の ID の入力欄の入力チェックの文言）'
-      - name: editCaret
-        value: '`pointer`'
-      - name: state
-        value: localStorage の `dev-docs:v2:metadata:table-state` のその種類の値（無ければ指定しない）
     notes:
       狭い幅: mdmark の表が要素の中で横にスクロールし、画面は横にスクロールさせない
       編集中の行: 変更した値のセル（`is-dirty`）は背景の色を変え、削除した行（`is-deleted`）は取り消し線と半透明で出す。見た目は画面の CSS が決める
       読み込み: 文書の画面と同じ mdmark の読み込みを待ってから要素を描く。読み込めないときは取得の失敗の表示を見出し `表の部品を読み込めませんでした` で出す
+      mdmark とのつなぎ: |-
+        mdmark の表のカスタム要素 `<mdmark-table>`（外部ライブラリの設計書『mdmark』）に次を指定する。
+        - `columns`: メタデータの取得の `columns[]`（`key` は列のキー、`title` は `label`、`editable` は列の `editable`）。列の `editable` が `false` の列は `addInput: false`。行のキー（`rows[].id`）は列に含まれず、行の追加では `features.add.keyTitle` の入力欄で入れる。先頭の列は `pinned: true`。文書・ファイルの列は `render` で行が指す文書のリンクを返却する。削除の操作を持つ種類は末尾に操作の列（`sortable: false`・`addInput: false`、`render` で行の削除ボタンを返却する）
+        - `rows`: `メタデータの取得.kinds[].rows[]` に編集中の変更を重ね、絞り込みの入力欄に一致する行と、追加の変更の行。`key` は `rows[].id`、`values` は編集中の変更があれば変更後の値（`list` の列は文字列の配列）。行の `editable` が `false` の行と削除の変更がある行は `editable: false`。削除の変更がある行は `className` に `is-deleted`、変更した値の列は `cellClassNames` に `is-dirty`
+        - `features`: `columns`・`reorder` を追加する（`sort`・`pin`・`resize` は種類 `data` の既定。件数は件数の表示に出すため `count`、絞り込みは画面の入力欄で行うため `filter` は付けない）。種類の `canAdd` が `true` のときは `add`（`keyTitle` は `ID`、`emptyKeyMessage`・`duplicateKeyMessage` と `validateKey` は追加の行の ID の入力欄の入力チェックの文言）
+        - `editCaret`: `pointer`
+        - `state`: localStorage の `dev-docs:v2:metadata:table-state` のその種類の値（無ければ指定しない）
     width: 画面の横幅から左右の余白を除いた幅（上限なし）
     table:
       default_sort: メタデータの取得の並び順。列の見出しで並べ替えられる
-      filter: 絞り込みの入力欄で、どれかの列の値に入力を含む行だけを `rows` に指定する。件数は表のメニューのボタンに `{表示している行の数} / {全ての行の数} 件` で出す
+      filter: 絞り込みの入力欄で、どれかの列の値に入力を含む行だけを `rows` に指定する。件数は件数の表示に出す
       column_visibility: true
       selection: none
       sticky_header: true
@@ -268,6 +263,15 @@ elements:
     description: 選んでいる種類に行が無いこと
     label: '`{title}はありません。`（行を追加できる種類は `「行追加」で追加できます。` を続ける）'
     visible_when: 選んでいる種類の `served` が `true` で、行も追加の変更も無いとき
+  - name: 件数の表示
+    kind: label
+    position: 本文 > 種類の表の上の右端
+    description: 絞り込みに一致した行の数と、選んでいる種類の全ての行の数
+    label: '`{一致した行の数} / {全ての行の数} 件`（絞り込みの入力欄が空のときは `{全ての行の数} 件`）'
+    visible_when: 種類の表を出しているとき
+    source: メタデータの取得.kinds[].rows の件数と、編集中の追加の変更の件数
+    notes:
+      読み上げ: '`role="status"` で、絞り込みの入力が変わったときに読み上げる'
   - name: 絞り込みで行が無いことの表示
     kind: label
     position: 本文 > 種類の表の代わり
