@@ -131,6 +131,8 @@ const RowsTable = ({ block, rows, onChange }: { block: EditBlock; rows: Rows; on
         initial.keys.map((column) =>
           createPortal(
             <Input
+              // 本文（.mdmark）の中には Preflight の box-sizing が適用されないため、セルの幅に収める
+              className="box-border"
               aria-label={`${block.label} の ${index + 1} 行目の ${column}`}
               defaultValue={rows[index]?.[column] ?? ""}
               onChange={(event) => change(index, column, event.target.value)}
