@@ -5,10 +5,12 @@ import { MetadataTable } from "@/features/metadata/metadata/metadata-table";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import { metadataColumn, metadataKind, metadataResponse, metadataRow } from "@tests/helpers/fixtures";
-import { fakeMdmarkAdapter, installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
+import { installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
 import { renderInRouter } from "@tests/helpers/render";
 
-vi.mock("@/shared/adapters/mdmark", fakeMdmarkAdapter);
+vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
+  (await import("@tests/helpers/mdmark-elements")).fakeMdmarkAdapter(importOriginal),
+);
 
 installFakeMdmarkElements();
 

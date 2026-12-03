@@ -109,7 +109,7 @@ export const commentListElement = (root: ParentNode = document) => {
   return el as unknown as FakeMdmarkElement;
 };
 
-/** `vi.mock("@/shared/adapters/mdmark", fakeMdmarkAdapter)` に指定する、読み込みが解決する偽物 */
+/** `vi.mock("@/shared/adapters/mdmark", …)` の factory から呼ぶ、読み込みが解決する偽物 */
 export const fakeMdmarkAdapter = async (importOriginal: () => Promise<Record<string, unknown>>) => ({
   ...(await importOriginal()),
   loadMdmark: vi.fn(async () => ({ mount: vi.fn() })),

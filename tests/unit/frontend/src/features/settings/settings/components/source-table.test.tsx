@@ -6,10 +6,12 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { SourceTable } from "@/features/settings/settings/components/source-table";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { settingsSource } from "@tests/helpers/fixtures";
-import { fakeMdmarkAdapter, installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
+import { installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
 import { renderInRouter } from "@tests/helpers/render";
 
-vi.mock("@/shared/adapters/mdmark", fakeMdmarkAdapter);
+vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
+  (await import("@tests/helpers/mdmark-elements")).fakeMdmarkAdapter(importOriginal),
+);
 
 installFakeMdmarkElements();
 

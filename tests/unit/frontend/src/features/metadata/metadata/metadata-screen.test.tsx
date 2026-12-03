@@ -12,11 +12,13 @@ import {
   settingsSource,
   settingsView,
 } from "@tests/helpers/fixtures";
-import { fakeMdmarkAdapter, installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
+import { installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
 import { server } from "@tests/helpers/msw-server";
 import { renderApp } from "@tests/helpers/render-app";
 
-vi.mock("@/shared/adapters/mdmark", fakeMdmarkAdapter);
+vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
+  (await import("@tests/helpers/mdmark-elements")).fakeMdmarkAdapter(importOriginal),
+);
 
 installFakeMdmarkElements();
 

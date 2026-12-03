@@ -4,10 +4,12 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 import { CommentPanel } from "@/features/docs/shared/comments/comment-panel";
 import { useCommentStore } from "@/features/docs/shared/comments/comment-store";
-import { commentListElement, fakeMdmarkAdapter, installFakeMdmarkElements } from "@tests/helpers/mdmark-elements";
+import { commentListElement, installFakeMdmarkElements } from "@tests/helpers/mdmark-elements";
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
-vi.mock("@/shared/adapters/mdmark", fakeMdmarkAdapter);
+vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
+  (await import("@tests/helpers/mdmark-elements")).fakeMdmarkAdapter(importOriginal),
+);
 
 installFakeMdmarkElements();
 
