@@ -458,8 +458,7 @@ export const EditingCell: Story = {
   parameters: { msw: listed(metadata) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "説明 project-index.yaml を持つフォルダ 1 つ を編集" }),
-    );
+    // 表のカスタム要素は、編集できるセルを押すと入力欄を開く
+    await userEvent.click(await canvas.findByText("project-index.yaml を持つフォルダ 1 つ"));
   },
 };
