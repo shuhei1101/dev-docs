@@ -89,7 +89,12 @@ export type MdmarkCommentListElement = HTMLElement & {
   actions: MdmarkCommentListAction[];
   quoteLines: number;
   emptyText: string;
+  externalForm: boolean;
+  renderBody: (comment: MdmarkCommentListItem) => Node;
 };
+
+/** `mdmark-comment-edit-request` の `detail` */
+export type MdmarkCommentEditRequestDetail = { id: string };
 
 /** mdmark のモジュール（利用側が使用する関数の型は利用側が指定する） */
 export type MdmarkModule = Record<string, unknown>;

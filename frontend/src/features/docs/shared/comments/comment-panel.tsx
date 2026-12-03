@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
-import { useMemo, useRef } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
 import {
@@ -11,6 +12,7 @@ import {
   useCommentStore,
 } from "@/features/docs/shared/comments/comment-store";
 import type {
+  MdmarkCommentEditRequestDetail,
   MdmarkCommentListAction,
   MdmarkCommentListElement,
   MdmarkCommentListItem,
@@ -23,7 +25,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/shared/components/ui/sheet";
-import { type MdmarkEventHandlers, useMdmarkElement } from "@/shared/hooks/use-mdmark-element";
+import { Textarea } from "@/shared/components/ui/textarea";
+import {
+  type MdmarkEventHandlers,
+  useCellContainers,
+  useMdmarkElement,
+} from "@/shared/hooks/use-mdmark-element";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/utils";
 
@@ -41,6 +48,11 @@ const QUOTE_LINES = 2;
 const ISSUE_ACTION: MdmarkCommentListAction = { key: "issue", label: "Issue を作成" };
 
 const COPY_ACTION: MdmarkCommentListAction = { key: "copy", label: "コピー" };
+
+const BLANK_MESSAGE = "コメントを入力してください。";
+
+/** コメントの本文の入れ物の列のキー */
+const BODY_SLOT = "body";
 
 type Props = {
   open: boolean;
@@ -73,11 +85,72 @@ const CommentList = ({
   return <mdmark-comment-list ref={ref} />;
 };
 
+type EditFormProps = {
+  initial: string;
+  onSave: (body: string) => void;
+  onCancel: () => void;
+};
+
+/** コメントの修正欄。空白だけの本文は保存せず、修正欄の下に案内を出す */
+const CommentEditForm = ({ initial, onSave, onCancel }: EditFormProps) => {
+  const [draft, setDraft] = useState(initial);
+  const [blank, setBlank] = useState(false);
+  const errorId = useId();
+  const save = () => {
+    if (draft.trim() === "") {
+      setBlank(true);
+      return;
+    }
+    onSave(draft);
+  };
+  return (
+    <div className="space-y-2">
+      <Textarea
+        aria-label="コメント"
+        aria-invalid={blank || undefined}
+        aria-describedby={blank ? errorId : undefined}
+        value={draft}
+        // 修正を始めたコメントの修正欄へフォーカスを移す
+        // eslint-disable-next-line jsx-a11y/no-autofocus
+        autoFocus
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+          // パネルの Sheet を閉じない
+          event.stopPropagation();
+          event.preventDefault();
+          onCancel();
+        }}
+      />
+      {blank && (
+        <p id={errorId} className="text-sm text-destructive">
+          {BLANK_MESSAGE}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" size="sm" onClick={onCancel}>
+          キャンセル
+        </Button>
+        <Button size="sm" onClick={save}>
+          保存
+        </Button>
+      </div>
+    </div>
+  );
+};
+
 /** 溜めたコメントの一覧と、コピー・起票 */
 export const CommentPanel = ({ open, onOpenChange, github, onLocate }: Props) => {
   const comments = useCommentStore((state) => state.comments);
   const { setSelectedIds, update, remove, restore } = useCommentStore.getState();
   const narrow = useMediaQuery("(max-width: 47.99rem)");
+  // 修正中のコメントの ID
+  const [editing, setEditing] = useState<string | null>(null);
+  const containerOf = useCellContainers();
+  const renderBody = useCallback(
+    (comment: MdmarkCommentListItem) => containerOf(comment.id, BODY_SLOT),
+    [containerOf],
+  );
 
   const items = useMemo(() => comments.map(toListItem), [comments]);
   const selected = useMemo(
@@ -120,6 +193,7 @@ export const CommentPanel = ({ open, onOpenChange, github, onLocate }: Props) =>
 
   // 削除したコメントは、通知の「元に戻す」で削除する前の位置に戻す
   const removeWithUndo = (id: string) => {
+    if (editing === id) setEditing(null);
     const removed = remove(id);
     if (removed === null) return;
     toast("コメントを削除しました。", {
@@ -149,7 +223,15 @@ export const CommentPanel = ({ open, onOpenChange, github, onLocate }: Props) =>
         </SheetHeader>
         <div className={cn("comment-panel-list flex-1 overflow-y-auto px-4 pb-4", narrow && NARROW_LIST)}>
           <CommentList
-            props={{ comments: items, selected, actions, quoteLines: QUOTE_LINES, emptyText: EMPTY_TEXT }}
+            props={{
+              comments: items,
+              selected,
+              actions,
+              quoteLines: QUOTE_LINES,
+              emptyText: EMPTY_TEXT,
+              externalForm: true,
+              renderBody,
+            }}
             events={{
               "mdmark-comments-select": (event) => {
                 setSelectedIds((event.detail as { ids: string[] }).ids);
@@ -164,15 +246,32 @@ export const CommentPanel = ({ open, onOpenChange, github, onLocate }: Props) =>
                 const comment = commentOf((event.detail as { id: string }).id);
                 if (comment !== undefined) onLocate(comment);
               },
-              "mdmark-comment-edit": (event) => {
-                const { id, body } = event.detail as { id: string; body: string };
-                update(id, body);
+              "mdmark-comment-edit-request": (event) => {
+                setEditing((event.detail as MdmarkCommentEditRequestDetail).id);
               },
               "mdmark-comment-delete": (event) => {
                 removeWithUndo((event.detail as { id: string }).id);
               },
             }}
           />
+          {comments.map((comment) =>
+            createPortal(
+              editing === comment.id ? (
+                <CommentEditForm
+                  initial={comment.body}
+                  onSave={(body) => {
+                    update(comment.id, body);
+                    setEditing(null);
+                  }}
+                  onCancel={() => setEditing(null)}
+                />
+              ) : (
+                <p className="text-sm whitespace-pre-wrap wrap-anywhere">{comment.body}</p>
+              ),
+              containerOf(comment.id, BODY_SLOT),
+              comment.id,
+            ),
+          )}
         </div>
       </SheetContent>
     </Sheet>
