@@ -41,7 +41,7 @@ class FakeMdmarkElement extends HTMLElement {
 }
 
 const TABLE_PROPS = ["columns", "rows", "features", "editCaret", "state"] as const;
-const COMMENT_LIST_PROPS = ["comments", "selected", "actions", "quoteLines", "emptyText"] as const;
+const COMMENT_LIST_PROPS = ["comments", "selected", "actions", "quoteLines", "emptyText", "externalForm", "renderBody"] as const;
 
 class FakeMdmarkTable extends FakeMdmarkElement {
   /** 列の `render` が返却した中身を、行と列の順に再配置する */
@@ -81,9 +81,23 @@ const defineProps = (target: typeof FakeMdmarkElement, names: readonly string[],
 
 defineProps(FakeMdmarkTable, TABLE_PROPS, (el) => (el as FakeMdmarkTable).paint());
 
-class FakeMdmarkCommentList extends FakeMdmarkElement {}
+/** `<mdmark-comment-list>` は `renderBody` が返却した中身を、コメントの順に自分の中へ配置する */
+class FakeMdmarkCommentList extends FakeMdmarkElement {
+  paint() {
+    const comments = (this.valueOf("comments") as { id: string }[] | undefined) ?? [];
+    const renderBody = this.valueOf("renderBody") as ((comment: { id: string }) => Node | string) | undefined;
+    this.replaceChildren();
+    if (renderBody === undefined) return;
+    for (const comment of comments) {
+      const item = document.createElement("div");
+      item.dataset.commentId = comment.id;
+      item.append(renderBody(comment));
+      this.append(item);
+    }
+  }
+}
 
-defineProps(FakeMdmarkCommentList, COMMENT_LIST_PROPS);
+defineProps(FakeMdmarkCommentList, COMMENT_LIST_PROPS, (el) => (el as FakeMdmarkCommentList).paint());
 
 /** `<mdmark-table>`・`<mdmark-comment-list>` の偽物を登録する（何度呼んでも 1 回だけ） */
 export const installFakeMdmarkElements = () => {
