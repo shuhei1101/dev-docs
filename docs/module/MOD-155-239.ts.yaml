@@ -163,6 +163,22 @@ data_models:
       - name: emptyText
         type: string
         description: コメントが 0 件のときの文言
+      - name: externalForm
+        type: boolean
+        description: '`true` で修正のボタンが組み込みの修正欄を開かず、`mdmark-comment-edit-request` を送信する'
+      - name: renderBody
+        type: '(comment: MdmarkCommentListItem) => Node'
+        description: コメントごとに本文の場所へ入れる中身
+  - name: MdmarkCommentEditRequestDetail
+    title: コメントの修正の要求
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    role: 型
+    summary: '`mdmark-comment-edit-request` の `detail`'
+    properties:
+      - name: id
+        type: string
+        description: 修正のボタンを押したコメントの ID
 functions:
   - name: mdmarkUrls
     title: mdmark の読み込み先
@@ -241,7 +257,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 型 `MdmarkTableValue`・`MdmarkTableAddFeature`・`MdmarkTableState`・`MdmarkCommentListAction`・`MdmarkModule` | `Mdmark`・`TableState`・`actions` | `use-mdmark.ts` の `MdmarkModule`（`mount` を持つ型。この PR で `MdmarkMountModule` に改名する） | 別に新規作成する。部品がプロパティの型を名前で参照するため export する |
-    | 型 `MdmarkCellEditDetail`・`MdmarkRowAddDetail`（`mdmark-cell-edit`・`mdmark-row-add` の `detail`） | `detail`・`cell-edit`・`row-add` | 無い | 新規作成する。イベントの `detail` の構造は mdmark の知識なので、要素の型と同じファイルに持つ |
+    | 型 `MdmarkCellEditDetail`・`MdmarkRowAddDetail`・`MdmarkCommentEditRequestDetail`（`mdmark-cell-edit`・`mdmark-row-add`・`mdmark-comment-edit-request` の `detail`） | `detail`・`cell-edit`・`row-add` | 無い | 新規作成する。イベントの `detail` の構造は mdmark の知識なので、要素の型と同じファイルに持つ |
 tags:
   - name: tool:mdmark
   - name: topic:画面

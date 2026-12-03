@@ -47,7 +47,7 @@ components:
       | `mdmark-comments-action` | `copy` は `navigator.clipboard.writeText(formatComments(選んだコメント))`。`issue` は全文をコピーしてから `buildIssueUrl` の URL を `window.open(url, "_blank", "noopener")` で開く |
       | `mdmark-comment-locate` | `onLocate(コメント)` |
       | `mdmark-comment-edit-request` | `detail.id` のコメントを修正中にし、修正欄に今の本文を入れる（ほかのコメントの修正は取り消す） |
-      | `mdmark-comment-delete` | コメントの配置先の `remove`（削除の取り消しは補足） |
+      | `mdmark-comment-delete` | 修正中のコメントなら修正を取り消してから、コメントの配置先の `remove`（削除の取り消しは補足） |
 
       修正欄は shadcn/ui の `Textarea`（読み上げ名 `コメント`、初期フォーカス）と `キャンセル`・`保存`（プライマリ）のボタン。`保存` は空白を除いて空なら修正欄の下に `コメントを入力してください。` を出して修正を続け、空でなければコメントの配置先の `update` を呼んで修正を終える。`キャンセル` と修正欄の Esc は本文を戻して修正を終え、Esc はパネルの `Sheet` へ伝えない（パネルを閉じない）。
 
