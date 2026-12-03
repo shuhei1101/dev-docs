@@ -129,7 +129,7 @@ elements:
     position: 本文
     description: 選んでいる種類の行と列
     label: 列はメタデータの取得の `columns[].label`。削除の操作を持つ種類は末尾に操作の列
-    visible_when: 選んでいる種類の `served` が `true` で、行が 1 件以上のとき（追加した行だけのときも出す）
+    visible_when: 選んでいる種類の `served` が `true` で、行か追加の変更が 1 件以上あるか、種類の `canAdd` が `true` のとき（絞り込みで `rows` が空のときも出す）
     source: メタデータの取得.kinds[].rows[]
     notes:
       狭い幅: mdmark の表が要素の中で横にスクロールし、画面は横にスクロールさせない
@@ -259,7 +259,7 @@ elements:
     confirm: none
   - name: 行が無いことの表示
     kind: label
-    position: 本文 > 種類の表の代わり
+    position: 本文 > 種類の表の上（種類の表を出さないときは種類の表の代わり）
     description: 選んでいる種類に行が無いこと
     label: '`{title}はありません。`（行を追加できる種類は `「行追加」で追加できます。` を続ける）'
     visible_when: 選んでいる種類の `served` が `true` で、行も追加の変更も無いとき
@@ -274,10 +274,10 @@ elements:
       読み上げ: '`role="status"` で、絞り込みの入力が変わったときに読み上げる'
   - name: 絞り込みで行が無いことの表示
     kind: label
-    position: 本文 > 種類の表の代わり
-    description: 絞り込みに当たる行が無いこと
+    position: 本文 > 種類の表の上
+    description: 絞り込みに該当する行が無いこと
     label: '`「{入力}」に一致する行はありません。`'
-    visible_when: 絞り込みの入力欄が空でなく、当たる行が無いとき
+    visible_when: 絞り込みの入力欄が空でなく、該当する行が無いとき
   - name: レビュー中のパネル
     kind: pane
     position: 画面の右（狭い幅では画面の下から出す面）

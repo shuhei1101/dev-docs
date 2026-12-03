@@ -4,24 +4,6 @@ lead: mdmark の `mount` を React の寿命に合わせて呼ぶフックを受
 test_files:
   - tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts
 constants:
-  - name: MDMARK_CDN_BASE
-    title: mdmark の読み込み先の頭
-    container: features/docs/doc-view/hooks/use-mdmark.ts
-    usecase: 文書を参照する
-    summary: jsDelivr の GitHub の mdmark の URL の、バージョンより前の部分。integrity は付けない
-    value: '"https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@"'
-  - name: MDMARK_VERSION_META
-    title: mdmark のバージョンの meta の名前
-    container: features/docs/doc-view/hooks/use-mdmark.ts
-    usecase: 文書を参照する
-    summary: 画面の配信が `index.html` に入れる、mdmark のバージョンの `<meta>` の `name`
-    value: '"mdmark-version"'
-  - name: DEFAULT_MDMARK_VERSION
-    title: mdmark のバージョンの既定
-    container: features/docs/doc-view/hooks/use-mdmark.ts
-    usecase: 文書を参照する
-    summary: '`<meta>` が無いとき（Vite の開発サーバー・単体テスト）に読み込む mdmark のバージョン（develop の最新）'
-    value: '"develop"'
   - name: MDMARK_MAP
     title: map の種類の設定
     container: features/docs/doc-view/hooks/use-mdmark.ts
@@ -29,41 +11,6 @@ constants:
     summary: 変換が出す map の範囲の Mermaid のクラス（`external`・`script`・`data`・`start`・`question`・`action`・`result`）の `map.kinds` と、線の名前（`read`・`write`・`reply`・`loop`）の `map.lines`。値は同じフォルダの `mdmark-map.json` から参照し、文書の取得の結合テストの mdmark の点検も同じファイルを使用する
     value: '`mdmark-map.json` の `kinds`・`lines`'
 functions:
-  - name: mdmarkUrls
-    title: mdmark の読み込み先
-    kind: 関数
-    container: features/docs/doc-view/hooks/use-mdmark.ts
-    usecase: 文書を参照する
-    role: 変換
-    summary: '`<meta name="mdmark-version">` の値から、mdmark の JS と CSS の URL を組み立てる'
-    scope: public
-    args:
-      - name: doc
-        title: 文書
-        type: Document
-        required: false
-        default: document
-        passing: positional
-        description: '`<meta>` を探す文書'
-    returns:
-      type: '{js: string; css: string}'
-      description: '`{MDMARK_CDN_BASE}{バージョン}/dist/index.js` と `{MDMARK_CDN_BASE}{バージョン}/dist/index.css`'
-    process: |-
-      1. `doc.head` の `meta[name="{MDMARK_VERSION_META}"]` の `content` を取る。無い・空のときは `DEFAULT_MDMARK_VERSION` にする
-      2. JS と CSS の URL を同じバージョンで組み立てて返却する
-    unit_tests:
-      - name: test_mdmark_urls
-        case: 正常
-        summary: meta のバージョンで組み立てる
-        condition: '`<meta name="mdmark-version" content="v0.13.0">` を持つ文書'
-        mock: なし
-        expected: '`js` が `https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@v0.13.0/dist/index.js`、`css` が `…@v0.13.0/dist/index.css`'
-      - name: test_mdmark_urls_when_meta_missing
-        case: 正常
-        summary: meta が無いと develop
-        condition: '`<meta>` を持たない文書'
-        mock: なし
-        expected: '`js` が `https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js`'
   - name: useMdmark
     title: mdmark の描画
     kind: フック
@@ -87,7 +34,9 @@ functions:
       type: '{handle: MdmarkHandle | null; ready: boolean; error: unknown; docId: string | null}'
       description: '`mount` の戻り値（`update(markdown, {baseMarkdown})`・`destroy()`・`reloadComments()`・`focusComment(id)`）と読み込みの状態。`docId` は `handle` が描いている文書で、`ready` は今の `docId` を描き終えたときだけ `true`'
     process: |-
-      1. 初回に mdmark の読み込み先（`mdmarkUrls`）を求め、`import(/* @vite-ignore */ js)` で mdmark を読み込み、`document.head` に `css` の `<link rel="stylesheet">` を配置する（モジュールの中で 1 回だけ。失敗は `error` に入れ `[error]` `mdmark_load_failed` を記載する）
+      1. 初回に mdmark を読み込む（mdmark の読み込み）
+         - 失敗した場合、`error` に入れる
+           - `[error]` `mdmark_load_failed`（`error`）
       2. `docId` が変わったら `destroy` して `mount(el, options)` し直す。`opts.index` には `aliases` を mdmark の索引にしたもの（`toMdmarkIndex`）を指定する。`commentStore` と `onColumnsChange` には、呼ばれたときに最新の `options` の関数を呼ぶ関数を指定する（`mount` は文書ごとに 1 回のため）。再描画する間は `ready` を `false` にし、`mount` が終わると `true` にする
       3. 同じ `docId` で `markdown` か `baseMarkdown` が変わったら `update(markdown, {baseMarkdown})` を呼ぶ（`baseMarkdown` が無いときは `null`）
       4. 解除されるときに `destroy` を呼ぶ
@@ -107,8 +56,8 @@ functions:
       - name: test_use_mdmark_when_load_failed
         case: 異常
         summary: 読み込みの失敗
-        condition: '`import` が失敗する'
-        mock: mdmark（読み込みで例外を送信する偽物）
+        condition: 'mdmark の読み込みが失敗する'
+        mock: mdmark の読み込み（`vi.mock`、例外を送信する偽物）・ロガー
         expected: '`error` が入り、ロガーの `error` が `mdmark_load_failed`'
       - name: test_use_mdmark_when_doc_changes_ready
         case: 正常
@@ -140,6 +89,8 @@ functions:
         condition: 描く
         mock: mdmark（`mount` の引数を記録する偽物）
         expected: '`mount` の `config.map.kinds` に `question` が、`config.map.lines` に `read` がある'
+    callees:
+      - MOD-155-239#functions[loadMdmark]
   - name: toMdmarkIndex
     title: mdmark の索引への読み替え
     kind: 関数

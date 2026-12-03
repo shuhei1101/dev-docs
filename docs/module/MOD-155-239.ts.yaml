@@ -1,0 +1,246 @@
+id: MOD-155-239
+title: 画面 / 共通 / mdmark.ts
+lead: mdmark の配布物の読み込みと、画面が使用する mdmark のカスタム要素の型を受け持ち、共通の mdmark.ts を修正するときに参照する。
+test_files:
+  - tests/unit/frontend/src/shared/adapters/mdmark.test.ts
+constants:
+  - name: MDMARK_CDN_BASE
+    title: mdmark の読み込み先の頭
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    summary: jsDelivr の GitHub の mdmark の URL の、バージョンより前の部分。integrity は付けない
+    value: '"https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@"'
+  - name: MDMARK_VERSION_META
+    title: mdmark のバージョンの meta の名前
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    summary: 画面の配信が `index.html` に入れる、mdmark のバージョンの `<meta>` の `name`
+    value: '"mdmark-version"'
+  - name: DEFAULT_MDMARK_VERSION
+    title: mdmark のバージョンの既定
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    summary: '`<meta>` が無いとき（Vite の開発サーバー・単体テスト）に読み込む mdmark のバージョン（develop の最新）'
+    value: '"develop"'
+data_models:
+  - name: MdmarkTableColumn
+    title: 表の列の定義
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    role: 型
+    summary: '`<mdmark-table>` の `columns` の 1 要素（画面が使用するキーだけ）'
+    properties:
+      - name: key
+        type: string
+        description: 列のキー。`rows[].values` の値を引き、イベントの `column` になる
+      - name: title
+        type: string
+        description: 列の見出し
+      - name: pinned
+        type: boolean | undefined
+        description: '`true` で描いた直後にピン止めする'
+      - name: editable
+        type: boolean | undefined
+        description: '`true` の列のセルを押すと入力欄で編集を始める'
+      - name: sortable
+        type: boolean | undefined
+        description: '`false` の列は並べ替えない'
+      - name: addInput
+        type: boolean | undefined
+        description: '`false` の列は行の追加の入力行に欄を配置しない'
+      - name: render
+        type: '((value: MdmarkTableValue, row: MdmarkTableRow) => Node) | undefined'
+        description: セルの中身の描き方
+  - name: MdmarkTableRow
+    title: 表の行のデータ
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    role: 型
+    summary: '`<mdmark-table>` の `rows` の 1 要素'
+    properties:
+      - name: key
+        type: string
+        description: 行のキー。行のデータの中で重ならない
+      - name: values
+        type: Record<string, MdmarkTableValue>
+        description: 列のキーごとの値（`MdmarkTableValue` は `string | number | null | string[]`）
+      - name: editable
+        type: boolean | undefined
+        description: '`false` の行は編集を始めない'
+      - name: className
+        type: string | undefined
+        description: 行の `tr` に付ける class
+      - name: cellClassNames
+        type: Record<string, string> | undefined
+        description: 列のキーごとの、セルの `td` に付ける class
+  - name: MdmarkTableFeatures
+    title: 表の機能
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    role: 型
+    summary: '`<mdmark-table>` の `features`'
+    properties:
+      - name: sort / pin / resize / count / columns / reorder
+        type: '{ enabled?: boolean } | undefined'
+        description: '`{}` で付け、`{ enabled: false }` で除く'
+      - name: add
+        type: '{ keyTitle?: string; emptyKeyMessage?: string; duplicateKeyMessage?: string; validateKey?: (key: string, values: Record<string, string>) => string | null } | undefined'
+        description: '`行追加` と、行のキーを入力する入力行'
+  - name: MdmarkTableElement
+    title: 表のカスタム要素
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    role: 型
+    summary: '`<mdmark-table>` の要素の型（`HTMLElement` に画面が使用するプロパティとメソッドを加える）'
+    inherits: HTMLElement
+    properties:
+      - name: columns
+        type: MdmarkTableColumn[]
+        description: 列の定義
+      - name: rows
+        type: MdmarkTableRow[]
+        description: 行のデータ
+      - name: features
+        type: MdmarkTableFeatures
+        description: 表の機能
+      - name: editCaret
+        type: '"select" | "pointer"'
+        description: 編集を始めたときの入力位置
+      - name: state
+        type: MdmarkTableState
+        description: 表の状態（`Record<string, unknown>`。画面は中身を参照せず、`mdmark-table-state` の `detail` を保存して代入し直す）
+      - name: focusRow
+        type: '(key: string) => void'
+        description: 行を画面に入るまでスクロールしてフォーカスを移す
+  - name: MdmarkCommentListItem
+    title: コメントの一覧の 1 件
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    role: 型
+    summary: '`<mdmark-comment-list>` の `comments` の 1 要素'
+    properties:
+      - name: id
+        type: string
+        description: コメントの ID
+      - name: docId
+        type: string | undefined
+        description: 文書の ID。同じ値のコメントを 1 つのまとまりにする
+      - name: docTitle
+        type: string | undefined
+        description: まとまりの見出しに出す文書の名前
+      - name: quote
+        type: string | undefined
+        description: 選んだ文字列
+      - name: location
+        type: string | undefined
+        description: 選んだ文字列の上の行に出す場所
+      - name: body
+        type: string
+        description: コメントの本文
+      - name: createdAt
+        type: string
+        description: 作成日時（ISO 8601）
+  - name: MdmarkCommentListElement
+    title: コメントの一覧のカスタム要素
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    role: 型
+    summary: '`<mdmark-comment-list>` の要素の型'
+    inherits: HTMLElement
+    properties:
+      - name: comments
+        type: MdmarkCommentListItem[]
+        description: コメントの並び
+      - name: selected
+        type: string[]
+        description: 選んだコメントの ID
+      - name: actions
+        type: '{ key: string; label: string }[]'
+        description: 選んだコメントへの操作のボタン（最後のボタンが塗り）
+      - name: quoteLines
+        type: number
+        description: 選んだ文字列を出す最大の行数
+      - name: emptyText
+        type: string
+        description: コメントが 0 件のときの文言
+functions:
+  - name: mdmarkUrls
+    title: mdmark の読み込み先
+    kind: 関数
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    role: 変換
+    summary: '`<meta name="mdmark-version">` の値から、mdmark の JS と CSS の URL を組み立てる'
+    scope: public
+    args:
+      - name: doc
+        title: 文書
+        type: Document
+        required: false
+        default: document
+        passing: positional
+        description: '`<meta>` を探す文書'
+    returns:
+      type: '{js: string; css: string}'
+      description: '`{MDMARK_CDN_BASE}{バージョン}/dist/index.js` と `{MDMARK_CDN_BASE}{バージョン}/dist/index.css`'
+    process: |-
+      1. `doc.head` の `meta[name="{MDMARK_VERSION_META}"]` の `content` を取る。無い・空のときは `DEFAULT_MDMARK_VERSION` にする
+      2. JS と CSS の URL を同じバージョンで組み立てて返却する
+    unit_tests:
+      - name: test_mdmark_urls
+        case: 正常
+        summary: meta のバージョンで組み立てる
+        condition: '`<meta name="mdmark-version" content="v0.13.0">` を持つ文書'
+        mock: なし
+        expected: '`js` が `https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@v0.13.0/dist/index.js`、`css` が `…@v0.13.0/dist/index.css`'
+      - name: test_mdmark_urls_when_meta_missing
+        case: 正常
+        summary: meta が無いと develop
+        condition: '`<meta>` を持たない文書'
+        mock: なし
+        expected: '`js` が `https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js`'
+  - name: loadMdmark
+    title: mdmark の読み込み
+    kind: 関数
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    role: アダプター
+    summary: mdmark の配布物をモジュールの中で 1 回だけ読み込み、`mount` を持つモジュールを返却する（読み込むとカスタム要素を登録する）
+    scope: public
+    is_async: true
+    side_effects: '`document.head` に CSS の `<link rel="stylesheet">` を 1 回だけ配置する'
+    returns:
+      type: Promise<MdmarkModule>
+      description: mdmark のモジュール（`mount(element, options)` を持つ）
+    process: |-
+      1. 読み込み先を求める（mdmark の読み込み先）
+      2. `document.head` に同じ `href` の `<link>` が無ければ、CSS の `<link rel="stylesheet">` を配置する
+      3. 読み込み中か読み込んだ `Promise` があれば、それを返却する。無ければ `import(/* @vite-ignore */ js)` の `Promise` を保って返却する
+         - 読み込みに失敗した場合、保った `Promise` を捨てて（次の呼び出しで読み込み直す）、失敗を返却する
+    unit_tests:
+      - name: test_load_mdmark
+        case: 正常
+        summary: 2 回呼んでも 1 回だけ読み込む
+        condition: 続けて 2 回呼ぶ
+        mock: 動的 `import`（`vi.mock` で mdmark の URL を偽物のモジュールにする）
+        expected: '`import` が 1 回、`<link rel="stylesheet">` が 1 つ、2 回とも同じモジュール'
+      - name: test_load_mdmark_when_failed
+        case: 異常
+        summary: 失敗した後は読み込み直す
+        condition: 1 回目の `import` が失敗し、2 回目の呼び出しで成功する
+        mock: 動的 `import`（1 回目だけ例外を送信する偽物）
+        expected: 1 回目が失敗し、2 回目でモジュールが返り、`import` が 2 回
+refs:
+  - to: LIB-155-9
+    type: requires
+    when: mdmark の読み込み元とカスタム要素のプロパティ・イベントを変えるときに、mdmark の利用方法を確認する。
+notes:
+  JSX の型: '`declare module "react"` で `JSX.IntrinsicElements` に `mdmark-table`・`mdmark-comment-list` を加え、`ref`・`className`・`aria-label` だけを受ける。プロパティは JSX の属性で指定せず、`useMdmarkElement`（MOD-155-240）で要素へ代入する'
+  型の写し: 型は mdmark の配布物の型定義（`index.d.ts`）の同じ名前の型のうち、画面が使用するキーだけを写して持つ
+  型のコピー: 型は mdmark の配布物の型定義（`index.d.ts`）の同じ名前の型のうち、画面が使用するキーだけをコピーして持つ
+tags:
+  - name: tool:mdmark
+  - name: topic:画面
+  - name: topic:表
+  - name: topic:コメント
+  - name: action:読み込み

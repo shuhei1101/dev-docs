@@ -232,6 +232,28 @@ stores:
             condition: 同じコメントを 2 回 `restore` する
             mock: なし
             expected: 一覧に 1 件だけある
+      - name: setSelectedIds
+        title: 選択の置き換え
+        kind: 関数
+        summary: 選ぶコメントを ID の並びで置き換える（コメントの一覧の要素の `mdmark-comments-select`）
+        scope: public
+        args:
+          - name: ids
+            type: string[]
+            required: true
+            passing: positional
+            description: 選ぶコメントの ID
+        returns:
+          type: void
+          description: 何も返却しない
+        process: 1. 全てのコメントの `selected` を、`ids` に ID が含まれるかで書き換える
+        unit_tests:
+          - name: test_set_selected_ids
+            case: 正常
+            summary: 選択を置き換える
+            condition: 3 件とも選んだ状態で、1 件目と一覧に無い ID を指定する
+            mock: なし
+            expected: '1 件目だけが `selected: true` で、件数が 3 件のまま'
 tags:
   - name: topic:文書
     main: true
