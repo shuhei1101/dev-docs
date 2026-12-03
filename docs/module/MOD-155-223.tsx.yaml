@@ -36,7 +36,7 @@ components:
       | プロパティ | 値 |
       | --- | --- |
       | `columns` | 種類の列の並び。`key` は列の ID、`title` は列名、`editable` は列の `editable`。`editable` が `false` の列は `addInput: false`。最初の列は `pinned: true`。`docPath` を持つ種類の文書・ファイルの列は `render` で文書の画面への `Link` を描く。最後に `key` が `actions`・`title` が `操作` の列（`sortable: false`・`addInput: false`）を追加し、`render` で削除・元に戻すのボタンを描く |
-      | `rows` | 種類の行に編集中の変更（`update` の値・`delete`・`add` の行）を重ね、`query` で絞り込んだ行。`key` は行の ID、`values` は列の値（`list` の列は配列）。修正できない行・削除した行は `editable: false`、削除した行は `className: "is-deleted"`、変えた値のセルは `cellClassNames` に `is-dirty` |
+      | `rows` | 種類の行に編集中の変更（`update` の値・`delete`・`add` の行）を重ね、`query` で絞り込んだ行。`key` は行の ID、`values` は列の値（`list` の列は値を `, ` でつないだ文字列。mdmark の表は文字列の配列の列の編集を始めない）。修正できない行・削除した行は `editable: false`、削除した行は `className: "is-deleted"`、変えた値のセルは `cellClassNames` に `is-dirty` |
       | `features` | `{columns: {}, reorder: {}}`。追加できる種類だけ `add` に `keyTitle: "ID"`・`emptyKeyMessage: "ID を入力してください"`・`duplicateKeyMessage: "この ID は使用されています。別の ID を入力してください"`・`validateKey` を追加する |
       | `editCaret` | `pointer` |
       | `state` | 表の状態のストアの `states[kind.id]`。種類（`kind.id`）を描き始めるときに 1 回だけ代入し、`mdmark-table-state` の後にはもう一度代入しない（無ければ代入しない） |
@@ -68,7 +68,7 @@ components:
         summary: 編集中の変更を行に重ねる
         condition: 1 行の値を変え、別の 1 行を削除し、修正できない行を 1 行持つ
         mock: mdmark の読み込み（`vi.mock`、解決する偽物）
-        expected: '変えた行のセルの `cellClassNames` が `is-dirty`、削除した行が `className: "is-deleted"`・`editable: false`、修正できない行が `editable: false`'
+        expected: '変えた行のセルの `cellClassNames` が `is-dirty`、削除した行が `className: "is-deleted"`・`editable: false`、修正できない行が `editable: false`、`list` の列の値が `, ` でつないだ文字列'
       - name: test_metadata_table_when_add_duplicate
         case: 異常
         summary: 絞り込みで隠れた行と重なる ID

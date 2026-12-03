@@ -138,7 +138,7 @@ elements:
       mdmark とのつなぎ: |-
         mdmark の表のカスタム要素 `<mdmark-table>`（外部ライブラリの設計書『mdmark』）に次を指定する。
         - `columns`: メタデータの取得の `columns[]`（`key` は列のキー、`title` は `label`、`editable` は列の `editable`）。列の `editable` が `false` の列は `addInput: false`。行のキー（`rows[].id`）は列に含まれず、行の追加では `features.add.keyTitle` の入力欄で入れる。先頭の列は `pinned: true`。文書・ファイルの列は `render` で行が指す文書のリンクを返却する。削除の操作を持つ種類は末尾に操作の列（`sortable: false`・`addInput: false`、`render` で行の削除ボタンを返却する）
-        - `rows`: `メタデータの取得.kinds[].rows[]` に編集中の変更を重ね、絞り込みの入力欄に一致する行と、追加の変更の行。`key` は `rows[].id`、`values` は編集中の変更があれば変更後の値（`list` の列は文字列の配列）。行の `editable` が `false` の行と削除の変更がある行は `editable: false`。削除の変更がある行は `className` に `is-deleted`、変更した値の列は `cellClassNames` に `is-dirty`
+        - `rows`: `メタデータの取得.kinds[].rows[]` に編集中の変更を重ね、絞り込みの入力欄に一致する行と、追加の変更の行。`key` は `rows[].id`、`values` は編集中の変更があれば変更後の値（`list` の列は値を `, ` でつないだ文字列。mdmark の表は文字列の配列の列の編集を始めない）。行の `editable` が `false` の行と削除の変更がある行は `editable: false`。削除の変更がある行は `className` に `is-deleted`、変更した値の列は `cellClassNames` に `is-dirty`
         - `features`: `columns`・`reorder` を追加する（`sort`・`pin`・`resize` は種類 `data` の既定。件数は件数の表示に出すため `count`、絞り込みは画面の入力欄で行うため `filter` は付けない）。種類の `canAdd` が `true` のときは `add`（`keyTitle` は `ID`、`emptyKeyMessage`・`duplicateKeyMessage` と `validateKey` は追加の行の ID の入力欄の入力チェックの文言）
         - `editCaret`: `pointer`
         - `state`: localStorage の `dev-docs:v2:metadata:table-state` のその種類の値（無ければ指定しない）
