@@ -107,6 +107,8 @@ const CommentEditForm = ({ initial, onSave, onCancel }: EditFormProps) => {
     <div className="space-y-2">
       <Textarea
         aria-label="コメント"
+        // mdmark の本文の中では box-sizing が border-box でなく、枠からはみ出す
+        className="box-border"
         aria-invalid={blank || undefined}
         aria-describedby={blank ? errorId : undefined}
         value={draft}
