@@ -1,14 +1,21 @@
 import { Check, Pencil } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { MarkdownPreview } from "@/features/docs/doc-view/components/markdown-preview";
 import { upsertBodyEdit, usePendingBodyValue } from "@/features/docs/doc-view/edit";
+import type {
+  MdmarkTableColumn,
+  MdmarkTableElement,
+  MdmarkTableFeatures,
+  MdmarkTableRow,
+} from "@/shared/adapters/mdmark";
 import type { DocumentEdit, EditBlock } from "@/shared/api/generated/model";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { useCellContainers, useMdmarkElement } from "@/shared/hooks/use-mdmark-element";
 import type { EditValue } from "@/shared/stores/pending-edits-store";
 
 type Rows = Array<Record<string, string>>;
@@ -89,38 +96,50 @@ const ValueInput = ({ block, value, onChange, onDone }: { block: EditBlock; valu
     />
   );
 
-/** 平らなオブジェクトの配列の項目の、セルを直接修正できる表 */
+/** 表の項目の表の機能（並べ替えは行の順番を変えるため付けない） */
+const ROWS_TABLE_FEATURES: MdmarkTableFeatures = { sort: { enabled: false } };
+
+/**
+ * 平らなオブジェクトの配列の項目の、セルを直接修正できる表。
+ * 列・行・機能は描き始めたときの値で固定し、入力の間は表へもう一度代入しない（セルを作り直すと入力欄のフォーカスが外れる）
+ */
 const RowsTable = ({ block, rows, onChange }: { block: EditBlock; rows: Rows; onChange: (rows: Rows) => void }) => {
-  const columns = block.columns ?? Object.keys(rows[0] ?? {});
+  const tableRef = useRef<MdmarkTableElement>(null);
+  const containerOf = useCellContainers();
+  const latest = useRef(rows);
+  const [initial] = useState(() => {
+    const keys = block.columns ?? Object.keys(rows[0] ?? {});
+    return {
+      keys,
+      columns: keys.map<MdmarkTableColumn>((key) => ({
+        key,
+        title: key,
+        render: (_value, row) => containerOf(row.key, key),
+      })),
+      rows: rows.map<MdmarkTableRow>((row, index) => ({ key: String(index), values: { ...row } })),
+    };
+  });
+  useMdmarkElement(tableRef, { columns: initial.columns, rows: initial.rows, features: ROWS_TABLE_FEATURES });
+  const change = (index: number, column: string, text: string) => {
+    latest.current = latest.current.map((item, position) => (position === index ? { ...item, [column]: text } : item));
+    onChange(latest.current);
+  };
   return (
-    <div className="overflow-x-auto">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            {columns.map((column) => (
-              <TableHead key={column}>{column}</TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row, index) => (
-            // 行は位置で指す（並べ替えは表の操作に持たない）
-            <TableRow key={index}>
-              {columns.map((column) => (
-                <TableCell key={column} className="p-1">
-                  <Input
-                    aria-label={`${block.label} の ${index + 1} 行目の ${column}`}
-                    value={row[column] ?? ""}
-                    onChange={(event) =>
-                      onChange(rows.map((item, position) => (position === index ? { ...item, [column]: event.target.value } : item)))
-                    }
-                  />
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+    <div className="min-w-0">
+      <mdmark-table ref={tableRef} aria-label={block.label} />
+      {initial.rows.map((row, index) =>
+        initial.keys.map((column) =>
+          createPortal(
+            <Input
+              aria-label={`${block.label} の ${index + 1} 行目の ${column}`}
+              defaultValue={rows[index]?.[column] ?? ""}
+              onChange={(event) => change(index, column, event.target.value)}
+            />,
+            containerOf(row.key, column),
+            `${row.key}:${column}`,
+          ),
+        ),
+      )}
     </div>
   );
 };

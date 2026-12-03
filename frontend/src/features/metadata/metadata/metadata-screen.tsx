@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { CircleAlert } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { NotFoundScreen } from "@/features/docs/not-found/not-found-screen";
 import { SearchDialog } from "@/features/docs/shared/search-dialog/search-dialog";
 import { servingSources, unservedSources } from "@/features/docs/shared/serving-sources";
-import { MetadataTable, rowElementId } from "@/features/metadata/metadata/metadata-table";
+import { MetadataTable } from "@/features/metadata/metadata/metadata-table";
 import { PendingPanel } from "@/shared/components/pending-panel/pending-panel";
 import { type PendingEdit, useBaseCommit, usePendingEdits } from "@/shared/stores/pending-edits-store";
 import { getMetadataGetMetadataQueryOptions } from "@/shared/api/generated/metadata/metadata";
@@ -72,10 +72,11 @@ type KindTabsProps = {
   tab: string;
   query: string;
   onTabChange: (tab: string) => void;
+  locate: { kind: string; docId: string; count: number } | null;
 };
 
 /** 種類のタブと、選んだ種類の表 */
-const KindTabs = ({ source, data, tab, query, onTabChange }: KindTabsProps) => (
+const KindTabs = ({ source, data, tab, query, locate, onTabChange }: KindTabsProps) => (
   <Tabs value={tab} onValueChange={(value) => onTabChange(String(value))} className="min-w-0 flex-col">
     <TabsList className="h-auto w-full flex-wrap justify-start">
       {data.kinds.map((kind) => (
@@ -87,7 +88,13 @@ const KindTabs = ({ source, data, tab, query, onTabChange }: KindTabsProps) => (
     </TabsList>
     {data.kinds.map((kind) => (
       <TabsContent key={kind.id} value={kind.id} className="min-w-0">
-        <MetadataTable source={source} kind={kind} query={query} baseCommit={data.baseCommit ?? ""} />
+        <MetadataTable
+          source={source}
+          kind={kind}
+          query={query}
+          baseCommit={data.baseCommit ?? ""}
+          locate={locate?.kind === kind.id ? locate : null}
+        />
       </TabsContent>
     ))}
   </Tabs>
@@ -148,9 +155,8 @@ export const MetadataScreen = ({ source }: Props) => {
   const [searchOpen, setSearchOpen] = useState(false);
   // 編集中の変更は sessionStorage に残るので、タブを閉じる・再読み込みだけ警告する
   useLeaveGuard(edits.length > 0);
-  // 移動先の変更（描いた後に行の DOM を探す）と、移動を押した回数
-  const locating = useRef<PendingEdit | null>(null);
-  const [locateCount, setLocateCount] = useState(0);
+  // 変更の行へ移動する先（移動のたびに count を増やす）
+  const [locate, setLocate] = useState<{ kind: string; docId: string; count: number } | null>(null);
 
   const tab = search.tab ?? metadata.data?.kinds[0]?.id ?? "terms";
   const query = queryOf(search);
@@ -168,18 +174,7 @@ export const MetadataScreen = ({ source }: Props) => {
     document.title = `メタデータ | ${source} | dev-docs`;
   }, [source]);
 
-  // 変更の行へ移動: タブを描いた後に、行の DOM へスクロールしてフォーカスする
-  useEffect(() => {
-    const target = locating.current;
-    if (target === null || metadata.data === undefined) return;
-    const element = document.getElementById(rowElementId(target.kind, target.docId));
-    if (element === null) return;
-    element.scrollIntoView?.({ block: "center" });
-    element.focus();
-    locating.current = null;
-  }, [locateCount, metadata.data, tab]);
-
-  const locate = (edit: PendingEdit) => {
+  const locateEdit = (edit: PendingEdit) => {
     // 文書の本文の変更: その文書を編集の表示で開き、レビュー中のパネルを開いたままにする
     if (edit.kind === "body" && edit.docPath !== null) {
       const mode = Object.keys(edit.values).includes("@file") ? "file" : "fields";
@@ -190,9 +185,8 @@ export const MetadataScreen = ({ source }: Props) => {
       });
       return;
     }
-    locating.current = edit;
     setSearch({ tab: edit.kind, q: undefined });
-    setLocateCount((count) => count + 1);
+    setLocate((current) => ({ kind: edit.kind, docId: edit.docId, count: (current?.count ?? 0) + 1 }));
   };
 
   if (metadata.error instanceof AppError && metadata.error.status === NOT_FOUND) {
@@ -244,6 +238,7 @@ export const MetadataScreen = ({ source }: Props) => {
             data={metadata.data}
             tab={tab}
             query={query}
+            locate={locate}
             onTabChange={(next) => setSearch({ tab: next })}
           />
         )}
@@ -253,7 +248,7 @@ export const MetadataScreen = ({ source }: Props) => {
         branch={metadata.data?.branch ?? null}
         open={panelOpen}
         onOpenChange={(open) => setSearch({ panel: open ? "edits" : undefined })}
-        onLocate={locate}
+        onLocate={locateEdit}
       />
       <MetadataDialogs
         source={source}

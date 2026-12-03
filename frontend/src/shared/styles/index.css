@@ -212,3 +212,25 @@
     opacity 400ms,
     box-shadow 200ms;
 }
+
+/* 種類の表の、変更した値のセルと削除した行 */
+mdmark-table .is-dirty {
+  background-color: var(--color-accent);
+}
+
+mdmark-table .is-deleted {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+/* コメントのパネルの一覧をスクロールしても、操作のバーを見出しの下に留める（低い画面では留めない） */
+.comment-panel-list .mdmark-comment-list-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--color-background);
+
+  @variant short-comment-sheet {
+    position: static;
+  }
+}
