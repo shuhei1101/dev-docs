@@ -38,14 +38,18 @@ components:
       | `actions` | `issue`（`github` があるときだけ。`Issue を作成`）と `copy`（`コピー`） |
       | `quoteLines` | `2` |
       | `emptyText` | 画面設計のコメントが無いことの表示の文言 |
+      | `externalForm` | `true`（修正欄を画面が描く） |
+      | `renderBody` | コメントの ID ごとの入れ物の要素（`useCellContainers` の `containerOf(コメントの ID, "body")`）を返却する。入れ物へ `createPortal` で、修正中のコメントには修正欄、ほかのコメントには本文を描く |
 
       | イベント | 処理 |
       | --- | --- |
       | `mdmark-comments-select` | ストアの `setSelectedIds(detail.ids)` |
       | `mdmark-comments-action` | `copy` は `navigator.clipboard.writeText(formatComments(選んだコメント))`。`issue` は全文をコピーしてから `buildIssueUrl` の URL を `window.open(url, "_blank", "noopener")` で開く |
       | `mdmark-comment-locate` | `onLocate(コメント)` |
-      | `mdmark-comment-edit` | コメントの配置先の `update` |
+      | `mdmark-comment-edit-request` | `detail.id` のコメントを修正中にし、修正欄に今の本文を入れる（ほかのコメントの修正は取り消す） |
       | `mdmark-comment-delete` | コメントの配置先の `remove`（削除の取り消しは補足） |
+
+      修正欄は shadcn/ui の `Textarea`（読み上げ名 `コメント`、初期フォーカス）と `キャンセル`・`保存`（プライマリ）のボタン。`保存` は空白を除いて空なら修正欄の下に `コメントを入力してください。` を出して修正を続け、空でなければコメントの配置先の `update` を呼んで修正を終える。`キャンセル` と修正欄の Esc は本文を戻して修正を終え、Esc はパネルの `Sheet` へ伝えない（パネルを閉じない）。
 
       本文のマーカーは `DocBody` が配置先の変化を受けて再描画する。結果は sonner の通知で出す（文言は画面設計の通知）
     unit_tests:
@@ -79,6 +83,24 @@ components:
         condition: 3 件のうち 2 件目の `mdmark-comment-delete` を送信し、通知の `元に戻す` を押す
         mock: mdmark の読み込み（`vi.mock`、解決する偽物）・sonner の `toast`（`vi.mock`、操作を記録する偽物）
         expected: 送信した後は要素の `comments` が 2 件で通知が `コメントを削除しました。`、`元に戻す` の後は 3 件が削除する前と同じ並び
+      - name: test_comment_panel_when_edited
+        case: 正常
+        summary: コメントの本文を修正する
+        condition: 要素から `mdmark-comment-edit-request`（2 件目の `id`）を送信し、修正欄に本文を入れて `保存` を押す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 2 件目の入れ物に今の本文を入れた読み上げ名 `コメント` の修正欄がフォーカスを持ち、`保存` の後はストアの 2 件目の本文が入れた本文で、修正欄が消えて入れ物に本文が出る
+      - name: test_comment_panel_when_edit_blank
+        case: 異常
+        summary: 空白だけの本文は保存しない
+        condition: 修正欄に空白だけを入れて `保存` を押す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 修正欄の下に `コメントを入力してください。` が出て修正欄が残り、ストアの本文は変わらない
+      - name: test_comment_panel_when_edit_canceled
+        case: 正常
+        summary: 修正を Esc で取り消す
+        condition: 修正欄に本文を入れて Esc を押す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 修正欄が消えて元の本文が出て、`onOpenChange` は呼ばれない
     notes:
       削除の取り消し: '`mdmark-comment-delete` で `useCommentStore` の `remove` を呼び、戻り値があれば sonner の `toast` で `コメントを削除しました。` と操作 `元に戻す` を出す。`元に戻す` で `restore` を呼び、mdmark の `reloadComments` で本文のマーカーを描き直す'
       狭い幅の高さ: 狭い幅の `SheetContent` は `max-h-sheet`（`index.css` に登録する画面の高さの 75%）で、`SheetHeader`（見出し・件数・閉じるボタン）を上に残し、その下のコメントの一覧の要素の入れ物を縦にスクロールさせる。入れ物はどの幅でもクラス `comment-panel-list` を持ち、操作のバーは `index.css` の『コメントの一覧の操作のバーの位置』で入れ物の上端に留める。見出しと操作のバーを残すとコメント 1 件分の場所・引用の行を残せない高さ（`index.css` に登録するバリアント `short-comment-sheet:`）では、`SheetContent` 全体を縦にスクロールさせ、操作のバーも留めない。任意値のクラスは使用しない。クラスはファイルの中の定数（`NARROW_CONTENT`・`NARROW_LIST`）に持つ
