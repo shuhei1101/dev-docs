@@ -237,6 +237,11 @@ refs:
 notes:
   JSX の型: '`declare module "react"` で `JSX.IntrinsicElements` に `mdmark-table`・`mdmark-comment-list` を加え、`ref`・`className`・`aria-label` だけを受ける。プロパティは JSX の属性で指定せず、`useMdmarkElement`（MOD-155-240）で要素へ代入する'
   型のコピー: 型は mdmark の配布物の型定義（`index.d.ts`）の同じ名前の型のうち、画面が使用するキーだけをコピーして持つ
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 型 `MdmarkTableValue`・`MdmarkTableAddFeature`・`MdmarkTableState`・`MdmarkCommentListAction`・`MdmarkModule` | `Mdmark`・`TableState`・`actions` | `use-mdmark.ts` の `MdmarkModule`（`mount` を持つ型。この PR で `MdmarkMountModule` に改名する） | 別に新規作成する。部品がプロパティの型を名前で参照するため export する |
+    | 型 `MdmarkCellEditDetail`・`MdmarkRowAddDetail`（`mdmark-cell-edit`・`mdmark-row-add` の `detail`） | `detail`・`cell-edit`・`row-add` | 無い | 新規作成する。イベントの `detail` の構造は mdmark の知識なので、要素の型と同じファイルに持つ |
 tags:
   - name: tool:mdmark
   - name: topic:画面

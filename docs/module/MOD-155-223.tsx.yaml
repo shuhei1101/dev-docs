@@ -159,3 +159,12 @@ tags:
   - name: action:編集
 test_files:
   - tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ServedTable`（配信している種類の表。`MetadataTable` は配信していない種類の案内と切り替える） | `served`・`KindNotServed`・配信していない | `metadata-table.tsx` の `KindNotServed` | 別に新規作成する。配信していない種類では表の要素とフックを持たないため、フックを持つ部分を別の部品に分ける |
+    | `RowPortals`（1 行の、React で描くセルの中身。文書の列のリンクと削除・元に戻すのボタン） | `createPortal`・`Tooltip`・行の削除 | `source-table.tsx` の `SourceCells`（列と操作が違う） | 別に新規作成する。描く列と操作が表ごとに違い、共通化すると列を切り替える引数が増える |
+    | `TableStatus`（絞り込みで行が無いことの表示と件数の表示）・`TableLoadFailed`（表の部品を読み込めなかったことの表示） | `role="status"`・`件`・`読み込めませんでした` | 無い | 新規作成する。ESLint の `complexity` 15 に収めるため、同じファイルに分ける |
+    | `toTableRows`・`matchRows`（絞り込みと編集中の変更を重ねた行） | `normalize`・`rows.filter`・絞り込み | 同じファイルの描画の中の処理 | 別に新規作成する。`rows` を `useMemo` するため、描画の外の関数にする |
+    | 定数 `ID_TITLE`・`EMPTY_ID_MESSAGE`・`INVALID_ID_MESSAGE`・`DUPLICATE_ID_MESSAGE`・`DIRTY_CLASS`・`DELETED_CLASS`・`ACTIONS_COLUMN` | `ID を入力してください`・`is-dirty`・`actions` | 同じファイルの `idError` の文言（この PR で除く） | 既存の文言を定数に移す |
