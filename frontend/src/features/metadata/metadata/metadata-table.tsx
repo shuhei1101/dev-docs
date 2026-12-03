@@ -84,7 +84,10 @@ const KindNotServed = ({ kind }: { kind: MetadataKind }) => (
   </Alert>
 );
 
-/** 絞り込みに一致する行に編集中の変更を重ね、追加の変更の行を続けた `<mdmark-table>` の行 */
+/**
+ * 絞り込みに一致する行に編集中の変更を重ね、追加の変更の行を続けた `<mdmark-table>` の行。
+ * mdmark の表は文字列の配列の列の編集を始めないため、`list` の列は `, ` でつないだ文字列にする
+ */
 const toTableRows = (kind: MetadataKind, edits: PendingEdit[], words: string): MdmarkTableRow[] => {
   const mine = edits.filter((edit) => edit.kind === kind.id);
   const updates = new Map(mine.filter((e) => e.op === "update").map((e) => [e.docId, e]));
@@ -96,7 +99,7 @@ const toTableRows = (kind: MetadataKind, edits: PendingEdit[], words: string): M
     const dirty: Record<string, string> = {};
     for (const column of kind.columns) {
       const changed = pending[column.key] as CellValue | undefined;
-      values[column.key] = changed ?? row.values[column.key] ?? "";
+      values[column.key] = toText(changed ?? row.values[column.key]);
       if (changed !== undefined) dirty[column.key] = DIRTY_CLASS;
     }
     return {
@@ -111,7 +114,7 @@ const toTableRows = (kind: MetadataKind, edits: PendingEdit[], words: string): M
     const values: Record<string, CellValue> = {};
     const dirty: Record<string, string> = {};
     for (const column of kind.columns) {
-      values[column.key] = (edit.values[column.key] as CellValue | undefined) ?? "";
+      values[column.key] = toText(edit.values[column.key] as CellValue | undefined);
       dirty[column.key] = DIRTY_CLASS;
     }
     return { key: edit.docId, values, editable: false, cellClassNames: dirty };
