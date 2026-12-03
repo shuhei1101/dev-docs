@@ -17,7 +17,13 @@ installFakeMdmarkElements();
 const STATE_KEY = "dev-docs:v2:metadata:table-state";
 
 type TableColumn = { key: string; editable?: boolean; addInput?: boolean };
-type TableRow = { key: string; editable?: boolean; className?: string; cellClassNames?: Record<string, string> };
+type TableRow = {
+  key: string;
+  values?: Record<string, unknown>;
+  editable?: boolean;
+  className?: string;
+  cellClassNames?: Record<string, string>;
+};
 type AddFeature = { validateKey: (key: string) => string | null | undefined };
 
 const kindOf = (id: string) => {
@@ -79,7 +85,12 @@ test("test_metadata_table_when_readonly", async () => {
 });
 
 test("test_metadata_table_when_rows", async () => {
-  renderTable(termsWith([termRow("t1", "一"), termRow("t2", "二"), termRow("t3", "三", { editable: false })]));
+  const listed = metadataRow(
+    "t4",
+    { name: "四", aliases: ["topic:a", "topic:b"], description: "" },
+    { docKind: "terms", docPath: "glossary.yaml" },
+  );
+  renderTable(termsWith([termRow("t1", "一"), termRow("t2", "二"), termRow("t3", "三", { editable: false }), listed]));
   const table = await drawnTable();
 
   act(() => {
@@ -93,6 +104,7 @@ test("test_metadata_table_when_rows", async () => {
     expect(rows.find((row) => row.key === "t1")?.cellClassNames?.description).toContain("is-dirty");
     expect(rows.find((row) => row.key === "t2")).toMatchObject({ className: "is-deleted", editable: false });
     expect(rows.find((row) => row.key === "t3")).toMatchObject({ editable: false });
+    expect(rows.find((row) => row.key === "t4")?.values?.aliases).toBe("topic:a, topic:b");
   });
 });
 
