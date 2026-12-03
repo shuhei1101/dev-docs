@@ -31,13 +31,13 @@ components:
 
       | --- | --- |
 
-      | `columns` | `id`（`配信元`、`pinned: true`）・`config`（`設定ファイル`）・`status`（`状態`）・`actions`（`操作`、`sortable: false`）。`id` の `render` は `status` が `serving` の行だけ配信元のトップへの `Link` にし、`outsideRead` が `false` の行だけ ID の下に『範囲の外からの参照の補足』を出す。`status` の `render` は `StatusBadge`。`actions` の `render` は編集・削除のボタン（`aria-label` は `{id} を編集`・`{id} を削除`） |
+      | `columns` | `id`（`配信元`、`pinned: true`）・`config`（`設定ファイル`）・`status`（`状態`）・`actions`（`操作`、`sortable: false`）。`id` の `render` は `status` が `serving` の行だけ配信元のトップへの `Link` にし、`outsideRead` が `false` の行だけ ID の下に『範囲の外からの参照の補足』を出す。`status` の `render` は `StatusBadge`。`actions` の `render` は編集・削除のボタン（`aria-label` は `{id} を編集`・`{id} を削除`）。`useMemo` で作り、表に関係しない状態で描き直しても同じ値を保つ |
 
       | `rows` | `sources[]` の順。`key` は行の順番（`onEdit`・`onRemove` に指定する値） |
 
-      | `features` | `{count: {}, columns: {}, reorder: {}}` |
+      | `features` | `{count: {}, columns: {}, reorder: {}}`（モジュールの定数） |
 
-      | `state` | 表の状態のストアの `states.sources`（無ければ代入しない） |
+      | `state` | 表の状態のストアの `states.sources`。初めて描くときに 1 回だけ代入し、`mdmark-table-state` の後にはもう一度代入しない（無ければ代入しない） |
 
 
       | イベント | 処理 |
@@ -73,9 +73,15 @@ components:
       - name: test_source_table_when_state
         case: 正常
         summary: 表の状態を保存して戻す
-        condition: 要素から `mdmark-table-state` を送信し、もう一度描く
-        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
-        expected: 表の状態のストアの `states.sources` が `detail` で、もう一度描いた要素の `state` がその値
+        condition: 保存した状態がある状態で描き、要素から `mdmark-table-state` を送信する
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`<mdmark-table>`（`state` の代入を数える偽物）
+        expected: 表の状態のストアの `states.sources` が `detail` で、要素の `state` の代入は初めて描いたときの 1 回だけ（送信した後に増えない）
+      - name: test_source_table_when_rerendered
+        case: 正常
+        summary: 表に関係しない状態で描き直しても代入しない
+        condition: 描いた後に、親から同じ配信元の一覧で描き直す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`<mdmark-table>`（`columns`・`features` の代入を数える偽物）
+        expected: 要素の `columns`・`features` の代入がどちらも 1 回のまま
     notes:
       ツールチップ: 編集・削除のアイコンだけのボタンは、shadcn/ui の `Tooltip` で `{配信元の ID} を編集`・`{配信元の ID} を削除` を出す
       表の状態のストア: '`createTableStateStore("dev-docs:v2:settings:source-table-state")` をモジュールの定数で作る'

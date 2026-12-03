@@ -108,7 +108,7 @@ data_models:
         description: 編集を始めたときの入力位置
       - name: state
         type: MdmarkTableState
-        description: 表の状態（`Record<string, unknown>`。画面は中身を参照せず、`mdmark-table-state` の `detail` を保存して代入し直す）
+        description: 表の状態（`Record<string, unknown>`。画面は中身を参照せず、`mdmark-table-state` の `detail` を保存して、次に描き始めるときに代入する）
       - name: focusRow
         type: '(key: string) => void'
         description: 行を画面に入るまでスクロールしてフォーカスを移す
@@ -236,7 +236,6 @@ refs:
     when: mdmark の読み込み元とカスタム要素のプロパティ・イベントを変えるときに、mdmark の利用方法を確認する。
 notes:
   JSX の型: '`declare module "react"` で `JSX.IntrinsicElements` に `mdmark-table`・`mdmark-comment-list` を加え、`ref`・`className`・`aria-label` だけを受ける。プロパティは JSX の属性で指定せず、`useMdmarkElement`（MOD-155-240）で要素へ代入する'
-  型の写し: 型は mdmark の配布物の型定義（`index.d.ts`）の同じ名前の型のうち、画面が使用するキーだけを写して持つ
   型のコピー: 型は mdmark の配布物の型定義（`index.d.ts`）の同じ名前の型のうち、画面が使用するキーだけをコピーして持つ
 tags:
   - name: tool:mdmark

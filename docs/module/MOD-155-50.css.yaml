@@ -116,8 +116,8 @@ styles:
         target: コメントのパネルと Markdown の項目のパネルの狭い幅の高さの上限
         value: '`max-height: 75dvh`'
       - class_name: '@custom-variant short-comment-sheet'
-        target: コメントのパネルで見出しを残すとコメントの一覧の要素にコメント 1 件分を残せない低い画面
-        value: '`@media (max-height: 18.5rem)`（境界の高さは、見出しとコメントの一覧の要素の 1 件分の場所・引用の高さを実装で測って決める）'
+        target: コメントのパネルで見出しとコメントの一覧の操作のバーを残すと、下にコメント 1 件分を残せない低い画面
+        value: '`@media (max-height: 18.5rem)`（境界の高さは、見出し・操作のバー・コメント 1 件分の場所・引用の高さを実装で測って決める）'
       - class_name: '@custom-variant short-markdown-sheet'
         target: Markdown の項目のパネルで見出しだけで 75dvh に収まらない低い画面
         value: '`@media (max-height: 6.49rem)`（見出し 78px が 75dvh を超える 104px 未満）'
@@ -165,6 +165,24 @@ styles:
         item: elements[種類の表]
         type: requires
         when: 編集中の行の外観を変えるときに、補足『編集中の行』と突き合わせる。
+  - name: comment-list-bar-sticky
+    title: コメントの一覧の操作のバーの位置
+    container: shared/styles/index.css
+    usecase: コメントを溜める
+    summary: コメントのパネルの一覧をスクロールしても、mdmark のコメントの一覧の操作のバーを見出しの下に留める
+    description: 操作のバーは `<mdmark-comment-list>` が描く `.mdmark-comment-list-bar`。コメントのパネルの一覧の入れ物（`.comment-panel-list`）の中だけで指定し、低い画面（`short-comment-sheet`）では留めない
+    values:
+      - class_name: .comment-panel-list .mdmark-comment-list-bar
+        target: コメントの一覧の操作のバー
+        value: '`position: sticky; top: 0; z-index: 1; background-color: var(--color-background)`'
+      - class_name: '@variant short-comment-sheet（.comment-panel-list .mdmark-comment-list-bar の中）'
+        target: 低い画面の操作のバー
+        value: '`position: static`'
+    refs:
+      - to: SCR-155-1
+        item: elements[コメントの一覧]
+        type: requires
+        when: 操作のバーの位置を変えるときに、補足『操作のバーの位置』と突き合わせる。
 notes:
   補足: Tailwind の読み込みと色のトークンに加え、mdmark が描く本文への上書きを持つ。
 tags:

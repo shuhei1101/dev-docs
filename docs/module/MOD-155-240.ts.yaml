@@ -72,7 +72,7 @@ functions:
     usecase: 共通
     role: アダプター
     summary: '`<mdmark-table>` の列の `render` が返却し、React の `createPortal` でセルの中身を描く入れ物を、行と列の組ごとに保つ'
-    description: 列の `render` は `(value, row) => containerOf(row.key, column.key)` を返却し、部品は描いている行ごとに `createPortal(セルの中身, containerOf(行のキー, 列のキー))` を描く。mdmark が描き直しても同じ入れ物が返るので、React が描いた中身とその状態（フォーカス・入力中の値）が保たれ、ルーターと Tooltip の Provider の中で描ける。mdmark が入れ物を表へ配置する前も、React は入れ物の中へ描ける
+    description: 列の `render` は `(value, row) => containerOf(row.key, column.key)` を返却し、部品は描いている行ごとに `createPortal(セルの中身, containerOf(行のキー, 列のキー))` を描く。mdmark が描き直しても同じ入れ物が返るので、React が描いた中身の state は保たれ、ルーターと Tooltip の Provider の中で描ける。mdmark が描き直しでセルを作り直すと入れ物の中のフォーカスは解除されるため、入力欄を描く部品は入力の間に表のプロパティをもう一度代入しない。mdmark が入れ物を表へ配置する前も、React は入れ物の中へ描ける
     scope: public
     returns:
       type: '(rowKey: string, column: string) => HTMLElement'

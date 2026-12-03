@@ -39,13 +39,15 @@ components:
       | `rows` | 種類の行に編集中の変更（`update` の値・`delete`・`add` の行）を重ね、`query` で絞り込んだ行。`key` は行の ID、`values` は列の値（`list` の列は配列）。修正できない行・削除した行は `editable: false`、削除した行は `className: "is-deleted"`、変えた値のセルは `cellClassNames` に `is-dirty` |
       | `features` | `{columns: {}, reorder: {}}`。追加できる種類だけ `add` に `keyTitle: "ID"`・`emptyKeyMessage: "ID を入力してください"`・`duplicateKeyMessage: "この ID は使用されています。別の ID を入力してください"`・`validateKey` を追加する |
       | `editCaret` | `pointer` |
-      | `state` | 表の状態のストアの `states[kind.id]`（無ければ代入しない） |
+      | `state` | 表の状態のストアの `states[kind.id]`。種類（`kind.id`）を描き始めるときに 1 回だけ代入し、`mdmark-table-state` の後にはもう一度代入しない（無ければ代入しない） |
 
       | イベント | 処理 |
       | --- | --- |
       | `mdmark-cell-edit` | 編集中の変更のストアに `update`（`docPath` は行の `docPath`、`baseCommit` を指定）を追加する。`list` の列は `, ` で区切って配列にする |
       | `mdmark-row-add` | 空でない値だけを持つ `add` を追加する（`list` の列は配列にする） |
       | `mdmark-table-state` | 表の状態のストアの `save(kind.id, detail)` |
+
+      `columns` は `kind` で、`features` は `canAdd` で `useMemo` し、表に関係しない状態で描き直しても同じ値を保つ。`validateKey` は `useCallback` で 1 回だけ作り、最新の行と編集中の追加の行を `ref` から参照する。
 
       `validateKey` は英小文字・数字・ハイフンでない ID に `ID は英小文字・数字・ハイフンで入力してください` を返却し、絞り込みで `rows` に無い行と編集中の追加の行も含めて ID が重なれば重なりの文言を返却する（mdmark の重なりの確認は代入した `rows` だけが対象）。件数の表示（`role="status"`）は表の外に配置し、`query` が空なら `{全体の行数} 件`、空でなければ `{rows の行数} / {全体の行数} 件`。`locate` が変わったら、プロパティを代入した後のマイクロタスクで `focusRow(locate.docId)` を呼ぶ。行の名前（編集中の変更の `label`・削除の読み上げ名）は、`name`・`rule`・`path` の列のうち種類が持つ最初の列の値（値が空なら行の ID）で、編集しても変わらない。絞り込みは NFKC と小文字化してどれかの列に含む行を残す
     unit_tests:
@@ -108,9 +110,9 @@ components:
       - name: test_metadata_table_when_state
         case: 正常
         summary: 表の状態を保存して戻す
-        condition: 要素から `mdmark-table-state` を送信し、もう一度描く
-        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
-        expected: 表の状態のストアの `states[kind.id]` が `detail` で、もう一度描いた要素の `state` がその値
+        condition: 保存した状態がある種類を描き、要素から `mdmark-table-state` を送信する
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`<mdmark-table>`（`state` の代入を数える偽物）
+        expected: 表の状態のストアの `states[kind.id]` が `detail` で、要素の `state` の代入は描き始めの 1 回だけ（送信した後に増えない）
       - name: test_metadata_table_when_tooltip
         case: 正常
         summary: アイコンだけのボタンのツールチップ
@@ -129,6 +131,12 @@ components:
         condition: 描く
         mock: mdmark の読み込み（`vi.mock`、解決する偽物）
         expected: 要素の `editCaret` が `pointer`
+      - name: test_metadata_table_when_rerendered
+        case: 正常
+        summary: 表に関係しない状態で描き直しても代入しない
+        condition: 描いた後に、編集中の変更のストアへ別の種類の変更を追加して描き直す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`<mdmark-table>`（`columns`・`features` の代入を数える偽物）
+        expected: 要素の `columns`・`features` の代入がどちらも 1 回のまま
     notes:
       ツールチップ: 行の削除・元に戻すのアイコンだけのボタンは、shadcn/ui の `Tooltip` で読み上げ名と同じ文言を出す
       表の状態のストア: '`createTableStateStore("dev-docs:v2:metadata:table-state")` をモジュールの定数で 1 つ作り、全ての種類の表で共用する'

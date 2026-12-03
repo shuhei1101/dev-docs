@@ -33,9 +33,9 @@ components:
 
       | プロパティ | 値 |
       | --- | --- |
-      | `comments` | ストアのコメントを `{id, docId, quote, body, location}` にした並び。`docId` は `{source}:{path}`、`location` は見出しを ` › ` でつないだ文字列（見出しが無ければ `冒頭`） |
+      | `comments` | ストアのコメントを `{id, docId, docTitle, quote, body, location, createdAt}` にした並び。`docId` は `{source}:{path}`、`docTitle`・`quote`・`body`・`createdAt` はコメントの同じ名前の値、`location` は見出しを ` › ` でつないだ文字列（見出しが無ければ `冒頭`） |
       | `selected` | ストアの選択中のコメントの ID |
-      | `actions` | `issue`（`github` があるときだけ。`Issue を作成`）と `copy`（`選択 {件数} 件をコピー`） |
+      | `actions` | `issue`（`github` があるときだけ。`Issue を作成`）と `copy`（`コピー`） |
       | `quoteLines` | `2` |
       | `emptyText` | 画面設計のコメントが無いことの表示の文言 |
 
@@ -60,7 +60,7 @@ components:
         summary: 要素に指定するコメント
         condition: 見出しを持つコメントと見出しを持たないコメントを 1 件ずつ並べ、`github` を `null` にする
         mock: mdmark の読み込み（`vi.mock`、解決する偽物）
-        expected: 要素の `comments` の `location` が見出しを ` › ` でつないだ文字列と `冒頭`、`actions` が `copy` だけ
+        expected: 要素の `comments` の `docTitle` がコメントの `docTitle`、`location` が見出しを ` › ` でつないだ文字列と `冒頭`、`actions` が `copy` だけ
       - name: test_comment_panel_when_selected
         case: 正常
         summary: 選択を変える
@@ -81,8 +81,7 @@ components:
         expected: 送信した後は要素の `comments` が 2 件で通知が `コメントを削除しました。`、`元に戻す` の後は 3 件が削除する前と同じ並び
     notes:
       削除の取り消し: '`mdmark-comment-delete` で `useCommentStore` の `remove` を呼び、戻り値があれば sonner の `toast` で `コメントを削除しました。` と操作 `元に戻す` を出す。`元に戻す` で `restore` を呼び、mdmark の `reloadComments` で本文のマーカーを描き直す'
-      読み上げ名: 修正・削除のアイコンだけのボタンは `{順番} 件目のコメントを修正`・`{順番} 件目のコメントを削除` を `aria-label` に持ち、shadcn/ui の `Tooltip` で `修正`・`削除` を出す
-      狭い幅の高さ: 狭い幅の `SheetContent` は `max-h-sheet`（`index.css` に登録する画面の高さの 75%）で、`SheetHeader`（見出し・件数・閉じるボタン）を上に残し、その下のコメントの一覧の要素を縦にスクロールさせる。見出しを残すとコメント 1 件分の場所・引用の行を残せない高さ（`index.css` に登録するバリアント `short-comment-sheet:`）では、`SheetContent` 全体を縦にスクロールさせる。任意値のクラスは使用しない。クラスはファイルの中の定数（`NARROW_CONTENT`・`NARROW_LIST`）に持つ
+      狭い幅の高さ: 狭い幅の `SheetContent` は `max-h-sheet`（`index.css` に登録する画面の高さの 75%）で、`SheetHeader`（見出し・件数・閉じるボタン）を上に残し、その下のコメントの一覧の要素の入れ物を縦にスクロールさせる。入れ物はどの幅でもクラス `comment-panel-list` を持ち、操作のバーは `index.css` の『コメントの一覧の操作のバーの位置』で入れ物の上端に留める。見出しと操作のバーを残すとコメント 1 件分の場所・引用の行を残せない高さ（`index.css` に登録するバリアント `short-comment-sheet:`）では、`SheetContent` 全体を縦にスクロールさせ、操作のバーも留めない。任意値のクラスは使用しない。クラスはファイルの中の定数（`NARROW_CONTENT`・`NARROW_LIST`）に持つ
       再利用と新規作成の判定: |-
         | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
         | --- | --- | --- | --- |
