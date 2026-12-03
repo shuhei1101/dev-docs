@@ -8,7 +8,7 @@ components:
     container: features/metadata/metadata/metadata-table.tsx
     usecase: メタデータを画面で参照する
     role: 部品
-    summary: 種類の行を、絞り込みと編集中の変更を重ねて表にする
+    summary: 種類の行を、絞り込みと編集中の変更を重ねて mdmark の表のカスタム要素（`<mdmark-table>`）で描く
     props:
       - name: source
         type: string
@@ -26,65 +26,128 @@ components:
         type: string
         required: true
         description: メタデータの取得の `baseCommit`（変更の追加に指定する）
-    description: 行の値は、行と列の `editable` が両方真のときだけボタンにし、押すとその場の入力欄（`ref` でフォーカス）にする。押した座標から `document.caretPositionFromPoint` で値の中の文字の位置を求め（ボタンの先頭からその位置までの `Range` の文字数）、フォーカスした後に `setSelectionRange` で入力位置を配置する。位置を求められないとき（ボタンの外のノード・値が空・キーボードで始めた `detail` が 0 のクリック）は末尾にする。入力欄にすでにフォーカスがあるときは入力位置を動かさない。Enter かフォーカスを外すと編集中の変更のストアに `update`（`docPath` は行の `docPath`）を追加し（変更の追加には `baseCommit` を指定する）、Esc で捨てる。`list` の列は行の値も追加の行も `, ` で区切って配列にする。追加の行は ID と列の入力欄を持ち、出すと ID の入力欄へフォーカスを移し、入力チェック（空・英小文字・数字・ハイフン・重複）を通して `add` を追加する。追加の行は `キャンセル` か行の中の Esc で入力を捨てて閉じ、`行追加` へフォーカスを戻す。行の要素の id は `metadata-row-{kind}-{id}`（レビュー中のパネルから移動する先）。行の名前（編集中の変更の `label`・削除の読み上げ名）は、`name`・`rule`・`path` の列のうち種類が持つ最初の列の値（値が空なら行の ID）で、編集しても変わらない。絞り込みは NFKC と小文字化してどれかの列に含む行を残す
+      - name: locate
+        type: '{docId: string; count: number} | null'
+        required: true
+        description: 移動する先の行の ID。`count` は同じ行へもう一度移動するときに変える回数
+    description: |-
+      要素へのプロパティの代入とイベントの受け取りは `useMdmarkElement`、セルの中身を React で描く列はセルの入れ物（`useCellContainers`）と `createPortal` で描く。
+
+      | プロパティ | 値 |
+      | --- | --- |
+      | `columns` | 種類の列の並び。`key` は列の ID、`title` は列名、`editable` は列の `editable`。`editable` が `false` の列は `addInput: false`。最初の列は `pinned: true`。`docPath` を持つ種類の文書・ファイルの列は `render` で文書の画面への `Link` を描く。最後に `key` が `actions`・`title` が `操作` の列（`sortable: false`・`addInput: false`）を追加し、`render` で削除・元に戻すのボタンを描く |
+      | `rows` | 種類の行に編集中の変更（`update` の値・`delete`・`add` の行）を重ね、`query` で絞り込んだ行。`key` は行の ID、`values` は列の値（`list` の列は値を `, ` でつないだ文字列。mdmark の表は文字列の配列の列の編集を始めない）。修正できない行・削除した行は `editable: false`、削除した行は `className: "is-deleted"`、変えた値のセルは `cellClassNames` に `is-dirty` |
+      | `features` | `{columns: {}, reorder: {}}`。追加できる種類だけ `add` に `keyTitle: "ID"`・`emptyKeyMessage: "ID を入力してください"`・`duplicateKeyMessage: "この ID は使用されています。別の ID を入力してください"`・`validateKey` を追加する |
+      | `editCaret` | `pointer` |
+      | `state` | 表の状態のストアの `states[kind.id]`。種類（`kind.id`）を描き始めるときに 1 回だけ代入し、`mdmark-table-state` の後にはもう一度代入しない（無ければ代入しない） |
+
+      | イベント | 処理 |
+      | --- | --- |
+      | `mdmark-cell-edit` | 編集中の変更のストアに `update`（`docPath` は行の `docPath`、`baseCommit` を指定）を追加する。`list` の列は `, ` で区切って配列にする |
+      | `mdmark-row-add` | 空でない値だけを持つ `add` を追加する（`list` の列は配列にする） |
+      | `mdmark-table-state` | 表の状態のストアの `save(kind.id, detail)` |
+
+      `columns` は `kind` で、`features` は `canAdd` で `useMemo` し、表に関係しない状態で描き直しても同じ値を保つ。`validateKey` は `useCallback` で 1 回だけ作り、最新の行と編集中の追加の行を `ref` から参照する。
+
+      `validateKey` は英小文字・数字・ハイフンでない ID に `ID は英小文字・数字・ハイフンで入力してください` を返却し、絞り込みで `rows` に無い行と編集中の追加の行も含めて ID が重なれば重なりの文言を返却する（mdmark の重なりの確認は代入した `rows` だけが対象）。件数の表示（`role="status"`）は表の外に配置し、`query` が空なら `{全体の行数} 件`、空でなければ `{rows の行数} / {全体の行数} 件`。`locate` が変わったら、プロパティを代入した後のマイクロタスクで `focusRow(locate.docId)` を呼ぶ。行の名前（編集中の変更の `label`・削除の読み上げ名）は、`name`・`rule`・`path` の列のうち種類が持つ最初の列の値（値が空なら行の ID）で、編集しても変わらない。絞り込みは NFKC と小文字化してどれかの列に含む行を残す
     unit_tests:
       - name: test_metadata_table_when_edited
         case: 正常
         summary: 行の値を編集する
-        condition: タグの列を押して `topic:a, topic:b` を入力し Enter
-        mock: なし
+        condition: 要素からタグの列の `mdmark-cell-edit`（`value` が `topic:a, topic:b`）を送信する
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
         expected: ストアに `values.tags` が `[topic:a, topic:b]`、`docPath` が行の値の `update` が 1 件で、`baseCommitBySource` が `baseCommit` の値
       - name: test_metadata_table_when_readonly
         case: 正常
         summary: 修正できない列
         condition: 列の `editable` が `false`
-        mock: なし
-        expected: 値がボタンでない
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: '要素の `columns` のその列が `editable: false`・`addInput: false`'
+      - name: test_metadata_table_when_rows
+        case: 正常
+        summary: 編集中の変更を行に重ねる
+        condition: 1 行の値を変え、別の 1 行を削除し、修正できない行を 1 行持つ
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: '変えた行のセルの `cellClassNames` が `is-dirty`、削除した行が `className: "is-deleted"`・`editable: false`、修正できない行が `editable: false`、`list` の列の値が `, ` でつないだ文字列'
       - name: test_metadata_table_when_add_duplicate
         case: 異常
-        summary: 重なる ID
-        condition: 既にある行の ID で追加する
-        mock: なし
-        expected: '`この ID は使用されています。別の ID を入力してください` が出て、ストアに追加されない'
+        summary: 絞り込みで隠れた行と重なる ID
+        condition: 絞り込みで `rows` に無い行の ID と、編集中の追加の行の ID を `validateKey` に指定する
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: どちらも `この ID は使用されています。別の ID を入力してください`
         exception: 入力チェック
+      - name: test_metadata_table_when_add_invalid
+        case: 異常
+        summary: 形式の違う ID
+        condition: '`Foo_1` を `validateKey` に指定する'
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: '`ID は英小文字・数字・ハイフンで入力してください`'
+        exception: 入力チェック
+      - name: test_metadata_table_when_added
+        case: 正常
+        summary: 行を追加する
+        condition: 要素から `mdmark-row-add`（`key` が `new-term`、タグの列が `topic:a, topic:b`、ほかの列が空）を送信する
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 'ストアに `values` が `{tags: [topic:a, topic:b]}` の `add` が 1 件'
       - name: test_metadata_table_when_edited_label
         case: 正常
         summary: 変更の行の名前
         condition: タグの種類の行のタグを編集する
-        mock: なし
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
         expected: 'ストアの `update` の `label` が `タグ: {path の列の値}`（編集したタグの値でない）'
-      - name: test_metadata_table_when_add_focus
+      - name: test_metadata_table_when_filtered_count
         case: 正常
-        summary: 追加の行のフォーカス
-        condition: '`行追加` を押す'
-        mock: なし
-        expected: ID の入力欄にフォーカスがある
-      - name: test_metadata_table_when_add_cancel
+        summary: 絞り込んだ件数
+        condition: 3 行のうち 1 行に該当する `query`
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 要素の `rows` が 1 行、件数の表示が `1 / 3 件`
+      - name: test_metadata_table_when_locate
         case: 正常
-        summary: 追加の行のキャンセル
-        condition: '`行追加` を押し、ID を入力して Esc'
-        mock: なし
-        expected: 追加の行が閉じ、`行追加` にフォーカスがあり、ストアに追加されない
-      - name: test_metadata_table_when_caret_at_clicked
+        summary: 行へ移動する
+        condition: '`locate` に `{docId: "b", count: 1}` を指定する'
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: マイクロタスクの後に要素の `focusRow` が `b` で 1 回
+      - name: test_metadata_table_when_state
         case: 正常
-        summary: 押した位置の入力位置
-        condition: '`document.caretPositionFromPoint` が値 `project-index` のテキストノードの 7 文字目を返却するようにして、その列を押す'
-        mock: '`document.caretPositionFromPoint`。jsdom には無い（`typeof` が `undefined` であることを確認済み）ため、`Object.defineProperty(document, "caretPositionFromPoint", { value: vi.fn(() => ({ offsetNode: テキストノード, offset: 7 })), configurable: true })` で配置し、テストの後に `delete` で戻す'
-        expected: 入力欄にフォーカスがあり、`selectionStart`・`selectionEnd` が 7
-      - name: test_metadata_table_when_caret_keyboard
-        case: 正常
-        summary: キーボードで始めた入力位置
-        condition: 列のボタンにフォーカスして Enter
-        mock: なし
-        expected: 入力欄の `selectionStart` が値の文字数（末尾）
+        summary: 表の状態を保存して戻す
+        condition: 保存した状態がある種類を描き、要素から `mdmark-table-state` を送信する
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`<mdmark-table>`（`state` の代入を数える偽物）
+        expected: 表の状態のストアの `states[kind.id]` が `detail` で、要素の `state` の代入は描き始めの 1 回だけ（送信した後に増えない）
       - name: test_metadata_table_when_tooltip
         case: 正常
         summary: アイコンだけのボタンのツールチップ
         condition: 行の削除のボタンにフォーカスする
-        mock: なし
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
         expected: '`{行の名前} を削除` のツールチップが出る'
+      - name: test_metadata_table_when_doc_link
+        case: 正常
+        summary: 文書の列のリンク
+        condition: '`docPath` を持つ種類の行'
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: その行の文書の列に文書の画面へのリンクがある
+      - name: test_metadata_table_when_caret
+        case: 正常
+        summary: 押した位置から編集を始める
+        condition: 描く
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 要素の `editCaret` が `pointer`
+      - name: test_metadata_table_when_rerendered
+        case: 正常
+        summary: 表に関係しない状態で描き直しても代入しない
+        condition: 描いた後に、編集中の変更のストアへ別の種類の変更を追加して描き直す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`<mdmark-table>`（`columns`・`features` の代入を数える偽物）
+        expected: 要素の `columns`・`features` の代入がどちらも 1 回のまま
     notes:
       ツールチップ: 行の削除・元に戻すのアイコンだけのボタンは、shadcn/ui の `Tooltip` で読み上げ名と同じ文言を出す
+      表の状態のストア: '`createTableStateStore("dev-docs:v2:metadata:table-state")` をモジュールの定数で 1 つ作り、全ての種類の表で共用する'
+    refs:
+      - to: MOD-155-240
+        item: functions[useMdmarkElement]
+        type: requires
+        when: 要素へのプロパティの代入とイベントの受け取りを確認するとき。
+      - to: MOD-155-241
+        type: requires
+        when: 表の状態の保存先を確認するとき。
 refs:
   - to: SCR-155-4
     type: requires
@@ -96,3 +159,12 @@ tags:
   - name: action:編集
 test_files:
   - tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ServedTable`（配信している種類の表。`MetadataTable` は配信していない種類の案内と切り替える） | `served`・`KindNotServed`・配信していない | `metadata-table.tsx` の `KindNotServed` | 別に新規作成する。配信していない種類では表の要素とフックを持たないため、フックを持つ部分を別の部品に分ける |
+    | `RowPortals`（1 行の、React で描くセルの中身。文書の列のリンクと削除・元に戻すのボタン） | `createPortal`・`Tooltip`・行の削除 | `source-table.tsx` の `SourceCells`（列と操作が違う） | 別に新規作成する。描く列と操作が表ごとに違い、共通化すると列を切り替える引数が増える |
+    | `TableStatus`（絞り込みで行が無いことの表示と件数の表示）・`TableLoadFailed`（表の部品を読み込めなかったことの表示） | `role="status"`・`件`・`読み込めませんでした` | 無い | 新規作成する。ESLint の `complexity` 15 に収めるため、同じファイルに分ける |
+    | `toTableRows`・`matchRows`（絞り込みと編集中の変更を重ねた行） | `normalize`・`rows.filter`・絞り込み | 同じファイルの描画の中の処理 | 別に新規作成する。`rows` を `useMemo` するため、描画の外の関数にする |
+    | 定数 `ID_TITLE`・`EMPTY_ID_MESSAGE`・`INVALID_ID_MESSAGE`・`DUPLICATE_ID_MESSAGE`・`DIRTY_CLASS`・`DELETED_CLASS`・`ACTIONS_COLUMN` | `ID を入力してください`・`is-dirty`・`actions` | 同じファイルの `idError` の文言（この PR で除く） | 既存の文言を定数に移す |

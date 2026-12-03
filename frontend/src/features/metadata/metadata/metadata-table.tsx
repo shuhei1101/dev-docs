@@ -1,39 +1,50 @@
 import { Link } from "@tanstack/react-router";
-import { Info, Plus, Trash2, Undo2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Info, Trash2, Undo2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 
-import {
-  type PendingEdit,
-  usePendingEdits,
-  usePendingEditsStore,
-} from "@/shared/stores/pending-edits-store";
+import type {
+  MdmarkCellEditDetail,
+  MdmarkRowAddDetail,
+  MdmarkTableColumn,
+  MdmarkTableElement,
+  MdmarkTableFeatures,
+  MdmarkTableRow,
+  MdmarkTableState,
+} from "@/shared/adapters/mdmark";
 import type { MetadataColumn, MetadataKind, MetadataRow } from "@/shared/api/generated/model";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/shared/components/ui/table";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
+import { useCellContainers, useMdmarkElement } from "@/shared/hooks/use-mdmark-element";
+import {
+  type PendingEdit,
+  usePendingEdits,
+  usePendingEditsStore,
+} from "@/shared/stores/pending-edits-store";
+import { createTableStateStore } from "@/shared/stores/table-state-store";
 
 type CellValue = string | string[];
 type EditKind = PendingEdit["kind"];
 
 const LIST_SEPARATOR = ", ";
-const NEW_ID_PATTERN = /^[a-z0-9-]+$/;
+const NEW_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
+const ACTIONS_COLUMN = "actions";
 
-/** 表の行の要素の id。レビュー中のパネルから行へ移動するときに使用する */
-export const rowElementId = (kind: string, rowId: string): string =>
-  `metadata-row-${kind}-${rowId}`;
+const ID_TITLE = "ID";
+const EMPTY_ID_MESSAGE = "ID を入力してください";
+const INVALID_ID_MESSAGE = "ID は英小文字・数字・ハイフンで入力してください";
+const DUPLICATE_ID_MESSAGE = "この ID は使用されています。別の ID を入力してください";
+
+const DIRTY_CLASS = "is-dirty";
+const DELETED_CLASS = "is-deleted";
+
+/** 全ての種類の表で共用する、表の状態のストア */
+const useTableStateStore = createTableStateStore("dev-docs:v2:metadata:table-state");
 
 const toText = (value: CellValue | undefined): string =>
   Array.isArray(value) ? value.join(LIST_SEPARATOR) : (value ?? "");
@@ -59,155 +70,6 @@ export const rowLabel = (kind: MetadataKind, row: MetadataRow): string => {
   return text === "" ? row.id : text;
 };
 
-type EditableCellProps = {
-  label: string;
-  value: CellValue;
-  editing: boolean;
-  onStart: () => void;
-  onCommit: (text: string) => void;
-  onCancel: () => void;
-};
-
-/** 押した座標にある文字の位置（`element` の中の文字列の先頭からの文字数）。求められなければ `null` */
-const caretOffsetAt = (element: HTMLElement, x: number, y: number): number | null => {
-  const position = document.caretPositionFromPoint?.(x, y);
-  const node = position?.offsetNode;
-  if (!position || !node || !element.contains(node)) return null;
-  const range = document.createRange();
-  range.setStart(element, 0);
-  range.setEnd(node, position.offset);
-  return range.toString().length;
-};
-
-/** 押すと行の中で入力欄になり、押した位置に入力位置を配置する。Enter かフォーカスが移ると確定し、Esc で捨てるセル */
-const EditableCell = ({ label, value, editing, onStart, onCommit, onCancel }: EditableCellProps) => {
-  const text = toText(value);
-  // 押した位置の文字数（キーボードで始めたときと、求められないときは末尾）
-  const caret = useRef<number>(text.length);
-  if (!editing) {
-    return (
-      <button
-        type="button"
-        className="w-full rounded px-1 text-left hover:bg-muted"
-        aria-label={`${label} ${text === "" ? "-" : text} を編集`}
-        onClick={(event) => {
-          const offset =
-            event.detail === 0 || text === ""
-              ? null
-              : caretOffsetAt(event.currentTarget, event.clientX, event.clientY);
-          caret.current = Math.min(offset ?? text.length, text.length);
-          onStart();
-        }}
-      >
-        {text === "" ? <span className="text-muted-foreground">-</span> : text}
-      </button>
-    );
-  }
-  return (
-    <Input
-      ref={(element) => {
-        if (element === null || element === document.activeElement) return;
-        element.focus();
-        element.setSelectionRange(caret.current, caret.current);
-      }}
-      aria-label={label}
-      defaultValue={text}
-      className="h-7 font-mono text-xs"
-      onKeyDown={(event) => {
-        if (event.key === "Enter") onCommit(event.currentTarget.value);
-        if (event.key === "Escape") onCancel();
-      }}
-      onBlur={(event) => onCommit(event.currentTarget.value)}
-    />
-  );
-};
-
-type NewRowProps = {
-  kind: MetadataKind;
-  takenIds: Set<string>;
-  onAdd: (id: string, values: Record<string, CellValue>) => void;
-  onCancel: () => void;
-};
-
-/** 追加の行の ID の入力チェック（違反が無ければ `null`） */
-const idError = (id: string, takenIds: Set<string>): string | null => {
-  if (id === "") return "ID を入力してください";
-  if (!NEW_ID_PATTERN.test(id)) return "ID は英小文字・数字・ハイフンで入力してください";
-  if (takenIds.has(id)) return "この ID は使用されています。別の ID を入力してください";
-  return null;
-};
-
-/** 「行追加」で表の末尾に出す入力用の行 */
-const NewRow = ({ kind, takenIds, onAdd, onCancel }: NewRowProps) => {
-  const [id, setId] = useState("");
-  const [texts, setTexts] = useState<Record<string, string>>({});
-  const [error, setError] = useState<string | null>(null);
-  const idInput = useRef<HTMLInputElement>(null);
-  const editable = kind.columns.filter((column) => column.editable);
-  // 出したときに ID の入力欄へフォーカスを移す
-  useEffect(() => idInput.current?.focus(), []);
-  const errorId = `new-row-error-${kind.id}`;
-  const submit = () => {
-    const trimmed = id.trim();
-    const found = idError(trimmed, takenIds);
-    setError(found);
-    if (found !== null) return;
-    const values: Record<string, CellValue> = {};
-    for (const column of editable) {
-      const text = texts[column.key] ?? "";
-      if (text.trim() !== "") values[column.key] = fromText(column, text);
-    }
-    onAdd(trimmed, values);
-  };
-  return (
-    <TableRow
-      onKeyDown={(event) => {
-        if (event.key === "Escape") onCancel();
-      }}
-    >
-      <TableCell colSpan={kind.columns.length + 1}>
-        <div className="flex flex-wrap items-start gap-2">
-          <div className="flex flex-col gap-1">
-            <Input
-              ref={idInput}
-              aria-label="ID"
-              aria-invalid={error !== null}
-              aria-describedby={error === null ? undefined : errorId}
-              placeholder="ID"
-              className="h-7 w-40 font-mono text-xs"
-              value={id}
-              onChange={(event) => setId(event.target.value)}
-            />
-            {error !== null && (
-              <p id={errorId} className="text-xs text-destructive">
-                {error}
-              </p>
-            )}
-          </div>
-          {editable.map((column) => (
-            <Input
-              key={column.key}
-              aria-label={column.label}
-              placeholder={column.label}
-              className="h-7 w-48 font-mono text-xs"
-              value={texts[column.key] ?? ""}
-              onChange={(event) =>
-                setTexts((current) => ({ ...current, [column.key]: event.target.value }))
-              }
-            />
-          ))}
-          <Button size="sm" onClick={submit}>
-            追加
-          </Button>
-          <Button variant="ghost" size="sm" onClick={onCancel}>
-            キャンセル
-          </Button>
-        </div>
-      </TableCell>
-    </TableRow>
-  );
-};
-
 /** 配信していない種類の案内 */
 const KindNotServed = ({ kind }: { kind: MetadataKind }) => (
   <Alert>
@@ -222,34 +84,54 @@ const KindNotServed = ({ kind }: { kind: MetadataKind }) => (
   </Alert>
 );
 
-type CellProps = {
-  source: string;
-  row: MetadataRow;
-  column: MetadataColumn;
-  value: CellValue;
-  canEdit: boolean;
-  editing: boolean;
-  onStart: () => void;
-  onCommit: (text: string) => void;
-  onCancel: () => void;
+/**
+ * 絞り込みに一致する行に編集中の変更を重ね、追加の変更の行を続けた `<mdmark-table>` の行。
+ * mdmark の表は文字列の配列の列の編集を始めないため、`list` の列は `, ` でつないだ文字列にする
+ */
+const toTableRows = (kind: MetadataKind, edits: PendingEdit[], words: string): MdmarkTableRow[] => {
+  const mine = edits.filter((edit) => edit.kind === kind.id);
+  const updates = new Map(mine.filter((e) => e.op === "update").map((e) => [e.docId, e]));
+  const deletes = new Set(mine.filter((e) => e.op === "delete").map((e) => e.docId));
+  const rowOf = (row: MetadataRow): MdmarkTableRow => {
+    const pending = updates.get(row.id)?.values ?? {};
+    const deleted = deletes.has(row.id);
+    const values: Record<string, CellValue> = {};
+    const dirty: Record<string, string> = {};
+    for (const column of kind.columns) {
+      const changed = pending[column.key] as CellValue | undefined;
+      values[column.key] = toText(changed ?? row.values[column.key]);
+      if (changed !== undefined) dirty[column.key] = DIRTY_CLASS;
+    }
+    return {
+      key: row.id,
+      values,
+      editable: row.editable && !deleted,
+      ...(deleted ? { className: DELETED_CLASS } : {}),
+      ...(Object.keys(dirty).length > 0 ? { cellClassNames: dirty } : {}),
+    };
+  };
+  const addedRowOf = (edit: PendingEdit): MdmarkTableRow => {
+    const values: Record<string, CellValue> = {};
+    const dirty: Record<string, string> = {};
+    for (const column of kind.columns) {
+      values[column.key] = toText(edit.values[column.key] as CellValue | undefined);
+      dirty[column.key] = DIRTY_CLASS;
+    }
+    return { key: edit.docId, values, editable: false, cellClassNames: dirty };
+  };
+  return [
+    ...matchRows(kind, words).map(rowOf),
+    ...mine.filter((e) => e.op === "add").map(addedRowOf),
+  ];
 };
 
-/** 行の値。修正できるセルはボタン、文書の列は文書の画面へのリンク、ほかは文字列 */
-const Cell = ({ source, row, column, value, canEdit, ...handlers }: CellProps) => {
-  if (canEdit) return <EditableCell label={column.label} value={value} {...handlers} />;
-  if (column.key === "path" && row.docPath) {
-    return (
-      <Link
-        to="/$source/$"
-        params={{ source, _splat: row.docPath }}
-        className="underline-offset-2 hover:underline"
-      >
-        {toText(value)}
-      </Link>
-    );
-  }
-  return <>{toText(value)}</>;
-};
+/** どれかの列の値に絞り込みの単語を含む行（NFKC と小文字化して比べる） */
+const matchRows = (kind: MetadataKind, words: string): MetadataRow[] =>
+  kind.rows.filter(
+    (row) =>
+      words === "" ||
+      Object.values(row.values).some((value) => normalize(toText(value)).includes(words)),
+  );
 
 type Props = {
   source: string;
@@ -257,40 +139,100 @@ type Props = {
   query: string;
   /** メタデータの取得の `baseCommit`（変更の追加に指定する） */
   baseCommit: string;
+  /** 移動する先の行の ID。`count` は同じ行へもう一度移動するときに変える回数 */
+  locate: { docId: string; count: number } | null;
 };
 
-/** 1 つの種類の表。行と列が修正できるときだけ行の中の編集・追加・削除を出す */
-export const MetadataTable = ({ source, kind, query, baseCommit }: Props) => {
+/** 1 つの種類の表。種類の行に絞り込みと編集中の変更を重ねて `<mdmark-table>` で描く */
+export const MetadataTable = (props: Props) =>
+  props.kind.served ? <ServedTable {...props} /> : <KindNotServed kind={props.kind} />;
+
+const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
   const edits = usePendingEdits(source);
   const upsert = usePendingEditsStore((state) => state.upsert);
   const remove = usePendingEditsStore((state) => state.remove);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
-  const addButton = useRef<HTMLButtonElement>(null);
-  const cancelAdding = () => {
-    setAdding(false);
-    addButton.current?.focus();
-  };
-  if (!kind.served) return <KindNotServed kind={kind} />;
+  const tableRef = useRef<MdmarkTableElement>(null);
+  const containerOf = useCellContainers();
 
   const kindId = kind.id as EditKind;
   const mine = edits.filter((edit) => edit.kind === kind.id);
   const updates = new Map(mine.filter((e) => e.op === "update").map((e) => [e.docId, e]));
   const deletes = new Map(mine.filter((e) => e.op === "delete").map((e) => [e.docId, e]));
+  const adds = mine.filter((e) => e.op === "add");
   const words = normalize(query.trim());
-  const rows = kind.rows.filter(
-    (row) =>
-      words === "" ||
-      Object.values(row.values).some((value) => normalize(toText(value)).includes(words)),
-  );
+  const matched = matchRows(kind, words);
   const anyEditable = kind.id !== "config" && kind.rows.some((row) => row.editable);
-  const takenIds = new Set([
-    ...kind.rows.map((row) => row.id),
-    ...mine.filter((e) => e.op === "add").map((e) => e.docId),
-  ]);
+  const total = kind.rows.length + adds.length;
+  const rowById = new Map(kind.rows.map((row) => [row.id, row]));
 
-  const commitCell = (row: MetadataRow, column: MetadataColumn, text: string) => {
-    setEditing(null);
+  // validateKey は 1 回だけ作り、最新の行と編集中の追加の行を参照する
+  const takenIds = useRef(new Set<string>());
+  useEffect(() => {
+    takenIds.current = new Set([...kind.rows.map((row) => row.id), ...adds.map((e) => e.docId)]);
+  });
+  const validateKey = useCallback((key: string): string | null => {
+    if (!NEW_ID_PATTERN.test(key)) return INVALID_ID_MESSAGE;
+    if (takenIds.current.has(key)) return DUPLICATE_ID_MESSAGE;
+    return null;
+  }, []);
+
+  const columns = useMemo<MdmarkTableColumn[]>(
+    () => [
+      ...kind.columns.map((column, index) => ({
+        key: column.key,
+        title: column.label,
+        pinned: index === 0,
+        editable: column.editable,
+        ...(column.editable ? {} : { addInput: false }),
+        ...(column.key === "path"
+          ? { render: (_value: unknown, row: MdmarkTableRow) => containerOf(row.key, column.key) }
+          : {}),
+      })),
+      ...(kind.canDelete
+        ? [
+            {
+              key: ACTIONS_COLUMN,
+              title: "操作",
+              sortable: false,
+              addInput: false,
+              render: (_value: unknown, row: MdmarkTableRow) => containerOf(row.key, ACTIONS_COLUMN),
+            },
+          ]
+        : []),
+    ],
+    [kind.columns, kind.canDelete, containerOf],
+  );
+
+  const features = useMemo<MdmarkTableFeatures>(
+    () => ({
+      columns: {},
+      reorder: {},
+      ...(kind.canAdd
+        ? {
+            add: {
+              keyTitle: ID_TITLE,
+              emptyKeyMessage: EMPTY_ID_MESSAGE,
+              duplicateKeyMessage: DUPLICATE_ID_MESSAGE,
+              validateKey,
+            },
+          }
+        : {}),
+    }),
+    [kind.canAdd, validateKey],
+  );
+
+  // 表の状態は種類を描き始めるときに 1 回だけ代入する
+  const state = useMemo<MdmarkTableState | undefined>(
+    () => useTableStateStore.getState().states[kind.id],
+    [kind.id],
+  );
+
+  const rows = useMemo(() => toTableRows(kind, edits, normalize(query.trim())), [kind, edits, query]);
+
+  const commitCell = ({ key, column: columnKey, value }: MdmarkCellEditDetail) => {
+    const row = rowById.get(key);
+    const column = kind.columns.find((item) => item.key === columnKey);
+    if (row === undefined || column === undefined) return;
     const current = updates.get(row.id);
     upsert(source, {
       key: `${kind.id}:${row.id}:update`,
@@ -300,9 +242,29 @@ export const MetadataTable = ({ source, kind, query, baseCommit }: Props) => {
       docKind: row.docKind ?? "",
       expectedVersion: row.version ?? null,
       docPath: row.docPath ?? null,
-      values: { ...current?.values, [column.key]: fromText(column, text) },
+      values: { ...current?.values, [column.key]: fromText(column, value) },
       before: { ...current?.before, [column.key]: current?.before[column.key] ?? row.values[column.key] ?? "" },
       label: `${kind.title}: ${rowLabel(kind, row)}`,
+    }, baseCommit);
+  };
+
+  const add = ({ key, values: texts }: MdmarkRowAddDetail) => {
+    const values: Record<string, CellValue> = {};
+    for (const column of kind.columns) {
+      const text = texts[column.key] ?? "";
+      if (column.editable && text.trim() !== "") values[column.key] = fromText(column, text);
+    }
+    upsert(source, {
+      key: `${kind.id}:${key}:add`,
+      kind: kindId,
+      op: "add",
+      docId: key,
+      docKind: kind.createKind ?? "",
+      expectedVersion: null,
+      docPath: null,
+      values,
+      before: {},
+      label: `${kind.title}: ${toText(Object.values(values)[0]) || key}`,
     }, baseCommit);
   };
 
@@ -323,21 +285,25 @@ export const MetadataTable = ({ source, kind, query, baseCommit }: Props) => {
     }, baseCommit);
   };
 
-  const add = (id: string, values: Record<string, CellValue>) => {
-    setAdding(false);
-    upsert(source, {
-      key: `${kind.id}:${id}:add`,
-      kind: kindId,
-      op: "add",
-      docId: id,
-      docKind: kind.createKind ?? "",
-      expectedVersion: null,
-      docPath: null,
-      values,
-      before: {},
-      label: `${kind.title}: ${toText(Object.values(values)[0]) || id}`,
-    }, baseCommit);
-  };
+  const { error } = useMdmarkElement(
+    tableRef,
+    { columns, rows, features, editCaret: "pointer", state },
+    {
+      "mdmark-cell-edit": (event) => commitCell(event.detail as MdmarkCellEditDetail),
+      "mdmark-row-add": (event) => add(event.detail as MdmarkRowAddDetail),
+      "mdmark-table-state": (event) => {
+        useTableStateStore.getState().save(kind.id, event.detail as MdmarkTableState);
+      },
+    },
+  );
+
+  // 移動する先の行へは、プロパティを代入した後のマイクロタスクでフォーカスを移す
+  useEffect(() => {
+    if (locate === null) return;
+    queueMicrotask(() => tableRef.current?.focusRow(locate.docId));
+  }, [locate]);
+
+  if (error !== null) return <TableLoadFailed error={error} />;
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -351,100 +317,121 @@ export const MetadataTable = ({ source, kind, query, baseCommit }: Props) => {
           この種類は直コミットを許可していないため、参照のみです。
         </p>
       )}
-      {kind.rows.length === 0 && !adding ? (
+      {total === 0 && (
         <p className="rounded-md border p-4 text-sm text-muted-foreground">
           {kind.title}はありません。{kind.canAdd && "「行追加」で追加できます。"}
         </p>
-      ) : (
-        <div className="w-full overflow-x-auto rounded-md border">
-          <Table aria-label={`${kind.title}の表`}>
-            <TableHeader>
-              <TableRow>
-                {kind.columns.map((column) => (
-                  <TableHead key={column.key}>{column.label}</TableHead>
-                ))}
-                <TableHead className="w-24">
-                  <span className="sr-only">操作</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => {
-                const deleted = deletes.has(row.id);
-                const label = rowLabel(kind, row);
-                return (
-                  <TableRow
-                    key={row.id}
-                    id={rowElementId(kind.id, row.id)}
-                    tabIndex={-1}
-                    className={deleted ? "line-through opacity-60" : ""}
-                  >
-                    {kind.columns.map((column) => {
-                      const cell = `${row.id}:${column.key}`;
-                      const pending = updates.get(row.id)?.values[column.key];
-                      return (
-                        <TableCell
-                          key={column.key}
-                          className={pending === undefined ? "font-mono text-xs" : "bg-primary/10 font-mono text-xs"}
-                        >
-                          <Cell
-                            source={source}
-                            row={row}
-                            column={column}
-                            value={(pending as CellValue | undefined) ?? row.values[column.key] ?? ""}
-                            canEdit={row.editable && column.editable && !deleted}
-                            editing={editing === cell}
-                            onStart={() => setEditing(cell)}
-                            onCommit={(text) => commitCell(row, column, text)}
-                            onCancel={() => setEditing(null)}
-                          />
-                        </TableCell>
-                      );
-                    })}
-                    <TableCell>
-                      {kind.canDelete && row.editable && (
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label={deleted ? `${label} を元に戻す` : `${label} を削除`}
-                                onClick={() => toggleDelete(row, label)}
-                              />
-                            }
-                          >
-                            {deleted ? <Undo2 /> : <Trash2 />}
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {deleted ? `${label} を元に戻す` : `${label} を削除`}
-                          </TooltipContent>
-                        </Tooltip>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-              {rows.length === 0 && kind.rows.length > 0 && (
-                <TableRow>
-                  <TableCell colSpan={kind.columns.length + 1} className="text-muted-foreground">
-                    「{query}」に一致する行はありません。
-                  </TableCell>
-                </TableRow>
-              )}
-              {adding && (
-                <NewRow kind={kind} takenIds={takenIds} onCancel={cancelAdding} onAdd={add} />
-              )}
-            </TableBody>
-          </Table>
-        </div>
       )}
-      {kind.canAdd && (
-        <Button ref={addButton} variant="outline" size="sm" className="self-start" onClick={() => setAdding(true)}>
-          <Plus />
-          行追加
-        </Button>
+      {(total > 0 || kind.canAdd) && (
+        <>
+          <TableStatus
+            query={query}
+            noMatch={words !== "" && matched.length === 0 && kind.rows.length > 0}
+            count={words === "" ? `${total} 件` : `${rows.length} / ${total} 件`}
+          />
+          <div className="min-w-0">
+            <mdmark-table ref={tableRef} aria-label={`${kind.title}の表`} />
+          </div>
+        </>
       )}
+      {matched.map((row) => {
+        const label = rowLabel(kind, row);
+        const deleted = deletes.has(row.id);
+        return (
+          <RowPortals
+            key={row.id}
+            source={source}
+            row={row}
+            label={label}
+            deleted={deleted}
+            canDelete={kind.canDelete && row.editable}
+            hasPath={kind.columns.some((column) => column.key === "path")}
+            pathText={toText(updates.get(row.id)?.values.path as CellValue | undefined ?? row.values.path)}
+            containerOf={containerOf}
+            showActions={kind.canDelete}
+            onToggleDelete={() => toggleDelete(row, label)}
+          />
+        );
+      })}
     </div>
+  );
+};
+
+/** 表の部品を読み込めなかったことの表示 */
+const TableLoadFailed = ({ error }: { error: unknown }) => (
+  <Alert variant="destructive">
+    <AlertTitle>表の部品を読み込めませんでした</AlertTitle>
+    <AlertDescription>{error instanceof Error ? error.message : String(error)}</AlertDescription>
+  </Alert>
+);
+
+/** 表の上の、絞り込みで行が無いことの表示と件数の表示 */
+const TableStatus = ({ query, noMatch, count }: { query: string; noMatch: boolean; count: string }) => (
+  <div className="flex items-center justify-between gap-2">
+    <p className="text-xs text-muted-foreground">{noMatch && `「${query}」に一致する行はありません。`}</p>
+    <p role="status" className="text-xs text-muted-foreground">
+      {count}
+    </p>
+  </div>
+);
+
+type RowPortalsProps = {
+  source: string;
+  row: MetadataRow;
+  label: string;
+  deleted: boolean;
+  canDelete: boolean;
+  hasPath: boolean;
+  pathText: string;
+  showActions: boolean;
+  containerOf: (rowKey: string, column: string) => HTMLElement;
+  onToggleDelete: () => void;
+};
+
+/** 1 行の、React で描くセルの中身（文書の列のリンクと、削除・元に戻すのボタン） */
+const RowPortals = ({
+  source,
+  row,
+  label,
+  deleted,
+  canDelete,
+  hasPath,
+  pathText,
+  showActions,
+  containerOf,
+  onToggleDelete,
+}: RowPortalsProps) => {
+  const name = deleted ? `${label} を元に戻す` : `${label} を削除`;
+  return (
+    <>
+      {hasPath &&
+        createPortal(
+          row.docPath ? (
+            <Link
+              to="/$source/$"
+              params={{ source, _splat: row.docPath }}
+              className="font-mono text-xs underline-offset-2 hover:underline"
+            >
+              {pathText}
+            </Link>
+          ) : (
+            <span className="font-mono text-xs">{pathText}</span>
+          ),
+          containerOf(row.id, "path"),
+        )}
+      {showActions &&
+        canDelete &&
+        createPortal(
+          <Tooltip>
+            <TooltipTrigger
+              render={<Button variant="ghost" size="icon-sm" aria-label={name} onClick={onToggleDelete} />}
+            >
+              {deleted ? <Undo2 /> : <Trash2 />}
+            </TooltipTrigger>
+            <TooltipContent>{name}</TooltipContent>
+          </Tooltip>,
+          containerOf(row.id, ACTIONS_COLUMN),
+        )}
+    </>
   );
 };

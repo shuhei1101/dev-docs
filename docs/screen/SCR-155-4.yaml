@@ -129,23 +129,38 @@ elements:
     position: 本文
     description: 選んでいる種類の行と列
     label: 列はメタデータの取得の `columns[].label`。削除の操作を持つ種類は末尾に操作の列
-    visible_when: 選んでいる種類の `served` が `true` で、行が 1 件以上のとき（追加した行だけのときも出す）
+    visible_when: 選んでいる種類の `served` が `true` で、行か追加の変更が 1 件以上あるか、種類の `canAdd` が `true` のとき（絞り込みで `rows` が空のときも出す）
     source: メタデータの取得.kinds[].rows[]
     notes:
-      狭い幅: 表を横にスクロールする領域に入れ、画面は横にスクロールさせない
-      編集中の行: 変更した値の列は背景の色を変え、削除した行は取り消し線で出す
+      狭い幅: mdmark の表が要素の中で横にスクロールし、画面は横にスクロールさせない
+      編集中の行: 変更した値のセル（`is-dirty`）は背景の色を変え、削除した行（`is-deleted`）は取り消し線と半透明で出す。見た目は画面の CSS が決める
+      読み込み: 文書の画面と同じ mdmark の読み込みを待ってから要素を描く。読み込めないときは取得の失敗の表示を見出し `表の部品を読み込めませんでした` で出す
+      mdmark とのつなぎ: |-
+        mdmark の表のカスタム要素 `<mdmark-table>`（外部ライブラリの設計書『mdmark』）に次を指定する。
+        - `columns`: メタデータの取得の `columns[]`（`key` は列のキー、`title` は `label`、`editable` は列の `editable`）。列の `editable` が `false` の列は `addInput: false`。行のキー（`rows[].id`）は列に含まれず、行の追加では `features.add.keyTitle` の入力欄で入れる。先頭の列は `pinned: true`。文書・ファイルの列は `render` で行が指す文書のリンクを返却する。削除の操作を持つ種類は末尾に操作の列（`sortable: false`・`addInput: false`、`render` で行の削除ボタンを返却する）
+        - `rows`: `メタデータの取得.kinds[].rows[]` に編集中の変更を重ね、絞り込みの入力欄に一致する行と、追加の変更の行。`key` は `rows[].id`、`values` は編集中の変更があれば変更後の値（`list` の列は値を `, ` でつないだ文字列。mdmark の表は文字列の配列の列の編集を始めない）。行の `editable` が `false` の行と削除の変更がある行は `editable: false`。削除の変更がある行は `className` に `is-deleted`、変更した値の列は `cellClassNames` に `is-dirty`
+        - `features`: `columns`・`reorder` を追加する（`sort`・`pin`・`resize` は種類 `data` の既定。件数は件数の表示に出すため `count`、絞り込みは画面の入力欄で行うため `filter` は付けない）。種類の `canAdd` が `true` のときは `add`（`keyTitle` は `ID`、`emptyKeyMessage`・`duplicateKeyMessage` と `validateKey` は追加の行の ID の入力欄の入力チェックの文言）
+        - `editCaret`: `pointer`
+        - `state`: localStorage の `dev-docs:v2:metadata:table-state` のその種類の値（無ければ指定しない）
     width: 画面の横幅から左右の余白を除いた幅（上限なし）
     table:
-      default_sort: メタデータの取得の並び順。並べ替えの巡回は持たない
-      filter: 絞り込みの入力欄で、どれかの列の値に入力を含む行だけにする
+      default_sort: メタデータの取得の並び順。列の見出しで並べ替えられる
+      filter: 絞り込みの入力欄で、どれかの列の値に入力を含む行だけを `rows` に指定する。件数は件数の表示に出す
+      column_visibility: true
       selection: none
-      sticky_header: false
+      sticky_header: true
+      row_click: 何もしない（編集できるセルは押すと編集を始める）
     narrow:
       action: horizontal_scroll
     retained_state:
       - what: 表のスクロール位置
         store: none
         reason: 表は画面全体と一緒にスクロールし、表の中に縦のスクロールの領域を持たない
+      - what: 並べ替え・ピン止め・列の表示・列の並び・列の幅（種類ごと）
+        store: local_storage
+        key: dev-docs:v2:metadata:table-state
+        save_on: 表の状態が変わったとき（`mdmark-table-state`。種類ごとに保つ）
+        restore_on: 種類の表を描くとき
   - name: 行の値
     kind: button
     position: 種類の表 > 各列
@@ -154,11 +169,13 @@ elements:
     visible_when: 常時
     enabled_when: 行の `editable` と列の `editable` が両方 `true` のとき（それ以外はボタンにせず文字で出す）
     source: メタデータの取得.kinds[].rows[].values
-    action: クリックでその場に入力欄を出し、フォーカスを移して、押した位置の文字の間に入力位置を配置する（値の右の余白を押したときと、Enter・Space で始めたときは末尾）。Enter かフォーカスを外すと、元の値と違えば編集中の変更（`update`）に追加し、同じなら変更を作らない。Esc で入力を捨てて戻す。`list` の列は `, ` で区切って配列にする
+    action: クリックでその場に入力欄を出し、フォーカスを移して、押した位置の文字の間に入力位置を配置する（値の右の余白を押したときと、行にフォーカスして F2 で始めたときは末尾）。Enter かフォーカスを外すと、元の値と違えば編集中の変更（`update`）に追加し、同じなら変更を作らない。Esc で入力を捨てて戻す。`list` の列は `, ` で区切って配列にする
+    notes:
+      mdmark とのつなぎ: 入力欄・入力位置（`editCaret` の `pointer`）・確定と取り消しのキーは mdmark の表が持つ。画面は `mdmark-cell-edit` の `key`・`column`・`value` で編集中の変更に追加する。行のフォーカスの移動（↑↓）と F2 での編集の開始も mdmark の表が持つ
     label_display: text_only
     confirm: none
     disabled_reason: 編集できない値はボタンにせず文字で出し、参照のみの種類は参照のみの表示で理由を示す
-    accessible_name: '`{列の見出し} {値} を編集`'
+    accessible_name: '値の文字列。入力欄は `{列の見出し}（{行の番号} 行目）を編集する`'
   - name: 行が指す文書のリンク
     kind: link
     position: 種類の表 > 文書・ファイルの列
@@ -181,12 +198,12 @@ elements:
     confirm: undo
   - name: 行追加ボタン
     kind: button
-    position: 本文 > 種類の表の下
-    description: 表の末尾に追加の行の入力欄を出す
+    position: 種類の表 > 表の下の左端
+    description: 表の末尾に追加の行の入力欄を出す（mdmark の表の `features.add` の `行追加`）
+    label: '`行追加`'
     visible_when: 種類の `canAdd` が `true` のとき
     action: クリックで表の末尾に追加の行を出し、ID の入力欄へフォーカスを移す
-    label_display: icon_and_text
-    icon: Plus
+    label_display: text_only
     confirm: none
   - name: 追加の行の ID の入力欄
     kind: input
@@ -226,6 +243,9 @@ elements:
     label: '`追加`'
     visible_when: 行追加ボタンを押した後
     action: クリックで入力チェックを通し、通ったら編集中の変更（`add`、`docKind` は種類の `createKind`）に追加して、表の末尾に追加の変更の行を出す
+    notes:
+      mdmark とのつなぎ: |-
+        追加の行（ID と列の入力欄・追加・キャンセル）と入力チェックの文言の位置は mdmark の表が持つ。空と、表の行との重なりは mdmark の表が `emptyKeyMessage`・`duplicateKeyMessage` の文言で出し、文字の種類と編集中の追加の変更との重なりは `validateKey` が文言を返却する。入力欄は列の `editable` が `false` の列と操作の列（`addInput: false`）には出さない。画面は `mdmark-row-add` の `key`・`values` で編集中の変更に追加する
     label_display: text_only
     confirm: none
   - name: 追加の行のキャンセル
@@ -239,16 +259,25 @@ elements:
     confirm: none
   - name: 行が無いことの表示
     kind: label
-    position: 本文 > 種類の表の代わり
+    position: 本文 > 種類の表の上（種類の表を出さないときは種類の表の代わり）
     description: 選んでいる種類に行が無いこと
     label: '`{title}はありません。`（行を追加できる種類は `「行追加」で追加できます。` を続ける）'
     visible_when: 選んでいる種類の `served` が `true` で、行も追加の変更も無いとき
+  - name: 件数の表示
+    kind: label
+    position: 本文 > 種類の表の上の右端
+    description: 絞り込みに一致した行の数と、選んでいる種類の全ての行の数
+    label: '`{一致した行の数} / {全ての行の数} 件`（絞り込みの入力欄が空のときは `{全ての行の数} 件`）'
+    visible_when: 種類の表を出しているとき
+    source: メタデータの取得.kinds[].rows の件数と、編集中の追加の変更の件数
+    notes:
+      読み上げ: '`role="status"` で、絞り込みの入力が変わったときに読み上げる'
   - name: 絞り込みで行が無いことの表示
     kind: label
-    position: 本文 > 種類の表の代わり
-    description: 絞り込みに当たる行が無いこと
+    position: 本文 > 種類の表の上
+    description: 絞り込みに該当する行が無いこと
     label: '`「{入力}」に一致する行はありません。`'
-    visible_when: 絞り込みの入力欄が空でなく、当たる行が無いとき
+    visible_when: 絞り込みの入力欄が空でなく、該当する行が無いとき
   - name: レビュー中のパネル
     kind: pane
     position: 画面の右（狭い幅では画面の下から出す面）
@@ -298,6 +327,8 @@ elements:
     label: '`{種類の title}: {行の名前}`（`update` は下に `{変更前} → {変更後}`）。文書の本文の変更は `{項目の名前}（{文書のパス}）`'
     visible_when: 変更が 1 件以上のとき
     action: クリックでその種類のタブに切り替え、絞り込みを空にし、その行へスクロールして行にフォーカスを移す。文書の本文の変更は、その文書の文書の画面を編集の表示（項目のパスの変更は `edit=fields`、`@file` は `edit=file`）で開き、レビュー中のパネルを開いたままにする
+    notes:
+      行への移動: 種類の表の行へは mdmark の表の `focusRow(行のキー)` でスクロールしてフォーカスを移す
     label_display: text_only
     confirm: none
     accessible_name: '`{種類の title}: {行の名前} の行へ移動`'

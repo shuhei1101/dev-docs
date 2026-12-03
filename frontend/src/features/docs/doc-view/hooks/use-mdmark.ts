@@ -1,30 +1,10 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 
+import { loadMdmark } from "@/shared/adapters/mdmark";
 import type { AliasItem } from "@/shared/api/generated/model";
 import { logger } from "@/shared/lib/logger";
 
 import mdmarkMap from "./mdmark-map.json";
-
-/** mdmark の読み込み先の、バージョンより前の部分（jsDelivr の GitHub。integrity は付けない） */
-export const MDMARK_CDN_BASE = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@";
-
-/** 画面の配信が `index.html` に入れる、mdmark のバージョンの meta の name */
-export const MDMARK_VERSION_META = "mdmark-version";
-
-/** meta が無いとき（Vite の開発サーバー・単体テスト）に読み込む mdmark のバージョン */
-export const DEFAULT_MDMARK_VERSION = "develop";
-
-/** meta のバージョンから mdmark の JS と CSS の URL を組み立てる */
-export const mdmarkUrls = (doc: Document = document): { js: string; css: string } => {
-  const content = doc.head
-    .querySelector<HTMLMetaElement>(`meta[name="${MDMARK_VERSION_META}"]`)
-    ?.content.trim();
-  const version = content || DEFAULT_MDMARK_VERSION;
-  return {
-    js: `${MDMARK_CDN_BASE}${version}/dist/index.js`,
-    css: `${MDMARK_CDN_BASE}${version}/dist/index.css`,
-  };
-};
 
 /** 変換が出す map の範囲の Mermaid のクラスの `map.kinds` と線の名前の `map.lines`（結合テストの mdmark の点検も同じファイルを使用する） */
 export const MDMARK_MAP = mdmarkMap;
@@ -95,11 +75,9 @@ export type MdmarkHandle = {
   focusComment: (id: string) => void;
 };
 
-type MdmarkModule = {
+type MdmarkMountModule = {
   mount: (element: HTMLElement, options: MdmarkMountOptions) => MdmarkHandle;
 };
-
-let loading: Promise<MdmarkModule> | null = null;
 
 /** 文書の取得の `aliases` を mdmark の `opts.index`（`docs`・`terms`）にする */
 export const toMdmarkIndex = (aliases: AliasItem[]): MdmarkIndex => {
@@ -127,26 +105,6 @@ export const toMdmarkIndex = (aliases: AliasItem[]): MdmarkIndex => {
     }
   }
   return { docs, terms };
-};
-
-/** スタイルを `document.head` に 1 回だけ追加する */
-const ensureStylesheet = (css: string): void => {
-  if (document.head.querySelector(`link[href="${css}"]`)) return;
-  const link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.href = css;
-  document.head.append(link);
-};
-
-/** mdmark をモジュールの中で 1 回だけ読み込む */
-const load = (): Promise<MdmarkModule> => {
-  const { js, css } = mdmarkUrls();
-  ensureStylesheet(css);
-  loading ??= import(/* @vite-ignore */ js).catch((error: unknown) => {
-    loading = null;
-    throw error;
-  });
-  return loading;
 };
 
 type State = {
@@ -181,7 +139,7 @@ export const useMdmark = (
   useEffect(() => {
     let cancelled = false;
     let handle: MdmarkHandle | null = null;
-    load()
+    (loadMdmark() as Promise<MdmarkMountModule>)
       .then((module) => {
         const element = ref.current;
         if (cancelled || element === null) return;

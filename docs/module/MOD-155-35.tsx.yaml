@@ -10,7 +10,7 @@ components:
     container: features/docs/shared/comments/comment-panel.tsx
     usecase: コメントを溜める
     role: 部品
-    summary: コメントのストアの一覧を並べ、選択・修正・削除・コピー・起票をする（狭い幅では shadcn/ui の `Sheet` を画面の高さの 75% 以内で下から出す。幅はメディアクエリの判定）
+    summary: コメントのストアの一覧を mdmark のコメントの一覧のカスタム要素（`<mdmark-comment-list>`）で描き、選択・修正・削除・コピー・起票をする（狭い幅では shadcn/ui の `Sheet` を画面の高さの 75% 以内で下から出す。幅はメディアクエリの判定）
     props:
       - name: open
         type: boolean
@@ -28,53 +28,95 @@ components:
         type: '(comment: DocComment) => void'
         required: true
         description: コメントの場所を押したとき（画面がその文書を開き、`DocBody` が本文のコメントの箇所へ移る）
-    state:
-      - name: editingId
-        type: string | null
-        initial: 'null'
-        description: 修正中のコメント
-        notes: '`useState`。修正欄で Esc を押すと、イベントをパネルへ伝えず（`stopPropagation`）null に戻す'
-    description: 修正・削除はコメントの配置先の `update`・`remove` を呼ぶ（本文のマーカーは `DocBody` が配置先の変化を受けて再描画する）。コピーは `navigator.clipboard.writeText(formatComments(選んだコメント))`。起票は全文をコピーしてから `buildIssueUrl` の URL を `window.open(url, "_blank", "noopener")` で開く。結果は sonner の通知で出す（文言は画面設計の通知）
+    description: |-
+      要素へのプロパティの代入とイベントの受け取りは `useMdmarkElement` で行う。
+
+      | プロパティ | 値 |
+      | --- | --- |
+      | `comments` | ストアのコメントを `{id, docId, docTitle, quote, body, location, createdAt}` にした並び。`docId` は `{source}:{path}`、`docTitle`・`quote`・`body`・`createdAt` はコメントの同じ名前の値、`location` は見出しを ` › ` でつないだ文字列（見出しが無ければ `冒頭`） |
+      | `selected` | ストアの選択中のコメントの ID |
+      | `actions` | `issue`（`github` があるときだけ。`Issue を作成`）と `copy`（`コピー`） |
+      | `quoteLines` | `2` |
+      | `emptyText` | 画面設計のコメントが無いことの表示の文言 |
+      | `externalForm` | `true`（修正欄を画面が描く） |
+      | `renderBody` | コメントの ID ごとの入れ物の要素（`useCellContainers` の `containerOf(コメントの ID, "body")`）を返却する。入れ物へ `createPortal` で、修正中のコメントには修正欄、ほかのコメントには本文を描く |
+
+      | イベント | 処理 |
+      | --- | --- |
+      | `mdmark-comments-select` | ストアの `setSelectedIds(detail.ids)` |
+      | `mdmark-comments-action` | `copy` は `navigator.clipboard.writeText(formatComments(選んだコメント))`。`issue` は全文をコピーしてから `buildIssueUrl` の URL を `window.open(url, "_blank", "noopener")` で開く |
+      | `mdmark-comment-locate` | `onLocate(コメント)` |
+      | `mdmark-comment-edit-request` | `detail.id` のコメントを修正中にし、修正欄に今の本文を入れる（ほかのコメントの修正は取り消す） |
+      | `mdmark-comment-delete` | 修正中のコメントなら修正を取り消してから、コメントの配置先の `remove`（削除の取り消しは補足） |
+
+      修正欄は shadcn/ui の `Textarea`（読み上げ名 `コメント`、初期フォーカス）と `キャンセル`・`保存`（プライマリ）のボタン。`保存` は空白を除いて空なら修正欄の下に `コメントを入力してください。` を出して修正を続け、空でなければコメントの配置先の `update` を呼んで修正を終える。`キャンセル` と修正欄の Esc は本文を戻して修正を終え、Esc はパネルの `Sheet` へ伝えない（パネルを閉じない）。
+
+      本文のマーカーは `DocBody` が配置先の変化を受けて再描画する。結果は sonner の通知で出す（文言は画面設計の通知）
     unit_tests:
       - name: test_comment_panel
         case: 正常
         summary: 選んだコメントをコピーする
-        condition: 3 件のうち 1 件の選択を除外して「選択 2 件をコピー」
-        mock: '`navigator.clipboard`（偽物）・sonner の `toast`（`vi.mock`）'
+        condition: 3 件のうち 2 件を選んだ状態で、要素から `mdmark-comments-action`（`copy`）を送信する
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`navigator.clipboard`（偽物）・sonner の `toast`（`vi.mock`）
         expected: '`writeText` に 2 件分の本文、通知が `選択 2 件をクリップボードにコピーしました。`'
-      - name: test_comment_panel_when_indeterminate
+      - name: test_comment_panel_when_props
         case: 正常
-        summary: 一部だけ選んだとき
-        condition: 3 件のうち 1 件だけ選ぶ
-        mock: なし
-        expected: 「すべて選択」が途中の状態（`aria-checked="mixed"`）
+        summary: 要素に指定するコメント
+        condition: 見出しを持つコメントと見出しを持たないコメントを 1 件ずつ並べ、`github` を `null` にする
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 要素の `comments` の `docTitle` がコメントの `docTitle`、`location` が見出しを ` › ` でつないだ文字列と `冒頭`、`actions` が `copy` だけ
+      - name: test_comment_panel_when_selected
+        case: 正常
+        summary: 選択を変える
+        condition: 要素から `mdmark-comments-select`（`ids` が 1 件）を送信する
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: ストアの選択中のコメントがその 1 件で、要素の `selected` がその値
       - name: test_comment_panel_when_clipboard_failed
         case: 異常
         summary: コピーの失敗
         condition: '`writeText` が失敗する'
-        mock: '`navigator.clipboard`（例外を送信する偽物）・sonner の `toast`'
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`navigator.clipboard`（例外を送信する偽物）・sonner の `toast`
         expected: 通知が `クリップボードにコピーできませんでした。`
       - name: test_comment_panel_when_deleted
         case: 正常
         summary: 削除を取り消す
-        condition: 3 件のうち 2 件目の削除のボタンを押し、通知の `元に戻す` を押す
-        mock: sonner の `toast`（`vi.mock`、操作を記録する偽物）
-        expected: 押した後は一覧が 2 件で通知が `コメントを削除しました。`、`元に戻す` の後は 3 件が削除する前と同じ並び
-      - name: test_comment_panel_when_accessible_name
+        condition: 3 件のうち 2 件目の `mdmark-comment-delete` を送信し、通知の `元に戻す` を押す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・sonner の `toast`（`vi.mock`、操作を記録する偽物）
+        expected: 送信した後は要素の `comments` が 2 件で通知が `コメントを削除しました。`、`元に戻す` の後は 3 件が削除する前と同じ並び
+      - name: test_comment_panel_when_edited
         case: 正常
-        summary: アイコンだけのボタンの読み上げ名
-        condition: 2 件のコメントを並べる
-        mock: なし
-        expected: 2 件目のボタンの読み上げ名が `2 件目のコメントを修正`・`2 件目のコメントを削除`
+        summary: コメントの本文を修正する
+        condition: 要素から `mdmark-comment-edit-request`（2 件目の `id`）を送信し、修正欄に本文を入れて `保存` を押す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 2 件目の入れ物に今の本文を入れた読み上げ名 `コメント` の修正欄がフォーカスを持ち、`保存` の後はストアの 2 件目の本文が入れた本文で、修正欄が消えて入れ物に本文が出る
+      - name: test_comment_panel_when_edit_blank
+        case: 異常
+        summary: 空白だけの本文は保存しない
+        condition: 修正欄に空白だけを入れて `保存` を押す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 修正欄の下に `コメントを入力してください。` が出て修正欄が残り、ストアの本文は変わらない
+      - name: test_comment_panel_when_edit_canceled
+        case: 正常
+        summary: 修正を Esc で取り消す
+        condition: 修正欄に本文を入れて Esc を押す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 修正欄が消えて元の本文が出て、`onOpenChange` は呼ばれない
     notes:
-      削除の取り消し: 削除のボタンで `useCommentStore` の `remove` を呼び、戻り値があれば sonner の `toast` で `コメントを削除しました。` と操作 `元に戻す` を出す。`元に戻す` で `restore` を呼び、mdmark の `reloadComments` で本文のマーカーを描き直す
-      読み上げ名: 修正・削除のアイコンだけのボタンは `{順番} 件目のコメントを修正`・`{順番} 件目のコメントを削除` を `aria-label` に持ち、shadcn/ui の `Tooltip` で `修正`・`削除` を出す
-      狭い幅の高さ: 狭い幅の `SheetContent` は `max-h-sheet`（`index.css` に登録する画面の高さの 75%）で、`SheetHeader`（見出し・件数・閉じるボタン）とフッター（コピー・起票のボタン）を上下に残し、間の一覧（`すべて選択` とコメントの並び）を縦にスクロールさせる。見出しとフッターを残すと一覧に `すべて選択` の行とコメント 1 件分の場所・引用の行を残せない高さ（`index.css` に登録するバリアント `short-comment-sheet:`）では、`SheetContent` 全体を縦にスクロールさせる。任意値のクラスは使用しない。クラスはファイルの中の定数（`NARROW_CONTENT`・`NARROW_LIST`）に持つ
+      削除の取り消し: '`mdmark-comment-delete` で `useCommentStore` の `remove` を呼び、戻り値があれば sonner の `toast` で `コメントを削除しました。` と操作 `元に戻す` を出す。`元に戻す` で `restore` を呼び、mdmark の `reloadComments` で本文のマーカーを描き直す'
+      狭い幅の高さ: 狭い幅の `SheetContent` は `max-h-sheet`（`index.css` に登録する画面の高さの 75%）で、`SheetHeader`（見出し・件数・閉じるボタン）を上に残し、その下のコメントの一覧の要素の入れ物を縦にスクロールさせる。入れ物はどの幅でもクラス `comment-panel-list` を持ち、操作のバーは `index.css` の『コメントの一覧の操作のバーの位置』で入れ物の上端に留める。見出しと操作のバーを残すとコメント 1 件分の場所・引用の行を残せない高さ（`index.css` に登録するバリアント `short-comment-sheet:`）では、`SheetContent` 全体を縦にスクロールさせ、操作のバーも留めない。任意値のクラスは使用しない。クラスはファイルの中の定数（`NARROW_CONTENT`・`NARROW_LIST`）に持つ
       再利用と新規作成の判定: |-
         | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
         | --- | --- | --- | --- |
         | 定数 `NARROW_CONTENT`・`NARROW_LIST`（狭い幅のパネルと一覧のクラス） | `NARROW`・`dvh`・`max-h-`・狭い幅の高さ | `pending-panel.tsx` の `NARROW_CONTENT`・`NARROW_BODY`（レビュー中のパネル。切り替えの境界は 24rem） | 別に新規作成する。役割は似ているが、残す行の高さと切り替えの境界がパネルごとに違い、共通化すると境界を切り替える引数が増える |
         | 高さの上限と低い画面のバリアント | `@utility`・`@custom-variant`・`dvh` | `index.css`（`MOD-155-50`）の `bottom-sheet-height` | 既存を使用する（この PR で `index.css` に登録する `max-h-sheet`・`short-comment-sheet`） |
+    refs:
+      - to: MOD-155-240
+        item: functions[useMdmarkElement]
+        type: requires
+        when: 要素へのプロパティの代入とイベントの受け取りを確認するとき。
+      - to: MOD-155-36
+        type: requires
+        when: 選択中のコメントの保存先を確認するとき。
 tags:
   - name: topic:文書
     main: true

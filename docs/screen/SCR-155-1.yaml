@@ -316,8 +316,8 @@ elements:
     notes:
       狭い幅の高さ: |-
         幅 48rem 未満で下から出すときは、パネルの高さを画面の高さ（`dvh`）の 75% 以内にする。一覧を参照しながらコメントを選ぶ区画なので、一覧の高さを優先し、本文には残りの 25% からトップバー（48px）を除いた高さを残す。`detect_screen_issues` の `fixed-area-height`（目安 25%）はトップバーとパネルの合計で判定するため、このパネルを開いた場面では検出が出る（目安を超えるのはこのため）。
-        見出し（`コメント`・件数・閉じるボタン）とフッター（`選択 {件数} 件をコピー`・`Issue を作成`）の行だけをパネルの上下に残し、その間の一覧をスクロールする。
-        見出しとフッターを残すと、間の一覧に `すべて選択` の行とコメント 1 件分の場所・引用の行を残せない低い画面では、見出しとフッターを残さずパネル全体を縦にスクロールし、フッターのボタンへスクロールで届くようにする。
+        見出し（`コメント`・件数・閉じるボタン）の行と、コメントの一覧の操作のバー（`すべて選択`・`{件数} 件選択中`・`Issue を作成`・`コピー`）だけをパネルの上に残し、その下のコメントをスクロールする。
+        見出しと操作のバーを残すと、下にコメント 1 件分の場所・引用の行を残せない低い画面では、見出しと操作のバーを残さずパネル全体を縦にスクロールし、操作のバーのボタンへスクロールで届くようにする。
         幅 48rem 以上で右に出すときの高さは変えない。
   - name: コメントのパネルを閉じる
     kind: button
@@ -330,9 +330,34 @@ elements:
     accessible_name: '`閉じる`'
     tooltip: '`閉じる`'
     confirm: none
+  - name: コメントの一覧
+    kind: list
+    position: コメントのパネル > 見出しの下
+    description: このブラウザのタブで溜めたコメントを文書ごとにまとめた一覧と、選んだコメントへの操作のバー
+    visible_when: コメントのパネルを開いているとき
+    source: コメントの配置先（このブラウザのタブで溜めた全ての文書のコメント）
+    notes:
+      操作のバーの位置: 操作のバーはコメントの一覧の上端に配置し、パネルの中でスクロールしても見出しの下に留める（画面の CSS）
+      読み込み: 文書の画面の mdmark の読み込みを待ってから要素を描く
+      mdmark とのつなぎ: |-
+        mdmark のコメントの一覧のカスタム要素 `<mdmark-comment-list>`（外部ライブラリの設計書『mdmark』と mdmark のガイド『部品をカスタム要素で使用する』）に次を指定する。
+        - `comments`: 溜めたコメント。`id` はコメントの ID、`docId` は `{配信元の ID}:{文書のパス}`、`docTitle` は文書の名前、`location` は直前の見出しを ` › ` でつないだ文字（見出しが無いときは `冒頭`）、`quote` は選んだ文字列、`body` はコメントの本文、`createdAt` は保存した日時
+        - `selected`: 選んだコメントの ID（追加したコメントは選んだ状態で加える）
+        - `actions`: `[{ key: "issue", label: "Issue を作成" }, { key: "copy", label: "コピー" }]`（`issue` は `文書の取得.github` が `null` のときは並べない。最後の `copy` が塗りのボタンになる）
+        - `quoteLines`: `2`
+        - `emptyText`: `コメントはありません。本文の文字列を選ぶと追加できます。`
+        - `externalForm`: `true`（コメントの修正欄・修正のキャンセル・修正の保存は画面が描く。コメントの修正のクリックで受ける `mdmark-comment-edit-request` の `id` のコメントを修正中にする）
+        - `renderBody`: コメントごとの本文の入れ物を返却し、修正中のコメントには修正欄、ほかのコメントにはコメントの本文を描く
+    overflow:
+      type: wrap
+      unbounded: true
+    retained_state:
+      - what: 選んだコメント
+        store: none
+        reason: コピー・起票のたびに選び直す。コメントの本体はブラウザのタブに保つ
   - name: すべて選択
     kind: checkbox
-    position: コメントのパネル > 一覧の上
+    position: コメントのパネル > コメントの一覧 > 操作のバーの左端
     description: 溜めたコメントをまとめて選ぶ
     label: '`すべて選択`'
     type: 真偽値
@@ -345,23 +370,23 @@ elements:
         reason: コピー・起票のたびに選び直す。コメントの本体はブラウザのタブに保つ
   - name: コメントの選択
     kind: checkbox
-    position: コメントのパネル > コメント
+    position: コメントのパネル > コメントの一覧 > コメント
     description: コピー・起票に含めるか
     type: 真偽値
     visible_when: 溜めたコメントごと
     initial_value: 追加したときはオン
     action: 切り替えでそのコメントの選択を変える
     notes:
-      読み上げ名: '`{順番} 件目を選択`'
+      読み上げ名: '`{選んだ文字列} のコメントを選ぶ`（mdmark のコメントの一覧が付ける）'
     retained_state:
       - what: 選んだコメント
         store: none
         reason: コピー・起票のたびに選び直す。コメントの本体はブラウザのタブに保つ
   - name: コメントの場所
     kind: link
-    position: コメントのパネル > コメント
+    position: コメントのパネル > コメントの一覧 > コメント
     description: コメントした文書と直前の見出しの並び
-    label: '`{文書の名前} › {見出し} › {見出し}`（見出しが無いときは `{文書の名前} › 冒頭`）'
+    label: '`{見出し} › {見出し}`（見出しが無いときは `冒頭`）。文書の名前は文書ごとのまとまりの見出しに出す'
     visible_when: 溜めたコメントごと
     action: クリックで本文のその箇所を画面に入れて強調する（mdmark の `focusComment`）。他の文書のコメントは、コメントしたリビジョンのその文書を開いてから移る
     action_ref: IF-155-10#
@@ -369,42 +394,42 @@ elements:
       見出しの求め方: 保存したときに、描いた本文の中で `prefix`・`quote`・`suffix` に該当する箇所の前にある見出しを階層ごとに取る
   - name: コメントの引用
     kind: label
-    position: コメントのパネル > コメント
+    position: コメントのパネル > コメントの一覧 > コメント
     description: 選んだ文字列
-    label: '`「{選んだ文字列}」`（長いときは 2 行で切って `…` を付ける）'
+    label: '`{選んだ文字列}`（長いときは 2 行で切って `…` を付ける。mdmark のコメントの一覧が描く）'
     visible_when: 溜めたコメントごと
   - name: コメントの本文
     kind: label
-    position: コメントのパネル > コメント
+    position: コメントのパネル > コメントの一覧 > コメント
     description: 記載したコメント
     visible_when: 溜めたコメントごと（修正中はコメントの修正欄）
   - name: コメントの修正
     kind: button
-    position: コメントのパネル > コメント > 右上
+    position: コメントのパネル > コメントの一覧 > コメント > 右上
     description: コメントの本文をその場で修正する
-    visible_when: 溜めたコメントごと（修正中を除く）
+    visible_when: 溜めたコメントごと
     action: クリックで本文をコメントの修正欄に替える
     label_display: icon_only
     icon: Pencil
-    accessible_name: '`{順番} 件目のコメントを修正`'
+    accessible_name: '`修正`'
     tooltip: '`修正`'
     confirm: none
   - name: コメントの削除
     kind: button
-    position: コメントのパネル > コメント > 右上
+    position: コメントのパネル > コメントの一覧 > コメント > 右上
     description: コメントを削除する
-    visible_when: 溜めたコメントごと（修正中を除く）
+    visible_when: 溜めたコメントごと
     action: クリックでそのコメントを配置先から削除し、一覧・件数・本文のマーカー（mdmark の `reloadComments`）を再描画する
     label_display: icon_only
     icon: Trash2
-    accessible_name: '`{順番} 件目のコメントを削除`'
+    accessible_name: '`削除`'
     tooltip: '`削除`'
     confirm: undo
     feedback:
       success: 通知に `コメントを削除しました。` と `元に戻す` を出し、`元に戻す` で削除したコメントを同じ位置に戻す
   - name: コメントの修正欄
     kind: textarea
-    position: コメントのパネル > 修正中のコメント
+    position: コメントのパネル > コメントの一覧 > 修正中のコメント
     description: コメントの本文
     io: input
     type: 文字列
@@ -419,7 +444,7 @@ elements:
         reason: 保存かキャンセルで閉じるその場の入力で、開くたびに保存した本文から始める
   - name: 修正のキャンセル
     kind: button
-    position: コメントのパネル > 修正中のコメント
+    position: コメントのパネル > コメントの一覧 > 修正中のコメント
     description: 修正を捨てる
     label: '`キャンセル`'
     visible_when: 修正中
@@ -428,7 +453,7 @@ elements:
     confirm: none
   - name: 修正の保存
     kind: button
-    position: コメントのパネル > 修正中のコメント
+    position: コメントのパネル > コメントの一覧 > 修正中のコメント
     description: 修正した本文を配置先へ書き戻す
     label: '`保存`（プライマリ）'
     visible_when: 修正中
@@ -437,18 +462,18 @@ elements:
     confirm: none
   - name: 選択をコピー
     kind: button
-    position: コメントのパネル > フッター
+    position: コメントのパネル > コメントの一覧 > 操作のバー
     description: 選んだコメントをまとめてクリップボードへコピーする
-    label: '`選択 {件数} 件をコピー`（プライマリ）'
+    label: '`コピー`（操作のバーの最後のボタンで、塗りのボタン）'
     visible_when: 溜めたコメントがあるとき
     enabled_when: 選んだコメントが 1 件以上のとき
     action: クリックで選んだコメントを一覧の順に、配信元の ID・リビジョン・文書のパス・見出し・引用・本文をまとめてコピーし、結果を通知で出す
     label_display: text_only
     confirm: none
-    disabled_reason: 選んだコメントが 0 件の間は、ボタンの文言の件数と、すべて選択・コメントの選択のチェックボックスで選べることを示す
+    disabled_reason: 選んだコメントが 0 件の間は、操作のバーの `0 件選択中` と、すべて選択・コメントの選択のチェックボックスで選べることを示す
   - name: Issue を作成
     kind: button
-    position: コメントのパネル > フッター
+    position: コメントのパネル > コメントの一覧 > 操作のバー
     description: 選んだコメントを含めた GitHub の Issue の作成画面を開く
     label: '`Issue を作成`'
     visible_when: 溜めたコメントがあり、`github` が `null` でないとき
@@ -467,7 +492,7 @@ elements:
       URL の長さ: URL の長さは非機能要件の `Issue の作成画面の URL の長さ` の決定値以下
   - name: コメントが無いことの表示
     kind: label
-    position: コメントのパネル
+    position: コメントのパネル > コメントの一覧
     description: 溜めたコメントが無いことと、追加の仕方
     label: '`コメントはありません。本文の文字列を選ぶと追加できます。`'
     visible_when: 溜めたコメントが無いとき
@@ -701,6 +726,12 @@ elements:
     action: 入力のたびに行の配列を編集中の変更（変更前の値に編集を始めたときの値を持つ）に入れる。行の追加・削除・並べ替えは持たない（ファイル全体の編集で修正する）
     notes:
       読み上げ名: '`{項目の名前} の {行の番号} 行目の {列名}`'
+      mdmark とのつなぎ: |-
+        mdmark の表のカスタム要素 `<mdmark-table>`（外部ライブラリの設計書『mdmark』）に次を指定する。
+        - `columns`: `文書の取得.edit.blocks[].columns` の列（`key` は列のキー、`title` は列の見出し）。全ての列の `render` が、スキーマの型から選んだ入力欄（文字・選択肢・真偽）を返却する。`width` は指定せず、入力欄が収まる幅を列の最小の幅にする
+        - `rows`: 編集中の行（無ければ `文書の取得.edit.blocks[].value`）。`key` は行の位置
+        - `features`: `sort` を `enabled: false` で削除する（行の並びは配列の順のまま。`pin`・`resize` は種類 `data` の既定）
+        表は mdmark の表のカスタム要素で描き、セルの入力欄は列の `render` が返却する。`columns[].editable` は使用せず、入力のたびに画面が編集中の変更に入れる
     retained_state:
       - what: 入力した値（編集中の変更）
         store: session_storage

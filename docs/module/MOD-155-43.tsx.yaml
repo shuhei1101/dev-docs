@@ -10,7 +10,7 @@ components:
     container: features/settings/settings/components/source-table.tsx
     usecase: 配信元を設定する
     role: 部品
-    summary: TanStack Table（並べ替え・絞り込みなし）で `sources[]` を `配信元`・`設定ファイル`・`状態`・`操作` の列に並べる
+    summary: mdmark の表のカスタム要素（`<mdmark-table>`）で `sources[]` を `配信元`・`設定ファイル`・`状態`・`操作` の列に並べる
     props:
       - name: sources
         type: SettingsSource[]
@@ -24,34 +24,75 @@ components:
         type: '(index: number) => void'
         required: true
         description: 削除ボタン
-    description: '`status` が `serving` の行の ID だけを配信元のトップへの `Link` にする。`outsideRead` が `false` の行だけ、ID の下に『範囲の外からの参照の補足』を出す。編集・削除のボタンは `aria-label` に `{id} を編集`・`{id} を削除` を持つ'
+    description: '要素へのプロパティの代入とイベントの受け取りは `useMdmarkElement`、セルの中身はセルの入れ物（`useCellContainers`）へ `createPortal` で描く。
+
+
+      | プロパティ | 値 |
+
+      | --- | --- |
+
+      | `columns` | `id`（`配信元`、`pinned: true`）・`config`（`設定ファイル`）・`status`（`状態`）・`actions`（`操作`、`sortable: false`）。`id` の `render` は `status` が `serving` の行だけ配信元のトップへの `Link` にし、`outsideRead` が `false` の行だけ ID の下に『範囲の外からの参照の補足』を出す。`status` の `render` は `StatusBadge`。`actions` の `render` は編集・削除のボタン（`aria-label` は `{id} を編集`・`{id} を削除`）。`useMemo` で作り、表に関係しない状態で描き直しても同じ値を保つ |
+
+      | `rows` | `sources[]` の順。`key` は行の順番（`onEdit`・`onRemove` に指定する値） |
+
+      | `features` | `{count: {}, columns: {}, reorder: {}}`（モジュールの定数） |
+
+      | `state` | 表の状態のストアの `states.sources`。初めて描くときに 1 回だけ代入し、`mdmark-table-state` の後にはもう一度代入しない（無ければ代入しない） |
+
+
+      | イベント | 処理 |
+
+      | --- | --- |
+
+      | `mdmark-table-state` | 表の状態のストアの `save("sources", detail)` |'
     unit_tests:
       - name: test_source_table
         case: 正常
         summary: 配信中の行だけリンクにする
         condition: '`serving` と `disabled` の 2 行'
-        mock: なし
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
         expected: 1 行目の ID だけがリンク
       - name: test_source_table_when_edit
         case: 正常
         summary: 編集ボタン
         condition: 2 行目の編集ボタンを押す
-        mock: なし
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
         expected: '`onEdit` が 1 で 1 回'
       - name: test_source_table_when_outside_read_disabled
         case: 正常
         summary: 範囲の外からの参照を止めている行
         condition: '`outsideRead: false` の行と `outsideRead` を持たない行'
-        mock: なし
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
         expected: '「範囲の外から参照できません」が 1 つだけ、`outsideRead: false` の行に出る'
       - name: test_source_table_when_tooltip
         case: 正常
         summary: アイコンだけのボタンのツールチップ
         condition: 行の編集のボタンにフォーカスする
-        mock: なし
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
         expected: '`{配信元の ID} を編集` のツールチップが出る'
+      - name: test_source_table_when_state
+        case: 正常
+        summary: 表の状態を保存して戻す
+        condition: 保存した状態がある状態で描き、要素から `mdmark-table-state` を送信する
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`<mdmark-table>`（`state` の代入を数える偽物）
+        expected: 表の状態のストアの `states.sources` が `detail` で、要素の `state` の代入は初めて描いたときの 1 回だけ（送信した後に増えない）
+      - name: test_source_table_when_rerendered
+        case: 正常
+        summary: 表に関係しない状態で描き直しても代入しない
+        condition: 描いた後に、親から同じ配信元の一覧で描き直す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`<mdmark-table>`（`columns`・`features` の代入を数える偽物）
+        expected: 要素の `columns`・`features` の代入がどちらも 1 回のまま
     notes:
       ツールチップ: 編集・削除のアイコンだけのボタンは、shadcn/ui の `Tooltip` で `{配信元の ID} を編集`・`{配信元の ID} を削除` を出す
+      表の状態のストア: '`createTableStateStore("dev-docs:v2:settings:source-table-state")` をモジュールの定数で作る'
+    refs:
+      - to: MOD-155-240
+        item: functions[useMdmarkElement]
+        type: requires
+        when: 要素へのプロパティの代入とイベントの受け取りを確認するとき。
+      - to: MOD-155-241
+        type: requires
+        when: 表の状態の保存先を確認するとき。
 tags:
   - name: topic:設定画面
     main: true
@@ -59,3 +100,9 @@ tags:
   - name: topic:表
   - name: topic:設定
   - name: topic:画面
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `SourceCells`（1 行の、React で描くセルの中身） | `createPortal`・`Tooltip`・行の編集 | `metadata-table.tsx` の `RowPortals`（列と操作が違う） | 別に新規作成する。描く列と操作が表ごとに違い、共通化すると列を切り替える引数が増える |
+    | 定数 `FEATURES`・`TABLE_ID` | `features`・`sources` | 無い | 新規作成する |

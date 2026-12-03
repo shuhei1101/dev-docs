@@ -1,0 +1,103 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-11-28T11:22:01.573841+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の画面の設計書が揃っているため対象外
+    updated_by: planner
+    updated_at: '2026-11-28T11:22:01.573841+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではないため対象外
+    updated_by: planner
+    updated_at: '2026-11-28T11:22:01.573841+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: mdmark の部品のカスタム要素はガイドどおりの利用で、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-11-28T11:22:01.573841+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-11-28T11:22:01.573841+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針があり、見た目の方向を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-11-28T11:22:01.573841+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無いため対象外
+    updated_by: planner
+    updated_at: '2026-11-28T11:22:01.573841+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作の流れを変えないため対象外（機能が保てない場合は議論中で止める）
+    updated_by: planner
+    updated_at: '2026-11-28T11:22:01.573841+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 見た目は mdmark の部品の外観に従い、作る人が決める余地が無いため対象外
+    updated_by: planner
+    updated_at: '2026-11-28T11:22:01.573841+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-11-28T11:22:01.573841+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: 画面の API と外部インターフェースを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-11-28T11:22:01.573841+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを扱わないため対象外
+    updated_by: planner
+    updated_at: '2026-11-28T11:22:01.573841+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを扱わないため対象外
+    updated_by: planner
+    updated_at: '2026-11-28T11:22:01.573841+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しを扱わないため対象外
+    updated_by: planner
+    updated_at: '2026-11-28T11:22:01.573841+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: チェックシート『設計変更影響調査』で「画面の表・コメントのパネルを mdmark の部品のカスタム要素に置き換える」に触れる要素を洗い出した。置き換える表・コメントのパネルは docs/component の部品でもストーリーを持つ部品でもなく、画面に mdmark の部品のカスタム要素（`<mdmark-table>`・`<mdmark-comment-list>`）をそのまま配置し、指定とイベントは外部ライブラリの設計書『mdmark』と画面設計で定める。docs/component の部品は維持で、レビュー中のパネルの `locate` は画面が行へ移す処理で引数・イベントが変わらず、上部バーの `commentCount` も変わらず、ショートカットの一覧は画面全体のキーだけを並べ表の中のキーを並べないため、引数・イベント・状態とストーリーは変わらず対象外
+    updated_by: planner
+    updated_at: '2026-12-01T15:41:33.050410+00:00'
+  - process: 画面設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-03T14:12:21.496437+00:00'
+  - process: モジュール構成設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-03T15:01:12.332819+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: 用語集の「編集中の変更」、外部ライブラリの設計書『mdmark』、ガイド『画面で参照する』のコメントの手順
+    updated_by: planner
+    updated_at: '2026-12-03T15:20:28.130066+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: 種類の表の list の列の値を , でつないだ文字列で渡すことを test_metadata_table_when_rows で確認する期待値を追加した
+    updated_by: planner
+    updated_at: '2026-12-03T17:52:21.359744+00:00'
+  - process: 実装
+    status: done
+    note: 種類の表の list の列の値を , でつないだ文字列で mdmark の表へ渡すようにした（f8890d2）
+    updated_by: planner
+    updated_at: '2026-12-03T17:56:18.196001+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-03T18:26:09.910233+00:00'

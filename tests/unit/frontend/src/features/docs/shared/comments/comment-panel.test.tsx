@@ -5,85 +5,119 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 import { CommentPanel } from "@/features/docs/shared/comments/comment-panel";
 import { useCommentStore } from "@/features/docs/shared/comments/comment-store";
+import { commentListElement, installFakeMdmarkElements } from "@tests/helpers/mdmark-elements";
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
+vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
+  (await import("@tests/helpers/mdmark-elements")).fakeMdmarkAdapter(importOriginal),
+);
+
+installFakeMdmarkElements();
+
+type ListComment = { id: string; docId: string; docTitle: string; location: string };
 
 const writeText = vi.fn();
 
-const addThree = () => {
-  const { add } = useCommentStore.getState();
-  for (const body of ["一つ目", "二つ目", "三つ目"]) {
-    add({
-      docId: "s@main:a.md",
-      source: "s",
-      ref: "main",
-      path: "a.md",
-      docTitle: "A",
-      headings: [],
-      quote: `引用 ${body}`,
-      prefix: "",
-      suffix: "",
-      body,
-    });
-  }
-};
+const addComment = (body: string, headings: string[] = []) =>
+  useCommentStore.getState().add({
+    docId: "s@main:a.md",
+    source: "s",
+    ref: "main",
+    path: "a.md",
+    docTitle: "A",
+    headings,
+    quote: `引用 ${body}`,
+    prefix: "",
+    suffix: "",
+    body,
+  });
 
-const renderPanel = () =>
-  render(
-    <CommentPanel open onOpenChange={vi.fn()} github={null} onLocate={vi.fn()} />,
-  );
+const addThree = () => ["一つ目", "二つ目", "三つ目"].map((body) => addComment(body));
+
+const renderPanel = (onOpenChange = vi.fn()) =>
+  render(<CommentPanel open onOpenChange={onOpenChange} github={null} onLocate={vi.fn()} />);
+
+/** 要素の `comments` が代入されるまで待ってから要素を返却する */
+const drawnList = async () => {
+  await waitFor(() => expect(commentListElement().countOf("comments")).toBeGreaterThan(0));
+  return commentListElement();
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
   writeText.mockReset();
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
   useCommentStore.setState({ comments: [] });
-  addThree();
 });
 
 test("test_comment_panel", async () => {
+  const [first, second, third] = addThree();
+  useCommentStore.getState().setSelectedIds([first.id, third.id]);
   writeText.mockResolvedValue(undefined);
   renderPanel();
-  await userEvent.click(screen.getByRole("checkbox", { name: "2 件目を選択" }));
+  const list = await drawnList();
 
-  await userEvent.click(screen.getByRole("button", { name: "選択 2 件をコピー" }));
+  act(() => {
+    list.emit("mdmark-comments-action", { action: "copy", ids: [first.id, third.id] });
+  });
 
   await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
   const text = writeText.mock.calls[0][0] as string;
-  expect(text).toContain("一つ目");
-  expect(text).not.toContain("二つ目");
-  expect(text).toContain("三つ目");
-  await waitFor(() =>
-    expect(toast.success).toHaveBeenCalledWith("選択 2 件をクリップボードにコピーしました。"),
-  );
+  expect(text).toContain(first.body);
+  expect(text).not.toContain(second.body);
+  expect(text).toContain(third.body);
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith("選択 2 件をクリップボードにコピーしました。"));
 });
 
-test("test_comment_panel_when_indeterminate", async () => {
+test("test_comment_panel_when_props", async () => {
+  addComment("見出しあり", ["章", "項"]);
+  addComment("見出しなし");
   renderPanel();
-  await act(async () => useCommentStore.getState().setSelected(null, false));
-  await userEvent.click(screen.getByRole("checkbox", { name: "1 件目を選択" }));
+  const list = await drawnList();
 
-  expect(screen.getByRole("checkbox", { name: "すべて選択" })).toHaveAttribute("aria-checked", "mixed");
+  const comments = list.valueOf("comments") as ListComment[];
+  expect(comments.map((item) => item.docTitle)).toEqual(["A", "A"]);
+  expect(comments.map((item) => item.location)).toEqual(["章 › 項", "冒頭"]);
+  expect((list.valueOf("actions") as { key: string }[]).map((action) => action.key)).toEqual(["copy"]);
+});
+
+test("test_comment_panel_when_selected", async () => {
+  const [first] = addThree();
+  renderPanel();
+  const list = await drawnList();
+
+  act(() => {
+    list.emit("mdmark-comments-select", { ids: [first.id] });
+  });
+
+  expect(useCommentStore.getState().comments.filter((item) => item.selected).map((item) => item.id)).toEqual([first.id]);
+  await waitFor(() => expect(list.valueOf("selected")).toEqual([first.id]));
 });
 
 test("test_comment_panel_when_clipboard_failed", async () => {
+  const comments = addThree();
   writeText.mockRejectedValue(new Error("denied"));
   renderPanel();
+  const list = await drawnList();
 
-  await userEvent.click(screen.getByRole("button", { name: "選択 3 件をコピー" }));
+  act(() => {
+    list.emit("mdmark-comments-action", { action: "copy", ids: comments.map((item) => item.id) });
+  });
 
-  await waitFor(() =>
-    expect(toast.error).toHaveBeenCalledWith("クリップボードにコピーできませんでした。"),
-  );
+  await waitFor(() => expect(toast.error).toHaveBeenCalledWith("クリップボードにコピーできませんでした。"));
 });
 
 test("test_comment_panel_when_deleted", async () => {
+  const [, second] = addThree();
   const before = useCommentStore.getState().comments;
   renderPanel();
+  const list = await drawnList();
 
-  await userEvent.click(screen.getByRole("button", { name: "2 件目のコメントを削除" }));
+  act(() => {
+    list.emit("mdmark-comment-delete", { id: second.id });
+  });
 
-  expect(useCommentStore.getState().comments).toHaveLength(2);
+  await waitFor(() => expect(list.valueOf("comments") as ListComment[]).toHaveLength(2));
   expect(toast).toHaveBeenCalledTimes(1);
   const [message, options] = vi.mocked(toast).mock.calls[0] as unknown as [
     string,
@@ -95,12 +129,63 @@ test("test_comment_panel_when_deleted", async () => {
   act(() => options.action.onClick());
 
   expect(useCommentStore.getState().comments).toEqual(before);
+  await waitFor(() =>
+    expect((list.valueOf("comments") as ListComment[]).map((item) => item.id)).toEqual(before.map((item) => item.id)),
+  );
 });
 
-test("test_comment_panel_when_accessible_name", () => {
-  useCommentStore.setState({ comments: useCommentStore.getState().comments.slice(0, 2) });
-  renderPanel();
+/** 2 件目の修正を要求して、修正欄が出るまで待つ */
+const startEditSecond = async () => {
+  const [, second] = addThree();
+  const onOpenChange = vi.fn();
+  renderPanel(onOpenChange);
+  const list = await drawnList();
+  act(() => {
+    list.emit("mdmark-comment-edit-request", { id: second.id });
+  });
+  const field = await screen.findByRole("textbox", { name: "コメント" });
+  return { second, list, field, onOpenChange };
+};
 
-  expect(screen.getByRole("button", { name: "2 件目のコメントを修正" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "2 件目のコメントを削除" })).toBeInTheDocument();
+test("test_comment_panel_when_edited", async () => {
+  const user = userEvent.setup();
+  const { second, list, field } = await startEditSecond();
+
+  expect(list.querySelector(`[data-comment-id="${second.id}"]`)?.contains(field)).toBe(true);
+  expect(field).toHaveValue(second.body);
+  expect(field).toHaveFocus();
+
+  await user.clear(field);
+  await user.type(field, "修正した本文");
+  await user.click(screen.getByRole("button", { name: "保存" }));
+
+  expect(useCommentStore.getState().comments[1].body).toBe("修正した本文");
+  await waitFor(() => expect(screen.queryByRole("textbox", { name: "コメント" })).toBeNull());
+  expect(list.querySelector(`[data-comment-id="${second.id}"]`)?.textContent).toContain("修正した本文");
+});
+
+test("test_comment_panel_when_edit_blank", async () => {
+  const user = userEvent.setup();
+  const { second, field } = await startEditSecond();
+
+  await user.clear(field);
+  await user.type(field, "   ");
+  await user.click(screen.getByRole("button", { name: "保存" }));
+
+  expect(screen.getByText("コメントを入力してください。")).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "コメント" })).toBeInTheDocument();
+  expect(useCommentStore.getState().comments[1].body).toBe(second.body);
+});
+
+test("test_comment_panel_when_edit_canceled", async () => {
+  const user = userEvent.setup();
+  const { second, list, field, onOpenChange } = await startEditSecond();
+
+  await user.type(field, "捨てる入力");
+  await user.keyboard("{Escape}");
+
+  await waitFor(() => expect(screen.queryByRole("textbox", { name: "コメント" })).toBeNull());
+  expect(list.querySelector(`[data-comment-id="${second.id}"]`)?.textContent).toContain(second.body);
+  expect(useCommentStore.getState().comments[1].body).toBe(second.body);
+  expect(onOpenChange).not.toHaveBeenCalled();
 });

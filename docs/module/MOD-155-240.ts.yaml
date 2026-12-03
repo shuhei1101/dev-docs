@@ -1,0 +1,101 @@
+id: MOD-155-240
+title: 画面 / 共通 / use-mdmark-element.ts
+lead: mdmark のカスタム要素へのプロパティの代入・イベントの受け取りと、セルの中身を React で描く入れ物を受け持ち、共通の use-mdmark-element.ts を修正するときに参照する。
+test_files:
+  - tests/unit/frontend/src/shared/hooks/use-mdmark-element.test.ts
+functions:
+  - name: useMdmarkElement
+    title: mdmark のカスタム要素のつなぎ
+    kind: フック
+    container: shared/hooks/use-mdmark-element.ts
+    usecase: 共通
+    role: アダプター
+    summary: mdmark の配布物を読み込み、要素へ変わったプロパティだけを代入し、要素のイベントを最新の関数で受ける
+    scope: public
+    args:
+      - name: ref
+        type: RefObject<E | null>
+        required: true
+        passing: positional
+        description: '`<mdmark-table>`・`<mdmark-comment-list>` の要素（`E` は `MdmarkTableElement` か `MdmarkCommentListElement`）'
+      - name: props
+        type: Partial<E>
+        required: true
+        passing: positional
+        description: 代入するプロパティ（値が `undefined` のキーは代入しない）
+      - name: events
+        type: 'Record<string, (event: CustomEvent) => void>'
+        required: false
+        default: '{}'
+        passing: positional
+        description: イベント名ごとの受け取りの関数
+    returns:
+      type: '{error: unknown}'
+      description: mdmark の読み込みの失敗（失敗していなければ `null`）
+    process: |-
+      1. 初めて描いたときに mdmark の配布物を読み込む（mdmark の読み込み）
+         - 失敗した場合、`error` に入れる
+           - `[error]` `mdmark_load_failed`（`error`）
+      2. 描くたびに、`props` のキーごとに前回代入した値と `Object.is` で比べ、変わった値だけを要素のプロパティへ代入する（mdmark は同じマイクロタスクの代入をまとめて 1 回だけ描く）
+      3. `events` のイベント名ごとに 1 回だけ `addEventListener` し、受けたときは最新の `events` の関数を呼ぶ。解除されるときに `removeEventListener` する
+    callees:
+      - MOD-155-239#functions[loadMdmark]
+    unit_tests:
+      - name: test_use_mdmark_element
+        case: 正常
+        summary: 変わったプロパティだけを代入する
+        condition: '`{columns: A, rows: B}` で描き、`{columns: A, rows: C}` で描き直す'
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 要素の `columns` の代入が 1 回、`rows` の代入が 2 回で、`rows` が C
+      - name: test_use_mdmark_element_when_event
+        case: 正常
+        summary: 最新の関数でイベントを受ける
+        condition: '`mdmark-cell-edit` の関数を描き直しで別の関数に替え、要素から `mdmark-cell-edit` を送信する'
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 替えた後の関数だけが 1 回呼ばれ、`addEventListener` は 1 回
+      - name: test_use_mdmark_element_when_unmounted
+        case: 正常
+        summary: 解除するとイベントを受けない
+        condition: 描いた後に解除し、要素から `mdmark-cell-edit` を送信する
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 関数が呼ばれない
+      - name: test_use_mdmark_element_when_load_failed
+        case: 異常
+        summary: 読み込みの失敗
+        condition: mdmark の読み込みが失敗する
+        mock: mdmark の読み込み（`vi.mock`、例外を送信する偽物）・ロガー
+        expected: '`error` が入り、ロガーの `error` が `mdmark_load_failed`'
+  - name: useCellContainers
+    title: セルの入れ物
+    kind: フック
+    container: shared/hooks/use-mdmark-element.ts
+    usecase: 共通
+    role: アダプター
+    summary: '`<mdmark-table>` の列の `render` が返却し、React の `createPortal` でセルの中身を描く入れ物を、行と列の組ごとに保つ'
+    description: 列の `render` は `(value, row) => containerOf(row.key, column.key)` を返却し、部品は描いている行ごとに `createPortal(セルの中身, containerOf(行のキー, 列のキー))` を描く。mdmark が描き直しても同じ入れ物が返るので、React が描いた中身の state は保たれ、ルーターと Tooltip の Provider の中で描ける。mdmark が描き直しでセルを作り直すと入れ物の中のフォーカスは解除されるため、入力欄を描く部品は入力の間に表のプロパティをもう一度代入しない。mdmark が入れ物を表へ配置する前も、React は入れ物の中へ描ける
+    scope: public
+    returns:
+      type: '(rowKey: string, column: string) => HTMLElement'
+      description: 行のキーと列のキーの組の入れ物（class `contents` の `div`）を返却する関数（描き直しても同じ関数）
+    process: 1. 行のキーと列のキーの組ごとに class `contents` の `div` を 1 つ作って保ち、同じ組には同じ要素を返却する
+    unit_tests:
+      - name: test_use_cell_containers
+        case: 正常
+        summary: 同じ組には同じ入れ物を返却する
+        condition: '`("r1", "a")` を 2 回、`("r1", "b")` を 1 回、描き直した後に `("r1", "a")` を 1 回取る'
+        mock: なし
+        expected: '`("r1", "a")` は 3 回とも同じ要素、`("r1", "b")` は別の要素'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `useMdmarkElement`（カスタム要素へのプロパティの代入とイベント） | `mdmark`・`customElements`・`addEventListener`・カスタム要素 | `use-mdmark.ts`（MOD-155-25）の `useMdmark`（`mount` で本文を描く） | 別に新規作成する。`mount` の戻り値で描き直す本文と、プロパティを代入するカスタム要素で入力・出力が違う |
+    | `useCellContainers`（セルの入れ物） | `createPortal`・`portal`・入れ物 | 無い | 新規作成する |
+    | `loadMdmark`（MOD-155-239 の mdmark の読み込み） | `import(`・`mdmark_load_failed`・読み込み | `use-mdmark.ts`（MOD-155-25）の中の読み込みの処理 | MOD-155-25 の処理を MOD-155-239 へ移して共用する |
+    | 型 `MdmarkEventHandlers`（イベント名ごとの受け取りの関数） | `EventHandlers`・`addEventListener`・`CustomEvent` | 無い | 新規作成する。`useMdmarkElement` の引数 `events` の型を、呼び出し側からも指定するため export する |
+tags:
+  - name: tool:mdmark
+  - name: tool:react
+  - name: topic:画面
+  - name: topic:表
+  - name: topic:イベント

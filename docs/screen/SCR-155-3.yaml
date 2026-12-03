@@ -94,17 +94,32 @@ elements:
     visible_when: '`sources` が 1 件以上のとき'
     source: 端末の設定の取得.sources
     accessible_name: '`配信元の表`'
+    notes:
+      読み込み: 文書の画面と同じ mdmark の読み込みを待ってから要素を描く。読み込めないときは表の場所に `表の部品を読み込めませんでした` と `再読み込み` を出す
+      mdmark とのつなぎ: |-
+        mdmark の表のカスタム要素 `<mdmark-table>`（外部ライブラリの設計書『mdmark』）に次を指定する。
+        - `columns`: `配信元`（`id`。`pinned: true`、`render` で配信元の ID を返却する）・`設定ファイル`（`config`。`render` で設定ファイルを返却する）・`状態`（`status`。`render` で状態と状態の補足を返却する）・`操作`（`sortable: false`、`render` で編集ボタンと削除ボタンを返却する）の 4 列
+        - `rows`: `端末の設定の取得.sources[]`。`key` は行の位置、`values` は `id`・`config`（文字列の配列）・`status`
+        - `features`: `count`・`columns`・`reorder` を追加する（`sort`・`pin`・`resize` は種類 `data` の既定。`filter` は付けない）
+        - `state`: localStorage の `dev-docs:v2:settings:source-table-state` の値（無ければ指定しない）
     narrow:
       action: horizontal_scroll
     table:
-      default_sort: 端末の設定の `sources[]` の並び順。並べ替えの巡回は持たない
-      filter: 絞り込みはしない
+      default_sort: 端末の設定の `sources[]` の並び順。列の見出しで並べ替えられる
+      filter: 絞り込みはしない。件数は mdmark の表のメニューのボタンに出す
+      column_visibility: true
       selection: none
-      sticky_header: false
+      sticky_header: true
+      row_click: 何もしない（配信元の ID のリンクと操作のボタンで操作する）
     retained_state:
       - what: 表のスクロール位置
         store: none
         reason: 表は画面全体と一緒にスクロールし、表の中に縦のスクロールの領域を持たない
+      - what: 並べ替え・ピン止め・列の表示・列の並び・列の幅
+        store: local_storage
+        key: dev-docs:v2:settings:source-table-state
+        save_on: 表の状態が変わったとき（`mdmark-table-state`）
+        restore_on: 配信元の一覧を描くとき
   - name: 配信元の ID
     kind: link
     position: 配信元の一覧 > 配信元

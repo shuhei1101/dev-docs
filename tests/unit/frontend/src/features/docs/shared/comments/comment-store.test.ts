@@ -77,3 +77,13 @@ test("test_restore_when_exists", () => {
 
   expect(useCommentStore.getState().comments.filter((item) => item.id === before[1].id)).toHaveLength(1);
 });
+
+test("test_set_selected_ids", () => {
+  const before = addThree();
+
+  useCommentStore.getState().setSelectedIds([before[0].id, "missing"]);
+
+  const after = useCommentStore.getState().comments;
+  expect(after.map((item) => item.selected)).toEqual([true, false, false]);
+  expect(after).toHaveLength(3);
+});

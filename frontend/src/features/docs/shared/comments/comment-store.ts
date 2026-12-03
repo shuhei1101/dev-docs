@@ -29,6 +29,7 @@ type CommentState = {
   update: (id: string, body: string) => void;
   remove: (id: string) => { comment: DocComment; index: number } | null;
   setSelected: (id: string | null, selected: boolean) => void;
+  setSelectedIds: (ids: string[]) => void;
   restore: (comment: DocComment, index: number) => void;
 };
 
@@ -87,6 +88,16 @@ export const useCommentStore = create<CommentState>()(
             id === null || item.id === id ? { ...item, selected } : item,
           ),
         })),
+      setSelectedIds: (ids) =>
+        set((state) => {
+          const chosen = new Set(ids);
+          return {
+            comments: state.comments.map((item) => ({
+              ...item,
+              selected: chosen.has(item.id),
+            })),
+          };
+        }),
       restore: (comment, index) =>
         set((state) => {
           if (state.comments.some((item) => item.id === comment.id)) return state;

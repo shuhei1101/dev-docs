@@ -17,12 +17,12 @@
 
 /*
  * 残す行を残せない低い画面。境界は残す行の高さを測って決めた値。
- * コメントのパネル: 見出し 64px・フッター 65px・一覧の `すべて選択` とコメント 1 件の場所・引用 93px の計 222px が 75dvh 以上になる高さ（296px 以下）
+ * コメントのパネル: 見出し 65px・操作のバー 41px・文書の見出しとコメント 1 件の場所・引用 124px の計 230px が 75dvh 以上になる高さ（306px 以下）
  * Markdown の項目のパネル: 見出し 78px が 75dvh を超える高さ（104px 未満）
  * レビュー中のパネル: タイトルとボタンの行 約 90px が 25dvh を超える 360px に余裕を持たせた高さ（24rem 以下）
  */
 @custom-variant short-comment-sheet {
-  @media (max-height: 18.5rem) {
+  @media (max-height: 19.1rem) {
     @slot;
   }
 }
@@ -211,4 +211,31 @@
     transform 400ms,
     opacity 400ms,
     box-shadow 200ms;
+}
+
+/* 種類の表の、変更した値のセルと削除した行 */
+mdmark-table .is-dirty {
+  background-color: var(--color-accent);
+}
+
+mdmark-table .is-deleted {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+/* 狭い幅の mdmark の display: flex が閉じたテーブル設定のパネルの hidden に勝つためもう一度隠す（shuhei1101/mdmark#841） */
+.mdmark-table-settings[hidden] {
+  display: none;
+}
+
+/* コメントのパネルの一覧をスクロールしても、操作のバーを見出しの下に留める（低い画面では留めない） */
+.comment-panel-list .mdmark-comment-list-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--color-background);
+
+  @variant short-comment-sheet {
+    position: static;
+  }
 }

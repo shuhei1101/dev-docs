@@ -1,0 +1,46 @@
+id: MOD-155-241
+title: 画面 / 共通 / table-state-store.ts
+lead: mdmark の表の状態（並べ替え・ピン止め・列の表示・列の並び・列の幅）をブラウザに保存するストアを受け持ち、共通の table-state-store.ts を修正するときに参照する。
+test_files:
+  - tests/unit/frontend/src/shared/stores/table-state-store.test.ts
+functions:
+  - name: createTableStateStore
+    title: 表の状態のストアの作成
+    kind: 関数
+    container: shared/stores/table-state-store.ts
+    usecase: 共通
+    role: ストア
+    summary: 保存先のキーを受け、表ごとの状態を `localStorage` に保存するストアを作る
+    description: ストアの `states` は表の ID（メタデータの画面は種類の ID、設定画面は `sources`）ごとの `MdmarkTableState`。`save(id, state)` は `mdmark-table-state` の `detail` をそのまま入れる。画面は保存した状態を `<mdmark-table>` の `state` に代入し、無ければ代入しない
+    scope: public
+    args:
+      - name: name
+        type: string
+        required: true
+        passing: positional
+        description: '`localStorage` のキー（`dev-docs:v2:metadata:table-state`・`dev-docs:v2:settings:source-table-state`）'
+    returns:
+      type: 'UseBoundStore<StoreApi<{states: Record<string, MdmarkTableState>; save: (id: string, state: MdmarkTableState) => void}>>'
+      description: Zustand の `persist`（`localStorage`、キーは `name`、`version` 1）で保存するストア
+    process: 1. `states` を `{}` で始め、`save` で `states[id]` を書き換えるストアを、`persist` で `name` のキーに保存して返却する
+    unit_tests:
+      - name: test_create_table_state_store
+        case: 正常
+        summary: 表ごとの状態を保存して読み直す
+        condition: '`save("terms", S)` の後に、同じキーで作り直したストアを読み直す'
+        mock: なし（jsdom の `localStorage`）
+        expected: 作り直したストアの `states.terms` が S で、`localStorage` のキーが `name`
+refs:
+  - to: MOD-155-239
+    type: requires
+    when: 保存する表の状態の型を確認するとき。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `createTableStateStore`（表の状態のストア） | `persist`・`localStorage`・表の状態・`table-state` | `preferences.ts`（MOD-155-72）の `usePreferencesStore`（画面の設定） | 別に新規作成する。保存先は同じ `localStorage` だが、画面の設定と表の状態は意味の違う知識で、保存先のキーも画面設計で分けている |
+tags:
+  - name: topic:表
+  - name: topic:ストア
+  - name: topic:状態
+  - name: action:保存

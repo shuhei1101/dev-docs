@@ -9,6 +9,9 @@ import {
 import type { DocumentEdit, EditBlock } from "@/shared/api/generated/model";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import { docEdit, editBlock } from "@tests/helpers/fixtures";
+import { installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
+
+installFakeMdmarkElements();
 
 const mount = vi.hoisted(() => vi.fn());
 
@@ -78,7 +81,7 @@ test("test_doc_field_editor_when_table", async () => {
   await userEvent.click(
     screen.getByRole("button", { name: "置き換え を編集" }),
   );
-  const cell = screen.getByRole("textbox", {
+  const cell = await screen.findByRole("textbox", {
     name: "置き換え の 2 行目の replacement",
   });
   await userEvent.clear(cell);
@@ -92,9 +95,9 @@ test("test_doc_field_editor_when_table", async () => {
       ],
     },
   ]);
-  expect(
-    screen.queryByRole("button", { name: /行を追加|行を削除/ }),
-  ).not.toBeInTheDocument();
+  const table = tableElement();
+  expect(table.valueOf("features")).not.toHaveProperty("add");
+  expect(table.countOf("rows")).toBe(1);
 });
 
 test("test_doc_field_editor_when_composing", async () => {

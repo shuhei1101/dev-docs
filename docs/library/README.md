@@ -33,7 +33,6 @@
 | [tanstack-hotkeys](./LIB-155-22.yaml) | キーボードのショートカットのフック |
 | [tanstack-query](./LIB-155-23.yaml) | サーバーの状態の取得・キャッシュ・更新 |
 | [tanstack-router](./LIB-155-24.yaml) | 型の付いたルート・search・loader を持つルーター |
-| [tanstack-table](./LIB-155-25.yaml) | 描画を持たない表の状態とモデル |
 | [typescript](./LIB-155-26.yaml) | 画面の型の検査 |
 | [uvicorn](./LIB-155-27.yaml) | アプリを待ち受ける ASGI サーバー |
 | [vite](./LIB-155-28.yaml) | 画面の開発サーバーとビルド |
