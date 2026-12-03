@@ -10,6 +10,7 @@ export const STORYBOOK_URL = `http://127.0.0.1:${STORYBOOK_PORT}`;
 export default defineConfig({
   testDir: ".",
   testMatch: "**/*.spec.ts",
+  globalSetup: "./global-setup.ts",
   fullyParallel: true,
   reporter: "list",
   timeout: 60_000,

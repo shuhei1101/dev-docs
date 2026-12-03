@@ -1,4 +1,4 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
 import {
@@ -7,6 +7,7 @@ import {
   settingsSource,
   settingsView,
 } from "./support/fixtures";
+import { expect, test } from "./support/test";
 
 const missingDoc = () =>
   problem(404, { missing: "doc", value: "docs/no-such" });

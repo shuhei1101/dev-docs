@@ -1,7 +1,8 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { boxOf, viewportOf } from "./support/geometry";
 import { axeViolations, openStory } from "./support/storybook";
+import { expect, test } from "./support/test";
 
 const panel = (page: Page) =>
   page.getByRole("dialog", { name: "レビュー中" }).or(page.getByRole("complementary", { name: "レビュー中" }));

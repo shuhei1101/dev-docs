@@ -1,0 +1,70 @@
+$ (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run mypy . || rc=1; claude plugin validate . || rc=1; npm run lint || rc=1; npm run typecheck || rc=1; uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.11.0.1 actionlint || rc=1; for u in ...; do gh api ... ; done; exit $rc)
+
+違反は全て、単体テストが参照する実装（row_title・document_name・DocumentResponse.name/kind_title・ActivePage.listed・pageTitle の docName・DocBreadcrumb の kindTitle/docName・DocTabs の currentIndex: null）が無いことによるもの（実装の工程で解消する）
+
+All checks passed!
+167 files already formatted
+tests/unit/dev_docs/features/view/test_nav.py:8: error: Module
+"dev_docs.features.view.nav" has no attribute "document_name"  [attr-defined]
+    from dev_docs.features.view.nav import build_nav, document_name, mark_...
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...
+tests/unit/dev_docs/features/view/test_nav.py:8: error: Module
+"dev_docs.features.view.nav" has no attribute "row_title"  [attr-defined]
+    from dev_docs.features.view.nav import build_nav, document_name, mark_...
+    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...
+tests/unit/dev_docs/features/view/test_document.py:260: error:
+"DocumentResponse" has no attribute "name"  [attr-defined]
+        assert response.name == "D-1"
+               ^~~~~~~~~~~~~
+tests/unit/dev_docs/features/view/test_document.py:261: error:
+"DocumentResponse" has no attribute "kind_title"  [attr-defined]
+        assert response.kind_title is None
+               ^~~~~~~~~~~~~~~~~~~
+tests/unit/dev_docs/features/view/test_document.py:290: error:
+"DocumentResponse" has no attribute "name"  [attr-defined]
+        assert (memo.name, memo.kind_title) == ("メモ 1", "メモ")
+                ^~~~~~~~~
+tests/unit/dev_docs/features/view/test_document.py:290: error:
+"DocumentResponse" has no attribute "kind_title"  [attr-defined]
+        assert (memo.name, memo.kind_title) == ("メモ 1", "メモ")
+                           ^~~~~~~~~~~~~~~
+tests/unit/dev_docs/features/view/test_document.py:291: error:
+"DocumentResponse" has no attribute "name"  [attr-defined]
+        assert (log.name, log.kind_title) == ("l1", "log")
+                ^~~~~~~~
+tests/unit/dev_docs/features/view/test_document.py:291: error:
+"DocumentResponse" has no attribute "kind_title"  [attr-defined]
+        assert (log.name, log.kind_title) == ("l1", "log")
+                          ^~~~~~~~~~~~~~
+Found 8 errors in 2 files (checked 164 source files)
+Validating marketplace manifest: /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-doc-view-unlisted-doc-title-breadcrumb/.claude-plugin/marketplace.json
+
+⚠ Found 3 warnings:
+
+  ❯ description: No marketplace description provided. Adding a description helps users understand what this marketplace offers
+  ❯ plugins[0] plugin.json → version: No version specified. Consider adding a version following semver (e.g., "1.0.0")
+  ❯ plugins[0] plugin.json → author: No author information provided. Consider adding author details for plugin attribution
+
+ℹ Advice (does not change the verdict):
+
+  ❯ /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-doc-view-unlisted-doc-title-breadcrumb/README.md: This README has no line that installs "dev-docs" from a marketplace. Add the install line, which works in one step on Claude Code 2.1.275 or later. In it, replace <owner>/<repo> with the repository that holds the marketplace.
+      /plugin install dev-docs --marketplace <owner>/<repo>
+
+✔ Validation passed with warnings
+
+> lint
+> eslint frontend tests/unit/frontend tests/integration/frontend eslint.config.js
+
+
+> typecheck
+> node node_modules/typescript-native/bin/tsc --noEmit -p frontend/tsconfig.json
+
+tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx(17,7): error TS2322: Type '{ source: string; active: never; emptyTab: never; kindTitle: string; docName: string; search: {}; }' is not assignable to type 'IntrinsicAttributes & Props'.
+  Property 'kindTitle' does not exist on type 'IntrinsicAttributes & Props'.
+tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx(67,7): error TS2322: Type '{ source: string; active: never; emptyTab: null; kindTitle: string | null; docName: string; search: {}; }' is not assignable to type 'IntrinsicAttributes & Props'.
+  Property 'kindTitle' does not exist on type 'IntrinsicAttributes & Props'.
+tests/unit/frontend/src/features/docs/doc-view/components/doc-tabs.test.tsx(44,35): error TS2322: Type 'null' is not assignable to type 'number'.
+tests/unit/frontend/src/features/docs/doc-view/nav.test.ts(73,19): error TS2339: Property 'listed' does not exist on type 'ActivePage'.
+tests/unit/frontend/src/features/docs/doc-view/nav.test.ts(94,71): error TS2353: Object literal may only specify known properties, and 'listed' does not exist in type 'ActivePage'.
+tests/unit/frontend/src/features/docs/doc-view/nav.test.ts(102,86): error TS2554: Expected 2-3 arguments, but got 4.
+exit=1

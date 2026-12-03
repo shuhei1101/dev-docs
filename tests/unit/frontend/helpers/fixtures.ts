@@ -46,6 +46,8 @@ export const documentResponse = (overrides: Record<string, unknown> = {}) => ({
   source: "s",
   ref: "main",
   path: "a.md",
+  name: "A",
+  kindTitle: "設計書",
   markdown: "# A\n\n本文\n",
   conversionError: null,
   tabs: [

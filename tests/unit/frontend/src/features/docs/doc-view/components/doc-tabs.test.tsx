@@ -33,3 +33,17 @@ test("test_doc_tabs_when_empty", async () => {
   expect(onEmptyTab).toHaveBeenCalledTimes(1);
   expect(onEmptyTab).toHaveBeenCalledWith(empty);
 });
+
+test("test_doc_tabs_when_no_current", async () => {
+  const tabs = [
+    { title: "設計書", active: false, items: [page("A", "a.md")] },
+    { title: "規約", active: false, items: [page("B", "b.md")] },
+  ];
+
+  renderInRouter(
+    <DocTabs tabs={tabs as never} currentIndex={null} source="s" search={{}} onEmptyTab={vi.fn()} />,
+  );
+
+  const links = await screen.findAllByRole("link");
+  for (const link of links) expect(link).not.toHaveAttribute("aria-current");
+});

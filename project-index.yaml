@@ -262,10 +262,29 @@ documents:
       ref: design-schemas/v12.0.0
     records: files
     body_file: path
+  - id: files_pr
+    title: PR ドキュメントの Markdown
+    paths: ["docs/pr/files.yml"]
+    exclude: ["*.yaml", "*.log", "*.py", "*.sh", "*.png", "*.tsv", "*.txt", "*.cjs", "*.css", "*.diff"]
+    schema:
+      source: knowledge
+      path: schemas/knowledge-files.schema.yaml
+      ref: design-schemas/v12.0.0
+    records: files
+    body_file: path
+    search_exclude: {field: kind, op: eq, values: [files_pr]}
+  - id: pr_tasks
+    title: PR ドキュメントのタスク一覧
+    paths: ["docs/pr/*/tasks.yaml"]
+    schema:
+      source: ai-monitor
+      path: schemas/pr-tasks.schema.yaml
+      ref: 35f31504bee41fd940b50014314c205b091d910d
+    search_exclude: {field: kind, op: eq, values: [pr_tasks]}
   - id: root
     title: リポジトリの設定とスクリプト
     paths: [files.yaml]
-    exclude: [.git, "docs/pr/**", "docs/**/README.md", package-lock.json, uv.lock]
+    exclude: [.git, "docs/**/README.md", package-lock.json, uv.lock]
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml

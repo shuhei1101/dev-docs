@@ -166,7 +166,7 @@ flows:
     expected:
       - '`markdown` が `null` で、`conversionError` に種類・スクリプトのパス・終了コードがある'
       - 同じ配信元のスキーマ駆動で変換する文書は 200 で `markdown` を返却する
-      - 壊れた YAML の文書 1 は、`conversionError` にファイルのパスと読み込めなかった行と列を入れて 200 を返却する
+      - 壊れた YAML の文書 1 は、`conversionError` にファイルのパスと読み込めなかった行と列を入れて 200 を返却する。`name` が要求した文書 1 のページのパス、`kindTitle` が文書 1 の行の `title`
     test: test_normal_when_conversion_failed
   - name: 異常系（無い配信元・リビジョン・文書・404）
     summary: 無いものを指すと 404 で何が無いかを返却する
@@ -534,7 +534,7 @@ flows:
       ```
     expected:
       - '`_decisions/D-1` が 200 で、`path` が `_decisions/D-1`、`markdown` が `tmp/a/.mindstella/docs/D-1.md` の本文のまま'
-      - '`tabs` は sample の `nav` のタブで、どのサイドバーの項目も選ばれていない'
+      - '`tabs` は sample の `nav` のタブで、どのサイドバーの項目も選ばれていない。`name` が `D-1`、`kindTitle` が `null`'
       - '`updatedAt` が要求した時点の日時で、`bodyPath`・`diff` が `null`'
       - '2 つのフォルダにある `_decisions/D-2` と、どこにも無い `_decisions/D-3` は 404 で、`missing` が `doc`'
     test: test_normal_when_decision_document_returned
@@ -948,6 +948,35 @@ flows:
       - '`ref` に古い commit を指した n1 の `edit` が `null`'
       - '`ref` を省いた n1 の `edit` は `null` でない'
     test: test_normal_when_not_editable
+  - name: 正常系（nav に並べていない文書）
+    summary: '`nav` のどのタブにも並べていない文書も、文書の名前と文書の行の `title` を返却する'
+    setup:
+      - name: Mock
+        description: なし（正常系と同じテストの中で起動した project-index）
+        notes: '-'
+      - name: nav に並べていない種類を持つ配信元
+        description: sample の `documents[]` に、`nav` のどのタブにも並べない種類 `memo`（`title` が `メモ`）と、`title` を持たない種類 `log` を加えたもの
+        notes: '`memo` の文書 m1 は `name` が `メモ 1`、`log` の文書 l1 は `name` を持たない'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/sample/docs/{m1 のパス}
+        E->>PI: 配信元の設定の nav と文書の一覧・m1 の値を取得する
+        E->>E: m1 の名前と m1 の行の title を求める
+        E-->>C: 200（m1。どのタブも active でない）
+        C->>E: GET /_api/sources/sample/docs/{l1 のパス}
+        E-->>C: 200（l1）
+      ```
+    expected:
+      - m1 の応答の `tabs` が `nav` の 2 つのタブで、どのタブの `active` も `false`
+      - m1 の応答の `name` が `メモ 1`、`kindTitle` が `メモ`
+      - l1 の応答の `name` が l1 の文書の ID、`kindTitle` が `log`
+      - '`nav` に並べた文書 1 の応答の `name` が文書 1 の `name`、`kindTitle` が文書 1 の行の `title`'
+    test: test_normal_when_not_in_nav
 lead: '配信元の文書を変換した Markdown とタブ・サイドバー・差分の項目・画面の状態を返却する文書の取得の入出力を定め、文書の取得を修正するときに参照する。'
 identifier: get_document
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
@@ -1138,6 +1167,14 @@ response:
     type: EditBlock | None
     description: 文書のタイトルに描く項目（共通のキー `name` に対応する最上位のキー）。`blocks[]` の要素と同じ構造
     notes: '`blocks` には含めない。Markdown の文書・`converters[]` を指す種類は `null`'
+  - name: name
+    type: str
+    description: 返却した文書の名前（共通のキー `name`）
+    notes: '`name` を持たない文書は文書の ID、検討事項の文書は検討事項の ID、YAML を読み込めない文書は文書のページのパス。画面は `nav` に並べていない文書の文書のタイトルとパンくずに出す'
+  - name: kindTitle
+    type: str | None
+    description: 返却した文書の行（`documents[]` の 1 行）の `title`
+    notes: '`title` を持たない行は行の ID（`nav` が無いときのタブの名前と同じ）、文書の行を持たない検討事項の文書は `null`、YAML を読み込めない文書は `conversionError.kind` の行の `title`（行が無ければ `conversionError.kind`）。画面は `nav` に並べていない文書のパンくずと文書の情報の種類に出す'
 response_notes: '本文の描画（mdmark）・リンクの組み立て・コメント・本文の差分の強調は画面が持つ。差分の強調は、`ref` を `diff.base` にして取った `markdown` を mdmark の `baseMarkdown` に指定して付ける。'
 status_codes:
   - code: '200'

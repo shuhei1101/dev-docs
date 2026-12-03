@@ -30,4 +30,6 @@ export interface DocumentResponse {
   diff: DocumentDiff | null;
   updatedAt: string;
   edit?: DocumentEdit | null;
+  name: string;
+  kindTitle: string | null;
 }

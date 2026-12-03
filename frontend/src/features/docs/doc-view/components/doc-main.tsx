@@ -87,8 +87,8 @@ const DocContent = ({ doc, active, refs, ...handlers }: ContentProps) => (
   <>
     <DocHeader
       titleNode={titleNodeOf(doc, handlers.editMode)}
-      title={active.page?.title ?? doc.path}
-      kind={active.tab.title}
+      title={active.page?.title ?? doc.name}
+      kind={active.listed ? active.tab.title : (doc.kindTitle ?? undefined)}
       path={doc.path}
       updatedAt={doc.updatedAt}
       actions={
@@ -134,6 +134,8 @@ export const DocMain = ({ emptyTab, busy, ...content }: Props) => (
       source={content.doc.source}
       active={content.active}
       emptyTab={emptyTab}
+      kindTitle={content.doc.kindTitle}
+      docName={content.doc.name}
       search={content.search}
     />
     {emptyTab ? (

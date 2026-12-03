@@ -895,8 +895,8 @@ def test_render_attributes_when_long() -> None:
     # 検証
     assert f"| 長い | {'あ' * 100}… |" in result
     assert "| 複数行 | 1 行目… |" in result
-    assert f"<!-- row-detail: 1 -->\n\n{long_value}\n\n<!-- /row-detail -->" in result
-    assert "<!-- row-detail: 2 -->\n\n1 行目\n2 行目\n\n<!-- /row-detail -->" in result
+    assert f'<!-- row-detail: {{"at": 1}} -->\n\n{long_value}\n\n<!-- /row-detail -->' in result
+    assert '<!-- row-detail: {"at": 2} -->\n\n1 行目\n2 行目\n\n<!-- /row-detail -->' in result
 
 
 def test_schema_to_markdown_when_item_ranges(make_document: Callable[..., Document]) -> None:

@@ -12,3 +12,22 @@ test("test_doc_header", () => {
   expect(screen.getByText("更新 10/26 23:40 JST")).toBeInTheDocument();
   expect(container.querySelector("time")).toHaveAttribute("datetime", "2026-10-26T14:40:00Z");
 });
+
+test("test_doc_header_when_no_kind", () => {
+  const { container } = render(
+    <DocHeader title="D-1" path="_decisions/D-1" updatedAt="2026-10-26T14:40:00Z" />,
+  );
+
+  // 種類のバッジ（span）を出さない
+  expect(container.querySelector("span")).toBeNull();
+  expect(screen.getByText("_decisions/D-1")).toBeInTheDocument();
+  expect(screen.getByText("更新 10/26 23:40 JST")).toBeInTheDocument();
+});
+
+test("test_doc_header_when_title_only", () => {
+  const { container } = render(<DocHeader title="空" />);
+
+  expect(screen.getByRole("heading", { level: 1, name: "空" })).toBeInTheDocument();
+  expect(container.querySelector("code")).toBeNull();
+  expect(container.querySelector("time")).toBeNull();
+});

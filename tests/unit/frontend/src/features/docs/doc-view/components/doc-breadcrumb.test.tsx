@@ -12,8 +12,10 @@ const renderBreadcrumb = (emptyTab: unknown, groups: string[] = ["設計"]) =>
   renderInRouter(
     <DocBreadcrumb
       source="s"
-      active={{ tab: designTab, groups, page: page("A", "a.md") } as never}
+      active={{ tab: designTab, groups, page: page("A", "a.md"), listed: true } as never}
       emptyTab={emptyTab as never}
+      kindTitle="設計書"
+      docName="A"
       search={{}}
     />,
   );
@@ -52,4 +54,36 @@ test("test_doc_breadcrumb_when_empty_tab", async () => {
   expect(within(nav).getByText("規約")).toHaveAttribute("aria-current", "page");
   expect(within(nav).queryByText("設計")).toBeNull();
   expect(within(nav).queryByText("A")).toBeNull();
+});
+
+const introTab = { title: "はじめに", active: false, items: [page("G", "g.md")] };
+
+const renderUnlisted = (kindTitle: string | null, docName: string) =>
+  renderInRouter(
+    <DocBreadcrumb
+      source="s"
+      active={{ tab: introTab, groups: [], page: null, listed: false } as never}
+      emptyTab={null}
+      kindTitle={kindTitle}
+      docName={docName}
+      search={{}}
+    />,
+  );
+
+test("test_doc_breadcrumb_when_unlisted", async () => {
+  renderUnlisted("メモ", "メモ 1");
+
+  const nav = await screen.findByRole("navigation", { name: "パンくず" });
+  expect(crumbLabels(nav)).toEqual(["s", "メモ", "メモ 1"]);
+  expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["s"]);
+  expect(within(nav).getByText("メモ 1")).toHaveAttribute("aria-current", "page");
+  expect(within(nav).queryByText("はじめに")).toBeNull();
+});
+
+test("test_doc_breadcrumb_when_no_kind_title", async () => {
+  renderUnlisted(null, "D-1");
+
+  const nav = await screen.findByRole("navigation", { name: "パンくず" });
+  expect(crumbLabels(nav)).toEqual(["s", "D-1"]);
+  expect(within(nav).getByText("D-1")).toHaveAttribute("aria-current", "page");
 });

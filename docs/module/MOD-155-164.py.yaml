@@ -282,6 +282,17 @@ data_models:
         type: datetime
         access: 公開
         description: 返却した文書の更新日時。文書の `updated`（Git の配信元は開いているリビジョンでファイルを最後に変えた commit の日時）、`None` ならファイルの更新日時
+      - name: name
+        title: 文書の名前
+        type: str
+        access: 公開
+        description: 返却した文書の名前（文書の名前の結果）。検討事項の文書は検討事項の ID、YAML を読み込めない文書は文書のページのパス
+      - name: kind_title
+        title: 文書の行の名前
+        type: str | None
+        access: 公開
+        description: 返却した文書の行の名前（文書の行の名前の結果）。文書の行を持たない検討事項の文書は `None`
+        notes: '再利用と新規作成の判定: `name`・`kind_title` を「文書の名前」「行の title」「種類の名前」で探し、`NavItem.title`・`NavTab.title` が見つかった。どちらも `nav` に並べた文書にしか値が無く、並べていない文書の値を持てないため、応答に別途新規作成する（値の決め方は nav.py の関数を使用する）'
   - name: DocumentDiff
     title: 差分の結果
     container: features/view/types.py

@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
 import { boxOf, viewportOf } from "./support/geometry";
@@ -14,6 +14,7 @@ import {
 } from "./support/fixtures";
 import type { SeedComment } from "./support/fixtures";
 import type { AliasItem, DocumentEdit } from "@/shared/api/generated/model";
+import { expect, test } from "./support/test";
 
 type Overrides = Partial<Record<Operation, Handler>>;
 
@@ -75,6 +76,21 @@ const openRendered = async (
   await expect(page.getByRole("heading", { level: 2, name: "概要" })).toBeVisible();
   return api;
 };
+
+/** `nav` のどのタブにも無い文書（どのタブも active でない）を返却する */
+const unlisted = (extra: Record<string, unknown> = {}): Overrides => ({
+  document: ({ path }) => ({
+    body: documentResponse({
+      path,
+      name: "メモ 1",
+      kindTitle: "メモ",
+      tabs: TABS_WITH_DOCS.map((tab) => ({ ...tab, active: false })),
+      ...extra,
+    }),
+  }),
+});
+const UNLISTED_URL = "/sample/memo/m1";
+const DECISION = { name: "D-1", kindTitle: null };
 
 const seed = async (page: Page, rows: SeedComment[]) => {
   await page.addInitScript((value) => {
@@ -146,6 +162,12 @@ test.describe("ページのタイトル", () => {
     });
     await page.getByRole("button", { name: "空" }).click();
     await expect(page).toHaveTitle("空 | sample | dev-docs");
+  });
+
+  // nav のどのタブにも無い文書は `{文書の名前} | {配信元の ID} | dev-docs` にする（正常系）
+  test("page_title_when_unlisted", async ({ page }) => {
+    await openDoc(page, UNLISTED_URL, unlisted());
+    await expect(page).toHaveTitle("メモ 1 | sample | dev-docs");
   });
 });
 
@@ -291,6 +313,21 @@ test.describe("種類のタブ", () => {
     await page.getByRole("button", { name: "空" }).click();
     await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
     await expect(page.getByRole("heading", { level: 2, name: "空の文書はありません" })).toBeVisible();
+  });
+
+  // nav のどのタブにも無い文書では、どのタブも現在地にせず、サイドバーに一番左のタブの文書を並べる（正常系）
+  test("tabs_current_when_unlisted", async ({ page }) => {
+    await openDoc(page, UNLISTED_URL, unlisted());
+    const tabs = page.getByRole("navigation", { name: "文書の種類" });
+    await expect(tabs.locator("[aria-current]")).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "文書の一覧" }).getByRole("button", { name: "設計", exact: true })).toBeVisible();
+  });
+
+  // nav のどのタブにも無い文書で `tab` を指すと、そのタブの文書をサイドバーに並べ、現在地にはしない（正常系）
+  test("tabs_sidebar_when_unlisted_with_tab", async ({ page }) => {
+    await openDoc(page, `${UNLISTED_URL}?tab=1`, unlisted());
+    await expect(page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link")).toHaveText(["補足 1"]);
+    await expect(page.getByRole("navigation", { name: "文書の種類" }).locator("[aria-current]")).toHaveCount(0);
   });
 });
 
@@ -685,6 +722,23 @@ test.describe("パンくず", () => {
     await expect(crumb.getByRole("link")).toHaveText(["sample"]);
     await expect(crumb.getByText("空")).toHaveAttribute("aria-current", "page");
   });
+
+  // nav のどのタブにも無い文書は `{配信元の ID}` / `{文書の行の title}` / `{文書の名前}` を出し、配信元だけをリンクにする（正常系）
+  test("breadcrumb_when_unlisted", async ({ page }) => {
+    await openDoc(page, UNLISTED_URL, unlisted());
+    const crumb = page.getByRole("navigation", { name: "パンくず" });
+    await expect(crumb.getByRole("listitem")).toHaveText(["sample", "メモ", "メモ 1"]);
+    await expect(crumb.getByRole("link")).toHaveText(["sample"]);
+    await expect(crumb.getByText("メモ 1")).toHaveAttribute("aria-current", "page");
+  });
+
+  // 文書の行を持たない検討事項の文書（kindTitle が null）は `{配信元の ID}` / `{文書の名前}` を出す（正常系）
+  test("breadcrumb_when_no_kind_title", async ({ page }) => {
+    await openDoc(page, "/sample/_decisions/D-1", unlisted(DECISION));
+    const crumb = page.getByRole("navigation", { name: "パンくず" });
+    await expect(crumb.getByRole("listitem")).toHaveText(["sample", "D-1"]);
+    await expect(crumb.getByText("D-1")).toHaveAttribute("aria-current", "page");
+  });
 });
 
 test.describe("文書のタイトル", () => {
@@ -718,6 +772,12 @@ test.describe("文書のタイトル", () => {
     expect(title.borderBottomWidth).toBe("1px");
     expect(title.borderBottomStyle).toBe("solid");
   });
+
+  // nav のどのタブにも無い文書は、文書の取得の name を見出し 1 に出す（正常系）
+  test("doc_title_when_unlisted", async ({ page }) => {
+    await openDoc(page, UNLISTED_URL, unlisted());
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText("メモ 1");
+  });
 });
 
 test.describe("文書の情報", () => {
@@ -731,6 +791,22 @@ test.describe("文書の情報", () => {
     const time = main.locator("time");
     await expect(time).toHaveText("更新 10/26 14:40 JST");
     await expect(time).toHaveAttribute("datetime", "2026-10-26T05:40:00Z");
+  });
+
+  // nav のどのタブにも無い文書は、種類のバッジに文書の行の title を出す（正常系）
+  test("doc_info_when_unlisted", async ({ page }) => {
+    await openDoc(page, UNLISTED_URL, unlisted());
+    const header = page.getByRole("main").locator("header");
+    await expect(header.getByText("メモ", { exact: true })).toBeVisible();
+    await expect(header.getByText("規約", { exact: true })).toHaveCount(0);
+  });
+
+  // kindTitle が null の文書は、種類のバッジを出さない（正常系）
+  test("doc_info_when_no_kind_title", async ({ page }) => {
+    await openDoc(page, "/sample/_decisions/D-1", unlisted(DECISION));
+    const header = page.getByRole("main").locator("header");
+    await expect(header.locator("code")).toHaveText("_decisions/D-1");
+    await expect(header.getByText("規約", { exact: true })).toHaveCount(0);
   });
 });
 

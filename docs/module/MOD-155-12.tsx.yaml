@@ -19,7 +19,7 @@ components:
       - name: kind
         type: string
         required: false
-        description: 種類（タブ名）。無いときは情報を出さない
+        description: 種類（タブ名か文書の行の title）。無いときは種類のバッジを出さない。`kind` と `path` のどちらも無いとき（文書の無いタブ）は情報の行を出さない
       - name: path
         type: string
         required: false
@@ -35,6 +35,18 @@ components:
         condition: '`updatedAt` が `2026-10-26T14:40:00Z`'
         mock: なし
         expected: '`更新 10/26 23:40 JST` と `time` の `datetime` が指定した値'
+      - name: test_doc_header_when_no_kind
+        case: 正常
+        summary: 種類の無い文書
+        condition: '`kind` を省き、`path` が `_decisions/D-1`、`updatedAt` が `2026-10-26T14:40:00Z`'
+        mock: なし
+        expected: 種類のバッジが無く、パス `_decisions/D-1` と `更新 10/26 23:40 JST` が出る
+      - name: test_doc_header_when_title_only
+        case: 正常
+        summary: 文書の無いタブ
+        condition: '`title` だけを指定する'
+        mock: なし
+        expected: 見出し 1 だけが出て、情報の行（バッジ・パス・更新日時）が出ない
 refs:
   - to: SCR-155-1
     item: elements[文書のタイトル]
