@@ -144,11 +144,21 @@ const committed = (dryRun: boolean): CommitReply => ({
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "レビュー中" }).or(page.getByRole("dialog", { name: "レビュー中" }));
 
+/** 種類の表（mdmark の表のカスタム要素） */
+const kindTable = (page: Page, title: string) => page.getByLabel(`${title}の表`, { exact: true });
+
+/** タグの表の n1 のタグの値のセル */
+const tagCell = (page: Page) => page.getByRole("cell", { name: "topic:a", exact: true });
+
+/** タグの表の n1 のタグの入力欄 */
+const tagRow = (page: Page) => kindTable(page, "タグ").getByRole("row").filter({ has: tagCell(page) });
+const tagInput = (page: Page) => page.getByRole("textbox", { name: "タグ（1 行目）を編集する" });
+
 /** タグのタブで n1 のタグを修正する */
 const editTag = async (page: Page, tags: string) => {
   await page.getByRole("tab", { name: /タグ/ }).click();
-  await page.getByRole("button", { name: "タグ topic:a を編集" }).click();
-  const input = page.getByRole("textbox", { name: "タグ" });
+  await tagCell(page).click();
+  const input = tagInput(page);
   await input.fill(tags);
   await input.press("Enter");
 };
@@ -168,7 +178,7 @@ test.describe("ページのタイトルと種類のタブ", () => {
     await expect(page).toHaveTitle(`メタデータ | ${SOURCE} | dev-docs`);
     await expect(page.getByRole("tab")).toHaveCount(6);
     await expect(page.getByRole("tab", { name: /用語集/, selected: true })).toBeVisible();
-    await expect(page.getByRole("table", { name: "用語集の表" })).toContainText("配信元");
+    await expect(kindTable(page, "用語集")).toContainText("配信元");
   });
 
   // タブの切り替えを URL の `tab` に保ち、開き直すとそのタブを選ぶ（正常系）
@@ -187,7 +197,7 @@ test.describe("絞り込み", () => {
     await open(page);
     const filter = page.getByRole("searchbox", { name: "絞り込み" });
     await filter.fill("旧称");
-    const table = page.getByRole("table", { name: "用語集の表" });
+    const table = kindTable(page, "用語集");
     await expect(table).toContainText("旧称");
     await expect(table).not.toContainText("配信元");
     await filter.fill("存在しない");
@@ -209,7 +219,8 @@ test.describe("種類を配信していない・参照のみ", () => {
     await open(page);
     await page.getByRole("tab", { name: /rule-inject の索引/ }).click();
     await expect(page.getByText("この種類は直コミットを許可していないため、参照のみです。")).toBeVisible();
-    await expect(page.getByRole("button", { name: /を編集$/ })).toHaveCount(0);
+    await page.getByRole("cell", { name: "**/*.py", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: /を編集する$/ })).toHaveCount(0);
   });
 });
 
@@ -291,7 +302,7 @@ test.describe("編集・差分確認・コミット", () => {
     await page.getByRole("button", { name: "レビュー中 1 件" }).click();
     await panel(page).getByRole("button", { name: "タグ: docs/note/n1.yaml の行へ移動" }).click();
     await expect(page.getByRole("tab", { name: /タグ/, selected: true })).toBeVisible();
-    await expect(page.locator("#metadata-row-tags-n1")).toBeFocused();
+    await expect(kindTable(page, "タグ").getByRole("row").filter({ hasText: "topic:b" })).toBeFocused();
   });
 });
 
@@ -512,10 +523,10 @@ test.describe("project-index から受け取れない", () => {
   });
 });
 
-/** タグの n1 の値のボタンで、`index` 文字目の直前の点（文字の間）の座標 */
+/** タグの n1 の値のセルで、`index` 文字目の直前の点（文字の間）の座標 */
 const pointBefore = async (page: Page, index: number) =>
-  page.getByRole("button", { name: "タグ topic:a を編集" }).evaluate((button, at) => {
-    const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+  tagCell(page).evaluate((cell, at) => {
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
     const node = walker.nextNode();
     if (node === null) throw new Error("値の文字がありません");
     const range = document.createRange();
@@ -533,7 +544,7 @@ test.describe("行の値の入力位置", () => {
 
     await page.mouse.click(x, y);
 
-    const input = page.getByRole("textbox", { name: "タグ" });
+    const input = tagInput(page);
     await expect(input).toBeFocused();
     expect(await input.evaluate((element: HTMLInputElement) => [element.selectionStart, element.selectionEnd])).toEqual([5, 5]);
   });
@@ -541,26 +552,25 @@ test.describe("行の値の入力位置", () => {
   // 値の右の余白を押すと末尾に入力位置を配置する（正常系）
   test("row_value_caret_at_right_space", async ({ page }) => {
     await open(page, { url: `/${SOURCE}/_metadata?tab=tags` });
-    const button = page.getByRole("button", { name: "タグ topic:a を編集" });
-    const box = await button.boundingBox();
-    if (box === null) throw new Error("値のボタンが画面に出ていません");
+    const box = await tagCell(page).boundingBox();
+    if (box === null) throw new Error("値のセルが画面に出ていません");
 
     await page.mouse.click(box.x + box.width - 2, box.y + box.height / 2);
 
-    const input = page.getByRole("textbox", { name: "タグ" });
+    const input = tagInput(page);
     await expect(input).toBeFocused();
     expect(await input.evaluate((element: HTMLInputElement) => element.selectionStart)).toBe("topic:a".length);
   });
 
-  // Enter・Space で始めると末尾に入力位置を配置する（正常系）
-  for (const key of ["Enter", "Space"]) {
+  // F2 で始めると末尾に入力位置を配置する（正常系）
+  for (const key of ["F2"]) {
     test(`row_value_caret_on_${key.toLowerCase()}`, async ({ page }) => {
       await open(page, { url: `/${SOURCE}/_metadata?tab=tags` });
-      await page.getByRole("button", { name: "タグ topic:a を編集" }).focus();
+      await tagRow(page).focus();
 
       await page.keyboard.press(key);
 
-      const input = page.getByRole("textbox", { name: "タグ" });
+      const input = tagInput(page);
       await expect(input).toBeFocused();
       expect(await input.evaluate((element: HTMLInputElement) => element.selectionStart)).toBe("topic:a".length);
     });
@@ -574,7 +584,7 @@ test.describe("本文の幅", () => {
   test("table_width_without_cap", async ({ page }) => {
     await open(page);
     const main = await page.getByRole("main").boundingBox();
-    const table = await page.getByRole("table", { name: "用語集の表" }).boundingBox();
+    const table = await kindTable(page, "用語集").boundingBox();
     if (main === null || table === null) throw new Error("本文か表が画面に出ていません");
 
     // 本文は画面の横幅いっぱいで、表は左右 1rem ずつの余白と表の枠線を除いた幅。72rem（1152px）の上限を超えて広がる
@@ -610,7 +620,12 @@ test.describe("狭い幅とアクセシビリティ", () => {
     await page.getByRole("button", { name: "レビュー中 1 件" }).click();
     await expect(panel(page)).toBeVisible();
     // パネルの開くアニメーションの途中の色で判定しない
-    await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
+    // スクロールに連動するアニメーション（表の見出しの影）は常に running のため、時間で進むアニメーションだけを待つ
+    await page.waitForFunction(() =>
+      document
+        .getAnimations()
+        .every((animation) => !(animation.timeline instanceof DocumentTimeline) || animation.playState !== "running"),
+    );
     const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     expect(result.violations.map((violation) => violation.id)).toEqual([]);
   });
@@ -706,7 +721,7 @@ test.describe("絞り込みの URL", () => {
     await open(page, { url: `/${SOURCE}/_metadata?q=${encodeURIComponent("旧称")}` });
     const input = page.getByLabel("絞り込み");
     await expect(input).toHaveValue("旧称");
-    const table = page.getByRole("table", { name: "用語集の表" });
+    const table = kindTable(page, "用語集");
     await expect(table).toContainText("旧称");
     await expect(table).not.toContainText("フォルダ");
 

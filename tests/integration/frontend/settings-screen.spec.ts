@@ -53,7 +53,7 @@ const openEdit = async (page: Page, id: string) => {
 
 const fillValid = async (page: Page, id = "extra") => {
   await page.getByLabel("配信元の ID").fill(id);
-  await page.getByLabel("設定ファイル").fill("/home/me/extra/dev-docs.yaml");
+  await page.getByRole("textbox", { name: /^設定ファイル/ }).fill("/home/me/extra/dev-docs.yaml");
   await page.getByLabel("読み取りの範囲").fill("/home/me/**");
 };
 
@@ -388,7 +388,7 @@ test.describe("編集ボタン", () => {
     await openEdit(page, "sample");
     // 検証
     await expect(dialog(page).getByRole("heading", { name: "配信元を編集" })).toBeVisible();
-    await expect(page.getByLabel("設定ファイル")).toHaveValue("/home/me/sample/dev-docs.yaml");
+    await expect(page.getByRole("textbox", { name: /^設定ファイル/ })).toHaveValue("/home/me/sample/dev-docs.yaml");
     await expect(page.getByLabel("読み取りの範囲")).toHaveValue("/home/me/**");
     await expect(page.getByLabel("書き込みの範囲")).toHaveValue("/home/me/sample/**");
   });
@@ -503,7 +503,7 @@ test.describe("設定ファイルの入力欄", () => {
   test("config_input_when_add", async ({ page }) => {
     await open(page);
     await openAdd(page);
-    const input = page.getByLabel("設定ファイル");
+    const input = page.getByRole("textbox", { name: /^設定ファイル/ });
     await expect(input).toHaveValue("");
     await expect(input).toHaveAttribute("placeholder", "~/repo/sample-docs/project-index.yaml");
     await expect(
@@ -522,7 +522,7 @@ test.describe("設定ファイルの入力欄", () => {
     // 実行
     await openEdit(page, "sample");
     // 検証
-    const input = page.getByLabel("設定ファイル");
+    const input = page.getByRole("textbox", { name: /^設定ファイル/ });
     await expect(input).toHaveValue("/home/me/a.yaml\n/home/me/b.yaml");
     await expect(input).toBeFocused();
   });
@@ -927,7 +927,7 @@ test.describe("入力チェック", () => {
   // 設定ファイルが空の行しか無いとき、エラーを出す（異常系）
   test("config_input_check_when_blank", async ({ page }) => {
     await submitEmpty(page);
-    await page.getByLabel("設定ファイル").fill("\n  \n");
+    await page.getByRole("textbox", { name: /^設定ファイル/ }).fill("\n  \n");
     await submit(page);
     await expect(dialog(page).getByText("設定ファイルを 1 つ以上入力してください。")).toBeVisible();
   });

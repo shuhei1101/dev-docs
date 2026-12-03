@@ -108,6 +108,20 @@ const addComment = async (page: Page, text: string, body: string) => {
 };
 
 const panel = (page: Page) => page.getByRole("dialog", { name: /^コメント/ });
+/** 時間で進むアニメーション（パネルの開くアニメーション）の終わりを待つ */
+const waitAnimations = (page: Page) =>
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((animation) => !(animation.timeline instanceof DocumentTimeline) || animation.playState !== "running"),
+  );
+/** コメントの一覧の操作のバーのコピーのボタン */
+const copyButton = (page: Page) => panel(page).getByRole("button", { name: "コピー", exact: true });
+/** `{選んだ文字列} のコメントを選ぶ` のチェックボックス */
+const commentCheck = (page: Page, quote: string) => panel(page).getByRole("checkbox", { name: `${quote} のコメントを選ぶ` });
+/** 文書ごとのまとまりの中の、`{見出し}、{選んだ文字列} のコメントの箇所へ移る` のボタン */
+const placeButton = (page: Page, docTitle: string, location: string) =>
+  panel(page).getByRole("group", { name: docTitle }).getByRole("button", { name: new RegExp(`^${location}、`) });
 
 const withDiff: Handler = ({ path, query }) => {
   const base = query.get("diff");
@@ -1659,7 +1673,7 @@ test.describe("コメントのパネルの位置", () => {
   for (const [width, height] of [
     [390, 844],
     [360, 640],
-    [390, 297],
+    [390, 307],
   ] as const) {
     test(`panel_height_when_narrow_${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
@@ -1667,11 +1681,12 @@ test.describe("コメントのパネルの位置", () => {
       await openDoc(page);
       await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
       await expect(panel(page).getByRole("listitem")).toHaveCount(2);
+      await waitAnimations(page);
       const box = await boxOf(panel(page));
       expect(box.height).toBeLessThanOrEqual(height * 0.75 + 1);
       for (const kept of [
         panel(page).getByRole("button", { name: "閉じる" }),
-        panel(page).getByRole("button", { name: /^選択 \d+ 件をコピー$/ }),
+        copyButton(page),
       ]) {
         const keptBox = await boxOf(kept);
         expect(keptBox.y).toBeGreaterThanOrEqual(box.y - 1);
@@ -1683,13 +1698,13 @@ test.describe("コメントのパネルの位置", () => {
 
   // 見出しとフッターを残すと一覧にコメント 1 件分を残せない高さでは、パネル全体をスクロールしてフッターのボタンへ届く（境界値）
   test("panel_height_below_switch", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 296 });
+    await page.setViewportSize({ width: 390, height: 305 });
     await seed(page, TWO_COMMENTS);
     await openDoc(page);
     await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
     await expect(panel(page).getByRole("listitem")).toHaveCount(2);
     expect(await panel(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
-    const copy = panel(page).getByRole("button", { name: /^選択 \d+ 件をコピー$/ });
+    const copy = copyButton(page);
     await copy.scrollIntoViewIfNeeded();
     await expect(copy).toBeInViewport();
   });
@@ -1729,8 +1744,8 @@ test.describe("すべて選択", () => {
     await openPanel(page, TWO_COMMENTS);
     const all = panel(page).getByRole("checkbox", { name: "すべて選択" });
     await expect(all).toBeChecked();
-    await panel(page).getByRole("checkbox", { name: "2 件目を選択" }).uncheck();
-    await expect(all).toHaveAttribute("aria-checked", "mixed");
+    await commentCheck(page, "文書 2 の冒頭").uncheck();
+    await expect(all).toBeChecked({ indeterminate: true });
   });
 
   // 切り替えで全てのコメントの選択をそろえる（正常系）
@@ -1738,10 +1753,10 @@ test.describe("すべて選択", () => {
     await openPanel(page, TWO_COMMENTS);
     const all = panel(page).getByRole("checkbox", { name: "すべて選択" });
     await all.uncheck();
-    await expect(panel(page).getByRole("checkbox", { name: "1 件目を選択" })).not.toBeChecked();
-    await expect(panel(page).getByRole("checkbox", { name: "2 件目を選択" })).not.toBeChecked();
+    await expect(commentCheck(page, "一覧のページングは先頭から数えます")).not.toBeChecked();
+    await expect(commentCheck(page, "文書 2 の冒頭")).not.toBeChecked();
     await all.check();
-    await expect(panel(page).getByRole("checkbox", { name: "1 件目を選択" })).toBeChecked();
+    await expect(commentCheck(page, "一覧のページングは先頭から数えます")).toBeChecked();
   });
 
   // 溜めたコメントが無いときは出さない（正常系）
@@ -1756,7 +1771,7 @@ test.describe("コメントの選択", () => {
   test("comment_select", async ({ page }) => {
     await openRendered(page);
     await addComment(page, "文書 1 の本文です。", "選択の確認");
-    const box = panel(page).getByRole("checkbox", { name: "1 件目を選択" });
+    const box = commentCheck(page, "文書 1 の本文です。一覧のページングは先頭から数えます。");
     await expect(box).toBeChecked();
     await box.uncheck();
     await expect(box).not.toBeChecked();
@@ -1770,17 +1785,18 @@ test.describe("コメントの場所", () => {
     await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
   };
 
-  // `{文書の名前} › {見出し}` を出し、見出しが無いときは `{文書の名前} › 冒頭` を出す（正常系）
+  // 文書の名前を文書ごとのまとまりの見出しに出し、`{見出し}` を出す。見出しが無いときは `冒頭` を出す（正常系）
   test("place_text", async ({ page }) => {
     await openPanel(page);
-    await expect(panel(page).getByRole("button", { name: "文書 1 › 概要" })).toBeVisible();
-    await expect(panel(page).getByRole("button", { name: "文書 2 › 冒頭" })).toBeVisible();
+    await expect(panel(page).getByRole("heading", { name: /^文書 1/, level: 3 })).toBeVisible();
+    await expect(placeButton(page, "文書 1", "概要").locator(".mdmark-comment-list-location")).toHaveText("概要");
+    await expect(placeButton(page, "文書 2", "冒頭").locator(".mdmark-comment-list-location")).toHaveText("冒頭");
   });
 
   // 他の文書のコメントは、コメントしたリビジョンのその文書を開いてから移る（正常系）
   test("place_click_other_doc", async ({ page }) => {
     await openPanel(page);
-    await panel(page).getByRole("button", { name: "文書 2 › 冒頭" }).click();
+    await placeButton(page, "文書 2", "冒頭").click();
     await expect(page).toHaveURL(/\/sample\/docs\/doc-2\?rev=develop$/);
   });
 });
@@ -1807,7 +1823,7 @@ test.describe("コメントの場所への移動", () => {
     await expect(mark(page, "文書 1 の末尾の文")).not.toBeInViewport();
     await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
     // 実行
-    await panel(page).getByRole("button", { name: "文書 1 › 関連" }).click();
+    await placeButton(page, "文書 1", "関連").click();
     // 検証
     await expect(mark(page, "文書 1 の末尾の文")).toBeInViewport();
     await expect(mark(page, "文書 1 の末尾の文")).toHaveAttribute("data-focused");
@@ -1828,7 +1844,7 @@ test.describe("コメントの場所への移動", () => {
     const sidebar = page.getByRole("navigation", { name: "文書の一覧" });
     const heading = page.getByRole("main").getByRole("heading", { level: 1 });
     await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
-    await panel(page).getByRole("button", { name: "文書 2 › 概要" }).click();
+    await placeButton(page, "文書 2", "概要").click();
     await expect(heading).toHaveText("文書 2");
     await expect(page.locator(".mdmark-comment-mark")).toHaveCount(0);
     // 実行（文書 1 へ移り、文書 2 を再度開いて、1 つ目の「中ほどの文」を画面の上端に配置してコメントを付ける）
@@ -1860,7 +1876,7 @@ test.describe("コメントの場所への移動", () => {
     await openRendered(page, "/sample/docs/doc-1", { document });
     await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
     // 実行
-    await panel(page).getByRole("button", { name: "文書 2 › 関連" }).click();
+    await placeButton(page, "文書 2", "関連").click();
     // 検証
     await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText("文書 2");
     await expect(mark(page, "文書 2 の末尾の文")).toBeInViewport();
@@ -1869,14 +1885,14 @@ test.describe("コメントの場所への移動", () => {
 });
 
 test.describe("コメントの引用", () => {
-  // 選んだ文字列を `「…」` で出し、長いときは 2 行で切る（正常系）
+  // 選んだ文字列を出し、長いときは 2 行で切る（正常系）
   test("quote_text", async ({ page }) => {
     await seed(page, TWO_COMMENTS);
     await openDoc(page);
     await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
-    const quote = panel(page).locator("blockquote").first();
-    await expect(quote).toHaveText("「一覧のページングは先頭から数えます」");
-    await expect(quote).toHaveClass(/line-clamp-2/);
+    const quote = panel(page).locator(".mdmark-comment-quote").first();
+    await expect(quote).toHaveText("一覧のページングは先頭から数えます");
+    expect(await quote.evaluate((element) => getComputedStyle(element).webkitLineClamp)).toBe("2");
   });
 });
 
@@ -1897,12 +1913,12 @@ test.describe("コメントの修正", () => {
     await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
   };
 
-  // 鉛筆のボタンで本文をコメントの修正欄に替え、修正中は修正・削除のボタンを出さない（正常系）
+  // 鉛筆のボタンで本文をコメントの修正欄に替える（正常系）
   test("edit_button", async ({ page }) => {
     await openPanel(page);
     await panel(page).getByRole("button", { name: "修正" }).first().click();
     await expect(panel(page).getByRole("textbox", { name: "コメント" })).toHaveValue("ページングの数え方を確認したい");
-    await expect(panel(page).getByRole("button", { name: "修正" })).toHaveCount(1);
+    await expect(panel(page).getByRole("listitem").first().getByRole("paragraph")).toHaveCount(0);
   });
 
   // 修正欄は初期フォーカスを持つ（正常系）
@@ -1949,6 +1965,7 @@ test.describe("コメントの修正", () => {
   test("edit_cancel_by_escape", async ({ page }) => {
     await openPanel(page);
     await panel(page).getByRole("button", { name: "修正" }).first().click();
+    await expect(panel(page).getByRole("textbox", { name: "コメント" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(panel(page).getByRole("textbox")).toHaveCount(0);
     await expect(panel(page)).toBeVisible();
@@ -2000,7 +2017,7 @@ test.describe("選択をコピー", () => {
     // 準備
     await openPanel(page);
     // 実行
-    await panel(page).getByRole("button", { name: "選択 2 件をコピー" }).click();
+    await copyButton(page).click();
     // 検証
     await expect(page.getByText("選択 2 件をクリップボードにコピーしました。")).toBeVisible();
     const text = await page.evaluate(() => navigator.clipboard.readText());
@@ -2015,7 +2032,8 @@ test.describe("選択をコピー", () => {
   test("copy_button_disabled_when_none_selected", async ({ page }) => {
     await openPanel(page);
     await panel(page).getByRole("checkbox", { name: "すべて選択" }).uncheck();
-    await expect(panel(page).getByRole("button", { name: "選択 0 件をコピー" })).toBeDisabled();
+    await expect(copyButton(page)).toBeDisabled();
+    await expect(panel(page).getByText("0 件選択中")).toBeVisible();
   });
 
   // クリップボードに書き込めないとき、失敗の通知を出す（異常系）
@@ -2026,7 +2044,7 @@ test.describe("選択をコピー", () => {
         value: () => Promise.reject(new Error("denied")),
       });
     });
-    await panel(page).getByRole("button", { name: "選択 2 件をコピー" }).click();
+    await copyButton(page).click();
     await expect(page.getByText("クリップボードにコピーできませんでした。")).toBeVisible();
   });
 });
@@ -2116,7 +2134,7 @@ test.describe("通知", () => {
     await seed(page, TWO_COMMENTS);
     await openDoc(page);
     await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
-    await panel(page).getByRole("button", { name: "選択 2 件をコピー" }).click();
+    await copyButton(page).click();
     const toast = page.getByText("選択 2 件をクリップボードにコピーしました。");
     await expect(toast).toBeVisible();
     const box = await boxOf(toast);
@@ -2174,6 +2192,7 @@ test.describe("キーボードのショートカット", () => {
     await openDoc(page);
     await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
     await panel(page).getByRole("button", { name: "修正" }).first().click();
+    await expect(panel(page).getByRole("textbox", { name: "コメント" })).toBeFocused();
     // 実行
     await page.keyboard.type("/?");
     // 検証
@@ -2968,7 +2987,7 @@ test.describe("コメントの削除の取り消し", () => {
     const items = panel(page).getByRole("listitem");
     const first = (await items.first().textContent()) ?? "";
 
-    await panel(page).getByRole("button", { name: "1 件目のコメントを削除" }).click();
+    await panel(page).getByRole("button", { name: "削除" }).first().click();
     await expect(page.getByText("コメントを削除しました。")).toBeVisible();
     await page.getByRole("button", { name: "元に戻す" }).click();
 
