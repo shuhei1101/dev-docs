@@ -1,12 +1,22 @@
-import { act, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
 
 import { MetadataTable } from "@/features/metadata/metadata/metadata-table";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
-import { metadataResponse, metadataRow } from "@tests/helpers/fixtures";
+import { metadataColumn, metadataKind, metadataResponse, metadataRow } from "@tests/helpers/fixtures";
+import { fakeMdmarkAdapter, installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
 import { renderInRouter } from "@tests/helpers/render";
+
+vi.mock("@/shared/adapters/mdmark", fakeMdmarkAdapter);
+
+installFakeMdmarkElements();
+
+const STATE_KEY = "dev-docs:v2:metadata:table-state";
+
+type TableColumn = { key: string; editable?: boolean; addInput?: boolean };
+type TableRow = { key: string; editable?: boolean; className?: string; cellClassNames?: Record<string, string> };
+type AddFeature = { validateKey: (key: string) => string | null | undefined };
 
 const kindOf = (id: string) => {
   const kind = metadataResponse().kinds.find((item) => item.id === id);
@@ -14,21 +24,42 @@ const kindOf = (id: string) => {
   return kind as never;
 };
 
+const termsWith = (rows: ReturnType<typeof metadataRow>[]) =>
+  ({ ...metadataResponse().kinds.find((item) => item.id === "terms"), rows }) as never;
+
+const termRow = (id: string, name: string, overrides: Record<string, unknown> = {}) =>
+  metadataRow(id, { name, aliases: [], description: "" }, { docKind: "terms", docPath: "glossary.yaml", ...overrides });
+
+const renderTable = (kind: never, query = "", locate: { docId: string; count: number } | null = null) =>
+  renderInRouter(
+    <TooltipProvider>
+      <MetadataTable source="sample" kind={kind} query={query} baseCommit="aaa1111" locate={locate} />
+    </TooltipProvider>,
+  );
+
+/** 要素の `rows` が代入されるまで待ってから要素を返却する */
+const drawnTable = async () => {
+  await waitFor(() => expect(tableElement().countOf("rows")).toBeGreaterThan(0));
+  return tableElement();
+};
+
+const editsOf = () => usePendingEditsStore.getState().bySource.sample ?? [];
+
 beforeEach(() => {
   usePendingEditsStore.setState({ bySource: {}, baseCommitBySource: {} });
+  localStorage.clear();
 });
 
 test("test_metadata_table_when_edited", async () => {
-  renderInRouter(<MetadataTable source="sample" kind={kindOf("tags")} query="" baseCommit="aaa1111" />);
+  renderTable(kindOf("tags"));
+  const table = await drawnTable();
 
-  await userEvent.click(await screen.findByRole("button", { name: "タグ topic:a を編集" }));
-  const input = screen.getByRole("textbox");
-  await userEvent.clear(input);
-  await userEvent.type(input, "topic:a, topic:b{Enter}");
+  act(() => {
+    table.emit("mdmark-cell-edit", { key: "n1", column: "tags", oldValue: "topic:a", value: "topic:a, topic:b" });
+  });
 
-  const edits = usePendingEditsStore.getState().bySource.sample ?? [];
-  expect(edits).toHaveLength(1);
-  expect(edits[0]).toMatchObject({
+  expect(editsOf()).toHaveLength(1);
+  expect(editsOf()[0]).toMatchObject({
     op: "update",
     docId: "n1",
     docPath: "notes/n1.yaml",
@@ -38,109 +69,169 @@ test("test_metadata_table_when_edited", async () => {
 });
 
 test("test_metadata_table_when_readonly", async () => {
-  renderInRouter(<MetadataTable source="sample" kind={kindOf("tags")} query="" baseCommit="aaa1111" />);
+  renderTable(kindOf("tags"));
+  const table = await drawnTable();
 
-  expect((await screen.findAllByText("notes/n1.yaml")).length).toBeGreaterThan(0);
-  expect(screen.queryByRole("button", { name: "文書 notes/n1.yaml を編集" })).toBeNull();
+  const columns = table.valueOf("columns") as TableColumn[];
+  expect(columns.find((column) => column.key === "path")).toMatchObject({ editable: false, addInput: false });
+});
+
+test("test_metadata_table_when_rows", async () => {
+  renderTable(termsWith([termRow("t1", "一"), termRow("t2", "二"), termRow("t3", "三", { editable: false })]));
+  const table = await drawnTable();
+
+  act(() => {
+    table.emit("mdmark-cell-edit", { key: "t1", column: "description", oldValue: "", value: "説明" });
+  });
+  const remove = await screen.findByRole("button", { name: "二 を削除" });
+  act(() => remove.click());
+
+  await waitFor(() => {
+    const rows = table.valueOf("rows") as TableRow[];
+    expect(rows.find((row) => row.key === "t1")?.cellClassNames?.description).toContain("is-dirty");
+    expect(rows.find((row) => row.key === "t2")).toMatchObject({ className: "is-deleted", editable: false });
+    expect(rows.find((row) => row.key === "t3")).toMatchObject({ editable: false });
+  });
 });
 
 test("test_metadata_table_when_add_duplicate", async () => {
-  renderInRouter(<MetadataTable source="sample" kind={kindOf("terms")} query="" baseCommit="aaa1111" />);
+  renderTable(termsWith([termRow("source", "配信元"), termRow("kind", "種類")]), "種類");
+  const table = await drawnTable();
+  act(() => {
+    table.emit("mdmark-row-add", { key: "new-term", values: { name: "新", aliases: "", description: "" } });
+  });
 
-  await userEvent.click(await screen.findByRole("button", { name: "行追加" }));
-  await userEvent.type(screen.getByRole("textbox", { name: "ID" }), "source");
-  await userEvent.click(screen.getByRole("button", { name: "追加" }));
+  const { validateKey } = (table.valueOf("features") as { add: AddFeature }).add;
 
-  expect(screen.getByText("この ID は使用されています。別の ID を入力してください")).toBeInTheDocument();
-  expect(usePendingEditsStore.getState().bySource.sample ?? []).toHaveLength(0);
+  expect(validateKey("source")).toBe("この ID は使用されています。別の ID を入力してください");
+  expect(validateKey("new-term")).toBe("この ID は使用されています。別の ID を入力してください");
+});
+
+test("test_metadata_table_when_add_invalid", async () => {
+  renderTable(kindOf("terms"));
+  const table = await drawnTable();
+
+  const { validateKey } = (table.valueOf("features") as { add: AddFeature }).add;
+
+  expect(validateKey("Foo_1")).toBe("ID は英小文字・数字・ハイフンで入力してください");
+});
+
+test("test_metadata_table_when_added", async () => {
+  renderTable(kindOf("terms"));
+  const table = await drawnTable();
+
+  act(() => {
+    table.emit("mdmark-row-add", { key: "new-term", values: { name: "", aliases: "topic:a, topic:b", description: "" } });
+  });
+
+  expect(editsOf()).toHaveLength(1);
+  expect(editsOf()[0]).toMatchObject({ op: "add", docId: "new-term" });
+  expect(editsOf()[0]?.values).toEqual({ aliases: ["topic:a", "topic:b"] });
 });
 
 test("test_metadata_table_when_edited_label", async () => {
-  renderInRouter(<MetadataTable source="sample" kind={kindOf("tags")} query="" baseCommit="aaa1111" />);
+  renderTable(kindOf("tags"));
+  const table = await drawnTable();
 
-  await userEvent.click(await screen.findByRole("button", { name: "タグ topic:a を編集" }));
-  await userEvent.type(screen.getByRole("textbox"), ", topic:b{Enter}");
-
-  const edits = usePendingEditsStore.getState().bySource.sample ?? [];
-  expect(edits[0]?.label).toBe("タグ: notes/n1.yaml");
-});
-
-test("test_metadata_table_when_add_focus", async () => {
-  renderInRouter(<MetadataTable source="sample" kind={kindOf("terms")} query="" baseCommit="aaa1111" />);
-
-  await userEvent.click(await screen.findByRole("button", { name: "行追加" }));
-
-  expect(screen.getByRole("textbox", { name: "ID" })).toHaveFocus();
-});
-
-test("test_metadata_table_when_add_cancel", async () => {
-  renderInRouter(<MetadataTable source="sample" kind={kindOf("terms")} query="" baseCommit="aaa1111" />);
-
-  await userEvent.click(await screen.findByRole("button", { name: "行追加" }));
-  await userEvent.type(screen.getByRole("textbox", { name: "ID" }), "kind{Escape}");
-
-  expect(screen.queryByRole("textbox", { name: "ID" })).toBeNull();
-  expect(screen.getByRole("button", { name: "行追加" })).toHaveFocus();
-  expect(usePendingEditsStore.getState().bySource.sample ?? []).toHaveLength(0);
-});
-
-const tagsWithValue = (value: string) =>
-  ({
-    ...metadataResponse().kinds.find((item) => item.id === "tags"),
-    rows: [metadataRow("n1", { path: "notes/n1.yaml", tags: [value] })],
-  }) as never;
-
-const textNodeOf = (element: HTMLElement, text: string): Text => {
-  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-    if (node.textContent === text) return node as Text;
-  }
-  throw new Error(text);
-};
-
-describe("押した位置", () => {
-  afterEach(() => {
-    delete (document as { caretPositionFromPoint?: unknown }).caretPositionFromPoint;
+  act(() => {
+    table.emit("mdmark-cell-edit", { key: "n1", column: "tags", oldValue: "topic:a", value: "topic:a, topic:b" });
   });
 
-  test("test_metadata_table_when_caret_at_clicked", async () => {
-    renderInRouter(<MetadataTable source="sample" kind={tagsWithValue("project-index")} query="" baseCommit="aaa1111" />);
-    const button = await screen.findByRole("button", { name: "タグ project-index を編集" });
-    const offsetNode = textNodeOf(button, "project-index");
-    Object.defineProperty(document, "caretPositionFromPoint", {
-      value: vi.fn(() => ({ offsetNode, offset: 7 })),
-      configurable: true,
-    });
-
-    await userEvent.click(button);
-
-    const input = screen.getByRole<HTMLInputElement>("textbox");
-    expect(input).toHaveFocus();
-    expect([input.selectionStart, input.selectionEnd]).toEqual([7, 7]);
-  });
+  expect(editsOf()[0]?.label).toBe("タグ: notes/n1.yaml");
 });
 
-test("test_metadata_table_when_caret_keyboard", async () => {
-  renderInRouter(<MetadataTable source="sample" kind={tagsWithValue("project-index")} query="" baseCommit="aaa1111" />);
-  (await screen.findByRole("button", { name: "タグ project-index を編集" })).focus();
+test("test_metadata_table_when_filtered_count", async () => {
+  renderTable(termsWith([termRow("t1", "りんご"), termRow("t2", "みかん"), termRow("t3", "ぶどう")]), "みかん");
+  const table = await drawnTable();
 
-  await userEvent.keyboard("{Enter}");
+  expect(table.valueOf("rows") as TableRow[]).toHaveLength(1);
+  expect(screen.getByRole("status")).toHaveTextContent("1 / 3 件");
+});
 
-  expect(screen.getByRole<HTMLInputElement>("textbox").selectionStart).toBe("project-index".length);
+test("test_metadata_table_when_locate", async () => {
+  renderTable(termsWith([termRow("a", "あ"), termRow("b", "い")]), "", { docId: "b", count: 1 });
+  const table = await drawnTable();
+
+  await waitFor(() => expect(table.focusRow).toHaveBeenCalledTimes(1));
+  expect(table.focusRow).toHaveBeenCalledWith("b");
+});
+
+test("test_metadata_table_when_state", async () => {
+  const saved = { sort: null, filters: {}, pinned: [], hidden: ["description"], order: [], widths: {} };
+  localStorage.setItem(STATE_KEY, JSON.stringify({ state: { states: { terms: saved } }, version: 1 }));
+  vi.resetModules();
+  const { MetadataTable: FreshTable } = await import("@/features/metadata/metadata/metadata-table");
+  const { createTableStateStore } = await import("@/shared/stores/table-state-store");
+  renderInRouter(<FreshTable source="sample" kind={kindOf("terms")} query="" baseCommit="aaa1111" locate={null} />);
+  const table = await drawnTable();
+  const changed = { ...saved, hidden: [] };
+
+  act(() => {
+    table.emit("mdmark-table-state", changed);
+  });
+
+  expect(createTableStateStore(STATE_KEY).getState().states.terms).toEqual(changed);
+  expect(table.countOf("state")).toBe(1);
+  expect(table.valueOf("state")).toEqual(saved);
 });
 
 test("test_metadata_table_when_tooltip", async () => {
-  renderInRouter(
-    <TooltipProvider>
-      <MetadataTable source="sample" kind={kindOf("terms")} query="" baseCommit="aaa1111" />
-    </TooltipProvider>,
-  );
-  const button = await screen.findByRole("button", { name: /を削除$/ });
+  renderTable(kindOf("terms"));
+  const button = await screen.findByRole("button", { name: "配信元 を削除" });
 
   act(() => button.focus());
 
   // Base UI の Tooltip の中身は role を持たないので、shadcn/ui の data-slot で探す
-  await waitFor(() =>
-    expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveTextContent(button.getAttribute("aria-label") ?? ""),
-  );
+  await waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveTextContent("配信元 を削除"));
+});
+
+test("test_metadata_table_when_doc_link", async () => {
+  renderTable(kindOf("tags"));
+  const table = await drawnTable();
+
+  const cell = await waitFor(() => {
+    const found = table.querySelector<HTMLElement>('[data-row-key="n1"] [data-column="path"]');
+    if (found === null) throw new Error("path のセルが無い");
+    return found;
+  });
+  expect(within(cell).getByRole("link", { name: "notes/n1.yaml" })).toHaveAttribute("href", expect.stringContaining("notes/n1.yaml"));
+});
+
+test("test_metadata_table_when_caret", async () => {
+  renderTable(kindOf("tags"));
+  const table = await drawnTable();
+
+  expect(table.valueOf("editCaret")).toBe("pointer");
+});
+
+test("test_metadata_table_when_rerendered", async () => {
+  const kind = metadataKind("tags", "タグ", {
+    columns: [metadataColumn("path", "文書", { editable: false }), metadataColumn("tags", "タグ", { type: "list" })],
+    rows: [metadataRow("n1", { path: "notes/n1.yaml", tags: ["topic:a"] })],
+  }) as never;
+  renderTable(kind);
+  const table = await drawnTable();
+
+  act(() => {
+    usePendingEditsStore.getState().upsert(
+      "sample",
+      {
+        key: "terms:t9:delete",
+        kind: "terms",
+        op: "delete",
+        docId: "t9",
+        docKind: "terms",
+        expectedVersion: "v-t9",
+        docPath: "glossary.yaml",
+        values: {},
+        before: {},
+        label: "用語集: t9",
+      },
+      "aaa1111",
+    );
+  });
+
+  await waitFor(() => expect(editsOf()).toHaveLength(1));
+  expect(table.countOf("columns")).toBe(1);
+  expect(table.countOf("features")).toBe(1);
 });

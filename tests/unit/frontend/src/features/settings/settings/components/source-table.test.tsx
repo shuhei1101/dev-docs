@@ -1,13 +1,35 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test, vi } from "vitest";
+import { useState } from "react";
+import { beforeEach, expect, test, vi } from "vitest";
 
 import { SourceTable } from "@/features/settings/settings/components/source-table";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { settingsSource } from "@tests/helpers/fixtures";
+import { fakeMdmarkAdapter, installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
 import { renderInRouter } from "@tests/helpers/render";
 
+vi.mock("@/shared/adapters/mdmark", fakeMdmarkAdapter);
+
+installFakeMdmarkElements();
+
+const STATE_KEY = "dev-docs:v2:settings:source-table-state";
+
 const sources = [settingsSource("a"), settingsSource("b", { status: "disabled", enabled: false })];
+
+const stableEdit = vi.fn();
+
+const stableRemove = vi.fn();
+
+/** 要素の `rows` が代入されるまで待ってから要素を返却する */
+const drawnTable = async () => {
+  await waitFor(() => expect(tableElement().countOf("rows")).toBeGreaterThan(0));
+  return tableElement();
+};
+
+beforeEach(() => {
+  localStorage.clear();
+});
 
 test("test_source_table", async () => {
   renderInRouter(<SourceTable sources={sources as never} onEdit={vi.fn()} onRemove={vi.fn()} />, "/_settings");
@@ -33,7 +55,7 @@ test("test_source_table_when_outside_read_disabled", async () => {
   const notes = await screen.findAllByText("範囲の外から参照できません");
 
   expect(notes).toHaveLength(1);
-  expect(notes[0].closest("tr")).toHaveTextContent("a");
+  expect(notes[0].closest("[data-row-key]")).toHaveAttribute("data-row-key", "0");
 });
 
 test("test_source_table_when_tooltip", async () => {
@@ -51,4 +73,45 @@ test("test_source_table_when_tooltip", async () => {
   await waitFor(() =>
     expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveTextContent("a を編集"),
   );
+});
+
+test("test_source_table_when_state", async () => {
+  const saved = { sort: null, filters: {}, pinned: [], hidden: ["config"], order: [], widths: {} };
+  localStorage.setItem(STATE_KEY, JSON.stringify({ state: { states: { sources: saved } }, version: 1 }));
+  vi.resetModules();
+  const { SourceTable: FreshTable } = await import("@/features/settings/settings/components/source-table");
+  const { createTableStateStore } = await import("@/shared/stores/table-state-store");
+  renderInRouter(<FreshTable sources={sources as never} onEdit={vi.fn()} onRemove={vi.fn()} />, "/_settings");
+  const table = await drawnTable();
+  const changed = { ...saved, hidden: [] };
+
+  act(() => {
+    table.emit("mdmark-table-state", changed);
+  });
+
+  expect(createTableStateStore(STATE_KEY).getState().states.sources).toEqual(changed);
+  expect(table.countOf("state")).toBe(1);
+  expect(table.valueOf("state")).toEqual(saved);
+});
+
+test("test_source_table_when_rerendered", async () => {
+  const Parent = () => {
+    const [count, setCount] = useState(0);
+    return (
+      <>
+        <button type="button" onClick={() => setCount(count + 1)}>
+          描き直す {count}
+        </button>
+        <SourceTable sources={sources as never} onEdit={stableEdit} onRemove={stableRemove} />
+      </>
+    );
+  };
+  renderInRouter(<Parent />, "/_settings");
+  const table = await drawnTable();
+
+  await userEvent.click(screen.getByRole("button", { name: "描き直す 0" }));
+
+  expect(await screen.findByRole("button", { name: "描き直す 1" })).toBeInTheDocument();
+  expect(table.countOf("columns")).toBe(1);
+  expect(table.countOf("features")).toBe(1);
 });

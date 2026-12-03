@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import {
@@ -12,8 +12,13 @@ import {
   settingsSource,
   settingsView,
 } from "@tests/helpers/fixtures";
+import { fakeMdmarkAdapter, installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
 import { server } from "@tests/helpers/msw-server";
 import { renderApp } from "@tests/helpers/render-app";
+
+vi.mock("@/shared/adapters/mdmark", fakeMdmarkAdapter);
+
+installFakeMdmarkElements();
 
 const ADDRESS = "http://127.0.0.1:8786";
 
@@ -65,7 +70,7 @@ test("test_metadata_screen_when_locate", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "タグ: n1 の行へ移動" }));
 
   expect(screen.getByRole("tab", { name: /タグ/, selected: true })).toBeInTheDocument();
-  await waitFor(() => expect(document.activeElement?.id).toBe("metadata-row-tags-n1"));
+  await waitFor(() => expect(tableElement().focusRow).toHaveBeenCalledWith("n1"));
 });
 
 test.each([
