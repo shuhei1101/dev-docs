@@ -1130,6 +1130,8 @@ test.describe("本文", () => {
 
       // 検証（390px では余白の列を描かない）
       if (width === 390) expect(marginDrawn).toBe(false);
+      // 検証（1280px では余白の列を描く）
+      if (width === 1280) expect(marginDrawn).toBe(true);
       // 検証（表の横スクロールの範囲の右端が基準の右端にそろう）
       const scrollBox = await boxOf(tableScroll);
       expect(scrollBox.x + scrollBox.width).toBeCloseTo(reference.x + reference.width, 0);
@@ -1612,11 +1614,11 @@ test.describe("目次", () => {
   /** 本文の領域（スクロールの容器）の上端（画面の上端からの px） */
   const scrollTop = async (page: Page) => (await boxOf(page.locator("#doc-scroll"))).y;
 
-  /** 表の上端（本文の領域の内容の上端からの px） */
-  const tableTop = (page: Page) =>
-    page.locator(".mdmark table").first().evaluate((table) => {
+  /** 留める前の表の見出し行の上端（本文の領域の内容の上端からの px） */
+  const headOffset = (page: Page) =>
+    page.getByRole("columnheader", { name: "名前" }).evaluate((head) => {
       const container = document.getElementById("doc-scroll") as HTMLElement;
-      return table.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+      return head.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
     });
 
   /** 本文の領域を指定の位置までスクロールする */
@@ -1640,12 +1642,12 @@ test.describe("目次", () => {
       expect(sticky).toBe(0);
       const expected = (await scrollTop(page)) + sticky;
       expect(expected).toBeGreaterThanOrEqual(await tabsBottom(page));
-      const top = await tableTop(page);
-      // 実行（表の上端を留める位置より 300px 下に置く）
+      const top = await headOffset(page);
+      // 実行（見出し行を留める位置より 300px 下に置く）
       await scrollBodyTo(page, top - sticky - 300);
       // 検証
       await expect.poll(async () => Math.abs((await headTop(page)) - expected - 300)).toBeLessThanOrEqual(1);
-      // 実行（表の上端を留める位置より 400px 上へ過ぎさせる）
+      // 実行（見出し行を留める位置より 400px 上へ過ぎさせる）
       await scrollBodyTo(page, top - sticky + 400);
       // 検証
       await expect.poll(async () => Math.abs((await headTop(page)) - expected)).toBeLessThanOrEqual(1);
