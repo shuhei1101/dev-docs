@@ -21,6 +21,8 @@ from dev_docs.shared.errors import InvalidArgumentError
 
 OTHER_GROUP = "その他"
 FOLDER_GROUP_BY = "@folder"
+# メタデータの文字列のタグを `{接頭辞}:` の値でまとめる `group_by` の頭
+TAG_PREFIX_GROUP_BY = "tags."
 INDEX_FILE = "index.yaml"
 GLOB_CHARS = ("*", "?", "[")
 
@@ -95,10 +97,21 @@ def _group_value(document: IndexedDocument, key: str, columns: Mapping[str, str]
     # 行の metadata で対応付けたキー: 対応付けた列から取得する
     path = columns.get(key, key)
     try:
-        return get_field(document.data, path)
+        value = get_field(document.data, path)
     except InvalidArgumentError:
-        # 項目のパスが誤っている: 値なしとして「その他」に入れる
-        return None
+        # 項目のパスが誤っている: 値なしとして扱う
+        value = None
+    # `tags.{接頭辞}` で項目のパスの値が無い: メタデータの文字列のタグのうち
+    # `{接頭辞}:` で始まるものの、最初の `:` より後ろの値を並べる
+    if value is None and key.startswith(TAG_PREFIX_GROUP_BY):
+        prefix = f"{key.removeprefix(TAG_PREFIX_GROUP_BY)}:"
+        tags = document.metadata.get("tags") or []
+        names = [str(tag) for tag in tags]
+        values = [name.removeprefix(prefix) for name in names if name.startswith(prefix)]
+        # 値が空のタグ（`{接頭辞}:` だけ）は group にしない
+        return [value for value in values if value]
+    # それ以外: 項目のパスの値（無ければ「その他」に入る）
+    return value
 
 
 def _auto(

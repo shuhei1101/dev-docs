@@ -307,6 +307,57 @@ def test_build_nav_when_group_by_common_keys(
     ]
 
 
+def test_build_nav_when_group_by_tag_prefix(
+    make_view: Callable[..., SourceView], make_document: Callable[..., Document]
+) -> None:
+    """接頭辞つきの文字列のタグの値でまとめる auto（正常系）。"""
+    # 準備
+    row = DocumentRow(
+        id="pr",
+        paths=["pr/files.yml"],
+        schema=GUIDE_SCHEMA,
+        records="files",
+    )
+    nav = {
+        "tabs": [{"title": "PR", "items": [{"auto": {"document": "pr", "group_by": "tags.pr"}}]}]
+    }
+    view = make_view(documents=[row], nav=nav)
+    documents = [
+        make_document(
+            id="pr/a.md",
+            kind="pr",
+            path="pr/files.yml",
+            record_index=0,
+            data={"path": "a.md"},
+            metadata={"id": "pr/a.md", "tags": ["topic:pr", "pr:1"]},
+        ),
+        make_document(
+            id="pr/b.md",
+            kind="pr",
+            path="pr/files.yml",
+            record_index=1,
+            data={"path": "b.md"},
+            metadata={"id": "pr/b.md", "tags": ["pr:1", "pr:2:x"]},
+        ),
+        make_document(
+            id="pr/c.md",
+            kind="pr",
+            path="pr/files.yml",
+            record_index=2,
+            data={"path": "c.md"},
+            metadata={"id": "pr/c.md", "tags": ["topic:pr", "pr:"]},
+        ),
+    ]
+    # 実行
+    tabs = build_nav(view, documents)
+    # 検証
+    assert [_shape(item) for item in tabs[0].items] == [
+        ("1", ["pr/files/pr/a.md", "pr/files/pr/b.md"]),
+        ("2:x", ["pr/files/pr/b.md"]),
+        ("その他", ["pr/files/pr/c.md"]),
+    ]
+
+
 def test_build_nav_when_group_by_yaml_kind(
     make_view: Callable[..., SourceView], make_document: Callable[..., Document]
 ) -> None:
