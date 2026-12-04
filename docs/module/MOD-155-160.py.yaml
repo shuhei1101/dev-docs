@@ -340,3 +340,15 @@ tags:
   - name: topic:画面
   - name: topic:ナビゲーション
   - name: topic:タグ
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `TAG_PREFIX_GROUP_BY`（`group_by` の `tags.{接頭辞}` を見分ける頭） | `tags.`・`TAG`・`PREFIX`・`group_by`・接頭辞 | `FOLDER_GROUP_BY`（`'@folder'` を見分ける値。役割が似るが値と意味が違う） | 別に新規作成する（`'@folder'` は完全一致で見分ける値で、接頭辞で見分ける `tags.` と意味が違う） |
+constants:
+  - name: TAG_PREFIX_GROUP_BY
+    title: 接頭辞のタグでまとめる group_by の頭
+    container: features/view/nav.py
+    usecase: 文書の取得
+    summary: '`group_by` がこの文字列で始まるとき、残りを接頭辞にしてメタデータの文字列のタグの値でまとめる'
+    value: '`tags.`'
