@@ -318,7 +318,9 @@ def test_build_nav_when_group_by_tag_prefix(
         schema=GUIDE_SCHEMA,
         records="files",
     )
-    nav = {"tabs": [{"title": "PR", "items": [{"auto": {"document": "pr", "group_by": "tags.pr"}}]}]}
+    nav = {
+        "tabs": [{"title": "PR", "items": [{"auto": {"document": "pr", "group_by": "tags.pr"}}]}]
+    }
     view = make_view(documents=[row], nav=nav)
     documents = [
         make_document(
