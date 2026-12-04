@@ -977,6 +977,31 @@ flows:
       - l1 の応答の `name` が l1 の文書の ID、`kindTitle` が `log`
       - '`nav` に並べた文書 1 の応答の `name` が文書 1 の `name`、`kindTitle` が文書 1 の行の `title`'
     test: test_normal_when_not_in_nav
+  - name: 正常系（nav を接頭辞のタグでまとめる）
+    summary: '`group_by` に `tags.{接頭辞}` を指定した `auto` が、`{接頭辞}:{値}` の文字列のタグの値ごとの group を作る'
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 文字列のタグ
+        description: sample の文書 1 の `tags` を `[topic:a, pr:1]`、文書 2 の `tags` を `[pr:1, pr:2]` にし、文書 3 は `pr:` で始まるタグを持たない
+        notes: '-'
+      - name: nav の接頭辞のタグのグループ化
+        description: 'sample の `nav` に、`{auto: {group_by: tags.pr}}` のタブ `PR` を追加する'
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+
+        C->>E: GET /_api/sources/sample/docs
+        E->>E: 項目のパス tags.pr の値が無い文書は、メタデータの tags のうち pr: で始まるタグの値を取得し、値ごとの group にする
+        E-->>C: 200（tabs）
+      ```
+    expected:
+      - タブ `PR` の `items` が group `1`（文書 1・文書 2）・group `2`（文書 2）・group `その他`（文書 3）
+    test: test_normal_when_nav_grouped_by_tag_prefix
 lead: '配信元の文書を変換した Markdown とタブ・サイドバー・差分の項目・画面の状態を返却する文書の取得の入出力を定め、文書の取得を修正するときに参照する。'
 identifier: get_document
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
@@ -1212,7 +1237,7 @@ constraints:
     constraint: '`path` を画面のパスで取得し、該当しなければ文書のファイルか本文のファイルのパスが `path` と同じ最初の文書を返却する'
     notes: 管理の MCP の `try_convert` と同じ取得方法。同じ本文のファイルを複数の行が指すときは最初の文書に該当する
   - item: nav の auto のフォルダのグループ化
-    constraint: "`auto` の `group_by` が `'@folder'` のとき、文書が該当した行の `paths` の glob（複数当たるときは `paths` で先に並ぶ glob）のうちワイルドカードより前のフォルダを起点に、起点からのフォルダごとにフォルダ名の group を作り、入れ子のフォルダは入れ子の group にする。起点の直下の文書は group に入れない。各階層で page（フォルダの `index.yaml` の文書が先頭、残りはページのパスの順）を先に、入れ子の group をフォルダ名の順に後に並べる。管理用の YAML の行（`records`）の文書は束ねず、そのまま並べる。`'@folder'` 以外の `group_by` は、共通のキー（`main_tags`・`tags` 等）なら文書のメタデータ、行の `metadata` で対応付けたキー（`category` 等）なら対応付けた列、それ以外（`kind`・`tags.lang` 等）は今と同じく文書の YAML の項目のパスの値で、値（配列は要素ごと、無ければ `その他`）ごとの group にする"
+    constraint: "`auto` の `group_by` が `'@folder'` のとき、文書が該当した行の `paths` の glob（複数当たるときは `paths` で先に並ぶ glob）のうちワイルドカードより前のフォルダを起点に、起点からのフォルダごとにフォルダ名の group を作り、入れ子のフォルダは入れ子の group にする。起点の直下の文書は group に入れない。各階層で page（フォルダの `index.yaml` の文書が先頭、残りはページのパスの順）を先に、入れ子の group をフォルダ名の順に後に並べる。管理用の YAML の行（`records`）の文書は束ねず、そのまま並べる。`'@folder'` 以外の `group_by` は、共通のキー（`main_tags`・`tags` 等）なら文書のメタデータ、行の `metadata` で対応付けたキー（`category` 等）なら対応付けた列、それ以外（`kind`・`tags.lang` 等）は今と同じく文書の YAML の項目のパスの値で、値（配列は要素ごと、無ければ `その他`）ごとの group にする。`tags.{接頭辞}` で項目のパスの値が無いときは、文書のメタデータの `tags` のうち `{接頭辞}:` で始まる文字列の `:` より後ろの値を並べた配列を値にする（`tags: [topic:pr, pr:3930]` と `group_by: tags.pr` なら group `3930`）"
     notes: "`nav` が無い配信元は、種類ごとのタブを `group_by: '@folder'` の `auto` として組み立てる"
   - item: スキーマ駆動の Markdown の表し方
     constraint: '`converters[]` を持たない種類の文書は、図を mdmark の map の範囲（`<!-- map: {"title": …} -->` 〜 `<!-- /map -->`）に Mermaid のコードブロックと補足（`<!-- map-data -->`）で、スカラーが並ぶオブジェクトを「項目 / 値」の表で返却する。`x-diagram` の flow 系は `flowchart`、`state` は `stateDiagram-v2`、`er` は `erDiagram` にする。1 行目が `flowchart`（`graph`）・`sequenceDiagram`・`erDiagram`・`stateDiagram-v2`（`stateDiagram`）の Mermaid の文字列はそのまま map の範囲に入れ、それ以外の Mermaid の文字列は `` ```mermaid `` のまま返す。`x-diagram` の flow 系の `clicks` は `click` の行にし、`clicks` と、map の範囲に入れる `flowchart`（`graph`）と `` ```mermaid `` のまま返却する Mermaid の文字列の `click` の行の `id:{文書の ID}#{項目のパス}` は、本文の `id:` のリンクと同じ相対パスとアンカーにする。どの文書の ID にも該当しない `id:` の行と、図に無いノードを指す `clicks` の要素は出さない。図の元データの表は閉じた表にする。スキーマに `x-hidden: true` を持つ項目と、見出し・リードに使用した項目は本文に出さない'
