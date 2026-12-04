@@ -55,7 +55,7 @@ functions:
       2. `nav.tabs[]` ごとに、先にタブの `items[]` を `group` の入れ子までたどって `page` が指す文書を集め、そのタブの `auto` の結果から除く。その上で `items[]` を上から次のように参照する
          - `group` は `kind` が `group` の項目を作り、子の `items[]` を同じ読み方で入れ子にする
          - `page` は、文書の行が 1 ファイルだけならその文書、`{行の id}/{文書の ID}` ならその文書の `kind` が `page` の項目にする。無い文書は飛ばす（`nav` の検査は project-index が行う）
-         - `auto` は、`document` があればその行の文書、無ければ全ての文書のうち、`filter` があれば条件の照合（検索。`fields` は `view.documents` の行の `schema`（project-index が `$ref` を解き、`records` を持つ行は 1 要素にしたもの）の使用できる項目に、行の `metadata`（共通のキー → 列名）のキーを、対応付けた列の型（列がスキーマに無ければ `string`）で加えたもの、`columns` は行の ID → その行の `metadata`、`today` は今日）で該当する文書を、文書のページのパスの昇順で `page` の項目にする。`group_by` が `'@folder'` ならフォルダでまとめる（フォルダのグループ化）。それ以外の `group_by` があれば、値（`METADATA_KEYS` のキーなら文書の `metadata`、文書の行の `metadata` で対応付けたキーなら `data` の対応付けた列、それ以外は `data` のその項目のパスの値。項目のパスが誤っていれば値なし）（配列は要素ごと、無ければ `その他`）ごとの `group` の項目にする
+         - `auto` は、`document` があればその行の文書、無ければ全ての文書のうち、`filter` があれば条件の照合（検索。`fields` は `view.documents` の行の `schema`（project-index が `$ref` を解き、`records` を持つ行は 1 要素にしたもの）の使用できる項目に、行の `metadata`（共通のキー → 列名）のキーを、対応付けた列の型（列がスキーマに無ければ `string`）で加えたもの、`columns` は行の ID → その行の `metadata`、`today` は今日）で該当する文書を、文書のページのパスの昇順で `page` の項目にする。`group_by` が `'@folder'` ならフォルダでまとめる（フォルダのグループ化）。それ以外の `group_by` があれば、値（`METADATA_KEYS` のキーなら文書の `metadata`、文書の行の `metadata` で対応付けたキーなら `data` の対応付けた列、それ以外は `data` のその項目のパスの値。項目のパスが誤っていれば値なし。`group_by` が `tags.{接頭辞}` で項目のパスの値が無ければ、文書の `metadata` の `tags` のうち `{接頭辞}:` で始まる文字列の、最初の `:` より後ろの値の並び）（配列は要素ごと、無ければ `その他`）ごとの `group` の項目にする
          - `title` があれば行の名前を上書きする
          - `page` の項目の `excluded` は、その文書の `excluded`（検索から除外される文書か）にする。除外される文書も並びから除かない
       3. `active` を全て `False` にしたタブの並びを返却する
@@ -120,6 +120,12 @@ functions:
         condition: '`docs/a` と `docs/b` の文書のうち `docs/b` だけが `excluded=True`、`nav` に `auto` と手で記載した `page` で両方を並べる'
         mock: なし
         expected: '`docs/b` の `page` の項目が `excluded=True` で並び、`docs/a` が `excluded=False`'
+      - name: test_build_nav_when_group_by_tag_prefix
+        case: 正常
+        summary: 接頭辞つきの文字列のタグの値でまとめる auto
+        condition: '行 `pr`（`records: files`）に要素 `{path: a.md}`（文書の `metadata` の `tags` は `[topic:pr, pr:1]`）・`{path: b.md}`（`tags` は `[pr:1, pr:2:x]`）・`{path: c.md}`（`tags` は `[topic:pr]`）。`auto: {document: pr, group_by: tags.pr}`'
+        mock: なし
+        expected: タブが group `1`（`a.md`・`b.md`）・group `2:x`（`b.md`）・group `その他`（`c.md`）
   - name: first_page
     title: タブの最初の文書
     kind: 関数
@@ -333,3 +339,4 @@ tags:
     main: true
   - name: topic:画面
   - name: topic:ナビゲーション
+  - name: topic:タグ
