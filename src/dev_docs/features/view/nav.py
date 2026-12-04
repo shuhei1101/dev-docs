@@ -107,7 +107,9 @@ def _group_value(document: IndexedDocument, key: str, columns: Mapping[str, str]
         prefix = f"{key.removeprefix(TAG_PREFIX_GROUP_BY)}:"
         tags = document.metadata.get("tags") or []
         names = [str(tag) for tag in tags]
-        return [name.removeprefix(prefix) for name in names if name.startswith(prefix)]
+        values = [name.removeprefix(prefix) for name in names if name.startswith(prefix)]
+        # 値が空のタグ（`{接頭辞}:` だけ）は group にしない
+        return [value for value in values if value]
     # それ以外: 項目のパスの値（無ければ「その他」に入る）
     return value
 
