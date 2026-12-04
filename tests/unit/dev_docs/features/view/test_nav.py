@@ -345,7 +345,7 @@ def test_build_nav_when_group_by_tag_prefix(
             path="pr/files.yml",
             record_index=2,
             data={"path": "c.md"},
-            metadata={"id": "pr/c.md", "tags": ["topic:pr"]},
+            metadata={"id": "pr/c.md", "tags": ["topic:pr", "pr:"]},
         ),
     ]
     # 実行
