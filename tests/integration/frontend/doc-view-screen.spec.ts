@@ -1092,6 +1092,57 @@ test.describe("本文", () => {
     });
   }
 
+  // 本文の表の横スクロールの範囲の右端は、mdmark がコメントの余白の列を描かない狭い幅では本文の右端に、
+  // 描く広い幅では mdmark の本文の列の右端にそろい、列の合計が超える表は表の中で横にスクロールする（正常系）
+  for (const [width, height] of [[390, 844], [768, 1024], [1280, 800]] as const) {
+    test(`body_table_right_edge_${width}`, async ({ page }) => {
+      // 準備（余白のマーカーを出すコメント 1 件と、横にはみ出す 12 列の表）
+      await seed(page, [TWO_COMMENTS[0]]);
+      const columns = Array.from({ length: 12 }, (_, i) => `列 ${i + 1}`);
+      const markdown = [
+        "# 文書 1",
+        "",
+        "## 概要",
+        "",
+        "一覧のページングは先頭から数えます。",
+        "",
+        '<!-- table: {"kind": "data"} -->',
+        "",
+        `| ${columns.join(" | ")} |`,
+        `| ${columns.map(() => "---").join(" | ")} |`,
+        `| ${columns.map((name) => `${name} の長い値です`).join(" | ")} |`,
+        "",
+        "<!-- /table -->",
+        "",
+      ].join("\n");
+      await page.setViewportSize({ width, height });
+
+      // 実行
+      await openRendered(page, "/sample/docs/doc-1", {
+        document: ({ path }) => ({ body: documentResponse({ path, markdown }) }),
+      });
+      await expect(page.getByRole("columnheader", { name: /^列 1 / })).toBeVisible();
+      await expect(page.locator(".mdmark-comment-mark")).toHaveCount(1);
+      const tableScroll = page.locator(".mdmark .mdmark-table-scroll").first();
+      const margin = await page.locator(".mdmark-comment-margin").evaluate((element) => element.getBoundingClientRect().width);
+      const marginDrawn = margin > 0;
+      const reference = await boxOf(marginDrawn ? page.locator(".mdmark-content") : page.getByRole("main"));
+
+      // 検証（390px では余白の列を描かない）
+      if (width === 390) expect(marginDrawn).toBe(false);
+      // 検証（1280px では余白の列を描く）
+      if (width === 1280) expect(marginDrawn).toBe(true);
+      // 検証（表の横スクロールの範囲の右端が基準の右端にそろう）
+      const scrollBox = await boxOf(tableScroll);
+      expect(scrollBox.x + scrollBox.width).toBeCloseTo(reference.x + reference.width, 0);
+      // 検証（表は表の中で横にスクロールし、画面全体は横にスクロールしない）
+      expect(await tableScroll.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+      ).toBe(true);
+    });
+  }
+
   // 本文には画面の基本のスタイル（Tailwind の Preflight）を当てず、単独の mdmark と同じ見た目で描く（正常系）
   test("body_without_preflight", async ({ page }) => {
     // 準備
@@ -1563,11 +1614,11 @@ test.describe("目次", () => {
   /** 本文の領域（スクロールの容器）の上端（画面の上端からの px） */
   const scrollTop = async (page: Page) => (await boxOf(page.locator("#doc-scroll"))).y;
 
-  /** 表の上端（本文の領域の内容の上端からの px） */
-  const tableTop = (page: Page) =>
-    page.locator(".mdmark table").first().evaluate((table) => {
+  /** 留める前の表の見出し行の上端（本文の領域の内容の上端からの px） */
+  const headOffset = (page: Page) =>
+    page.getByRole("columnheader", { name: "名前" }).evaluate((head) => {
       const container = document.getElementById("doc-scroll") as HTMLElement;
-      return table.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+      return head.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
     });
 
   /** 本文の領域を指定の位置までスクロールする */
@@ -1591,12 +1642,12 @@ test.describe("目次", () => {
       expect(sticky).toBe(0);
       const expected = (await scrollTop(page)) + sticky;
       expect(expected).toBeGreaterThanOrEqual(await tabsBottom(page));
-      const top = await tableTop(page);
-      // 実行（表の上端を留める位置より 300px 下に置く）
+      const top = await headOffset(page);
+      // 実行（見出し行を留める位置より 300px 下に置く）
       await scrollBodyTo(page, top - sticky - 300);
       // 検証
       await expect.poll(async () => Math.abs((await headTop(page)) - expected - 300)).toBeLessThanOrEqual(1);
-      // 実行（表の上端を留める位置より 400px 上へ過ぎさせる）
+      // 実行（見出し行を留める位置より 400px 上へ過ぎさせる）
       await scrollBodyTo(page, top - sticky + 400);
       // 検証
       await expect.poll(async () => Math.abs((await headTop(page)) - expected)).toBeLessThanOrEqual(1);

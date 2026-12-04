@@ -1,0 +1,19 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: スマホの幅で文書を開いたときの本文の表の見え方が変わる。参照の手順は変わらない
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: 利用の全体の流れは変わらない
+    depends_on: []
+docs: []
+scope_out:
+  - item: メタデータの画面・設定画面の表（<mdmark-table>）の狭い幅での幅
+    reason: 原因のコメントの余白の列は、コメントを付けた文書の本文にだけ設けられ、<mdmark-table> だけで描く画面の表には無いため影響しない
+    plan: none
+  - item: 'モック docs/mock/assets/style.css の .prose（max-width: var(--measure)、56rem）と、画面設計『文書の画面』の本文の要素の width（上限なし）の食い違い'
+    reason: 'この作業 PR は本文の入れ物の幅を変えず（原因は mdmark のコメントの余白の列）、食い違いは本文の幅の上限を除外した #303 の時点から develop にある。.table-wrap（overflow-x: auto）は、超える表を表の中で横にスクロールさせる今回の記載と食い違わない'
+    plan: none
