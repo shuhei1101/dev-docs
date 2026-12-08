@@ -1,0 +1,1 @@
+# PoC: ty の --exit-zero と [tool.ty.src] の除外の確認
