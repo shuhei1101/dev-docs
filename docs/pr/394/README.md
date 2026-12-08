@@ -1,0 +1,1 @@
+# Python の Any を lint で止め、型検査を basedpyright に、依存の向きの検査に import-linter を入れる
