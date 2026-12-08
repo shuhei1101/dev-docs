@@ -40,5 +40,6 @@
 | [zod](./LIB-155-30.yaml) | 型を推論できるスキーマの検証ライブラリ |
 | [zustand](./LIB-155-31.yaml) | クライアントの状態のストア |
 | [actionlint](./LIB-155-33.yaml) | GitHub Actions の workflow のファイルの静的検査 |
+| [datamodel-code-generator](./LIB-155-34.yaml) | OpenAPI から pydantic のモデルを生成する CLI |
 
 <!-- /table -->
