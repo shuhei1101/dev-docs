@@ -1,12 +1,18 @@
 from __future__ import annotations
 
+import importlib
 import json
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 import pytest
 
-from dev_docs.features.convert.diagram_kinds import DIAGRAM_KINDS_PATH, load_diagram_kinds
+
+@pytest.fixture
+def diagram_kinds() -> ModuleType:
+    """テストごとに読み込む `diagram_kinds` のモジュール。"""
+    return importlib.import_module("dev_docs.features.convert.diagram_kinds")
 
 
 def _definition() -> dict[str, Any]:
@@ -17,8 +23,18 @@ def _definition() -> dict[str, Any]:
         "default_line": "flow",
         "map": {
             "kinds": {
-                "script": {"label": "スクリプト", "icon": "code-xml", "shape": "rect", "color": "blue"},
-                "data": {"label": "データ", "icon": "database", "shape": "double", "color": "yellow"},
+                "script": {
+                    "label": "スクリプト",
+                    "icon": "code-xml",
+                    "shape": "rect",
+                    "color": "blue",
+                },
+                "data": {
+                    "label": "データ",
+                    "icon": "database",
+                    "shape": "double",
+                    "color": "yellow",
+                },
             },
             "lines": {"read": {"dash": "dashed", "width": "normal", "head": "open"}},
         },
@@ -32,10 +48,10 @@ def _write(tmp_path: Path, definition: dict[str, Any]) -> Path:
     return path
 
 
-def test_load_diagram_kinds() -> None:
+def test_load_diagram_kinds(diagram_kinds: ModuleType) -> None:
     """リポジトリの定義（正常系）。"""
     # 実行
-    kinds = load_diagram_kinds(DIAGRAM_KINDS_PATH)
+    kinds = diagram_kinds.load_diagram_kinds(diagram_kinds.DIAGRAM_KINDS_PATH)
 
     # 検証
     assert set(kinds.node_kinds) == {
@@ -54,7 +70,7 @@ def test_load_diagram_kinds() -> None:
     assert set(kinds.map["lines"]) == {"read", "write", "reply", "loop"}
 
 
-def test_load_diagram_kinds_when_class_missing(tmp_path: Path) -> None:
+def test_load_diagram_kinds_when_class_missing(diagram_kinds: ModuleType, tmp_path: Path) -> None:
     """map の設定に無いクラス（異常系）。"""
     # 準備
     definition = _definition()
@@ -63,10 +79,10 @@ def test_load_diagram_kinds_when_class_missing(tmp_path: Path) -> None:
 
     # 実行・検証
     with pytest.raises(ValueError, match="unknown"):
-        load_diagram_kinds(path)
+        diagram_kinds.load_diagram_kinds(path)
 
 
-def test_load_diagram_kinds_when_class_unused(tmp_path: Path) -> None:
+def test_load_diagram_kinds_when_class_unused(diagram_kinds: ModuleType, tmp_path: Path) -> None:
     """使用されないクラス（異常系）。"""
     # 準備
     definition = _definition()
@@ -80,10 +96,12 @@ def test_load_diagram_kinds_when_class_unused(tmp_path: Path) -> None:
 
     # 実行・検証
     with pytest.raises(ValueError, match="unused"):
-        load_diagram_kinds(path)
+        diagram_kinds.load_diagram_kinds(path)
 
 
-def test_load_diagram_kinds_when_default_node_kind_missing(tmp_path: Path) -> None:
+def test_load_diagram_kinds_when_default_node_kind_missing(
+    diagram_kinds: ModuleType, tmp_path: Path
+) -> None:
     """ノードの種類の既定が対応に無い（異常系）。"""
     # 準備
     definition = _definition()
@@ -92,10 +110,12 @@ def test_load_diagram_kinds_when_default_node_kind_missing(tmp_path: Path) -> No
 
     # 実行・検証
     with pytest.raises(ValueError, match="図の種類の定義が整合しません"):
-        load_diagram_kinds(path)
+        diagram_kinds.load_diagram_kinds(path)
 
 
-def test_load_diagram_kinds_when_default_line_in_lines(tmp_path: Path) -> None:
+def test_load_diagram_kinds_when_default_line_in_lines(
+    diagram_kinds: ModuleType, tmp_path: Path
+) -> None:
     """線の種類の既定が map の線にある（異常系）。"""
     # 準備
     definition = _definition()
@@ -104,10 +124,10 @@ def test_load_diagram_kinds_when_default_line_in_lines(tmp_path: Path) -> None:
 
     # 実行・検証
     with pytest.raises(ValueError, match="図の種類の定義が整合しません"):
-        load_diagram_kinds(path)
+        diagram_kinds.load_diagram_kinds(path)
 
 
-def test_load_diagram_kinds_when_extra_key(tmp_path: Path) -> None:
+def test_load_diagram_kinds_when_extra_key(diagram_kinds: ModuleType, tmp_path: Path) -> None:
     """知らないキー（異常系）。"""
     # 準備
     definition = _definition()
@@ -116,4 +136,4 @@ def test_load_diagram_kinds_when_extra_key(tmp_path: Path) -> None:
 
     # 実行・検証
     with pytest.raises(ValueError, match="図の種類の定義が整合しません"):
-        load_diagram_kinds(path)
+        diagram_kinds.load_diagram_kinds(path)
