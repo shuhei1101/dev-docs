@@ -208,19 +208,6 @@ test.describe("SortedByName", () => {
   });
 });
 
-test.describe("WithoutMatchCount", () => {
-  // matchCount が null の結果は「一致 N 行」を出さず、名前の順に並ぶ（正常系）
-  test("without_match_count", async ({ page }) => {
-    await openStory(page, "docs-searchdialog--without-match-count");
-    await expect(dialog(page).getByRole("status")).toHaveText(
-      "2 件（リビジョン develop）",
-    );
-    const options = dialog(page).getByRole("option");
-    await expect(options.first()).toContainText("インデックス");
-    await expect(dialog(page).getByText(/一致 \d+ 行/)).toHaveCount(0);
-  });
-});
-
 test.describe("AllSources", () => {
   // 全ての配信元を検索し、行に配信元の ID のバッジを出す。件数の文言にリビジョンを出さない（正常系）
   test("all_sources", async ({ page }) => {

@@ -354,7 +354,14 @@ test.describe("検索のダイアログ", () => {
           source === "notes"
             ? searchResult({
                 totalCount: 1,
-                items: [{ path: "notes/n-1", name: "メモ 1", snippets: [] }],
+                items: [
+                  {
+                    path: "notes/n-1",
+                    name: "メモ 1",
+                    snippets: [],
+                    matchCount: 1,
+                  },
+                ],
               })
             : searchResult({ totalCount: 0, items: [] }),
       }),
