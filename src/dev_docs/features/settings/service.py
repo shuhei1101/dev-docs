@@ -8,7 +8,7 @@ from typing import Any
 
 from dev_docs.features.settings.types import SourceEntry
 from dev_docs.integrations.project_index.client import ProjectIndexClient
-from dev_docs.integrations.project_index.types import SettingsSourcesView
+from dev_docs.integrations.project_index.types import OUTSIDE_READ_DEFAULT, SettingsSourcesView
 
 logger = logging.getLogger(__name__)
 
@@ -21,8 +21,8 @@ def _to_row(entry: SourceEntry) -> dict[str, Any]:
     row["config"] = list(entry.config)
     if not entry.enabled:
         row["enabled"] = False
-    if not entry.outside_read:
-        row["outside_read"] = False
+    if entry.outside_read != OUTSIDE_READ_DEFAULT:
+        row["outside_read"] = entry.outside_read
     if entry.storage is not None:
         row["storage"] = {"type": entry.storage.type}
     scope: dict[str, Any] = {}

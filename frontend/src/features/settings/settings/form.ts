@@ -5,6 +5,7 @@ import type {
   SourceEntry,
   SourceStorageType,
 } from "@/shared/api/generated/model";
+import { settingsPutSettingsSourcesBodySourcesItemOutsideReadDefault as OUTSIDE_READ_DEFAULT } from "@/shared/api/generated/zod/settings/settings.zod";
 
 /** 端末の設定の行の読み書きの方法（`storage.type`） */
 export type StorageType = SourceStorageType;
@@ -92,7 +93,7 @@ export const toFormValues = (
         enabled: true,
         read: "",
         write: "",
-        outsideRead: true,
+        outsideRead: OUTSIDE_READ_DEFAULT,
         storage: "auto",
       }
     : {
@@ -101,7 +102,7 @@ export const toFormValues = (
         enabled: source.enabled,
         read: (source.scope.read ?? []).join("\n"),
         write: (source.scope.write ?? []).join("\n"),
-        outsideRead: source.outsideRead ?? true,
+        outsideRead: source.outsideRead ?? OUTSIDE_READ_DEFAULT,
         storage: storedStorage(source) ?? "auto",
       };
 
@@ -124,7 +125,10 @@ const toSourceInput = (source: SettingsSource): SourceEntry => {
       read: source.scope.read ?? [],
       ...(source.scope.write ? { write: source.scope.write } : {}),
     },
-    ...(source.outsideRead === false ? { outside_read: false } : {}),
+    ...(source.outsideRead === undefined ||
+    source.outsideRead === OUTSIDE_READ_DEFAULT
+      ? {}
+      : { outside_read: source.outsideRead }),
     ...(storage ? { storage: { type: storage } } : {}),
   };
 };
@@ -139,7 +143,9 @@ const fromValues = (values: SourceFormValues): SourceEntry => {
       read: filled(values.read),
       ...(write.length > 0 ? { write } : {}),
     },
-    ...(values.outsideRead ? {} : { outside_read: false }),
+    ...(values.outsideRead === OUTSIDE_READ_DEFAULT
+      ? {}
+      : { outside_read: values.outsideRead }),
     ...(values.storage === undefined || values.storage === "auto"
       ? {}
       : { storage: { type: values.storage } }),

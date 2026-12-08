@@ -11,6 +11,7 @@ from typing import Any, Literal
 
 from ruamel.yaml import YAML
 
+from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.client import ProjectIndexClient, build_source_view
 from dev_docs.integrations.project_index.types import DocumentRow, IndexedDocument, RefList
 from dev_docs.shared.api_model import ApiModel
@@ -261,10 +262,10 @@ def _columns(
     return result
 
 
-def _is_files_row(row: DocumentRow, raw_rows: Mapping[str, Mapping[str, Any]]) -> bool:
+def _is_files_row(row: DocumentRow, raw_rows: Mapping[str, models.SourceConfigDocument]) -> bool:
     """`records` と `body_file` を持つ、管理用の YAML の行か。"""
-    raw = raw_rows.get(row.id) or {}
-    return bool(row.records) and bool(raw.get("body_file"))
+    raw = raw_rows.get(row.id)
+    return bool(row.records) and raw is not None and bool(raw.body_file)
 
 
 def _config_rows(rows: list[DocumentRow], write_kinds: set[str]) -> list[MetadataRow]:
@@ -330,9 +331,7 @@ async def build_metadata(
     view = build_source_view(source_id, config_task.result(), refs)
     documents = docs_task.result().documents
     write_kinds = set(settings_task.result().write_api_kinds.get(source_id, []))
-    raw_rows = {
-        str(row.get("id")): row for row in config_task.result().value.get("documents") or []
-    }
+    raw_rows = {row.id: row for row in config_task.result().value.documents}
     mappings = {row.id: row.metadata for row in view.documents}
     files_kinds = {row.id for row in view.documents if _is_files_row(row, raw_rows)}
     served_kinds = {row.id for row in view.documents}

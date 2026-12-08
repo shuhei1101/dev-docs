@@ -16,6 +16,7 @@ from dev_docs.features.settings.types import (
     SourceStorage,
     settings_status,
 )
+from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.types import SourceState
 from dev_docs.server.origin import require_same_origin
 
@@ -25,20 +26,20 @@ if TYPE_CHECKING:
 __all__ = ["build_settings_router", "save_sources"]
 
 
-def _row(raw: dict[str, Any], state: SourceState | None, item: Any) -> SettingsSourceRow:
+def _row(raw: models.SettingsSourceRow, state: SourceState | None, item: Any) -> SettingsSourceRow:
     """project-index の行に状態を重ねる。"""
-    config = raw.get("config") or []
-    scope = raw.get("scope") or {}
     return SettingsSourceRow(
-        id=state.id if state is not None and state.id is not None else raw.get("id"),
-        config=[config] if isinstance(config, str) else list(config),
-        enabled=bool(raw.get("enabled", True)),
-        scope=SourceScope(read=list(scope.get("read") or []), write=scope.get("write")),
+        id=state.id if state is not None and state.id is not None else raw.id,
+        config=list(raw.config),
+        enabled=raw.enabled,
+        scope=SourceScope(read=list(raw.scope.read), write=raw.scope.write),
         status=settings_status(state.status) if state is not None else "pending_reload",
         errors=item.errors if item is not None else [],
         config_version=item.config_version if item is not None else None,
-        outside_read=bool(raw.get("outside_read", True)),
-        storage=SourceStorage.model_validate(raw["storage"]) if raw.get("storage") else None,
+        outside_read=raw.outside_read,
+        storage=SourceStorage.model_validate(raw.storage.model_dump(mode="json"))
+        if raw.storage is not None
+        else None,
     )
 
 

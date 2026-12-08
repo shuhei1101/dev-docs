@@ -623,12 +623,7 @@ async def commit_edits(
     await _check_body_paths(client, source_id, request, convert)
     # 2. 列と文書のキーの対応（元のキーへ戻せる列かの確認に使用する）
     config = await client.source_config(source_id)
-    mappings = {
-        str(row.get("id")): {
-            str(key): str(value) for key, value in (row.get("metadata") or {}).items()
-        }
-        for row in config.value.get("documents") or []
-    }
+    mappings = {row.id: dict(row.metadata) for row in config.value.documents}
     # 3. 編集を始めたときの項目ごとのバージョン
     expected_versions = await item_expected_versions(client, source_id, request, mappings)
     # 4. 書き込みと削除にして送信する
