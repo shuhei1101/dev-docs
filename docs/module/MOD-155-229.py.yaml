@@ -176,10 +176,10 @@ functions:
     description: 文書の行
   - name: config
     title: 配信元の設定
-    type: Mapping[str, Any]
+    type: models.SourceConfigResponse
     required: true
     passing: positional
-    description: 配信元の設定の取得の `value`（`directCommit.metadataOnlyKinds`・行の `sqlite`・`schema`）
+    description: 配信元の設定の取得の `value`（`direct_commit.metadata_only_kinds`・行の `sqlite`・`schema`）
   - name: detail
     title: 文書の詳細
     type: DocumentDetail
@@ -215,7 +215,7 @@ functions:
     description: 本文の編集の情報
   process: |-
     1. 文書の種類が `write_api_kinds` に無い、`config` の文書の行が `sqlite` を持つ、`detail.failure` がある、のどれかなら `None` を返却する
-    2. 本文のファイルを持つ文書（`body_path` がある）は、`body_path` が `.md` で終わり、種類が `config` の `directCommit.metadataOnlyKinds` に無いときだけ、`language` を `markdown`、`source` を文書の `body`、`blocks` を空、`title_block` を `None` にする。それ以外の本文のファイルを持つ文書は `None` を返却する
+    2. 本文のファイルを持つ文書（`body_path` がある）は、`body_path` が `.md` で終わり、種類が `config` の `direct_commit.metadata_only_kinds` に無いときだけ、`language` を `markdown`、`source` を文書の `body`、`blocks` を空、`title_block` を `None` にする。それ以外の本文のファイルを持つ文書は `None` を返却する
     3. YAML の文書は、`language` を `yaml`、`source` を編集の元の内容の書き出し（文書の値）にする。`converters[]` を指す行（`detail.markdown` がある）は `blocks` を空、`title_block` を `None` にし、それ以外は表示した場所で修正できる項目の取り出し（文書の値・行の `schema`・`item_ranges`）の結果にする
     4. `doc_id`・`kind` は文書の `id`・`kind`、`file_path` は `body_path`（無ければ `path`）にし、`version`・`base_commit` と合わせて返却する
   unit_tests:
