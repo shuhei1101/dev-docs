@@ -1,0 +1,1 @@
+# PoC: basedpyright・import-linter・ruff の ANN を既存の違反の記録つきで導入する
