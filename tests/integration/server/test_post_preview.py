@@ -33,11 +33,11 @@ def _status(source_repo: object) -> str:
     ).stdout
 
 
-def test_normal(body_index: RealIndex, make_server: Callable[..., ServerEnv]) -> None:
+def test_normal(write_index: RealIndex, make_server: Callable[..., ServerEnv]) -> None:
     """書き換えた YAML を、文書の取得と同じ変換で Markdown にして返却する（正常系）。"""
     # 準備
-    source = body_source(body_index)
-    env = make_server(body_index)
+    source = body_source(write_index)
+    env = make_server(write_index)
     edit = env.client.get("/_api/sources/sample/docs/notes/n1").json()["edit"]
     content = edit["source"].replace("summary: 概要", "summary: 修正後の概要")
     before = (_status(source.repo), _status(source.develop))
@@ -62,12 +62,12 @@ def test_normal(body_index: RealIndex, make_server: Callable[..., ServerEnv]) ->
 
 
 def test_normal_when_yaml_invalid(
-    body_index: RealIndex, make_server: Callable[..., ServerEnv]
+    write_index: RealIndex, make_server: Callable[..., ServerEnv]
 ) -> None:
     """読み込めない content は、行と列を conversionError に入れて返却する（正常系）。"""
     # 準備
-    body_source(body_index)
-    env = make_server(body_index)
+    body_source(write_index)
+    env = make_server(write_index)
     content = "id: n1\ntitle: メモ\n\tsummary: 概要\n"
     # 実行
     response = env.client.post(
@@ -106,11 +106,13 @@ def test_normal_when_custom_converter(
     assert "カスタム変換" not in data["markdown"]
 
 
-def test_error_when_not_found(body_index: RealIndex, make_server: Callable[..., ServerEnv]) -> None:
+def test_error_when_not_found(
+    write_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
     """無い文書を指すと 404 で何が無いかを返却する（異常系）。"""
     # 準備
-    body_source(body_index)
-    env = make_server(body_index)
+    body_source(write_index)
+    env = make_server(write_index)
     # 実行
     response = env.client.post(
         URL.format(source="sample"), json={"path": "no-such-doc", "content": "id: x\n"}

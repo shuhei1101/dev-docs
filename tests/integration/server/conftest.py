@@ -29,16 +29,6 @@ MCP_HEADERS = {
     "Content-Type": "application/json",
 }
 SAME_ORIGIN = {"Sec-Fetch-Site": "same-origin"}
-# 書き込みの API（`POST /sources/{source}/commits`、IF-38）の `baseCommit`・衝突したときのブランチ・
-# 衝突したときのスクリプトと、文書の取得の `itemVersions` を持つ commit（develop の 7153469）。
-# 直コミットを確かめるテストだけがこの commit の project-index を相手にする
-PROJECT_INDEX_WRITE_COMMIT = "7153469bf6e3ac45a26848e32d2ddda91bade001"
-# 配信元の設定の取得が本文の直コミットを断る種類（`directCommit.metadataOnlyKinds`）を返却する commit（develop の b59c3ae）。
-# 文書の本文の編集を確かめるテストだけがこの commit の project-index を相手にする
-PROJECT_INDEX_BODY_COMMIT = "b59c3ae4882f3f8656973370bb088c35aa665cde"
-# 語での検索の結果の文書ごとに一致した行の数（`items[].matchCount`）を返却する commit（develop の 2588d67。
-# project-index #299 を含む）。一致した行の数を確かめるテストだけがこの commit の project-index を相手にする
-PROJECT_INDEX_MATCH_COUNT_COMMIT = "2588d67cf5b95cb1a593cca4cf5189440a502ae1"
 # 起動の待ち受けを待つ上限。2026-11-12 の実測で、負荷の低いときは 1 回 18 秒、
 # ロードアベレージ 20 では 30 秒を超えたため、30 秒 + 50% の余裕を持たせて 60 秒にする
 SERVE_WAIT_SEC = 60
@@ -161,6 +151,7 @@ class IndexSource:
             "decisions": {"folders": self.decision_folders},
             "github": None,
             "diff": {"ignore_keys": ["updated"]},
+            "directCommit": {"metadataOnlyKinds": []},
             "schemas": (
                 {item["id"]: dict(item.get("schema") or {}) for item in self.documents}
                 if schemas
@@ -180,7 +171,7 @@ class MockIndex:
 
     端末の設定の行（`rows`）の順に配信元の状態を決め、`sources` の配信元の文書を返却する。
 
-    入出力は shuhei1101/project-index の develop の `7177d39` の IF-22〜IF-32 に沿う。
+    入出力は shuhei1101/project-index の develop の `2588d67` の IF-22〜IF-32 に沿う。
     文書の取得・画面の検索・リビジョンの一覧・端末の設定の取得と保存の正常系は、本物の project-index
     （`RealIndex`）で確認し、この偽物はつながらない・応答しない・500 を返却する異常系と、それ以外の
     インターフェースで使用する。
@@ -425,7 +416,7 @@ class MockIndex:
         )
         if document is None and not extra and broken is None:
             return 404, {"missing": "doc", "value": file}
-        keys = ("id", "kind", "name", "description", "tags", "visibility")
+        keys = ("id", "path", "kind", "name", "description", "tags", "visibility")
         return 200, {
             "source": "",
             "ref": source.ref_name(ref),
@@ -854,14 +845,10 @@ def wait_for_restart(started_count: Callable[[Path], int]) -> Callable[..., None
     return _wait
 
 
-# 結合テストの相手にする本物の project-index（shuhei1101/project-index の develop の 978cc5d。
-# 保存の `expectedVersion`・文書の一覧の `commonKeys`・`search_exclude`（project-index #265）を持つ commit）。パッケージとして入れるとクローンの
+# 結合テストの相手にする本物の project-index（shuhei1101/project-index の develop の 2588d67）。パッケージとして入れるとクローンの
 # `templates/`・`content/` が見つからないため、クローンを用意してそこから起動する
 PROJECT_INDEX_REPOSITORY = "https://github.com/shuhei1101/project-index"
-PROJECT_INDEX_COMMIT = "978cc5d0483024b6775125f452e39dd7f7ab9fc0"
-# 読み書きの方法（`storage`）と `GET /sources?include_loading=true` を持つ commit（develop の 0bbe47b。
-# project-index #90・#103 を含む）。その 2 つを確かめるテストだけがこの commit の project-index を相手にする
-PROJECT_INDEX_STORAGE_COMMIT = "0bbe47b59e03501657a5c619c032ccb724cadb0b"
+PROJECT_INDEX_COMMIT = "2588d67cf5b95cb1a593cca4cf5189440a502ae1"
 # 起動の待ち受けを待つ上限。2026-11-13 の実測で 1 回 4〜6 秒。負荷の高いときの dev-docs の起動
 # （SERVE_WAIT_SEC）と同じ 60 秒にする
 REAL_INDEX_WAIT_SEC = 60
@@ -875,10 +862,10 @@ CONVERTER_ECHO = (
 CONVERTER_FAIL = "import sys\nsys.stderr.write('変換に失敗しました\\n')\nsys.exit(1)\n"
 
 
-def project_index_clone(commit: str = PROJECT_INDEX_COMMIT) -> Path:
+def project_index_clone() -> Path:
     """commit を固定した project-index のクローン（`.venv` つき）を用意して、その場所を返却する。"""
     cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
-    clone = cache / "dev-docs" / f"project-index-{commit[:7]}"
+    clone = cache / "dev-docs" / f"project-index-{PROJECT_INDEX_COMMIT[:7]}"
     if not (clone / ".git").is_dir():
         clone.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(
@@ -889,15 +876,15 @@ def project_index_clone(commit: str = PROJECT_INDEX_COMMIT) -> Path:
     head = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=clone, check=True, capture_output=True, text=True
     ).stdout.strip()
-    if head != commit:
+    if head != PROJECT_INDEX_COMMIT:
         subprocess.run(["git", "fetch", "-q", "origin"], cwd=clone, check=True, capture_output=True)
         subprocess.run(
-            ["git", "-c", "advice.detachedHead=false", "checkout", "-q", commit],
+            ["git", "-c", "advice.detachedHead=false", "checkout", "-q", PROJECT_INDEX_COMMIT],
             cwd=clone,
             check=True,
             capture_output=True,
         )
-    if not (clone / ".venv" / "bin" / "python").exists() or head != commit:
+    if not (clone / ".venv" / "bin" / "python").exists() or head != PROJECT_INDEX_COMMIT:
         subprocess.run(["uv", "sync", "--frozen", "-q"], cwd=clone, check=True, capture_output=True)
     return clone
 
@@ -1176,40 +1163,6 @@ def real_index(
     index.stop()
 
 
-@pytest.fixture(scope="session")
-def storage_index_clone() -> Path:
-    """読み書きの方法を持つ commit の project-index のクローンを返却する（テストの実行ごとに 1 回用意する）。"""
-    return project_index_clone(PROJECT_INDEX_STORAGE_COMMIT)
-
-
-@pytest.fixture
-def storage_index(
-    tmp_path: Path, storage_index_clone: Path, free_port: Callable[[], int]
-) -> Iterator[RealIndex]:
-    """読み書きの方法を持つ本物の project-index を返却する（終了時に止める）。"""
-    index = RealIndex(tmp_path / "storage-index", storage_index_clone, free_port())
-    index.root.mkdir()
-    yield index
-    index.stop()
-
-
-@pytest.fixture(scope="session")
-def match_count_index_clone() -> Path:
-    """一致した行の数を返却する commit の project-index のクローンを返却する（テストの実行ごとに 1 回用意する）。"""
-    return project_index_clone(PROJECT_INDEX_MATCH_COUNT_COMMIT)
-
-
-@pytest.fixture
-def match_count_index(
-    tmp_path: Path, match_count_index_clone: Path, free_port: Callable[[], int]
-) -> Iterator[RealIndex]:
-    """一致した行の数を返却する本物の project-index を返却する（終了時に止める）。"""
-    index = RealIndex(tmp_path / "match-count-index", match_count_index_clone, free_port())
-    index.root.mkdir()
-    yield index
-    index.stop()
-
-
 @dataclass
 class DirectSource:
     """直コミットを許可した git の配信元（クローン本体・リモートのベアリポジトリ・develop のワークツリー）。"""
@@ -1269,16 +1222,10 @@ def direct_source(
     return DirectSource(repo=repo, bare=bare, develop=develop)
 
 
-@pytest.fixture(scope="session")
-def write_index_clone() -> Path:
-    """書き込みの API を持つ commit の project-index のクローンを返却する（テストの実行ごとに 1 回用意する）。"""
-    return project_index_clone(PROJECT_INDEX_WRITE_COMMIT)
-
-
 @pytest.fixture
 def write_index(
     tmp_path: Path,
-    write_index_clone: Path,
+    real_index_clone: Path,
     free_port: Callable[[], int],
     monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[RealIndex]:
@@ -1295,39 +1242,7 @@ def write_index(
         "GIT_CONFIG_SYSTEM": "/dev/null",
     }.items():
         monkeypatch.setenv(name, value)
-    index = RealIndex(tmp_path / "write-index", write_index_clone, free_port())
-    index.root.mkdir()
-    yield index
-    index.stop()
-
-
-@pytest.fixture(scope="session")
-def body_index_clone() -> Path:
-    """本文の直コミットを断る種類を返却する commit の project-index のクローンを返却する（実行ごとに 1 回用意する）。"""
-    return project_index_clone(PROJECT_INDEX_BODY_COMMIT)
-
-
-@pytest.fixture
-def body_index(
-    tmp_path: Path,
-    body_index_clone: Path,
-    free_port: Callable[[], int],
-    monkeypatch: pytest.MonkeyPatch,
-) -> Iterator[RealIndex]:
-    """文書の本文の編集を確かめる本物の project-index を返却する（終了時に止める）。
-
-    project-index が打つコミットの作成者を固定し、端末の git の設定を読ませない。
-    """
-    for name, value in {
-        "GIT_AUTHOR_NAME": "test",
-        "GIT_AUTHOR_EMAIL": "test@example.com",
-        "GIT_COMMITTER_NAME": "test",
-        "GIT_COMMITTER_EMAIL": "test@example.com",
-        "GIT_CONFIG_GLOBAL": "/dev/null",
-        "GIT_CONFIG_SYSTEM": "/dev/null",
-    }.items():
-        monkeypatch.setenv(name, value)
-    index = RealIndex(tmp_path / "body-index", body_index_clone, free_port())
+    index = RealIndex(tmp_path / "write-index", real_index_clone, free_port())
     index.root.mkdir()
     yield index
     index.stop()

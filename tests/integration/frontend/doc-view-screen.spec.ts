@@ -1384,7 +1384,7 @@ test.describe("列の表示のメニュー", () => {
       }),
     });
     await expect(page.locator("th:visible")).toHaveText(["キー", "名称"]);
-    await expect(page.getByRole("button", { name: "表のメニュー（1 列を非表示）", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "表のメニュー・1 列を非表示", exact: true })).toBeVisible();
   });
 
   // 列の出し入れのたびに、その表の隠した列を保存する（正常系）
