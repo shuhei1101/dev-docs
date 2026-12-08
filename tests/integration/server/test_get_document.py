@@ -318,10 +318,8 @@ chart: |-
 """
 # 文書の取得の結合テストで図を点検する mdmark の CLI の参照（既定は develop の最新。固定するときはタグか commit の SHA に書き換える）
 MDMARK_REF = "develop"
-# 画面が `mount` に指定する map の設定（`map.kinds`・`map.lines`）
-MDMARK_MAP = (
-    REPO_ROOT / "frontend" / "src" / "features" / "docs" / "doc-view" / "hooks" / "mdmark-map.json"
-)
+# 画面が `mount` に指定する map の設定（`map.kinds`・`map.lines`）を持つ図の種類の定義
+DIAGRAM_KINDS = REPO_ROOT / "src" / "dev_docs" / "features" / "convert" / "diagram_kinds.json"
 # `mdmark check --text -` の標準出力の、ずれ 1 つの行（`-:{行}: {種類}: {内容}`）の種類
 CHECK_LINE_KIND = re.compile(r"^-:\d+: (\S+?):", re.M)
 # 表のマーカー（`<!-- table: {JSON} -->`）の JSON の引数
@@ -1073,7 +1071,10 @@ def test_normal_when_diagrams_checked(
     config = tmp_path / "mdmark.config.yaml"
     # JSON は YAML として読める
     config.write_text(
-        json.dumps({"map": json.loads(MDMARK_MAP.read_text(encoding="utf-8"))}, ensure_ascii=False),
+        json.dumps(
+            {"map": json.loads(DIAGRAM_KINDS.read_text(encoding="utf-8"))["map"]},
+            ensure_ascii=False,
+        ),
         encoding="utf-8",
     )
     rows = [row("sample", ["docs/*.yaml"]), row("drawn", ["drawn/*.yaml"], load_yaml(DRAWN_SCHEMA))]
