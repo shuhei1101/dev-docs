@@ -554,9 +554,9 @@ data_models:
         description: project-index の端末の設定のパス
       - name: rows
         title: 行
-        type: list[dict[str, Any]]
+        type: list[models.SettingsSourceRow]
         access: 公開
-        description: '端末の設定の `sources[]` の行（`outside_read` を含む全てのキー）。設定画面の行の型への読み替えは端末の設定のエントリーポイントが行う'
+        description: '端末の設定の `sources[]` の行を、project-index の OpenAPI から生成したモデルで検証したもの（`outside_read` は project-index が既定値を埋めた値）。設定画面の行の型への読み替えは端末の設定のエントリーポイントが行う'
       - name: states
         title: 状態
         type: list[SourceState]
@@ -578,9 +578,9 @@ data_models:
     properties:
       - name: value
         title: 応答の本文
-        type: Mapping[str, Any]
+        type: models.SourceConfigResponse
         access: 公開
-        description: '`GET /sources/{source}/config?schemas=true` の応答の JSON'
+        description: '`GET /sources/{source}/config?schemas=true` の応答を、project-index の OpenAPI から生成したモデルで検証したもの'
       - name: config_hash
         title: 内容のハッシュ
         type: str
@@ -593,7 +593,7 @@ functions:
     container: integrations/project_index/types.py
     usecase: 文書の取得
     role: 変換
-    summary: project-index の文書の JSON を `IndexedDocument` にする
+    summary: project-index の文書の一覧の 1 件を `IndexedDocument` にする
     scope: public
     thread_safe: true
     args:
@@ -604,11 +604,11 @@ functions:
         passing: positional
         description: 文書の配信元
       - name: value
-        title: 文書の JSON
-        type: Mapping[str, Any]
+        title: 文書の一覧の 1 件
+        type: models.DocumentListEntry
         required: true
         passing: positional
-        description: project-index の文書の一覧の `documents[]` の 1 件
+        description: 検証した文書の一覧の `documents[]` の 1 件
       - name: record_index
         title: 要素の添字
         type: int | None
@@ -620,46 +620,33 @@ functions:
       type: IndexedDocument
       description: 読み取った文書
     process: |-
-      1. `id`・`kind`・`path`・`version` を取り出し、無ければ `ProjectIndexResponseError`（`summary` に無いキー）を送信する
-      2. `value` を `data`（`null` なら空）、`id`・`kind`・`name`・`description`・`tags`・`visibility` に `commonKeys`（辞書のときだけ）を重ねたものを `metadata`、`bodyPath` を `body_path` にする
-      3. `record_index` は引数の `record_index`、`body` は空、`updated` は `None` にする
-      4. `excluded` は応答の `excluded` が `true` のときだけ `True`（無いときは `False`）にする
-    exceptions:
-      - name: ProjectIndexResponseError
-        condition: 必須のキーが無い
-        message: '`project-index の応答に {key} がありません`'
+      1. `id`・`kind`・`path`・`version` をそのまま、`value` を `data`（`None` なら空）、`id`・`kind`・`name`・`description`・`tags`・`visibility` に `common_keys`（`None` でないときだけ）を重ねたものを `metadata`、`body_path` を `body_path` にする
+      2. `record_index` は引数の `record_index`、`body` は空、`updated` は `None`、`excluded` は応答の `excluded` にする
     unit_tests:
       - name: test_parse_document
         case: 正常
         summary: 文書の一覧の 1 件
-        condition: '`id`・`kind`・`path`・`name`・`tags`・`visibility`・`bodyPath: notes/a.md`・`version`・`value`・`commonKeys: {aliases: [作業場所], alias_type: term}` を持つ JSON と `record_index=1`'
+        condition: '`id`・`kind`・`path`・`name`・`tags`・`visibility`・`body_path: notes/a.md`・`version`・`value`・`common_keys: {aliases: [作業場所], alias_type: term}` を持つ `models.DocumentListEntry` と `record_index=1`'
         mock: なし
         expected: '`data` が `value`、`metadata` が `id`・`kind`・`name`・`description`・`tags`・`visibility` に `aliases`・`alias_type` を加えたもの、`body_path` が `notes/a.md`、`record_index` が 1、`body` が空、`updated` が `None`'
       - name: test_parse_document_when_value_null
         case: 正常
         summary: 値を求めなかった
-        condition: '`value: null` の JSON'
+        condition: '`value` が `None` の `models.DocumentListEntry`'
         mock: なし
         expected: '`data` が空の辞書'
-      - name: test_parse_document_when_key_missing
-        case: 異常
-        summary: 必須のキーが無い
-        condition: '`version` の無い JSON'
-        mock: なし
-        expected: '`ProjectIndexResponseError` で、`summary` に `version`'
-        exception: 必須のキーが無い
       - name: test_parse_document_when_common_keys_null
         case: 正常
         summary: 共通のキーを求めなかった
-        condition: '`commonKeys: null` の JSON'
+        condition: '`common_keys` が `None` の `models.DocumentListEntry`'
         mock: なし
         expected: '`metadata` が `id`・`kind`・`name`・`description`・`tags`・`visibility` だけ'
       - name: test_parse_document_when_excluded
         case: 正常
         summary: 検索から除外される文書
-        condition: '`excluded: true` の JSON と、`excluded` を持たない JSON'
+        condition: '`excluded: true` と、`excluded` を省いた JSON を検証した `models.DocumentListEntry`'
         mock: なし
-        expected: 前者の `excluded` が `True`、後者が `False`
+        expected: 前者の `excluded` が `True`、後者が生成したモデルの既定値の `False`
   - name: parse_document_list
     title: 文書の一覧の読み取り
     kind: 関数
@@ -678,10 +665,10 @@ functions:
         description: 文書の配信元
       - name: value
         title: 応答の本文
-        type: Mapping[str, Any]
+        type: models.DocumentListResponse
         required: true
         passing: positional
-        description: '`GET /sources/{source}/docs` の応答の本文'
+        description: '検証した `GET /sources/{source}/docs` の応答'
       - name: record_kinds
         title: 行の文書の種類
         type: Collection[str]
@@ -695,10 +682,6 @@ functions:
     process: |-
       1. `documents[]` を応答の順に索引の文書の読み取りで `IndexedDocument` にする。`kind` が `record_kinds` にある文書は、同じ `path` の文書の中で何番目か（0 始まり）を `record_index` に指定する。同じ `path` の中の並びは project-index が管理用の YAML を読み込んだ順（`f36ba69` の安定ソート）を前提にする
       2. 応答の `ref`（Git 管理外の空の文字列は `None`）とともに `DocumentList` にして返却する
-    exceptions:
-      - name: ProjectIndexResponseError
-        condition: 必須のキーが無い
-        message: '`project-index の応答に {key} がありません`'
     unit_tests:
       - name: test_parse_document_list_when_records
         case: 正常
@@ -712,3 +695,16 @@ tags:
   - name: topic:api
   - name: topic:型ヒント
   - name: topic:型
+constants:
+  - name: OUTSIDE_READ_DEFAULT
+    title: 作業範囲の外から読めるかの既定値
+    container: integrations/project_index/types.py
+    usecase: 端末の設定
+    summary: 端末の設定の行の `outside_read` の既定値。project-index の OpenAPI から生成した `models.SourceEntry` の `outside_read` の既定値を参照する
+    value: models.SourceEntry.model_fields["outside_read"].default
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 定数 `OUTSIDE_READ_DEFAULT`（端末の設定の行の `outside_read` の既定値） | `outside_read`・`outsideRead`・既定値・作業範囲の外 | 端末の設定の `types.py` の `SourceEntry`・`SettingsSourceRow` の既定値、`route.py`・設定の移し替えの `service.py`・端末の設定の `service.py` の `True`、生成した `models.SourceEntry` の既定値 | 既存を使用する。値は生成した `models.SourceEntry` の既定値を参照し、dev-docs の 4 か所の `True` をこの定数に置き換える |
+    | 生成したモデル `models`（`integrations/project_index/models.py`） | 応答の型・`Response`・`Mapping[str, Any]`・`parse_` | このファイルの `SourceConfig.value`・`SettingsSourcesView.rows` の辞書、`parse_document`・`parse_document_list`・`parse_datetime` の手で記載した読み取り | 既存を置き換える。応答の型は project-index の OpenAPI から生成し、手で記載した読み取りと `parse_datetime` を除く。dev-docs が情報を加える型（`IndexedDocument`・`SourceView` など）は残す |

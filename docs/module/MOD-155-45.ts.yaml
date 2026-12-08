@@ -63,7 +63,7 @@ functions:
       description: '配列は改行でつなぐ。追加のときは空と `enabled: true`'
     process: |-
       1. `config`・`scope.read`・`scope.write`（null は空）を改行でつなぐ
-      2. `outsideRead` は行の `outsideRead`（無ければ `true`）。追加のときは `true`
+      2. `outsideRead` は行の `outsideRead`。追加のときは生成した zod の既定値の定数 `settingsPutSettingsSourcesBodySourcesItemOutsideReadDefault`
       3. `storage` は行の `storage.type`（無ければ `auto`）。追加のときは `auto`
     unit_tests:
       - name: test_to_form_values
@@ -75,7 +75,7 @@ functions:
       - name: test_to_form_values_when_outside_read
         case: 正常
         summary: 範囲の外からの参照
-        condition: '`outsideRead: false` の行と、`outsideRead` を持たない行'
+        condition: '`outsideRead: false` の行と、追加（`null`）'
         mock: なし
         expected: '`outsideRead` が順に `false`・`true`'
       - name: test_to_form_values_when_storage
@@ -185,7 +185,7 @@ functions:
         description: 取得の行
     returns:
       type: SourceInput
-      description: '`id`（null は省く）・`config`・`enabled`・`scope`（`write` が null なら省く）・`outside_read`（`false` のときだけ）・`storage`（行が持つときだけ。取得した値のまま）'
+      description: '`id`（null は省く）・`config`・`enabled`・`scope`（`write` が null なら省く）・`outside_read`（`settingsPutSettingsSourcesBodySourcesItemOutsideReadDefault` と違うときだけ）・`storage`（行が持つときだけ。取得した値のまま）'
     process: 1. `status`・`errors`・`configVersion` を除く
   - name: sourceKey
     title: 行を指す値
