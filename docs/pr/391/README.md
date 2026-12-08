@@ -1,0 +1,1 @@
+# project-index の応答を project-index の定義から作る型の pydantic で受け、結合テストの表のメニューの読み上げ名を mdmark に合わせる
