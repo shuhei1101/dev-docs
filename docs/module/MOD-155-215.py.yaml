@@ -868,3 +868,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 応答の検証（内部の関数。生成したモデルで応答の本文を検証し、違反を `ProjectIndexResponseError` にする） | `model_validate_json`・`ValidationError`・`ProjectIndexResponseError`・応答の検証 | 呼び出しの共通の手順（ステータスを例外にする）、プロンプトの実行時の `ValidationError` の処理 | 別に新規作成する。呼び出しの共通の手順はステータス、応答の検証は本文の契約を検査し、返却するモデルの型も呼び出しごとに違う |
+    | 失敗の本文の読み取り（内部の関数。成功でない応答の本文を `Problem` にし、解釈できなければ空の `Problem` を返却する） | `Problem`・`problem+json`・`response.json`・失敗の本文 | 呼び出しの共通の手順と書き込みの API のそれぞれの `response.json()` の読み取り | 既存を置き換える。各所の辞書の読み取りを、生成したモデルで検証する 1 つの関数にまとめる |
