@@ -19,8 +19,9 @@ dev-docs = "dev_docs.__main__:main"
 
 [dependency-groups]
 dev = [
+    "basedpyright",
     "datamodel-code-generator==0.109.0",
-    "mypy",
+    "import-linter",
     "pytest",
     "ruff",
     "types-jsonschema>=4.26.0.20261006",
@@ -44,7 +45,7 @@ extend-exclude = ["docs"]
 
 [tool.ruff.lint]
 select = [
-    "E", "F", "I", "B", "UP", "SIM", "RUF",
+    "ANN", "E", "F", "I", "B", "UP", "SIM", "RUF",
     "PLR2004",
     "BLE001",
     "TRY400",
@@ -65,18 +66,92 @@ known-first-party = ["dev_docs"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004"]
+"scripts/build_pages.py" = ["ANN"]
+"src/dev_docs/features/changes/compare.py" = ["ANN"]
+"src/dev_docs/features/convert/diagrams.py" = ["ANN"]
+"src/dev_docs/features/convert/markdown.py" = ["ANN"]
+"src/dev_docs/features/documents/aliases.py" = ["ANN"]
+"src/dev_docs/features/documents/fields.py" = ["ANN"]
+"src/dev_docs/features/filter/fields.py" = ["ANN"]
+"src/dev_docs/features/filter/filters.py" = ["ANN"]
+"src/dev_docs/features/metadata/metadata.py" = ["ANN"]
+"src/dev_docs/features/migrate/service.py" = ["ANN"]
+"src/dev_docs/features/migrate/steps.py" = ["ANN"]
+"src/dev_docs/features/prompt_doc/render.py" = ["ANN"]
+"src/dev_docs/features/settings/query.py" = ["ANN"]
+"src/dev_docs/features/settings/route.py" = ["ANN"]
+"src/dev_docs/features/settings/types.py" = ["ANN"]
+"src/dev_docs/features/view/document.py" = ["ANN"]
+"src/dev_docs/features/view/edit.py" = ["ANN"]
+"src/dev_docs/features/view/nav.py" = ["ANN"]
+"src/dev_docs/integrations/project_index/client.py" = ["ANN"]
+"src/dev_docs/server/error_handlers.py" = ["ANN"]
+"src/dev_docs/server/mcp/admin.py" = ["ANN"]
+"src/dev_docs/server/mcp/result.py" = ["ANN"]
+"src/dev_docs/shared/errors.py" = ["ANN"]
+"src/dev_docs/shared/hashing.py" = ["ANN"]
+"src/dev_docs/shared/schema_check.py" = ["ANN"]
+"src/dev_docs/shared/yaml_io.py" = ["ANN"]
+"tests/integration/plugin/conftest.py" = ["ANN"]
+"tests/integration/server/conftest.py" = ["ANN"]
+"tests/integration/server/test_get_document.py" = ["ANN"]
+"tests/integration/server/test_get_metadata.py" = ["ANN"]
+"tests/integration/server/test_post_commits.py" = ["ANN"]
+"tests/integration/server/test_update.py" = ["ANN"]
+"tests/unit/dev_docs/conftest.py" = ["ANN"]
+"tests/unit/dev_docs/features/convert/test_service.py" = ["ANN"]
+"tests/unit/dev_docs/features/documents/test_aliases.py" = ["ANN"]
+"tests/unit/dev_docs/features/lifecycle/test_control.py" = ["ANN"]
+"tests/unit/dev_docs/features/lifecycle/test_update.py" = ["ANN"]
+"tests/unit/dev_docs/features/metadata/test_commits.py" = ["ANN"]
+"tests/unit/dev_docs/features/metadata/test_metadata.py" = ["ANN"]
+"tests/unit/dev_docs/features/migrate/test_service.py" = ["ANN"]
+"tests/unit/dev_docs/features/migrate/test_steps.py" = ["ANN"]
+"tests/unit/dev_docs/features/prompt_doc/test_render.py" = ["ANN"]
+"tests/unit/dev_docs/features/prompt_doc/test_runtime.py" = ["ANN"]
+"tests/unit/dev_docs/features/settings/test_route.py" = ["ANN"]
+"tests/unit/dev_docs/features/view/test_document.py" = ["ANN"]
+"tests/unit/dev_docs/features/view/test_edit.py" = ["ANN"]
+"tests/unit/dev_docs/features/view/test_nav.py" = ["ANN"]
+"tests/unit/dev_docs/features/view/test_route.py" = ["ANN"]
+"tests/unit/dev_docs/integrations/project_index/test_client.py" = ["ANN"]
+"tests/unit/dev_docs/server/mcp/test_admin.py" = ["ANN"]
+"tests/unit/dev_docs/server/test_app.py" = ["ANN"]
+"tests/unit/dev_docs/server/test_lifespan.py" = ["ANN"]
+"tests/unit/dev_docs/test_serve.py" = ["ANN"]
+"tests/unit/scripts/test_build_pages.py" = ["ANN"]
 
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
 
-[tool.mypy]
-python_version = "3.14"
-strict = true
-pretty = true
-mypy_path = "src"
-explicit_package_bases = true
-exclude = ["^docs/pr/"]
+[tool.pyright]
+pythonVersion = "3.14"
+typeCheckingMode = "strict"
+reportExplicitAny = "error"
+exclude = ["docs/pr/"]
+
+[tool.importlinter]
+root_package = "dev_docs"
+exclude_type_checking_imports = true
+
+[[tool.importlinter.contracts]]
+name = "dev_docs の層"
+type = "layers"
+layers = [
+    "dev_docs.main",
+    "dev_docs.server",
+    "dev_docs.features",
+    "dev_docs.integrations",
+    "dev_docs.shared",
+]
+ignore_imports = [
+    "dev_docs.features.view.route -> dev_docs.server.origin",
+    "dev_docs.features.metadata.route -> dev_docs.server.origin",
+    "dev_docs.features.settings.route -> dev_docs.server.origin",
+    "dev_docs.features.view.route -> dev_docs.server.error_handlers",
+    "dev_docs.features.migrate.types -> dev_docs.main",
+]
 
 [tool.datamodel-codegen]
 input = "src/dev_docs/schemas/project-index.openapi.json"
