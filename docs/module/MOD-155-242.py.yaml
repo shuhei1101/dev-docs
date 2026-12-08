@@ -151,7 +151,7 @@ refs:
     type: requires
     when: 定義を読み込む pydantic のモデルを修正するとき。
 notes:
-  補足: knowledge のスキーマのノードの `kind`・線の `line` の `enum` と既定は、knowledge のテストが commit で固定した dev-docs の `NODE_KINDS`・`DEFAULT_NODE_KIND`・`LINE_KINDS`・`DEFAULT_LINE` と照合する。種類を追加するときは、この定義を先に変えてから knowledge の `enum` に追加する。
+  補足: knowledge のスキーマのノードの `kind` の `enum`・既定は `node_kinds` のキー・`default_node_kind` と、線の `line` の `enum`・既定は `default_line` と `map` の `lines` のキー・`default_line` と照合する。照合のテストは knowledge が commit で固定したこの JSON を読み込む（[shuhei1101/knowledge#645](https://github.com/shuhei1101/knowledge/issues/645)）。種類を追加するときは、この定義を先に変えてから knowledge の `enum` に追加する。
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
@@ -164,3 +164,9 @@ tags:
   - name: action:変換
   - name: tool:mdmark
   - name: topic:定数
+  - name: action:読み込み
+  - name: action:検証
+  - name: tool:pydantic
+  - name: topic:ノード
+  - name: topic:線
+  - name: topic:種類
