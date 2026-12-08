@@ -1,0 +1,28 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: 配信元の文書を画面で参照する流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: スキーマ駆動の文書を図と表で参照する見え方は変わらないが、図の種類の扱いを整理するため変換が壊れていないかを確認する
+    depends_on: []
+docs:
+  - page: docs/guide/設定.md
+    new: false
+    change: x-diagram の値の一覧（flowchart・dataflow・architecture・state・er）が DiagramKind と knowledge#637 の後のメタスキーマの enum に一致することを確認した（変更なし）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T09:48:00.343045+00:00'
+scope_out:
+  - item: 図のノードと線の種類の一覧（NODE_KINDS・LINE_KINDS・map の設定）の多重持ち
+    reason: 要望に含まれない（本文が別の Issue で扱うと記載）
+    plan: '#384'
+  - item: knowledge の meta.schema.yaml の x-diagram への flowchart の追加と、enum と dev-docs の Shape・DiagramKind の照合テスト
+    reason: knowledge のリポジトリの作業で、この作業 PR に含められない
+    plan: shuhei1101/knowledge#637
+  - item: ai-monitor の設計書の Markdown の生成の dev-docs の schema_to_markdown への置き換えと、features/design_docs の Shape と変換の削除
+    reason: ai-monitor のリポジトリの作業で、この作業 PR に含められない
+    plan: shuhei1101/ai-monitor#3950
