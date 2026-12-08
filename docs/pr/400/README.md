@@ -1,0 +1,1 @@
+# 画面の検索の API の matchCount を必須の整数にし、lint の層で ty を basedpyright と並行して試験的に実行する
