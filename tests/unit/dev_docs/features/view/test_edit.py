@@ -17,6 +17,7 @@ from dev_docs.features.view.edit import (
     dump_source,
     preview_document,
 )
+from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.integrations.project_index.types import (
     DocumentDetail,
@@ -108,16 +109,21 @@ def _n1(make_document: Callable[..., IndexedDocument]) -> IndexedDocument:
     )
 
 
-def _config(**extra: Any) -> dict[str, Any]:
+def _config(**extra: Any) -> models.SourceConfigResponse:
     """配信元の設定の取得の `value`（種類 note・files・log の行）を作る。"""
-    return {
-        "documents": [
-            {"id": "note", "paths": ["notes/*.yaml"]},
-            {"id": "files", "paths": ["docs/files.yml"], "records": "files"},
-            {"id": "log", "paths": [], "sqlite": {"path": "log.db", "table": "log"}},
-        ],
-        **extra,
-    }
+    return models.SourceConfigResponse.model_validate(
+        {
+            "nav": None,
+            "documents": [
+                {"id": "note", "paths": ["notes/*.yaml"]},
+                {"id": "files", "paths": ["docs/files.yml"], "records": "files"},
+                {"id": "log", "paths": [], "sqlite": {"path": "log.db", "table": "log"}},
+            ],
+            "github": None,
+            "directCommit": {},
+            **extra,
+        }
+    )
 
 
 def _build(view: SourceView, detail: DocumentDetail, **overrides: Any) -> Any:
@@ -433,6 +439,7 @@ def _serve_note(fake_index: FakeIndex, docs: list[dict[str, Any]], **config: Any
     fake_index.docs["sample"] = {None: docs, BASE_COMMIT: docs}
     fake_index.settings = {
         "settingsPath": "/pi/settings.yaml",
+        "version": "v1",
         "sources": [
             {
                 "id": "sample",

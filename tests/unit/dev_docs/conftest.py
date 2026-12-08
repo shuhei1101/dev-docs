@@ -73,6 +73,31 @@ def list_entry(
     return entry
 
 
+def value_json(
+    path: str,
+    *,
+    item_versions: dict[str, str] | None,
+    source: str = "sample",
+    ref: str = "develop",
+) -> dict[str, Any]:
+    """文書の取得（IF-25）の応答のうち、項目ごとのバージョンだけを使用する本文を作る。
+
+    `item_versions` が `None` のときは `itemVersions` を持たない応答にする。
+    """
+    body: dict[str, Any] = {
+        "source": source,
+        "ref": ref,
+        "path": path,
+        "value": None,
+        "schema": None,
+        "metadata": None,
+        "updatedAt": "2026-11-01T10:00:00+09:00",
+    }
+    if item_versions is not None:
+        body["itemVersions"] = item_versions
+    return body
+
+
 def config_json(
     source: str = "sample",
     *,
@@ -96,6 +121,7 @@ def config_json(
         "decisions": {"folders": decisions or []},
         "github": github,
         "diff": {"ignore_keys": ["updated"]},
+        "directCommit": {"metadataOnlyKinds": []},
     }
 
 
@@ -134,7 +160,11 @@ class FakeIndex:
     search_results: dict[str, Any] = field(default_factory=dict)
     refs_results: dict[str, Any] = field(default_factory=dict)
     settings: dict[str, Any] = field(
-        default_factory=lambda: {"settingsPath": "/pi/settings.yaml", "sources": []}
+        default_factory=lambda: {
+            "settingsPath": "/pi/settings.yaml",
+            "sources": [],
+            "version": "v-settings",
+        }
     )
     responses: dict[tuple[str, str], tuple[int, Any]] = field(default_factory=dict)
     refused: bool = False
@@ -178,7 +208,7 @@ class FakeIndex:
             else {
                 **{
                     key: document[key]
-                    for key in ("id", "kind", "name", "description", "tags", "visibility")
+                    for key in ("id", "path", "kind", "name", "description", "tags", "visibility")
                 },
                 "commonKeys": document.get("_common") or {},
             }
@@ -259,7 +289,15 @@ class FakeIndex:
     def _settings(self, request: httpx.Request) -> httpx.Response:
         """端末の設定の API（IF-30〜IF-32）に応答する。"""
         if request.method == "POST":
-            return httpx.Response(201, json={"result": "added", "same": None, "sources": []})
+            return httpx.Response(
+                201,
+                json={
+                    "result": "added",
+                    "same": None,
+                    "sources": [],
+                    "version": self.settings.get("version", "v-settings"),
+                },
+            )
         if request.method == "PUT":
             rows = json.loads(request.content)["sources"]
             self.settings = {
@@ -289,7 +327,8 @@ class FakeIndex:
                     "sources": [
                         {"id": item["id"], "status": item["status"]}
                         for item in self.settings["sources"]
-                    ]
+                    ],
+                    "version": self.settings.get("version", "v-settings"),
                 },
             )
         return httpx.Response(200, json=self.settings)

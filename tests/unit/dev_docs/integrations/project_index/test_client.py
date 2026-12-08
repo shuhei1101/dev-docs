@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 import pytest
 
+from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.client import ProjectIndexClient, build_source_view
 from dev_docs.integrations.project_index.types import RefList, SourceConfig
 from dev_docs.shared.errors import (
@@ -23,7 +24,7 @@ from dev_docs.shared.errors import (
     UnknownSourceError,
 )
 
-from ...conftest import FakeIndex, config_json, doc_json
+from ...conftest import FakeIndex, config_json, doc_json, value_json
 
 
 def _client(
@@ -225,13 +226,16 @@ def test_source_config(
     assert [item["schemas"] for item in params] == ["true", "true", "true"]
     assert first.config_hash == second.config_hash
     assert changed.config_hash != first.config_hash
-    assert changed.value["nav"] == {"tabs": [{"title": "新しいタブ", "items": []}]}
+    assert changed.value.nav == {"tabs": [{"title": "新しいタブ", "items": []}]}
 
 
 def test_build_source_view_when_not_git() -> None:
     """Git 管理外の配信元と内容のハッシュ（正常系）。"""
     # 準備
-    config = SourceConfig(value={"documents": []}, config_hash="abc")
+    value = models.SourceConfigResponse.model_validate(
+        {"nav": None, "documents": [], "github": None, "directCommit": {}}
+    )
+    config = SourceConfig(value=value, config_hash="abc")
     refs = RefList(git=False, default_ref="main")
     # 実行
     view = build_source_view("notes", config, refs)
@@ -263,7 +267,7 @@ def test_list_documents(
 def test_fetch_document_list(
     fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
 ) -> None:
-    """応答の本文をそのまま返す（正常系）。"""
+    """応答を検証して返却する（正常系）。"""
     # 準備
     fake_index.configs["sample"] = config_json()
     fake_index.docs["sample"] = {
@@ -276,8 +280,29 @@ def test_fetch_document_list(
     assert params["ref"] == "main"
     assert params["values"] == "true"
     assert params["common_keys"] == "true"
-    assert value["ref"] == "main"
-    assert [item["id"] for item in value["documents"]] == ["a", "b"]
+    assert isinstance(value, models.DocumentListResponse)
+    assert value.ref == "main"
+    assert [item.id for item in value.documents] == ["a", "b"]
+
+
+def test_fetch_document_list_when_contract_violated(
+    fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+) -> None:
+    """契約と違う応答（異常系）。"""
+    # 準備
+    fake_index.responses[("GET", "/sources/sample/docs")] = (
+        200,
+        {
+            "ref": "main",
+            "documents": [{"id": "a", "path": "docs/a.yaml", "kind": "rules", "name": "A"}],
+        },
+    )
+    # 実行
+    with pytest.raises(ProjectIndexResponseError) as caught:
+        asyncio.run(make_client().fetch_document_list("sample", ref="main"))
+    # 検証
+    assert caught.value.status_code == 200
+    assert "documents.0.version" in caught.value.reason
 
 
 def test_list_documents_when_records(
@@ -418,6 +443,7 @@ def test_search(fake_index: FakeIndex, make_client: Callable[..., ProjectIndexCl
                 "filePath": "docs/a.yaml",
                 "name": "A",
                 "snippets": ["…ページング…"],
+                "matchCount": 1,
             }
         ],
     }
@@ -478,8 +504,8 @@ def test_settings_sources(
     view = asyncio.run(make_client().settings_sources())
     # 検証
     assert len(view.rows) == 2
-    assert view.rows[0]["outside_read"] is False
-    assert "outsideRead" not in view.rows[0]
+    assert isinstance(view.rows[0], models.SettingsSourceRow)
+    assert view.rows[0].outside_read is False
     assert [state.status for state in view.states] == ["serving", "pending_reload"]
     assert view.settings_path == "/pi/settings.yaml"
     assert view.version == "v1"
@@ -500,7 +526,7 @@ def test_put_settings_sources(
     methods = [request.method for request in fake_index.requests]
     assert methods == ["PUT", "GET"]
     assert json.loads(fake_index.requests[0].content) == {"sources": rows}
-    assert [row["id"] for row in view.rows] == ["a", "b"]
+    assert [row.id for row in view.rows] == ["a", "b"]
 
 
 def test_put_settings_sources_when_rejected(
@@ -703,7 +729,7 @@ def test_item_versions(
     # 準備
     fake_index.responses[("GET", "/sources/sample/docs/notes/n1.yaml")] = (
         200,
-        {"path": "notes/n1.yaml", "itemVersions": {"tags": "a1", "description": "b2"}},
+        value_json("notes/n1.yaml", item_versions={"tags": "a1", "description": "b2"}),
     )
     # 実行
     versions = asyncio.run(
@@ -722,7 +748,7 @@ def test_item_versions_when_missing(
     # 準備
     fake_index.responses[("GET", "/sources/sample/docs/notes/n1.yaml")] = (
         200,
-        {"path": "notes/n1.yaml"},
+        value_json("notes/n1.yaml", item_versions=None),
     )
     # 実行
     versions = asyncio.run(
@@ -738,7 +764,14 @@ def test_search_when_excluded(
     """検索から除外される文書（正常系）。"""
     # 準備
     fake_index.configs["sample"] = config_json()
-    item = {"path": "docs/a", "id": "a", "filePath": "docs/a.yaml", "name": "A", "snippets": []}
+    item = {
+        "path": "docs/a",
+        "id": "a",
+        "filePath": "docs/a.yaml",
+        "name": "A",
+        "snippets": [],
+        "matchCount": 0,
+    }
     client = make_client()
     # 実行
     fake_index.search_results = {"totalCount": 1, "items": [item], "excludedCount": 1}
@@ -764,14 +797,13 @@ def test_search_when_match_count(
     fake_index.configs["sample"] = config_json()
     item = {"path": "docs/a", "id": "a", "filePath": "docs/a.yaml", "name": "A", "snippets": []}
     fake_index.search_results = {
-        "totalCount": 3,
+        "totalCount": 2,
         "items": [
             item | {"matchCount": 4},
-            item | {"id": "b", "filePath": "docs/b.yaml"},
-            item | {"id": "c", "filePath": "docs/c.yaml", "matchCount": True},
+            item | {"id": "b", "filePath": "docs/b.yaml", "matchCount": 0},
         ],
     }
     # 実行
     hits = asyncio.run(make_client().search("sample", "a", limit=5))
     # 検証
-    assert [hit.match_count for hit in hits.items] == [4, None, None]
+    assert [hit.match_count for hit in hits.items] == [4, 0]

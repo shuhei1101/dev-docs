@@ -38,14 +38,26 @@ def test_save_sources(
         {
             "settingsPath": "/pi/settings.yaml",
             "sources": [
-                {"id": "a", "config": ["/a/project-index.yaml"], "status": "serving", "errors": []},
+                {
+                    "id": "a",
+                    "config": ["/a/project-index.yaml"],
+                    "enabled": True,
+                    "scope": {"read": [], "write": None},
+                    "outsideRead": True,
+                    "status": "serving",
+                    "errors": [],
+                },
                 {
                     "id": "b",
                     "config": ["/b/project-index.yaml"],
+                    "enabled": False,
+                    "scope": {"read": ["/b"], "write": None},
+                    "outsideRead": True,
                     "status": "disabled",
                     "errors": [],
                 },
             ],
+            "version": "v2",
         },
     )
     entries = [

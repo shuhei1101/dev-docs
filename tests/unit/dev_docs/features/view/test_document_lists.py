@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Mapping
-from typing import Any
 
 import pytest
 
@@ -11,10 +9,11 @@ from dev_docs.features.view.document_lists import (
     DocumentListCache,
     resolve_commit,
 )
+from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.types import DocumentList, NamedRef, RefList
 from dev_docs.shared.errors import ProjectIndexResponseError
 
-BODY: dict[str, Any] = {"ref": "8b1d4e0", "documents": []}
+BODY = models.DocumentListResponse.model_validate({"ref": "8b1d4e0", "documents": []})
 
 
 def _entry(config_hash: str = "h") -> CachedDocumentList:
@@ -25,14 +24,14 @@ def _entry(config_hash: str = "h") -> CachedDocumentList:
 
 
 class _Request:
-    """呼ばれた数を数え、イベントが立つまで待ってから応答の本文を返却する問い合わせの偽物。"""
+    """呼ばれた数を数え、イベントが立つまで待ってから検証した応答を返却する問い合わせの偽物。"""
 
     def __init__(self, *, error: Exception | None = None) -> None:
         self.calls = 0
         self.release = asyncio.Event()
         self._error = error
 
-    async def __call__(self) -> Mapping[str, Any]:
+    async def __call__(self) -> models.DocumentListResponse:
         self.calls += 1
         await self.release.wait()
         if self._error is not None:
@@ -79,7 +78,7 @@ def test_fetch_when_shared() -> None:
     cache = DocumentListCache(max_entries=4)
     request = _Request()
 
-    async def run() -> tuple[Mapping[str, Any], Mapping[str, Any]]:
+    async def run() -> tuple[models.DocumentListResponse, models.DocumentListResponse]:
         first = asyncio.create_task(cache.fetch("s", "c1", request))
         second = asyncio.create_task(cache.fetch("s", "c1", request))
         await asyncio.sleep(0)
@@ -105,7 +104,7 @@ def test_fetch_when_failed() -> None:
         )
     )
 
-    async def run() -> list[BaseException | Mapping[str, Any]]:
+    async def run() -> list[BaseException | models.DocumentListResponse]:
         first = asyncio.create_task(cache.fetch("s", "c1", request))
         second = asyncio.create_task(cache.fetch("s", "c1", request))
         await asyncio.sleep(0)
@@ -129,7 +128,7 @@ def test_fetch_when_waiter_cancelled() -> None:
     cache = DocumentListCache(max_entries=4)
     request = _Request()
 
-    async def run() -> tuple[bool, Mapping[str, Any]]:
+    async def run() -> tuple[bool, models.DocumentListResponse]:
         first = asyncio.create_task(cache.fetch("s", "c1", request))
         second = asyncio.create_task(cache.fetch("s", "c1", request))
         await asyncio.sleep(0)

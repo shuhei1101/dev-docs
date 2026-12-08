@@ -25,7 +25,13 @@ def sample_index(fake_index: FakeIndex) -> FakeIndex:
         None: [doc_json("a", "docs/a.yaml", name="A"), doc_json("b", "docs/b.yaml", name="B")]
     }
     fake_index.configs["notes"] = config_json("notes", git=False)
-    fake_index.refs_results = {"git": False, "branches": [], "tags": [], "commits": []}
+    fake_index.refs_results = {
+        "git": False,
+        "defaultRef": "",
+        "branches": [],
+        "tags": [],
+        "commits": [],
+    }
     return fake_index
 
 
@@ -85,6 +91,7 @@ def test_build_view_router_when_search(
                 "filePath": "docs/a.yaml",
                 "name": "A",
                 "snippets": ["foo"],
+                "matchCount": 1,
             }
         ],
     }
