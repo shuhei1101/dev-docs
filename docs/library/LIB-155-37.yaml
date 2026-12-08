@@ -1,0 +1,59 @@
+id: LIB-155-37
+title: ruff
+kind: CLI
+lead: Rust で実装した Python の linter と formatter。規則をコードの接頭辞で選び、ファイルの glob ごとに規則を除外できる。
+purl: pkg:pypi/ruff
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - pyproject.toml
+  - docs/test-procedure/TP-155-1.yaml
+upstream: astral-sh/ruff
+version:
+  current: 0.17.2
+  latest: 0.17.2
+  checked_on: '2026-12-08'
+  source: uv.lock
+  pinning: '`pyproject.toml` の dev 依存は範囲を付けず、`uv.lock` で固定する'
+license: MIT（商用利用可）
+official_url: https://docs.astral.sh/ruff/
+docs_url: https://docs.astral.sh/ruff/settings/
+selection:
+  candidates: flake8・black・isort の組み合わせ
+  decision: knowledge の規約『スタイル』（`python-core-style`）が linter と formatter を ruff とし、`ANN` を採用して `ANN401` を `ignore` に入れず、明示の `Any` を検知する方法を定めているため。
+  consequences: 既存の `ANN` の違反は、違反のあるファイルごとに `per-file-ignores` へ記録する。ファイルの違反を全て修正したら、そのファイルの行から `ANN` を削除する。
+catalogs:
+  - name: コマンド
+    version: 0.17.2
+    entries:
+      - name: ruff check
+        kind: コマンド
+        purpose: '`[tool.ruff.lint]` の規則でリポジトリを検査し、違反があれば 0 以外で終わる'
+      - name: ruff format --check
+        kind: コマンド
+        purpose: '`[tool.ruff.format]` の書式と食い違うファイルがあれば 0 以外で終わる'
+  - name: 設定
+    version: 0.17.2
+    entries:
+      - name: lint.select
+        kind: 設定
+        purpose: 有効にする規則のコードか接頭辞（`ANN` は型注釈の欠けと明示の `Any`）
+      - name: lint.ignore
+        kind: 設定
+        purpose: リポジトリ全体で無効にする規則のコード
+      - name: lint.per-file-ignores
+        kind: 設定
+        purpose: ファイルの glob ごとに無効にする規則のコード
+      - name: extend-exclude
+        kind: 設定
+        purpose: 既定の除外に追加して検査の対象から除外するパス
+verification:
+  state: 済
+  detail: '0.17.2 で、PoC（#395）の `select` に `ANN` を加え、`ruff check --select ANN --output-format json` の出力から違反のある 54 ファイル（166 件）を `per-file-ignores` へ `ANN` で記録した。`ruff check .` は終了コード 0 で終わり、記録に無いファイルへ `def f(a: Any) -> None` を追加すると `ANN401` で終了コード 1 で終わった。記録したファイルの違反を修正してその行を削除すると終了コード 0、修正せずに行だけ削除すると `ANN401` で終了コード 1 で終わった。一致する全てのパターンの規則を合わせて無視するため、`"tests/**"` の行と個別のファイルの行を並べられる。'
+  date: '2026-12-08'
+tags:
+  - name: tool:ruff
+    main: true
+  - name: topic:ライブラリ
+  - name: topic:lint
+  - name: topic:型注釈
