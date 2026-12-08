@@ -1,0 +1,62 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書の画面の参照の流れは変わらないが、project-index の応答の受け方を変えるため、文書・検索・リビジョン・差分の表示が壊れていないかを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: 配信元の追加の流れは変わらないが、配信元の行の外部から参照できるかの既定値の参照先を変えるため、追加した配信元の既定が変わらないかを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: run_only
+    detail: 更新の流れは変わらないが、端末の設定の移し替えで補う既定値の参照先を変えるため、移し替えの結果が変わらないかを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: メタデータの参照の流れは変わらないが、project-index の応答の受け方を変えるため、種類ごとの表が壊れていないかを確かめる
+    depends_on: []
+docs:
+  - page: docs/external-api/API-155-1.yaml
+    new: false
+    change: 応答の型の記載を、project-index の定義から作る型と pydantic のモデルでの受け取りに合わせる
+    status: todo
+  - page: docs/module/MOD-155-214.py.yaml
+    new: false
+    change: 手で複製した応答の型を、project-index の定義から作る pydantic のモデルに置き換える
+    status: todo
+  - page: docs/module/MOD-155-215.py.yaml
+    new: false
+    change: 応答を pydantic のモデルで検証して受け、`.get() or <既定>` の取り出しを無くす
+    status: todo
+  - page: docs/module/MOD-155-149.py.yaml
+    new: false
+    change: 配信元の行の `outside_read` の既定値を project-index の 1 か所から参照する
+    status: todo
+  - page: docs/module/MOD-155-147.py.yaml
+    new: false
+    change: 配信元の行の `outside_read` の既定値を project-index の 1 か所から参照する
+    status: todo
+  - page: docs/module/MOD-155-119.py.yaml
+    new: false
+    change: 移し替えで補う `outside_read` の既定値を project-index の 1 か所から参照する
+    status: todo
+  - page: docs/module/MOD-155-45.ts.yaml
+    new: false
+    change: 配信元のダイアログの `outside_read` の既定値を、サーバーが返す project-index の既定値から参照する
+    status: todo
+  - page: docs/screen/SCR-155-1.yaml
+    new: false
+    change: 表のメニューのボタンの読み上げ名を mdmark の develop の `表のメニュー・{件数} 列を非表示` に合わせる
+    status: todo
+  - page: docs/library/LIB-155-9.yaml
+    new: false
+    change: 表のメニューのボタンの読み上げ名を mdmark の develop の `表のメニュー・{件数} 列を非表示` に合わせる
+    status: todo
+scope_out:
+  - item: project-index 側の型・既定値の配置の変更
+    reason: 前提の shuhei1101/project-index#324（PR shuhei1101/project-index#336 でマージ済み）で project-index 側の型と既定値の配置先は決まっており、この作業 PR は dev-docs 側をそれに合わせる。project-index 側で足りない公開の手段が見つかった場合は設計の工程で判断する
+    plan: none
