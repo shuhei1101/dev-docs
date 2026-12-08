@@ -98,7 +98,7 @@ layers:
     external_cost: GitHub Actions のランナーを使用する。public のリポジトリの標準ランナーのため料金は発生しない
   - id: TL-7
     name: lint
-    description: ruff で linter と formatter の check を、mypy で型検査を、`datamodel-codegen --check` で project-index の応答のモデルと OpenAPI の複製の食い違いを、`claude plugin validate` でマーケットプレイスとプラグインの定義の構造を検査する。画面（`frontend/`）は ESLint（任意値の禁止・import の向き・react-hooks・jsx-a11y・複雑さ）と tsc の型検査を実行する。`.github/workflows/` の workflow のファイルに actionlint を適用し、`uses:` の action のバージョンが GitHub に実在するかを `gh api` で確認する。型検査はプロジェクト全体に回す。
+    description: ruff で linter と formatter の check を、basedpyright で型検査を、import-linter で `src/dev_docs` の依存の向きを、`datamodel-codegen --check` で project-index の応答のモデルと OpenAPI の複製の食い違いを、`claude plugin validate` でマーケットプレイスとプラグインの定義の構造を検査する。画面（`frontend/`）は ESLint（任意値の禁止・import の向き・react-hooks・jsx-a11y・複雑さ）と tsc の型検査を実行する。`.github/workflows/` の workflow のファイルに actionlint を適用し、`uses:` の action のバージョンが GitHub に実在するかを `gh api` で確認する。型検査はプロジェクト全体に回す。
     prerequisites:
       - 検査の設定は `pyproject.toml` が持つ
       - '`claude` コマンドが使用できること'
@@ -106,7 +106,7 @@ layers:
       - '`gh` が認証してある（`uses:` のバージョンの確認で GitHub の API を呼ぶ）'
     run_all: |-
       ```bash
-      (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run mypy . || rc=1; uv run datamodel-codegen --check || rc=1; claude plugin validate . || rc=1; npm run lint || rc=1; npm run typecheck || rc=1; uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.11.0.1 actionlint || rc=1; for u in $(grep -hoE '^[[:space:]-]*uses:[[:space:]]*[^./][^[:space:]#]*@[^[:space:]#]+' .github/workflows/*.y*ml | sed -E 's/.*uses:[[:space:]]*//' | grep -v '^docker://' | sort -u); do gh api "repos/$(echo "${u%@*}" | cut -d/ -f1-2)/commits/${u##*@}" --silent || { echo "uses のバージョンがありません: $u"; rc=1; }; done; exit $rc)
+      (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run basedpyright || rc=1; uv run lint-imports || rc=1; uv run datamodel-codegen --check || rc=1; claude plugin validate . || rc=1; npm run lint || rc=1; npm run typecheck || rc=1; uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.11.0.1 actionlint || rc=1; for u in $(grep -hoE '^[[:space:]-]*uses:[[:space:]]*[^./][^[:space:]#]*@[^[:space:]#]+' .github/workflows/*.y*ml | sed -E 's/.*uses:[[:space:]]*//' | grep -v '^docker://' | sort -u); do gh api "repos/$(echo "${u%@*}" | cut -d/ -f1-2)/commits/${u##*@}" --silent || { echo "uses のバージョンがありません: $u"; rc=1; }; done; exit $rc)
       ```
     location: local
   - id: TL-8
