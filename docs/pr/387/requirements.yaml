@@ -12,15 +12,17 @@ use_cases:
 docs:
   - page: docs/guide/設定.md
     new: false
-    change: x-diagram の値の一覧を、語彙の定義と一致させる（定義の場所が決まった後に、定義を指す記載への置き換えも検討する）
-    status: todo
+    change: x-diagram の値の一覧（flowchart・dataflow・architecture・state・er）が DiagramKind と knowledge#637 の後のメタスキーマの enum に一致することを確認した（変更なし）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T09:48:00.343045+00:00'
 scope_out:
   - item: 図のノードと線の種類の一覧（NODE_KINDS・LINE_KINDS・map の設定）の多重持ち
     reason: 要望に含まれない（本文が別の Issue で扱うと記載）
     plan: '#384'
-  - item: knowledge の meta.schema.yaml の x-diagram の enum の変更そのもの
-    reason: knowledge のリポジトリの作業で、この作業 PR に含められない。内容はこの作業 PR の flowchart の扱いの決定で決まる
-    plan: to_file
-  - item: ai-monitor の features/design_docs/markdown.py・diagrams.py の Shape と変換の変更そのもの
-    reason: ai-monitor のリポジトリの作業で、この作業 PR に含められない。内容はこの作業 PR の ai-monitor の変換の扱いの決定で決まる
-    plan: to_file
+  - item: knowledge の meta.schema.yaml の x-diagram への flowchart の追加と、enum と dev-docs の Shape・DiagramKind の照合テスト
+    reason: knowledge のリポジトリの作業で、この作業 PR に含められない
+    plan: shuhei1101/knowledge#637
+  - item: ai-monitor の設計書の Markdown の生成の dev-docs の schema_to_markdown への置き換えと、features/design_docs の Shape と変換の削除
+    reason: ai-monitor のリポジトリの作業で、この作業 PR に含められない
+    plan: shuhei1101/ai-monitor#3950
