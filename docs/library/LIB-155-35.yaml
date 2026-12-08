@@ -21,17 +21,17 @@ docs_url: https://docs.basedpyright.com/latest/configuration/config-files/
 selection:
   candidates: mypy（`strict` と `disallow_any_explicit`）・pyright
   decision: knowledge の規約『スタイル』（`python-core-style`）が型検査を basedpyright の strict とし、型引数の中を含む明示の `Any` を `reportExplicitAny` で検知し、既存の違反をベースラインに記録して段階的に有効にする方法を定めているため。
-  consequences: 既存の違反はベースラインのファイルに記録してコミットする。違反を修正したファイルは `--writebaseline` でベースラインを再び書き出して除外する。
+  consequences: 既存の違反はベースラインのファイルに記録してコミットする。違反を修正すると、`basedpyright` の実行で修正した違反がベースラインから自動で削除されるため、書き換わった `.basedpyright/baseline.json` を修正と同じ commit に含める。
 catalogs:
   - name: コマンド
     version: 1.40.2
     entries:
       - name: basedpyright
         kind: コマンド
-        purpose: '`pyproject.toml` の `[tool.pyright]` の設定でリポジトリを型検査し、ベースラインに無い違反があれば 0 以外で終わる'
+        purpose: '`pyproject.toml` の `[tool.pyright]` の設定でリポジトリを型検査し、ベースラインに無い違反があれば 0 以外で終わる。記録した違反が減ったときは、減った分をベースラインから自動で削除する'
       - name: basedpyright --writebaseline
         kind: コマンド
-        purpose: 今の違反を `.basedpyright/baseline.json` に書き出す。違反を修正したファイルをベースラインから除くときに実行する
+        purpose: 今の違反を `.basedpyright/baseline.json` に書き出す。新規のルールを有効にしたときと、記録した違反が誤って再び出たときにだけ実行する
   - name: 設定
     version: 1.40.2
     entries:
@@ -53,7 +53,7 @@ catalogs:
 verification:
   state: 済
   date: '2026-12-08'
-  detail: '1.40.2 を `uv run --with basedpyright` で、`typeCheckingMode: strict`・`reportExplicitAny: error` の設定で develop のコードに実行し、1148 件の違反を出した。`--writebaseline` で `.basedpyright/baseline.json` を書き出した後は 0 件で終わり、`def f(a: Any) -> None` を持つファイルを追加すると `reportExplicitAny` の 1 件を出した。'
+  detail: '1.40.2 を `uv run --with basedpyright` で、`typeCheckingMode: strict`・`reportExplicitAny: error` の設定で develop のコードに実行し、1148 件の違反を出した。`--writebaseline` で `.basedpyright/baseline.json` を書き出した後は 0 件で終わり、`def f(a: Any) -> None` を持つファイルを追加すると `reportExplicitAny` の 1 件を出した。記録済みの `Any` を 1 か所修正して `basedpyright` を実行すると、終了コード 0 で `updated ./.basedpyright/baseline.json with 1147 errors (went down by 1)` を出し、ベースラインから該当する 1 件が削除された。'
 tags:
   - name: tool:basedpyright
     main: true

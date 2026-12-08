@@ -41,20 +41,23 @@ docs:
     updated_at: '2026-12-08T13:35:01.683148+00:00'
   - page: docs/library/index.yaml
     new: false
-    change: basedpyright・import-linter の外部ライブラリの設計書の行を追加する
+    change: basedpyright・import-linter・ruff の外部ライブラリの設計書の行を追加する
     status: done
     updated_by: planner
     updated_at: '2026-12-08T13:35:08.075820+00:00'
+  - page: docs/library/LIB-155-37.yaml
+    new: true
+    change: ruff の外部ライブラリの設計書（`ANN` を含む `select`・`ignore`・`per-file-ignores` の使用方法）を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:42:38.945939+00:00'
 scope_out:
   - item: 既存の `Any`（`src/` の 241 か所）の修正と、修正したファイルのベースライン・`per-file-ignores` からの除外
     reason: 要望は既存の違反を段階的に修正する方針を決めることで、箇所の修正は含まない。この作業 PR のベースラインを前提にする後続
     plan: to_file
   - item: ty の型検査を並行して実行する
-    reason: 規約『スタイル』のツール構成は ty を試験的に並行して実行するが、要望は basedpyright・import-linter を挙げて ty を挙げていない。含めるかはレビューで確定する（今の判断はスコープ外）
+    reason: 規約『スタイル』のツール構成は ty を試験的に並行して実行するが、要望は basedpyright・import-linter を挙げて ty を挙げていない（レビューで確定）
     plan: to_file
   - item: '`.get("…") or <リテラル>` の既定値の直書き（81 か所）の修正'
-    reason: Issue の現状に挙がっているが、やりたいことに含まれない。含めるかはレビューで確定する（今の判断はスコープ外）
-    plan: to_file
-  - item: ruff の外部ライブラリの設計書の新規作成
-    reason: ruff は既に使用している道具で設計書を持たず、今回は規則を 1 つ追加するだけ。含めるかはレビューで確定する（今の判断はスコープ外）
+    reason: Issue の現状に挙がっているが、やりたいことに含まれない（レビューで確定）
     plan: to_file
