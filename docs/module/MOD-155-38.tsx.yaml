@@ -59,7 +59,7 @@ components:
       - name: order
         type: '"matches" | "name"'
         initial: '"matches"'
-        description: 並び順。`matches` は一致した行の数の多い順（数が `null` の結果はその後ろに名前の順）、`name` は名前の順（`localeCompare` の `ja`）
+        description: 並び順。`matches` は一致した行の数の多い順、`name` は名前の順（`localeCompare` の `ja`）
         notes: '`useState`'
     unit_tests:
       - name: test_search_dialog
@@ -101,9 +101,9 @@ components:
       - name: test_search_dialog_when_sorted
         case: 正常
         summary: 並び順
-        condition: 画面の検索が `matchCount` の違う 3 件（うち 1 件は `null`）を返却する。並び順を「名前」に切り替える
+        condition: 画面の検索が `matchCount` の違う 3 件を返却する。並び順を「名前」に切り替える
         mock: MSW のハンドラ
-        expected: 既定では数の多い順で `null` の結果が最後、`null` の結果に `一致 N 行` が無い。切り替えると名前の順
+        expected: 既定では数の多い順で、全ての結果に `一致 N 行` がある。切り替えると名前の順
       - name: test_search_dialog_when_source_failed
         case: 異常
         summary: 配信元の検索の失敗と配信していない配信元
