@@ -35,38 +35,6 @@ constants:
     usecase: 文書の取得
     summary: Mermaid の `flowchart` にする `x-diagram`
     value: '`flowchart`・`dataflow`・`architecture`'
-  - name: NODE_KINDS
-    title: ノードの種類の対応
-    container: features/convert/diagrams.py
-    usecase: 文書の取得
-    summary: '`x-diagram` のノードの `kind` から Mermaid のクラス（画面の map の設定の `map.kinds` のキー）'
-    entries:
-      - key: '`actor`・`external`'
-        value: '`external`'
-      - key: '`process`・`system`'
-        value: '`script`'
-      - key: '`store`'
-        value: '`data`'
-      - key: '`start`・`question`・`action`・`result`'
-        value: 同じ値
-  - name: DEFAULT_NODE_KIND
-    title: ノードの種類の既定
-    container: features/convert/diagrams.py
-    usecase: 文書の取得
-    summary: '`kind` が無いノードと、`NODE_KINDS` に無い `kind` のノードの種類（スキーマの既定）'
-    value: '`process`'
-  - name: LINE_KINDS
-    title: 線の種類
-    container: features/convert/diagrams.py
-    usecase: 文書の取得
-    summary: 辺の `line` に記載できる線の種類。`flow` 以外は補足の `layout` の `line`（画面の map の設定の `map.lines` のキー）に入れる。これ以外の `line` と、`line` が無い辺は `DEFAULT_LINE`
-    value: '`flow`・`read`・`write`・`reply`・`loop`'
-  - name: DEFAULT_LINE
-    title: 線の種類の既定
-    container: features/convert/diagrams.py
-    usecase: 文書の取得
-    summary: '`line` が無い辺と、`LINE_KINDS` に無い `line` の辺の種類'
-    value: '`flow`'
   - name: ALL_STATES
     title: どの状態からも入る遷移の元
     container: features/convert/diagrams.py
@@ -430,3 +398,9 @@ tags:
   - name: topic:markdown
   - name: tool:mdmark
   - name: topic:図
+  - name: topic:ノード
+  - name: topic:線
+refs:
+  - to: MOD-155-242
+    type: requires
+    when: ノードの種類の対応（`NODE_KINDS`・`DEFAULT_NODE_KIND`）と線の種類（`LINE_KINDS`・`DEFAULT_LINE`）を確認するとき。

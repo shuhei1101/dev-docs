@@ -27,6 +27,8 @@ from urllib.parse import quote
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
+from dev_docs.features.convert.diagram_kinds import MDMARK_MAP
+
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
@@ -389,6 +391,7 @@ def write_bundle_config(workdir: Path, names: Sequence[str]) -> Path:
     config = {
         "version": MDMARK_REF,
         "build": {"include": list(names), "entry": names[0], "out": OUTPUT_HTML},
+        "map": MDMARK_MAP,
     }
     path = workdir / _BUNDLE_CONFIG
     # JSON は YAML として読み込める

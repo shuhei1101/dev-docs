@@ -1,0 +1,44 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書の画面で設計書の図を参照したときのノードと線の外観は変わらないが、図の外観の設定を作り直すため壊れていないかを確認する
+    depends_on: []
+docs:
+  - page: docs/module/MOD-155-93.py.yaml
+    new: false
+    change: NODE_KINDS・DEFAULT_NODE_KIND・LINE_KINDS・DEFAULT_LINE の定数を除き、種類の定義（MOD-155-242）を参照に追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T10:14:06.780909+00:00'
+  - page: docs/module/MOD-192-1.py.yaml
+    new: false
+    change: write_bundle_config が種類の定義から作った map の kinds・lines を mdmark の設定に記載すると記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T10:14:06.780909+00:00'
+  - page: docs/module/MOD-155-25.ts.yaml
+    new: false
+    change: mount に指定する map の設定の参照先を種類の定義に替える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T10:14:06.780909+00:00'
+  - page: docs/module/MOD-155-242.py.yaml
+    new: true
+    change: 図のノードと線の種類の定義（diagram_kinds.json）の読み込みと整合の検査を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T10:14:10.165304+00:00'
+scope_out:
+  - item: knowledge と ai-monitor のリポジトリの直下の mdmark.config.yaml の map の値
+    reason: AI Monitor の配布物で、配布元の ai-monitor で扱いを決める。dev-docs の扱いはモジュール構成設計で決め、別のリポジトリの変更は規約『複数リポジトリのAPI契約』に沿って起票する
+    plan: shuhei1101/ai-monitor#3951
+  - item: ai-monitor の設計書の生成（features/design_docs/diagrams.py）が持つノードと線の種類
+    reason: ai-monitor が dev-docs の変換を使用し自前の変換を削除する作業が同じ内容で起票済み
+    plan: shuhei1101/ai-monitor#3950
+  - item: knowledge のスキーマの図のノードの kind・辺の line の enum と既定を、dev-docs の種類の定義と照合するテスト
+    reason: knowledge のリポジトリの変更で、この作業 PR のマージ後に固定する commit が決まる
+    plan: shuhei1101/knowledge#645
+  - item: 文書の画面の結合テスト `columns_menu_hidden_columns` が、表のメニューのボタン `表のメニュー（1 列を非表示）` を見つけられずに失敗するのを修正する
+    reason: develop でも同じく失敗する既存の不具合（mdmark の表のメニューのボタン名との食い違い）で、今回の要望（図のノードと線の種類の一本化）に含まれない
+    plan: '#389'

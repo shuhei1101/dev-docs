@@ -339,11 +339,14 @@ def test_rewrite_references_when_unresolved(build_pages: ModuleType) -> None:
 
 def test_write_bundle_config(build_pages: ModuleType, tmp_path: Path) -> None:
     """並びのとおりの mdmark の設定を書き込む。"""
+    from dev_docs.features.convert.diagram_kinds import MDMARK_MAP
+
     config = build_pages.write_bundle_config(tmp_path, ["a.md", "b.md"])
 
     assert json.loads(config.read_text(encoding="utf-8")) == {
         "version": build_pages.MDMARK_REF,
         "build": {"include": ["a.md", "b.md"], "entry": "a.md", "out": build_pages.OUTPUT_HTML},
+        "map": MDMARK_MAP,
     }
 
 

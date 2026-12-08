@@ -536,14 +536,14 @@ functions:
       type: Path
       description: 記載した `mdmark.config.yaml` のパス
     process: |-
-      1. `{"version": MDMARK_REF, "build": {"include": names, "entry": names[0], "out": OUTPUT_HTML}}` を JSON（YAML として読み込める）で `{workdir}/mdmark.config.yaml` に記載する
+      1. `{"version": MDMARK_REF, "build": {"include": names, "entry": names[0], "out": OUTPUT_HTML}, "map": MDMARK_MAP}` を JSON（YAML として読み込める）で `{workdir}/mdmark.config.yaml` に記載する
     unit_tests:
       - name: test_write_bundle_config
         case: 正常
         summary: 並びのとおりの設定
         condition: '`names` が `["a.md", "b.md"]`'
         mock: なし（一時ディレクトリ）
-        expected: '`include` が同じ並び、`entry` が `a.md`、`out` が `OUTPUT_HTML`、`version` が `MDMARK_REF`'
+        expected: '`include` が同じ並び、`entry` が `a.md`、`out` が `OUTPUT_HTML`、`version` が `MDMARK_REF`、`map` が `MDMARK_MAP`'
   - name: run_mdmark
     title: mdmark の build の実行
     container: scripts/build_pages.py
@@ -611,6 +611,9 @@ refs:
   - to: LIB-155-9
     type: requires
     when: mdmark の `build` の呼び方を変えるときに、mdmark の利用方法を確認する。
+  - to: MOD-155-242
+    type: requires
+    when: 公開ページの図の種類の外観（`MDMARK_MAP`）の定義を確認するとき。
 notes:
   補足: GitHub Actions の Pages のワークフローが呼び、出力のフォルダを Pages へ配信する。
 tags:

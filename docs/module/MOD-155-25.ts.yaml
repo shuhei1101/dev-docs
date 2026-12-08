@@ -8,8 +8,8 @@ constants:
     title: map の種類の設定
     container: features/docs/doc-view/hooks/use-mdmark.ts
     usecase: 文書を参照する
-    summary: 変換が出す map の範囲の Mermaid のクラス（`external`・`script`・`data`・`start`・`question`・`action`・`result`）の `map.kinds` と、線の名前（`read`・`write`・`reply`・`loop`）の `map.lines`。値は同じフォルダの `mdmark-map.json` から参照し、文書の取得の結合テストの mdmark の点検も同じファイルを使用する
-    value: '`mdmark-map.json` の `kinds`・`lines`'
+    summary: 変換が出す map の範囲の Mermaid のクラス（`external`・`script`・`data`・`start`・`question`・`action`・`result`）の `map.kinds` と、線の名前（`read`・`write`・`reply`・`loop`）の `map.lines`。値は変換の図の種類の定義（`src/dev_docs/features/convert/diagram_kinds.json`）の `map` から参照し、公開ページのビルドと文書の取得の結合テストの mdmark の点検も同じファイルを使用する
+    value: '`diagram_kinds.json` の `map`'
 functions:
   - name: useMdmark
     title: mdmark の描画
@@ -124,6 +124,9 @@ refs:
   - to: LIB-155-9
     type: requires
     when: mdmark の `mount` の呼び方や読み込み元を変えるときに、mdmark の利用方法を確認する。
+  - to: MOD-155-242
+    type: requires
+    when: map の種類の設定の定義を確認するとき。
 notes:
   補足: mdmark は jsDelivr の CDN から読み込む。
 tags:

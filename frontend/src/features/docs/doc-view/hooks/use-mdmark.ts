@@ -4,10 +4,10 @@ import { loadMdmark } from "@/shared/adapters/mdmark";
 import type { AliasItem } from "@/shared/api/generated/model";
 import { logger } from "@/shared/lib/logger";
 
-import mdmarkMap from "./mdmark-map.json";
+import diagramKinds from "../../../../../../src/dev_docs/features/convert/diagram_kinds.json";
 
 /** 変換が出す map の範囲の Mermaid のクラスの `map.kinds` と線の名前の `map.lines`（結合テストの mdmark の点検も同じファイルを使用する） */
-export const MDMARK_MAP = mdmarkMap;
+export const MDMARK_MAP = diagramKinds.map;
 
 export type MdmarkComment = {
   id: string;

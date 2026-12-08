@@ -7,28 +7,16 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
+from dev_docs.features.convert.diagram_kinds import (
+    DEFAULT_LINE,
+    DEFAULT_NODE_KIND,
+    LINE_KINDS,
+    NODE_KINDS,
+)
 from dev_docs.features.convert.types import DiagramHead, DiagramKind
 
 FLOW_KINDS = ("flowchart", "dataflow", "architecture")
 LEFT_TO_RIGHT_KINDS = ("dataflow", "architecture")
-# `x-diagram` のノードの `kind` から Mermaid のクラス（画面の map の設定の `map.kinds` のキー）
-NODE_KINDS = {
-    "actor": "external",
-    "external": "external",
-    "process": "script",
-    "system": "script",
-    "store": "data",
-    "start": "start",
-    "question": "question",
-    "action": "action",
-    "result": "result",
-}
-# `kind` が無いノードと、`NODE_KINDS` に無い `kind` のノードの種類（スキーマの既定）
-DEFAULT_NODE_KIND = "process"
-# 辺の `line` に記載できる線の種類。`flow` 以外は補足の `layout` の `line` に入れる
-LINE_KINDS = ("flow", "read", "write", "reply", "loop")
-# `line` が無い辺と、`LINE_KINDS` に無い `line` の辺の種類
-DEFAULT_LINE = "flow"
 # 遷移の `from` のこの値は、`representative` の状態から線を描く
 ALL_STATES = "全状態"
 # 遷移の `to` のこの値は、`representative` の状態へ線を描く
