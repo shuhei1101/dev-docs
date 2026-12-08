@@ -40,8 +40,8 @@ type Props = {
   onResultSelect: (path: string, source: string) => void;
 };
 
-/** 結果の行。`matches` は一致した行の数で、project-index が数を返却しないときは `null` */
-type Row = ScreenSearchItem & { source: string; matches: number | null };
+/** 結果の行。`matches` は一致した行の数 */
+type Row = ScreenSearchItem & { source: string; matches: number };
 
 type Failure = { source: string; reason: string };
 
@@ -166,16 +166,8 @@ type SummarizeInput = {
 
 const byName = (a: Row, b: Row) => a.name.localeCompare(b.name, "ja");
 
-/** 一致した行の数の多い順。数の無い結果は数のある結果の後ろに名前の順で並べる */
-const byMatches = (a: Row, b: Row) => {
-  if (a.matches === null || b.matches === null) {
-    return (
-      (a.matches === null ? 1 : 0) - (b.matches === null ? 1 : 0) ||
-      byName(a, b)
-    );
-  }
-  return b.matches - a.matches || byName(a, b);
-};
+/** 一致した行の数の多い順。数が同じ結果は名前の順に並べる */
+const byMatches = (a: Row, b: Row) => b.matches - a.matches || byName(a, b);
 
 const compareRows = (order: Order) => (order === "name" ? byName : byMatches);
 
@@ -208,7 +200,7 @@ const summarize = ({
             (search.data?.items ?? []).map((item) => ({
               ...item,
               source: targets[index] ?? "",
-              matches: item.matchCount ?? null,
+              matches: item.matchCount,
             })),
           )
           .sort(compareRows(order));
@@ -407,11 +399,9 @@ export const SearchDialog = ({
                         検索から除外
                       </Badge>
                     )}
-                    {row.matches !== null && (
-                      <span className="ml-auto shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                        一致 {row.matches} 行
-                      </span>
-                    )}
+                    <span className="ml-auto shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                      一致 {row.matches} 行
+                    </span>
                   </span>
                   <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
                     {scope === "all" && (
