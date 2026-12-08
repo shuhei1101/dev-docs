@@ -22,32 +22,46 @@ use_cases:
 docs:
   - page: docs/external-api/API-155-1.yaml
     new: false
-    change: 応答の型の記載を、project-index の定義から作る型と pydantic のモデルでの受け取りに合わせる
-    status: todo
+    change: 応答を project-index の OpenAPI の複製から生成したモデルで検証して受けることを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:30.177149+00:00'
   - page: docs/module/MOD-155-214.py.yaml
     new: false
-    change: 手で複製した応答の型を、project-index の定義から作る pydantic のモデルに置き換える
-    status: todo
+    change: 手で複製した応答の型を、project-index の OpenAPI から生成した pydantic のモデルに置き換え、`OUTSIDE_READ_DEFAULT` を生成したモデルの既定値から作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:30.177149+00:00'
   - page: docs/module/MOD-155-215.py.yaml
     new: false
-    change: 応答を pydantic のモデルで検証して受け、`.get() or <既定>` の取り出しを無くす
-    status: todo
+    change: 応答を生成したモデルで検証して受け、`.get() or <既定>` の取り出しを無くす。契約と違う応答を `ProjectIndexResponseError` にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:30.177149+00:00'
   - page: docs/module/MOD-155-149.py.yaml
     new: false
     change: 配信元の行の `outside_read` の既定値を project-index の 1 か所から参照する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:30.177149+00:00'
   - page: docs/module/MOD-155-147.py.yaml
     new: false
     change: 配信元の行の `outside_read` の既定値を project-index の 1 か所から参照する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:30.177149+00:00'
   - page: docs/module/MOD-155-119.py.yaml
     new: false
     change: 移し替えで補う `outside_read` の既定値を project-index の 1 か所から参照する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:30.177149+00:00'
   - page: docs/module/MOD-155-45.ts.yaml
     new: false
-    change: 配信元のダイアログの `outside_read` の既定値を、サーバーが返す project-index の既定値から参照する
-    status: todo
+    change: 配信元のダイアログの `outside_read` の既定値を、orval が生成した zod の既定値の定数から参照する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:30.177149+00:00'
   - page: docs/screen/SCR-155-1.yaml
     new: false
     change: 表のメニューのボタンの読み上げ名を mdmark の develop の `表のメニュー・{件数} 列を非表示` に合わせる
@@ -60,6 +74,32 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-08T11:20:14.589164+00:00'
+  - page: docs/module/MOD-155-148.py.yaml
+    change: 保存で省く `outside_read` の既定値を `OUTSIDE_READ_DEFAULT` から参照する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:36.427567+00:00'
+  - page: docs/library/LIB-155-34.yaml
+    change: OpenAPI から pydantic のモデルを生成する datamodel-code-generator を採用する
+    status: done
+    new: true
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:36.427567+00:00'
+  - page: docs/dev-command/CMD-155-1.yaml
+    change: ビルド・生成に応答のモデルの生成を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:36.427567+00:00'
+  - page: docs/test-procedure/TP-155-1.yaml
+    change: lint の層に生成したモデルと OpenAPI の複製の食い違いの検査を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:36.427567+00:00'
+  - page: docs/layout/LAY-275-1.yaml
+    change: OpenAPI の複製と生成したモデルの配置を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:36.427567+00:00'
 scope_out:
   - item: project-index 側の OpenAPI の配置
     reason: 提供する側の変更のため、規約『複数リポジトリのAPI契約』に沿って project-index に起票した
