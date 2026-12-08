@@ -153,7 +153,20 @@ endpoints:
 notes:
   契約: 原本は提供する側の shuhei1101/project-index のインターフェース定義 IF-22〜IF-32。付け替え口のモックはこのバージョンの入出力で記載し、バージョンを記録する
   dev-docs が前提にする応答: 文書の一覧の値とバージョン（`nav` の `auto` の `filter`・`group_by` と差分の変わったキー・変わった文書のマーカーのため）、`records` の行の文書の `?id=` での指定、検索の結果の `id`・`filePath`、配信元の設定の `diff.ignore_keys` と `schemas`（絞り込みのフィールドの一覧のため）。[読み取り API への値とバージョンの追加](https://github.com/shuhei1101/project-index/issues/46) で追加された。文書の一覧の `commonKeys` と文書の取得の `metadata.commonKeys`（文書の共通のキーを dev-docs で組み立てないため）。[共通のキーを返却する読み取り API](https://github.com/shuhei1101/project-index/pull/54)（`42632c5`）で追加された。リビジョンの一覧の `branches[].commit`・`tags[].commit` と、文書の一覧の `ref` に短縮の commit を指せること（文書の一覧を commit ごとに保持するため。文書の一覧の応答の `ref` は指した値のままで commit を返却しない。2026-11-20 に 127.0.0.1:8786 の project-index で確認した）
-  応答の型: project-index が公開する OpenAPI（`schemas/openapi.json`）を `src/dev_docs/schemas/project-index.openapi.json` へ複製し、datamodel-code-generator で生成したモデル（`integrations/project_index/models.py`）で応答の本文を検証する。省かれたキーの値は OpenAPI の `default` に従い、dev-docs の側で既定値を持たない。契約と違う応答は、project-index の応答の誤り（`ProjectIndexResponseError`）として扱う
+  応答の型: |-
+    `src/dev_docs/schemas/project-index.openapi.json` の OpenAPI から datamodel-code-generator で生成したモデル（`integrations/project_index/models.py`）で応答の本文を検証する。省かれたキーの値は OpenAPI の `default` に従い、dev-docs の側で既定値を持たない。契約と違う応答は、project-index の応答の誤り（`ProjectIndexResponseError`）として扱う
+
+    project-index は OpenAPI をまだ公開していないため、この OpenAPI は [shuhei1101/project-index#339](https://github.com/shuhei1101/project-index/issues/339) とその契約への追記の入出力に沿って手で記載したモックにする。モックに記載する範囲は次のとおり
+
+    | 応答 | 記載する型 |
+    | --- | --- |
+    | 読み取り API（`/sources` 以下）と端末の設定の API（`/settings/sources` 以下）の dev-docs が呼ぶ応答 | project-index のモデルの名前（`SourceConfigResponse`・`DocumentListResponse`・`DocumentValueResponse`・`DecisionListResponse`・`DecisionResponse`・`SearchResult`・`RefsResponse`・`SettingsSourcesResponse`・`SettingsSourcesView`・`SettingsSourcesWriteResponse`）のスキーマ |
+    | `PUT /settings/sources` の本文の行 | `SourceEntry`（`outside_read` は既定 `true`） |
+    | `GET /sources/{source}/config` の `documents[]`・`diff`・`decisions` | 名前のあるスキーマ（`search` は既定 `true`、`metadata` は既定 `{}`、`ignore_keys` は既定 `["updated"]`、`folders` は既定 `[]`） |
+    | 検索の `items[].excluded`・`excludedCount` | nullable でない `boolean`（既定 `false`）・`integer`（既定 `0`） |
+    | 4xx・5xx の problem+json | `detail`・`missing`・`value`・`argument`・`disabled`・`errors[]`・`current` を持つスキーマ |
+
+    project-index が OpenAPI を公開した後は、[shuhei1101/dev-docs#392](https://github.com/shuhei1101/dev-docs/issues/392) で project-index の commit かタグに固定した OpenAPI の複製に付け替える
 tags:
   - name: tool:project-index
     main: true

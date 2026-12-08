@@ -425,7 +425,7 @@ classes:
           description: 検索の結果
         process: |-
           1. 呼び出しの共通の手順で `GET /sources/{source}/search` を呼ぶ
-          2. 応答の検証で `models.SearchResult` にし、`items[]` の `id`・`file_path`・`name`・`snippets`・`excluded`・`match_count` を `SearchHit` の `id`・`path`・`name`・`snippets`・`excluded`・`match_count` にし、`total_count`・`excluded_count` とともに `SearchHits` にして返却する（省かれたキーは生成したモデルの既定値）
+          2. 応答の検証で `models.SearchResult` にし、`items[]` の `id`・`file_path`・`name`・`snippets`・`excluded`・`match_count` を `SearchHit` の `id`・`path`・`name`・`snippets`・`excluded`・`match_count` にし、`total_count`・`excluded_count` とともに `SearchHits` にして返却する（省かれたキーは生成したモデルの既定値で、`excluded` は `False`、`excluded_count` は `0`）
         unit_tests:
           - name: test_search
             case: 正常
@@ -854,8 +854,8 @@ functions:
       description: 配信元の表示の設定
     process: |-
       1. `id` を `source`、`git`・`default_ref` を `refs.git`・`refs.default_ref`（`git` が `False` なら `None`）、`config_hash` を `config.config_hash` にする
-      2. `config.value.documents` の行ごとに、`id`・`title`・`paths`・`records`・`search`・`converter`・`alias_type`・`metadata` と、`config.value.schemas` のその行の `id` の値（無ければ空）を `schema` にした `DocumentRow` を作る
-      3. `decisions.folders` を `decision_folders`、`diff.ignore_keys` を `diff_ignore_keys`、`github` の `repository`・`issue_labels`（`github` が `None` なら `None`・空）を `github_repository`・`github_issue_labels` にして返却する
+      2. `config.value.documents` の行（生成したモデルの文書の行。省かれた `search`・`metadata` はモデルの既定値）ごとに、`id`・`title`・`paths`・`records`・`search`・`converter`・`alias_type`・`metadata` と、`config.value.schemas` のその行の `id` の値（無ければ空）を `schema` にした `DocumentRow` を作る
+      3. `decisions.folders` を `decision_folders`、`diff.ignore_keys` を `diff_ignore_keys`（どちらも生成したモデルの属性で、省かれたときはモデルの既定値）、`github` の `repository`・`issue_labels`（`github` が `None` なら `None`・空）を `github_repository`・`github_issue_labels` にして返却する
     unit_tests:
       - name: test_build_source_view_when_not_git
         case: 正常
