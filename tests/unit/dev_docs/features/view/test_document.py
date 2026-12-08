@@ -592,6 +592,7 @@ def _serve_editable(fake_index: FakeIndex) -> None:
     }
     fake_index.settings = {
         "settingsPath": "/pi/settings.yaml",
+        "version": "v1",
         "sources": [
             {
                 "id": "sample",

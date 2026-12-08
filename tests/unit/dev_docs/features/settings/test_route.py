@@ -102,6 +102,7 @@ def test_build_settings_router_when_pending_reload(
             _item({"id": "b", "config": ["/b"]}, "serving"),
             _item({"id": "fresh", "config": ["/fresh"]}, "pending_reload"),
         ],
+        "version": "v1",
     }
     # 実行
     response = _client(make_handlers).get("/_api/settings/sources")

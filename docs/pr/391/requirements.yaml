@@ -1,0 +1,177 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書の画面の参照の流れは変わらないが、project-index の応答の受け方を変えるため、文書・検索・リビジョン・差分の表示が壊れていないかを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: 配信元の追加の流れは変わらないが、配信元の行の外部から参照できるかの既定値の参照先を変えるため、追加した配信元の既定が変わらないかを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: run_only
+    detail: 更新の流れは変わらないが、端末の設定の移し替えで補う既定値の参照先を変えるため、移し替えの結果が変わらないかを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: メタデータの参照の流れは変わらないが、project-index の応答の受け方を変えるため、種類ごとの表が壊れていないかを確かめる
+    depends_on: []
+docs:
+  - page: docs/external-api/API-155-1.yaml
+    new: false
+    change: 応答を project-index の OpenAPI の複製から生成したモデルで検証して受けることを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:30.177149+00:00'
+  - page: docs/module/MOD-155-214.py.yaml
+    new: false
+    change: 手で複製した応答の型を、project-index の OpenAPI から生成した pydantic のモデルに置き換え、`OUTSIDE_READ_DEFAULT` を生成したモデルの既定値から作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:30.177149+00:00'
+  - page: docs/module/MOD-155-215.py.yaml
+    new: false
+    change: 応答を生成したモデルで検証して受け、`.get() or <既定>` の取り出しを無くす。契約と違う応答を `ProjectIndexResponseError` にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:30.177149+00:00'
+  - page: docs/module/MOD-155-149.py.yaml
+    new: false
+    change: 配信元の行の `outside_read` の既定値を project-index の 1 か所から参照する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:30.177149+00:00'
+  - page: docs/module/MOD-155-147.py.yaml
+    new: false
+    change: 配信元の行の `outside_read` の既定値を project-index の 1 か所から参照する。単体テストの project-index の偽物の入出力を外部 API の設計書の `api_version`（`2588d67`）にそろえる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:30.177149+00:00'
+  - page: docs/module/MOD-155-119.py.yaml
+    new: false
+    change: 移し替えで補う `outside_read` の既定値を project-index の 1 か所から参照する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:30.177149+00:00'
+  - page: docs/module/MOD-155-45.ts.yaml
+    new: false
+    change: 配信元のダイアログの `outside_read` の既定値を、orval が生成した zod の既定値の定数から参照する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:30.177149+00:00'
+  - page: docs/screen/SCR-155-1.yaml
+    new: false
+    change: 表のメニューのボタンの読み上げ名を mdmark の develop の `表のメニュー・{件数} 列を非表示` に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:20:14.589164+00:00'
+  - page: docs/library/LIB-155-9.yaml
+    new: false
+    change: 表のメニューのボタンの読み上げ名を mdmark の develop の `表のメニュー・{件数} 列を非表示` に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:20:14.589164+00:00'
+  - page: docs/module/MOD-155-148.py.yaml
+    change: 保存で省く `outside_read` の既定値を `OUTSIDE_READ_DEFAULT` から参照する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:36.427567+00:00'
+  - page: docs/library/LIB-155-34.yaml
+    change: OpenAPI から pydantic のモデルを生成する datamodel-code-generator を採用する
+    status: done
+    new: true
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:36.427567+00:00'
+  - page: docs/dev-command/CMD-155-1.yaml
+    change: ビルド・生成に応答のモデルの生成を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:36.427567+00:00'
+  - page: docs/test-procedure/TP-155-1.yaml
+    change: lint の層に生成したモデルと OpenAPI の複製の食い違いの検査を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:36.427567+00:00'
+  - page: docs/layout/LAY-275-1.yaml
+    change: OpenAPI の複製と生成したモデルの配置を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:36.427567+00:00'
+  - page: docs/interface/IF-155-16.yaml
+    change: 検索の `matchCount` を project-index の契約どおり常に整数にし、返却しないときの `null` の扱いを除く。結合テストが相手にする project-index を外部 API の設計書の `api_version`（`2588d67`）にそろえる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:37:16.159108+00:00'
+  - page: docs/module/MOD-155-163.py.yaml
+    change: 検索の `match_count` の単体テストの条件と期待を 4・0 にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:37:16.159108+00:00'
+  - page: docs/module/MOD-155-164.py.yaml
+    change: 検索の結果の `match_count` の説明から返却しないときの `None` を除く
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:37:16.159108+00:00'
+  - page: docs/interface/IF-155-6.yaml
+    change: 結合テストが相手にする project-index を外部 API の設計書の `api_version`（`2588d67`）にそろえる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:55:41.267405+00:00'
+  - page: docs/interface/IF-155-10.yaml
+    change: 結合テストが相手にする project-index を外部 API の設計書の `api_version`（`2588d67`）にそろえる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:55:41.267405+00:00'
+  - page: docs/interface/IF-155-14.yaml
+    change: 結合テストの project-index のモックの入出力を外部 API の設計書の `api_version`（`2588d67`）にそろえる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:55:41.267405+00:00'
+  - page: docs/interface/IF-155-19.yaml
+    change: 結合テストが相手にする project-index を外部 API の設計書の `api_version`（`2588d67`）にそろえる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:55:41.267405+00:00'
+  - page: docs/interface/IF-155-20.yaml
+    change: 結合テストが相手にする project-index を外部 API の設計書の `api_version`（`2588d67`）にそろえる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:55:41.267405+00:00'
+  - page: docs/interface/IF-155-22.yaml
+    change: 結合テストの project-index のモックの入出力を外部 API の設計書の `api_version`（`2588d67`）にそろえる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:55:41.267405+00:00'
+  - page: docs/interface/IF-155-25.yaml
+    change: 結合テストの project-index のモックの入出力を外部 API の設計書の `api_version`（`2588d67`）にそろえる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:55:41.267405+00:00'
+  - page: docs/module/MOD-155-159.py.yaml
+    change: 単体テストの project-index の偽物の入出力を外部 API の設計書の `api_version`（`2588d67`）にそろえる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:59:36.882421+00:00'
+  - page: docs/module/MOD-155-162.py.yaml
+    change: 単体テストの project-index の偽物の入出力を外部 API の設計書の `api_version`（`2588d67`）にそろえる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:59:36.882421+00:00'
+  - page: docs/module/MOD-155-229.py.yaml
+    change: 単体テストの project-index の偽物の入出力を外部 API の設計書の `api_version`（`2588d67`）にそろえる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:59:36.882421+00:00'
+scope_out:
+  - item: project-index 側の OpenAPI の配置
+    reason: 提供する側の変更のため、規約『複数リポジトリのAPI契約』に沿って project-index に起票した
+    plan: shuhei1101/project-index#339
+  - item: project-index が配置する OpenAPI の本物からの生成への付け替え
+    reason: project-index が OpenAPI を公開していないため、規約『複数リポジトリのAPI契約』に沿って提供する側の Issue（shuhei1101/project-index#339）を起票し、この作業 PR は契約に沿ったモックから生成する。本物への付け替えは別の Issue で行う
+    plan: '#392'
+  - item: dev-docs の画面の検索の API の `matchCount` を必須の整数にし、画面の検索のダイアログの `null` の扱いを除く
+    reason: この作業 PR は project-index の応答の受け方を変える作業で、dev-docs の画面の API（IF-155-16 の応答の型）と画面の契約は変えない。内部では常に整数になったため、契約の `null` は到達しない
+    plan: '#393'

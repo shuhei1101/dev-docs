@@ -5,10 +5,10 @@ from __future__ import annotations
 import asyncio
 import re
 from collections import OrderedDict
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any
 
+from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.types import DocumentList, RefList
 
 # 文書の一覧の保持が持つ組の上限（非機能要件の document_list_cache_size）
@@ -40,7 +40,7 @@ class DocumentListCache:
         default_factory=OrderedDict, init=False, repr=False
     )
     # 文書の一覧の応答の本文を取得しているタスク
-    _inflight: dict[tuple[str, str], asyncio.Task[Mapping[str, Any]]] = field(
+    _inflight: dict[tuple[str, str], asyncio.Task[models.DocumentListResponse]] = field(
         default_factory=dict, init=False, repr=False
     )
 
@@ -70,8 +70,8 @@ class DocumentListCache:
         self,
         source_id: str,
         commit: str,
-        request: Callable[[], Awaitable[Mapping[str, Any]]],
-    ) -> Mapping[str, Any]:
+        request: Callable[[], Awaitable[models.DocumentListResponse]],
+    ) -> models.DocumentListResponse:
         """同じ組の文書の一覧を取得している間はその問い合わせを待ち、無ければ問い合わせを始める。"""
         key = (source_id, commit)
         task = self._inflight.get(key)
@@ -80,7 +80,7 @@ class DocumentListCache:
             task = asyncio.create_task(_run(request))
             self._inflight[key] = task
 
-            def _forget(done: asyncio.Task[Mapping[str, Any]]) -> None:
+            def _forget(done: asyncio.Task[models.DocumentListResponse]) -> None:
                 # 後から同じ組で始めたタスクは削除しない
                 if self._inflight.get(key) is done:
                     del self._inflight[key]
@@ -90,7 +90,9 @@ class DocumentListCache:
         return await asyncio.shield(task)
 
 
-async def _run(request: Callable[[], Awaitable[Mapping[str, Any]]]) -> Mapping[str, Any]:
+async def _run(
+    request: Callable[[], Awaitable[models.DocumentListResponse]],
+) -> models.DocumentListResponse:
     """問い合わせを、タスクにできるコルーチンにする。"""
     return await request()
 

@@ -81,13 +81,13 @@ def test_normal_when_pending_reload(
 
 
 def test_normal_when_storage_given(
-    storage_index: RealIndex, make_server: Callable[..., ServerEnv]
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
 ) -> None:
     """storage を持つ行に storage.type を、持たない行に null を返却する（正常系）。"""
     # 準備
-    storage_index.serve("sample", IndexSource(docs={None: sample_docs()}))
-    storage_index.serve("local", IndexSource(docs={None: sample_docs()}), storage={"type": "disk"})
-    env = make_server(storage_index)
+    real_index.serve("sample", IndexSource(docs={None: sample_docs()}))
+    real_index.serve("local", IndexSource(docs={None: sample_docs()}), storage={"type": "disk"})
+    env = make_server(real_index)
     # 実行
     response = env.client.get("/_api/settings/sources")
     # 検証

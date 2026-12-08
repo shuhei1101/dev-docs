@@ -176,10 +176,10 @@ functions:
     description: 文書の行
   - name: config
     title: 配信元の設定
-    type: Mapping[str, Any]
+    type: models.SourceConfigResponse
     required: true
     passing: positional
-    description: 配信元の設定の取得の `value`（`directCommit.metadataOnlyKinds`・行の `sqlite`・`schema`）
+    description: 配信元の設定の取得の `value`（`direct_commit.metadata_only_kinds`・行の `sqlite`・`schema`）
   - name: detail
     title: 文書の詳細
     type: DocumentDetail
@@ -215,7 +215,7 @@ functions:
     description: 本文の編集の情報
   process: |-
     1. 文書の種類が `write_api_kinds` に無い、`config` の文書の行が `sqlite` を持つ、`detail.failure` がある、のどれかなら `None` を返却する
-    2. 本文のファイルを持つ文書（`body_path` がある）は、`body_path` が `.md` で終わり、種類が `config` の `directCommit.metadataOnlyKinds` に無いときだけ、`language` を `markdown`、`source` を文書の `body`、`blocks` を空、`title_block` を `None` にする。それ以外の本文のファイルを持つ文書は `None` を返却する
+    2. 本文のファイルを持つ文書（`body_path` がある）は、`body_path` が `.md` で終わり、種類が `config` の `direct_commit.metadata_only_kinds` に無いときだけ、`language` を `markdown`、`source` を文書の `body`、`blocks` を空、`title_block` を `None` にする。それ以外の本文のファイルを持つ文書は `None` を返却する
     3. YAML の文書は、`language` を `yaml`、`source` を編集の元の内容の書き出し（文書の値）にする。`converters[]` を指す行（`detail.markdown` がある）は `blocks` を空、`title_block` を `None` にし、それ以外は表示した場所で修正できる項目の取り出し（文書の値・行の `schema`・`item_ranges`）の結果にする
     4. `doc_id`・`kind` は文書の `id`・`kind`、`file_path` は `body_path`（無ければ `path`）にし、`version`・`base_commit` と合わせて返却する
   unit_tests:
@@ -394,25 +394,25 @@ functions:
     case: 正常
     summary: YAML の文書の項目のパス
     condition: '`summary` と `items`（`x-key: id`）を持つ文書'
-    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
     expected: '`summary`・`#items[i1].body`・`title`・`@file` を含み、要求の `ref` が `base_commit`'
   - name: test_body_item_paths_when_markdown
     case: 正常
     summary: Markdown の文書
     condition: '`body_path` が `guide.md` の文書'
-    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
     expected: '`{"@file"}` だけ'
   - name: test_body_item_paths_when_not_editable
     case: 正常
     summary: 本文を編集できない文書
     condition: '`body_path` が `.py` の文書・`metadataOnlyKinds` の種類の文書・`writeApiKinds` に無い種類の文書'
-    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
     expected: どれも空の集合
   - name: test_body_item_paths_when_not_rendered
     case: 正常
     summary: 描いていない項目
     condition: 'スキーマが `x-hidden: true` の文字列の項目を持つ文書'
-    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
     expected: その項目のパスが無く、同じ文書の文書の取得の `edit.blocks[].path` と同じ集合に `title`・`@file` を加えたもの
 - name: preview_document
   title: 本文のプレビュー
@@ -468,32 +468,32 @@ functions:
     case: 正常
     summary: 書き換えた値で変換する
     condition: n1 の `summary` を `修正後の概要` にした `content`
-    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
     expected: '`markdown` に `修正後の概要` があり、`conversion_error` が `None`、`fallback` が `False`'
   - name: test_preview_document_when_yaml_invalid
     case: 正常
     summary: YAML として読み込めない
     condition: 3 行目の行頭にタブを入れた `content`
-    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
     expected: '`markdown` が `None`、`conversion_error.line` が 3、`reason` が `invalid_yaml`'
   - name: test_preview_document_when_converter
     case: 正常
     summary: 変換のスクリプトを指す種類
     condition: '`converters[]` を指す種類の文書'
-    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
     expected: '`fallback` が `True`、`markdown` にスキーマの `x-heading` の見出し'
   - name: test_preview_document_when_markdown
     case: 異常
     summary: Markdown の文書
     condition: '`body_path` が `guide.md` の文書の `path`'
-    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
     expected: '`PreviewNotYamlError`'
     exception: YAML の文書でない
   - name: test_preview_document_when_missing
     case: 異常
     summary: 無い文書
     condition: '`path` が `no-such-doc`'
-    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+    mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
     expected: '`DocumentNotFoundError`'
     exception: 無い文書
 refs:

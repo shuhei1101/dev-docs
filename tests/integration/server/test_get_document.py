@@ -1646,15 +1646,15 @@ def test_normal_when_search_excluded(
 
 
 def test_normal_when_edit_returned(
-    body_index: RealIndex, make_server: Callable[..., ServerEnv]
+    write_index: RealIndex, make_server: Callable[..., ServerEnv]
 ) -> None:
     """直コミットできる YAML と Markdown の文書に、本文の編集の情報を返却する（正常系）。"""
     # 準備
-    body_source(body_index)
-    env = make_server(body_index)
+    body_source(write_index)
+    env = make_server(write_index)
     refs = env.client.get("/_api/sources/sample/refs").json()
     head = next(item["commit"] for item in refs["branches"] if item["name"] == refs["defaultRef"])
-    listed = httpx.get(f"{body_index.address}/sources/sample/docs", timeout=60).json()
+    listed = httpx.get(f"{write_index.address}/sources/sample/docs", timeout=60).json()
     version = next(item["version"] for item in listed["documents"] if item["id"] == "n1")
     # 実行
     note = env.client.get("/_api/sources/sample/docs/notes/n1")
@@ -1699,7 +1699,7 @@ def _sqlite_log(path: Path) -> None:
 
 
 def test_normal_when_not_editable(
-    body_index: RealIndex, make_server: Callable[..., ServerEnv]
+    write_index: RealIndex, make_server: Callable[..., ServerEnv]
 ) -> None:
     """書き込みの API が断る文書と既定のブランチでないリビジョンには edit を返却しない（正常系）。"""
     # 準備
@@ -1725,7 +1725,7 @@ def test_normal_when_not_editable(
         "memos/m1.yaml": json.dumps({"id": "m1", "name": "メモ"}, ensure_ascii=False),
     }
     source = body_source(
-        body_index,
+        write_index,
         kinds=["note", "terms", {"id": "guide", "body": False}, "log"],
         write_api_kinds=["note", "terms", "guide", "log"],
         extra_documents=documents,
@@ -1741,7 +1741,7 @@ def test_normal_when_not_editable(
         subprocess.run(["git", *args], cwd=source.develop, check=True, capture_output=True)
     # SQLite の表は配信元のフォルダのファイルを読み込む
     _sqlite_log(source.repo / "logs.db")
-    env = make_server(body_index)
+    env = make_server(write_index)
     log_path = next(
         item["path"]
         for tab in env.client.get("/_api/sources/sample/docs/notes/n1").json()["tabs"]

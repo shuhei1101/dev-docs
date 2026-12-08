@@ -32,7 +32,8 @@ from dev_docs.features.settings.query import (
     config_path,
     validate_terminal_config,
 )
-from dev_docs.integrations.project_index.types import SettingsSourcesView
+from dev_docs.integrations.project_index import models
+from dev_docs.integrations.project_index.types import OUTSIDE_READ_DEFAULT, SettingsSourcesView
 from dev_docs.shared.errors import (
     InvalidArgumentError,
     ProjectIndexRejectedError,
@@ -136,7 +137,9 @@ def _save(
     port: SourcesPort, view: SettingsSourcesView, adding: list[tuple[str, dict[str, Any]]]
 ) -> None:
     """取得した行に加える行を足し、取得したときの内容のバージョンで照合して 1 回で保存する。"""
-    payload = [_sent_row(row) for row in view.rows] + [_sent_row(row) for _, row in adding]
+    payload = [_sent_row(_row_value(row)) for row in view.rows] + [
+        _sent_row(row) for _, row in adding
+    ]
     ids = [_view_id(view, index) for index in range(len(view.rows))] + [
         source_id for source_id, _ in adding
     ]
@@ -181,7 +184,7 @@ def _current_rows(view: SettingsSourcesView) -> dict[str, dict[str, Any]]:
     for index, row in enumerate(view.rows):
         source_id = _view_id(view, index)
         if source_id is not None:
-            current.setdefault(source_id, _content(row))
+            current.setdefault(source_id, _content(_row_value(row)))
     return current
 
 
@@ -191,7 +194,16 @@ def _view_id(view: SettingsSourcesView, index: int) -> str | None:
     状態の ID は、配信していない `id` 省略の行で `sources[{n}]` になり、project-index の照合と
     違う値になるため使用しない。
     """
-    return _source_id(view.rows[index])
+    return _source_id(_row_value(view.rows[index]))
+
+
+def _row_value(row: models.SettingsSourceRow) -> dict[str, Any]:
+    """取得した行を、端末の設定の行のキーの辞書にする（`None` の値のキーは持たない）。"""
+    return row.model_dump(
+        mode="json",
+        include={"id", "config", "enabled", "scope", "outside_read", "storage"},
+        exclude_none=True,
+    )
 
 
 def _source_id(row: Mapping[str, Any]) -> str | None:
@@ -225,7 +237,7 @@ def _content(row: Mapping[str, Any]) -> dict[str, Any]:
     content: dict[str, Any] = {"config": [str(item) for item in row.get("config") or []]}
     if row.get("enabled", True) is not True:
         content["enabled"] = row.get("enabled")
-    if row.get("outside_read", True) is not True:
+    if row.get("outside_read", OUTSIDE_READ_DEFAULT) != OUTSIDE_READ_DEFAULT:
         content["outside_read"] = row.get("outside_read")
     if row.get("storage"):
         content["storage"] = row.get("storage")

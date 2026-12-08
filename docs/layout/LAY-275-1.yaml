@@ -209,7 +209,7 @@ entries:
         children:
           - type: folder
             name: schemas
-            contents: 端末の設定・エイリアスの元の行のスキーマ
+            contents: 端末の設定・エイリアスの元の行のスキーマと、project-index の読み取り API の OpenAPI
             children:
               - type: file
                 name: aliases.schema.yaml
@@ -217,6 +217,12 @@ entries:
                 generated_from:
                   source: shuhei1101/alias-inject@v0.3.0:schemas/aliases.schema.yaml
                   tracked: サーバーが実行時に参照する
+              - type: file
+                name: project-index.openapi.json
+                contents: project-index の読み取り API と端末の設定の API の OpenAPI（shuhei1101/project-index#339 の入出力に沿って手で記載したモック）
+                generated_from:
+                  source: shuhei1101/project-index@develop:schemas/openapi.json
+                  tracked: 応答のモデルの生成の入力にする
           - type: folder
             name: screen
             contents: 画面のビルドの成果物
@@ -224,6 +230,21 @@ entries:
               path: frontend/
               command: CMD-155-1#categories[ビルド・生成]
               tracked: サーバーが配信し、利用者の導入でビルドしない
+          - type: folder
+            name: integrations
+            contents: 外部のシステムの呼び出し
+            children:
+              - type: folder
+                name: project_index
+                contents: project-index の呼び出し
+                children:
+                  - type: file
+                    name: models.py
+                    contents: project-index の応答のモデル（datamodel-code-generator の生成物）
+                    generated_from:
+                      path: src/dev_docs/schemas/project-index.openapi.json
+                      command: CMD-155-1#categories[ビルド・生成]
+                      tracked: 型検査とテストが生成済みのモデルを import する
       - type: file
         name: files.yaml
         contents: サーバーのコードの files.yaml の行

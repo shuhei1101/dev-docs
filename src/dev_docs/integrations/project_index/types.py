@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal
 
-from dev_docs.shared.errors import ProjectIndexResponseError, Violation
+from dev_docs.integrations.project_index import models
+from dev_docs.shared.errors import Violation
 
 type SourceStateKind = Literal["serving", "not_served", "disabled", "pending_reload", "loading"]
 type FailureReason = Literal["timeout", "exit", "not_runnable", "invalid_yaml"]
 
-REQUIRED_DOCUMENT_KEYS = ("id", "kind", "path", "version")
 LISTED_METADATA_KEYS = ("id", "kind", "name", "description", "tags", "visibility")
+# 端末の設定の行の `outside_read` の既定値（project-index の OpenAPI の `SourceEntry` の既定値）
+OUTSIDE_READ_DEFAULT: bool = models.SourceEntry.model_fields["outside_read"].default
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -61,7 +63,7 @@ class SourceView:
     documents: list[DocumentRow]
     nav: dict[str, Any] | None = None
     decision_folders: list[str] = field(default_factory=list)
-    diff_ignore_keys: list[str] = field(default_factory=lambda: ["updated"])
+    diff_ignore_keys: list[str]
     github_repository: str | None = None
     github_issue_labels: list[str] = field(default_factory=list)
     config_hash: str = ""
@@ -79,7 +81,7 @@ class SourceView:
 class SourceConfig:
     """`GET /sources/{source}/config?schemas=true` の応答の本文と、その内容のハッシュ。"""
 
-    value: Mapping[str, Any]
+    value: models.SourceConfigResponse
     config_hash: str
 
 
@@ -145,8 +147,8 @@ class SearchHit:
     name: str
     snippets: list[str]
     excluded: bool = False
-    # 一致した行の数（応答が持たないときは None）
-    match_count: int | None = None
+    # 一致した行の数（project-index の検索の結果の `matchCount`）
+    match_count: int
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -192,63 +194,49 @@ class SettingsSourcesView:
     """`GET`・`PUT /settings/sources` の応答。"""
 
     settings_path: str
-    rows: list[dict[str, Any]]
+    # 端末の設定の `sources[]` の行（`outside_read` は project-index が既定値を埋めた値）
+    rows: list[models.SettingsSourceRow]
     states: list[SourceState]
     # 照合つきの保存の `expected_version` に指定する内容のバージョン
     version: str | None = None
-    # 配信元の ID ごとの、書き込みの API から直コミットできる種類（`directCommit.writeApiKinds`）
+    # 配信元の ID ごとの、書き込みの API から直コミットできる種類（`direct_commit.write_api_kinds`）
     write_api_kinds: dict[str, list[str]] = field(default_factory=dict)
 
 
-def parse_datetime(value: Any) -> datetime | None:
-    """ISO 8601 の日時を読む（無いか読めなければ `None`）。"""
-    if not isinstance(value, str):
-        return None
-    try:
-        return datetime.fromisoformat(value)
-    except ValueError:
-        return None
-
-
 def parse_document(
-    source_id: str, value: Mapping[str, Any], *, record_index: int | None = None
+    source_id: str, value: models.DocumentListEntry, *, record_index: int | None = None
 ) -> IndexedDocument:
     """project-index の文書の一覧の 1 件を `IndexedDocument` にする。"""
-    for key in REQUIRED_DOCUMENT_KEYS:
-        if key not in value:
-            raise ProjectIndexResponseError(
-                message=f"project-index の応答に {key} がありません",
-                summary=f"project-index の応答に {key} がありません",
-            )
-    metadata = {key: value.get(key) for key in LISTED_METADATA_KEYS}
-    common_keys = value.get("commonKeys")
-    if isinstance(common_keys, Mapping):
-        metadata.update(common_keys)
+    metadata = value.model_dump(include=set(LISTED_METADATA_KEYS))
+    # 共通のキーを求めたときだけ、project-index が解決した値を重ねる
+    if value.common_keys is not None:
+        metadata.update(value.common_keys)
     return IndexedDocument(
-        id=str(value["id"]),
-        kind=str(value["kind"]),
+        id=value.id,
+        kind=value.kind,
         source_id=source_id,
-        path=str(value["path"]),
-        data=dict(value.get("value") or {}),
+        path=value.path,
+        data=dict(value.value or {}),
         metadata=metadata,
-        version=str(value["version"]),
+        version=value.version,
         record_index=record_index,
-        body_path=value.get("bodyPath"),
-        excluded=value.get("excluded") is True,
+        body_path=value.body_path,
+        excluded=value.excluded,
     )
 
 
 def parse_document_list(
-    source_id: str, value: Mapping[str, Any], *, record_kinds: Collection[str] = ()
+    source_id: str, value: models.DocumentListResponse, *, record_kinds: Collection[str] = ()
 ) -> DocumentList:
-    """project-index の文書の一覧の応答の本文を `DocumentList` にする。"""
+    """project-index の文書の一覧の応答を `DocumentList` にする。"""
     positions: dict[str, int] = {}
     documents: list[IndexedDocument] = []
-    for item in value.get("documents") or []:
+    for item in value.documents:
         record_index: int | None = None
-        if item.get("kind") in record_kinds:
-            path = str(item.get("path", ""))
-            record_index = positions.get(path, 0)
-            positions[path] = record_index + 1
+        # 行の文書は、同じファイルの中で何番目かを添字にする
+        if item.kind in record_kinds:
+            record_index = positions.get(item.path, 0)
+            positions[item.path] = record_index + 1
         documents.append(parse_document(source_id, item, record_index=record_index))
-    return DocumentList(ref=value.get("ref") or None, documents=documents)
+    # Git 管理外の配信元は `ref` が空の文字列
+    return DocumentList(ref=value.ref or None, documents=documents)

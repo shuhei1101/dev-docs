@@ -39,6 +39,7 @@ def test_screen_search(
                 "filePath": "docs/a.yaml",
                 "name": "A",
                 "snippets": ["foo"],
+                "matchCount": 1,
             },
             {
                 "path": "notes/files",
@@ -46,6 +47,7 @@ def test_screen_search(
                 "filePath": "notes/files.yaml",
                 "name": "N",
                 "snippets": [],
+                "matchCount": 0,
             },
         ],
     }
@@ -78,7 +80,14 @@ def test_screen_search_when_excluded(
         "sample", documents=[{"id": "rules", "paths": ["docs/*.yaml"], "schema": {}}]
     )
     fake_index.docs["sample"] = {None: [doc_json("a", "docs/a.yaml")]}
-    item = {"path": "docs/a", "id": "a", "filePath": "docs/a.yaml", "name": "A", "snippets": []}
+    item = {
+        "path": "docs/a",
+        "id": "a",
+        "filePath": "docs/a.yaml",
+        "name": "A",
+        "snippets": [],
+        "matchCount": 0,
+    }
     client = make_client()
     # 実行
     fake_index.search_results = {"totalCount": 1, "items": [item | {"excluded": True}]}
@@ -125,10 +134,17 @@ def test_screen_search_when_match_count(
                 "snippets": [],
                 "matchCount": 4,
             },
-            {"path": "docs/b", "id": "b", "filePath": "docs/b.yaml", "name": "B", "snippets": []},
+            {
+                "path": "docs/b",
+                "id": "b",
+                "filePath": "docs/b.yaml",
+                "name": "B",
+                "snippets": [],
+                "matchCount": 0,
+            },
         ],
     }
     # 実行
     result = asyncio.run(screen_search(make_client(), "sample", "foo", ref=None, limit=20))
     # 検証
-    assert [item.match_count for item in result.items] == [4, None]
+    assert [item.match_count for item in result.items] == [4, 0]

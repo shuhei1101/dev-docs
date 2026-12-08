@@ -348,7 +348,19 @@ def test_error_when_write_timed_out(
         "values": {"tags": ["topic:a"]},
     }
     mock_index.queued[("GET", "/sources/sample/docs/notes/n1.yaml")] = [
-        (200, {"path": "notes/n1.yaml", "itemVersions": {"tags": "t1"}})
+        (
+            200,
+            {
+                "source": "sample",
+                "ref": "develop",
+                "path": "notes/n1.yaml",
+                "value": {"id": "n1"},
+                "schema": None,
+                "metadata": {"id": "n1", "path": "notes/n1.yaml", "kind": "note", "name": "n1"},
+                "updatedAt": "2026-11-01T10:00:00+09:00",
+                "itemVersions": {"tags": "t1"},
+            },
+        )
     ]
     started = time.monotonic()
     # 実行
@@ -588,12 +600,12 @@ def _replaced(edit: dict[str, Any], old: str, new: str) -> str:
 
 
 def test_normal_when_document_body_edited(
-    body_index: RealIndex, make_server: Callable[..., ServerEnv]
+    write_index: RealIndex, make_server: Callable[..., ServerEnv]
 ) -> None:
     """項目のパスへの修正とファイル全体の編集を 1 つのコミットにしてプッシュする（正常系）。"""
     # 準備
-    source = body_source(body_index)
-    env = make_server(body_index)
+    source = body_source(write_index)
+    env = make_server(write_index)
     n1 = _doc_edit(env, "notes/n1")
     n2 = _doc_edit(env, "notes/n2")
     guide = _doc_edit(env, "files/guide.md")
@@ -632,12 +644,12 @@ def test_normal_when_document_body_edited(
 
 
 def test_normal_when_whole_file_edit_conflicted(
-    tmp_path: Path, body_index: RealIndex, make_server: Callable[..., ServerEnv]
+    tmp_path: Path, write_index: RealIndex, make_server: Callable[..., ServerEnv]
 ) -> None:
     """ファイル全体の変更の後に同じ文書の別の項目が変わっていれば、修正をブランチに残す（正常系）。"""
     # 準備
-    source = body_source(body_index, on_conflict=_script(tmp_path, CONFLICT_SCRIPT))
-    env = make_server(body_index)
+    source = body_source(write_index, on_conflict=_script(tmp_path, CONFLICT_SCRIPT))
+    env = make_server(write_index)
     n1 = _doc_edit(env, "notes/n1")
     edit = _body_edit(n1, "@file", _replaced(n1, "summary: 概要", "summary: 修正後"))
     pushed = _push_other(
@@ -696,12 +708,12 @@ def test_error_when_whole_file_unparsable(
 
 
 def test_error_when_document_body_invalid(
-    body_index: RealIndex, make_server: Callable[..., ServerEnv]
+    write_index: RealIndex, make_server: Callable[..., ServerEnv]
 ) -> None:
     """ファイル全体の変更の検査の違反を、変更の key と項目のパスで返却する（異常系）。"""
     # 準備
-    source = body_source(body_index)
-    env = make_server(body_index)
+    source = body_source(write_index)
+    env = make_server(write_index)
     n1 = _doc_edit(env, "notes/n1")
     guide = _doc_edit(env, "files/guide.md")
     edits = [

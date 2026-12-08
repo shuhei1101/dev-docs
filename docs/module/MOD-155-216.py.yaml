@@ -74,9 +74,9 @@ classes:
         description: （配信元の ID・commit）→ 保持した文書の一覧。末尾が最後に使用した組
       - name: _inflight
         title: 取得中の問い合わせ
-        type: dict[tuple[str, str], asyncio.Task[Mapping[str, Any]]]
+        type: dict[tuple[str, str], asyncio.Task[models.DocumentListResponse]]
         access: 内部 (_)
-        description: （配信元の ID・commit）→ 文書の一覧の応答の本文を取得しているタスク
+        description: （配信元の ID・commit）→ 検証した文書の一覧の応答を取得しているタスク
     methods:
       - name: get
         title: 取り出す
@@ -189,13 +189,13 @@ classes:
             description: リビジョンの解決の結果
           - name: request
             title: 問い合わせ
-            type: Callable[[], Awaitable[Mapping[str, Any]]]
+            type: Callable[[], Awaitable[models.DocumentListResponse]]
             required: true
             passing: positional
-            description: 文書の一覧の応答の本文を返却する問い合わせ（project-indexの呼び出し.文書の一覧の応答の取得を `ref` を commit にして呼ぶ）
+            description: 検証した文書の一覧の応答を返却する問い合わせ（project-indexの呼び出し.文書の一覧の応答の取得を `ref` を commit にして呼ぶ）
         returns:
-          type: Mapping[str, Any]
-          description: 文書の一覧の応答の本文
+          type: models.DocumentListResponse
+          description: 検証した文書の一覧の応答
         process: |-
           1. `_inflight` に組のタスクが無ければ、`asyncio.create_task(request())` で問い合わせを始め、`_inflight` に配置し、終わったら `_inflight` から取り除くコールバックを付ける。タスクは呼び出した取得の制限時間の外で動き、問い合わせごとの制限時間（project-indexの呼び出しの `timeout`）で打ち切る
           2. `asyncio.shield(タスク)` を await して結果を返却する。待っている取得が取り消されても、タスクは取り消さない。タスクの例外はそのまま伝わる（保持しない）
@@ -210,9 +210,9 @@ classes:
           - name: test_fetch_when_shared
             case: 正常
             summary: 同時の取得で問い合わせを 1 回にまとめる
-            condition: 同じ組で `fetch` を 2 つ同時に呼ぶ。`request` はイベントを待ってから本文を返却する
+            condition: 同じ組で `fetch` を 2 つ同時に呼ぶ。`request` はイベントを待ってから応答を返却する
             mock: '`request`（呼ばれた数を数える偽物）'
-            expected: '`request` が 1 回だけ呼ばれ、2 つの `fetch` が同じ本文を返却し、終わった後の `_inflight` が空'
+            expected: '`request` が 1 回だけ呼ばれ、2 つの `fetch` が同じ応答を返却し、終わった後の `_inflight` が空'
           - name: test_fetch_when_failed
             case: 異常
             summary: 失敗を待っていた取得にも返却し、次はもう一度問い合わせる
@@ -225,7 +225,7 @@ classes:
             summary: 先に問い合わせた取得を取り消しても共有した問い合わせは続く
             condition: 同じ組で `fetch` を 2 つ同時に呼び、先に呼んだ方のタスクを `cancel` してから `request` のイベントを `set` する
             mock: '`request`（呼ばれた数を数える偽物）'
-            expected: 先の方は `CancelledError`、後の方は本文を返却し、`request` は 1 回だけ呼ばれる
+            expected: 先の方は `CancelledError`、後の方は応答を返却し、`request` は 1 回だけ呼ばれる
 functions:
   - name: resolve_commit
     title: リビジョンの解決

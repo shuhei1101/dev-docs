@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from dev_docs.integrations.project_index.client import PROJECT_INDEX_DEFAULT
+from dev_docs.integrations.project_index.types import OUTSIDE_READ_DEFAULT
 from dev_docs.shared.api_model import ApiModel
 from dev_docs.shared.errors import DevDocsError, Violation
 
@@ -53,7 +54,7 @@ class SourceEntry(BaseModel):
     id: str | None = None
     enabled: bool = True
     scope: SourceScope = SourceScope()
-    outside_read: bool = True
+    outside_read: bool = OUTSIDE_READ_DEFAULT
     # `None` は送信しない（project-index がファイルの同じ配信元の行の今の値で埋める）
     storage: SourceStorage | None = None
 
@@ -157,7 +158,7 @@ class SettingsSourceRow(ApiModel):
     status: SettingsStatusKind
     errors: list[SourceViolation] = Field(default_factory=list)
     config_version: SourceConfigVersion | None = None
-    outside_read: bool = True
+    outside_read: bool = OUTSIDE_READ_DEFAULT
     storage: SourceStorage | None = None
 
 

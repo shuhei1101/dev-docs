@@ -1,0 +1,107 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-08T11:15:01.623942+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 設計書がそろっている既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-08T11:15:01.623942+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-12-08T11:15:01.623942+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 応答を pydantic のモデルで受けることと、定義から型を作ることは確立した手法で、未検証の技術機構に依存しない（型を作る手段の選定は設計の工程で決める）
+    updated_by: planner
+    updated_at: '2026-12-08T11:15:01.623942+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローを変えない（応答の受け方と既定値の参照先の変更、テストの照合の修正）
+    updated_by: planner
+    updated_at: '2026-12-08T11:15:01.623942+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 判定フローチャート『モック要否』で、画面の見た目と操作を変えないため作らない
+    updated_by: planner
+    updated_at: '2026-12-08T11:15:01.623942+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 判定フローチャート『モック要否』で、画面と遷移を追加・変更しないため作らない
+    updated_by: planner
+    updated_at: '2026-12-08T11:15:01.623942+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作と振る舞いを変えない
+    updated_by: planner
+    updated_at: '2026-12-08T11:15:01.623942+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 判定フローチャート『モック要否』で、画面の見た目と操作を変えないため作らない
+    updated_by: planner
+    updated_at: '2026-12-08T11:15:01.623942+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造を変えない
+    updated_by: planner
+    updated_at: '2026-12-08T11:15:01.623942+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    note:
+    reason: dev-docs のインターフェース定義（IF-155-19・IF-155-20・IF-155-22 など）の入出力と既定値（`outside_read` は `true`）は変わらない。外部 API の設計書 API-155-1 の応答の型の記載は、実装の受け取りと合わせてモジュール構成設計で修正する
+    updated_by: planner
+    updated_at: '2026-12-08T11:19:17.326674+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: 判定フローチャート『機能を呼ぶインターフェースの選び方』で、エージェント・MCP サーバーを追加・変更しない
+    updated_by: planner
+    updated_at: '2026-12-08T11:15:01.623942+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを持たない
+    updated_by: planner
+    updated_at: '2026-12-08T11:15:01.623942+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: 判定フローチャート『精度評価をするか』で、LLM の出力を評価する対象が無い
+    updated_by: planner
+    updated_at: '2026-12-08T11:15:01.623942+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を追加・変更しない
+    updated_by: planner
+    updated_at: '2026-12-08T11:15:01.623942+00:00'
+  - process: 画面設計
+    status: done
+    note: SCR-155-1 の表のメニューのボタンの読み上げ名を mdmark の develop（`表のメニュー・{件数} 列を非表示`）に合わせる
+    updated_by: planner
+    updated_at: '2026-12-08T11:20:16.442072+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: 'project-index の OpenAPI の複製から datamodel-code-generator で生成した pydantic のモデルで応答を検証して受ける（要件の #385 の案 A）。API-155-1・MOD-155-214・MOD-155-215 と、既定値の参照先の MOD-155-149・MOD-155-147・MOD-155-148・MOD-155-119・MOD-155-45、生成と検査の LIB-155-34・CMD-155-1・TP-155-1・LAY-275-1'
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:38.982901+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: LIB-155-9（mdmark）の表のメニューのボタンの読み上げ名。型を作る手段を採用したときのライブラリ・開発コマンドの設計書
+    updated_by: planner
+    updated_at: '2026-12-08T12:05:32.811553+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: Red のログは `docs/pr/391/テスト結果/20261208213137_d5a594d_単体テスト.log`（生成したモデルの無いことによる収集の失敗 5 件だけ）。検索の `matchCount` は project-index の契約で必須のため、IF-155-16・MOD-155-163・MOD-155-164・MOD-155-214 から返却しないときの `null` の扱いを除いた
+    updated_by: planner
+    updated_at: '2026-12-08T12:32:13.200480+00:00'
+  - process: 実装
+    status: done
+    note: 生成したモデルで応答を検証して受ける実装（cf031b3・10f2fe1）。単体は `docs/pr/391/テスト結果/20261208214001_89e3034_単体テスト.log`、lint は `docs/pr/391/テスト結果/20261208213741_89e3034_lint.log`
+    updated_by: planner
+    updated_at: '2026-12-08T12:40:35.262747+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: '`doc-view-screen.spec.ts` の表のメニューの読み上げ名を mdmark の develop に合わせ、サーバーの結合テストの project-index を `2588d67` にまとめ、偽物の応答を契約の必須の項目で返却する（47dedc9）。TL-2 131 テスト・TL-3 284 テスト pass（ランナー）`docs/pr/391/テスト結果/20261208221227_713f38c_結合テスト.log`、lint は `docs/pr/391/テスト結果/20261208221227_713f38c_lint.log`'
+    updated_by: planner
+    updated_at: '2026-12-08T13:12:50.844981+00:00'

@@ -16,6 +16,7 @@ from dev_docs.features.convert.types import ConvertFailure
 from dev_docs.features.documents.fields import is_markdown_body
 from dev_docs.features.view.paths import find_page
 from dev_docs.features.view.types import ConversionError, DocumentResponse
+from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.client import ProjectIndexClient, build_source_view
 from dev_docs.integrations.project_index.types import (
     DocumentDetail,
@@ -247,17 +248,16 @@ def collect_blocks(
     return blocks, title
 
 
-def _row_config(config: Mapping[str, Any], kind: str) -> Mapping[str, Any]:
-    """配信元の設定の `documents[]` から、種類の行を返却する（無ければ空）。"""
-    for row in config.get("documents") or []:
-        if isinstance(row, Mapping) and row.get("id") == kind:
-            return row
-    return {}
+def _row_config(
+    config: models.SourceConfigResponse, kind: str
+) -> models.SourceConfigDocument | None:
+    """配信元の設定の `documents[]` から、種類の行を返却する（無ければ `None`）。"""
+    return next((row for row in config.documents if row.id == kind), None)
 
 
 def build_document_edit(
     view: SourceView,
-    config: Mapping[str, Any],
+    config: models.SourceConfigResponse,
     detail: DocumentDetail,
     *,
     write_api_kinds: Collection[str],
@@ -270,7 +270,10 @@ def build_document_edit(
     if document is None or detail.failure is not None:
         return None
     # 書き込みの API が断る種類・SQLite の行の種類は編集させない
-    if document.kind not in write_api_kinds or _row_config(config, document.kind).get("sqlite"):
+    if document.kind not in write_api_kinds:
+        return None
+    row_config = _row_config(config, document.kind)
+    if row_config is not None and row_config.sqlite:
         return None
     common = {
         "doc_id": document.id,
@@ -281,7 +284,7 @@ def build_document_edit(
     }
     # 本文のファイルを持つ文書: Markdown の本文で、本文を直コミットする種類のときだけ編集させる
     if document.body_path is not None:
-        metadata_only = (config.get("directCommit") or {}).get("metadataOnlyKinds") or []
+        metadata_only = config.direct_commit.metadata_only_kinds
         suffix = PurePosixPath(document.body_path).suffix.lower()
         if suffix != MARKDOWN_SUFFIX or document.kind in metadata_only:
             return None
@@ -312,7 +315,7 @@ def build_document_edit(
 
 async def _source_snapshot(
     client: ProjectIndexClient, source_id: str, ref: str | None
-) -> tuple[SourceView, Mapping[str, Any], DocumentList]:
+) -> tuple[SourceView, models.SourceConfigResponse, DocumentList]:
     """配信元の表示の設定・配信元の設定の値・リビジョンの文書の一覧を同時に取得する。"""
     refs, config, listing = await asyncio.gather(
         client.refs(source_id, commits=0),

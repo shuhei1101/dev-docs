@@ -23,6 +23,7 @@ from dev_docs.features.migrate.types import (
     ProjectIndexUnreachableMigrationError,
     SourcesPort,
 )
+from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.types import SettingsSourcesView, SourceState
 from dev_docs.shared.errors import (
     InvalidArgumentError,
@@ -203,26 +204,29 @@ def _export_step() -> MigrationStep:
     return _step("export_sources", "sources")
 
 
-def _pi_row(row_id: str | None, config: str, **extra: Any) -> dict[str, Any]:
+def _pi_row(row_id: str | None, config: str, **extra: Any) -> models.SettingsSourceRow:
     """project-index の端末の設定の取得の行（`SettingsSourcesView.rows` の 1 件）を作る。"""
-    return {
-        "id": row_id,
-        "config": [config],
-        "enabled": True,
-        "scope": {"read": [], "write": None},
-        "outside_read": True,
-        **extra,
-    }
+    return models.SettingsSourceRow.model_validate(
+        {
+            "id": row_id,
+            "config": [config],
+            "enabled": True,
+            "scope": {"read": [], "write": None},
+            "status": "serving",
+            "outsideRead": True,
+            **extra,
+        }
+    )
 
 
 def _view(
-    rows: list[dict[str, Any]], *, version: str = "v1", status: str = "serving"
+    rows: list[models.SettingsSourceRow], *, version: str = "v1", status: str = "serving"
 ) -> SettingsSourcesView:
     """取得の応答を作る。状態の `id` は行の `id` と同じにする。"""
     return SettingsSourcesView(
         settings_path="/pi/settings.yaml",
         rows=rows,
-        states=[SourceState(id=row["id"], status=status, config=row["config"]) for row in rows],  # type: ignore[arg-type]
+        states=[SourceState(id=row.id, status=status, config=row.config) for row in rows],  # type: ignore[arg-type]
         version=version,
     )
 

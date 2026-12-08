@@ -1,0 +1,81 @@
+id: LIB-155-34
+title: datamodel-code-generator
+lead: OpenAPI と JSON Schema のスキーマから pydantic のモデルの Python のソースを生成し、生成済みのファイルとの食い違いを `--check` で検出する CLI。
+kind: CLI
+purl: pkg:pypi/datamodel-code-generator
+supplier: datamodel-code-generator（koxudaxi）
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - pyproject.toml
+upstream: datamodel-code-generator/datamodel-code-generator
+verification:
+  state: 済
+  date: '2026-12-08'
+  detail: '0.109.0 と ruff 0.17.2 を Python 3.14 で動かし、`$ref` の enum（`default: git`）・真偽（`default: true`）・配列（`default: ["updated"]`）・`anyOf` の null（`default: null`）を持つ OpenAPI 3.1 から、`mode: Mode = Mode.git`・`outside_read: bool = True`・`ignore_keys: list[str] = ["updated"]`・`note: str | None = None` のモデルを生成した。生成物は mypy の strict を通り、生成した直後の `--check` は終了コード 0 を返却した。`default` を持たない任意の `$ref` のオブジェクトは `strict-nullable` でも `X | None = None` になった。'
+version:
+  current: 0.109.0
+  latest: 0.109.0
+  checked_on: '2026-12-08'
+  source: uv.lock
+  pinning: uv.lock で完全一致に固定する（生成に使用する ruff も uv.lock で固定する）
+license: MIT（商用利用可）
+official_url: https://datamodel-code-generator.koxudaxi.dev/
+docs_url: https://datamodel-code-generator.koxudaxi.dev/
+selection:
+  candidates: pyoas・OpenAPI Generator（`python`）・fastapi-code-generator。
+  decision: '`default` の反映・`--check` による食い違いの検出・mypy の strict と ruff の通過を、追加の後処理なしで全て満たすのはこの候補だけだった。OpenAPI Generator は enum・配列・オブジェクトの `default` を反映せず Java が要り、pyoas は保守が止まっていて食い違いの検出を自前で組む必要があり、fastapi-code-generator はアーカイブ済みで依存の click が既存と衝突した。'
+  consequences: 生成物は本体と ruff のバージョンで変わるため、両方を `uv.lock` で固定する。`default` を持たない任意のオブジェクトは `| None` になるので、既定値を持たせたいオブジェクトは OpenAPI の側に `default` を記載する。
+install: |-
+  ```sh
+  uv add --dev datamodel-code-generator==0.109.0
+  ```
+catalogs:
+  - name: コマンド
+    version: 0.109.0
+    entries:
+      - name: datamodel-codegen
+        kind: コマンド
+        purpose: '`pyproject.toml` の `[tool.datamodel-codegen]` の設定でモデルを生成する'
+      - name: datamodel-codegen --check
+        kind: コマンド
+        purpose: 再生成した結果と生成済みのファイルを比べ、食い違えば差分を出して終了コード 1 を返却する
+  - name: 設定
+    version: 0.109.0
+    entries:
+      - name: input-file-type
+        kind: 設定
+        purpose: '`openapi`（`components.schemas` だけを生成し、HTTP クライアントは生成しない）'
+      - name: output-model-type
+        kind: 設定
+        purpose: '`pydantic_v2.BaseModel`'
+      - name: target-python-version
+        kind: 設定
+        purpose: '`3.14`'
+      - name: strict-nullable
+        kind: 設定
+        purpose: '`true`（`default` を持つ任意のフィールドに `| None` を付けない）'
+      - name: deserialize-default-values
+        kind: 設定
+        purpose: '`["enum"]`（enum の既定値を文字列でなく enum のメンバーで出す）'
+      - name: disable-timestamp
+        kind: 設定
+        purpose: '`true`（生成のたびに先頭のコメントが変わらないようにする）'
+      - name: formatters
+        kind: 設定
+        purpose: '`["ruff-format", "ruff-check"]`（作業場所の ruff の設定で整形する）'
+      - name: use-standard-collections・use-union-operator・use-annotated・field-constraints
+        kind: 設定
+        purpose: '`true`（`list[str]`・`X | None`・`Annotated` の制約で出す）'
+      - name: snake-case-field
+        kind: 設定
+        purpose: '`true`（camelCase の JSON のキーを snake_case のフィールドにし、元のキーを alias にする）'
+tags:
+  - name: tool:datamodel-code-generator
+    main: true
+  - name: tool:pydantic
+  - name: tool:openapi
+  - name: topic:ライブラリ
+  - name: topic:コード生成
+  - name: topic:api
+  - name: topic:モデル

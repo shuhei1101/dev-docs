@@ -194,76 +194,76 @@ functions:
         case: 正常
         summary: 配信元のトップ
         condition: '`path=None`、`nav` のタブが 2 つ'
-        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: 一番左のタブの一番上の文書の `markdown` と `path`、一番左のタブだけが `active`
       - name: test_get_document_when_diff
         case: 正常
         summary: 差分の結果とサイドバーの変化
         condition: '`docs/a` の `name` を変え、`docs/c` を削除し、`docs/d` を追加した commit を `ref`、親の commit を `diff_ref`、`path="docs/a"`'
-        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: '`diff` が `base` 親の commit・`change` `modified`・`changed_items` `["name"]`。サイドバーの `docs/a` が `modified`、`docs/d` が `added`、`docs/c` が `deleted`'
       - name: test_get_document_when_convert_failed
         case: 正常
         summary: 変換の失敗
         condition: 'project-index が `failure` に `reason: timeout` を入れた文書の詳細を返却する'
-        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: '`markdown` が `None` で、`conversion_error.reason` が `timeout`'
       - name: test_get_document_when_yaml_unreadable
         case: 正常
         summary: YAML を読み込めない
         condition: '`path="docs/a"` が文書の一覧に無く、文書の取得（`docs/a`）が `value: null` と `conversionError`（`reason: invalid_yaml`・`file: docs/a.yaml`・`line`・`column`）を返却する'
-        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: '`conversion_error` が `invalid_yaml` で、`file` が `docs/a.yaml`、`line`・`column` が参照できなかった位置'
       - name: test_get_document_when_missing
         case: 異常
         summary: 無い文書
         condition: '`path="docs/none"`'
-        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: '`DocumentNotFoundError`'
         exception: 無い文書
       - name: test_get_document_when_not_git
         case: 正常
         summary: Git 管理外の更新日時と差分
         condition: '`git: false` の配信元の `docs/a`（`updated` がファイルの更新日時）、`diff_ref="main"`'
-        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: '`updated_at` が project-index の `updated`、`diff` が `None`、`ref` が `None`'
       - name: test_get_document_when_aliases
         case: 正常
         summary: エイリアスを返却する
         condition: '`alias_type: term` の行の「作業範囲」（`aliases: [scope, 担当範囲]`・`avoid: [担当領域]`・`description` あり）と、`alias_type: doc` の行の「設定のリファレンス」（`aliases: [settings]`）を持つ配信元の文書を開く。模擬応答の文書の一覧は、どちらの文書も `commonKeys` に `alias_type`・`aliases`（作業範囲は `avoid` も）を持つ'
-        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: '`aliases` が 2 件で、作業範囲の `avoid` が `[担当領域]`、設定のリファレンスは `avoid` を持たない（JSON にキーが無い）'
         exception: '-'
       - name: test_get_document_when_decision
         case: 正常
         summary: 検討事項の文書を返却する
         condition: '`decision_folders` が `[tmp/a, tmp/b]` で、project-index が `D-1` の本文を返却する。`path="_decisions/D-1"`'
-        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: '`markdown` が project-index の本文、`path` が `_decisions/D-1`、`diff`・`body_path` が `None`、どのタブも `active` でない'
       - name: test_get_document_when_decision_ambiguous
         case: 異常
         summary: 2 つのフォルダにある検討事項
         condition: 'project-index が `_decisions/D-2` に 404（`missing: doc`）を返却する'
-        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: '`DocumentNotFoundError`'
         exception: 無い文書
       - name: test_get_document_when_body_path
         case: 正常
         summary: 管理用の YAML の行の文書の本文のファイルのパス
         condition: '`records: files`・`body_file: path` の行の要素 `{path: notes/b.md}` の文書を、画面のパスと `notes/b.md` の 2 通りで開く。ファイル 1 つが 1 文書の文書も開く'
-        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: どちらも `body_path` が `notes/b.md` で `path` が画面のパス。ファイル 1 つが 1 文書の文書は `body_path` が `None`
       - name: test_get_document_when_embed
         case: 正常
         summary: 埋め込む値を project-index から取る
         condition: '本文に `<!-- embed: data/list.yaml#items -->` を持つ Markdown の文書と、project-index が `data/list.yaml` の値を返却する'
-        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: '`markdown` に 2 行の表、`table_keys` に `embed:data/list.yaml#items`'
       - name: test_get_document_when_unreachable
         case: 異常
         summary: project-index につながらない
         condition: 偽物が接続を断る
-        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: '`ProjectIndexUnreachableError`'
         exception: project-index につながらない・制限時間を超えた
       - name: test_get_document_when_requests_concurrent
@@ -314,25 +314,25 @@ functions:
         case: 正常
         summary: 本文の編集の情報
         condition: '`ref` を省いた `docs/a`、端末の設定の `writeApiKinds` に `note`'
-        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: '`edit.base_commit` がリビジョンの一覧の `defaultRef` の行の `commit`、文書の詳細の要求の `ref` がそのコミット、`edit.version` が文書の一覧の `version`'
       - name: test_get_document_when_edit_other_ref
         case: 正常
         summary: 既定のブランチでないリビジョン
         condition: '`ref` に更新前の commit を指した `docs/a`'
-        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: '`edit` が `None` で、端末の設定を問い合わせない'
       - name: test_get_document_when_not_in_nav
         case: 正常
         summary: nav に並べていない文書
         condition: '`nav` のどのタブにも並べない行 `memo`（`title` が `メモ`）の文書 m1（`name` が `メモ 1`）と、`title` を持たない行 `log` の `name` を持たない文書 l1 をそれぞれ `path` に指定する'
-        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: m1 は `name` が `メモ 1`・`kind_title` が `メモ`、l1 は `name` が l1 の ID・`kind_title` が `log`。どちらも全てのタブの `active` が `False`
       - name: test_get_document_when_decision_name
         case: 正常
         summary: 検討事項の文書の名前
         condition: '`path` が `_decisions/D-1`'
-        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `42632c5` の入出力を返却する偽物）
+        mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: '`name` が `D-1`、`kind_title` が `None`'
     is_async: true
   - name: not_found_fields

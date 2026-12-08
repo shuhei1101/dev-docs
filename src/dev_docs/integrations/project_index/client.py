@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any, Literal, cast
 from urllib.parse import quote
 
 import httpx
+from pydantic import BaseModel, ValidationError
 
+from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.types import (
     LISTED_METADATA_KEYS,
     CommitSummary,
@@ -27,8 +29,8 @@ from dev_docs.integrations.project_index.types import (
     SettingsSourcesView,
     SourceConfig,
     SourceState,
+    SourceStateKind,
     SourceView,
-    parse_datetime,
     parse_document_list,
 )
 from dev_docs.shared.errors import (
@@ -50,7 +52,6 @@ PROJECT_INDEX_TIMEOUT_SEC = 45
 # 直コミットの書き込みの応答を待つ上限（秒）
 PROJECT_INDEX_WRITE_TIMEOUT_SEC = 72.0
 SUMMARY_CHARS = 200
-ROW_KEYS = ("id", "config", "enabled", "scope", "storage")
 REFUSED_REASON = "接続を拒否されました（Connection refused）"
 HTTP_CONFLICT = 409
 HTTP_BAD_REQUEST = 400
@@ -65,56 +66,45 @@ def _seg(value: str) -> str:
     return quote(value, safe="")
 
 
-def _match_count(value: Any) -> int | None:
-    """検索の結果の `matchCount` を整数にする（整数でなければ None。真偽値も整数として扱わない）。"""
-    return value if type(value) is int else None
+def _violations(
+    errors: Sequence[models.ProblemViolation | models.SourceViolation],
+) -> list[Violation]:
+    """problem+json・配信元の状態の `errors[]` の `{path, reason}` を `Violation` にする。"""
+    return [Violation(path=item.path, rule=item.reason) for item in errors]
 
 
-def _violations(errors: Any) -> list[Violation]:
-    """problem+json の `errors[]` の `{path, reason}` を `Violation` にする。"""
-    return [
-        Violation(path=str(item.get("path", "")), rule=str(item.get("reason", "")))
-        for item in errors or []
-        if isinstance(item, Mapping)
-    ]
+def _problem(response: httpx.Response) -> models.Problem:
+    """2xx 以外の応答の本文を problem+json のモデルにする（参照できなければ既定値のモデル）。"""
+    try:
+        return models.Problem.model_validate_json(response.content)
+    except ValidationError:
+        return models.Problem()
 
 
-def _failure(value: Any) -> IndexFailure | None:
-    """変換か読み込みの失敗の JSON を解析する。"""
-    if not isinstance(value, Mapping):
+def _failure(value: models.ConversionError | None) -> IndexFailure | None:
+    """変換か読み込みの失敗を `IndexFailure` にする。"""
+    if value is None:
         return None
     return IndexFailure(
-        reason=value["reason"],
-        kind=str(value.get("kind", "")),
-        detail=str(value.get("detail", "")),
-        script=value.get("script"),
-        file=value.get("file"),
-        line=value.get("line"),
-        column=value.get("column"),
+        reason=value.reason.value,
+        kind=value.kind,
+        detail=value.detail,
+        script=value.script,
+        file=value.file,
+        line=value.line,
+        column=value.column,
     )
 
 
-def _row(value: Mapping[str, Any]) -> dict[str, Any]:
-    """端末の設定の取得の 1 件から、端末の設定の行のキーの辞書を作る。"""
-    row = {key: value[key] for key in ROW_KEYS if key in value}
-    if "outsideRead" in value:
-        row["outside_read"] = value["outsideRead"]
-    return row
-
-
-def _state(value: Mapping[str, Any]) -> SourceState:
-    """配信元の状態の JSON を解析する。"""
-    version = value.get("configVersion")
+def _state(value: models.SettingsSourceStatus | models.SettingsSourceRow) -> SourceState:
+    """配信元の状態を `SourceState` にする。"""
+    version = value.config_version
     return SourceState(
-        id=value.get("id"),
-        status=value["status"],
-        errors=_violations(value.get("errors")),
-        config=list(value.get("config") or []),
-        config_version=(
-            (str(version["config"]), str(version["server"]))
-            if isinstance(version, Mapping)
-            else None
-        ),
+        id=value.id,
+        status=cast("SourceStateKind", value.status.value),
+        errors=_violations(value.errors),
+        config=list(value.config) if isinstance(value, models.SettingsSourceRow) else [],
+        config_version=(version.config, version.server) if version is not None else None,
     )
 
 
@@ -137,6 +127,23 @@ class ProjectIndexClient:
     async def aclose(self) -> None:
         """HTTP のクライアントを閉じる。"""
         await self._client.aclose()
+
+    def _validate[M: BaseModel](self, model: type[M], response: httpx.Response) -> M:
+        """応答の本文を生成したモデルで検証し、契約と違えば `ProjectIndexResponseError` にする。"""
+        try:
+            return model.model_validate_json(response.content)
+        except ValidationError as error:
+            summary = response.text[:SUMMARY_CHARS]
+            first = error.errors()[0]
+            location = ".".join(str(part) for part in first["loc"])
+            reason = f"{location}: {first['msg']}"
+            raise ProjectIndexResponseError(
+                message=f"project-index の応答が契約と違います: {reason}",
+                status_code=response.status_code,
+                summary=summary,
+                address=self.address,
+                reason=reason,
+            ) from error
 
     def _unreachable(
         self, reason: str, *, kind: Literal["unreachable", "timeout"] = "unreachable"
@@ -167,17 +174,12 @@ class ProjectIndexClient:
         status = response.status_code
         if SUCCESS_MIN <= status <= SUCCESS_MAX or status == HTTP_CONFLICT:
             return response
-        problem: dict[str, Any] = {}
-        try:
-            parsed = response.json()
-            if isinstance(parsed, dict):
-                problem = parsed
-        except ValueError:
-            problem = {}
-        detail = str(problem.get("detail", ""))
+        problem = _problem(response)
+        detail = problem.detail
         if status == HTTP_NOT_FOUND:
-            missing = problem.get("missing")
-            value = str(problem.get("value", ""))
+            missing = problem.missing
+            value = problem.value
+            # 404 は見つからないものの種類で分ける
             if missing == "source":
                 raise UnknownSourceError(
                     message=detail or f"配信元がありません: {value}", source_id=value
@@ -185,26 +187,24 @@ class ProjectIndexClient:
             if missing == "not_served":
                 raise SourceNotServedError(
                     message=detail or f"{value} は配信していません",
-                    violations=_violations(problem.get("errors")),
-                    disabled=bool(problem.get("disabled", False)),
+                    violations=_violations(problem.errors),
+                    disabled=problem.disabled,
                 )
             if missing == "ref":
                 raise RefNotFoundError(
                     message=detail or f"ref を解決できません: {value}",
-                    argument=str(problem.get("argument") or "ref"),
+                    argument=problem.argument or "ref",
                     value=value,
                 )
             raise DocumentNotFoundError(
                 message=detail or f"文書がありません: {value}", missing=[value]
             )
         if status == HTTP_BAD_REQUEST:
-            raise InvalidArgumentError(
-                message=detail, violations=_violations(problem.get("errors"))
-            )
+            raise InvalidArgumentError(message=detail, violations=_violations(problem.errors))
         if status == HTTP_UNPROCESSABLE:
             raise ProjectIndexRejectedError(
                 message=detail or "project-index が要求を受け付けませんでした",
-                violations=_violations(problem.get("errors")),
+                violations=_violations(problem.errors),
             )
         summary = response.text[:SUMMARY_CHARS]
         raise ProjectIndexResponseError(
@@ -219,7 +219,8 @@ class ProjectIndexClient:
         """配信元の一覧と配信元ごとの状態を返却する。"""
         # 全ての配信元の読み込みを待たず、読み込み中の配信元は `loading` で受ける
         response = await self.request("GET", "/sources", params={"include_loading": "true"})
-        return [_state(item) for item in response.json().get("sources", [])]
+        value = self._validate(models.SettingsSourcesResponse, response)
+        return [_state(item) for item in value.sources]
 
     async def source_view(self, source: str) -> SourceView:
         """配信元の設定のうち画面が使用するキーと、Git の配信元か・既定のリビジョンを返却する。"""
@@ -238,20 +239,20 @@ class ProjectIndexClient:
             "GET", f"/sources/{_seg(source)}/config", params={"schemas": "true"}
         )
         return SourceConfig(
-            value=response.json(), config_hash=hashlib.sha256(response.content).hexdigest()
+            value=self._validate(models.SourceConfigResponse, response),
+            config_hash=hashlib.sha256(response.content).hexdigest(),
         )
 
     async def fetch_document_list(
         self, source: str, *, ref: str | None = None, values: bool = True
-    ) -> Mapping[str, Any]:
-        """リビジョンの全ての文書の応答の本文を、行の文書の種類を知る前に返却する。"""
+    ) -> models.DocumentListResponse:
+        """リビジョンの全ての文書の検証した応答を、行の文書の種類を知る前に返却する。"""
         response = await self.request(
             "GET",
             f"/sources/{_seg(source)}/docs",
             params={"ref": ref, "values": "true" if values else None, "common_keys": "true"},
         )
-        value = response.json()
-        return value if isinstance(value, Mapping) else {}
+        return self._validate(models.DocumentListResponse, response)
 
     async def list_documents(
         self,
@@ -275,8 +276,7 @@ class ProjectIndexClient:
             f"/sources/{_seg(source)}/docs/{encoded}",
             params={"ref": ref, "id": document_id},
         )
-        versions = response.json().get("itemVersions") or {}
-        return {str(key): str(value) for key, value in versions.items()}
+        return self._validate(models.DocumentValueResponse, response).item_versions
 
     async def document(
         self,
@@ -293,48 +293,48 @@ class ProjectIndexClient:
             f"/sources/{_seg(source)}/docs/{encoded}",
             params={"ref": ref, "id": document_id},
         )
-        value = response.json()
-        metadata = value.get("metadata") or {}
+        value = self._validate(models.DocumentValueResponse, response)
         document: IndexedDocument | None = None
-        if value.get("value") is not None:
-            listed = {key: metadata.get(key) for key in LISTED_METADATA_KEYS}
-            common_keys = metadata.get("commonKeys")
-            if isinstance(common_keys, Mapping):
-                listed.update(common_keys)
+        # YAML として読み込めなかった文書は値を持たない
+        if value.value is not None:
+            metadata = value.metadata
+            listed: dict[str, Any] = (
+                metadata.model_dump(include=set(LISTED_METADATA_KEYS))
+                if metadata is not None
+                else dict.fromkeys(LISTED_METADATA_KEYS)
+            )
+            if metadata is not None and metadata.common_keys is not None:
+                listed.update(metadata.common_keys)
             document = IndexedDocument(
-                id=str(metadata.get("id", "")),
-                kind=str(metadata.get("kind", "")),
+                id=metadata.id if metadata is not None else "",
+                kind=metadata.kind if metadata is not None else "",
                 source_id=source,
-                path=str(value.get("path", path)),
-                data=dict(value["value"]),
+                path=value.path,
+                data=dict(value.value),
                 metadata=listed,
                 version="",
-                body=str(value.get("body") or ""),
-                body_path=value.get("bodyPath"),
-                updated=parse_datetime(value.get("updatedAt")),
+                body=value.body or "",
+                body_path=value.body_path,
+                updated=value.updated_at,
             )
         return DocumentDetail(
             document=document,
-            markdown=value.get("markdown"),
-            failure=_failure(value.get("conversionError")),
+            markdown=value.markdown,
+            failure=_failure(value.conversion_error),
         )
 
     async def decisions(self, source: str) -> DecisionIndex:
         """検討事項の ID ごとの該当するフォルダの数を返却する。"""
         response = await self.request("GET", f"/sources/{_seg(source)}/decisions")
-        return DecisionIndex(
-            counts={
-                str(item["id"]): int(item.get("folders", 0))
-                for item in response.json().get("decisions") or []
-            }
-        )
+        value = self._validate(models.DecisionListResponse, response)
+        return DecisionIndex(counts={item.id: item.folders for item in value.decisions})
 
     async def decision(self, source: str, decision_id: str) -> str:
         """ちょうど 1 つのフォルダにある検討事項の文書の本文を返却する。"""
         response = await self.request(
             "GET", f"/sources/{_seg(source)}/decisions/{_seg(decision_id)}"
         )
-        return str(response.json().get("body", ""))
+        return self._validate(models.DecisionResponse, response).body
 
     async def search(
         self,
@@ -350,21 +350,21 @@ class ProjectIndexClient:
         if include_excluded:
             params["include_excluded"] = "true"
         response = await self.request("GET", f"/sources/{_seg(source)}/search", params=params)
-        value = response.json()
+        value = self._validate(models.SearchResult, response)
         return SearchHits(
-            total_count=int(value.get("totalCount", 0)),
+            total_count=value.total_count,
             items=[
                 SearchHit(
-                    id=str(item.get("id", "")),
-                    path=str(item.get("filePath", "")),
-                    name=str(item.get("name", "")),
-                    snippets=list(item.get("snippets") or []),
-                    excluded=item.get("excluded") is True,
-                    match_count=_match_count(item.get("matchCount")),
+                    id=item.id,
+                    path=item.file_path,
+                    name=item.name,
+                    snippets=list(item.snippets),
+                    excluded=item.excluded,
+                    match_count=item.match_count,
                 )
-                for item in value.get("items") or []
+                for item in value.items
             ],
-            excluded_count=int(value.get("excludedCount") or 0),
+            excluded_count=value.excluded_count,
         )
 
     async def refs(self, source: str, *, commits: int) -> RefList:
@@ -372,45 +372,38 @@ class ProjectIndexClient:
         response = await self.request(
             "GET", f"/sources/{_seg(source)}/refs", params={"commits": commits}
         )
-        value = response.json()
+        value = self._validate(models.RefsResponse, response)
         return RefList(
-            git=bool(value.get("git", False)),
-            default_ref=str(value.get("defaultRef", "")),
-            branches=[
-                NamedRef(name=b["name"], commit=b["commit"]) for b in value.get("branches") or []
-            ],
-            tags=[NamedRef(name=t["name"], commit=t["commit"]) for t in value.get("tags") or []],
+            git=value.git,
+            default_ref=value.default_ref,
+            branches=[NamedRef(name=b.name, commit=b.commit) for b in value.branches],
+            tags=[NamedRef(name=t.name, commit=t.commit) for t in value.tags],
             commits=[
                 CommitSummary(
-                    commit=c["commit"],
-                    date=datetime.fromisoformat(c["date"]),
-                    subject=str(c.get("subject", "")),
+                    commit=c.commit, date=datetime.fromisoformat(c.date), subject=c.subject
                 )
-                for c in value.get("commits") or []
+                for c in value.commits
             ],
-        )
-
-    def _settings(self, value: Mapping[str, Any]) -> SettingsSourcesView:
-        sources = list(value.get("sources") or [])
-        return SettingsSourcesView(
-            settings_path=str(value.get("settingsPath", "")),
-            rows=[_row(item) for item in sources],
-            states=[_state(item) for item in sources],
-            version=str(value["version"]) if value.get("version") is not None else None,
-            write_api_kinds={
-                str(item["id"]): [
-                    str(kind)
-                    for kind in ((item.get("directCommit") or {}).get("writeApiKinds") or [])
-                ]
-                for item in sources
-                if item.get("id") is not None
-            },
         )
 
     async def settings_sources(self) -> SettingsSourcesView:
         """project-index の端末の設定の `sources[]` の行と状態を返却する。"""
         response = await self.request("GET", "/settings/sources")
-        return self._settings(response.json())
+        value = self._validate(models.SettingsSourcesView, response)
+        return SettingsSourcesView(
+            settings_path=value.settings_path,
+            rows=list(value.sources),
+            states=[_state(item) for item in value.sources],
+            version=value.version,
+            # 行の直コミットの設定が無い配信元は、書き込みの API から直コミットできる種類が空
+            write_api_kinds={
+                item.id: list(item.direct_commit.write_api_kinds)
+                if item.direct_commit is not None
+                else []
+                for item in value.sources
+                if item.id is not None
+            },
+        )
 
     async def put_settings_sources(
         self, rows: list[dict[str, Any]], *, expected_version: str | None = None
@@ -424,7 +417,7 @@ class ProjectIndexClient:
         if response.status_code == HTTP_CONFLICT:
             raise SettingsVersionConflictError(
                 message="端末の設定は他の書き換えで変わっています",
-                current=str(response.json().get("current", "")),
+                current=_problem(response).current,
             )
         # PUT の応答は行（`config`・`scope`）を持たないため、取得し直す
         return await self.settings_sources()
@@ -480,34 +473,29 @@ class ProjectIndexClient:
 def build_source_view(source: str, config: SourceConfig, refs: RefList) -> SourceView:
     """配信元の設定とリビジョンの一覧から、画面が使用する配信元の表示の設定を作る。"""
     value = config.value
-    schemas = value.get("schemas") or {}
-    decisions = value.get("decisions") or {}
-    github = value.get("github") or {}
-    diff = value.get("diff") or {}
+    schemas = value.schemas or {}
     return SourceView(
         id=source,
         git=refs.git,
         default_ref=refs.default_ref if refs.git else None,
-        nav=value.get("nav"),
+        nav=value.nav,
         documents=[
             DocumentRow(
-                id=str(row["id"]),
-                paths=list(row.get("paths") or []),
-                schema=dict(schemas.get(str(row["id"])) or {}),
-                title=row.get("title"),
-                records=row.get("records"),
-                search=bool(row.get("search", True)),
-                converter=row.get("converter"),
-                alias_type=row.get("alias_type"),
-                metadata={
-                    str(key): str(column) for key, column in (row.get("metadata") or {}).items()
-                },
+                id=row.id,
+                paths=list(row.paths),
+                schema=dict(schemas.get(row.id) or {}),
+                title=row.title,
+                records=row.records,
+                search=row.search,
+                converter=row.converter,
+                alias_type=row.alias_type,
+                metadata=dict(row.metadata),
             )
-            for row in value.get("documents") or []
+            for row in value.documents
         ],
-        decision_folders=list(decisions.get("folders") or []),
-        diff_ignore_keys=list(diff.get("ignore_keys") or ["updated"]),
-        github_repository=github.get("repository"),
-        github_issue_labels=list(github.get("issueLabels") or []),
+        decision_folders=list(value.decisions.folders),
+        diff_ignore_keys=list(value.diff.ignore_keys),
+        github_repository=value.github.repository if value.github is not None else None,
+        github_issue_labels=list(value.github.issue_labels) if value.github is not None else [],
         config_hash=config.config_hash,
     )

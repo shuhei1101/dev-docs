@@ -19,6 +19,7 @@ dev-docs = "dev_docs.__main__:main"
 
 [dependency-groups]
 dev = [
+    "datamodel-code-generator==0.109.0",
     "mypy",
     "pytest",
     "ruff",
@@ -76,3 +77,19 @@ pretty = true
 mypy_path = "src"
 explicit_package_bases = true
 exclude = ["^docs/pr/"]
+
+[tool.datamodel-codegen]
+input = "src/dev_docs/schemas/project-index.openapi.json"
+output = "src/dev_docs/integrations/project_index/models.py"
+input-file-type = "openapi"
+output-model-type = "pydantic_v2.BaseModel"
+target-python-version = "3.14"
+strict-nullable = true
+deserialize-default-values = ["enum"]
+disable-timestamp = true
+formatters = ["ruff-format", "ruff-check"]
+use-standard-collections = true
+use-union-operator = true
+use-annotated = true
+field-constraints = true
+snake-case-field = true

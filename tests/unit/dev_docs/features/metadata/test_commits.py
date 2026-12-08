@@ -22,7 +22,7 @@ from dev_docs.features.metadata.commits import (
 from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.shared.errors import ProjectIndexTimeoutError
 
-from ...conftest import FakeIndex, config_json, doc_json
+from ...conftest import FakeIndex, config_json, doc_json, value_json
 
 COMMITS_PATH = ("POST", "/sources/sample/commits")
 N1_PATH = ("GET", "/sources/sample/docs/notes/n1.yaml")
@@ -69,7 +69,7 @@ def _edits() -> list[Edit]:
 def _prepare(fake_index: FakeIndex, status: int, body: dict[str, Any]) -> None:
     """配信元の設定と、書き込みの API の応答を偽物に配置する。"""
     fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
-    fake_index.responses[N1_PATH] = (200, {"path": "notes/n1.yaml", "itemVersions": N1_VERSIONS})
+    fake_index.responses[N1_PATH] = (200, value_json("notes/n1.yaml", item_versions=N1_VERSIONS))
     fake_index.responses[COMMITS_PATH] = (status, body)
 
 
@@ -292,7 +292,7 @@ def test_commit_edits_when_timed_out(
         raise ProjectIndexTimeoutError(address="http://127.0.0.1:8786", reason="72 秒")
 
     fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
-    fake_index.responses[N1_PATH] = (200, {"path": "notes/n1.yaml", "itemVersions": N1_VERSIONS})
+    fake_index.responses[N1_PATH] = (200, value_json("notes/n1.yaml", item_versions=N1_VERSIONS))
     client = make_client()
     monkeypatch.setattr(client, "commit_documents", timed_out)
     request = _request()
@@ -332,7 +332,7 @@ def test_commit_edits_when_mapped_tags(
         "metadata": {"tags": "tags[].name"},
     }
     fake_index.configs["sample"] = config_json(documents=[note_row])
-    fake_index.responses[N1_PATH] = (200, {"path": "notes/n1.yaml", "itemVersions": N1_VERSIONS})
+    fake_index.responses[N1_PATH] = (200, value_json("notes/n1.yaml", item_versions=N1_VERSIONS))
     fake_index.responses[COMMITS_PATH] = (
         200,
         {"applied": False, "results": [], "commit": None},
@@ -436,10 +436,9 @@ def test_item_expected_versions(
     fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
     fake_index.responses[N1_PATH] = (
         200,
-        {
-            "path": "notes/n1.yaml",
-            "itemVersions": {"name": "m1", "description": "d1", "tags": "t1"},
-        },
+        value_json(
+            "notes/n1.yaml", item_versions={"name": "m1", "description": "d1", "tags": "t1"}
+        ),
     )
     mappings = {"note": {"tags": "tags[].name"}}
     # 実行
@@ -456,7 +455,7 @@ def test_item_expected_versions_when_not_found(
     """編集を始めたときの文書が無い（異常系）。"""
     # 準備
     fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
-    fake_index.responses[N1_PATH] = (200, {"path": "notes/n1.yaml", "itemVersions": N1_VERSIONS})
+    fake_index.responses[N1_PATH] = (200, value_json("notes/n1.yaml", item_versions=N1_VERSIONS))
     second = Edit(
         key="tags:n2:update",
         kind="tags",
@@ -573,7 +572,7 @@ def test_item_expected_versions_when_key_missing(
     fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
     fake_index.responses[N1_PATH] = (
         200,
-        {"path": "notes/n1.yaml", "itemVersions": {"id": "i1", "name": "m1"}},
+        value_json("notes/n1.yaml", item_versions={"id": "i1", "name": "m1"}),
     )
     # 実行
     versions = asyncio.run(item_expected_versions(make_client(), "sample", _request(), {}))
@@ -735,7 +734,7 @@ def test_item_expected_versions_when_body(
     fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
     fake_index.responses[N1_PATH] = (
         200,
-        {"path": "notes/n1.yaml", "itemVersions": {"items": "t-items", "name": "m1"}},
+        value_json("notes/n1.yaml", item_versions={"items": "t-items", "name": "m1"}),
     )
     request = _request(
         edits=[
