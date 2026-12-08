@@ -53,7 +53,7 @@ catalogs:
 verification:
   state: 済
   date: '2026-12-08'
-  detail: '1.40.2 を `uv run --with basedpyright` で、`typeCheckingMode: strict`・`reportExplicitAny: error` の設定で develop のコードに実行し、1148 件の違反を出した。`--writebaseline` で `.basedpyright/baseline.json` を書き出した後は 0 件で終わり、`def f(a: Any) -> None` を持つファイルを追加すると `reportExplicitAny` の 1 件を出した。記録済みの `Any` を 1 か所修正して `basedpyright` を実行すると、終了コード 0 で `updated ./.basedpyright/baseline.json with 1147 errors (went down by 1)` を出し、ベースラインから該当する 1 件が削除された。'
+  detail: '1.40.2 を `uv run --with basedpyright` で、`typeCheckingMode: strict`・`reportExplicitAny: error` の設定で develop のコードに実行し、1148 件の違反を出した。`--writebaseline` で `.basedpyright/baseline.json` を書き出した後は 0 件で終わり、`def f(a: Any) -> None` を持つファイルを追加すると `reportExplicitAny` の 1 件を出した。記録済みの `Any` を 1 か所修正して `basedpyright` を実行すると、終了コード 0 で `updated ./.basedpyright/baseline.json with 1147 errors (went down by 1)` を出し、ベースラインから該当する 1 件が削除された。PoC（#395）で `[dependency-groups] dev` に入れ、import-linter・ruff の `ANN` と同じ `pyproject.toml` で実行した。`--writebaseline` は書き出した 1148 件を出力して終了コード 1 で終わる。その後、ベースラインに無いファイルの `Any` では `reportExplicitAny` で終了コード 1、そのファイルを削除すると終了コード 0 で、`baseline.json` は書き換わらなかった。'
 tags:
   - name: tool:basedpyright
     main: true

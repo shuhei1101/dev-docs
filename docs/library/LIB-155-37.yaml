@@ -48,8 +48,9 @@ catalogs:
         kind: 設定
         purpose: 既定の除外に追加して検査の対象から除外するパス
 verification:
-  state: 未確認
-  detail: '`ANN` を `per-file-ignores` に記録した状態で develop のコードが通ることは、この作業 PR の PoC 検証で確認する。'
+  state: 済
+  detail: '0.17.2 で、PoC（#395）の `select` に `ANN` を加え、`ruff check --select ANN --output-format json` の出力から違反のある 54 ファイル（166 件）を `per-file-ignores` へ `ANN` で記録した。`ruff check .` は終了コード 0 で終わり、記録に無いファイルへ `def f(a: Any) -> None` を追加すると `ANN401` で終了コード 1 で終わった。記録したファイルの違反を修正してその行を削除すると終了コード 0、修正せずに行だけ削除すると `ANN401` で終了コード 1 で終わった。一致する全てのパターンの規則を合わせて無視するため、`"tests/**"` の行と個別のファイルの行を並べられる。'
+  date: '2026-12-08'
 tags:
   - name: tool:ruff
     main: true

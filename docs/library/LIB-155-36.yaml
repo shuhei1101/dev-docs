@@ -52,7 +52,7 @@ catalogs:
 verification:
   state: 済
   date: '2026-12-08'
-  detail: 2.17 を `uv run --with import-linter lint-imports --config` で、`dev_docs` の `main`・`server`・`features`・`integrations`・`shared` の layers 契約と `exclude_type_checking_imports = True` で develop のコードに実行し、`features` から `server` への 4 件と `main` への 1 件を違反として出した。直下に `.import_linter_cache/` を作ることを確認した。
+  detail: 2.17 を `uv run --with import-linter lint-imports --config` で、`dev_docs` の `main`・`server`・`features`・`integrations`・`shared` の layers 契約と `exclude_type_checking_imports = True` で develop のコードに実行し、`features` から `server` への 4 件と `main` への 1 件を違反として出した。直下に `.import_linter_cache/` を作り、その中に `*` だけの `.gitignore` を配置することを確認した。PoC（#395）で `[tool.importlinter]` に 5 件を `ignore_imports` へ記録した契約を配置し、`uv run lint-imports` が `KEPT (5 ignored imports)` と終了コード 0 で終わること、`dev_docs.shared` から `dev_docs.server` を import するファイルを追加するとその import を出力して終了コード 1 で終わることを確認した。
 tags:
   - name: tool:import-linter
     main: true
