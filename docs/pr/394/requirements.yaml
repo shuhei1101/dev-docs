@@ -1,0 +1,46 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-2.yaml
+    impact: run_only
+    detail: 開発の検査の道具だけを入れ替え、利用者が導入して起動する流れは変わらないが、パッケージの定義を変えるため導入して起動できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: run_only
+    detail: 更新で依存をそろえ直す流れは変わらないが、パッケージの定義を変えるため更新して起動できることを確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: 文書を画面で参照する流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/test-procedure/TP-155-1.yaml
+    new: false
+    change: lint の層の説明と全件実行の `uv run mypy .` を、basedpyright の型検査と import-linter の依存の向きの検査に置き換える
+    status: todo
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: 無視するパスの `.mypy_cache/` を除き、import-linter のキャッシュのフォルダを追加する
+    status: todo
+  - page: docs/library/LIB-155-35.yaml
+    new: true
+    change: basedpyright の外部ライブラリの設計書（strict・`reportExplicitAny`・ベースラインの使用方法）を新規作成する
+    status: todo
+  - page: docs/library/LIB-155-36.yaml
+    new: true
+    change: import-linter の外部ライブラリの設計書（layers 契約の使用方法）を新規作成する
+    status: todo
+scope_out:
+  - item: 既存の `Any`（`src/` の 241 か所）の修正と、修正したファイルのベースライン・`per-file-ignores` からの除外
+    reason: 要望は既存の違反を段階的に修正する方針を決めることで、箇所の修正は含まない。この作業 PR のベースラインを前提にする後続
+    plan: to_file
+  - item: ty の型検査を並行して実行する
+    reason: 規約『スタイル』のツール構成は ty を試験的に並行して実行するが、要望は basedpyright・import-linter を挙げて ty を挙げていない。含めるかはレビューで確定する（今の判断はスコープ外）
+    plan: to_file
+  - item: '`.get("…") or <リテラル>` の既定値の直書き（81 か所）の修正'
+    reason: Issue の現状に挙がっているが、やりたいことに含まれない。含めるかはレビューで確定する（今の判断はスコープ外）
+    plan: to_file
+  - item: ruff の外部ライブラリの設計書の新規作成
+    reason: ruff は既に使用している道具で設計書を持たず、今回は規則を 1 つ追加するだけ。含めるかはレビューで確定する（今の判断はスコープ外）
+    plan: to_file
