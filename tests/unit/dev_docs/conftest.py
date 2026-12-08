@@ -142,7 +142,7 @@ def _config_response(config: dict[str, Any], *, schemas: bool) -> dict[str, Any]
 class FakeIndex:
     """project-index の読み取り API と端末の設定の API の偽物（`httpx.MockTransport` の受け手）。
 
-    入出力は shuhei1101/project-index の develop の `42632c5` の IF-22〜IF-32 に沿う。
+    入出力は shuhei1101/project-index の develop の `2588d67` の IF-22〜IF-32 に沿う。
 
     `docs` は配信元 → リビジョン（`None` は既定）→ 文書の並び、
     `details` は（配信元・パス）→ 文書の取得に追加する値（`markdown`・`failure`・`document`）、
