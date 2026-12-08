@@ -1,0 +1,34 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書の画面で設計書の図を参照したときのノードと線の外観は変わらないが、図の外観の設定を作り直すため壊れていないかを確認する
+    depends_on: []
+docs:
+  - page: docs/module/MOD-155-93.py.yaml
+    new: false
+    change: NODE_KINDS・DEFAULT_NODE_KIND・LINE_KINDS・DEFAULT_LINE を種類の定義から作ると記載する
+    status: todo
+  - page: docs/module/MOD-192-1.py.yaml
+    new: false
+    change: write_bundle_config が種類の定義から作った map の kinds・lines を mdmark の設定に記載すると記載する
+    status: todo
+  - page: docs/module/MOD-155-25.ts.yaml
+    new: false
+    change: mount に指定する map の設定の参照先を種類の定義に替える
+    status: todo
+  - page: docs/library/LIB-155-9.yaml
+    new: false
+    change: map の kinds・lines の設定の場所と、点検に使用する設定の記載を種類の定義に合わせる
+    status: todo
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: 種類の定義のファイルを追加したら、その配置先を記載する
+    status: todo
+scope_out:
+  - item: knowledge と ai-monitor のリポジトリの直下の mdmark.config.yaml の map の値
+    reason: AI Monitor の配布物で、配布元の ai-monitor で扱いを決める。dev-docs の扱いはモジュール構成設計で決め、別のリポジトリの変更は規約『複数リポジトリのAPI契約』に沿って起票する
+    plan: to_file
+  - item: ai-monitor の設計書の生成（features/design_docs/diagrams.py）が持つノードと線の種類
+    reason: ai-monitor が dev-docs の変換を使用し自前の変換を削除する作業が同じ内容で起票済み
+    plan: shuhei1101/ai-monitor#3950
