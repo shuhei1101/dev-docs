@@ -1,0 +1,47 @@
+id: LIB-155-38
+title: ty
+kind: CLI
+lead: Rust で実装した Python の型検査器。`pyproject.toml` の `[tool.ty]` で設定し、診断があっても終了コード 0 で終える `--exit-zero` を持つ。
+purl: pkg:pypi/ty
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - pyproject.toml
+  - docs/test-procedure/TP-155-1.yaml
+upstream: astral-sh/ty
+version:
+  current: 1.3.0
+  latest: 1.3.0
+  checked_on: '2026-12-08'
+  source: uv.lock
+  pinning: '`pyproject.toml` の dev 依存は範囲を付けず、`uv.lock` で固定する'
+license: MIT（商用利用可）
+official_url: https://docs.astral.sh/ty/
+docs_url: https://docs.astral.sh/ty/reference/configuration/
+selection:
+  candidates: 比べていない
+  decision: knowledge の規約『スタイル』（`python-core-style`）のツール構成が、ty を basedpyright と並行して試験的に実行する型検査として挙げているため。
+  consequences: 型検査の正は basedpyright のまま。ty は lint の層で `--exit-zero` を付けて回し、違反を出すだけで lint の層を失敗させない。
+catalogs:
+  - name: コマンド
+    version: 1.3.0
+    entries:
+      - name: ty check --exit-zero
+        kind: コマンド
+        purpose: '`[tool.ty]` の設定でリポジトリを型検査し、error-level の診断があっても終了コード 0 で終える'
+  - name: 設定
+    version: 1.3.0
+    entries:
+      - name: src.exclude
+        kind: 設定
+        purpose: '`[tool.ty.src]` の `exclude`。検査の対象から除外するパスの glob'
+verification:
+  state: 済
+  date: '2026-12-08'
+  detail: 1.3.0 を `uv add --dev ty` で入れ、このリポジトリで PoC（#401）を実行した。`uv run ty check` は error 33 件・warning 6 件の 39 件を出して終了コード 1、`--exit-zero` を付けると同じ 39 件を出して終了コード 0 で終わった。`[tool.ty.src]` に `exclude = ["docs/pr/"]` を設定すると `docs/pr/` の診断が 18 件から 0 件になり、`src/`・`tests/` の 21 件は除外なしと全て一致した。warning-level の診断だけなら `--exit-zero` を付けなくても終了コード 0 で終わる（`--error-on-warning` で 1 にできる）。
+tags:
+  - name: tool:ty
+    main: true
+  - name: topic:ライブラリ
+  - name: topic:型検査
+  - name: topic:lint
