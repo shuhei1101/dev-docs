@@ -63,7 +63,7 @@ class SourceView:
     documents: list[DocumentRow]
     nav: dict[str, Any] | None = None
     decision_folders: list[str] = field(default_factory=list)
-    diff_ignore_keys: list[str] = field(default_factory=lambda: ["updated"])
+    diff_ignore_keys: list[str]
     github_repository: str | None = None
     github_issue_labels: list[str] = field(default_factory=list)
     config_hash: str = ""

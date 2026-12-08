@@ -95,6 +95,7 @@ def _note_view(**row: Any) -> SourceView:
         git=True,
         default_ref="develop",
         documents=[DocumentRow(id="note", paths=["notes/*.yaml"], schema=NOTE_SCHEMA, **row)],
+        diff_ignore_keys=["updated"],
     )
 
 
@@ -169,6 +170,7 @@ def test_build_document_edit_when_markdown(make_document: Callable[..., IndexedD
         git=True,
         default_ref="develop",
         documents=[DocumentRow(id="files", paths=["docs/files.yml"], schema={}, records="files")],
+        diff_ignore_keys=["updated"],
     )
     document = make_document(
         id="guide",

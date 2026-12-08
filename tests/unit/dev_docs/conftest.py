@@ -479,6 +479,7 @@ def make_view() -> Callable[..., SourceView]:
             "git": True,
             "default_ref": "develop",
             "documents": [DocumentRow(id="rules", paths=["docs/*.yaml"], schema=RULE_SCHEMA)],
+            "diff_ignore_keys": ["updated"],
         }
         values.update(overrides)
         return SourceView(**values)
