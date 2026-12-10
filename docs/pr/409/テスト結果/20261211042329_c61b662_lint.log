@@ -1,0 +1,179 @@
+$ (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run basedpyright || rc=1; uv run ty check --exit-zero || rc=1; uv run lint-imports || rc=1; uv run datamodel-codegen --check || rc=1; claude plugin validate . || rc=1; npm run lint || rc=1; npm run typecheck || rc=1; uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.11.0.1 actionlint || rc=1; for u in ...; do gh api ... ; done; exit $rc)
+All checks passed!
+174 files already formatted
+0 errors, 0 warnings, 0 notes
+error[invalid-argument-type]: Argument to function `_walk` is incorrect
+  --> src/dev_docs/features/documents/fields.py:79:38
+   |
+79 |         found, current = _walk(data, tokens[:depth])  # type: ignore[arg-type]
+   |                                      ^^^^^^^^^^^^^^ Expected `Sequence[str | int]`, found `Sequence[str | int | ArraySelector]`
+info: element `ArraySelector` of union `str | int | ArraySelector` is not assignable to `str | int`
+info: Function defined here
+   --> src/dev_docs/features/documents/fields.py:102:5
+    |
+102 | def _walk(data: PlainValue, tokens: Sequence[str | int]) -> tuple[bool, PlainValue]:
+    |     ^^^^^                   --------------------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_walk` is incorrect
+  --> src/dev_docs/features/documents/fields.py:94:40
+   |
+94 |             ok, value = _walk(element, rest)  # type: ignore[arg-type]
+   |                                        ^^^^ Expected `Sequence[str | int]`, found `Sequence[str | int | ArraySelector]`
+info: element `ArraySelector` of union `str | int | ArraySelector` is not assignable to `str | int`
+info: Function defined here
+   --> src/dev_docs/features/documents/fields.py:102:5
+    |
+102 | def _walk(data: PlainValue, tokens: Sequence[str | int]) -> tuple[bool, PlainValue]:
+    |     ^^^^^                   --------------------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_walk` is incorrect
+  --> src/dev_docs/features/documents/fields.py:98:32
+   |
+98 |     found, value = _walk(data, tokens)  # type: ignore[arg-type]
+   |                                ^^^^^^ Expected `Sequence[str | int]`, found `Sequence[str | int | ArraySelector]`
+info: element `ArraySelector` of union `str | int | ArraySelector` is not assignable to `str | int`
+info: Function defined here
+   --> src/dev_docs/features/documents/fields.py:102:5
+    |
+102 | def _walk(data: PlainValue, tokens: Sequence[str | int]) -> tuple[bool, PlainValue]:
+    |     ^^^^^                   --------------------------- Parameter declared here
+
+error[missing-attribute]: Unresolved attribute `__signature__` on type `def tool(**arguments: object) -> CoroutineType[Any, Any, CallToolResult]`
+  --> src/dev_docs/server/mcp/admin.py:90:5
+   |
+90 |     tool.__signature__ = _signature(model)  # type: ignore[attr-defined]
+   |     ^^^^^^^^^^^^^^^^^^
+
+error[unsupported-operator]: Unsupported `>=` operation
+    --> tests/integration/server/test_get_document.py:1272:12
+     |
+1272 |     assert datetime.fromisoformat(body["updatedAt"]) >= before
+     |            -----------------------------------------^^^^------
+     |            |                                            |
+     |            |                                            Has type `datetime[tzinfo]`
+     |            Has type `datetime[tzinfo] | datetime[None]`
+info: Operation fails because operator `>=` is not supported between objects of type `datetime[None]` and `datetime[tzinfo]`
+
+error[invalid-argument-type]: Argument to function `render_diagram` is incorrect
+   --> tests/unit/dev_docs/features/convert/test_diagrams.py:132:36
+    |
+132 |     result = render_diagram(graph, kind, HEAD, link=_no_link)  # type: ignore[arg-type]
+    |                                    ^^^^ Expected `DiagramKind`, found `str`
+info: Function defined here
+   --> src/dev_docs/features/convert/diagrams.py:391:5
+    |
+391 | def render_diagram(
+    |     ^^^^^^^^^^^^^^
+392 |     value: PlainMapping,
+393 |     kind: DiagramKind,
+    |     ----------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `render_diagram` is incorrect
+   --> tests/unit/dev_docs/features/convert/test_diagrams.py:327:28
+    |
+327 |         render_diagram({}, "gantt", HEAD, link=_no_link)  # type: ignore[arg-type]
+    |                            ^^^^^^^ Expected `DiagramKind`, found `Literal["gantt"]`
+info: Function defined here
+   --> src/dev_docs/features/convert/diagrams.py:391:5
+    |
+391 | def render_diagram(
+    |     ^^^^^^^^^^^^^^
+392 |     value: PlainMapping,
+393 |     kind: DiagramKind,
+    |     ----------------- Parameter declared here
+
+error[invalid-argument-type]: Argument is incorrect
+   --> tests/unit/dev_docs/features/migrate/test_service.py:242:40
+    |
+242 |         states=[SourceState(id=row.id, status=status, config=row.config) for row in rows],  # type: ignore[arg-type]
+    |                                        ^^^^^^^^^^^^^ Expected `SourceStateKind`, found `str`
+
+error[missing-union-attribute]: Attribute `destructive_hint` is not defined on `None` in union `ToolAnnotations | None`
+  --> tests/unit/dev_docs/server/mcp/test_admin.py:36:15
+   |
+36 |         name: by_name[name].annotations.destructive_hint  # type: ignore[union-attr]
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `read_only_hint` is not defined on `None` in union `ToolAnnotations | None`
+  --> tests/unit/dev_docs/server/mcp/test_admin.py:39:12
+   |
+39 |     assert by_name["status"].annotations.read_only_hint is True  # type: ignore[union-attr]
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument is incorrect
+  --> tests/unit/dev_docs/server/mcp/test_result.py:70:23
+   |
+70 |         FormatRequest(format="x")  # type: ignore[arg-type]
+   |                       ^^^^^^^^^^ Expected `Literal["markdown", "json"]`, found `Literal["x"]`
+
+error[invalid-argument-type]: Argument to function `build_lifespan` is incorrect
+  --> tests/unit/dev_docs/server/test_lifespan.py:34:9
+   |
+34 |         [_fake_mcp("admin", events)],  # type: ignore[list-item]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected `Sequence[MCPServer[Any]]`, found `list[SimpleNamespace]`
+info: Function defined here
+  --> src/dev_docs/server/lifespan.py:14:5
+   |
+14 | def build_lifespan(
+   |     ^^^^^^^^^^^^^^
+15 |     mcps: Sequence[MCPServer], *, project_index: ProjectIndexClient
+   |     ------------------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `build_lifespan` is incorrect
+  --> tests/unit/dev_docs/server/test_lifespan.py:35:9
+   |
+35 |         project_index=SimpleNamespace(aclose=aclose),  # type: ignore[arg-type]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected `ProjectIndexClient`, found `SimpleNamespace`
+info: Function defined here
+  --> src/dev_docs/server/lifespan.py:14:5
+   |
+14 | def build_lifespan(
+   |     ^^^^^^^^^^^^^^
+15 |     mcps: Sequence[MCPServer], *, project_index: ProjectIndexClient
+   |                                   --------------------------------- Parameter declared here
+
+Found 13 diagnostics
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 83 files, 232 dependencies.
+------------------------------------
+
+dev_docs の層 KEPT (5 ignored imports)
+
+Contracts: 1 kept, 0 broken.
+Validating marketplace manifest: /home/shuhei2441/repo/dev-docs/.claude/worktrees/refactor-lint-fix-baseline-type-violations/.claude-plugin/marketplace.json
+
+⚠ Found 3 warnings:
+
+  ❯ description: No marketplace description provided. Adding a description helps users understand what this marketplace offers
+  ❯ plugins[0] plugin.json → version: No version specified. Consider adding a version following semver (e.g., "1.0.0")
+  ❯ plugins[0] plugin.json → author: No author information provided. Consider adding author details for plugin attribution
+
+ℹ Advice (does not change the verdict):
+
+  ❯ /home/shuhei2441/repo/dev-docs/.claude/worktrees/refactor-lint-fix-baseline-type-violations/README.md: This README has no line that installs "dev-docs" from a marketplace. Add the install line, which works in one step on Claude Code 2.1.275 or later. In it, replace <owner>/<repo> with the repository that holds the marketplace.
+      /plugin install dev-docs --marketplace <owner>/<repo>
+
+✔ Validation passed with warnings
+
+> lint
+> eslint frontend tests/unit/frontend tests/integration/frontend eslint.config.js
+
+
+> typecheck
+> node node_modules/typescript-native/bin/tsc --noEmit -p frontend/tsconfig.json
+
+exit 0
