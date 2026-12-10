@@ -379,3 +379,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 保存する行の値（内部の関数。端末の設定の取得の行のモデルから、保存の要求が持つキーだけを辞書にする） | `model_dump`・`SettingsSourceRow`・保存する行 | 端末の設定の画面の行の変換（MOD-155-148 の `_row`） | 別に新規作成する。画面の行は状態を加えた画面の型を作り、移し替えは保存の要求にそのまま指定する辞書を作る |
+    | 取得した行の前のバージョンの行への変換（内部の関数 `_view_row`。取得の行のモデルの保存の要求が持つキーだけを `LegacySourceRow` にする） | `_row_value`・`model_dump`・`LegacySourceRow` | このファイルの内部の関数 `_row_value`（同じキーを辞書にする） | 既存を広げる。`_row_value` を改名し、戻り値を辞書から `LegacySourceRow` にする |
+    | `config` の表示の文字列（内部の関数 `_config_label`。`LegacySourceRow` の検証に合格しない行の元の `config` を `unresolved` に加える文字列にする） | `config`・`unresolved`・`join`・`sequence_of`・`_config_list` | 共通の `sequence_of`（配列の要素の並び）、migrate/types.py の `LegacySourceRow._config_list`（検証の前に `config` を配列にする） | 別に新規作成する。`sequence_of` は文字列を空の並びにし、`_config_list` は検証の中でだけ動くため、検証に合格しない行の文字列の `config` をそのまま表示できない |
