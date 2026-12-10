@@ -367,6 +367,9 @@ functions:
         condition: 'project-index の今の行に `storage.type: disk` の local、`sources` に `storage` の無い sample'
         mock: '`SourcesPort` の偽物（保存した行を記録する）'
         expected: '保存した local の行に `storage: {type: disk}` があり、sample の行に `storage` が無い'
+    callees:
+      - MOD-155-190#functions[roundtrip_entries]
+      - MOD-155-243#functions[object_items]
 tags:
   - name: topic:移行
     main: true
@@ -387,3 +390,6 @@ refs:
   - to: MOD-155-190
     type: requires
     when: 往復編集の設定の参照・書き換えを変えるときに、共通の往復編集の関数と突き合わせる。
+  - to: MOD-155-243
+    type: requires
+    when: 往復編集の `sources` の行の受け方を変えるときに、共通の『型を持たない値の配列の要素』と突き合わせる。
