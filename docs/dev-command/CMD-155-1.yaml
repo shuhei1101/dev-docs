@@ -103,8 +103,8 @@ categories:
          ```
     verification:
       state: 未確認
-      date: '2026-11-13'
-      detail: worktree で `npm run build`・`npm run api:generate`・`npm run build-storybook` を実行し、終了コード 0 で成果物ができることを確認した（2026-10-30）。Storybook は、ビルドだけを確認し、ブラウザで開いて描画することは確認していない。`uv run --frozen python scripts/build_pages.py --out tmp/pages` を Node 24 の環境で実行し、終了コード 0 で `tmp/pages/index.html` に文書 14 件（公開ドキュメント 12 件と判定フローチャート 2 件）がまとまることを確認した（2026-11-13）。`uv run datamodel-codegen` を worktree で実行し、終了コード 0 で `src/dev_docs/integrations/project_index/models.py` が commit 済みの内容から変わらないことを確認した（2026-12-08）
+      date: '2026-12-11'
+      detail: worktree で `npm run build`・`npm run api:generate`・`npm run build-storybook` を実行し、終了コード 0 で成果物ができることを確認した（2026-10-30）。Storybook は、ビルドだけを確認し、ブラウザで開いて描画することは確認していない。`uv run --frozen python scripts/build_pages.py --out tmp/pages` を Node 24 の環境で実行し、終了コード 0 で `tmp/pages/index.html` に文書 14 件（公開ドキュメント 12 件と判定フローチャート 2 件）がまとまることを確認した（2026-11-13）。worktree で project-index のクローンから commit 06415a1 の `schemas/openapi.json` を `src/dev_docs/schemas/project-index.openapi.json` へ複製して `uv run datamodel-codegen` を実行し、終了コード 0 で `src/dev_docs/integrations/project_index/models.py` が生成され、続けて `uv run datamodel-codegen --check` が終了コード 0 を返却することを確認した（2026-12-11）
   - name: 取り込み前の検査
     commands: |-
       `frontend/` を変えた commit では、lefthook の pre-commit が画面を再ビルドして `src/dev_docs/screen/` をステージへ戻す。
