@@ -519,3 +519,8 @@ tags:
   - name: tool:project-index
 test_files:
   - tests/unit/dev_docs/features/metadata/test_commits.py
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_list_of`（配列ならその要素の並び、配列でなければ空の並び） | 配列・並び・`or []`・`as_sequence`・`_mappings` | 共通の `as_sequence`（配列でなければ `TypeError`）、`nav.py` の `_mappings`（辞書の要素だけを並べる） | 別に新規作成する（project-index の応答に配列が無いときは空にする受け方で、型が違えばエラーにする `as_sequence` と、辞書だけを残す `_mappings` と意味が違う） |

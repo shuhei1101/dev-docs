@@ -214,3 +214,8 @@ tags:
     main: true
   - name: tool:jsonschema
   - name: topic:項目
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_JsonValue`（jsonschema が受ける JSON の値の型） | JSON の値・`_JsonParameter`・`PlainValue`・`JsonValue` | 共通の `PlainValue`（YAML の日付・日時を持つ）、jsonschema の型スタブの `_JsonParameter`（内部の名前で import できない）、pydantic の `JsonValue`（`list`・`dict` で表して不変） | 別に新規作成する（jsonschema の `iter_errors` の引数の型と同じ構造を、このファイルの内部の型として持つ。素の値を渡すときに `cast` する） |

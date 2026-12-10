@@ -217,3 +217,8 @@ refs:
   - to: MOD-155-243
     type: requires
     when: YAML の読み込みの戻り値の型を変えるときに、素の値の型と突き合わせる。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_ScalarRepresenter`（スカラーを書き出す ruamel.yaml の representer のうち、使用するメソッドの Protocol） | representer・`represent_scalar`・`Protocol`・`BaseRepresenter` | ruamel.yaml の `BaseRepresenter`（引数に型を持たず、呼ぶと型が分からないと型検査が診断する） | 別に新規作成する（外部ライブラリの型を持たない引数を、使用するメソッドだけの Protocol で受ける） |
