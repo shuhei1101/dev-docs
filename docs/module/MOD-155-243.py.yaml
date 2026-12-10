@@ -38,6 +38,7 @@ notes:
     | 関数 `as_mapping`・`as_sequence`（素の値を辞書・配列として扱う） | 辞書として扱う・配列として扱う・`as_`・`_as_list`・`_mappings`・`_list_of`・`isinstance` | 絞り込みの `as_datetime`（日時への変換）、`schema_check.py`・`aliases.py` の `_as_list`（文字列の並びへの変換）、`nav.py` の `_mappings`・`commits.py` の `_list_of`（配列でなければ空の並びにする） | 別に新規作成する。候補は値を変換するか、型が違う値を空の並びに置き換えるもので、型が違えばエラーにする素の値の型の確認と意味が違う。テストが応答の JSON・YAML の入れ子の値を参照する箇所で繰り返し使用するため、共通に配置する |
     | 関数 `text_of`・`sequence_of`・`mappings_of`・`mapping_of`（無い・型が違う値を既定の値にして取り出す） | 既定値・`or ""`・`or []`・`or {}`・`_items`・`_mappings`・`_list_of`・`_as_list`・`as_sequence`・`get` | 変換の `diagrams.py`・`markdown.py` の `_items`、画面の API の `nav.py` の `_mappings`、メタデータの `commits.py` の `_list_of`（どれも内部の関数で、配列でなければ空の並びにする）、このファイルの `as_mapping`・`as_sequence`（型が違えば `TypeError`） | 既存を広げる。4 つの内部の関数は同じ受け方を別々に持つため、このファイルへ公開の関数として集めて置き換え、`.get(…) or <リテラル>` の既定値（空の文字列・空の並び・空の辞書）をこのファイルの関数の中だけに持つ。`as_mapping`・`as_sequence` は型が違う値をエラーにする意味のまま残す |
     | 型 `PlainScalar`・`PlainValue`・`PlainMapping`・`PlainDict` | 同上（型の行） | pydantic の `pydantic.JsonValue`（再帰の JSON の値の型） | 使用しない。YAML の `date`・`datetime` を持たず、`list`・`dict` で表して不変のため `dict[str, str]` などをそのまま指定できない |
+    | 関数 `object_items`・`object_entries`（型を持たない値を、配列・辞書なら型を持つ並び・辞書で受ける） | 型を持たない値・`cast("list[object]"`・`cast(dict[object, object]`・`isinstance(value, list)`・`sequence_of`・`mapping_of` | このファイルの `sequence_of`・`mapping_of`（素の値 `PlainValue` を受け、型を持たない値を受けない）、`schema_check.py` の `_as_list`（`cast(list[object], value)` で配列を受け、要素を文字列にする）、移し替えの `service.py` の `cast("list[object]", rows)` | 既存を広げる。型を持たない値を配列・辞書として受ける `cast` をこの 2 つの関数の中だけに持ち、`schema_check.py` の `_as_list`・`_keys`、移し替えの steps.py・service.py、列の設定の columns.py はこれを呼ぶ。`sequence_of`・`mapping_of` は素の値を受ける意味のまま残す |
 tags:
   - name: topic:ユーティリティ
     main: true
@@ -286,3 +287,71 @@ functions:
         condition: '`None`・`[1]`'
         mock: なし
         expected: どれも `{}`
+  - name: object_items
+    title: 型を持たない値の配列の要素
+    kind: 関数
+    container: shared/plain_value.py
+    usecase: 共通
+    role: 型の確認
+    summary: 型を持たない値が配列（`list`）なら、要素の型を問わない並びの型で受ける
+    scope: public
+    is_async: false
+    thread_safe: true
+    args:
+      - name: value
+        title: 値
+        type: object
+        required: true
+        passing: positional
+        description: 型を持たない外部ライブラリ（ruamel.yaml・jsonschema）が返却した値
+    returns:
+      type: list[object]
+      description: 配列なら `value` そのもの。配列でなければ空の並び
+    process: 1. `list` なら要素の型を問わない並びの型で受けて返却し、`list` でなければ空の並びを返却する（型引数を持たない値を受ける `cast` はこの関数の中だけに持つ）
+    unit_tests:
+      - name: test_object_items
+        case: 正常
+        summary: 配列の要素の並び
+        condition: '`[1, "a"]`'
+        mock: なし
+        expected: '`[1, "a"]`'
+      - name: test_object_items_when_not_list
+        case: 正常
+        summary: 配列でない
+        condition: '`"a"`'
+        mock: なし
+        expected: '`[]`'
+  - name: object_entries
+    title: 型を持たない値の辞書
+    kind: 関数
+    container: shared/plain_value.py
+    usecase: 共通
+    role: 型の確認
+    summary: 型を持たない値が辞書（`dict`）なら、キーと値の型を問わない辞書の型で受ける
+    scope: public
+    is_async: false
+    thread_safe: true
+    args:
+      - name: value
+        title: 値
+        type: object
+        required: true
+        passing: positional
+        description: 型を持たない外部ライブラリ（jsonschema・`json`）が返却した値
+    returns:
+      type: dict[object, object] | None
+      description: 辞書なら `value` そのもの。辞書でなければ `None`（空の辞書と分ける）
+    process: 1. `dict` ならキーと値の型を問わない辞書の型で受けて返却し、`dict` でなければ `None` を返却する
+    unit_tests:
+      - name: test_object_entries
+        case: 正常
+        summary: 辞書
+        condition: '`{"a": 1}`'
+        mock: なし
+        expected: '`{"a": 1}`'
+      - name: test_object_entries_when_not_dict
+        case: 正常
+        summary: 辞書でない
+        condition: '`["a"]`'
+        mock: なし
+        expected: '`None`'

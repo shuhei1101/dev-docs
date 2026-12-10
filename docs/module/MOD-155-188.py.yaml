@@ -87,6 +87,8 @@ functions:
       type: list[str]
       description: 要素を文字列にした並び。配列でなければ空
     process: 1. 配列なら要素を文字列にした並びを、配列でなければ空の並びを返却する
+    callees:
+      - MOD-155-243#functions[object_items]
   - name: _from_error
     title: 誤りの違反への変換
     kind: 関数
@@ -200,10 +202,17 @@ tags:
     main: true
   - name: tool:jsonschema
   - name: topic:項目
+  - name: topic:型
+  - name: topic:スキーマ
+  - name: action:検証
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `_JsonValue`（jsonschema が受ける JSON の値の型） | JSON の値・`_JsonParameter`・`PlainValue`・`JsonValue` | 共通の `PlainValue`（YAML の日付・日時を持つ）、jsonschema の型スタブの `_JsonParameter`（内部の名前で import できない）、pydantic の `JsonValue`（`list`・`dict` で表して不変） | 別に新規作成する（jsonschema の `iter_errors` の引数の型と同じ構造を、このファイルの内部の型として持つ。素の値を渡すときに `cast` する） |
-    | `_keys`（誤りの値が辞書ならキーを文字列の並びにする。辞書でなければ `None`） | キー・`keys`・辞書として扱う・`_as_list`・`as_mapping` | 『必須のキーの読み込み』（`_as_list`。配列の要素を文字列にする）、共通の plain_value.py の `as_mapping`（素の値を受け、型を持たない jsonschema の誤りの値を受けない） | 別に新規作成する（`_as_list` は配列、`_keys` は辞書を受け、受ける値の構造が違う。辞書でないことを `None` で返却し、空の辞書と分ける） |
+    | `_keys`（誤りの値が辞書ならキーを文字列の並びにする。辞書でなければ `None`） | キー・`keys`・辞書として扱う・`_as_list`・`as_mapping`・`object_entries` | 『必須のキーの読み込み』（`_as_list`。配列の要素を文字列にする）、共通の plain_value.py の `as_mapping`（素の値を受け、型を持たない jsonschema の誤りの値を受けない）・`object_entries`（型を持たない値を辞書として受ける） | 別に新規作成する（辞書は `object_entries` で受け、キーを文字列の並びにするところだけをこの関数に持つ） |
     | `_validator`（スキーマの検査器を jsonschema の `Validator` の型で受ける） | 検査器・`Validator`・`Draft202012Validator`・`validator` | jsonschema の `Draft202012Validator`（`iter_errors` の引数と戻り値が型を持たない）、jsonschema の型スタブの `Validator` の Protocol（`iter_errors` が型を持つ） | 既存を使用する（`Validator` の Protocol を戻り値の型にした関数で検査器を作り、新規の型は作らない） |
+refs:
+  - to: MOD-155-243
+    type: requires
+    when: 型を持たない jsonschema の誤りの値の受け方を変えるときに、共通の『型を持たない値の配列の要素』・『型を持たない値の辞書』と突き合わせる。
