@@ -116,7 +116,7 @@ functions:
     args:
       - name: data
         title: 内容
-        type: Mapping[str, Any]
+        type: PlainMapping
         required: true
         passing: positional
         description: 文書の内容
@@ -128,13 +128,13 @@ functions:
         description: ドット記法・`[n]`・`[]`・`[{キー}]`
       - name: default
         title: 無いときの値
-        type: Any
+        type: PlainValue
         required: false
         default: None
         passing: keyword
         description: 途中のキーが無い・位置が範囲の外・型が辞書や配列でないときに返却する値
     returns:
-      type: Any
+      type: PlainValue
       description: 指した値か `default`。パスが `ArraySelector` を含むときは、選んだ要素ごとに残りのパスをたどった値の配列（たどれない要素は除く）
     process: |-
       1. 『項目のパスの分解』で分ける

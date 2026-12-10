@@ -251,7 +251,7 @@ functions:
     args:
       - name: values
         title: 値の並び
-        type: Sequence[Any]
+        type: Sequence[PlainValue]
         required: true
         passing: positional
         description: '`decisions` のキーの値'
@@ -262,7 +262,7 @@ functions:
         passing: positional
         description: リンクにする検討事項と、相対パスの起点
     returns:
-      type: list[Any]
+      type: list[PlainValue]
       description: 要素ごとに、リンクにする ID は `[{ID}]({相対パス})`、それ以外はそのままの値の並び
     process: |-
       1. 要素が文字列で文脈の `decisions` にあれば、文書のパスのフォルダから `{DECISION_PAGE_PREFIX}{ID}` への相対パス（`/` 区切り・URL エンコード）へのリンクにする

@@ -29,13 +29,13 @@ functions:
     args:
       - name: before
         title: 前
-        type: Mapping[str, Any]
+        type: PlainMapping
         required: true
         passing: positional
         description: 前の内容（追加した文書は空）
       - name: after
         title: 後
-        type: Mapping[str, Any]
+        type: PlainMapping
         required: true
         passing: positional
         description: 後の内容（削除した文書は空）
@@ -47,7 +47,7 @@ functions:
         passing: keyword
         description: '`diff.ignore_keys`。最上位のキーの名前'
     returns:
-      type: dict[str, tuple[Any, Any]]
+      type: dict[str, tuple[PlainValue, PlainValue]]
       description: キーのパス → (前の値, 後の値)。パスの出る順
     process: |-
       1. 辞書は両方のキーの和を、後の内容の順（前にだけあるキーは末尾）でたどる。`ignore` の最上位のキーは飛ばす

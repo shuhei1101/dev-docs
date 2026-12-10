@@ -79,7 +79,7 @@ functions:
     args:
       - name: value
         title: 値
-        type: Any
+        type: object
         required: true
         passing: positional
         description: 誤りの `validator_value`（`required` の値）
@@ -166,19 +166,19 @@ functions:
     args:
       - name: schema
         title: スキーマ
-        type: Mapping[str, Any]
+        type: PlainMapping
         required: true
         passing: positional
         description: 検査に使用する JSON Schema
       - name: value
         title: 値
-        type: Any
+        type: PlainValue
         required: true
         passing: positional
         description: 検査する値
       - name: registry
         title: 参照の解決先
-        type: Registry[Any] | None
+        type: Registry[PlainValue] | None
         required: false
         default: None
         passing: keyword

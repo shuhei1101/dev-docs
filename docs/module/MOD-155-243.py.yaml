@@ -1,0 +1,42 @@
+id: MOD-155-243
+title: 開発ドキュメントサーバー / 共通 / plain_value.py
+lead: YAML・JSON から読み込んだ素の値の型を受け持ち、共通の plain_value.py を修正するときに参照する。
+data_models:
+  - name: PlainScalar
+    title: 素のスカラー
+    container: shared/plain_value.py
+    usecase: 共通
+    role: 型エイリアス
+    summary: 素の値のうち、辞書・配列でない値
+    description: '`type` 文の別名。`str | int | float | bool | date | datetime | None`。YAML の安全なローダーが日付と日時を `date`・`datetime` で返却するため含める。'
+  - name: PlainValue
+    title: 素の値
+    container: shared/plain_value.py
+    usecase: 共通
+    role: 型エイリアス
+    summary: YAML・JSON から読み込んだ値と、YAML・JSON に書き出す値
+    description: '`type` 文の再帰の別名。`PlainScalar | Sequence[PlainValue] | Mapping[str, PlainValue]`。読み取り専用の `Sequence`・`Mapping` で表し、`dict[str, str]` や `list[int]` もそのまま指定できるようにする。値の種類は `isinstance` で確認してから使用する。'
+  - name: PlainMapping
+    title: 素の値の辞書
+    container: shared/plain_value.py
+    usecase: 共通
+    role: 型エイリアス
+    summary: キーが文字列の、参照するだけの素の値の辞書
+    description: '`type` 文の別名。`Mapping[str, PlainValue]`。引数で受ける文書の値・スキーマ・応答の JSON に使用する。'
+  - name: PlainDict
+    title: 書き換える素の値の辞書
+    container: shared/plain_value.py
+    usecase: 共通
+    role: 型エイリアス
+    summary: キーが文字列の、組み立てる・書き換える素の値の辞書
+    description: '`type` 文の別名。`dict[str, PlainValue]`。戻り値で組み立てる辞書と、モデルのフィールドに使用する。'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 型 `PlainScalar`・`PlainValue`・`PlainMapping`・`PlainDict`（YAML・JSON の素の値） | 素の値・YAML の値・JSON の値・`JsonValue`・`YamlValue`・`type` 文・`TypeAlias` | 共通の `yaml_io.py` の `load_yaml`（戻り値が `Any`）、`Literal` の型エイリアス（`Shape`・`VersionState` など） | 別に新規作成する。同じ役割の型は無く、`load_yaml` は値を読み込む関数で、型は画面の API・MCP の応答・スクリプトからも使用するため、YAML の読み書きと分けて共通に配置する |
+tags:
+  - name: topic:ユーティリティ
+    main: true
+  - name: topic:型
+  - name: topic:型ヒント
