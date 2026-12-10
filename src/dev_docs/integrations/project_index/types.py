@@ -260,10 +260,17 @@ def _false_if_none(value: object) -> object:
     return False if value is None else value
 
 
+def _empty_list_if_none(value: object) -> object:
+    """`null` を空の配列にする（それ以外はそのまま検証に回す）。"""
+    return [] if value is None else value
+
+
 # 書き込みの API の応答の、null を返却しうる文字列（削除の結果の diff など）
 type NullableText = Annotated[str, BeforeValidator(_empty_if_none)]
 # 書き込みの API の応答の、null を返却しうる真偽値
 type NullableFlag = Annotated[bool, BeforeValidator(_false_if_none)]
+# 書き込みの API の応答の、null を返却しうる配列
+type NullableList[T] = Annotated[list[T], BeforeValidator(_empty_list_if_none)]
 
 
 class CommitViolation(BaseModel):
@@ -296,7 +303,7 @@ class CommitConflict(BaseModel):
     # 差分確認は None
     branch: str | None = None
     base_commit: NullableText = Field(default="", alias="baseCommit")
-    errors: list[CommitViolation] = Field(default_factory=list[CommitViolation])
+    errors: NullableList[CommitViolation] = Field(default_factory=list[CommitViolation])
     # スクリプトの指定が無い・差分確認は None
     script: CommitScriptOutput | None = None
 
@@ -329,7 +336,7 @@ class CommitResponse(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     applied: NullableFlag = False
-    results: list[CommitResultItem] = Field(default_factory=list[CommitResultItem])
+    results: NullableList[CommitResultItem] = Field(default_factory=list[CommitResultItem])
     commit: CommitCreated | None = None
     conflict: CommitConflict | None = None
 
@@ -343,10 +350,10 @@ class CommitProblem(BaseModel):
     detail: str | None = None
     # 編集を始めたときのコミットが起点に使えない理由（not_ancestor など）
     reason: str | None = None
-    next_steps: list[str] = Field(default_factory=list[str], alias="nextSteps")
+    next_steps: NullableList[str] = Field(default_factory=list[str], alias="nextSteps")
     # 直コミットを許可していない種類（403）
-    kinds: list[str] = Field(default_factory=list[str])
-    errors: list[CommitViolation] = Field(default_factory=list[CommitViolation])
+    kinds: NullableList[str] = Field(default_factory=list[str])
+    errors: NullableList[CommitViolation] = Field(default_factory=list[CommitViolation])
 
     def message(self, status: int) -> str:
         """`detail`、無ければ `title`、無ければ状態コードの既定の説明を返却する。"""
