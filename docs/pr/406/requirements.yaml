@@ -1,0 +1,69 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書の変換（convert）・ナビゲーション（view/nav）・本文の編集の情報（view/edit）の内部の書き方が変わる。参照の振る舞いは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 編集中の変更の送信結果の受け取り（metadata/commits）の内部の書き方が変わる。送信の振る舞いは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-10.yaml
+    impact: run_only
+    detail: 起動（main）と端末の設定の読み込み（settings/query）・project-index の応答の受け取り（client）の内部の書き方が変わる。起動の振る舞いは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: run_only
+    detail: 端末の設定の移し替え（migrate）の内部の書き方が変わる。移し替えの振る舞いは変えない
+    depends_on: []
+docs:
+  - page: docs/module/MOD-155-97.py.yaml
+    new: false
+    change: 既定値を集めたモデル・定数と、Any を置き換えた型に追随する
+    status: todo
+  - page: docs/module/MOD-155-93.py.yaml
+    new: false
+    change: 既定値を集めたモデル・定数と、Any を置き換えた型に追随する
+    status: todo
+  - page: docs/module/MOD-155-99.py.yaml
+    new: false
+    change: 既定値を集めたモデル・定数に追随する
+    status: todo
+  - page: docs/module/MOD-155-218.py.yaml
+    new: false
+    change: project-index の書き込みの API の応答を受けるモデル・既定値に追随する
+    status: todo
+  - page: docs/module/MOD-155-119.py.yaml
+    new: false
+    change: 既定値を集めたモデル・定数と、Any を置き換えた型に追随する
+    status: todo
+  - page: docs/module/MOD-155-146.py.yaml
+    new: false
+    change: 既定値を集めたモデル・定数と、Any を置き換えた型に追随する
+    status: todo
+  - page: docs/module/MOD-155-229.py.yaml
+    new: false
+    change: 既定値を集めたモデル・定数と、Any を置き換えた型に追随する
+    status: todo
+  - page: docs/module/MOD-155-160.py.yaml
+    new: false
+    change: 既定値を集めたモデル・定数と、Any を置き換えた型に追随する
+    status: todo
+  - page: docs/module/MOD-155-215.py.yaml
+    new: false
+    change: 既定値を集めたモデル・定数と、Any を置き換えた型に追随する
+    status: todo
+  - page: docs/module/MOD-155-174.py.yaml
+    new: false
+    change: 既定値を集めた定数に追随する
+    status: todo
+scope_out:
+  - item: per-file-ignores の 7 ファイル以外の明示の Any の修正
+    reason: '#397（作業 PR #403）で修正済みで、計画で 7 ファイルだけをこの Issue へ移した'
+    plan: none
+  - item: ベースラインに残る明示の Any 以外の違反（暗黙の Any・reportPrivateUsage など）の修正
+    reason: 要望に含まれない。同じ内容の open の Issue がある（対象のファイルで修正の結果消える違反はそのまま取り除く）
+    plan: '#405'
