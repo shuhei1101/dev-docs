@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from typing import cast
 
 import pytest
 
@@ -16,9 +16,9 @@ def _rename_step(version: str = "2") -> PlainDict:
     return {"op": "rename", "path": "a", "to": "b", "description": f"{version} で a を b にする"}
 
 
-def _step(op: str, path: str, **overrides: Any) -> MigrationStep:
+def _step(op: str, path: str, **overrides: object) -> MigrationStep:
     """手順 1 つを作る。"""
-    values: PlainDict = {
+    values: dict[str, object] = {
         "version": "2",
         "op": op,
         "path": path,
@@ -27,7 +27,8 @@ def _step(op: str, path: str, **overrides: Any) -> MigrationStep:
         "description": "手順",
     }
     values.update(overrides)
-    return MigrationStep(**values)
+    construct = cast("Callable[..., MigrationStep]", MigrationStep)
+    return construct(**values)
 
 
 def test_load_steps(write_steps: Callable[..., None]) -> None:

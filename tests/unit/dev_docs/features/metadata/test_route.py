@@ -1,15 +1,20 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from dev_docs.features.metadata.route import build_metadata_router
 from dev_docs.server.error_handlers import register_error_handlers
+from dev_docs.shared.plain_value import PlainDict
 
 from ...conftest import FakeIndex, config_json
+
+if TYPE_CHECKING:
+    from dev_docs.main import Handlers
+
 
 COMMIT_BODY = {
     "edits": [
@@ -27,7 +32,7 @@ COMMIT_BODY = {
     "message": "タグを修正する",
     "baseCommit": "0a1b2c3",
 }
-REFS = {
+REFS: PlainDict = {
     "git": True,
     "defaultRef": "develop",
     "branches": [{"name": "develop", "commit": "0a1b2c3"}],
@@ -36,7 +41,7 @@ REFS = {
 }
 
 
-def _client(make_handlers: Callable[..., Any]) -> TestClient:
+def _client(make_handlers: Callable[..., Handlers]) -> TestClient:
     """メタデータのルートと例外のハンドラを持つアプリの TestClient を作る。"""
     app = FastAPI()
     register_error_handlers(app)
@@ -45,7 +50,7 @@ def _client(make_handlers: Callable[..., Any]) -> TestClient:
 
 
 def test_build_metadata_router_when_metadata(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """メタデータの取得（正常系）。"""
     # 準備
@@ -71,7 +76,7 @@ def test_build_metadata_router_when_metadata(
 
 
 def test_build_metadata_router_when_cross_origin(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """別のオリジン（異常系）。"""
     # 準備
@@ -88,7 +93,7 @@ def test_build_metadata_router_when_cross_origin(
 
 
 def test_build_metadata_router_when_ref(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """リビジョンを指定した取得（正常系）。"""
     # 準備

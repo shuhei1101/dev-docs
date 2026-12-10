@@ -11,11 +11,10 @@ from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
 
 import pytest
 
-from dev_docs.shared.plain_value import PlainDict
+from dev_docs.shared.plain_value import PlainDict, as_mapping
 
 HOOKS_DIR = Path(__file__).parents[3] / "plugins" / "dev-docs" / "hooks"
 
@@ -33,6 +32,11 @@ class HookRun:
         """標準出力を JSON として読み込んだ値を返却する。"""
         value: PlainDict = json.loads(self.stdout)
         return value
+
+    @property
+    def context(self) -> str:
+        """標準出力の `hookSpecificOutput.additionalContext` を返却する。"""
+        return str(as_mapping(self.output["hookSpecificOutput"])["additionalContext"])
 
 
 @pytest.fixture
@@ -114,7 +118,7 @@ def context_server() -> Callable[..., AbstractContextManager[ContextServer]]:
                     # フックが打ち切って閉じた接続への書き込み
                     return
 
-            def log_message(self, format: str, *args: Any) -> None:
+            def log_message(self, format: str, *args: object) -> None:
                 return
 
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)

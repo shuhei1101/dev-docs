@@ -6,7 +6,13 @@ import signal
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from contextlib import AbstractContextManager
+
+    from .conftest import ContextServer, HookRun
+
 
 HOOKS_DIR = Path(__file__).parents[3] / "plugins" / "dev-docs" / "hooks"
 EVENT = {"session_id": "s1", "cwd": "/repo/sample", "source": "startup"}
@@ -62,7 +68,9 @@ def _wait_for(path: Path, timeout_sec: float = 5) -> str:
 
 
 def test_normal_when_server_listening(
-    tmp_path: Path, run_hook: Callable[..., Any], context_server: Callable[..., Any]
+    tmp_path: Path,
+    run_hook: Callable[..., HookRun],
+    context_server: Callable[..., AbstractContextManager[ContextServer]],
 ) -> None:
     """つながったサーバーには何も依頼せず、文脈を入れずに戻る（正常系）。"""
     # 準備・実行
@@ -82,7 +90,7 @@ def test_normal_when_server_listening(
 
 
 def test_normal_when_server_down(
-    tmp_path: Path, run_hook: Callable[..., Any], free_port: Callable[[], int]
+    tmp_path: Path, run_hook: Callable[..., HookRun], free_port: Callable[[], int]
 ) -> None:
     """つながらなければ `dev-docs serve` を切り離して起動し、再接続を案内する（正常系）。"""
     # 準備
@@ -100,7 +108,7 @@ def test_normal_when_server_down(
     # 検証
     try:
         recorded = _wait_for(args_file)
-        context = result.output["hookSpecificOutput"]["additionalContext"]
+        context = result.context
         assert result.code == 0
         assert recorded == "-m dev_docs serve"
         assert "/mcp" in context
@@ -113,7 +121,7 @@ def test_normal_when_server_down(
 
 
 def test_normal_when_xdg_config_home_set(
-    tmp_path: Path, run_hook: Callable[..., Any], free_port: Callable[[], int]
+    tmp_path: Path, run_hook: Callable[..., HookRun], free_port: Callable[[], int]
 ) -> None:
     """DEV_DOCS_CONFIG が無ければ XDG_CONFIG_HOME の下の端末の設定の clone で起動する（正常系）。"""
     # 準備
@@ -146,7 +154,7 @@ def test_normal_when_xdg_config_home_set(
 
 
 def test_normal_when_terminal_config_missing(
-    tmp_path: Path, run_hook: Callable[..., Any], free_port: Callable[[], int]
+    tmp_path: Path, run_hook: Callable[..., HookRun], free_port: Callable[[], int]
 ) -> None:
     """端末の設定が無ければ、理由と global-setup の案内を入れる（正常系）。"""
     # 準備
@@ -158,14 +166,14 @@ def test_normal_when_terminal_config_missing(
         {"DEV_DOCS_PORT": str(free_port()), "DEV_DOCS_CONFIG": str(config)},
     )
     # 検証
-    context = result.output["hookSpecificOutput"]["additionalContext"]
+    context = result.context
     assert result.code == 0
     assert str(config) in context
     assert "/dev-docs:global-setup" in context
 
 
 def test_normal_when_unit_exists(
-    tmp_path: Path, run_hook: Callable[..., Any], free_port: Callable[[], int]
+    tmp_path: Path, run_hook: Callable[..., HookRun], free_port: Callable[[], int]
 ) -> None:
     """つながらなければ unit を起動し、切り離しては起動しない（正常系）。"""
     # 準備
@@ -174,7 +182,7 @@ def test_normal_when_unit_exists(
     # 実行
     result = run_hook("session_start", EVENT, env)
     # 検証
-    context = result.output["hookSpecificOutput"]["additionalContext"]
+    context = result.context
     assert result.code == 0
     assert record.read_text(encoding="utf-8").splitlines() == [
         f"--user cat {UNIT}",
@@ -186,7 +194,7 @@ def test_normal_when_unit_exists(
 
 
 def test_normal_when_unit_start_fails(
-    tmp_path: Path, run_hook: Callable[..., Any], free_port: Callable[[], int]
+    tmp_path: Path, run_hook: Callable[..., HookRun], free_port: Callable[[], int]
 ) -> None:
     """unit の起動が失敗したら、理由を文脈に入れ、切り離しては起動しない（正常系）。"""
     # 準備
@@ -197,7 +205,7 @@ def test_normal_when_unit_start_fails(
     # 実行
     result = run_hook("session_start", EVENT, env)
     # 検証
-    context = result.output["hookSpecificOutput"]["additionalContext"]
+    context = result.context
     assert result.code == 0
     assert UNIT in context
     assert "Failed to start" in context
@@ -205,7 +213,7 @@ def test_normal_when_unit_start_fails(
 
 
 def test_normal_when_unit_check_times_out(
-    tmp_path: Path, run_hook: Callable[..., Any], free_port: Callable[[], int]
+    tmp_path: Path, run_hook: Callable[..., HookRun], free_port: Callable[[], int]
 ) -> None:
     """`systemctl --user cat` が打ち切られたら、理由を文脈に入れ、切り離しては起動しない（正常系）。"""
     # 準備（1 秒は打ち切りの 0.1 秒を超える値）
@@ -214,7 +222,7 @@ def test_normal_when_unit_check_times_out(
     # 実行
     result = run_hook("session_start", EVENT, env)
     # 検証
-    context = result.output["hookSpecificOutput"]["additionalContext"]
+    context = result.context
     assert result.code == 0
     assert UNIT in context
     assert "systemctl --user cat" in context

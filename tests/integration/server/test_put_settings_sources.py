@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from dev_docs.shared.plain_value import PlainDict, PlainValue
+from dev_docs.shared.plain_value import PlainDict, PlainValue, as_mapping, as_sequence
 
 from .conftest import IndexSource, MockIndex, RealIndex, ServerEnv, materialize, sample_docs
 
@@ -44,7 +44,7 @@ def test_normal(real_index: RealIndex, make_server: Callable[..., ServerEnv]) ->
         "/_api/settings/sources",
         json={
             "expectedVersion": _version(env),
-            "sources": [sample_row, {**extra_row, "config": extra_row["config"][0]}],
+            "sources": [sample_row, {**extra_row, "config": as_sequence(extra_row["config"])[0]}],
         },
         headers=ORIGIN,
     )
@@ -251,10 +251,10 @@ def test_error_when_version_conflict(
     puts = [sent for method, path, sent in mock_index.received if method == "PUT"]
     assert conflict.status_code == 409
     assert conflict.json()["current"] == "v2"
-    assert puts[0]["expectedVersion"] == "v1"
+    assert as_mapping(puts[0])["expectedVersion"] == "v1"
     assert retried.status_code == 200
     assert retried.json()["version"] == "v3"
-    assert puts[1]["expectedVersion"] == "v2"
+    assert as_mapping(puts[1])["expectedVersion"] == "v2"
 
 
 def test_normal_when_storage_sent(

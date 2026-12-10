@@ -2,17 +2,17 @@ from __future__ import annotations
 
 import json
 import socket
+import subprocess
 import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import httpx
 
-from dev_docs.shared.plain_value import PlainDict
+from dev_docs.shared.plain_value import PlainDict, as_mapping, as_sequence
 
-from .conftest import MockIndex
+from .conftest import DevDocsClone, MockIndex
 
 SETTINGS_QUERY = "src/dev_docs/features/settings/query.py"
 MIGRATION_STEPS = (
@@ -69,8 +69,8 @@ def test_normal(
     sample_index: MockIndex,
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    dev_docs_clone: Any,
-    start_serve_from_clone: Callable[..., Any],
+    dev_docs_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
     call_tool: Callable[..., PlainDict],
     started_count: Callable[[Path], int],
@@ -100,15 +100,15 @@ def test_normal(
         "restarting": True,
     }
     assert dev_docs_clone.head() == upstream
-    assert status["structuredContent"]["version"] == "0.3.0"
+    assert as_mapping(status["structuredContent"])["version"] == "0.3.0"
 
 
 def test_normal_when_up_to_date(
     sample_index: MockIndex,
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    dev_docs_clone: Any,
-    start_serve_from_clone: Callable[..., Any],
+    dev_docs_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
     call_tool: Callable[..., PlainDict],
     started_count: Callable[[Path], int],
@@ -127,7 +127,7 @@ def test_normal_when_up_to_date(
         result = call_tool(client, port, "/_admin/mcp/", "update")
     time.sleep(NO_RESTART_WAIT_SEC)
     # 検証
-    data = result["structuredContent"]
+    data = as_mapping(result["structuredContent"])
     assert data["updated"] is False
     assert data["restarting"] is False
     assert data["version"] == data["previous_version"]
@@ -140,8 +140,8 @@ def test_normal_when_migration_needed(
     sample_index: MockIndex,
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    dev_docs_clone: Any,
-    start_serve_from_clone: Callable[..., Any],
+    dev_docs_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
     call_tool: Callable[..., PlainDict],
     started_count: Callable[[Path], int],
@@ -171,12 +171,12 @@ def test_normal_when_migration_needed(
     with httpx.Client(timeout=30) as client:
         status = call_tool(client, port, "/_admin/mcp/", "status", format="json")
     # 検証
-    data = result["structuredContent"]
+    data = as_mapping(result["structuredContent"])
     assert data["updated"] is True
     assert data["migration_needed"] is True
     assert data["restarting"] is False
     assert settings.read_text(encoding="utf-8") == before
-    assert status["structuredContent"]["version"] == "0.0.0"
+    assert as_mapping(status["structuredContent"])["version"] == "0.0.0"
     assert started_count(state_dir) == started
 
 
@@ -184,8 +184,8 @@ def test_error_when_pull_fails(
     sample_index: MockIndex,
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    dev_docs_clone: Any,
-    start_serve_from_clone: Callable[..., Any],
+    dev_docs_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
     call_tool: Callable[..., PlainDict],
     started_count: Callable[[Path], int],
@@ -206,7 +206,7 @@ def test_error_when_pull_fails(
         result = call_tool(client, port, "/_admin/mcp/", "update")
     time.sleep(NO_RESTART_WAIT_SEC)
     # 検証
-    text = result["content"][0]["text"]
+    text = str(as_mapping(as_sequence(result["content"])[0])["text"])
     assert result["isError"] is True
     assert text.startswith("UpdateFailedError")
     assert "git pull --ff-only" in text
@@ -220,8 +220,8 @@ def test_error_when_restart_in_progress(
     sample_index: MockIndex,
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    dev_docs_clone: Any,
-    start_serve_from_clone: Callable[..., Any],
+    dev_docs_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
     call_tool: Callable[..., PlainDict],
     started_count: Callable[[Path], int],
@@ -258,6 +258,8 @@ def test_error_when_restart_in_progress(
     wait_for_restart(state_dir, port, started)
     # 検証
     assert result["isError"] is True
-    assert result["content"][0]["text"].startswith("RestartInProgressError")
+    assert str(as_mapping(as_sequence(result["content"])[0])["text"]).startswith(
+        "RestartInProgressError"
+    )
     assert dev_docs_clone.head() == head
     assert process.poll() is None

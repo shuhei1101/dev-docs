@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -13,13 +12,13 @@ from dev_docs.features.prompt_doc.runtime import (
 )
 from dev_docs.features.prompt_doc.types import PromptInvalidError
 from dev_docs.server.mcp.result import mcp_prompt_ids
-from dev_docs.shared.plain_value import PlainDict
+from dev_docs.shared.plain_value import PlainDict, PlainValue
 
 # 本文に使用しない言い回し
 FORBIDDEN_WORDS = ("MUST", "必ず", "禁止")
 
 
-def _prompt(prompt_id: str, **overrides: Any) -> PlainDict:
+def _prompt(prompt_id: str, **overrides: PlainValue) -> PlainDict:
     """検査を通る最小のプロンプトの値を返却する。"""
     value: PlainDict = {
         "id": prompt_id,

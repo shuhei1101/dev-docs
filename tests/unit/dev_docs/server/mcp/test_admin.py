@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 from types import SimpleNamespace
-from typing import Any, cast
+from typing import TYPE_CHECKING, cast
 
 from mcp.types import CallToolResult, TextContent
 
@@ -13,10 +13,17 @@ from dev_docs.server.mcp.result import tool_prompt_id
 
 from ...conftest import FakeIndex
 
+if TYPE_CHECKING:
+    import uvicorn
+
+    from dev_docs.features.prompt_doc.runtime import PromptSet
+    from dev_docs.main import Handlers
+
+
 TOOL_NAMES = {"status", "restart", "update"}
 
 
-def test_build_admin_mcp(make_mcp_handlers: Callable[..., Any]) -> None:
+def test_build_admin_mcp(make_mcp_handlers: Callable[..., Handlers]) -> None:
     """ツールと注釈（正常系）。"""
     # 準備
     mcp = build_admin_mcp(make_mcp_handlers())
@@ -33,7 +40,7 @@ def test_build_admin_mcp(make_mcp_handlers: Callable[..., Any]) -> None:
 
 
 def test_build_admin_mcp_when_status(
-    fake_index: FakeIndex, make_mcp_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_mcp_handlers: Callable[..., Handlers]
 ) -> None:
     """状態を JSON で返却する（正常系）。"""
     # 準備
@@ -48,11 +55,13 @@ def test_build_admin_mcp_when_status(
     assert {"project_index", "sources"} <= set(result.structured_content)
 
 
-def test_build_admin_mcp_when_restart_in_progress(make_mcp_handlers: Callable[..., Any]) -> None:
+def test_build_admin_mcp_when_restart_in_progress(
+    make_mcp_handlers: Callable[..., Handlers],
+) -> None:
     """再起動の途中をエラーにする（正常系）。"""
     # 準備
     control = RestartControl()
-    control.attach(cast("Any", SimpleNamespace(should_exit=False)))
+    control.attach(cast("uvicorn.Server", SimpleNamespace(should_exit=False)))
     mcp = build_admin_mcp(make_mcp_handlers(restart=control))
     # 実行
     first = asyncio.run(mcp.call_tool("restart", {}))
@@ -68,7 +77,7 @@ def test_build_admin_mcp_when_restart_in_progress(make_mcp_handlers: Callable[..
 
 
 def test_build_admin_mcp_when_descriptions(
-    make_mcp_handlers: Callable[..., Any], bundled_prompts: Any
+    make_mcp_handlers: Callable[..., Handlers], bundled_prompts: PromptSet
 ) -> None:
     """ツールの説明をプロンプトの YAML から描画する（正常系）。"""
     from mcp import Client

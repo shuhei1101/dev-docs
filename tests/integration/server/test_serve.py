@@ -4,17 +4,17 @@ import json
 import os
 import shutil
 import socket
+import subprocess
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import httpx
 import pytest
 
 from dev_docs.features.prompt_doc.runtime import DEFAULT_PROMPTS_DIR, load_prompts
 from dev_docs.server.mcp.result import mcp_prompt_ids, tool_prompt_id
-from dev_docs.shared.plain_value import PlainDict
+from dev_docs.shared.plain_value import PlainMapping, as_mapping
 from dev_docs.shared.yaml_io import load_yaml
 
 from .conftest import MCP_HEADERS, SERVE_WAIT_SEC, IndexSource, MockIndex, sample_docs
@@ -52,7 +52,7 @@ def _listening_addresses(port: int) -> set[str]:
     return found
 
 
-def _mcp(port: int, path: str, payload: PlainDict) -> httpx.Response:
+def _mcp(port: int, path: str, payload: PlainMapping) -> httpx.Response:
     """MCP の JSON-RPC を 1 つ送信する。"""
     return httpx.post(
         f"http://127.0.0.1:{port}{path}", headers=MCP_HEADERS, json=payload, timeout=10
@@ -70,7 +70,7 @@ def test_normal(
     mock_index: MockIndex,
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
 ) -> None:
     """project-index が配信している 2 つの配信元を画面で配信し始める（正常系）。"""
@@ -111,7 +111,7 @@ def test_normal_when_project_index_unreachable(
     tmp_path: Path,
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
 ) -> None:
     """project-index につながらなくても待ち受けを続け、標準エラーとエラーログに出す（正常系）。"""
@@ -153,7 +153,7 @@ def test_normal_when_project_index_unreachable(
 def test_error_when_terminal_config_invalid(
     tmp_path: Path,
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
 ) -> None:
     """端末の設定がスキーマに違反すると待ち受けずに終わる（異常系）。"""
     # 準備
@@ -184,7 +184,7 @@ def test_error_when_port_in_use(
     sample_index: MockIndex,
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
 ) -> None:
     """ポートで待ち受けられないと終わる（異常系）。"""
     # 準備
@@ -208,7 +208,7 @@ def test_error_when_started_twice(
     sample_index: MockIndex,
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
 ) -> None:
     """同じポートで 2 つ同時に起動すると、待ち受けるのは 1 つで、もう片方は待ち受けた方の pid を出して終わる（異常系）。"""
     # 準備
@@ -233,7 +233,7 @@ def test_normal_when_mcp_path_without_slash(
     sample_index: MockIndex,
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
 ) -> None:
     """スラッシュ無しの /_admin/mcp への POST に、リダイレクトを挟まずに MCP が応える（正常系）。"""
@@ -256,7 +256,7 @@ def test_normal_when_mcp_path_without_slash(
 def test_normal_when_xdg_dirs_set(
     sample_index: MockIndex,
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
     tmp_path: Path,
 ) -> None:
@@ -312,7 +312,7 @@ def test_normal_when_mcp_text_from_prompts(
     sample_index: MockIndex,
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
 ) -> None:
     """管理の MCP のツールの description をプロンプトの YAML から描画して返却する（正常系）。"""
@@ -344,7 +344,7 @@ def test_error_when_prompt_invalid(
     sample_index: MockIndex,
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """プロンプトの YAML がスキーマに違反すると待ち受けずに終わる（異常系）。"""
@@ -352,7 +352,7 @@ def test_error_when_prompt_invalid(
     prompts = tmp_path / "prompts"
     shutil.copytree(DEFAULT_PROMPTS_DIR, prompts)
     broken = prompts / "mcp" / "admin" / "tools" / "status.yaml"
-    value = load_yaml(broken.read_text(encoding="utf-8"))
+    value = dict(as_mapping(load_yaml(broken.read_text(encoding="utf-8"))))
     del value["kind"]
     broken.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
     monkeypatch.setenv("DEV_DOCS_PROMPTS_DIR", str(prompts))
@@ -373,7 +373,7 @@ def test_normal_when_source_loading(
     mock_index: MockIndex,
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
 ) -> None:
     """読み込み中の配信元を、読み込みを待たずに読み込み中として標準出力に出す（正常系）。"""

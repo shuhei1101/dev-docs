@@ -4,6 +4,8 @@ import json
 from collections.abc import Callable
 from importlib.metadata import version
 
+from dev_docs.shared.plain_value import as_mapping, as_sequence
+
 from .conftest import IndexSource, MockIndex, ServerEnv, sample_docs
 
 BROKEN_ERRORS = [{"path": "documents[0].paths", "reason": "必須のキーが無い"}]
@@ -19,11 +21,11 @@ def test_normal(mock_index: MockIndex, make_server: Callable[..., ServerEnv]) ->
     markdown = env.call_admin("status")
     result = env.call_admin("status", format="json")
     # 検証
-    sources = {item["id"]: item for item in result.data["sources"]}
+    sources = {item["id"]: item for item in map(as_mapping, as_sequence(result.data["sources"]))}
     assert not markdown.is_error
     assert result.data["version"] == version("dev-docs")
-    assert result.data["project_index"]["reachable"] is True
-    assert result.data["project_index"]["address"] == mock_index.address
+    assert as_mapping(result.data["project_index"])["reachable"] is True
+    assert as_mapping(result.data["project_index"])["address"] == mock_index.address
     assert sources["sample"]["status"] == "serving"
     assert sources["broken"]["status"] == "not_served"
     assert sources["broken"]["errors"] == ["documents[0].paths: 必須のキーが無い"]
@@ -43,8 +45,8 @@ def test_normal_when_project_index_unreachable(
     markdown = env.call_admin("status")
     # 検証
     assert not result.is_error
-    assert result.data["project_index"]["reachable"] is False
-    assert result.data["project_index"]["error"]
+    assert as_mapping(result.data["project_index"])["reachable"] is False
+    assert as_mapping(result.data["project_index"])["error"]
     # 空の値は MCP の結果から落ちる
     assert result.data.get("sources", []) == []
     assert "配信元: project-index につながらないため取得できません" in markdown.text
@@ -81,7 +83,9 @@ def test_normal_when_source_loading(
     result = env.call_admin("status", format="json")
     markdown = env.call_admin("status")
     # 検証
-    sources = {item["id"]: item["status"] for item in result.data["sources"]}
+    sources = {
+        item["id"]: item["status"] for item in map(as_mapping, as_sequence(result.data["sources"]))
+    }
     queries = [path for method, path, _ in mock_index.received if path.startswith("/sources?")]
     assert sources == {"sample": "serving", "slow": "loading"}
     assert queries

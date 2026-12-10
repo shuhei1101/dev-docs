@@ -1,14 +1,18 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
 
 from dev_docs.integrations.project_index.types import DocumentRow, SourceView
 from dev_docs.integrations.project_index.types import IndexedDocument as Document
+from dev_docs.shared.plain_value import PlainValue, as_mapping, as_sequence
 
 
 def _alias_document(
-    make_document: Callable[..., Document], doc_id: str, kind: str, path: str, **metadata: Any
+    make_document: Callable[..., Document],
+    doc_id: str,
+    kind: str,
+    path: str,
+    **metadata: PlainValue,
 ) -> Document:
     """`metadata` にエイリアスのキーを持つ文書を作る。"""
     values = {"id": doc_id, **metadata}
@@ -41,9 +45,10 @@ def test_alias_schema() -> None:
     # 実行
     result = alias_schema()
     # 検証
-    keys = result["$defs"]["alias"]["properties"]["metadata"]["properties"]
+    alias = as_mapping(as_mapping(as_mapping(result["$defs"])["alias"])["properties"])
+    keys = as_mapping(as_mapping(alias["metadata"])["properties"])
     assert {"name", "aliases", "description", "avoid", "replacement"} <= set(keys)
-    assert len(result["$defs"]["alias"]["properties"]["alias_type"]["enum"]) == 9
+    assert len(as_sequence(as_mapping(alias["alias_type"])["enum"])) == 9
 
 
 def test_check_alias_document(make_document: Callable[..., Document]) -> None:

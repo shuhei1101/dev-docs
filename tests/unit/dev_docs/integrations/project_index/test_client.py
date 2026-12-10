@@ -4,7 +4,6 @@ import asyncio
 import json
 from collections.abc import AsyncIterator, Callable
 from datetime import datetime
-from typing import Any
 
 import httpx
 import pytest
@@ -23,7 +22,7 @@ from dev_docs.shared.errors import (
     SourceNotServedError,
     UnknownSourceError,
 )
-from dev_docs.shared.plain_value import PlainDict
+from dev_docs.shared.plain_value import PlainDict, PlainValue
 
 from ...conftest import FakeIndex, config_json, doc_json, value_json
 
@@ -102,7 +101,7 @@ def test_request_when_total_timeout() -> None:
     ],
 )
 def test_request_when_not_found(
-    missing: str, expected: type[Exception], field: Callable[[Any], Any], value: Any
+    missing: str, expected: type[Exception], field: Callable[[Exception], object], value: object
 ) -> None:
     """404 の missing ごとの例外と、例外に入れる値（異常系）。"""
     # 準備
@@ -473,7 +472,7 @@ def test_refs_when_not_git(
     assert refs.commits == []
 
 
-def _settings_row(row_id: str, status: str, **extra: Any) -> PlainDict:
+def _settings_row(row_id: str, status: str, **extra: PlainValue) -> PlainDict:
     """project-index の端末の設定の取得の `sources[]` の 1 件を作る。"""
     return {
         "id": row_id,

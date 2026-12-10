@@ -2,11 +2,16 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from typing import Any
 
 import pytest
 
-from dev_docs.features.metadata.metadata import KeyMapping, build_metadata, key_mapping
+from dev_docs.features.metadata.metadata import (
+    KeyMapping,
+    MetadataKind,
+    MetadataResponse,
+    build_metadata,
+    key_mapping,
+)
 from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.shared.errors import ProjectIndexUnreachableError, RefNotFoundError
 from dev_docs.shared.plain_value import PlainDict
@@ -116,7 +121,7 @@ def _with_head(fake_index: FakeIndex, documents: list[PlainDict], commit: str = 
     fake_index.docs["sample"] = {commit: documents}
 
 
-def _kind(response: Any, kind_id: str) -> Any:
+def _kind(response: MetadataResponse, kind_id: str) -> MetadataKind:
     """応答から種類 1 つを取り出す。"""
     return next(kind for kind in response.kinds if kind.id == kind_id)
 

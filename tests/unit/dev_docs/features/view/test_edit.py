@@ -1,16 +1,18 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
-from typing import Any
+from collections.abc import Callable, Sequence
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from dev_docs.features.convert.service import ConvertService
 from dev_docs.features.view.edit import (
     WHOLE_FILE_PATH,
+    DocumentEdit,
     PreviewNotYamlError,
     PreviewRequest,
+    PreviewResponse,
     body_item_paths,
     build_document_edit,
     collect_blocks,
@@ -27,10 +29,14 @@ from dev_docs.integrations.project_index.types import (
     SourceView,
 )
 from dev_docs.shared.errors import DocumentNotFoundError
-from dev_docs.shared.plain_value import PlainDict
+from dev_docs.shared.plain_value import PlainDict, PlainValue
 from dev_docs.shared.yaml_io import load_yaml
 
 from ...conftest import FakeIndex, config_json, doc_json
+
+if TYPE_CHECKING:
+    from dev_docs.main import Handlers
+
 
 BASE_COMMIT = "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567"
 NOTE_SCHEMA: PlainDict = {
@@ -89,13 +95,17 @@ N1_RANGES = [
 ]
 
 
-def _note_view(**row: Any) -> SourceView:
+def _note_view(**row: object) -> SourceView:
     """種類 note の行だけを持つ配信元の表示の設定を作る。"""
     return SourceView(
         id="sample",
         git=True,
         default_ref="develop",
-        documents=[DocumentRow(id="note", paths=["notes/*.yaml"], schema=NOTE_SCHEMA, **row)],
+        documents=[
+            cast("Callable[..., DocumentRow]", DocumentRow)(
+                id="note", paths=["notes/*.yaml"], schema=NOTE_SCHEMA, **row
+            )
+        ],
         diff_ignore_keys=["updated"],
     )
 
@@ -111,7 +121,7 @@ def _n1(make_document: Callable[..., IndexedDocument]) -> IndexedDocument:
     )
 
 
-def _config(**extra: Any) -> models.SourceConfigResponse:
+def _config(**extra: PlainValue) -> models.SourceConfigResponse:
     """配信元の設定の取得の `value`（種類 note・files・log の行）を作る。"""
     return models.SourceConfigResponse.model_validate(
         {
@@ -128,17 +138,23 @@ def _config(**extra: Any) -> models.SourceConfigResponse:
     )
 
 
-def _build(view: SourceView, detail: DocumentDetail, **overrides: Any) -> Any:
+def _build(
+    view: SourceView,
+    detail: DocumentDetail,
+    *,
+    config: models.SourceConfigResponse | None = None,
+    item_ranges: Sequence[tuple[str, str]] = N1_RANGES,
+) -> DocumentEdit | None:
     """本文の編集の情報の組み立てを既定の引数で呼ぶ。"""
-    values: PlainDict = {
-        "write_api_kinds": ["note", "files", "log"],
-        "base_commit": BASE_COMMIT,
-        "version": "v-n1",
-        "item_ranges": N1_RANGES,
-    }
-    values.update(overrides)
-    config = values.pop("config", _config())
-    return build_document_edit(view, config, detail, **values)
+    return build_document_edit(
+        view,
+        _config() if config is None else config,
+        detail,
+        write_api_kinds=["note", "files", "log"],
+        base_commit=BASE_COMMIT,
+        version="v-n1",
+        item_ranges=item_ranges,
+    )
 
 
 def test_build_document_edit(make_document: Callable[..., IndexedDocument]) -> None:
@@ -210,7 +226,7 @@ def test_build_document_edit_when_not_editable(
     make_document: Callable[..., IndexedDocument],
     kind: str,
     body_path: str | None,
-    config: PlainDict,
+    config: models.SourceConfigResponse,
 ) -> None:
     """編集できない文書（正常系）。"""
     # 準備
@@ -427,7 +443,7 @@ def test_collect_blocks_when_ranges_missing() -> None:
     assert title.markdown == "# n1"
 
 
-def _serve_note(fake_index: FakeIndex, docs: list[PlainDict], **config: Any) -> None:
+def _serve_note(fake_index: FakeIndex, docs: list[PlainDict], **config: PlainValue) -> None:
     """配信元 sample に種類の行と、既定のブランチと編集を始めたときのコミットの文書を配置する。"""
     cfg = config_json(
         "sample",
@@ -539,7 +555,7 @@ def test_body_item_paths_when_not_editable(
     # 準備
     _serve_note(fake_index, [document], **config)
     # 実行
-    paths = _paths(make_client, document["bodyPath"] or document["path"], document["id"])
+    paths = _paths(make_client, str(document["bodyPath"] or document["path"]), str(document["id"]))
     # 検証
     assert paths == frozenset()
 
@@ -558,13 +574,13 @@ def test_body_item_paths_when_not_rendered(
     )
 
 
-def _preview(handlers: Any, path: str, content: str) -> Any:
+def _preview(handlers: Handlers, path: str, content: str) -> PreviewResponse:
     """本文のプレビューを実行する。"""
     request = PreviewRequest(path=path, content=content)
     return asyncio.run(preview_document("sample", request, handlers=handlers))
 
 
-def test_preview_document(fake_index: FakeIndex, make_handlers: Callable[..., Any]) -> None:
+def test_preview_document(fake_index: FakeIndex, make_handlers: Callable[..., Handlers]) -> None:
     """書き換えた値で変換する（正常系）。"""
     # 準備
     _serve_note(fake_index, [doc_json("n1", "notes/n1.yaml", kind="note", data=N1_VALUE)])
@@ -572,13 +588,14 @@ def test_preview_document(fake_index: FakeIndex, make_handlers: Callable[..., An
     # 実行
     response = _preview(make_handlers(), "notes/n1", content)
     # 検証
+    assert response.markdown is not None
     assert "修正後の概要" in response.markdown
     assert response.conversion_error is None
     assert response.fallback is False
 
 
 def test_preview_document_when_yaml_invalid(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """YAML として読み込めない（正常系）。"""
     # 準備
@@ -594,7 +611,7 @@ def test_preview_document_when_yaml_invalid(
 
 
 def test_preview_document_when_converter(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """変換のスクリプトを指す種類（正常系）。"""
     # 準備
@@ -604,11 +621,12 @@ def test_preview_document_when_converter(
     response = _preview(make_handlers(), "notes/n1", dump_source(N1_VALUE))
     # 検証
     assert response.fallback is True
+    assert response.markdown is not None
     assert "## 項目" in response.markdown
 
 
 def test_preview_document_when_markdown(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """Markdown の文書（異常系）。"""
     # 準備
@@ -622,7 +640,7 @@ def test_preview_document_when_markdown(
 
 
 def test_preview_document_when_missing(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """無い文書（異常系）。"""
     # 準備

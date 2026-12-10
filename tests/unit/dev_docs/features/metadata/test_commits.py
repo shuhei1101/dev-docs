@@ -4,7 +4,7 @@ import asyncio
 import json
 import logging
 from collections.abc import Callable
-from typing import Any, Literal
+from typing import Literal, NoReturn
 
 import pytest
 
@@ -74,14 +74,14 @@ def _prepare(fake_index: FakeIndex, status: int, body: PlainDict) -> None:
     fake_index.responses[COMMITS_PATH] = (status, body)
 
 
-def _request(**overrides: Any) -> CommitRequest:
+def _request(**overrides: object) -> CommitRequest:
     """3 件の変更と編集を始めたときのコミットを持つ要求を作る。"""
-    values: PlainDict = {
+    values: dict[str, object] = {
         "edits": _edits(),
         "message": "用語とタグを追加する",
         "base_commit": BASE_COMMIT,
     }
-    return CommitRequest(**{**values, **overrides})
+    return CommitRequest.model_validate({**values, **overrides})
 
 
 def test_to_operations() -> None:
@@ -289,7 +289,7 @@ def test_commit_edits_when_timed_out(
     """待ちの上限（異常系）。"""
 
     # 準備
-    async def timed_out(*_: Any, **__: Any) -> Any:
+    async def timed_out(*_: object, **__: object) -> NoReturn:
         raise ProjectIndexTimeoutError(address="http://127.0.0.1:8786", reason="72 秒")
 
     fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
@@ -600,7 +600,13 @@ def test_item_expected_versions_when_base_commit_missing(
     assert caught.value.errors == []
 
 
-def _body_edit(key: str, path: str, value: Any, *, doc_path: str = "notes/n1.yaml") -> Edit:
+def _body_edit(
+    key: str,
+    path: str,
+    value: str | list[str] | list[dict[str, str]],
+    *,
+    doc_path: str = "notes/n1.yaml",
+) -> Edit:
     """文書 n1 の本文の変更を作る。"""
     return Edit(
         key=key,
@@ -714,7 +720,8 @@ def test_commit_edits_when_body_path_unknown(
     )
     fake_index.docs["sample"] = {
         BASE_COMMIT: [
-            {**doc_json(item["id"], item["path"], kind=item["kind"]), **item} for item in docs
+            {**doc_json(str(item["id"]), str(item["path"]), kind=str(item["kind"])), **item}
+            for item in docs
         ]
     }
     fake_index.responses.pop(N1_PATH)
@@ -821,7 +828,7 @@ def test_commit_edits_when_replaced(
     result = {"kind": "write", "index": 0, "id": "n1", "status": "replaced", "version": "v2"}
     _prepare(fake_index, 200, {"applied": True, "results": [result], "commit": None})
 
-    async def _allowed(*_: Any, **__: Any) -> None:
+    async def _allowed(*_: object, **__: object) -> None:
         return None
 
     # 修正できる項目のパスの確認は test_commit_edits_when_body_path_unknown が確かめる

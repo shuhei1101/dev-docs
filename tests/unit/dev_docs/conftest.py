@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -104,7 +104,7 @@ def value_json(
 def config_json(
     source: str = "sample",
     *,
-    documents: list[PlainMapping] | None = None,
+    documents: Sequence[PlainMapping] | None = None,
     nav: PlainMapping | None = None,
     git: bool = True,
     decisions: list[str] | None = None,

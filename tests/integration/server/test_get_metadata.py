@@ -2,22 +2,32 @@ from __future__ import annotations
 
 import subprocess
 from collections.abc import Callable
+from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
 
-from dev_docs.shared.plain_value import PlainDict
+from dev_docs.shared.plain_value import PlainMapping, PlainValue, as_mapping, as_sequence
 
 from .conftest import RealIndex, ServerEnv, metadata_source
 
 URL = "/_api/sources/sample/metadata"
 
 
-def _kind(body: PlainDict, kind_id: str) -> PlainDict:
+def _kind(body: PlainMapping, kind_id: str) -> PlainMapping:
     """応答から種類 1 つを取り出す。"""
-    return next(kind for kind in body["kinds"] if kind["id"] == kind_id)
+    return next(kind for kind in _items(body["kinds"]) if kind["id"] == kind_id)
 
 
-def _status(repo: Any) -> str:
+def _items(value: PlainValue) -> list[PlainMapping]:
+    """辞書の配列を並べる。"""
+    return [as_mapping(item) for item in as_sequence(value)]
+
+
+def _values(row: PlainMapping) -> PlainMapping:
+    """行の `values` を取り出す。"""
+    return as_mapping(row["values"])
+
+
+def _status(repo: Path) -> str:
     """配信元のクローン本体の `git status --porcelain`。"""
     return subprocess.run(
         ["git", "status", "--porcelain"], cwd=repo, check=True, capture_output=True, text=True
@@ -44,20 +54,24 @@ def test_normal(write_index: RealIndex, make_server: Callable[..., ServerEnv]) -
         "files",
     ]
     terms = _kind(body, "terms")
-    assert sorted(row["id"] for row in terms["rows"]) == ["old-name", "source"]
-    assert all(row["editable"] for row in terms["rows"])
+    assert sorted(str(row["id"]) for row in _items(terms["rows"])) == ["old-name", "source"]
+    assert all(row["editable"] for row in _items(terms["rows"]))
     assert (terms["canAdd"], terms["canDelete"], terms["createKind"]) == (True, True, "terms")
     tags = _kind(body, "tags")
-    assert next(row for row in tags["rows"] if row["id"] == "n1")["values"]["tags"] == ["topic:a"]
+    tagged = next(row for row in _items(tags["rows"]) if row["id"] == "n1")
+    assert _values(tagged)["tags"] == ["topic:a"]
     rules = _kind(body, "rules")
-    assert len(rules["rows"]) == 2
-    assert not any(row["editable"] for row in rules["rows"])
-    r1 = next(row for row in rules["rows"] if row["id"] == "r1")
-    assert (r1["values"]["rule"], r1["values"]["paths"]) == ("docs/rule/a.yaml", ["src/**/*.py"])
-    config = {row["id"]: row["values"]["direct_commit"] for row in _kind(body, "config")["rows"]}
+    assert len(_items(rules["rows"])) == 2
+    assert not any(row["editable"] for row in _items(rules["rows"]))
+    r1 = next(row for row in _items(rules["rows"]) if row["id"] == "r1")
+    assert (_values(r1)["rule"], _values(r1)["paths"]) == ("docs/rule/a.yaml", ["src/**/*.py"])
+    config = {
+        str(row["id"]): _values(row)["direct_commit"]
+        for row in _items(_kind(body, "config")["rows"])
+    }
     assert (config["note"], config["terms"], config["rule_index"]) == ("✓", "✓", "")
     files = _kind(body, "files")
-    assert [row["values"]["path"] for row in files["rows"]] == ["src/a.py"]
+    assert [_values(row)["path"] for row in _items(files["rows"])] == ["src/a.py"]
     assert body["branch"] == "develop"
     assert _status(source.repo) == before
 
@@ -76,7 +90,7 @@ def test_normal_when_rule_index_not_served(
     rules = _kind(body, "rules")
     assert response.status_code == 200, body
     assert (rules["served"], rules["rows"]) == (False, [])
-    assert "id: rule_index" in rules["hint"]
+    assert "id: rule_index" in str(rules["hint"])
     assert all(kind["served"] for kind in body["kinds"] if kind["id"] != "rules")
 
 

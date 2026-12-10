@@ -3,7 +3,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -11,7 +11,9 @@ from dev_docs.features.lifecycle.control import RestartControl
 from dev_docs.features.lifecycle.types import COMMAND_TIMEOUT_SEC
 from dev_docs.features.lifecycle.update import _run, update_clone
 from dev_docs.shared.errors import RestartInProgressError, UpdateFailedError
-from dev_docs.shared.plain_value import PlainDict
+
+if TYPE_CHECKING:
+    import uvicorn
 
 type Response = tuple[int, str, str] | BaseException
 
@@ -27,9 +29,9 @@ class FakeRun:
     def __init__(self, *responses: Response) -> None:
         self.responses = list(responses)
         self.calls: list[list[str]] = []
-        self.kwargs: list[PlainDict] = []
+        self.kwargs: list[dict[str, object]] = []
 
-    def __call__(self, argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+    def __call__(self, argv: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         self.calls.append(list(argv))
         self.kwargs.append(kwargs)
         response = self.responses.pop(0)
@@ -53,7 +55,7 @@ def clone(tmp_path: Path) -> Path:
 def control() -> RestartControl:
     """uvicorn のサーバーのスタブを取り付けた再起動の制御を返却する。"""
     result = RestartControl()
-    result.attach(cast("Any", SimpleNamespace(should_exit=False)))
+    result.attach(cast("uvicorn.Server", SimpleNamespace(should_exit=False)))
     return result
 
 

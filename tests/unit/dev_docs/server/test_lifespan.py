@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
-from typing import Any
 
 from fastapi import FastAPI
 
@@ -14,7 +14,7 @@ def _fake_mcp(name: str, events: list[str]) -> SimpleNamespace:
     """`session_manager.run()` が入った・出たを記録する MCP の偽物を作る。"""
 
     @asynccontextmanager
-    async def run() -> Any:
+    async def run() -> AsyncGenerator[None]:
         events.append(f"{name}.enter")
         yield
         events.append(f"{name}.exit")

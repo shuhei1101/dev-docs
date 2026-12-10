@@ -8,7 +8,7 @@ import pytest
 
 from dev_docs.features.convert.diagrams import er_table_titles, render_diagram, render_mermaid
 from dev_docs.features.convert.types import DiagramHead
-from dev_docs.shared.plain_value import PlainDict
+from dev_docs.shared.plain_value import PlainDict, as_mapping
 
 HEAD = DiagramHead(title="図", scope="文書", updated="2026-11-03")
 
@@ -97,9 +97,9 @@ def test_render_diagram_when_hint_and_tip() -> None:
     data = _map_data(result)
     assert data is not None
     assert data["version"] == 1
-    assert data["notes"]["a"]["text"] == "説明"
-    assert data["notes"]["a->b"]["text"] == "詳細"
-    assert data["layout"]["a->b"]["line"] == "read"
+    assert as_mapping(as_mapping(data["notes"])["a"])["text"] == "説明"
+    assert as_mapping(as_mapping(data["notes"])["a->b"])["text"] == "詳細"
+    assert as_mapping(as_mapping(data["layout"])["a->b"])["line"] == "read"
 
 
 def test_render_diagram_when_unknown_line() -> None:
@@ -170,8 +170,8 @@ def test_render_diagram_when_unsafe_id() -> None:
     assert "n2 --> n4" in lines
     data = _map_data(result)
     assert data is not None
-    assert data["notes"]["n2"]["text"] == "説明"
-    assert data["layout"]["n2->n4"]["line"] == "read"
+    assert as_mapping(as_mapping(data["notes"])["n2"])["text"] == "説明"
+    assert as_mapping(as_mapping(data["layout"])["n2->n4"])["line"] == "read"
 
 
 def test_render_diagram_when_state() -> None:
@@ -316,7 +316,7 @@ def test_render_diagram_when_marker_text() -> None:
     assert "--" not in marker.group(1)
     data = _map_data(result)
     assert data is not None
-    assert data["notes"]["a"]["text"] == "a- -b"
+    assert as_mapping(as_mapping(data["notes"])["a"])["text"] == "a- -b"
     assert 'a["#quot;x#quot;"]:::script' in _mermaid(result)
 
 
