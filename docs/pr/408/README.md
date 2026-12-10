@@ -1,0 +1,1 @@
+# project-index の応答のモデルを project-index が配置した OpenAPI の本物から生成し、ty の試験的な実行を取り下げる
