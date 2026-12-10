@@ -1,0 +1,22 @@
+$ uv run pytest tests/unit/dev_docs/shared/test_plain_value.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/refactor-lint-replace-explicit-any
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collected 0 items / 1 error
+
+==================================== ERRORS ====================================
+_______ ERROR collecting tests/unit/dev_docs/shared/test_plain_value.py ________
+ImportError while importing test module '/home/shuhei2441/repo/dev-docs/.claude/worktrees/refactor-lint-replace-explicit-any/tests/unit/dev_docs/shared/test_plain_value.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/dev_docs/shared/test_plain_value.py:5: in <module>
+    from dev_docs.shared.plain_value import PlainValue, as_mapping, as_sequence
+E   ImportError: cannot import name 'as_mapping' from 'dev_docs.shared.plain_value' (/home/shuhei2441/repo/dev-docs/.claude/worktrees/refactor-lint-replace-explicit-any/src/dev_docs/shared/plain_value.py)
+=========================== short test summary info ============================
+ERROR tests/unit/dev_docs/shared/test_plain_value.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.05s ===============================
+
+Red の理由: as_mapping・as_sequence が未実装のため import で失敗する（実装の無いことによる fail だけ）

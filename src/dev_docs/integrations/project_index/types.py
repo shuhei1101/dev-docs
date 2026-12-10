@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Literal
+from typing import Literal
 
 from dev_docs.integrations.project_index import models
 from dev_docs.shared.errors import Violation
+from dev_docs.shared.plain_value import PlainDict
 
 type SourceStateKind = Literal["serving", "not_served", "disabled", "pending_reload", "loading"]
 type FailureReason = Literal["timeout", "exit", "not_runnable", "invalid_yaml"]
@@ -26,8 +27,8 @@ class IndexedDocument:
     kind: str
     source_id: str
     path: str
-    data: dict[str, Any]
-    metadata: dict[str, Any]
+    data: PlainDict
+    metadata: PlainDict
     version: str
     record_index: int | None = None
     body: str = ""
@@ -43,7 +44,7 @@ class DocumentRow:
 
     id: str
     paths: list[str]
-    schema: dict[str, Any]
+    schema: PlainDict
     title: str | None = None
     records: str | None = None
     search: bool = True
@@ -61,7 +62,7 @@ class SourceView:
     git: bool
     default_ref: str | None
     documents: list[DocumentRow]
-    nav: dict[str, Any] | None = None
+    nav: PlainDict | None = None
     decision_folders: list[str] = field(default_factory=list)
     diff_ignore_keys: list[str]
     github_repository: str | None = None

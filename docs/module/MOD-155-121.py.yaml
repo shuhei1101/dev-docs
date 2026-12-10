@@ -29,7 +29,7 @@ data_models:
         description: '`rename` では同じ親の下のキー名、`lift` では親の辞書を持つ辞書の下のキー名'
       - name: value
         title: 値
-        type: Any
+        type: PlainValue
         default: None
         description: '`add` では既定値（既にキーがあれば書き換えない）、`delete` では削除する値（値が一致するときだけ削除する）'
       - name: description
@@ -38,7 +38,7 @@ data_models:
         description: '`--plan` に出す 1 行'
       - name: match
         title: 適用する値の条件
-        type: dict[str, Any] | None
+        type: PlainDict | None
         default: None
         description: '`lift`・`unwrap` で、値が辞書でこのキーと値を全て持つときだけ適用する。無ければ辞書の値に適用する'
       - name: take
@@ -112,7 +112,7 @@ data_models:
         description: 端末の設定の配信元の行の取得
       - name: save
         title: 照合つきの保存
-        type: Callable[[list[dict[str, Any]], str | None], None]
+        type: Callable[[list[PlainDict], str | None], None]
         description: 行と内容のバージョンを受ける端末の設定の配信元の行の照合つきの保存
 classes:
   - name: MigrationError

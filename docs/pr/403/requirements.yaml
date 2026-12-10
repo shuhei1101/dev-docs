@@ -1,0 +1,27 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-2.yaml
+    impact: run_only
+    detail: 導入して起動する流れは変わらないが、パッケージの定義と全ての機能のコードの型を変えるため、導入して起動できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: run_only
+    detail: 更新して設定を移し替える流れは変わらないが、設定の移し替えのコードの型を変えるため、更新して起動できることを確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 文書を画面で参照する流れは変わらないが、文書の変換・絞り込み・メタデータの編集を含む全ての機能のコードの型を変えるため、画面で参照できることを確認する
+    depends_on: []
+docs: []
+scope_out:
+  - item: '`per-file-ignores` の 7 ファイル（`convert/diagrams.py`・`convert/markdown.py`・`migrate/service.py`・`settings/query.py`・`view/edit.py`・`view/nav.py`・`integrations/project_index/client.py`）の明示の `Any` の修正と行の削除'
+    reason: '既定値をモデルへ集める修正と合わせて #398 で修正する（計画で #397 から移した）'
+    plan: '#398'
+  - item: 生成物 `src/dev_docs/integrations/project_index/models.py` の `Any`
+    reason: datamodel-code-generator の生成物で、手で修正すると再生成で戻る。生成の元の OpenAPI の定義の型で決定する
+    plan: none
+  - item: ベースラインの `reportExplicitAny` 以外の違反（`reportUnknownVariableType`・`reportUnknownArgumentType`・`reportUnknownMemberType` などの暗黙の Any と、`reportPrivateUsage`・`reportDeprecated` など）の修正
+    reason: 要望は明示の `Any` で、暗黙の Any とほかの検査の違反を挙げていない（レビューで確定）。明示の `Any` を修正して出た新規の違反だけは同じ commit で修正した
+    plan: '#405'

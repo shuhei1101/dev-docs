@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import httpx
 import pytest
@@ -18,26 +18,32 @@ from dev_docs.shared.errors import (
     RefNotFoundError,
     UnknownSourceError,
 )
+from dev_docs.shared.plain_value import PlainDict, PlainValue
 
 from ...conftest import RULE_SCHEMA, FakeIndex, config_json, doc_json
+
+if TYPE_CHECKING:
+    from dev_docs.main import Handlers
+
 
 UPDATED = "2026-11-01T10:00:00+09:00"
 LIST_VALUE = {"items": [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}]}
 
 
-def _row(row_id: str, paths: list[str], **extra: Any) -> dict[str, Any]:
+def _row(row_id: str, paths: list[str], **extra: PlainValue) -> PlainDict:
     """配信元の表示の設定の文書の行の JSON を作る。"""
     return {"id": row_id, "paths": paths, "schema": RULE_SCHEMA, **extra}
 
 
-def _serve(fake_index: FakeIndex, docs: list[dict[str, Any]], **config: Any) -> None:
+def _serve(fake_index: FakeIndex, docs: list[PlainDict], **config: object) -> None:
     """偽物の project-index に配信元 sample と既定のリビジョンの文書を配置する。"""
-    fake_index.configs["sample"] = config_json("sample", **config)
+    build_config = cast("Callable[..., PlainDict]", config_json)
+    fake_index.configs["sample"] = build_config("sample", **config)
     fake_index.docs["sample"] = {None: docs}
 
 
 def _get(
-    handlers: Any, path: str | None, *, ref: str | None = None, diff_ref: str | None = None
+    handlers: Handlers, path: str | None, *, ref: str | None = None, diff_ref: str | None = None
 ) -> DocumentResponse:
     """文書の取得を実行する。"""
     return asyncio.run(get_document("sample", path, handlers=handlers, ref=ref, diff_ref=diff_ref))
@@ -53,7 +59,7 @@ def _pages(items: list[NavItem]) -> list[NavItem]:
     return pages
 
 
-def test_get_document(fake_index: FakeIndex, make_handlers: Callable[..., Any]) -> None:
+def test_get_document(fake_index: FakeIndex, make_handlers: Callable[..., Handlers]) -> None:
     """配信元のトップ（正常系）。"""
     # 準備
     nav = {
@@ -85,7 +91,9 @@ def test_get_document(fake_index: FakeIndex, make_handlers: Callable[..., Any]) 
     assert [tab.active for tab in response.tabs] == [True, False]
 
 
-def test_get_document_when_diff(fake_index: FakeIndex, make_handlers: Callable[..., Any]) -> None:
+def test_get_document_when_diff(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
     """差分の結果とサイドバーの変化（正常系）。"""
     # 準備
     fake_index.configs["sample"] = config_json("sample")
@@ -115,7 +123,7 @@ def test_get_document_when_diff(fake_index: FakeIndex, make_handlers: Callable[.
 
 
 def test_get_document_when_convert_failed(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """project-index の変換の失敗（正常系）。"""
     # 準備
@@ -132,7 +140,7 @@ def test_get_document_when_convert_failed(
 
 
 def test_get_document_when_yaml_unreadable(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """YAML を読み込めない（正常系）。"""
     # 準備
@@ -164,7 +172,7 @@ def test_get_document_when_yaml_unreadable(
 
 
 def test_get_document_when_missing(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """無い文書（異常系）。"""
     # 準備
@@ -175,7 +183,7 @@ def test_get_document_when_missing(
 
 
 def test_get_document_when_not_git(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """Git 管理外の更新日時と差分（正常系）。"""
     # 準備
@@ -189,7 +197,7 @@ def test_get_document_when_not_git(
 
 
 def test_get_document_when_aliases(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """エイリアスを返却する（正常系）。"""
     # 準備
@@ -231,7 +239,7 @@ def test_get_document_when_aliases(
 
 
 def test_get_document_when_decision(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """検討事項の文書を返却する（正常系）。"""
     # 準備
@@ -248,7 +256,7 @@ def test_get_document_when_decision(
 
 
 def test_get_document_when_decision_name(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """検討事項の文書の名前（正常系）。"""
     # 準備
@@ -262,7 +270,7 @@ def test_get_document_when_decision_name(
 
 
 def test_get_document_when_not_in_nav(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """nav に並べていない文書（正常系）。"""
     # 準備
@@ -294,7 +302,7 @@ def test_get_document_when_not_in_nav(
 
 
 def test_get_document_when_decision_ambiguous(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """project-index が検討事項の文書を返却しない（異常系）。"""
     # 準備
@@ -305,7 +313,7 @@ def test_get_document_when_decision_ambiguous(
 
 
 def test_get_document_when_body_path(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """管理用の YAML の行の文書の本文のファイルのパス（正常系）。"""
     # 準備
@@ -339,7 +347,9 @@ def test_get_document_when_body_path(
     assert plain.body_path is None
 
 
-def test_get_document_when_embed(fake_index: FakeIndex, make_handlers: Callable[..., Any]) -> None:
+def test_get_document_when_embed(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
     """埋め込みの値を project-index から取る（正常系）。"""
     # 準備
     _serve(
@@ -366,7 +376,7 @@ def test_get_document_when_embed(fake_index: FakeIndex, make_handlers: Callable[
 
 
 def test_get_document_when_unreachable(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """project-index につながらない（異常系）。"""
     # 準備
@@ -404,7 +414,7 @@ def _rules_source(fake_index: FakeIndex) -> None:
 
 def test_get_document_when_requests_concurrent(
     fake_index: FakeIndex,
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """配信元の設定とリビジョンの一覧を同時に問い合わせ、文書の一覧を配信元の設定の応答より前に問い合わせる（正常系）。"""
@@ -437,7 +447,7 @@ def test_get_document_when_requests_concurrent(
 
 def test_get_document_when_total_timeout(
     fake_index: FakeIndex,
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """文書の取得の制限時間（異常系）。"""
@@ -462,7 +472,7 @@ def test_get_document_when_total_timeout(
     assert caught.value.reason == "0.2 秒以内に応答がありませんでした"
 
 
-def _refs(default_ref: str, branches: dict[str, str]) -> dict[str, Any]:
+def _refs(default_ref: str, branches: dict[str, str]) -> PlainDict:
     """リビジョンの一覧の応答（IF-29）を作る。"""
     return {
         "git": True,
@@ -483,7 +493,7 @@ def _list_refs(fake_index: FakeIndex) -> list[str | None]:
 
 
 def test_get_document_when_list_reused(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """同じ commit の文書の一覧を保持から使用する（正常系）。"""
     # 準備
@@ -503,7 +513,7 @@ def test_get_document_when_list_reused(
 
 
 def test_get_document_when_diff_list_reused(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """差分の比較元の文書の一覧も保持から使用する（正常系）。"""
     # 準備
@@ -531,7 +541,7 @@ def test_get_document_when_diff_list_reused(
 
 
 def test_get_document_when_config_changed(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """配信元の設定が変わったら文書の一覧を取得し直す（正常系）。"""
     # 準備
@@ -552,7 +562,7 @@ def test_get_document_when_config_changed(
 
 
 def test_get_document_when_list_not_cacheable(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """commit に解決できないと文書の一覧を保持しない（正常系）。"""
     # 準備
@@ -565,7 +575,7 @@ def test_get_document_when_list_not_cacheable(
     assert _list_refs(fake_index) == [None, None]
 
 
-def test_get_document_when_source_unknown(make_handlers: Callable[..., Any]) -> None:
+def test_get_document_when_source_unknown(make_handlers: Callable[..., Handlers]) -> None:
     """タスクのグループの例外をそのまま送出する（異常系）。"""
     # 準備
     handlers = make_handlers()
@@ -609,7 +619,9 @@ def _serve_editable(fake_index: FakeIndex) -> None:
     }
 
 
-def test_get_document_when_edit(fake_index: FakeIndex, make_handlers: Callable[..., Any]) -> None:
+def test_get_document_when_edit(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
     """本文の編集の情報（正常系）。"""
     # 準備
     _serve_editable(fake_index)
@@ -624,7 +636,7 @@ def test_get_document_when_edit(fake_index: FakeIndex, make_handlers: Callable[.
 
 
 def test_get_document_when_edit_other_ref(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """既定のブランチでないリビジョン（正常系）。"""
     # 準備

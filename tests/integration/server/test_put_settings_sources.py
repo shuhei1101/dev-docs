@@ -1,20 +1,21 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+
+from dev_docs.shared.plain_value import PlainDict, PlainValue, as_mapping, as_sequence
 
 from .conftest import IndexSource, MockIndex, RealIndex, ServerEnv, materialize, sample_docs
 
 ORIGIN = {"Origin": "http://127.0.0.1:8781"}
-SAMPLE_ROW: dict[str, Any] = {
+SAMPLE_ROW: PlainDict = {
     "id": "sample",
     "config": ["/repo/sample/project-index.yaml"],
     "scope": {"read": ["/repo/**"]},
 }
-EXTRA_ROW: dict[str, Any] = {"id": "extra", "config": ["/repo/extra/project-index.yaml"]}
+EXTRA_ROW: PlainDict = {"id": "extra", "config": ["/repo/extra/project-index.yaml"]}
 
 
-def _two_sources(index: RealIndex) -> tuple[dict[str, Any], dict[str, Any]]:
+def _two_sources(index: RealIndex) -> tuple[PlainDict, PlainDict]:
     """sample を端末の設定の行に並べ、extra は配信元の設定だけを用意して、2 つの行を返却する。"""
     index.serve("sample", IndexSource(docs={None: sample_docs()}))
     extra = materialize(index.root / "sources", "extra", IndexSource(docs={None: sample_docs()}))
@@ -28,7 +29,7 @@ def _version(env: ServerEnv) -> str:
     return version
 
 
-def _ids(index: RealIndex) -> list[Any]:
+def _ids(index: RealIndex) -> list[PlainValue]:
     """project-index の端末の設定のファイルの行の ID の並び。"""
     return [item.get("id") for item in index.file_rows()]
 
@@ -43,7 +44,7 @@ def test_normal(real_index: RealIndex, make_server: Callable[..., ServerEnv]) ->
         "/_api/settings/sources",
         json={
             "expectedVersion": _version(env),
-            "sources": [sample_row, {**extra_row, "config": extra_row["config"][0]}],
+            "sources": [sample_row, {**extra_row, "config": as_sequence(extra_row["config"])[0]}],
         },
         headers=ORIGIN,
     )
@@ -250,10 +251,10 @@ def test_error_when_version_conflict(
     puts = [sent for method, path, sent in mock_index.received if method == "PUT"]
     assert conflict.status_code == 409
     assert conflict.json()["current"] == "v2"
-    assert puts[0]["expectedVersion"] == "v1"
+    assert as_mapping(puts[0])["expectedVersion"] == "v1"
     assert retried.status_code == 200
     assert retried.json()["version"] == "v3"
-    assert puts[1]["expectedVersion"] == "v2"
+    assert as_mapping(puts[1])["expectedVersion"] == "v2"
 
 
 def test_normal_when_storage_sent(

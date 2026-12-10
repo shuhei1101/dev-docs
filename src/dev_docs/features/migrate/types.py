@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar, Literal
+from typing import TYPE_CHECKING, ClassVar, Literal
 
 from dev_docs.main import EXIT_CONFIG_INVALID
+from dev_docs.shared.plain_value import PlainDict, PlainValue
 
 if TYPE_CHECKING:
     from dev_docs.integrations.project_index.types import SettingsSourcesView
@@ -35,8 +36,8 @@ class MigrationStep:
     path: str
     description: str
     to: str | None = None
-    value: Any = None
-    match: dict[str, Any] | None = None
+    value: PlainValue = None
+    match: PlainDict | None = None
     take: str | None = None
 
     @property
@@ -70,7 +71,7 @@ class SourcesPort:
 
     fetch: Callable[[], SettingsSourcesView]
     # 行と内容のバージョンを受ける照合つきの保存
-    save: Callable[[list[dict[str, Any]], str | None], None]
+    save: Callable[[list[PlainDict], str | None], None]
 
 
 class MigrationError(Exception):

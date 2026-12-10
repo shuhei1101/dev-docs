@@ -72,7 +72,7 @@ data_models:
         description: 管理用の YAML の行の文書の、同じファイルの中の要素の添字。ファイル 1 つが 1 文書なら `None`
       - name: data
         title: 値
-        type: dict[str, Any]
+        type: PlainDict
         access: 公開
         description: 文書の値（project-index の `value`。行の文書は行の値）
       - name: body
@@ -89,7 +89,7 @@ data_models:
         description: 管理用の YAML の行の `body_file` が指すファイル
       - name: metadata
         title: メタデータ
-        type: dict[str, Any]
+        type: PlainDict
         access: 公開
         description: project-index の文書の一覧・文書の取得の `id`・`kind`・`name`・`description`・`tags`・`visibility` に、共通のキーの値 `commonKeys`（project-index が配信元の設定の行の `metadata`・`alias_type` で解決した `alias_type`・`aliases`・`status` など）を重ねたもの
       - name: version
@@ -135,7 +135,7 @@ data_models:
         description: フォルダのグループ化の起点に使用する
       - name: schema
         title: 種類のスキーマ
-        type: dict[str, Any]
+        type: PlainDict
         access: 公開
         description: '`$ref` を解き、`records` を持つ行は 1 要素のスキーマにしたもの。スキーマ駆動の変換と、`nav` の条件の使用できる項目に使用する'
       - name: records
@@ -193,7 +193,7 @@ data_models:
         description: Git 管理外は `None`
       - name: nav
         title: 画面の構成
-        type: dict[str, Any] | None
+        type: PlainDict | None
         access: 公開
         default: None
         description: '`project-index.yaml` の `nav`'

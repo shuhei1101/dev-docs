@@ -1,23 +1,24 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from typing import cast
 
 import pytest
 
 from dev_docs.features.migrate.steps import apply_step, load_steps
 from dev_docs.features.migrate.types import MigrationFailedError, MigrationStep
+from dev_docs.shared.plain_value import PlainDict
 from dev_docs.shared.yaml_io import dump_roundtrip, load_roundtrip
 
 
-def _rename_step(version: str = "2") -> dict[str, Any]:
+def _rename_step(version: str = "2") -> PlainDict:
     """`steps.yaml` の改名の 1 行を返却する。"""
     return {"op": "rename", "path": "a", "to": "b", "description": f"{version} で a を b にする"}
 
 
-def _step(op: str, path: str, **overrides: Any) -> MigrationStep:
+def _step(op: str, path: str, **overrides: object) -> MigrationStep:
     """手順 1 つを作る。"""
-    values: dict[str, Any] = {
+    values: dict[str, object] = {
         "version": "2",
         "op": op,
         "path": path,
@@ -26,7 +27,8 @@ def _step(op: str, path: str, **overrides: Any) -> MigrationStep:
         "description": "手順",
     }
     values.update(overrides)
-    return MigrationStep(**values)
+    construct = cast("Callable[..., MigrationStep]", MigrationStep)
+    return construct(**values)
 
 
 def test_load_steps(write_steps: Callable[..., None]) -> None:

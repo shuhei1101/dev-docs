@@ -4,9 +4,10 @@ import json
 import subprocess
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
+
+from dev_docs.shared.plain_value import PlainDict, as_mapping, as_sequence
 
 
 def _write(path: Path, text: str) -> None:
@@ -20,12 +21,12 @@ def _guide_files(root: Path, rows: list[dict[str, str]]) -> None:
     _write(root / "docs/guide/files.yml", json.dumps({"files": rows}, ensure_ascii=False))
 
 
-def _flowchart(root: Path, name: str, doc: dict[str, Any]) -> None:
+def _flowchart(root: Path, name: str, doc: PlainDict) -> None:
     """`docs/flowchart/{name}` に判定フローチャートを JSON（YAML として読み込める）で書き込む。"""
     _write(root / "docs/flowchart" / name, json.dumps(doc, ensure_ascii=False))
 
 
-def _doc(doc_id: str, visibility: str, items: list[dict[str, str]] | None = None) -> dict[str, Any]:
+def _doc(doc_id: str, visibility: str, items: list[dict[str, str]] | None = None) -> PlainDict:
     """判定フローチャートの文書の中身を作る。"""
     return {
         "id": doc_id,
@@ -54,7 +55,7 @@ def test_main(build_pages: ModuleType, tmp_path: Path, monkeypatch: pytest.Monke
     for name in ("use.md", "secret.md", "intro.md"):
         _write(root / "docs/guide" / name, f"# {name}\n")
     _flowchart(root, "flowchart-a.yaml", _doc("flowchart-a", "public"))
-    recorded: dict[str, Any] = {}
+    recorded: PlainDict = {}
 
     def _fake_run(config: Path) -> str:
         recorded.update(json.loads(config.read_text(encoding="utf-8")))
@@ -69,8 +70,8 @@ def test_main(build_pages: ModuleType, tmp_path: Path, monkeypatch: pytest.Monke
 
     assert code == 0
     assert (out / build_pages.OUTPUT_HTML).read_text(encoding="utf-8") == "<html></html>"
-    assert recorded["build"]["include"] == ["intro.md", "use.md", "flowchart-a.md"]
-    assert "secret.md" not in recorded["files"]
+    assert as_mapping(recorded["build"])["include"] == ["intro.md", "use.md", "flowchart-a.md"]
+    assert "secret.md" not in as_sequence(recorded["files"])
 
 
 def test_main_when_no_public(
@@ -273,9 +274,9 @@ def test_item_anchors_when_in_code_block(build_pages: ModuleType) -> None:
 # --- rewrite_references ---
 
 
-def _rewrite(build_pages: ModuleType, text: str, **kwargs: Any) -> str:
+def _rewrite(build_pages: ModuleType, text: str, **kwargs: object) -> str:
     """既定の空の対応で `rewrite_references` を呼ぶ。"""
-    options: dict[str, Any] = {
+    options: dict[str, object] = {
         "public_ids": {},
         "anchors": {},
         "paths": {},
@@ -357,9 +358,9 @@ def test_run_mdmark(
     build_pages: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """`npx` で mdmark の build を設定のフォルダで実行し、標準出力を返却する。"""
-    calls: list[tuple[list[str], dict[str, Any]]] = []
+    calls: list[tuple[list[str], dict[str, object]]] = []
 
-    def _fake(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+    def _fake(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         calls.append((args, kwargs))
         return subprocess.CompletedProcess(args, 0, stdout="built\n", stderr="")
 
@@ -384,7 +385,7 @@ def test_run_mdmark_when_failed(
 ) -> None:
     """終了コードが 0 でなければ、終了コードと標準エラーを添えて `BuildError` にする。"""
 
-    def _fake(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+    def _fake(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         return subprocess.CompletedProcess(args, 1, stdout="", stderr="broken")
 
     monkeypatch.setattr(build_pages.subprocess, "run", _fake)
@@ -398,7 +399,7 @@ def test_run_mdmark_when_npx_missing(
 ) -> None:
     """`npx` が無ければ Node を入れる案内を添えて `BuildError` にする。"""
 
-    def _fake(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+    def _fake(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         raise FileNotFoundError(args[0])
 
     monkeypatch.setattr(build_pages.subprocess, "run", _fake)

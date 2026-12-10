@@ -8,12 +8,12 @@ import unicodedata
 from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime, timedelta
 from pathlib import PurePosixPath
-from typing import Any
 
 from dev_docs.features.filter.fields import as_datetime, field_values
 from dev_docs.features.filter.types import Condition, Group
 from dev_docs.integrations.project_index.types import IndexedDocument
 from dev_docs.shared.errors import Violation
+from dev_docs.shared.plain_value import PlainValue
 
 COMPARE_OPS = ("gt", "gte", "lt", "lte")
 NO_VALUE_OPS = ("exists", "not_exists")
@@ -41,7 +41,7 @@ def _midnight(day: date) -> datetime:
     return datetime(day.year, day.month, day.day, tzinfo=UTC)
 
 
-def parse_compare_value(value: str, field_type: str, *, today: date) -> Any:
+def parse_compare_value(value: str, field_type: str, *, today: date) -> datetime | float | str:
     """条件の値を項目の型で解釈する。"""
     try:
         if field_type == "date":
@@ -147,7 +147,7 @@ def check_filter(node: Condition | Group, fields: Mapping[str, str]) -> list[Vio
     return violations
 
 
-def _text(value: Any) -> str:
+def _text(value: PlainValue) -> str:
     """比べる値を文字列にする。"""
     if isinstance(value, datetime):
         return value.isoformat()
@@ -156,7 +156,7 @@ def _text(value: Any) -> str:
     return str(value)
 
 
-def _comparable(value: Any, field_type: str) -> Any:
+def _comparable(value: PlainValue, field_type: str) -> datetime | float | str | None:
     """文書の値を項目の型にそろえる（そろえられなければ `None`）。"""
     try:
         if field_type == "date":
@@ -165,10 +165,32 @@ def _comparable(value: Any, field_type: str) -> Any:
                 return None
             return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
         if field_type == "number":
-            return float(value)
-    except TypeError, ValueError:
+            # 数として読める値だけを数にする（配列・辞書・日付・None はそろえられない）
+            return float(value) if isinstance(value, str | int | float) else None
+    except ValueError:
         return None
     return _text(value)
+
+
+def _ordered[T: (datetime, float, str)](op: str, left: T, right: T) -> bool:
+    """同じ型の 2 つの値を `op` で比べる。"""
+    return (
+        (op == "gt" and left > right)
+        or (op == "gte" and left >= right)
+        or (op == "lt" and left < right)
+        or (op == "lte" and left <= right)
+    )
+
+
+def _compare(op: str, current: datetime | float | str, target: datetime | float | str) -> bool:
+    """文書の値と条件の値を `op` で比べる（型が違えば該当しない）。"""
+    if isinstance(current, datetime) and isinstance(target, datetime):
+        return _ordered(op, current, target)
+    if isinstance(current, float) and isinstance(target, float):
+        return _ordered(op, current, target)
+    if isinstance(current, str) and isinstance(target, str):
+        return _ordered(op, current, target)
+    return False
 
 
 def _nfkc_unless(condition: Condition, text: str) -> str:
@@ -177,7 +199,7 @@ def _nfkc_unless(condition: Condition, text: str) -> str:
 
 
 def _test(
-    condition: Condition, values: list[Any], expected: str, field_type: str, today: date
+    condition: Condition, values: list[PlainValue], expected: str, field_type: str, today: date
 ) -> bool:
     """比べる値 1 つが、文書の値の並びのどれかに該当するかを返却する。"""
     op = condition.op
@@ -192,12 +214,7 @@ def _test(
             current = _comparable(value, field_type)
             if current is None:
                 continue
-            if (
-                (op == "gt" and current > target)
-                or (op == "gte" and current >= target)
-                or (op == "lt" and current < target)
-                or (op == "lte" and current <= target)
-            ):
+            if _compare(op, current, target):
                 return True
         return False
     wanted = fold(expected)

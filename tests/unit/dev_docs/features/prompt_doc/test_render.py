@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Any
-
 import jinja2
 import pytest
 
@@ -14,6 +12,7 @@ from dev_docs.features.prompt_doc.render import (
     render_example,
 )
 from dev_docs.features.prompt_doc.types import PartSyntaxError, PromptDoc, PromptVar
+from dev_docs.shared.plain_value import PlainDict, PlainValue, as_mapping, as_sequence
 
 # 描画結果の変数の値を囲む区切り（`VALUE_MARK_PATTERN` がヒットする私用領域の文字）
 MARK_START = ""
@@ -21,9 +20,9 @@ MARK_SEP = ""
 MARK_END = ""
 
 
-def _doc(**overrides: Any) -> PromptDoc:
+def _doc(**overrides: PlainValue) -> PromptDoc:
     """変換に使用するキーだけを持つプロンプトを作る。"""
-    data: dict[str, Any] = {"name": "N", "kind": "llm", "lang": "en", "vars": {}, "parts": []}
+    data: PlainDict = {"name": "N", "kind": "llm", "lang": "en", "vars": {}, "parts": []}
     data.update(overrides)
     return PromptDoc.model_validate(data)
 
@@ -113,10 +112,14 @@ def test_build_values() -> None:
     # 実行
     values, problems = build_values(vars_, {"traits": [{"name": "勤勉さ"}]})
     # 検証
-    assert values["character"]["display_name"] == "ひな"
-    assert values["character"]["display_name"].path == "character.display_name"
-    assert values["traits"][0]["name"] == "勤勉さ"
-    assert values["traits"][0]["name"].path == "traits[].name"
+    display_name = as_mapping(values["character"])["display_name"]
+    trait_name = as_mapping(as_sequence(values["traits"])[0])["name"]
+    assert display_name == "ひな"
+    assert isinstance(display_name, TracedStr)
+    assert display_name.path == "character.display_name"
+    assert trait_name == "勤勉さ"
+    assert isinstance(trait_name, TracedStr)
+    assert trait_name.path == "traits[].name"
     assert problems == []
 
 

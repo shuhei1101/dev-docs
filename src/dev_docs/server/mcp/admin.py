@@ -7,7 +7,7 @@ import inspect
 import logging
 import os
 from collections.abc import Awaitable, Callable
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
@@ -57,25 +57,28 @@ def _signature(model: type[BaseModel]) -> inspect.Signature:
     return inspect.Signature(parameters, return_annotation=CallToolResult)
 
 
-def _register(
+def _register[RequestT: BaseModel, ResultT](
     mcp: MCPServer,
     name: str,
     description: str,
-    model: type[BaseModel],
-    call: Callable[[Any], Any],
-    render: Callable[[Any], str] | None = None,
+    model: type[RequestT],
+    call: Callable[[RequestT], ResultT] | None,
+    render: Callable[[ResultT], str] | None = None,
     *,
-    awaited: Callable[[Any], Awaitable[Any]] | None = None,
+    awaited: Callable[[RequestT], Awaitable[ResultT]] | None = None,
 ) -> None:
     """要求のモデルを引数に持つツールを 1 つ登録する（`awaited` は await で、`call` はスレッドで呼ぶ）。"""
 
-    async def tool(**arguments: Any) -> CallToolResult:
+    async def tool(**arguments: object) -> CallToolResult:
         try:
             request = model(**arguments)
+            # await で呼ぶ関数があればそれを、無ければ同期の関数をスレッドで呼ぶ
             if awaited is not None:
                 result = await awaited(request)
-            else:
+            elif call is not None:
                 result = await asyncio.to_thread(call, request)
+            else:
+                raise TypeError(f"{name} に呼ぶ関数がありません")
             fmt: Literal["markdown", "json"] = getattr(request, "format", "json")
             return to_tool_result(result, fmt, render)
         except (DevDocsError, ValidationError) as error:
@@ -97,7 +100,7 @@ def build_admin_mcp(handlers: Handlers) -> MCPServer:
         "status",
         handlers.prompts.render(tool_prompt_id("admin", "status")),
         FormatRequest,
-        lambda request: None,
+        None,
         render_status,
         awaited=lambda request: get_status(handlers, env=os.environ),
     )

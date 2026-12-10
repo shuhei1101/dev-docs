@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import subprocess
 import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import httpx
+
+from dev_docs.shared.plain_value import PlainDict, as_mapping, as_sequence
 
 from .conftest import MCP_HEADERS, MockIndex
 
@@ -36,9 +38,9 @@ def test_normal(
     sample_index: MockIndex,
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., PlainDict],
     started_count: Callable[[Path], int],
     wait_for_restart: Callable[..., None],
 ) -> None:
@@ -61,10 +63,13 @@ def test_normal(
             f"http://127.0.0.1:{port}/_admin/mcp/", headers=MCP_HEADERS, json=INITIALIZE
         )
     # 検証
-    sources = {item["id"]: item for item in status["structuredContent"]["sources"]}
+    structured = as_mapping(status["structuredContent"])
+    sources = {
+        str(item["id"]): item for item in map(as_mapping, as_sequence(structured["sources"]))
+    }
     assert process.poll() is None
     assert restarted["structuredContent"] == {"pid": process.pid, "restarting": True}
-    assert status["structuredContent"]["pid"] == process.pid
+    assert structured["pid"] == process.pid
     assert sources["sample"]["status"] == "serving"
     assert started_count(state_dir) == started + 1
     assert reopened.status_code == 200
@@ -74,9 +79,9 @@ def test_error_when_restart_in_progress(
     sample_index: MockIndex,
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., PlainDict],
     started_count: Callable[[Path], int],
     wait_for_restart: Callable[..., None],
 ) -> None:
@@ -90,7 +95,7 @@ def test_error_when_restart_in_progress(
     started = started_count(state_dir)
     sample_index.received.clear()
     sample_index.hold.clear()
-    results: dict[str, dict[str, Any]] = {}
+    results: dict[str, PlainDict] = {}
 
     def fetch() -> None:
         httpx.get(f"http://127.0.0.1:{port}/_api/sources/sample/docs", timeout=60)
@@ -113,7 +118,10 @@ def test_error_when_restart_in_progress(
     wait_for_restart(state_dir, port, started)
     # 検証
     outcomes = sorted(
-        (bool(results[label].get("isError")), results[label]["content"][0]["text"])
+        (
+            bool(results[label].get("isError")),
+            str(as_mapping(as_sequence(results[label]["content"])[0])["text"]),
+        )
         for label in ("first", "second")
     )
     assert outcomes[0][0] is False

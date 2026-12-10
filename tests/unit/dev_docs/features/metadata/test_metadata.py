@@ -2,13 +2,19 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from typing import Any
 
 import pytest
 
-from dev_docs.features.metadata.metadata import KeyMapping, build_metadata, key_mapping
+from dev_docs.features.metadata.metadata import (
+    KeyMapping,
+    MetadataKind,
+    MetadataResponse,
+    build_metadata,
+    key_mapping,
+)
 from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.shared.errors import ProjectIndexUnreachableError, RefNotFoundError
+from dev_docs.shared.plain_value import PlainDict
 
 from ...conftest import FakeIndex, config_json, doc_json
 
@@ -18,7 +24,7 @@ RULE_ROW = {"id": "rule_index", "paths": ["rules.yaml"], "records": "rules"}
 FILES_ROW = {"id": "files", "paths": ["files.yaml"], "records": "files", "body_file": "path"}
 
 
-def _settings(kinds: list[str]) -> dict[str, Any]:
+def _settings(kinds: list[str]) -> PlainDict:
     """sample の行の `directCommit.writeApiKinds` を持つ端末の設定の取得の応答を作る。"""
     return {
         "settingsPath": "/pi/settings.yaml",
@@ -39,7 +45,7 @@ def _settings(kinds: list[str]) -> dict[str, Any]:
     }
 
 
-def _sample_docs() -> list[dict[str, Any]]:
+def _sample_docs() -> list[PlainDict]:
     """用語 2 件・`note` の文書 1 件・索引 2 件・管理用の YAML 1 件。"""
     return [
         doc_json(
@@ -103,7 +109,7 @@ def _sample_docs() -> list[dict[str, Any]]:
 HEAD = "0a1b2c3"
 
 
-def _with_head(fake_index: FakeIndex, documents: list[dict[str, Any]], commit: str = HEAD) -> None:
+def _with_head(fake_index: FakeIndex, documents: list[PlainDict], commit: str = HEAD) -> None:
     """既定のブランチの先頭を `commit` にし、そのコミットの文書の一覧を偽物に配置する。"""
     fake_index.refs_results = {
         "git": True,
@@ -115,7 +121,7 @@ def _with_head(fake_index: FakeIndex, documents: list[dict[str, Any]], commit: s
     fake_index.docs["sample"] = {commit: documents}
 
 
-def _kind(response: Any, kind_id: str) -> Any:
+def _kind(response: MetadataResponse, kind_id: str) -> MetadataKind:
     """応答から種類 1 つを取り出す。"""
     return next(kind for kind in response.kinds if kind.id == kind_id)
 

@@ -18,6 +18,7 @@ from dev_docs.features.view.paths import page_path
 from dev_docs.features.view.types import NavItem, NavTab
 from dev_docs.integrations.project_index.types import DocumentRow, IndexedDocument, SourceView
 from dev_docs.shared.errors import InvalidArgumentError
+from dev_docs.shared.plain_value import PlainMapping, PlainValue
 
 OTHER_GROUP = "その他"
 FOLDER_GROUP_BY = "@folder"
@@ -105,8 +106,8 @@ def _group_value(document: IndexedDocument, key: str, columns: Mapping[str, str]
     # `{接頭辞}:` で始まるものの、最初の `:` より後ろの値を並べる
     if value is None and key.startswith(TAG_PREFIX_GROUP_BY):
         prefix = f"{key.removeprefix(TAG_PREFIX_GROUP_BY)}:"
-        tags = document.metadata.get("tags") or []
-        names = [str(tag) for tag in tags]
+        tags = document.metadata.get("tags")
+        names = [str(tag) for tag in tags] if isinstance(tags, list) else []
         values = [name.removeprefix(prefix) for name in names if name.startswith(prefix)]
         # 値が空のタグ（`{接頭辞}:` だけ）は group にしない
         return [value for value in values if value]
@@ -332,14 +333,19 @@ def build_nav(view: SourceView, documents: Sequence[IndexedDocument]) -> list[Na
             items=_items(
                 view,
                 documents,
-                tab.get("items") or [],
+                _mappings(tab.get("items")),
                 fields=fields,
                 today=today,
-                excluded=_manual_pages(view, documents, tab.get("items") or []),
+                excluded=_manual_pages(view, documents, _mappings(tab.get("items"))),
             ),
         )
-        for tab in nav.get("tabs", [])
+        for tab in _mappings(nav.get("tabs"))
     ]
+
+
+def _mappings(value: PlainValue) -> list[PlainMapping]:
+    """配列の要素のうち辞書を並べる（配列でなければ空の並び）。"""
+    return [tab for tab in value if isinstance(tab, Mapping)] if isinstance(value, list) else []
 
 
 def first_page(tab: NavTab) -> str | None:

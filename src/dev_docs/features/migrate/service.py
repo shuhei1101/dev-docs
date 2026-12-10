@@ -267,7 +267,11 @@ def _sent_row(row: Mapping[str, Any]) -> dict[str, Any]:
 
 def _plain_row(row: Any) -> dict[str, Any]:
     """往復編集の行を、`config` を配列にした素の辞書にする。"""
-    plain = load_yaml(dump_roundtrip(row)) if isinstance(row, CommentedMap) else dict(row)
+    if isinstance(row, CommentedMap):
+        loaded = load_yaml(dump_roundtrip(row))
+        plain = dict(loaded) if isinstance(loaded, Mapping) else {}
+    else:
+        plain = dict(row)
     config = plain.get("config")
     if isinstance(config, str):
         plain["config"] = [config]

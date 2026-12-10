@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends
 
@@ -11,6 +11,7 @@ from dev_docs.features.settings.types import (
     SettingsSourceRow,
     SettingsSourcesRequest,
     SettingsSourcesResponse,
+    SettingsSourceStatus,
     SettingsSourcesView,
     SourceScope,
     SourceStorage,
@@ -26,7 +27,9 @@ if TYPE_CHECKING:
 __all__ = ["build_settings_router", "save_sources"]
 
 
-def _row(raw: models.SettingsSourceRow, state: SourceState | None, item: Any) -> SettingsSourceRow:
+def _row(
+    raw: models.SettingsSourceRow, state: SourceState | None, item: SettingsSourceStatus | None
+) -> SettingsSourceRow:
     """project-index の行に状態を重ねる。"""
     return SettingsSourceRow(
         id=state.id if state is not None and state.id is not None else raw.id,

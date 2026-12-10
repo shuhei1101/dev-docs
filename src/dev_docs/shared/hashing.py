@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Any
+
+from dev_docs.shared.plain_value import PlainValue
 
 VERSION_LENGTH = 6
 
@@ -15,7 +16,7 @@ def content_hash(data: str | bytes) -> str:
     return hashlib.sha256(raw).hexdigest()[:VERSION_LENGTH]
 
 
-def value_hash(value: Any) -> str:
+def value_hash(value: PlainValue) -> str:
     """項目の値を正規化した JSON にしてハッシュを取る。"""
     text = json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str)
     return content_hash(text)

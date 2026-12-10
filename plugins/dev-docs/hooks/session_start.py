@@ -14,7 +14,6 @@ import subprocess
 import sys
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
 
 DEFAULT_PORT = 8781
 # `XDG_CONFIG_HOME` が無いか空の文字列か相対パスのときの設定の配置先の親
@@ -175,7 +174,7 @@ def _start_context(clone: Path | None, config: Path) -> str:
     return RECONNECT_GUIDE
 
 
-def _context(event: dict[str, Any]) -> str | None:
+def _context(event: Mapping[str, object]) -> str | None:
     """フックの入力から、セッションの文脈に入れる文を決める（入れないときは `None`）。"""
     port = int(os.environ.get("DEV_DOCS_PORT") or DEFAULT_PORT)
     # 待ち受けているサーバーには何も依頼しない

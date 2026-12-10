@@ -9,6 +9,7 @@ import pytest
 
 from dev_docs import main as main_module
 from dev_docs.__main__ import main
+from dev_docs.shared.plain_value import as_mapping
 from dev_docs.shared.yaml_io import load_yaml
 
 from .conftest import IndexSource, MockIndex, RealIndex, materialize
@@ -209,7 +210,7 @@ def test_normal_when_sources_moved_to_project_index(
     _write_v1(tmp_path, monkeypatch, "default.yaml")
     default_code = main(["migrate"])
     # 検証
-    written = load_yaml(settings.read_text(encoding="utf-8"))
+    written = as_mapping(load_yaml(settings.read_text(encoding="utf-8")))
     assert code == 0
     assert len(fetched) == 1
     assert len(saved) == 1
@@ -243,7 +244,7 @@ def test_normal_when_save_response_exceeds_timeout(
     # 実行
     code = main(["migrate", "--project-index", mock_index.address])
     # 検証
-    written = load_yaml(settings.read_text(encoding="utf-8"))
+    written = as_mapping(load_yaml(settings.read_text(encoding="utf-8")))
     assert code == 0
     assert written["sources"] == [{"id": "extra", "config": "/repo/extra/dev-docs.yaml"}]
     assert (written["project_index"], written["version"]) == (mock_index.address, "2")
@@ -363,7 +364,7 @@ def test_normal_when_sources_moved_to_real_project_index(
     # 実行
     code = main(["migrate", "--project-index", address])
     # 検証
-    written = load_yaml(settings.read_text(encoding="utf-8"))
+    written = as_mapping(load_yaml(settings.read_text(encoding="utf-8")))
     with urllib.request.urlopen(f"{address}/settings/sources", timeout=30) as response:
         rows = {row["id"]: row for row in json.load(response)["sources"]}
     assert code == 0

@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
+from referencing.jsonschema import SchemaRegistry, SchemaResource
 
 from dev_docs.shared.errors import Violation
+from dev_docs.shared.plain_value import PlainDict
 from dev_docs.shared.schema_check import _as_list, _from_error, format_path, schema_violations
 
 
@@ -135,14 +137,15 @@ def test_schema_violations_when_many() -> None:
 def test_schema_violations_when_registry() -> None:
     """別のファイルを `$ref` で指すスキーマ（正常系）。"""
     # 準備
-    common = Resource.from_contents(
+    common: SchemaResource = Resource.from_contents(
         {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "$defs": {"name": {"type": "string"}},
         }
     )
-    registry: Registry[object] = Registry().with_resource("common.json", common)
-    schema = {"$ref": "common.json#/$defs/name"}
+    empty: SchemaRegistry = Registry()
+    registry: SchemaRegistry = empty.with_resource("common.json", common)
+    schema: PlainDict = {"$ref": "common.json#/$defs/name"}
     # 実行
     result = schema_violations(schema, 1, registry=registry)
     # 検証

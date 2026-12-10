@@ -6,7 +6,7 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Sequence
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 
 from dev_docs.features.changes.compare import changed_keys
 from dev_docs.features.convert.decisions import DECISION_PAGE_PREFIX, decision_page_id
@@ -51,6 +51,7 @@ from dev_docs.shared.errors import (
     SourceNotServedError,
     UnknownSourceError,
 )
+from dev_docs.shared.plain_value import PlainValue
 
 if TYPE_CHECKING:
     from dev_docs.main import Handlers
@@ -198,11 +199,11 @@ async def _diff(
 
 async def _embedded(
     handlers: Handlers, source_id: str, markdown: str, ref: str | None
-) -> dict[str, Any | None]:
+) -> dict[str, PlainValue]:
     """埋め込みのマーカーのパスごとに、project-index から文書の値を取る。"""
     paths = embed_paths(markdown)
 
-    async def fetch(path: str) -> Any | None:
+    async def fetch(path: str) -> PlainValue:
         try:
             detail = await handlers.project_index.document(source_id, path, ref=ref)
         except DocumentNotFoundError:

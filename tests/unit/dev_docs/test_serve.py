@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import cast
 
 import httpx
 import pytest
@@ -23,6 +23,7 @@ from dev_docs.features.settings.types import TerminalConfig
 from dev_docs.features.view.document_lists import DOCUMENT_LIST_CACHE_SIZE
 from dev_docs.integrations.project_index.client import PROJECT_INDEX_TIMEOUT_SEC
 from dev_docs.main import (
+    Handlers,
     PortInUseError,
     announce_sources,
     build_handlers,
@@ -30,6 +31,7 @@ from dev_docs.main import (
     run_migrate,
     run_serve,
 )
+from dev_docs.shared.plain_value import as_mapping
 from dev_docs.shared.yaml_io import load_yaml
 
 from .conftest import FakeIndex
@@ -86,7 +88,7 @@ def _http_index(fake: FakeIndex) -> Iterator[str]:
 
         do_GET = do_POST = do_PUT = _answer
 
-        def log_message(self, format: str, *args: Any) -> None:
+        def log_message(self, format: str, *args: object) -> None:
             return
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -129,12 +131,12 @@ def _serve_settings(
     return _write_settings(tmp_path, monkeypatch, text)
 
 
-def _record_config(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+def _record_config(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
     """`uvicorn.Config` に指定した引数を記録する。"""
-    configs: list[dict[str, Any]] = []
-    real_config = uvicorn.Config
+    configs: list[dict[str, object]] = []
+    real_config = cast("Callable[..., uvicorn.Config]", uvicorn.Config)
 
-    def recording_config(*args: Any, **kwargs: Any) -> uvicorn.Config:
+    def recording_config(*args: object, **kwargs: object) -> uvicorn.Config:
         configs.append(kwargs)
         return real_config(*args, **kwargs)
 
@@ -156,7 +158,7 @@ def _record_announce(monkeypatch: pytest.MonkeyPatch) -> list[threading.Thread]:
     return threads
 
 
-def _started(self: uvicorn.Server, *args: Any, **kwargs: Any) -> None:
+def _started(self: uvicorn.Server, *args: object, **kwargs: object) -> None:
     """待ち受けを始めたことにして戻る `uvicorn.Server.run` の偽物。"""
     self.started = True
 
@@ -251,14 +253,14 @@ def test_run_serve_when_prompt_invalid(
     prompts = tmp_path / "prompts"
     shutil.copytree(DEFAULT_PROMPTS_DIR, prompts)
     broken = prompts / "mcp/admin/tools/status.yaml"
-    value = load_yaml(broken.read_text(encoding="utf-8"))
+    value = dict(as_mapping(load_yaml(broken.read_text(encoding="utf-8"))))
     del value["kind"]
     broken.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
     monkeypatch.setenv("DEV_DOCS_PROMPTS_DIR", str(prompts))
     monkeypatch.setenv("DEV_DOCS_PORT", str(_free_port()))
     runs: list[uvicorn.Server] = []
 
-    def fake_run(self: uvicorn.Server, *args: Any, **kwargs: Any) -> None:
+    def fake_run(self: uvicorn.Server, *args: object, **kwargs: object) -> None:
         runs.append(self)
 
     monkeypatch.setattr(uvicorn.Server, "run", fake_run)
@@ -277,16 +279,16 @@ def test_run_serve_when_restart(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     # 準備
     _serve_settings(tmp_path, monkeypatch, _closed_address())
     monkeypatch.setenv("DEV_DOCS_PORT", str(_free_port()))
-    captured: dict[str, Any] = {}
+    captured: dict[str, Handlers] = {}
     real_build_handlers = main_module.build_handlers
 
-    def spy_build_handlers(terminal: TerminalConfig) -> Any:
+    def spy_build_handlers(terminal: TerminalConfig) -> Handlers:
         captured["handlers"] = real_build_handlers(terminal)
         return captured["handlers"]
 
     configs = _record_config(monkeypatch)
 
-    def fake_run(self: uvicorn.Server, *args: Any, **kwargs: Any) -> None:
+    def fake_run(self: uvicorn.Server, *args: object, **kwargs: object) -> None:
         self.started = True
         captured["handlers"].restart.request()
 
@@ -475,9 +477,9 @@ def test_announce_sources_when_unreachable(
     assert len([record for record in caplog.records if record.levelno == logging.ERROR]) == 1
 
 
-def _migrate_args(**overrides: Any) -> argparse.Namespace:
+def _migrate_args(**overrides: object) -> argparse.Namespace:
     """`migrate` の解析結果を作る。"""
-    values: dict[str, Any] = {
+    values: dict[str, object] = {
         "plan": False,
         "record": False,
         "allow_destructive": False,
@@ -656,7 +658,7 @@ def test_run_migrate_when_sources_moved(
         # 実行
         code = run_migrate(_migrate_args(project_index=address))
     # 検証
-    written = load_yaml(settings.read_text(encoding="utf-8"))
+    written = as_mapping(load_yaml(settings.read_text(encoding="utf-8")))
     assert code == 0
     assert written["sources"] == [{"id": "notes", "config": "/n/dev-docs.yaml"}]
     assert (written["project_index"], written["version"]) == (address, "2")
@@ -711,7 +713,7 @@ def test_run_migrate_when_no_export(
     # 検証
     assert code == 0
     assert ports == []
-    assert load_yaml(settings.read_text(encoding="utf-8"))["version"] == "2"
+    assert as_mapping(load_yaml(settings.read_text(encoding="utf-8")))["version"] == "2"
 
 
 def test_announce_sources_when_loading(

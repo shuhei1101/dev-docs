@@ -3,12 +3,12 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable
-from typing import Any
 
 import pytest
 
 from dev_docs.features.convert.diagrams import er_table_titles, render_diagram, render_mermaid
 from dev_docs.features.convert.types import DiagramHead
+from dev_docs.shared.plain_value import PlainDict, as_mapping
 
 HEAD = DiagramHead(title="図", scope="文書", updated="2026-11-03")
 
@@ -30,12 +30,12 @@ def _mermaid(block: str) -> list[str]:
     return [line.strip() for line in match.group(1).splitlines() if line.strip()]
 
 
-def _map_data(block: str) -> dict[str, Any] | None:
+def _map_data(block: str) -> PlainDict | None:
     """map の範囲から補足の JSON を取り出す（無ければ `None`）。"""
     match = re.search(r"<!-- map-data: (\{.*?\}) -->", block, re.S)
     if match is None:
         return None
-    data: dict[str, Any] = json.loads(match.group(1))
+    data: PlainDict = json.loads(match.group(1))
     return data
 
 
@@ -77,7 +77,7 @@ def test_render_diagram() -> None:
 def test_render_diagram_when_node_kinds(kind: str | None, expected: str) -> None:
     """ノードの種類（正常系）。"""
     # 準備
-    node: dict[str, Any] = {"id": "a"} if kind is None else {"id": "a", "kind": kind}
+    node: PlainDict = {"id": "a"} if kind is None else {"id": "a", "kind": kind}
     # 実行
     result = render_diagram({"nodes": [node], "edges": []}, "flowchart", HEAD, link=_no_link)
     # 検証
@@ -97,9 +97,9 @@ def test_render_diagram_when_hint_and_tip() -> None:
     data = _map_data(result)
     assert data is not None
     assert data["version"] == 1
-    assert data["notes"]["a"]["text"] == "説明"
-    assert data["notes"]["a->b"]["text"] == "詳細"
-    assert data["layout"]["a->b"]["line"] == "read"
+    assert as_mapping(as_mapping(data["notes"])["a"])["text"] == "説明"
+    assert as_mapping(as_mapping(data["notes"])["a->b"])["text"] == "詳細"
+    assert as_mapping(as_mapping(data["layout"])["a->b"])["line"] == "read"
 
 
 def test_render_diagram_when_unknown_line() -> None:
@@ -124,7 +124,7 @@ def test_render_diagram_when_unknown_line() -> None:
         pytest.param("dataflow", {"direction": "TD"}, "flowchart TD", id="dataflow-td"),
     ],
 )
-def test_render_diagram_when_direction(kind: str, value: dict[str, Any], expected: str) -> None:
+def test_render_diagram_when_direction(kind: str, value: PlainDict, expected: str) -> None:
     """向きの既定と指定（正常系）。"""
     # 準備
     graph = {**value, "nodes": [{"id": "a"}, {"id": "b"}], "edges": [{"from": "a", "to": "b"}]}
@@ -170,8 +170,8 @@ def test_render_diagram_when_unsafe_id() -> None:
     assert "n2 --> n4" in lines
     data = _map_data(result)
     assert data is not None
-    assert data["notes"]["n2"]["text"] == "説明"
-    assert data["layout"]["n2->n4"]["line"] == "read"
+    assert as_mapping(as_mapping(data["notes"])["n2"])["text"] == "説明"
+    assert as_mapping(as_mapping(data["layout"])["n2->n4"])["line"] == "read"
 
 
 def test_render_diagram_when_state() -> None:
@@ -316,7 +316,7 @@ def test_render_diagram_when_marker_text() -> None:
     assert "--" not in marker.group(1)
     data = _map_data(result)
     assert data is not None
-    assert data["notes"]["a"]["text"] == "a- -b"
+    assert as_mapping(as_mapping(data["notes"])["a"])["text"] == "a- -b"
     assert 'a["#quot;x#quot;"]:::script' in _mermaid(result)
 
 

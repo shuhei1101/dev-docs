@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -10,10 +10,15 @@ from dev_docs.features.admin.service import get_status, version_state
 
 from ...conftest import FakeIndex
 
+if TYPE_CHECKING:
+    from dev_docs.features.settings.types import TerminalConfig
+    from dev_docs.main import Handlers
+
+
 REFUSED = "接続を拒否されました（Connection refused）"
 
 
-def test_get_status(fake_index: FakeIndex, make_handlers: Callable[..., Any]) -> None:
+def test_get_status(fake_index: FakeIndex, make_handlers: Callable[..., Handlers]) -> None:
     """project-index の状態を写す（正常系）。"""
     # 準備
     fake_index.sources = [
@@ -39,7 +44,7 @@ def test_get_status(fake_index: FakeIndex, make_handlers: Callable[..., Any]) ->
     assert result.sources[1].errors == ["documents[0].paths: 必須のキーが無い"]
 
 
-def test_get_status_when_port_env(make_handlers: Callable[..., Any]) -> None:
+def test_get_status_when_port_env(make_handlers: Callable[..., Handlers]) -> None:
     """環境変数のポート（正常系）。"""
     # 実行
     result = asyncio.run(get_status(make_handlers(), env={"DEV_DOCS_PORT": "8799"}))
@@ -48,7 +53,7 @@ def test_get_status_when_port_env(make_handlers: Callable[..., Any]) -> None:
 
 
 def test_get_status_when_unreachable(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """project-index につながらない（正常系）。"""
     # 準備
@@ -62,7 +67,7 @@ def test_get_status_when_unreachable(
 
 
 def test_get_status_when_leftover_sources(
-    make_handlers: Callable[..., Any], make_terminal_config: Callable[..., Any]
+    make_handlers: Callable[..., Handlers], make_terminal_config: Callable[..., TerminalConfig]
 ) -> None:
     """端末の設定に残った sources（正常系）。"""
     # 準備

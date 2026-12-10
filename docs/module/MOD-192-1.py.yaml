@@ -283,7 +283,7 @@ functions:
         passing: positional
         description: リポジトリの直下
     returns:
-      type: list[dict[str, Any]]
+      type: list[PlainDict]
       description: 公開の文書の YAML の中身。無ければ空のリスト
     process: |-
       1. `{root}/FLOWCHART_DIR` の直下の `*.yaml` のうち、`SKIPPED_FILES` に無いものをファイル名の順に ruamel.yaml（`typ="safe"`）で読み込む
@@ -356,7 +356,7 @@ functions:
     args:
       - name: document
         title: 文書
-        type: Mapping[str, Any]
+        type: PlainMapping
         required: true
         passing: positional
         description: 公開の判定フローチャートの YAML の中身
@@ -402,7 +402,7 @@ functions:
         description: ページの描画の結果
       - name: document
         title: 文書
-        type: Mapping[str, Any]
+        type: PlainMapping
         required: true
         passing: positional
         description: 同じ判定フローチャートの YAML の中身

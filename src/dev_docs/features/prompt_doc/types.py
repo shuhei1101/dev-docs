@@ -7,9 +7,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SkipValidation
+
+from dev_docs.shared.plain_value import PlainDict, PlainValue
 
 VarType = Literal["string", "integer", "number", "boolean", "array", "object"]
 Role = Literal["system", "user", "assistant"]
@@ -25,7 +27,8 @@ class PromptVar(BaseModel):
     required: bool = False
     description: str = ""
     # 無いことと `example: null` は `model_fields_set` で分ける
-    example: Any = None
+    # 読み込んだ値をそのまま持つ（pydantic の検証を除外する）
+    example: Annotated[PlainValue, SkipValidation] = None
     source: str | None = None
     items: PromptVar | None = None
     properties: dict[str, PromptVar] = Field(default_factory=dict)
@@ -59,7 +62,8 @@ class PromptExample(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     name: str
-    values: dict[str, Any] = Field(default_factory=dict)
+    # 読み込んだ値をそのまま持つ（pydantic の検証を除外する）
+    values: Annotated[PlainDict, SkipValidation] = Field(default_factory=dict)
 
 
 class PromptDoc(BaseModel):
@@ -74,7 +78,8 @@ class PromptDoc(BaseModel):
     # 注入する言語
     lang: str
     tags: list[str] = Field(default_factory=list)
-    output: Any = None
+    # 読み込んだ値をそのまま持つ（pydantic の検証を除外する）
+    output: Annotated[PlainValue, SkipValidation] = None
     vars: dict[str, PromptVar] = Field(default_factory=dict)
     parts: list[PromptPart]
     examples: list[PromptExample] = Field(default_factory=list)

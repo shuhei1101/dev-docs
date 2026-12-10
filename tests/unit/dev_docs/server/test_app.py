@@ -3,20 +3,26 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
 import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from starlette.applications import Starlette
+from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 from starlette.types import Message, Receive, Scope, Send
 
 from dev_docs.server import app as app_module
 from dev_docs.server.app import build_app, route_operation_id
+from dev_docs.shared.plain_value import PlainDict
 
 from ..conftest import FakeIndex
+
+if TYPE_CHECKING:
+    from dev_docs.main import Handlers
+
 
 LOCAL_BASE_URL = "http://127.0.0.1:8781"
 MCP_HEADERS = {
@@ -68,7 +74,7 @@ def _pass_through(scope: Scope) -> list[Scope]:
     return received
 
 
-def test_build_app(make_mcp_handlers: Callable[..., Any]) -> None:
+def test_build_app(make_mcp_handlers: Callable[..., Handlers]) -> None:
     """管理の MCP と画面の API を持つ（正常系）。"""
     # 準備
     app = build_app(make_mcp_handlers())
@@ -85,7 +91,7 @@ def test_build_app(make_mcp_handlers: Callable[..., Any]) -> None:
     assert "/_admin/session-start" not in mounted
 
 
-def test_build_app_when_openapi(make_mcp_handlers: Callable[..., Any], tmp_path: Path) -> None:
+def test_build_app_when_openapi(make_mcp_handlers: Callable[..., Handlers], tmp_path: Path) -> None:
     """OpenAPI の画面を出さない（正常系）。"""
     # 準備
     client = TestClient(build_app(make_mcp_handlers(), screen_dir=_screen_dir(tmp_path)))
@@ -118,7 +124,7 @@ def test_build_app_when_openapi(make_mcp_handlers: Callable[..., Any], tmp_path:
 
 
 def test_build_app_when_screen(
-    fake_index: FakeIndex, make_mcp_handlers: Callable[..., Any], tmp_path: Path
+    fake_index: FakeIndex, make_mcp_handlers: Callable[..., Handlers], tmp_path: Path
 ) -> None:
     """API を画面の配信より先に適用する（正常系）。"""
     # 準備
@@ -134,7 +140,7 @@ def test_build_app_when_screen(
 
 
 def test_build_app_when_mcp_without_slash(
-    make_mcp_handlers: Callable[..., Any], tmp_path: Path
+    make_mcp_handlers: Callable[..., Handlers], tmp_path: Path
 ) -> None:
     """スラッシュ無しの管理の MCP のパスへの POST を MCP が受ける（正常系）。"""
     # 準備
@@ -177,7 +183,7 @@ def test_slashless_mcp_path_middleware() -> None:
         pytest.param({"type": "lifespan"}, id="lifespan"),
     ],
 )
-def test_slashless_mcp_path_middleware_when_other_path(scope: dict[str, Any]) -> None:
+def test_slashless_mcp_path_middleware_when_other_path(scope: PlainDict) -> None:
     """他のパスと HTTP でない要求はそのまま次のアプリへ転送する（正常系）。"""
     # 実行
     received = _pass_through(scope)
@@ -191,7 +197,7 @@ LARGE_BODY = "x" * (app_module.GZIP_MINIMUM_SIZE + 100)
 def _gzip_client() -> TestClient:
     """固定の本文を返却するアプリに画面のAPIの応答の圧縮を取り付けたクライアントを作る。"""
 
-    async def endpoint(request: Any) -> PlainTextResponse:
+    async def endpoint(request: Request) -> PlainTextResponse:
         return PlainTextResponse(LARGE_BODY)
 
     paths = ["/_api/x", "/_admin/mcp/", "/", "/_apix"]
@@ -224,7 +230,7 @@ def test_api_gzip_middleware_when_other_path(path: str) -> None:
     assert "content-encoding" not in response.headers
 
 
-def test_build_app_when_gzip(make_mcp_handlers: Callable[..., Any]) -> None:
+def test_build_app_when_gzip(make_mcp_handlers: Callable[..., Handlers]) -> None:
     """画面の API の応答を圧縮し、管理の MCP は圧縮しない（正常系）。"""
     # 準備
     app = build_app(make_mcp_handlers())

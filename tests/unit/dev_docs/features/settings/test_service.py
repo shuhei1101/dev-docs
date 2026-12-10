@@ -3,14 +3,15 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import Callable
-from typing import Any
 
 import pytest
 
 from dev_docs.features.settings.service import save_sources
 from dev_docs.features.settings.types import SourceEntry
 from dev_docs.integrations.project_index.client import ProjectIndexClient
+from dev_docs.integrations.project_index.types import SettingsSourcesView
 from dev_docs.shared.errors import ProjectIndexRejectedError, SettingsVersionConflictError
+from dev_docs.shared.plain_value import PlainMapping, as_mapping, as_sequence
 
 from ...conftest import FakeIndex
 
@@ -20,11 +21,11 @@ def _save(
     make_client: Callable[..., ProjectIndexClient],
     entries: list[SourceEntry],
     expected_version: str | None = None,
-) -> tuple[Any, dict[str, Any]]:
+) -> tuple[SettingsSourcesView, PlainMapping]:
     """保存を依頼し、返却された端末の設定と project-index へ送信した本文を返却する。"""
     view = asyncio.run(save_sources(make_client(), entries, expected_version=expected_version))
     put = next(request for request in fake_index.requests if request.method == "PUT")
-    return view, json.loads(put.content)
+    return view, as_mapping(json.loads(put.content))
 
 
 def test_save_sources(
@@ -69,7 +70,7 @@ def test_save_sources(
     # 実行
     view, body = _save(fake_index, make_client, entries)
     # 検証
-    sent = body["sources"]
+    sent = [as_mapping(row) for row in as_sequence(body["sources"])]
     assert len(sent) == 2
     assert sent[0]["config"] == ["/a/project-index.yaml"]
     assert sent[1]["scope"] == {"read": ["/b"]}
@@ -108,7 +109,7 @@ def test_save_sources_when_outside_read_false(
     # 実行
     _, body = _save(fake_index, make_client, [entry])
     # 検証
-    assert body["sources"][0]["outside_read"] is False
+    assert as_mapping(as_sequence(body["sources"])[0])["outside_read"] is False
 
 
 def test_save_sources_when_rejected(
@@ -169,5 +170,6 @@ def test_save_sources_when_storage(
     # 実行
     _, body = _save(fake_index, make_client, [sample, local])
     # 検証
-    assert "storage" not in body["sources"][0]
-    assert body["sources"][1]["storage"] == {"type": "disk"}
+    sent = [as_mapping(row) for row in as_sequence(body["sources"])]
+    assert "storage" not in sent[0]
+    assert sent[1]["storage"] == {"type": "disk"}

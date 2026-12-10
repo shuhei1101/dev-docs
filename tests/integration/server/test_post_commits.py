@@ -5,9 +5,10 @@ import subprocess
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import pytest
+
+from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_mapping, as_sequence
 
 from .conftest import (
     SAME_ORIGIN,
@@ -47,7 +48,7 @@ def _base(env: ServerEnv) -> str:
     return str(env.client.get(METADATA_URL).json()["baseCommit"])
 
 
-def _push_other(source: DirectSource, workdir: Path, path: str, value: dict[str, Any]) -> str:
+def _push_other(source: DirectSource, workdir: Path, path: str, value: PlainDict) -> str:
     """ほかの変更として、リモートの develop の文書を書き換えるコミットをプッシュし、そのコミットを返却する。"""
     other = workdir / "other"
     if not other.exists():
@@ -58,14 +59,14 @@ def _push_other(source: DirectSource, workdir: Path, path: str, value: dict[str,
     return _git(source.bare, "rev-parse", "develop")
 
 
-def _row(env: ServerEnv, kind_id: str, row_id: str) -> dict[str, Any]:
+def _row(env: ServerEnv, kind_id: str, row_id: str) -> PlainDict:
     """メタデータの取得から、種類の行 1 つを取り出す。"""
     body = env.client.get(METADATA_URL).json()
     kind = next(item for item in body["kinds"] if item["id"] == kind_id)
     return next(row for row in kind["rows"] if row["id"] == row_id)
 
 
-def _tag_edit(env: ServerEnv, tags: list[str]) -> dict[str, Any]:
+def _tag_edit(env: ServerEnv, tags: list[str]) -> PlainDict:
     """n1 のタグの update。"""
     row = _row(env, "tags", "n1")
     return {
@@ -80,7 +81,7 @@ def _tag_edit(env: ServerEnv, tags: list[str]) -> dict[str, Any]:
     }
 
 
-def _edits(env: ServerEnv) -> list[dict[str, Any]]:
+def _edits(env: ServerEnv) -> list[PlainDict]:
     """n1 のタグの update・用語 kind の add・用語 old-name の delete。"""
     old = _row(env, "terms", "old-name")
     return [
@@ -104,11 +105,11 @@ def _edits(env: ServerEnv) -> list[dict[str, Any]]:
     ]
 
 
-def _remote_file(source: DirectSource, path: str) -> Any:
+def _remote_file(source: DirectSource, path: str) -> PlainMapping:
     """リモートの develop のファイルを JSON（YAML）として読み込む。"""
     from dev_docs.shared.yaml_io import load_yaml
 
-    return load_yaml(_git(source.bare, "show", f"develop:{path}"))
+    return as_mapping(load_yaml(_git(source.bare, "show", f"develop:{path}")))
 
 
 def test_normal(write_index: RealIndex, make_server: Callable[..., ServerEnv]) -> None:
@@ -135,7 +136,8 @@ def test_normal(write_index: RealIndex, make_server: Callable[..., ServerEnv]) -
     assert _git(source.bare, "rev-parse", f"{after}~1") == before
     assert _git(source.bare, "log", "-1", "--format=%s", "develop") == MESSAGE
     assert _remote_file(source, "notes/n1.yaml")["tags"] == ["topic:a", "topic:b"]
-    terms = {item["id"] for item in _remote_file(source, "glossary.yaml")["terms"]}
+    glossary = _remote_file(source, "glossary.yaml")
+    terms = {str(as_mapping(item)["id"]) for item in as_sequence(glossary["terms"])}
     assert "kind" in terms
     assert "old-name" not in terms
 
@@ -436,7 +438,7 @@ def _script(workdir: Path, text: str) -> list[str]:
     return ["/bin/sh", str(path)]
 
 
-def _n1(**values: Any) -> dict[str, Any]:
+def _n1(**values: PlainValue) -> PlainDict:
     """文書 n1 の値。"""
     return {"id": "n1", "name": "メモ", "tags": ["topic:a"], **values}
 
@@ -574,12 +576,12 @@ def test_normal_when_dry_run_conflicted(
     assert not (tmp_path / "received.env").exists()
 
 
-def _doc_edit(env: ServerEnv, path: str) -> dict[str, Any]:
+def _doc_edit(env: ServerEnv, path: str) -> PlainDict:
     """文書の取得の `edit`（本文の編集の情報）。"""
     return dict(env.client.get(f"/_api/sources/sample/docs/{path}").json()["edit"])
 
 
-def _body_edit(edit: dict[str, Any], path: str, value: Any) -> dict[str, Any]:
+def _body_edit(edit: PlainDict, path: str, value: PlainValue) -> PlainDict:
     """文書の取得の `edit` から、本文の項目のパスかファイル全体の変更を作る。"""
     return {
         "key": f"body:{edit['docId']}:{path}",
@@ -593,9 +595,9 @@ def _body_edit(edit: dict[str, Any], path: str, value: Any) -> dict[str, Any]:
     }
 
 
-def _replaced(edit: dict[str, Any], old: str, new: str) -> str:
+def _replaced(edit: PlainDict, old: str, new: str) -> str:
     """ファイル全体の元の内容の 1 か所を書き換える。"""
-    assert old in edit["source"]
+    assert old in str(edit["source"])
     return str(edit["source"]).replace(old, new, 1)
 
 
@@ -610,7 +612,7 @@ def test_normal_when_document_body_edited(
     n2 = _doc_edit(env, "notes/n2")
     guide = _doc_edit(env, "files/guide.md")
     rows = [{"word": "a", "replacement": "b"}, {"word": "c", "replacement": "e"}]
-    guide_body = guide["source"].replace("1 行目の説明", "修正後の説明")
+    guide_body = str(guide["source"]).replace("1 行目の説明", "修正後の説明")
     edits = [
         _body_edit(n1, "summary", "修正後の概要"),
         _body_edit(n1, "rows", rows),
@@ -718,7 +720,7 @@ def test_error_when_document_body_invalid(
     guide = _doc_edit(env, "files/guide.md")
     edits = [
         _body_edit(n1, "@file", _replaced(n1, "summary: 概要", "summary: ''")),
-        _body_edit(guide, "@file", guide["source"] + "追記\n"),
+        _body_edit(guide, "@file", str(guide["source"]) + "追記\n"),
     ]
     before = _state(source)
     # 実行

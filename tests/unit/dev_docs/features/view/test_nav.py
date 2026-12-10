@@ -2,13 +2,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import cast
 
 from dev_docs.features.view import nav as nav_module
 from dev_docs.features.view.nav import build_nav, document_name, mark_nav_changes, row_title
 from dev_docs.features.view.types import NavItem, NavTab
 from dev_docs.integrations.project_index.types import DocumentRow, SourceView
 from dev_docs.integrations.project_index.types import IndexedDocument as Document
+from dev_docs.shared.plain_value import PlainDict, PlainValue
 
 
 def _tables() -> list[DocumentRow]:
@@ -111,12 +112,12 @@ def test_build_nav_when_no_nav(
     assert [_shape(item) for item in tabs[1].items] == ["notes/c"]
 
 
-GUIDE_SCHEMA = {
+GUIDE_SCHEMA: PlainDict = {
     "properties": {"path": {"type": "string"}, "name": {"type": "string"}},
 }
 
 
-def _guide_nav() -> dict[str, Any]:
+def _guide_nav() -> PlainDict:
     return {
         "tabs": [
             {
@@ -385,7 +386,7 @@ def test_build_nav_when_group_by_yaml_kind(
     ]
 
 
-def _shape(item: NavItem) -> Any:
+def _shape(item: NavItem) -> PlainValue:
     """項目を、page はパス、group は（名前・子の並び）にして返却する。"""
     if item.kind == "page":
         return item.path
@@ -473,9 +474,10 @@ def test_folder_items_when_records(make_document: Callable[..., Document]) -> No
     ]
 
 
-def _page_item(title: str, path: str, **overrides: Any) -> NavItem:
+def _page_item(title: str, path: str, **overrides: object) -> NavItem:
     """page の項目を作る。"""
-    return NavItem(kind="page", title=title, path=path, **overrides)
+    construct = cast("Callable[..., NavItem]", NavItem)
+    return construct(kind="page", title=title, path=path, **overrides)
 
 
 def _group_item(title: str, items: list[NavItem]) -> NavItem:
@@ -630,7 +632,7 @@ OWNER_FILTER = {"field": "owner", "op": "eq", "values": ["alice"]}
 
 
 # records の行の 1 要素のスキーマ
-PRIORITY_SCHEMA = {
+PRIORITY_SCHEMA: PlainDict = {
     "properties": {"path": {"type": "string"}, "priority": {"type": "integer"}},
 }
 

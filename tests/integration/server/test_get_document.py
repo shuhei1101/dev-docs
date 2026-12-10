@@ -9,13 +9,14 @@ import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import cast
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
 
 from dev_docs.features.view.document_lists import DOCUMENT_LIST_CACHE_SIZE
+from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_mapping, as_sequence
 from dev_docs.shared.yaml_io import load_yaml
 
 from .conftest import (
@@ -333,7 +334,7 @@ MAP_BLOCK = re.compile(
 )
 
 
-def _maps(markdown: str) -> list[tuple[list[str], dict[str, Any]]]:
+def _maps(markdown: str) -> list[tuple[list[str], PlainDict]]:
     """map の範囲ごとの Mermaid の行（前後の空白を除く）と補足（無ければ空）。"""
     return [
         (
@@ -344,7 +345,7 @@ def _maps(markdown: str) -> list[tuple[list[str], dict[str, Any]]]:
     ]
 
 
-def _sample(*extra: dict[str, Any], doc_1: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+def _sample(*extra: PlainDict, doc_1: PlainDict | None = None) -> list[PlainDict]:
     """文書 1・文書 2 と、`extra` の文書の並びを作る。"""
     return [
         doc_1 or doc("doc-1", "docs/doc-1.yaml", data=TABLE_DATA, updated=UPDATED),
@@ -353,21 +354,22 @@ def _sample(*extra: dict[str, Any], doc_1: dict[str, Any] | None = None) -> list
     ]
 
 
-def _page_changes(items: list[dict[str, Any]]) -> dict[str, str | None]:
+def _page_changes(items: PlainValue) -> dict[str, str | None]:
     """サイドバーの項目の入れ子をたどり、page の文書のパスと変化を対応させる。"""
     changes: dict[str, str | None] = {}
-    for item in items:
+    for item in map(as_mapping, as_sequence(items)):
         if item["kind"] == "page":
-            changes[item["path"]] = item["change"]
+            change = item["change"]
+            changes[str(item["path"])] = None if change is None else str(change)
         changes.update(_page_changes(item["items"]))
     return changes
 
 
-def _outline(items: list[dict[str, Any]]) -> list[Any]:
+def _outline(items: PlainValue) -> list[PlainValue]:
     """サイドバーの項目を、page は文書のパス、group は（名前, 中の並び）にした入れ子にする。"""
     return [
         item["path"] if item["kind"] == "page" else (item["title"], _outline(item["items"]))
-        for item in items
+        for item in map(as_mapping, as_sequence(items))
     ]
 
 
@@ -474,7 +476,7 @@ def test_normal_when_diff_given(
     }
 
 
-def _custom_source(**overrides: Any) -> IndexSource:
+def _custom_source(**overrides: object) -> IndexSource:
     """`converters[]` を指す行 custom と、埋め込みのマーカーを持つ本文の行 guide を持つ配信元を作る。"""
     rows = [
         row("sample", ["docs/*.yaml"]),
@@ -493,8 +495,9 @@ def _custom_source(**overrides: Any) -> IndexSource:
             data={"path": "intro.md"},
         ),
     )
-    values: dict[str, Any] = {"documents": rows, "docs": {None: documents}, **overrides}
-    return IndexSource(**values)
+    values: dict[str, object] = {"documents": rows, "docs": {None: documents}, **overrides}
+    construct = cast("Callable[..., IndexSource]", IndexSource)
+    return construct(**values)
 
 
 def test_normal_when_custom_converter(
@@ -682,7 +685,7 @@ def test_normal_when_nav_filtered_by_tags(
     ]
 
 
-def _alias(doc_id: str, path: str, kind: str, **values: Any) -> dict[str, Any]:
+def _alias(doc_id: str, path: str, kind: str, **values: PlainValue) -> PlainDict:
     """`alias_type` を持つ行の文書を作る。"""
     data = {"id": doc_id, **values}
     return doc(doc_id, path, kind=kind, data=data, metadata=data)
@@ -919,10 +922,10 @@ def _drawn_source() -> IndexSource:
     """図の文書の種類と文書 6・7 を持つ配信元を作る。"""
     rows = [
         row("sample", ["docs/*.yaml"]),
-        row("drawn", ["drawn/*.yaml"], load_yaml(DRAWN_SCHEMA)),
+        row("drawn", ["drawn/*.yaml"], as_mapping(load_yaml(DRAWN_SCHEMA))),
     ]
     drawn = [
-        doc(doc_id, f"drawn/{doc_id}.yaml", kind="drawn", data=load_yaml(text))
+        doc(doc_id, f"drawn/{doc_id}.yaml", kind="drawn", data=as_mapping(load_yaml(text)))
         for doc_id, text in [("doc-6", DRAWN_DOC), ("doc-7", UNMAPPABLE_DOC)]
     ]
     return IndexSource(documents=rows, docs={None: _sample(*drawn)})
@@ -954,9 +957,10 @@ def test_normal_when_schema_document_drawn(
         'q["保存するか"]:::question',
         'r["保存する"]:::result',
     ]
-    assert data["notes"]["q"]["text"] == "保存の判定"
-    assert data["notes"]["q->r"]["text"] == "保存の判定の詳細"
-    assert data["layout"]["q->r"]["line"] == "read"
+    notes = as_mapping(data["notes"])
+    assert as_mapping(notes["q"])["text"] == "保存の判定"
+    assert as_mapping(notes["q->r"])["text"] == "保存の判定の詳細"
+    assert as_mapping(as_mapping(data["layout"])["q->r"])["line"] == "read"
     assert states[0] == "stateDiagram-v2"
     names = {
         line.split(" as ")[1]: line.split('"')[1] for line in states if line.startswith("state ")
@@ -975,8 +979,8 @@ def test_normal_when_schema_document_drawn(
     hidden = [
         name
         for marker in closed
-        for name, setting in marker.get("columns", {}).items()
-        if setting.get("hidden") is True
+        for name, setting in as_mapping(marker.get("columns", {})).items()
+        if as_mapping(setting).get("hidden") is True
     ]
     assert closed
     assert hidden == ["ID"] * len(hidden)
@@ -987,14 +991,17 @@ def test_normal_when_schema_document_drawn(
     edges = [marker for marker, head in tables if {"元", "先"} <= set(head)]
     assert edges
     assert all(
-        "hidden" not in setting
+        "hidden" not in as_mapping(setting)
         for marker in edges
-        for setting in marker.get("columns", {}).values()
+        for setting in as_mapping(marker.get("columns", {})).values()
     )
     # 説明の列を持つ表のマーカーは、説明の列を折り返さない
     described = [marker for marker, head in tables if "説明" in head]
     assert described
-    assert all(marker["columns"]["説明"] == {"width": {"mode": "nowrap"}} for marker in described)
+    assert all(
+        as_mapping(marker["columns"])["説明"] == {"width": {"mode": "nowrap"}}
+        for marker in described
+    )
 
 
 def test_normal_when_mermaid_not_mappable(
@@ -1014,12 +1021,12 @@ def test_normal_when_mermaid_not_mappable(
     assert body["conversionError"] is None
 
 
-def _table_markers(markdown: str) -> list[dict[str, Any]]:
+def _table_markers(markdown: str) -> list[PlainDict]:
     """本文の表のマーカーの JSON の引数を、出る順に返却する。"""
     return [json.loads(args) for args in TABLE_MARKER.findall(markdown)]
 
 
-def _marked_tables(markdown: str) -> list[tuple[dict[str, Any], list[str]]]:
+def _marked_tables(markdown: str) -> list[tuple[PlainDict, list[str]]]:
     """本文の表のマーカーの JSON の引数と、直後の表の列名を、出る順に返却する。"""
     return [
         (json.loads(args), [cell.strip() for cell in head.strip("|").split("|")])
@@ -1038,8 +1045,11 @@ def test_normal_when_er_diagram_drawn(
 ) -> None:
     """`x-diagram: er` の項目を、テーブルの列で補った `erDiagram` の map の範囲にする（正常系）。"""
     # 準備
-    rows = [row("sample", ["docs/*.yaml"]), row("er", ["er/*.yaml"], load_yaml(ER_SCHEMA))]
-    er = doc("doc-8", "er/販売.yaml", kind="er", data=load_yaml(ER_DOC))
+    rows = [
+        row("sample", ["docs/*.yaml"]),
+        row("er", ["er/*.yaml"], as_mapping(load_yaml(ER_SCHEMA))),
+    ]
+    er = doc("doc-8", "er/販売.yaml", kind="er", data=as_mapping(load_yaml(ER_DOC)))
     real_index.serve("sample", IndexSource(documents=rows, docs={None: _sample(er)}))
     env = make_server(real_index)
     # 実行
@@ -1077,8 +1087,13 @@ def test_normal_when_diagrams_checked(
         ),
         encoding="utf-8",
     )
-    rows = [row("sample", ["docs/*.yaml"]), row("drawn", ["drawn/*.yaml"], load_yaml(DRAWN_SCHEMA))]
-    crossing = doc("doc-9", "drawn/doc-9.yaml", kind="drawn", data=load_yaml(CROSSING_DOC))
+    rows = [
+        row("sample", ["docs/*.yaml"]),
+        row("drawn", ["drawn/*.yaml"], as_mapping(load_yaml(DRAWN_SCHEMA))),
+    ]
+    crossing = doc(
+        "doc-9", "drawn/doc-9.yaml", kind="drawn", data=as_mapping(load_yaml(CROSSING_DOC))
+    )
     real_index.serve("sample", IndexSource(documents=rows, docs={None: _sample(crossing)}))
     env = make_server(real_index)
     # 実行
@@ -1116,7 +1131,7 @@ def test_normal_when_id_link_resolved(
     """本文の `id:` のリンクを、同じ配信元の文書と、その項目の見出しのアンカーへのリンクにする（正常系）。"""
     # 準備
     source = _drawn_source()
-    linked = doc("doc-1", "docs/doc-1.yaml", data=load_yaml(LINKED_DOC))
+    linked = doc("doc-1", "docs/doc-1.yaml", data=as_mapping(load_yaml(LINKED_DOC)))
     source.docs[None] = [linked, *source.docs[None][1:]]
     real_index.serve("sample", source)
     env = make_server(real_index)
@@ -1139,8 +1154,10 @@ def test_normal_when_diagram_node_id_link_resolved(
     """フロー図の `clicks` と手で記載したフローチャートの `click` の `id:` を、ノードのリンクにする（正常系）。"""
     # 準備
     source = _drawn_source()
-    clicked = doc("doc-6", "drawn/doc-6.yaml", kind="drawn", data=load_yaml(CLICKED_DOC))
-    linked = doc("doc-1", "docs/doc-1.yaml", data=load_yaml(CLICKED_LINKED_DOC))
+    clicked = doc(
+        "doc-6", "drawn/doc-6.yaml", kind="drawn", data=as_mapping(load_yaml(CLICKED_DOC))
+    )
+    linked = doc("doc-1", "docs/doc-1.yaml", data=as_mapping(load_yaml(CLICKED_LINKED_DOC)))
     source.docs[None] = [
         linked,
         *(clicked if item["id"] == "doc-6" else item for item in source.docs[None][1:]),
@@ -1174,7 +1191,7 @@ def test_normal_when_mermaid_click_id_resolved(
     """Mermaid のまま返す図の `click` の `id:` を、文書の相対パスと見出しのアンカーにする（正常系）。"""
     # 準備
     source = _drawn_source()
-    linked = doc("doc-1", "docs/doc-1.yaml", data=load_yaml(CLASS_LINKED_DOC))
+    linked = doc("doc-1", "docs/doc-1.yaml", data=as_mapping(load_yaml(CLASS_LINKED_DOC)))
     source.docs[None] = [linked, *source.docs[None][1:]]
     real_index.serve("sample", source)
     env = make_server(real_index)
@@ -1199,9 +1216,11 @@ def _decided_source() -> IndexSource:
     """`decisions.folders` に 2 つの話し合いの記録のフォルダを持つ配信元を作る。"""
     rows = [
         row("sample", ["docs/*.yaml"]),
-        row("decided", ["decided/*.yaml"], load_yaml(DECIDED_SCHEMA)),
+        row("decided", ["decided/*.yaml"], as_mapping(load_yaml(DECIDED_SCHEMA))),
     ]
-    decided = doc("doc-8", "decided/doc-8.yaml", kind="decided", data=load_yaml(DECIDED_DOC))
+    decided = doc(
+        "doc-8", "decided/doc-8.yaml", kind="decided", data=as_mapping(load_yaml(DECIDED_DOC))
+    )
     return IndexSource(
         documents=rows,
         docs={None: _sample(decided)},
@@ -1350,7 +1369,7 @@ C1 = "1111111"
 C2 = "2222222"
 
 
-def _main_refs(commit: str) -> dict[str, Any]:
+def _main_refs(commit: str) -> PlainDict:
     """main が `commit` を指すリビジョンの一覧の応答（IF-29）を作る。"""
     return {
         "git": True,
@@ -1361,7 +1380,7 @@ def _main_refs(commit: str) -> dict[str, Any]:
     }
 
 
-def _named(name: str) -> list[dict[str, Any]]:
+def _named(name: str) -> list[PlainDict]:
     """文書 1 の `name` を `name` にした sample の文書の並び。"""
     return _sample(
         doc_1=doc("doc-1", "docs/doc-1.yaml", data={"id": "doc-1", "name": name}, version=name)
@@ -1387,9 +1406,8 @@ def _list_refs(mock: MockIndex, source_id: str = "sample") -> list[str | None]:
     return found
 
 
-def _view(response: Any) -> dict[str, Any]:
-    """応答のうち保持の有無で変わってはいけない項目を取り出す。"""
-    body = response.json()
+def _view(body: PlainMapping) -> PlainDict:
+    """応答の本文のうち保持の有無で変わってはいけない項目を取り出す。"""
     return {key: body[key] for key in ("path", "markdown", "tabs", "diff", "ref")}
 
 
@@ -1411,17 +1429,17 @@ def test_normal_when_document_list_reused(
     # 実行
     responses = [env.client.get(path) for path in paths]
     listed = _list_refs(mock_index)
-    expected = [_view(fresh.client.get(path)) for path in paths[1:]]
+    expected = [_view(fresh.client.get(path).json()) for path in paths[1:]]
     # 検証
     assert [response.status_code for response in responses] == [200, 200, 200, 200]
     assert sorted(str(ref) for ref in listed) == [C0, C1]
-    assert [_view(response) for response in responses[1:]] == expected
+    assert [_view(response.json()) for response in responses[1:]] == expected
     assert responses[0].json()["ref"] == "main"
 
 
-def _send_together(env: ServerEnv, paths: list[str]) -> list[Any]:
+def _send_together(env: ServerEnv, paths: list[str]) -> list[httpx.Response]:
     """`paths` の取得を別々のスレッドで同時に送信し、応答を並べる。"""
-    responses: dict[int, Any] = {}
+    responses: dict[int, httpx.Response] = {}
     threads = [
         threading.Thread(target=lambda n=n, p=p: responses.update({n: env.client.get(p)}))
         for n, p in enumerate(paths)
@@ -1487,7 +1505,7 @@ def _wait_for_list(mock: MockIndex) -> None:
         time.sleep(0.05)
 
 
-async def _cancel_first(env: ServerEnv, path: str, mock: MockIndex) -> tuple[bool, Any]:
+async def _cancel_first(env: ServerEnv, path: str, mock: MockIndex) -> tuple[bool, httpx.Response]:
     """同じ取得を 2 つ送信し、先に送信した取得を文書の一覧の問い合わせが届いた後に取り消す。"""
     transport = httpx.ASGITransport(app=env.client.app)
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
@@ -1704,7 +1722,7 @@ def test_normal_when_not_editable(
     """書き込みの API が断る文書と既定のブランチでないリビジョンには edit を返却しない（正常系）。"""
     # 準備
     text = {"type": "string"}
-    documents: list[dict[str, Any]] = [
+    documents: list[PlainDict] = [
         {"id": "memo", "paths": ["memos/*.yaml"], "schema": "schemas/memo.schema.yaml"},
         {
             "id": "log",

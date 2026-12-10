@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from typing import cast
 
 from dev_docs.features.convert.service import ConvertService
 from dev_docs.features.convert.types import ConvertFailure
@@ -12,8 +12,9 @@ from dev_docs.integrations.project_index.types import (
     IndexFailure,
     SourceView,
 )
+from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue
 
-ITEMS_SCHEMA = {
+ITEMS_SCHEMA: PlainDict = {
     "properties": {
         "name": {"type": "string"},
         "items": {
@@ -26,7 +27,7 @@ ITEMS_SCHEMA = {
 }
 
 # 本文の `body` と、`x-heading: 処理の流れ` の `flow` を持つスキーマ
-LINK_SCHEMA = {
+LINK_SCHEMA: PlainDict = {
     "properties": {
         "name": {"type": "string"},
         "body": {"type": "string", "title": "本文"},
@@ -35,7 +36,7 @@ LINK_SCHEMA = {
 }
 
 # records の行の 1 要素のスキーマ
-RECORD_SCHEMA = {
+RECORD_SCHEMA: PlainDict = {
     "properties": {
         "path": {"type": "string", "title": "ファイルのパス"},
         "summary": {"type": "string"},
@@ -43,10 +44,13 @@ RECORD_SCHEMA = {
 }
 
 
-def _view(make_view: Callable[..., SourceView], schema: dict[str, Any], **row: Any) -> SourceView:
+def _view(
+    make_view: Callable[..., SourceView], schema: PlainMapping, **row: PlainValue
+) -> SourceView:
     """行 rules を 1 つ持つ配信元の表示の設定を作る。"""
-    values: dict[str, Any] = {"id": "rules", "paths": ["rules/*.yaml"], "schema": schema, **row}
-    return make_view(documents=[DocumentRow(**values)])
+    values: dict[str, object] = {"id": "rules", "paths": ["rules/*.yaml"], "schema": schema, **row}
+    construct = cast("Callable[..., DocumentRow]", DocumentRow)
+    return make_view(documents=[construct(**values)])
 
 
 def test_convert_service_render(

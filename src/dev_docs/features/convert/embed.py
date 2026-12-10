@@ -5,15 +5,17 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from pathlib import PurePosixPath
-from typing import Any
+from typing import Final
 
 from dev_docs.features.convert.markdown import FENCE, render_table
 from dev_docs.features.documents.fields import get_field
 from dev_docs.shared.errors import InvalidArgumentError
+from dev_docs.shared.plain_value import PlainValue
 
 EMBED_PATTERN = r"<!--\s*embed:\s*(?P<path>[^#\s]+)(?:#(?P<item>\S+))?\s*-->"
 
-MISSING = object()
+# 項目が無いことを表す値（同じオブジェクトかで判定し、文書の値と取り違えない）
+MISSING: Final[list[PlainValue]] = []
 
 
 def _warning(message: str) -> str:
@@ -21,12 +23,12 @@ def _warning(message: str) -> str:
     return f"> [!WARNING]\n> 埋め込めません: {message}"
 
 
-def _render(path: str, item: str | None, embedded: Mapping[str, Any | None]) -> str:
+def _render(path: str, item: str | None, embedded: Mapping[str, PlainValue]) -> str:
     """マーカー 1 つを、指した値の Markdown にする。"""
     data = embedded.get(path)
     if data is None:
         return _warning(path)
-    value: Any = data
+    value: PlainValue = data
     if item is not None:
         try:
             value = get_field(data, item, default=MISSING) if isinstance(data, dict) else MISSING
@@ -35,11 +37,14 @@ def _render(path: str, item: str | None, embedded: Mapping[str, Any | None]) -> 
         if value is MISSING:
             return _warning(f"{path}#{item} がありません")
     key = f"embed:{path}#{item}" if item is not None else f"embed:{path}"
-    if isinstance(value, list) and value and all(isinstance(row, dict) for row in value):
-        return render_table(value, {}, table_key=key)
-    if isinstance(value, dict):
-        rows = [{"キー": name, "値": cell} for name, cell in value.items()]
+    elements = value if isinstance(value, list) else []
+    rows = [row for row in elements if isinstance(row, dict)]
+    # 要素が全て辞書の配列は表にする
+    if rows and len(rows) == len(elements):
         return render_table(rows, {}, table_key=key)
+    if isinstance(value, dict):
+        pairs = [{"キー": name, "値": cell} for name, cell in value.items()]
+        return render_table(pairs, {}, table_key=key)
     if isinstance(value, list):
         return "\n".join(f"- {entry}" for entry in value)
     return "" if value is None else str(value)
@@ -85,7 +90,7 @@ def embed_paths(markdown: str) -> list[str]:
     return paths
 
 
-def expand_embeds(markdown: str, embedded: Mapping[str, Any | None]) -> str:
+def expand_embeds(markdown: str, embedded: Mapping[str, PlainValue]) -> str:
     """Markdown の中の埋め込みのマーカーを、指した文書の値の表に置き換える。"""
     output: list[str] = []
     for line, matched in _markers(markdown):

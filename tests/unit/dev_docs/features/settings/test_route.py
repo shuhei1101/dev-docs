@@ -2,21 +2,26 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from dev_docs.features.settings.route import build_settings_router
 from dev_docs.server.error_handlers import register_error_handlers
+from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue
 
 from ...conftest import FakeIndex
+
+if TYPE_CHECKING:
+    from dev_docs.main import Handlers
+
 
 SAME_ORIGIN = {"Sec-Fetch-Site": "same-origin"}
 PUT_BODY = {"sources": [{"id": "a", "config": "/tmp/a/project-index.yaml"}]}
 
 
-def _item(row: dict[str, Any], status: str, **extra: Any) -> dict[str, Any]:
+def _item(row: PlainMapping, status: str, **extra: PlainValue) -> PlainDict:
     """project-index の端末の設定の取得の `sources[]` の 1 件（行の値に状態を重ねたもの）を作る。"""
     return {
         "enabled": True,
@@ -30,7 +35,7 @@ def _item(row: dict[str, Any], status: str, **extra: Any) -> dict[str, Any]:
     }
 
 
-def _client(make_handlers: Callable[..., Any]) -> TestClient:
+def _client(make_handlers: Callable[..., Handlers]) -> TestClient:
     """設定のルートと例外のハンドラを持つアプリの TestClient を作る。"""
     app = FastAPI()
     register_error_handlers(app)
@@ -39,7 +44,7 @@ def _client(make_handlers: Callable[..., Any]) -> TestClient:
 
 
 def test_build_settings_router_when_get(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """行に状態を重ねる（正常系）。"""
     # 準備
@@ -72,7 +77,7 @@ def test_build_settings_router_when_get(
 
 
 def test_build_settings_router_when_put(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """保存を依頼して状態を返却する（正常系）。"""
     # 準備（偽物は保存した行を、続く端末の設定の取得で返却する）
@@ -91,7 +96,7 @@ def test_build_settings_router_when_put(
 
 
 def test_build_settings_router_when_pending_reload(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """再読み込みしていない行（正常系）。"""
     # 準備
@@ -112,7 +117,7 @@ def test_build_settings_router_when_pending_reload(
 
 
 def test_build_settings_router_when_rejected(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """project-index が行を受け付けない（異常系）。"""
     # 準備
@@ -131,7 +136,7 @@ def test_build_settings_router_when_rejected(
 
 
 def test_build_settings_router_when_unexpected_status(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """project-index が予期しないステータスを返却する（異常系）。"""
     # 準備
@@ -146,7 +151,7 @@ def test_build_settings_router_when_unexpected_status(
 
 
 def test_build_settings_router_when_unreachable(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """project-index につながらない（異常系）。"""
     # 準備
@@ -166,7 +171,7 @@ def test_build_settings_router_when_unreachable(
 
 
 def test_build_settings_router_when_version_conflict(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """project-index の 409 を current つきで返す（異常系）。"""
     # 準備
@@ -184,7 +189,7 @@ def test_build_settings_router_when_version_conflict(
 
 
 def test_build_settings_router_when_storage(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """行の読み書きの方法を重ねる（正常系）。"""
     # 準備

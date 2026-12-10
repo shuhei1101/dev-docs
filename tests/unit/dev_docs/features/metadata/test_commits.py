@@ -4,7 +4,7 @@ import asyncio
 import json
 import logging
 from collections.abc import Callable
-from typing import Any, Literal
+from typing import Literal, NoReturn
 
 import pytest
 
@@ -21,6 +21,7 @@ from dev_docs.features.metadata.commits import (
 )
 from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.shared.errors import ProjectIndexTimeoutError
+from dev_docs.shared.plain_value import PlainDict
 
 from ...conftest import FakeIndex, config_json, doc_json, value_json
 
@@ -66,21 +67,21 @@ def _edits() -> list[Edit]:
     ]
 
 
-def _prepare(fake_index: FakeIndex, status: int, body: dict[str, Any]) -> None:
+def _prepare(fake_index: FakeIndex, status: int, body: PlainDict) -> None:
     """配信元の設定と、書き込みの API の応答を偽物に配置する。"""
     fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
     fake_index.responses[N1_PATH] = (200, value_json("notes/n1.yaml", item_versions=N1_VERSIONS))
     fake_index.responses[COMMITS_PATH] = (status, body)
 
 
-def _request(**overrides: Any) -> CommitRequest:
+def _request(**overrides: object) -> CommitRequest:
     """3 件の変更と編集を始めたときのコミットを持つ要求を作る。"""
-    values: dict[str, Any] = {
+    values: dict[str, object] = {
         "edits": _edits(),
         "message": "用語とタグを追加する",
         "base_commit": BASE_COMMIT,
     }
-    return CommitRequest(**{**values, **overrides})
+    return CommitRequest.model_validate({**values, **overrides})
 
 
 def test_to_operations() -> None:
@@ -288,7 +289,7 @@ def test_commit_edits_when_timed_out(
     """待ちの上限（異常系）。"""
 
     # 準備
-    async def timed_out(*_: Any, **__: Any) -> Any:
+    async def timed_out(*_: object, **__: object) -> NoReturn:
         raise ProjectIndexTimeoutError(address="http://127.0.0.1:8786", reason="72 秒")
 
     fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
@@ -509,7 +510,7 @@ def test_to_conflict() -> None:
 def test_to_conflict_when_version_mismatch() -> None:
     """文書の ID の理由をその文書の変更へ戻す（正常系）。"""
     # 準備
-    conflict: dict[str, Any] = {
+    conflict: PlainDict = {
         "branch": "project-index/conflict/20261123-103000-0a1b2c3",
         "commit": "1b2c3d4",
         "baseCommit": BASE_COMMIT,
@@ -532,7 +533,7 @@ def test_to_conflict_when_version_mismatch() -> None:
 def test_to_conflict_when_script_missing() -> None:
     """スクリプトの指定が無い・差分確認（正常系）。"""
     # 準備
-    conflict: dict[str, Any] = {
+    conflict: PlainDict = {
         "branch": None,
         "commit": None,
         "baseCommit": BASE_COMMIT,
@@ -599,7 +600,13 @@ def test_item_expected_versions_when_base_commit_missing(
     assert caught.value.errors == []
 
 
-def _body_edit(key: str, path: str, value: Any, *, doc_path: str = "notes/n1.yaml") -> Edit:
+def _body_edit(
+    key: str,
+    path: str,
+    value: str | list[str] | list[dict[str, str]],
+    *,
+    doc_path: str = "notes/n1.yaml",
+) -> Edit:
     """文書 n1 の本文の変更を作る。"""
     return Edit(
         key=key,
@@ -698,7 +705,7 @@ def test_commit_edits_when_body_path_unknown(
     fake_index: FakeIndex,
     make_client: Callable[..., ProjectIndexClient],
     target: tuple[str, str, str, str],
-    docs: list[dict[str, Any]],
+    docs: list[PlainDict],
 ) -> None:
     """修正できない項目のパス（異常系）。"""
     # 準備
@@ -713,7 +720,8 @@ def test_commit_edits_when_body_path_unknown(
     )
     fake_index.docs["sample"] = {
         BASE_COMMIT: [
-            {**doc_json(item["id"], item["path"], kind=item["kind"]), **item} for item in docs
+            {**doc_json(str(item["id"]), str(item["path"]), kind=str(item["kind"])), **item}
+            for item in docs
         ]
     }
     fake_index.responses.pop(N1_PATH)
@@ -820,7 +828,7 @@ def test_commit_edits_when_replaced(
     result = {"kind": "write", "index": 0, "id": "n1", "status": "replaced", "version": "v2"}
     _prepare(fake_index, 200, {"applied": True, "results": [result], "commit": None})
 
-    async def _allowed(*_: Any, **__: Any) -> None:
+    async def _allowed(*_: object, **__: object) -> None:
         return None
 
     # 修正できる項目のパスの確認は test_commit_edits_when_body_path_unknown が確かめる

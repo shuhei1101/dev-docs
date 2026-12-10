@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
 import pytest
 from fastapi import FastAPI
@@ -13,6 +13,10 @@ from dev_docs.features.view.route import build_view_router
 from dev_docs.server.error_handlers import register_error_handlers
 
 from ...conftest import FakeIndex, config_json, doc_json
+
+if TYPE_CHECKING:
+    from dev_docs.main import Handlers
+
 
 COLUMNS_BODY = {"table": "rules:items", "hidden": ["a"]}
 
@@ -35,7 +39,7 @@ def sample_index(fake_index: FakeIndex) -> FakeIndex:
     return fake_index
 
 
-def _client(handlers: Any) -> TestClient:
+def _client(handlers: Handlers) -> TestClient:
     """画面のルーターと例外の変換を登録したアプリのテスト用のクライアントを作る。"""
     app = FastAPI()
     register_error_handlers(app)
@@ -44,7 +48,7 @@ def _client(handlers: Any) -> TestClient:
 
 
 def test_build_view_router_when_document(
-    sample_index: FakeIndex, make_handlers: Callable[..., Any]
+    sample_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """文書の取得（正常系）。"""
     # 準備
@@ -63,7 +67,7 @@ def test_build_view_router_when_document(
 
 
 def test_build_view_router_when_document_missing(
-    sample_index: FakeIndex, make_handlers: Callable[..., Any]
+    sample_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """無い文書（異常系）。"""
     # 準備
@@ -78,7 +82,7 @@ def test_build_view_router_when_document_missing(
 
 
 def test_build_view_router_when_search(
-    sample_index: FakeIndex, make_handlers: Callable[..., Any]
+    sample_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """画面の検索（正常系）。"""
     # 準備
@@ -106,7 +110,7 @@ def test_build_view_router_when_search(
 
 
 def test_build_view_router_when_query_too_long(
-    sample_index: FakeIndex, make_handlers: Callable[..., Any]
+    sample_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """長すぎる単語（異常系）。"""
     # 準備
@@ -119,7 +123,7 @@ def test_build_view_router_when_query_too_long(
 
 
 def test_build_view_router_when_refs(
-    sample_index: FakeIndex, make_handlers: Callable[..., Any]
+    sample_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """Git 管理外のリビジョンの一覧（正常系）。"""
     # 準備
@@ -132,7 +136,7 @@ def test_build_view_router_when_refs(
 
 
 def test_build_view_router_when_columns(
-    sample_index: FakeIndex, make_handlers: Callable[..., Any]
+    sample_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """列の設定の保存（正常系）。"""
     # 準備
@@ -150,7 +154,7 @@ def test_build_view_router_when_columns(
 
 
 def test_build_view_router_when_cross_origin(
-    sample_index: FakeIndex, make_handlers: Callable[..., Any], tmp_path: Path
+    sample_index: FakeIndex, make_handlers: Callable[..., Handlers], tmp_path: Path
 ) -> None:
     """別のオリジン（異常系）。"""
     # 準備
@@ -168,7 +172,7 @@ def test_build_view_router_when_cross_origin(
 
 
 def test_build_view_router_when_project_index_unreachable(
-    fake_index: FakeIndex, make_handlers: Callable[..., Any]
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """project-index につながらない（異常系）。"""
     # 準備
@@ -188,7 +192,7 @@ def test_build_view_router_when_project_index_unreachable(
 
 
 def test_build_view_router_when_preview(
-    sample_index: FakeIndex, make_handlers: Callable[..., Any]
+    sample_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """本文のプレビュー（正常系）。"""
     # 準備
@@ -206,7 +210,7 @@ def test_build_view_router_when_preview(
 
 
 def test_build_view_router_when_preview_not_yaml(
-    sample_index: FakeIndex, make_handlers: Callable[..., Any]
+    sample_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
     """YAML の文書でない（異常系）。"""
     # 準備

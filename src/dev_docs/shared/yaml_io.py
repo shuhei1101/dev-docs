@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from io import StringIO
-from typing import Any
+from typing import Protocol
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
 from ruamel.yaml.error import MarkedYAMLError
+from ruamel.yaml.nodes import ScalarNode
+
+from dev_docs.shared.plain_value import PlainValue
 
 YAML_WIDTH = 4096
 YAML_INDENT = {"mapping": 2, "sequence": 4, "offset": 2}
@@ -50,7 +53,7 @@ def _error_from(error: Exception, file: str | None, text: str) -> YamlLoadError:
     return YamlLoadError(reason, file=file, line=line, column=mark.column + 1)
 
 
-def load_yaml(text: str, *, file: str | None = None) -> Any:
+def load_yaml(text: str, *, file: str | None = None) -> PlainValue:
     """YAML の文字列を素の値で読み込む。"""
     yaml = YAML(typ="safe", pure=True)
     try:
@@ -87,7 +90,13 @@ def dump_roundtrip(doc: CommentedMap) -> str:
     return stream.getvalue()
 
 
-def _represent_str(representer: Any, data: str) -> Any:
+class _ScalarRepresenter(Protocol):
+    """スカラーを書き出す ruamel.yaml の representer のうち、使用するメソッド。"""
+
+    def represent_scalar(self, tag: str, value: str, style: str | None = None) -> ScalarNode: ...
+
+
+def _represent_str(representer: _ScalarRepresenter, data: str) -> ScalarNode:
     """改行を含む引用符なしの文字列をブロックのリテラル（`|-`）で書き出す。"""
     if "\n" in data:
         return representer.represent_scalar("tag:yaml.org,2002:str", data, style="|")

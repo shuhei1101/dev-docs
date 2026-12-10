@@ -6,10 +6,10 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from typing import Any
 
 from dev_docs.integrations.project_index.types import IndexedDocument
 from dev_docs.shared.errors import InvalidArgumentError, Violation
+from dev_docs.shared.plain_value import PlainMapping, PlainValue
 
 METADATA_KEYS = (
     "id",
@@ -79,7 +79,7 @@ def _plain_tokens(path: str, verb: str) -> list[str | int]:
     return [token for token in tokens if not isinstance(token, ArraySelector)]
 
 
-def _select(data: Any, tokens: Sequence[Token], default: Any) -> Any:
+def _select(data: PlainValue, tokens: Sequence[Token], default: PlainValue) -> PlainValue:
     """要素の選び方を含む並びをたどり、選んだ要素ごとの値の配列にする。"""
     for depth, token in enumerate(tokens):
         if not isinstance(token, ArraySelector):
@@ -88,7 +88,7 @@ def _select(data: Any, tokens: Sequence[Token], default: Any) -> Any:
         if not found or not isinstance(current, list):
             return default
         rest = tokens[depth + 1 :]
-        values: list[Any] = []
+        values: list[PlainValue] = []
         for element in current:
             if token.key is not None and not (
                 isinstance(element, Mapping) and element.get(token.key)
@@ -107,7 +107,7 @@ def _select(data: Any, tokens: Sequence[Token], default: Any) -> Any:
     return value if found else default
 
 
-def _walk(data: Any, tokens: Sequence[str | int]) -> tuple[bool, Any]:
+def _walk(data: PlainValue, tokens: Sequence[str | int]) -> tuple[bool, PlainValue]:
     """先頭からたどり、たどれたか・たどり着いた値を返却する。"""
     current = data
     for token in tokens:
@@ -133,7 +133,7 @@ def _join(tokens: Sequence[str | int]) -> str:
     return text
 
 
-def get_field(data: Mapping[str, Any], path: str, *, default: Any = None) -> Any:
+def get_field(data: PlainMapping, path: str, *, default: PlainValue = None) -> PlainValue:
     """項目のパスで指した値を返却する。"""
     return _select(data, parse_field_path(path), default)
 

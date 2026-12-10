@@ -4,6 +4,8 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
+from dev_docs.shared.plain_value import PlainDict
+
 from .conftest import IndexSource, MockIndex, RealIndex, ServerEnv, doc, row
 
 # 本物の project-index が返却した画面の検索の応答。検索のダイアログの結合テストが API の応答に使用する
@@ -130,7 +132,7 @@ def test_normal_when_match_count(
         doc("doc-2", "docs/doc-2.yaml", data={"id": "doc-2", "name": "文書 2"}),
     ]
 
-    def hit(doc_id: str, name: str, match_count: int) -> dict[str, object]:
+    def hit(doc_id: str, name: str, match_count: int) -> PlainDict:
         return {
             "path": f"docs/{doc_id}",
             "id": doc_id,

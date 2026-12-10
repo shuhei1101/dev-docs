@@ -3,9 +3,10 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TypedDict, cast
 
 import pytest
+from ruamel.yaml.comments import CommentedMap
 
 from dev_docs.features.migrate.service import (
     _export_sources,
@@ -31,6 +32,7 @@ from dev_docs.shared.errors import (
     ProjectIndexUnreachableError,
     Violation,
 )
+from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_mapping, as_sequence
 from dev_docs.shared.yaml_io import load_roundtrip, load_yaml
 
 SETTINGS_V1 = 'version: "1"\nclone: /x\nlog_dir: /logs\n'
@@ -44,13 +46,23 @@ SAMPLE_V1 = 'version: "1"\nclone: /x\nsources:\n  - id: sample\n    config: /s/d
 NOW = datetime(2026, 10, 29, 12, 0, 0, tzinfo=UTC)
 BACKUP_NAME = "settings.yaml.bak-20261029T120000"
 PROJECT_INDEX = "http://127.0.0.1:8786"
+
+
 # 配信元の行を書き出さない移し替えの引数
-OPTIONS: dict[str, Any] = {"sources_port": None, "project_index": PROJECT_INDEX, "now": NOW}
+class _Options(TypedDict):
+    """`apply_migration` の手順と対象のほかの引数。"""
+
+    sources_port: SourcesPort | None
+    project_index: str
+    now: datetime
 
 
-def _step(op: str, path: str, **overrides: Any) -> MigrationStep:
+OPTIONS: _Options = {"sources_port": None, "project_index": PROJECT_INDEX, "now": NOW}
+
+
+def _step(op: str, path: str, **overrides: object) -> MigrationStep:
     """手順 1 つを作る。"""
-    values: dict[str, Any] = {
+    values: dict[str, object] = {
         "version": "2",
         "op": op,
         "path": path,
@@ -59,7 +71,8 @@ def _step(op: str, path: str, **overrides: Any) -> MigrationStep:
         "description": "手順",
     }
     values.update(overrides)
-    return MigrationStep(**values)
+    construct = cast("Callable[..., MigrationStep]", MigrationStep)
+    return construct(**values)
 
 
 @pytest.fixture
@@ -204,7 +217,7 @@ def _export_step() -> MigrationStep:
     return _step("export_sources", "sources")
 
 
-def _pi_row(row_id: str | None, config: str, **extra: Any) -> models.SettingsSourceRow:
+def _pi_row(row_id: str | None, config: str, **extra: PlainValue) -> models.SettingsSourceRow:
     """project-index の端末の設定の取得の行（`SettingsSourcesView.rows` の 1 件）を作る。"""
     return models.SettingsSourceRow.model_validate(
         {
@@ -243,7 +256,7 @@ class FakePort:
         self._views: Iterator[SettingsSourcesView | Exception] = iter(views)
         self._save_error = save_error
         self.fetched = 0
-        self.saved: list[tuple[list[dict[str, Any]], str | None]] = []
+        self.saved: list[tuple[list[PlainDict], str | None]] = []
 
     def fetch(self) -> SettingsSourcesView:
         self.fetched += 1
@@ -252,7 +265,7 @@ class FakePort:
             raise view
         return view
 
-    def save(self, rows: list[dict[str, Any]], expected_version: str | None) -> None:
+    def save(self, rows: list[PlainDict], expected_version: str | None) -> None:
         self.saved.append((rows, expected_version))
         if self._save_error is not None:
             raise self._save_error
@@ -267,7 +280,14 @@ UNREACHABLE = ProjectIndexUnreachableError(
 SEND_KEYS = {"id", "config", "enabled", "scope", "outside_read"}
 
 
-def _data(text: str) -> Any:
+def _rows(data: CommentedMap) -> list[PlainMapping]:
+    """往復編集の端末の設定の `sources` の行を並べる。"""
+    # ruamel.yaml の値は型を持たないため、素の値として扱う
+    sources = cast("PlainValue", data["sources"])
+    return [as_mapping(row) for row in as_sequence(sources)]
+
+
+def _data(text: str) -> CommentedMap:
     """往復編集で読み込んだ端末の設定を返却する。"""
     return load_roundtrip(text)
 
@@ -289,7 +309,7 @@ def test_apply_migration_when_export_sources(tmp_path: Path) -> None:
         now=NOW,
     )
     # 検証
-    written = load_yaml(path.read_text(encoding="utf-8"))
+    written = as_mapping(load_yaml(path.read_text(encoding="utf-8")))
     assert len(fake.saved) == 1
     assert "sources" not in written
     assert (written["project_index"], written["version"]) == (PROJECT_INDEX, "2")
@@ -364,7 +384,7 @@ def test_export_sources() -> None:
     assert [row["id"] for row in rows] == ["notes", "extra", "sample"]
     assert all(set(row) <= SEND_KEYS for row in rows)
     assert version == "v1"
-    assert [row["id"] for row in data["sources"]] == ["extra"]
+    assert [row["id"] for row in _rows(data)] == ["extra"]
     assert data["project_index"] == PROJECT_INDEX
     assert (kept, unresolved) == (["extra"], [])
 
@@ -393,7 +413,7 @@ def test_export_sources_when_name_unresolved(tmp_path: Path) -> None:
     kept, unresolved = _export_sources(data, fake.port(), PROJECT_INDEX)
     # 検証
     assert fake.saved == []
-    assert [str(row["config"]) for row in data["sources"]] == [str(missing)]
+    assert [str(row["config"]) for row in _rows(data)] == [str(missing)]
     assert (kept, unresolved) == ([], [str(missing)])
 
 
@@ -471,7 +491,7 @@ def test_export_sources_when_rejected() -> None:
     with pytest.raises(MigrationFailedError, match=r"(?m)^broken: "):
         _export_sources(data, fake.port(), PROJECT_INDEX)
     # 検証
-    assert [row["id"] for row in data["sources"]] == ["sample", "broken"]
+    assert [row["id"] for row in _rows(data)] == ["sample", "broken"]
 
 
 def test_export_sources_when_conflict() -> None:
@@ -507,7 +527,7 @@ def test_export_sources_when_disabled_id_omitted(tmp_path: Path) -> None:
     assert "id" not in rows[0]
     assert rows[1]["id"] == "sample"
     assert kept == ["notes"]
-    assert [str(row["config"]) for row in data["sources"]] == [str(config)]
+    assert [str(row["config"]) for row in _rows(data)] == [str(config)]
 
 
 def test_export_sources_when_storage() -> None:

@@ -7,7 +7,7 @@ import io
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Literal
 
 from ruamel.yaml import YAML
 
@@ -15,6 +15,7 @@ from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.client import ProjectIndexClient, build_source_view
 from dev_docs.integrations.project_index.types import DocumentRow, IndexedDocument, RefList
 from dev_docs.shared.api_model import ApiModel
+from dev_docs.shared.plain_value import PlainValue
 
 __all__ = [
     "KIND_SPECS",
@@ -196,7 +197,7 @@ def key_mapping(metadata: Mapping[str, str] | None, column: str) -> KeyMapping |
     return None
 
 
-def _text(value: Any) -> str:
+def _text(value: PlainValue) -> str:
     """値を表のセルの文字列にする（オブジェクトは YAML の文字列）。"""
     if value is None:
         return ""
@@ -209,7 +210,7 @@ def _text(value: Any) -> str:
     return str(value)
 
 
-def _list(value: Any) -> list[str]:
+def _list(value: PlainValue) -> list[str]:
     """値を文字列の配列にする（`{name: ...}` の要素は `name` を取る）。"""
     if value is None:
         return []
@@ -217,7 +218,7 @@ def _list(value: Any) -> list[str]:
     return [str(item.get("name", "")) if isinstance(item, Mapping) else str(item) for item in items]
 
 
-def _cell(spec: _ColumnSpec, document: IndexedDocument, kind_id: MetadataKindId) -> Any:
+def _cell(spec: _ColumnSpec, document: IndexedDocument, kind_id: MetadataKindId) -> PlainValue:
     """文書から列の元の値を取り出す。"""
     if spec.key == "path":
         # 管理用の YAML は本文のファイル、ほかは文書のファイル

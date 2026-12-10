@@ -9,7 +9,6 @@ from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
 
@@ -74,9 +73,13 @@ def test_main_when_cleared(
     """/clear の後も HTTP の要求を送信せず、何も出さない（正常系）。"""
     # 準備
     hook = load_hook("session_start")
-    opened: list[Any] = []
+    opened: list[tuple[object, ...]] = []
+
+    def _urlopen(*args: object, **kwargs: object) -> None:
+        opened.append(args)
+
     monkeypatch.setattr(hook, "is_listening", lambda port: True)
-    monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: opened.append(args))
+    monkeypatch.setattr("urllib.request.urlopen", _urlopen)
     _stdin(monkeypatch, json.dumps({"session_id": "s1", "cwd": "/repo", "source": "clear"}))
     # 実行
     code = hook.main()

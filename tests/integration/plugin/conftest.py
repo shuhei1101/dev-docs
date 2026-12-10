@@ -11,9 +11,10 @@ from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
 
 import pytest
+
+from dev_docs.shared.plain_value import PlainDict, as_mapping
 
 HOOKS_DIR = Path(__file__).parents[3] / "plugins" / "dev-docs" / "hooks"
 
@@ -27,10 +28,15 @@ class HookRun:
     stderr: str
 
     @property
-    def output(self) -> dict[str, Any]:
+    def output(self) -> PlainDict:
         """標準出力を JSON として読み込んだ値を返却する。"""
-        value: dict[str, Any] = json.loads(self.stdout)
+        value: PlainDict = json.loads(self.stdout)
         return value
+
+    @property
+    def context(self) -> str:
+        """標準出力の `hookSpecificOutput.additionalContext` を返却する。"""
+        return str(as_mapping(self.output["hookSpecificOutput"])["additionalContext"])
 
 
 @pytest.fixture
@@ -42,7 +48,7 @@ def run_hook() -> Callable[..., HookRun]:
 
     def _run(
         name: str,
-        event: dict[str, Any] | str,
+        event: PlainDict | str,
         env: dict[str, str],
         *,
         hooks_dir: Path = HOOKS_DIR,
@@ -80,7 +86,7 @@ class ContextServer:
     """`POST /_admin/session-start` を真似る HTTP サーバーのポートと、受けた本文・パス。"""
 
     port: int
-    bodies: list[dict[str, Any]] = field(default_factory=list)
+    bodies: list[PlainDict] = field(default_factory=list)
     paths: list[str] = field(default_factory=list)
 
 
@@ -112,7 +118,7 @@ def context_server() -> Callable[..., AbstractContextManager[ContextServer]]:
                     # フックが打ち切って閉じた接続への書き込み
                     return
 
-            def log_message(self, format: str, *args: Any) -> None:
+            def log_message(self, format: str, *args: object) -> None:
                 return
 
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)

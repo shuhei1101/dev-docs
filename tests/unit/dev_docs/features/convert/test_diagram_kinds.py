@@ -4,9 +4,10 @@ import importlib
 import json
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
+
+from dev_docs.shared.plain_value import PlainDict, PlainValue, as_mapping
 
 
 @pytest.fixture
@@ -15,7 +16,18 @@ def diagram_kinds() -> ModuleType:
     return importlib.import_module("dev_docs.features.convert.diagram_kinds")
 
 
-def _definition() -> dict[str, Any]:
+def _set(definition: PlainDict, keys: tuple[str, ...], value: PlainValue) -> None:
+    """入れ子の辞書の `keys` の位置に値を配置する（途中の辞書は写して置き換える）。"""
+    *parents, last = keys
+    node = definition
+    for key in parents:
+        child = dict(as_mapping(node[key]))
+        node[key] = child
+        node = child
+    node[last] = value
+
+
+def _definition() -> PlainDict:
     """整合する最小の種類の定義を作る。"""
     return {
         "node_kinds": {"process": "script", "store": "data"},
@@ -41,7 +53,7 @@ def _definition() -> dict[str, Any]:
     }
 
 
-def _write(tmp_path: Path, definition: dict[str, Any]) -> Path:
+def _write(tmp_path: Path, definition: PlainDict) -> Path:
     """種類の定義を一時ディレクトリの JSON に書き込む。"""
     path = tmp_path / "diagram_kinds.json"
     path.write_text(json.dumps(definition, ensure_ascii=False), encoding="utf-8")
@@ -74,7 +86,7 @@ def test_load_diagram_kinds_when_class_missing(diagram_kinds: ModuleType, tmp_pa
     """map の設定に無いクラス（異常系）。"""
     # 準備
     definition = _definition()
-    definition["node_kinds"]["store"] = "unknown"
+    _set(definition, ("node_kinds", "store"), "unknown")
     path = _write(tmp_path, definition)
 
     # 実行・検証
@@ -86,12 +98,11 @@ def test_load_diagram_kinds_when_class_unused(diagram_kinds: ModuleType, tmp_pat
     """使用されないクラス（異常系）。"""
     # 準備
     definition = _definition()
-    definition["map"]["kinds"]["unused"] = {
-        "label": "未使用",
-        "icon": "circle",
-        "shape": "rect",
-        "color": "gray",
-    }
+    _set(
+        definition,
+        ("map", "kinds", "unused"),
+        {"label": "未使用", "icon": "circle", "shape": "rect", "color": "gray"},
+    )
     path = _write(tmp_path, definition)
 
     # 実行・検証
@@ -119,7 +130,9 @@ def test_load_diagram_kinds_when_default_line_in_lines(
     """線の種類の既定が map の線にある（異常系）。"""
     # 準備
     definition = _definition()
-    definition["map"]["lines"]["flow"] = {"dash": "solid", "width": "normal", "head": "filled"}
+    _set(
+        definition, ("map", "lines", "flow"), {"dash": "solid", "width": "normal", "head": "filled"}
+    )
     path = _write(tmp_path, definition)
 
     # 実行・検証
