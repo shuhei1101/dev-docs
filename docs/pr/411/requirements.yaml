@@ -1,0 +1,26 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: テストを回す準備が速くなるだけで、利用者が画面で文書を参照する流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/interface/IF-155-26.yaml
+    new: false
+    change: 依存とブラウザのキャッシュの step、復元できたときに入れる step を飛ばす条件、develop への push と定期の起動でキャッシュを作るジョブ、concurrency、追加するフロー（キャッシュの復元・キャッシュを作るジョブ）を記載する
+    status: todo
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: フォルダ構成の test.yml の説明に、develop で依存のキャッシュを作るジョブを持つことを追加する
+    status: todo
+  - page: files.yaml
+    new: false
+    change: .github/workflows/test.yml の行の概要文に、依存とブラウザのキャッシュとキャッシュを作るジョブを受け持つことを追加する
+    status: todo
+scope_out:
+  - item: actions/cache の外部ライブラリの設計書を dev-docs に作る
+    reason: dev-docs は workflow が使用する Action（actions/checkout・actions/setup-node・astral-sh/setup-uv・actions/upload-artifact）の外部ライブラリの設計書を持たず、actions/cache と astral-sh/setup-uv の利用方法は knowledge の外部ライブラリの設計書（LIB-658-1・LIB-658-2）にある。作るかはレビューで確定する
+    plan: none
+  - item: GitHub Pages の workflow（.github/workflows/pages.yml）の依存のキャッシュ
+    reason: 要望はテストの全件実行の workflow で、規約のキャッシュの決まりは実行場所を runner にした層を回す workflow が対象
+    plan: none
