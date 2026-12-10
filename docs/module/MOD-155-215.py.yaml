@@ -93,7 +93,7 @@ classes:
              - 接続を断られた（`httpx.ConnectError`）: `reason` を `接続を拒否されました（Connection refused）`
              - 制限時間を超えた（`TimeoutError`・`httpx.TimeoutException`）: `reason` を `{timeout} 秒以内に応答がありませんでした`、`kind` を `timeout`（他は `unreachable`）
              - そのほかの `httpx.TransportError`: `reason` を例外の文字列
-          2. 応答のステータスで分ける。2xx・409 以外は、本文を problem+json のモデル（`models` の problem+json）で検証して参照する（JSON として参照できない・検証に通らない本文は、全てのキーが既定値のモデル）
+          2. 応答のステータスで分ける。2xx・409 以外は、本文を problem+json のモデル（`models` の problem+json）で検証して参照する（JSON として参照できない・検証に通らない本文は、`detail`・`value`・`argument`・`current` を空の文字列、`missing` を `None`、`disabled` を `False`、`errors[]` を空として扱う。検証に通った本文の `null` のキーも同じ値として扱う）
              - 2xx・409: 応答を返却する
              - 404: problem+json の `missing` で分ける。`source` なら `UnknownSourceError`（`source_id` は `value`）、`not_served` なら `SourceNotServedError`（`violations` は `errors[]` の `{path, reason}` を `Violation(path, rule=reason)` にしたもの、`disabled` は応答の `disabled`）、`ref` なら `RefNotFoundError`（`argument` は応答の `argument`、無ければ `ref`。`value` は応答の `value`）、それ以外は `DocumentNotFoundError`（`missing` は `[value]`、`candidates` は空）
              - 400: `InvalidArgumentError`（`message` は `detail`、`violations` は `errors[]` を `Violation` にしたもの）を送信する
@@ -215,7 +215,7 @@ classes:
             summary: 画面の構成と文書の行
             condition: 'config が `nav`・`documents[]` 2 行（1 行は `records: files`・`metadata: {category: category}`）・`schemas` 2 件・`diff.ignore_keys: [updated, rev]`・`github.issueLabels: [docs]`、refs が `git: true`・`defaultRef: main` を返却する'
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
-            expected: 'config の要求のクエリに `schemas=true`、refs の要求のクエリに `commits=0` がある。`documents` が 2 件で各行の `schema` が `schemas` の値、`records: files` の行の `metadata` が `{category: category}`、もう 1 行の `metadata` が `{}`、`diff_ignore_keys` が `[updated, rev]`、`github_issue_labels` が `[docs]`、`git` が `True`、`default_ref` が `main`'
+            expected: 'config の要求のクエリに `schemas=true`、refs の要求のクエリに `commits=0` がある。`documents` が 2 件で各行の `schema` が `schemas` の値、`records: files` の行の `metadata` が `{category: category}`、もう 1 行の `metadata` が `{}`、`diff_ignore_keys` が `[updated, rev]`、`github_issue_labels` が `[docs]`、`git` が `True`、`default_ref` が `main`、`nav` が config の `nav` と同じ辞書'
           - name: test_source_view_when_not_git
             case: 正常
             summary: Git 管理外の配信元
@@ -319,7 +319,7 @@ classes:
         process: |-
           1. 呼び出しの共通の手順で `GET /sources/{source}/docs/{path}` を呼ぶ。クエリは `ref` と、`document_id` があれば `id`
           2. 応答の検証で `models.DocumentValueResponse` にする
-          3. `value` が `None` なら `document` を `None` にする。それ以外は、`metadata` の `id`・`kind` を `id`・`kind` に、`metadata` の `id`・`kind`・`name`・`description`・`tags`・`visibility` に `metadata.common_keys`（`None` でないときだけ）を重ねたものを `metadata` にして、`path`・`value`・`body`・`body_path`、`updated_at` を `updated` にして `IndexedDocument` を作る（`version` は空、`record_index` は `None`）
+          3. `value` が `None` なら `document` を `None` にする。それ以外は、`metadata` の `id`・`kind` を `id`・`kind` に、`metadata` の `id`・`kind`・`name`・`description`・`tags`・`visibility` に `metadata.common_keys` の値を持つキー（`None` でないときだけ。`model_dump(mode="json", exclude_none=True)`）を重ねたものを `metadata` にして、`path`・`value`・`body`・`body_path`、`updated_at` を `updated` にして `IndexedDocument` を作る（`version` は空、`record_index` は `None`）
           4. `markdown` と、`conversion_error` を `IndexFailure` にした `failure` を入れて返却する
         unit_tests:
           - name: test_document_when_failure
@@ -520,7 +520,7 @@ classes:
           description: 再読み込みした後の行と状態
         process: |-
           1. 呼び出しの共通の手順で `PUT /settings/sources`（本文 `{sources: rows}`。`expected_version` が `None` でなければ `expectedVersion` も添える）を呼ぶ。422 は呼び出しの共通の手順が `ProjectIndexRejectedError` を送信する
-          2. 応答が 409 の場合、応答の検証で problem+json のモデルにした `current` を持つ `SettingsVersionConflictError` を送出する（GET を呼ばない）
+          2. 応答が 409 の場合、失敗の本文の読み取りで参照した `current` を持つ `SettingsVersionConflictError` を送出する（GET を呼ばない）
           3. 応答は行（`config`・`scope`）を持たないため、端末の設定の取得（`GET /settings/sources`）を呼んでその結果（保存した後の `version` を含む）を返却する
         unit_tests:
           - name: test_put_settings_sources
@@ -853,7 +853,7 @@ functions:
       type: SourceView
       description: 配信元の表示の設定
     process: |-
-      1. `id` を `source`、`git`・`default_ref` を `refs.git`・`refs.default_ref`（`git` が `False` なら `None`）、`config_hash` を `config.config_hash` にする
+      1. `id` を `source`、`git`・`default_ref` を `refs.git`・`refs.default_ref`（`git` が `False` なら `None`）、`config_hash` を `config.config_hash`、`nav` を `config.value.nav` の JSON の値（`model_dump(mode="json", by_alias=True, exclude_unset=True)`。`None` なら `None`）にする
       2. `config.value.documents` の行（生成したモデルの文書の行。省かれた `search`・`metadata` はモデルの既定値）ごとに、`id`・`title`・`paths`・`records`・`search`・`converter`・`alias_type`・`metadata` と、`config.value.schemas` のその行の `id` の値（無ければ空）を `schema` にした `DocumentRow` を作る
       3. `decisions.folders` を `decision_folders`、`diff.ignore_keys` を `diff_ignore_keys`（どちらも生成したモデルの属性で、省かれたときはモデルの既定値）、`github` の `repository`・`issue_labels`（`github` が `None` なら `None`・空）を `github_repository`・`github_issue_labels` にして返却する
     unit_tests:
@@ -868,4 +868,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 応答の検証（内部の関数。生成したモデルで応答の本文を検証し、違反を `ProjectIndexResponseError` にする） | `model_validate_json`・`ValidationError`・`ProjectIndexResponseError`・応答の検証 | 呼び出しの共通の手順（ステータスを例外にする）、プロンプトの実行時の `ValidationError` の処理 | 別に新規作成する。呼び出しの共通の手順はステータス、応答の検証は本文の契約を検査し、返却するモデルの型も呼び出しごとに違う |
-    | 失敗の本文の読み取り（内部の関数。成功でない応答の本文を `Problem` にし、解釈できなければ空の `Problem` を返却する） | `Problem`・`problem+json`・`response.json`・失敗の本文 | 呼び出しの共通の手順と書き込みの API のそれぞれの `response.json()` の読み取り | 既存を置き換える。各所の辞書の読み取りを、生成したモデルで検証する 1 つの関数にまとめる |
+    | 失敗の本文の読み取り（内部の関数。成功でない応答の本文を `ProblemDetail` にし、解釈できなければ `None` を返却する） | `Problem`・`problem+json`・`response.json`・失敗の本文 | 呼び出しの共通の手順と書き込みの API のそれぞれの `response.json()` の読み取り | 既存を置き換える。各所の辞書の読み取りを、生成したモデルで検証する 1 つの関数にまとめる |

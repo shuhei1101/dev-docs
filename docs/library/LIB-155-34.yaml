@@ -11,8 +11,8 @@ used_in:
 upstream: datamodel-code-generator/datamodel-code-generator
 verification:
   state: 済
-  date: '2026-12-08'
-  detail: '0.109.0 と ruff 0.17.2 を Python 3.14 で動かし、`$ref` の enum（`default: git`）・真偽（`default: true`）・配列（`default: ["updated"]`）・`anyOf` の null（`default: null`）を持つ OpenAPI 3.1 から、`mode: Mode = Mode.git`・`outside_read: bool = True`・`ignore_keys: list[str] = ["updated"]`・`note: str | None = None` のモデルを生成した。生成物は mypy の strict を通り、生成した直後の `--check` は終了コード 0 を返却した。`default` を持たない任意の `$ref` のオブジェクトは `strict-nullable` でも `X | None = None` になった。'
+  date: '2026-12-11'
+  detail: '0.109.0 と ruff 0.17.2 を Python 3.14 で動かし、`$ref` の enum（`default: git`）・真偽（`default: true`）・配列（`default: ["updated"]`）・`anyOf` の null（`default: null`）を持つ OpenAPI 3.1 から、`mode: Mode = Mode.git`・`outside_read: bool = True`・`ignore_keys: list[str] = ["updated"]`・`note: str | None = None` のモデルを生成した。生成物は mypy の strict を通り、生成した直後の `--check` は終了コード 0 を返却した。`default` を持たない任意の `$ref` のオブジェクトは `strict-nullable` でも `X | None = None` になった。project-index の commit 06415a1 の OpenAPI では、既定の生成が `RootModel[Any]` を出して basedpyright の `reportExplicitAny` の違反になり、再帰する `YamlValue` の `RootModel` で文書の一覧（24 MB）の検証が約 150 ms から約 800 ms に増えた。`untyped-value-type`・`type-overrides`・`use-type-alias` を加えると `Any` が消え、検証は約 150 ms に戻った（2026-12-11）。'
 version:
   current: 0.109.0
   latest: 0.109.0
@@ -70,6 +70,15 @@ catalogs:
       - name: snake-case-field
         kind: 設定
         purpose: '`true`（camelCase の JSON のキーを snake_case のフィールドにし、元のキーを alias にする）'
+      - name: untyped-value-type
+        kind: 設定
+        purpose: '`pydantic.JsonValue`（型を持たない値を `Any` でなく JSON の値の型で出す）'
+      - name: type-overrides
+        kind: 設定
+        purpose: '`{"YamlValue": "pydantic.JsonValue"}`（再帰する YAML の値の型を JSON の値の型にし、文書の一覧の検証を再帰のモデルで遅くしない）'
+      - name: use-type-alias
+        kind: 設定
+        purpose: '`true`（値だけのスキーマを `RootModel` でなく `type` の型エイリアスで出し、値を `dict`・`list` のまま受け取る）'
 tags:
   - name: tool:datamodel-code-generator
     main: true
