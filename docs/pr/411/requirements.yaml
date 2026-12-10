@@ -1,0 +1,53 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: テストを回す準備が速くなるだけで、利用者が画面で文書を参照する流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/interface/IF-155-26.yaml
+    new: false
+    change: '依存とブラウザと mdmark の CLI のキャッシュの step、復元できたときに入れる step を飛ばす条件、develop への push と定期の起動でキャッシュを作るジョブ、concurrency、追加するフロー（キャッシュの復元・キャッシュを作るジョブ）、uv が入れる Python の UV_PYTHON_PREFERENCE: only-managed を記載する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T19:54:28.468356+00:00'
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: フォルダ構成の test.yml の説明に、develop で依存のキャッシュを作るジョブを持つことを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T20:19:39.979964+00:00'
+  - page: files.yaml
+    new: false
+    change: .github/workflows/test.yml の行の概要文に、依存とブラウザのキャッシュとキャッシュを作るジョブを受け持つことを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T20:19:39.979964+00:00'
+  - page: docs/library/LIB-155-39.yaml
+    new: true
+    change: actions/cache（v6）の外部ライブラリの設計書を新規に作る（動作確認は未確認。実装の工程で更新する）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T20:43:29.959989+00:00'
+  - page: docs/library/LIB-155-40.yaml
+    new: true
+    change: 'astral-sh/setup-uv（v10.3.3）の外部ライブラリの設計書を新規に作る（動作確認は未確認。実装の工程で更新する）。選定の結果に UV_PYTHON_PREFERENCE: only-managed の指定を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T20:43:29.959989+00:00'
+  - page: docs/library/index.yaml
+    new: false
+    change: LIB-155-39・LIB-155-40 の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T20:10:18.088591+00:00'
+  - page: docs/library/README.md
+    new: false
+    change: LIB-155-39・LIB-155-40 の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T20:10:18.088591+00:00'
+scope_out:
+  - item: GitHub Pages の workflow（.github/workflows/pages.yml）の依存のキャッシュ
+    reason: 要望はテストの全件実行の workflow で、規約のキャッシュの決まりは実行場所を runner にした層を回す workflow が対象
+    plan: none
