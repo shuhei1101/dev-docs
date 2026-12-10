@@ -24,7 +24,7 @@ from dev_docs.integrations.project_index.types import CommitConflict
 from dev_docs.shared.errors import ProjectIndexTimeoutError
 from dev_docs.shared.plain_value import PlainDict
 
-from ...conftest import FakeIndex, config_json, doc_json, value_json
+from ...conftest import FakeIndex, config_json, doc_json, problem_json, value_json
 
 COMMITS_PATH = ("POST", "/sources/sample/commits")
 N1_PATH = ("GET", "/sources/sample/docs/notes/n1.yaml")
@@ -598,7 +598,7 @@ def test_item_expected_versions_when_base_commit_missing(
     fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
     fake_index.responses[N1_PATH] = (
         404,
-        {"missing": "ref", "value": BASE_COMMIT, "argument": "ref", "detail": ""},
+        problem_json(404, missing="ref", value=BASE_COMMIT, argument="ref"),
     )
     # 実行
     with pytest.raises(EditsRejectedError) as caught:

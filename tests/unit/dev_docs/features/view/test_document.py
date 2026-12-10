@@ -613,7 +613,12 @@ def _serve_editable(fake_index: FakeIndex) -> None:
                 "status": "serving",
                 "errors": [],
                 "configVersion": None,
-                "directCommit": {"writeApiKinds": ["rules"]},
+                "directCommit": {
+                    "scope": [],
+                    "kinds": {},
+                    "writeApiKinds": ["rules"],
+                    "writeApiConfig": False,
+                },
             }
         ],
     }

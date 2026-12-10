@@ -129,9 +129,19 @@ def _config(**extra: PlainValue) -> models.SourceConfigResponse:
             "documents": [
                 {"id": "note", "paths": ["notes/*.yaml"]},
                 {"id": "files", "paths": ["docs/files.yml"], "records": "files"},
-                {"id": "log", "paths": [], "sqlite": {"path": "log.db", "table": "log"}},
+                {
+                    "id": "log",
+                    "paths": [],
+                    "sqlite": {
+                        "file": "log.db",
+                        "table": "log",
+                        "columns": [{"name": "message", "description": "内容"}],
+                    },
+                },
             ],
+            "decisions": {"folders": []},
             "github": None,
+            "diff": {"ignore_keys": ["updated"]},
             "directCommit": {},
             **extra,
         }
@@ -469,7 +479,12 @@ def _serve_note(fake_index: FakeIndex, docs: list[PlainDict], **config: PlainVal
                 "status": "serving",
                 "errors": [],
                 "configVersion": None,
-                "directCommit": {"writeApiKinds": ["note", "files"]},
+                "directCommit": {
+                    "scope": [],
+                    "kinds": {},
+                    "writeApiKinds": ["note", "files"],
+                    "writeApiConfig": False,
+                },
             }
         ],
     }

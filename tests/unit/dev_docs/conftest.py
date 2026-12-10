@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from http import HTTPStatus
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 from urllib.parse import unquote
@@ -101,6 +102,17 @@ def value_json(
     return body
 
 
+def problem_json(status: int, detail: str = "", **keys: PlainValue) -> PlainDict:
+    """project-index の失敗の応答の本文（problem+json）を作る。"""
+    return {
+        "type": "about:blank",
+        "title": HTTPStatus(status).phrase,
+        "status": status,
+        "detail": detail,
+        **keys,
+    }
+
+
 def config_json(
     source: str = "sample",
     *,
@@ -146,7 +158,7 @@ def _config_response(config: PlainMapping, *, schemas: bool) -> PlainDict:
 class FakeIndex:
     """project-index の読み取り API と端末の設定の API の偽物（`httpx.MockTransport` の受け手）。
 
-    入出力は shuhei1101/project-index の develop の `2588d67` の IF-22〜IF-32 に沿う。
+    入出力は shuhei1101/project-index の `06415a1` の OpenAPI（IF-22〜IF-32）に沿う。
 
     `docs` は配信元 → リビジョン（`None` は既定）→ 文書の並び、
     `details` は（配信元・パス）→ 文書の取得に追加する値（`markdown`・`failure`・`document`）、
@@ -175,7 +187,7 @@ class FakeIndex:
     requests: list[httpx.Request] = field(default_factory=list)
 
     def _not_found(self, missing: str, value: str) -> httpx.Response:
-        return httpx.Response(404, json={"missing": missing, "value": value, "detail": ""})
+        return httpx.Response(404, json=problem_json(404, missing=missing, value=value))
 
     def _default_ref(self, source: str) -> str:
         return "develop" if self.configs[source]["_git"] else ""

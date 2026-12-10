@@ -35,7 +35,12 @@ def _settings(kinds: list[str]) -> PlainDict:
                 "enabled": True,
                 "scope": {"read": [], "write": None},
                 "outsideRead": True,
-                "directCommit": {"writeApiKinds": kinds},
+                "directCommit": {
+                    "scope": [],
+                    "kinds": {},
+                    "writeApiKinds": kinds,
+                    "writeApiConfig": False,
+                },
                 "status": "serving",
                 "errors": [],
                 "configVersion": None,
