@@ -1,0 +1,1164 @@
+# 単体テスト作成（単体テスト（バック）TL-1、ランナーで実行）
+
+回した commit: d95fdae
+
+## 実装の前から pass したテスト
+
+- tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_unexpected_status
+  - 確認する振る舞い: 本文が problem+json でない 500 で、`reason` が `summary`（本文の先頭 200 文字）と同じ
+  - 振る舞いを持つ箇所: src/dev_docs/integrations/project_index/client.py の `ProjectIndexClient.request` の `reason=detail or summary`（既定値のモデルの `detail` が空の文字列のため `summary` になる）
+  - 入れた commit: da7ca6e（このテストコードの commit d95fdae より前）
+- tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view
+  - 確認する振る舞い: `nav` が config の `nav` と同じ辞書（期待値の `assert view.nav == nav` は既にある）
+  - 振る舞いを持つ箇所: src/dev_docs/integrations/project_index/client.py の `build_source_view` の `nav=value.nav`（作業ブランチのモデルでは `nav` が辞書）
+  - 入れた commit: da7ca6e
+
+実装の工程は、OpenAPI の複製の差し替え・モデルの再生成・改名したモデルへの参照の付け替え・失敗の本文の読み取りの戻り値の変更・`common_keys` と `nav` の変換・ty の削除で、利用者から見た振る舞いを変えない変更のため、単体テストは Red にならない。実装の工程は todo のまま残し、同じセッションで実装へ進む。
+
+## 回したコマンド
+
+run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=backend-unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/shuhei1101/dev-docs/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (rc=0; gh run watch "$run_id" --exit-status > /dev/null || rc=1; gh run view "$run_id" --log; exit $rc)
+
+## 出力
+
+test	Set up job	﻿2026-12-10T23:34:00.6097829Z Current runner version: '2.338.2'
+test	Set up job	2026-12-10T23:34:00.6122497Z ##[group]Runner Image Provisioner
+test	Set up job	2026-12-10T23:34:00.6123651Z Hosted Compute Agent
+test	Set up job	2026-12-10T23:34:00.6124325Z Version: 20261111.635
+test	Set up job	2026-12-10T23:34:00.6124985Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+test	Set up job	2026-12-10T23:34:00.6125751Z Build Date: 2026-11-11T01:49:01Z
+test	Set up job	2026-12-10T23:34:00.6126463Z Worker ID: {51dac762-9ec9-4373-99c9-56dab2b12b5f}
+test	Set up job	2026-12-10T23:34:00.6127236Z Region: us-east-1
+test	Set up job	2026-12-10T23:34:00.6127815Z Cloud: AWS
+test	Set up job	2026-12-10T23:34:00.6128346Z ##[endgroup]
+test	Set up job	2026-12-10T23:34:00.6129976Z ##[group]Operating System
+test	Set up job	2026-12-10T23:34:00.6130610Z Ubuntu
+test	Set up job	2026-12-10T23:34:00.6131202Z 26.04.1
+test	Set up job	2026-12-10T23:34:00.6131724Z LTS
+test	Set up job	2026-12-10T23:34:00.6132288Z ##[endgroup]
+test	Set up job	2026-12-10T23:34:00.6132816Z ##[group]Runner Image
+test	Set up job	2026-12-10T23:34:00.6133677Z Image: ubuntu-26.04
+test	Set up job	2026-12-10T23:34:00.6134324Z Version: 20261129.15.1
+test	Set up job	2026-12-10T23:34:00.6135737Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+test	Set up job	2026-12-10T23:34:00.6137519Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+test	Set up job	2026-12-10T23:34:00.6138521Z ##[endgroup]
+test	Set up job	2026-12-10T23:34:00.6139683Z ##[group]GITHUB_TOKEN Permissions
+test	Set up job	2026-12-10T23:34:00.6142038Z Contents: read
+test	Set up job	2026-12-10T23:34:00.6142691Z Metadata: read
+test	Set up job	2026-12-10T23:34:00.6143521Z ##[endgroup]
+test	Set up job	2026-12-10T23:34:00.6145855Z Secret source: Actions
+test	Set up job	2026-12-10T23:34:00.6146769Z Cache mode: write
+test	Set up job	2026-12-10T23:34:00.6147679Z Prepare workflow directory
+test	Set up job	2026-12-10T23:34:00.6486367Z Prepare all required actions
+test	Set up job	2026-12-10T23:34:00.6538525Z Getting action download info
+test	Set up job	2026-12-10T23:34:00.9105040Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+test	Set up job	2026-12-10T23:34:02.8525162Z Download action repository 'actions/setup-node@v7' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+test	Set up job	2026-12-10T23:34:03.0014252Z Download action repository 'astral-sh/setup-uv@v10.3.3' (SHA:68559e99cc807c1eb7e9238fd43a15bba460eec2)
+test	Set up job	2026-12-10T23:34:03.1337603Z Download action repository 'actions/upload-artifact@v7' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+test	Set up job	2026-12-10T23:34:03.4342020Z Complete job name: test
+test	ブランチを取得する	﻿2026-12-10T23:34:03.5159667Z ##[group]Run actions/checkout@v7
+test	ブランチを取得する	2026-12-10T23:34:03.5160781Z with:
+test	ブランチを取得する	2026-12-10T23:34:03.5161555Z   repository: shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-10T23:34:03.5168857Z   token: ***
+test	ブランチを取得する	2026-12-10T23:34:03.5169634Z   ssh-strict: true
+test	ブランチを取得する	2026-12-10T23:34:03.5170424Z   ssh-user: git
+test	ブランチを取得する	2026-12-10T23:34:03.5171227Z   persist-credentials: true
+test	ブランチを取得する	2026-12-10T23:34:03.5172050Z   clean: true
+test	ブランチを取得する	2026-12-10T23:34:03.5172860Z   sparse-checkout-cone-mode: true
+test	ブランチを取得する	2026-12-10T23:34:03.5173951Z   fetch-depth: 1
+test	ブランチを取得する	2026-12-10T23:34:03.5174705Z   fetch-tags: false
+test	ブランチを取得する	2026-12-10T23:34:03.5175514Z   show-progress: true
+test	ブランチを取得する	2026-12-10T23:34:03.5176313Z   lfs: false
+test	ブランチを取得する	2026-12-10T23:34:03.5177092Z   submodules: false
+test	ブランチを取得する	2026-12-10T23:34:03.5177902Z   set-safe-directory: true
+test	ブランチを取得する	2026-12-10T23:34:03.5178784Z   allow-unsafe-pr-checkout: false
+test	ブランチを取得する	2026-12-10T23:34:03.5179951Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T23:34:05.7111676Z Syncing repository: shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-10T23:34:05.7113128Z ##[group]Getting Git version info
+test	ブランチを取得する	2026-12-10T23:34:05.7113602Z Working directory is '/home/runner/work/dev-docs/dev-docs'
+test	ブランチを取得する	2026-12-10T23:34:05.7114441Z [command]/usr/bin/git version
+test	ブランチを取得する	2026-12-10T23:34:05.7114799Z git version 2.56.1
+test	ブランチを取得する	2026-12-10T23:34:05.7116111Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T23:34:05.7122673Z Temporarily overriding HOME='/home/runner/work/_temp/84ced429-0fb8-4c1e-afab-9bbe40febc13' before making global git config changes
+test	ブランチを取得する	2026-12-10T23:34:05.7123647Z Adding repository directory to the temporary git global config as a safe directory
+test	ブランチを取得する	2026-12-10T23:34:05.7125913Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dev-docs/dev-docs
+test	ブランチを取得する	2026-12-10T23:34:05.7551343Z Deleting the contents of '/home/runner/work/dev-docs/dev-docs'
+test	ブランチを取得する	2026-12-10T23:34:05.7553163Z ##[group]Determining repository object format
+test	ブランチを取得する	2026-12-10T23:34:05.7554366Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T23:34:05.7555066Z ##[group]Initializing the repository
+test	ブランチを取得する	2026-12-10T23:34:05.7556677Z [command]/usr/bin/git init /home/runner/work/dev-docs/dev-docs
+test	ブランチを取得する	2026-12-10T23:34:05.7983664Z hint: Using 'master' as the name for the initial branch. This default branch name
+test	ブランチを取得する	2026-12-10T23:34:05.7984301Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+test	ブランチを取得する	2026-12-10T23:34:05.7984767Z hint: to use in all of your new repositories, which will suppress this warning,
+test	ブランチを取得する	2026-12-10T23:34:05.7985122Z hint: call:
+test	ブランチを取得する	2026-12-10T23:34:05.7985325Z hint:
+test	ブランチを取得する	2026-12-10T23:34:05.7985611Z hint: 	git config --global init.defaultBranch <name>
+test	ブランチを取得する	2026-12-10T23:34:05.7985879Z hint:
+test	ブランチを取得する	2026-12-10T23:34:05.7986163Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+test	ブランチを取得する	2026-12-10T23:34:05.7986593Z hint: 'development'. The just-created branch can be renamed via this command:
+test	ブランチを取得する	2026-12-10T23:34:05.7986915Z hint:
+test	ブランチを取得する	2026-12-10T23:34:05.7987142Z hint: 	git branch -m <name>
+test	ブランチを取得する	2026-12-10T23:34:05.7987384Z hint:
+test	ブランチを取得する	2026-12-10T23:34:05.7987686Z hint: Disable this message with "git config set advice.defaultBranchName false"
+test	ブランチを取得する	2026-12-10T23:34:05.8010400Z Initialized empty Git repository in /home/runner/work/dev-docs/dev-docs/.git/
+test	ブランチを取得する	2026-12-10T23:34:05.8016764Z [command]/usr/bin/git remote add origin https://github.com/shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-10T23:34:05.8075680Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T23:34:05.8076146Z ##[group]Disabling automatic garbage collection
+test	ブランチを取得する	2026-12-10T23:34:05.8077921Z [command]/usr/bin/git config --local gc.auto 0
+test	ブランチを取得する	2026-12-10T23:34:05.8098745Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T23:34:05.8099688Z ##[group]Setting up auth
+test	ブランチを取得する	2026-12-10T23:34:05.8100267Z Removing SSH command configuration
+test	ブランチを取得する	2026-12-10T23:34:05.8103352Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	ブランチを取得する	2026-12-10T23:34:05.8124897Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	ブランチを取得する	2026-12-10T23:34:06.1613855Z Removing HTTP extra header
+test	ブランチを取得する	2026-12-10T23:34:06.1626247Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	ブランチを取得する	2026-12-10T23:34:06.1645017Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	ブランチを取得する	2026-12-10T23:34:06.1819697Z Removing includeIf entries pointing to credentials config files
+test	ブランチを取得する	2026-12-10T23:34:06.1824323Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	ブランチを取得する	2026-12-10T23:34:06.1854321Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	ブランチを取得する	2026-12-10T23:34:06.2021933Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-c4831f2b-badc-40b6-bcac-992cb55e8724.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+test	ブランチを取得する	2026-12-10T23:34:06.2046667Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path /home/runner/work/_temp/git-credentials-c4831f2b-badc-40b6-bcac-992cb55e8724.config
+test	ブランチを取得する	2026-12-10T23:34:06.2066513Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-c4831f2b-badc-40b6-bcac-992cb55e8724.config
+test	ブランチを取得する	2026-12-10T23:34:06.2104272Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-c4831f2b-badc-40b6-bcac-992cb55e8724.config
+test	ブランチを取得する	2026-12-10T23:34:06.2111461Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-c4831f2b-badc-40b6-bcac-992cb55e8724.config
+test	ブランチを取得する	2026-12-10T23:34:06.2129292Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T23:34:06.2129708Z ##[group]Fetching the repository
+test	ブランチを取得する	2026-12-10T23:34:06.2134808Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +d95fdaec62302b6248609908f3b8f7c6b91cfd8d:refs/remotes/origin/refactor/project-index/pin-openapi-and-drop-ty
+test	ブランチを取得する	2026-12-10T23:34:07.6065763Z From https://github.com/shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-10T23:34:07.6066568Z  * [new ref]         d95fdaec62302b6248609908f3b8f7c6b91cfd8d -> origin/refactor/project-index/pin-openapi-and-drop-ty
+test	ブランチを取得する	2026-12-10T23:34:07.6074386Z [command]/usr/bin/git branch --list --remote origin/refactor/project-index/pin-openapi-and-drop-ty
+test	ブランチを取得する	2026-12-10T23:34:07.6094390Z   origin/refactor/project-index/pin-openapi-and-drop-ty
+test	ブランチを取得する	2026-12-10T23:34:07.6100300Z [command]/usr/bin/git rev-parse refs/remotes/origin/refactor/project-index/pin-openapi-and-drop-ty
+test	ブランチを取得する	2026-12-10T23:34:07.6118659Z d95fdaec62302b6248609908f3b8f7c6b91cfd8d
+test	ブランチを取得する	2026-12-10T23:34:07.6120611Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T23:34:07.6121020Z ##[group]Determining the checkout info
+test	ブランチを取得する	2026-12-10T23:34:07.6121575Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T23:34:07.6124839Z [command]/usr/bin/git sparse-checkout disable
+test	ブランチを取得する	2026-12-10T23:34:07.6177722Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+test	ブランチを取得する	2026-12-10T23:34:07.6198137Z ##[group]Checking out the ref
+test	ブランチを取得する	2026-12-10T23:34:07.6200815Z [command]/usr/bin/git checkout --progress --force -B refactor/project-index/pin-openapi-and-drop-ty refs/remotes/origin/refactor/project-index/pin-openapi-and-drop-ty
+test	ブランチを取得する	2026-12-10T23:34:07.9773512Z Switched to a new branch 'refactor/project-index/pin-openapi-and-drop-ty'
+test	ブランチを取得する	2026-12-10T23:34:07.9784984Z branch 'refactor/project-index/pin-openapi-and-drop-ty' set up to track 'origin/refactor/project-index/pin-openapi-and-drop-ty'.
+test	ブランチを取得する	2026-12-10T23:34:07.9799475Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T23:34:07.9846130Z [command]/usr/bin/git log -1 --format=%H
+test	ブランチを取得する	2026-12-10T23:34:07.9865296Z d95fdaec62302b6248609908f3b8f7c6b91cfd8d
+test	Node.js を入れる	﻿2026-12-10T23:34:08.0099736Z ##[group]Run actions/setup-node@v7
+test	Node.js を入れる	2026-12-10T23:34:08.0099963Z with:
+test	Node.js を入れる	2026-12-10T23:34:08.0100111Z   node-version: 24
+test	Node.js を入れる	2026-12-10T23:34:08.0100272Z   check-latest: false
+test	Node.js を入れる	2026-12-10T23:34:08.0100435Z   allow-alpha: false
+test	Node.js を入れる	2026-12-10T23:34:08.0102302Z   token: ***
+test	Node.js を入れる	2026-12-10T23:34:08.0102486Z   package-manager-cache: true
+test	Node.js を入れる	2026-12-10T23:34:08.0102674Z ##[endgroup]
+test	Node.js を入れる	2026-12-10T23:34:08.2958131Z Found in cache @ /opt/hostedtoolcache/node/24.22.3/x64
+test	Node.js を入れる	2026-12-10T23:34:09.4156161Z ##[group]Environment details
+test	Node.js を入れる	2026-12-10T23:34:11.3932075Z node: v24.22.3
+test	Node.js を入れる	2026-12-10T23:34:11.3932377Z npm: 11.19.1
+test	Node.js を入れる	2026-12-10T23:34:11.3932533Z yarn: 1.22.22
+test	Node.js を入れる	2026-12-10T23:34:11.3933140Z ##[endgroup]
+test	uv を入れる	﻿2026-12-10T23:34:11.4071712Z ##[group]Run astral-sh/setup-uv@v10.3.3
+test	uv を入れる	2026-12-10T23:34:11.4071945Z with:
+test	uv を入れる	2026-12-10T23:34:11.4072116Z   activate-environment: false
+test	uv を入れる	2026-12-10T23:34:11.4072313Z   no-project: false
+test	uv を入れる	2026-12-10T23:34:11.4072528Z   working-directory: /home/runner/work/dev-docs/dev-docs
+test	uv を入れる	2026-12-10T23:34:11.4074700Z   github-token: ***
+test	uv を入れる	2026-12-10T23:34:11.4074874Z   enable-cache: auto
+test	uv を入れる	2026-12-10T23:34:11.4075280Z   cache-dependency-glob: **/*requirements*.txt
+test	uv を入れる	**/*requirements*.in
+test	uv を入れる	**/*constraints*.txt
+test	uv を入れる	**/*constraints*.in
+test	uv を入れる	**/pyproject.toml
+test	uv を入れる	**/uv.lock
+test	uv を入れる	**/*.py.lock
+test	uv を入れる	
+test	uv を入れる	2026-12-10T23:34:11.4075724Z   restore-cache: true
+test	uv を入れる	2026-12-10T23:34:11.4075908Z   save-cache: auto
+test	uv を入れる	2026-12-10T23:34:11.4076070Z   prune-cache: false
+test	uv を入れる	2026-12-10T23:34:11.4076238Z   cache-python: false
+test	uv を入れる	2026-12-10T23:34:11.4076419Z   ignore-nothing-to-cache: false
+test	uv を入れる	2026-12-10T23:34:11.4076629Z   ignore-empty-workdir: false
+test	uv を入れる	2026-12-10T23:34:11.4076832Z   download-from-astral-mirror: true
+test	uv を入れる	2026-12-10T23:34:11.4077040Z   add-problem-matchers: true
+test	uv を入れる	2026-12-10T23:34:11.4077228Z   quiet: false
+test	uv を入れる	2026-12-10T23:34:11.4077526Z   resolution-strategy: highest
+test	uv を入れる	2026-12-10T23:34:11.4077720Z ##[endgroup]
+test	uv を入れる	2026-12-10T23:34:11.6223456Z Trying to find version for uv in: /home/runner/work/dev-docs/dev-docs/uv.toml
+test	uv を入れる	2026-12-10T23:34:11.6223986Z Could not find file: /home/runner/work/dev-docs/dev-docs/uv.toml
+test	uv を入れる	2026-12-10T23:34:11.6224424Z Trying to find version for uv in: /home/runner/work/dev-docs/dev-docs/pyproject.toml
+test	uv を入れる	2026-12-10T23:34:11.6233845Z Could not determine uv version from uv.toml or pyproject.toml. Falling back to latest.
+test	uv を入れる	2026-12-10T23:34:11.6244031Z Fetching manifest data from https://releases.astral.sh/github/versions/main/v1/uv.ndjson ...
+test	uv を入れる	2026-12-10T23:34:11.7176607Z Downloading uv from "https://releases.astral.sh/github/uv/releases/download/0.13.14/uv-x86_64-unknown-linux-gnu.tar.gz" ...
+test	uv を入れる	2026-12-10T23:34:11.9950345Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/b00e880b-a3d9-4d4a-a842-b051d4a04506 -f /home/runner/work/_temp/4daf7d64-d6e1-436a-9aca-4d6917c20a37
+test	uv を入れる	2026-12-10T23:34:12.1926359Z Added /home/runner/.local/bin to the path
+test	uv を入れる	2026-12-10T23:34:12.1928229Z Added /opt/hostedtoolcache/uv/0.13.14/x86_64 to the path
+test	uv を入れる	2026-12-10T23:34:12.1928935Z Set UV_PYTHON_INSTALL_DIR to /home/runner/work/_temp/uv-python-dir
+test	uv を入れる	2026-12-10T23:34:12.1929471Z Added /home/runner/work/_temp/uv-python-dir to the path
+test	uv を入れる	2026-12-10T23:34:12.1934386Z Set UV_CACHE_DIR to /home/runner/work/_temp/setup-uv-cache
+test	uv を入れる	2026-12-10T23:34:12.1934826Z Successfully installed uv version 0.13.14
+test	uv を入れる	2026-12-10T23:34:12.2422207Z Searching files using cache dependency glob: /home/runner/work/dev-docs/dev-docs/**/*requirements*.txt,/home/runner/work/dev-docs/dev-docs/**/*requirements*.in,/home/runner/work/dev-docs/dev-docs/**/*constraints*.txt,/home/runner/work/dev-docs/dev-docs/**/*constraints*.in,/home/runner/work/dev-docs/dev-docs/**/pyproject.toml,/home/runner/work/dev-docs/dev-docs/**/uv.lock,/home/runner/work/dev-docs/dev-docs/**/*.py.lock
+test	uv を入れる	2026-12-10T23:34:12.5905607Z /home/runner/work/dev-docs/dev-docs/pyproject.toml
+test	uv を入れる	2026-12-10T23:34:12.6093040Z /home/runner/work/dev-docs/dev-docs/uv.lock
+test	uv を入れる	2026-12-10T23:34:12.6100748Z Found 2 files to hash.
+test	uv を入れる	2026-12-10T23:34:12.6154025Z Trying to restore cache from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.14.4-bf18dabe977857bc8e29ceea2b41040cff78a803078be1495e1311bbae195956
+test	uv を入れる	2026-12-10T23:34:12.6545079Z No GitHub Actions cache found for key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.14.4-bf18dabe977857bc8e29ceea2b41040cff78a803078be1495e1311bbae195956
+test	Python の依存を入れる	﻿2026-12-10T23:34:12.7646479Z ##[group]Run uv sync --frozen
+test	Python の依存を入れる	2026-12-10T23:34:12.7646782Z ^[[36;1muv sync --frozen^[[0m
+test	Python の依存を入れる	2026-12-10T23:34:12.8186564Z shell: /usr/bin/bash -e {0}
+test	Python の依存を入れる	2026-12-10T23:34:12.8186785Z env:
+test	Python の依存を入れる	2026-12-10T23:34:12.8187001Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	Python の依存を入れる	2026-12-10T23:34:12.8187293Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+test	Python の依存を入れる	2026-12-10T23:34:12.8187518Z ##[endgroup]
+test	Python の依存を入れる	2026-12-10T23:34:12.8312612Z Using CPython 3.14.4 interpreter at: /usr/bin/python3.14
+test	Python の依存を入れる	2026-12-10T23:34:12.8313312Z Creating virtual environment at: .venv
+test	Python の依存を入れる	2026-12-10T23:34:12.8371702Z    Building dev-docs @ file:///home/runner/work/dev-docs/dev-docs
+test	Python の依存を入れる	2026-12-10T23:34:12.8751540Z Downloading ruff (10.0MiB)
+test	Python の依存を入れる	2026-12-10T23:34:12.8869752Z Downloading ty (17.8MiB)
+test	Python の依存を入れる	2026-12-10T23:34:12.8870075Z Downloading grimp (2.2MiB)
+test	Python の依存を入れる	2026-12-10T23:34:12.8872491Z Downloading pygments (1.2MiB)
+test	Python の依存を入れる	2026-12-10T23:34:12.8877126Z Downloading black (1.9MiB)
+test	Python の依存を入れる	2026-12-10T23:34:12.8877666Z Downloading basedpyright (13.1MiB)
+test	Python の依存を入れる	2026-12-10T23:34:12.8884407Z Downloading cryptography (4.5MiB)
+test	Python の依存を入れる	2026-12-10T23:34:12.8886483Z Downloading datamodel-code-generator (2.6MiB)
+test	Python の依存を入れる	2026-12-10T23:34:12.8888704Z Downloading nodejs-wheel-binaries (58.3MiB)
+test	Python の依存を入れる	2026-12-10T23:34:12.8890576Z Downloading pydantic-core (2.1MiB)
+test	Python の依存を入れる	2026-12-10T23:34:12.9828323Z  Downloaded pygments
+test	Python の依存を入れる	2026-12-10T23:34:13.0084067Z  Downloaded grimp
+test	Python の依存を入れる	2026-12-10T23:34:13.0084739Z  Downloaded pydantic-core
+test	Python の依存を入れる	2026-12-10T23:34:13.0085231Z  Downloaded black
+test	Python の依存を入れる	2026-12-10T23:34:13.0173826Z  Downloaded datamodel-code-generator
+test	Python の依存を入れる	2026-12-10T23:34:13.0529159Z  Downloaded cryptography
+test	Python の依存を入れる	2026-12-10T23:34:13.1383718Z  Downloaded ruff
+test	Python の依存を入れる	2026-12-10T23:34:13.2064004Z  Downloaded ty
+test	Python の依存を入れる	2026-12-10T23:34:13.2804596Z  Downloaded basedpyright
+test	Python の依存を入れる	2026-12-10T23:34:13.4901806Z       Built dev-docs @ file:///home/runner/work/dev-docs/dev-docs
+test	Python の依存を入れる	2026-12-10T23:34:13.5819200Z  Downloaded nodejs-wheel-binaries
+test	Python の依存を入れる	2026-12-10T23:34:13.5820125Z Prepared 66 packages in 749ms
+test	Python の依存を入れる	2026-12-10T23:34:13.6665137Z Installed 66 packages in 84ms
+test	Python の依存を入れる	2026-12-10T23:34:13.6665606Z  + annotated-doc==0.0.5
+test	Python の依存を入れる	2026-12-10T23:34:13.6666183Z  + annotated-types==0.8.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6666477Z  + anyio==4.15.1
+test	Python の依存を入れる	2026-12-10T23:34:13.6666743Z  + argcomplete==3.8.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6667025Z  + attrs==26.1.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6667290Z  + basedpyright==1.40.2
+test	Python の依存を入れる	2026-12-10T23:34:13.6667567Z  + black==26.12.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6667827Z  + certifi==2026.10.23
+test	Python の依存を入れる	2026-12-10T23:34:13.6668093Z  + cffi==2.1.1
+test	Python の依存を入れる	2026-12-10T23:34:13.6668348Z  + click==8.5.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6668607Z  + cryptography==50.0.2
+test	Python の依存を入れる	2026-12-10T23:34:13.6668948Z  + datamodel-code-generator==0.109.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6669436Z  + dev-docs==0.0.0 (from file:///home/runner/work/dev-docs/dev-docs)
+test	Python の依存を入れる	2026-12-10T23:34:13.6669880Z  + fastapi==0.162.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6670141Z  + genson==1.4.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6670396Z  + grimp==3.20
+test	Python の依存を入れる	2026-12-10T23:34:13.6670642Z  + h11==0.16.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6670898Z  + httpcore==1.0.9
+test	Python の依存を入れる	2026-12-10T23:34:13.6671160Z  + httpcore2==2.16.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6671430Z  + httpx==0.28.1
+test	Python の依存を入れる	2026-12-10T23:34:13.6671684Z  + httpx2==2.16.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6672070Z  + idna==3.20
+test	Python の依存を入れる	2026-12-10T23:34:13.6672382Z  + import-linter==2.17
+test	Python の依存を入れる	2026-12-10T23:34:13.6672662Z  + inflect==7.6.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6673040Z  + iniconfig==2.3.1
+test	Python の依存を入れる	2026-12-10T23:34:13.6673331Z  + isort==8.0.1
+test	Python の依存を入れる	2026-12-10T23:34:13.6673602Z  + jaraco-functools==4.6.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6673885Z  + jinja2==3.1.6
+test	Python の依存を入れる	2026-12-10T23:34:13.6674144Z  + jsonschema==4.26.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6674480Z  + jsonschema-specifications==2025.9.1
+test	Python の依存を入れる	2026-12-10T23:34:13.6674828Z  + markdown-it-py==4.3.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6675215Z  + markupsafe==3.0.4
+test	Python の依存を入れる	2026-12-10T23:34:13.6675445Z  + mcp==2.3.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6675660Z  + mcp-types==2.3.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6675885Z  + mdurl==0.1.2
+test	Python の依存を入れる	2026-12-10T23:34:13.6676115Z  + more-itertools==11.2.1
+test	Python の依存を入れる	2026-12-10T23:34:13.6676378Z  + mypy-extensions==1.1.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6676674Z  + nodejs-wheel-binaries==24.19.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6677064Z  + opentelemetry-api==1.45.1
+test	Python の依存を入れる	2026-12-10T23:34:13.6677337Z  + packaging==26.3
+test	Python の依存を入れる	2026-12-10T23:34:13.6677574Z  + pathspec==1.1.1
+test	Python の依存を入れる	2026-12-10T23:34:13.6678000Z  + platformdirs==4.14.9
+test	Python の依存を入れる	2026-12-10T23:34:13.6678243Z  + pluggy==1.7.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6678466Z  + pycparser==3.12
+test	Python の依存を入れる	2026-12-10T23:34:13.6678685Z  + pydantic==2.14.1
+test	Python の依存を入れる	2026-12-10T23:34:13.6678923Z  + pydantic-core==2.50.1
+test	Python の依存を入れる	2026-12-10T23:34:13.6679178Z  + pygments==2.21.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6679407Z  + pyjwt==2.15.1
+test	Python の依存を入れる	2026-12-10T23:34:13.6679617Z  + pytest==9.1.1
+test	Python の依存を入れる	2026-12-10T23:34:13.6679854Z  + python-multipart==0.0.32
+test	Python の依存を入れる	2026-12-10T23:34:13.6680111Z  + pytokens==0.4.1
+test	Python の依存を入れる	2026-12-10T23:34:13.6680340Z  + pyyaml==6.0.4
+test	Python の依存を入れる	2026-12-10T23:34:13.6680564Z  + referencing==0.37.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6680792Z  + rich==15.0.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6681012Z  + rpds-py==2026.9.1
+test	Python の依存を入れる	2026-12-10T23:34:13.6681240Z  + ruamel-yaml==0.19.1
+test	Python の依存を入れる	2026-12-10T23:34:13.6681472Z  + ruff==0.17.2
+test	Python の依存を入れる	2026-12-10T23:34:13.6681696Z  + sse-starlette==3.6.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6681942Z  + starlette==1.10.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6682173Z  + truststore==0.10.5
+test	Python の依存を入れる	2026-12-10T23:34:13.6682443Z  + ty==1.3.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6682662Z  + typeguard==4.7.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6683062Z  + types-jsonschema==4.26.0.20261006
+test	Python の依存を入れる	2026-12-10T23:34:13.6683381Z  + typing-extensions==4.16.0
+test	Python の依存を入れる	2026-12-10T23:34:13.6683783Z  + typing-inspection==0.4.4
+test	Python の依存を入れる	2026-12-10T23:34:13.6684211Z  + uvicorn==0.54.0
+test	層の全件を回す	﻿2026-12-10T23:34:13.6810706Z ##[group]Run : > test.log
+test	層の全件を回す	2026-12-10T23:34:13.6810992Z ^[[36;1m: > test.log^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6811191Z ^[[36;1m# 結果の行を test.log と step の標準出力の両方に出す^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6811432Z ^[[36;1msay() { echo "$1" | tee -a test.log; }^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6811651Z ^[[36;1mcase "$LAYER" in^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6811848Z ^[[36;1m  backend-unit) limit=7 ;;^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6812118Z ^[[36;1m  backend-integration) limit=62; dir=tests/integration/ ;;^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6812386Z ^[[36;1m  frontend-unit) limit=19 ;;^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6812665Z ^[[36;1m  frontend-integration) limit=75; dir=tests/integration/frontend/ ;;^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6813157Z ^[[36;1mesac^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6813348Z ^[[36;1m# paths は結合テストの層の、層の結合テストのフォルダの下のパスだけを受け付ける^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6813683Z ^[[36;1mif [ -n "$PATHS" ]; then^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6813885Z ^[[36;1m  if [ -z "${dir:-}" ]; then^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6814112Z ^[[36;1m    say "paths は結合テストの層でだけ指定できる: layer=$LAYER"^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6814333Z ^[[36;1m    exit 1^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6814535Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6814751Z ^[[36;1m  if ! printf '%s' "$PATHS" | grep -Eq '^[A-Za-z0-9_./ -]+$'; then^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6815084Z ^[[36;1m    say "paths に許可しない文字がある（英数字・_・.・/・-・空白だけを許可する）: $PATHS"^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6815324Z ^[[36;1m    exit 1^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6815478Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6815642Z ^[[36;1m  for p in $PATHS; do^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6815832Z ^[[36;1m    case "$p" in^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6816040Z ^[[36;1m      *..*) say "paths の値が .. を含む: $p"; exit 1 ;;^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6816250Z ^[[36;1m    esac^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6816409Z ^[[36;1m    case "$p" in^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6816591Z ^[[36;1m      "$dir"*) ;;^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6816823Z ^[[36;1m      *) say "paths の値が層の結合テストのフォルダ（$dir）の外: $p"; exit 1 ;;^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6817052Z ^[[36;1m    esac^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6817242Z ^[[36;1m    if [ "$LAYER" = backend-integration ]; then^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6817472Z ^[[36;1m      case "$p" in^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6817873Z ^[[36;1m        tests/integration/frontend/*) say "paths の値が層の結合テストのフォルダの外（tests/integration/frontend/ は frontend-integration の層）: $p"; exit 1 ;;^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6818278Z ^[[36;1m      esac^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6818436Z ^[[36;1m    fi^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6818585Z ^[[36;1m  done^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6818738Z ^[[36;1mfi^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6818892Z ^[[36;1mcase "$LAYER" in^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6819111Z ^[[36;1m  backend-unit) cmd="uv run pytest tests/unit/ -v" ;;^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6819421Z ^[[36;1m  backend-integration) cmd="uv run pytest ${PATHS:-$dir} -v" ;;^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6819830Z ^[[36;1m  frontend-unit) cmd="npx vitest run --config frontend/vitest.config.ts --reporter=verbose" ;;^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6820359Z ^[[36;1m  frontend-integration) cmd="npx playwright test --config tests/integration/frontend/playwright.config.ts $PATHS" ;;^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6820738Z ^[[36;1mesac^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6820919Z ^[[36;1m# テストを裏で起動し、出力を test.log と step の標準出力の両方に出す^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6821208Z ^[[36;1msetsid -w bash -c "set -o pipefail; $cmd 2>&1 | tee -a test.log" &^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6821468Z ^[[36;1mpid=$!^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6821620Z ^[[36;1mlast=-1^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6821775Z ^[[36;1midle=0^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6821952Z ^[[36;1m# test.log の大きさを 1 秒ごとに確認し、無出力の時間が上限を超えたらテストを止める^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6822190Z ^[[36;1mwhile kill -0 "$pid" 2> /dev/null; do^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6822397Z ^[[36;1m  sleep 1^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6822573Z ^[[36;1m  size=$(stat -c %s test.log)^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6822781Z ^[[36;1m  if [ "$size" = "$last" ]; then^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6823168Z ^[[36;1m    idle=$((idle + 1))^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6823352Z ^[[36;1m  else^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6823511Z ^[[36;1m    idle=0^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6823668Z ^[[36;1m    last=$size^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6823838Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6824001Z ^[[36;1m  if [ "$idle" -gt "$limit" ]; then^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6824211Z ^[[36;1m    kill -- "-$pid"^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6824520Z ^[[36;1m    say "出力が ${limit} 秒変わらなかったため、テストを止めた"^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6824727Z ^[[36;1m    exit 1^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6824883Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6825025Z ^[[36;1mdone^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6825174Z ^[[36;1mwait "$pid"^[[0m
+test	層の全件を回す	2026-12-10T23:34:13.6843351Z shell: /usr/bin/bash -e {0}
+test	層の全件を回す	2026-12-10T23:34:13.6843562Z env:
+test	層の全件を回す	2026-12-10T23:34:13.6843770Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	層の全件を回す	2026-12-10T23:34:13.6844046Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+test	層の全件を回す	2026-12-10T23:34:13.6844271Z   LAYER: backend-unit
+test	層の全件を回す	2026-12-10T23:34:13.6844436Z   PATHS: 
+test	層の全件を回す	2026-12-10T23:34:13.6844591Z   PYTHONUNBUFFERED: 1
+test	層の全件を回す	2026-12-10T23:34:13.6844755Z ##[endgroup]
+test	層の全件を回す	2026-12-10T23:34:14.5065486Z ============================= test session starts ==============================
+test	層の全件を回す	2026-12-10T23:34:14.5068284Z platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.7.0 -- /home/runner/work/dev-docs/dev-docs/.venv/bin/python
+test	層の全件を回す	2026-12-10T23:34:14.5075219Z cachedir: .pytest_cache
+test	層の全件を回す	2026-12-10T23:34:14.5075582Z rootdir: /home/runner/work/dev-docs/dev-docs
+test	層の全件を回す	2026-12-10T23:34:14.5075873Z configfile: pyproject.toml
+test	層の全件を回す	2026-12-10T23:34:14.5076198Z plugins: anyio-4.15.1, typeguard-4.7.0, platformdirs-4.14.9
+test	層の全件を回す	2026-12-10T23:34:16.4074378Z collecting ... collected 713 items
+test	層の全件を回す	2026-12-10T23:34:16.4082182Z 
+test	層の全件を回す	2026-12-10T23:34:16.4089397Z tests/unit/dev_docs/features/admin/test_render.py::test_render_status PASSED [  0%]
+test	層の全件を回す	2026-12-10T23:34:16.4094692Z tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_no_sources PASSED [  0%]
+test	層の全件を回す	2026-12-10T23:34:16.4098400Z tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_unreachable PASSED [  0%]
+test	層の全件を回す	2026-12-10T23:34:16.4102442Z tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_leftover_sources PASSED [  0%]
+test	層の全件を回す	2026-12-10T23:34:16.4107443Z tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_not_served PASSED [  0%]
+test	層の全件を回す	2026-12-10T23:34:16.4151098Z tests/unit/dev_docs/features/admin/test_service.py::test_get_status PASSED [  0%]
+test	層の全件を回す	2026-12-10T23:34:16.4167069Z tests/unit/dev_docs/features/admin/test_service.py::test_get_status_when_port_env PASSED [  0%]
+test	層の全件を回す	2026-12-10T23:34:16.4179048Z tests/unit/dev_docs/features/admin/test_service.py::test_get_status_when_unreachable PASSED [  1%]
+test	層の全件を回す	2026-12-10T23:34:16.4193321Z tests/unit/dev_docs/features/admin/test_service.py::test_get_status_when_leftover_sources PASSED [  1%]
+test	層の全件を回す	2026-12-10T23:34:16.4199549Z tests/unit/dev_docs/features/admin/test_service.py::test_version_state[same] PASSED [  1%]
+test	層の全件を回す	2026-12-10T23:34:16.4205674Z tests/unit/dev_docs/features/admin/test_service.py::test_version_state[older] PASSED [  1%]
+test	層の全件を回す	2026-12-10T23:34:16.4211338Z tests/unit/dev_docs/features/admin/test_service.py::test_version_state[newer] PASSED [  1%]
+test	層の全件を回す	2026-12-10T23:34:16.4217738Z tests/unit/dev_docs/features/admin/test_service.py::test_version_state_when_not_integer PASSED [  1%]
+test	層の全件を回す	2026-12-10T23:34:16.4223839Z tests/unit/dev_docs/features/changes/test_compare.py::test_changed_keys PASSED [  1%]
+test	層の全件を回す	2026-12-10T23:34:16.4227792Z tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id PASSED [  2%]
+test	層の全件を回す	2026-12-10T23:34:16.4232333Z tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[other] PASSED [  2%]
+test	層の全件を回す	2026-12-10T23:34:16.4237019Z tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[outside] PASSED [  2%]
+test	層の全件を回す	2026-12-10T23:34:16.4241743Z tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[lowercase] PASSED [  2%]
+test	層の全件を回す	2026-12-10T23:34:16.4247134Z tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds PASSED [  2%]
+test	層の全件を回す	2026-12-10T23:34:16.4256154Z tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_class_missing PASSED [  2%]
+test	層の全件を回す	2026-12-10T23:34:16.4264914Z tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_class_unused PASSED [  2%]
+test	層の全件を回す	2026-12-10T23:34:16.4273145Z tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_default_node_kind_missing PASSED [  3%]
+test	層の全件を回す	2026-12-10T23:34:16.4281781Z tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_default_line_in_lines PASSED [  3%]
+test	層の全件を回す	2026-12-10T23:34:16.4290566Z tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_extra_key PASSED [  3%]
+test	層の全件を回す	2026-12-10T23:34:16.4296645Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram PASSED [  3%]
+test	層の全件を回す	2026-12-10T23:34:16.4302264Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[actor] PASSED [  3%]
+test	層の全件を回す	2026-12-10T23:34:16.4308285Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[external] PASSED [  3%]
+test	層の全件を回す	2026-12-10T23:34:16.4313537Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[process] PASSED [  3%]
+test	層の全件を回す	2026-12-10T23:34:16.4319026Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[system] PASSED [  4%]
+test	層の全件を回す	2026-12-10T23:34:16.4324819Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[store] PASSED [  4%]
+test	層の全件を回す	2026-12-10T23:34:16.4329261Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[start] PASSED [  4%]
+test	層の全件を回す	2026-12-10T23:34:16.4335132Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[question] PASSED [  4%]
+test	層の全件を回す	2026-12-10T23:34:16.4340327Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[action] PASSED [  4%]
+test	層の全件を回す	2026-12-10T23:34:16.4345855Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[result] PASSED [  4%]
+test	層の全件を回す	2026-12-10T23:34:16.4351339Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[none] PASSED [  4%]
+test	層の全件を回す	2026-12-10T23:34:16.4357394Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_hint_and_tip PASSED [  5%]
+test	層の全件を回す	2026-12-10T23:34:16.4361656Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unknown_line PASSED [  5%]
+test	層の全件を回す	2026-12-10T23:34:16.4368295Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[flowchart] PASSED [  5%]
+test	層の全件を回す	2026-12-10T23:34:16.4374493Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[dataflow] PASSED [  5%]
+test	層の全件を回す	2026-12-10T23:34:16.4380465Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[architecture] PASSED [  5%]
+test	層の全件を回す	2026-12-10T23:34:16.4386680Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[dataflow-td] PASSED [  5%]
+test	層の全件を回す	2026-12-10T23:34:16.4390960Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_frame PASSED [  5%]
+test	層の全件を回す	2026-12-10T23:34:16.4396309Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unsafe_id PASSED [  6%]
+test	層の全件を回す	2026-12-10T23:34:16.4400825Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state PASSED [  6%]
+test	層の全件を回す	2026-12-10T23:34:16.4405400Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state_representative PASSED [  6%]
+test	層の全件を回す	2026-12-10T23:34:16.4409482Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state_without_representative PASSED [  6%]
+test	層の全件を回す	2026-12-10T23:34:16.4414357Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_er PASSED [  6%]
+test	層の全件を回す	2026-12-10T23:34:16.4418853Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_er_relation_dropped PASSED [  6%]
+test	層の全件を回す	2026-12-10T23:34:16.4423973Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_marker_text PASSED [  6%]
+test	層の全件を回す	2026-12-10T23:34:16.4428797Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unknown_kind PASSED [  7%]
+test	層の全件を回す	2026-12-10T23:34:16.4432745Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_er_table_titles PASSED [  7%]
+test	層の全件を回す	2026-12-10T23:34:16.4437611Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_er_table_titles_when_duplicated_or_untitled PASSED [  7%]
+test	層の全件を回す	2026-12-10T23:34:16.4441331Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid PASSED [  7%]
+test	層の全件を回す	2026-12-10T23:34:16.4446321Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[flowchart] PASSED [  7%]
+test	層の全件を回す	2026-12-10T23:34:16.4450731Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[graph] PASSED [  7%]
+test	層の全件を回す	2026-12-10T23:34:16.4455325Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[er] PASSED [  7%]
+test	層の全件を回す	2026-12-10T23:34:16.4459738Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[state-v2] PASSED [  7%]
+test	層の全件を回す	2026-12-10T23:34:16.4464205Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[state] PASSED [  8%]
+test	層の全件を回す	2026-12-10T23:34:16.4467818Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_not_mappable PASSED [  8%]
+test	層の全件を回す	2026-12-10T23:34:16.4477309Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_clicks PASSED [  8%]
+test	層の全件を回す	2026-12-10T23:34:16.4478146Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_clicks_unsafe_id PASSED [  8%]
+test	層の全件を回す	2026-12-10T23:34:16.4480246Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_id_click PASSED [  8%]
+test	層の全件を回す	2026-12-10T23:34:16.4484626Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_id_click_not_flowchart PASSED [  8%]
+test	層の全件を回す	2026-12-10T23:34:16.4489770Z tests/unit/dev_docs/features/convert/test_embed.py::test_embed_paths PASSED [  8%]
+test	層の全件を回す	2026-12-10T23:34:16.4494430Z tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds PASSED [  9%]
+test	層の全件を回す	2026-12-10T23:34:16.4498166Z tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_in_code_block PASSED [  9%]
+test	層の全件を回す	2026-12-10T23:34:16.4502071Z tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_missing PASSED [  9%]
+test	層の全件を回す	2026-12-10T23:34:16.4506754Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_mermaid PASSED [  9%]
+test	層の全件を回す	2026-12-10T23:34:16.4510623Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_tree PASSED [  9%]
+test	層の全件を回す	2026-12-10T23:34:16.4514551Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_steps PASSED [  9%]
+test	層の全件を回す	2026-12-10T23:34:16.4518472Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_issue PASSED [  9%]
+test	層の全件を回す	2026-12-10T23:34:16.4522101Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_heading_link PASSED [ 10%]
+test	層の全件を回す	2026-12-10T23:34:16.4525957Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_no_issue_url PASSED [ 10%]
+test	層の全件を回す	2026-12-10T23:34:16.4529519Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_choices PASSED [ 10%]
+test	層の全件を回す	2026-12-10T23:34:16.4533751Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_id_link PASSED [ 10%]
+test	層の全件を回す	2026-12-10T23:34:16.4537678Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_id_link_no_heading PASSED [ 10%]
+test	層の全件を回す	2026-12-10T23:34:16.4541814Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_mermaid_click PASSED [ 10%]
+test	層の全件を回す	2026-12-10T23:34:16.4545658Z tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference PASSED [ 10%]
+test	層の全件を回す	2026-12-10T23:34:16.4549366Z tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference_when_heading PASSED [ 11%]
+test	層の全件を回す	2026-12-10T23:34:16.4552712Z tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference_when_unknown PASSED [ 11%]
+test	層の全件を回す	2026-12-10T23:34:16.4556699Z tests/unit/dev_docs/features/convert/test_inline.py::test_link_decisions PASSED [ 11%]
+test	層の全件を回す	2026-12-10T23:34:16.4560416Z tests/unit/dev_docs/features/convert/test_inline.py::test_heading_anchor PASSED [ 11%]
+test	層の全件を回す	2026-12-10T23:34:16.4564262Z tests/unit/dev_docs/features/convert/test_inline.py::test_link_target PASSED [ 11%]
+test	層の全件を回す	2026-12-10T23:34:16.4568250Z tests/unit/dev_docs/features/convert/test_inline.py::test_link_target_when_unknown PASSED [ 11%]
+test	層の全件を回す	2026-12-10T23:34:16.4574135Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown PASSED [ 11%]
+test	層の全件を回す	2026-12-10T23:34:16.4579360Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections PASSED [ 12%]
+test	層の全件を回す	2026-12-10T23:34:16.4584721Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_no_schema PASSED [ 12%]
+test	層の全件を回す	2026-12-10T23:34:16.4589199Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_title_and_lead PASSED [ 12%]
+test	層の全件を回す	2026-12-10T23:34:16.4594248Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_hidden PASSED [ 12%]
+test	層の全件を回す	2026-12-10T23:34:16.4599528Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_attributes PASSED [ 12%]
+test	層の全件を回す	2026-12-10T23:34:16.4604262Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_multiline PASSED [ 12%]
+test	層の全件を回す	2026-12-10T23:34:16.4609875Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_diagram PASSED [ 12%]
+test	層の全件を回す	2026-12-10T23:34:16.4618424Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_er PASSED [ 13%]
+test	層の全件を回す	2026-12-10T23:34:16.4622237Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading PASSED [ 13%]
+test	層の全件を回す	2026-12-10T23:34:16.4626641Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_section PASSED [ 13%]
+test	層の全件を回す	2026-12-10T23:34:16.4630472Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_not_heading PASSED [ 13%]
+test	層の全件を回す	2026-12-10T23:34:16.4634402Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_nested_brackets PASSED [ 13%]
+test	層の全件を回す	2026-12-10T23:34:16.4639173Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[unclosed] PASSED [ 13%]
+test	層の全件を回す	2026-12-10T23:34:16.4643825Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[extra_close] PASSED [ 13%]
+test	層の全件を回す	2026-12-10T23:34:16.4648029Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[reversed] PASSED [ 14%]
+test	層の全件を回す	2026-12-10T23:34:16.4652199Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[name_after_close] PASSED [ 14%]
+test	層の全件を回す	2026-12-10T23:34:16.4656700Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[empty_name] PASSED [ 14%]
+test	層の全件を回す	2026-12-10T23:34:16.4661609Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order[order] PASSED [ 14%]
+test	層の全件を回す	2026-12-10T23:34:16.4666607Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order[same_value_first] PASSED [ 14%]
+test	層の全件を回す	2026-12-10T23:34:16.4670901Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[over] PASSED [ 14%]
+test	層の全件を回す	2026-12-10T23:34:16.4675388Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[zero] PASSED [ 14%]
+test	層の全件を回す	2026-12-10T23:34:16.4679916Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[no_element] PASSED [ 15%]
+test	層の全件を回す	2026-12-10T23:34:16.4684439Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[superscript] PASSED [ 15%]
+test	層の全件を回す	2026-12-10T23:34:16.4689403Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[key] PASSED [ 15%]
+test	層の全件を回す	2026-12-10T23:34:16.4694441Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[title] PASSED [ 15%]
+test	層の全件を回す	2026-12-10T23:34:16.4699240Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[missing] PASSED [ 15%]
+test	層の全件を回す	2026-12-10T23:34:16.4703192Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_consecutive_brackets PASSED [ 15%]
+test	層の全件を回す	2026-12-10T23:34:16.4707571Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[name] PASSED [ 15%]
+test	層の全件を回す	2026-12-10T23:34:16.4711744Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[dict_key] PASSED [ 15%]
+test	層の全件を回す	2026-12-10T23:34:16.4716352Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[inside_empty] PASSED [ 16%]
+test	層の全件を回す	2026-12-10T23:34:16.4720757Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[name] PASSED [ 16%]
+test	層の全件を回す	2026-12-10T23:34:16.4725405Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[dict_key] PASSED [ 16%]
+test	層の全件を回す	2026-12-10T23:34:16.4729735Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[inside_hidden] PASSED [ 16%]
+test	層の全件を回す	2026-12-10T23:34:16.4735032Z tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors PASSED [ 16%]
+test	層の全件を回す	2026-12-10T23:34:16.4740034Z tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_other_item PASSED [ 16%]
+test	層の全件を回す	2026-12-10T23:34:16.4745112Z tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_text_heading PASSED [ 16%]
+test	層の全件を回す	2026-12-10T23:34:16.4750037Z tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_code_block PASSED [ 17%]
+test	層の全件を回す	2026-12-10T23:34:16.4754821Z tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_hidden PASSED [ 17%]
+test	層の全件を回す	2026-12-10T23:34:16.4759768Z tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_not_atx PASSED [ 17%]
+test	層の全件を回す	2026-12-10T23:34:16.4765052Z tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_closing_hashes PASSED [ 17%]
+test	層の全件を回す	2026-12-10T23:34:16.4769939Z tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_tilde_fence PASSED [ 17%]
+test	層の全件を回す	2026-12-10T23:34:16.4774910Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_test_files PASSED [ 17%]
+test	層の全件を回す	2026-12-10T23:34:16.4779646Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_examples PASSED [ 17%]
+test	層の全件を回す	2026-12-10T23:34:16.4787071Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key PASSED [ 18%]
+test	層の全件を回す	2026-12-10T23:34:16.4794240Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key_physical_name PASSED [ 18%]
+test	層の全件を回す	2026-12-10T23:34:16.4801646Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key_duplicate_heading PASSED [ 18%]
+test	層の全件を回す	2026-12-10T23:34:16.4806647Z tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table PASSED [ 18%]
+test	層の全件を回す	2026-12-10T23:34:16.4811382Z tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_objects PASSED [ 18%]
+test	層の全件を回す	2026-12-10T23:34:16.4815683Z tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_physical_name PASSED [ 18%]
+test	層の全件を回す	2026-12-10T23:34:16.4819827Z tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_closed_and_hidden PASSED [ 18%]
+test	層の全件を回す	2026-12-10T23:34:16.4825303Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_decisions PASSED [ 19%]
+test	層の全件を回す	2026-12-10T23:34:16.4829342Z tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_wide PASSED [ 19%]
+test	層の全件を回す	2026-12-10T23:34:16.4833714Z tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_decisions PASSED [ 19%]
+test	層の全件を回す	2026-12-10T23:34:16.4837585Z tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes PASSED [ 19%]
+test	層の全件を回す	2026-12-10T23:34:16.4841676Z tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes_when_long PASSED [ 19%]
+test	層の全件を回す	2026-12-10T23:34:16.4847563Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_item_ranges PASSED [ 19%]
+test	層の全件を回す	2026-12-10T23:34:16.4851309Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_of_when_not_mapping PASSED [ 19%]
+test	層の全件を回す	2026-12-10T23:34:16.4856380Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_title_or[title] PASSED [ 20%]
+test	層の全件を回す	2026-12-10T23:34:16.4861087Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_title_or[empty] PASSED [ 20%]
+test	層の全件を回す	2026-12-10T23:34:16.4865970Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_title_or[missing] PASSED [ 20%]
+test	層の全件を回す	2026-12-10T23:34:16.4870622Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_heading_or[heading] PASSED [ 20%]
+test	層の全件を回す	2026-12-10T23:34:16.4875550Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_heading_or[title] PASSED [ 20%]
+test	層の全件を回す	2026-12-10T23:34:16.4880310Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_heading_or[key] PASSED [ 20%]
+test	層の全件を回す	2026-12-10T23:34:16.4884249Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_properties PASSED [ 20%]
+test	層の全件を回す	2026-12-10T23:34:16.4888628Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_properties_when_missing[missing] PASSED [ 21%]
+test	層の全件を回す	2026-12-10T23:34:16.4893319Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_properties_when_missing[null] PASSED [ 21%]
+test	層の全件を回す	2026-12-10T23:34:16.4899091Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render PASSED [ 21%]
+test	層の全件を回す	2026-12-10T23:34:16.4903840Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_converter PASSED [ 21%]
+test	層の全件を回す	2026-12-10T23:34:16.4908268Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_failure PASSED [ 21%]
+test	層の全件を回す	2026-12-10T23:34:16.4913677Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_markdown PASSED [ 21%]
+test	層の全件を回す	2026-12-10T23:34:16.4918981Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_records PASSED [ 21%]
+test	層の全件を回す	2026-12-10T23:34:16.4925203Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_id_link PASSED [ 22%]
+test	層の全件を回す	2026-12-10T23:34:16.4931436Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_id_link_duplicate PASSED [ 22%]
+test	層の全件を回す	2026-12-10T23:34:16.4936657Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish PASSED [ 22%]
+test	層の全件を回す	2026-12-10T23:34:16.4940521Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish_when_table_marker PASSED [ 22%]
+test	層の全件を回す	2026-12-10T23:34:16.4945520Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish_when_embed PASSED [ 22%]
+test	層の全件を回す	2026-12-10T23:34:16.5063943Z tests/unit/dev_docs/features/documents/test_aliases.py::test_alias_schema PASSED [ 22%]
+test	層の全件を回す	2026-12-10T23:34:16.5068416Z tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document PASSED [ 22%]
+test	層の全件を回す	2026-12-10T23:34:16.5071329Z tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document_when_aliases_number PASSED [ 23%]
+test	層の全件を回す	2026-12-10T23:34:16.5077523Z tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document_when_required_missing PASSED [ 23%]
+test	層の全件を回す	2026-12-10T23:34:16.5083304Z tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document_when_aliases_string PASSED [ 23%]
+test	層の全件を回す	2026-12-10T23:34:16.5088596Z tests/unit/dev_docs/features/documents/test_aliases.py::test_collect_aliases PASSED [ 23%]
+test	層の全件を回す	2026-12-10T23:34:16.5093846Z tests/unit/dev_docs/features/documents/test_aliases.py::test_collect_aliases_when_no_alias_rows PASSED [ 23%]
+test	層の全件を回す	2026-12-10T23:34:16.5097577Z tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path PASSED [ 23%]
+test	層の全件を回す	2026-12-10T23:34:16.5102083Z tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path_when_invalid[empty-key] PASSED [ 23%]
+test	層の全件を回す	2026-12-10T23:34:16.5106741Z tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path_when_invalid[bad-index] PASSED [ 23%]
+test	層の全件を回す	2026-12-10T23:34:16.5110374Z tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path_when_selector PASSED [ 24%]
+test	層の全件を回す	2026-12-10T23:34:16.5113989Z tests/unit/dev_docs/features/documents/test_fields.py::test_get_field PASSED [ 24%]
+test	層の全件を回す	2026-12-10T23:34:16.5118399Z tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_missing[a.x] PASSED [ 24%]
+test	層の全件を回す	2026-12-10T23:34:16.5122556Z tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_missing[a.b[3].c] PASSED [ 24%]
+test	層の全件を回す	2026-12-10T23:34:16.5126967Z tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_missing[a.b.c] PASSED [ 24%]
+test	層の全件を回す	2026-12-10T23:34:16.5130722Z tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_selector PASSED [ 24%]
+test	層の全件を回す	2026-12-10T23:34:16.5136036Z tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[markdown] PASSED [ 24%]
+test	層の全件を回す	2026-12-10T23:34:16.5140834Z tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[upper-case] PASSED [ 25%]
+test	層の全件を回す	2026-12-10T23:34:16.5145829Z tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[source-code] PASSED [ 25%]
+test	層の全件を回す	2026-12-10T23:34:16.5150905Z tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[no-body-file] PASSED [ 25%]
+test	層の全件を回す	2026-12-10T23:34:16.5155177Z tests/unit/dev_docs/features/filter/test_fields.py::test_field_values PASSED [ 25%]
+test	層の全件を回す	2026-12-10T23:34:16.5159337Z tests/unit/dev_docs/features/filter/test_fields.py::test_field_values_when_columns PASSED [ 25%]
+test	層の全件を回す	2026-12-10T23:34:16.5163368Z tests/unit/dev_docs/features/filter/test_fields.py::test_heading_lines PASSED [ 25%]
+test	層の全件を回す	2026-12-10T23:34:16.5167130Z tests/unit/dev_docs/features/filter/test_filters.py::test_parse_compare_value PASSED [ 25%]
+test	層の全件を回す	2026-12-10T23:34:16.5171166Z tests/unit/dev_docs/features/filter/test_filters.py::test_parse_compare_value_when_invalid PASSED [ 26%]
+test	層の全件を回す	2026-12-10T23:34:16.5176361Z tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter PASSED [ 26%]
+test	層の全件を回す	2026-12-10T23:34:16.5180560Z tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_match_all PASSED [ 26%]
+test	層の全件を回す	2026-12-10T23:34:16.5184728Z tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_case_sensitive PASSED [ 26%]
+test	層の全件を回す	2026-12-10T23:34:16.5189532Z tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_regex_lines PASSED [ 26%]
+test	層の全件を回す	2026-12-10T23:34:16.5194196Z tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_not PASSED [ 26%]
+test	層の全件を回す	2026-12-10T23:34:16.5200500Z tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_glob PASSED [ 26%]
+test	層の全件を回す	2026-12-10T23:34:16.5204688Z tests/unit/dev_docs/features/filter/test_filters.py::test_check_filter_when_group_keys PASSED [ 27%]
+test	層の全件を回す	2026-12-10T23:34:16.5209051Z tests/unit/dev_docs/features/filter/test_filters.py::test_check_filter_when_not_child PASSED [ 27%]
+test	層の全件を回す	2026-12-10T23:34:16.5212612Z tests/unit/dev_docs/features/filter/test_filters.py::test_check_filter_when_matches PASSED [ 27%]
+test	層の全件を回す	2026-12-10T23:34:16.5217118Z tests/unit/dev_docs/features/filter/test_filters.py::test_compile_regex PASSED [ 27%]
+test	層の全件を回す	2026-12-10T23:34:16.5220740Z tests/unit/dev_docs/features/lifecycle/test_control.py::test_attach PASSED [ 27%]
+test	層の全件を回す	2026-12-10T23:34:16.5224461Z tests/unit/dev_docs/features/lifecycle/test_control.py::test_request PASSED [ 27%]
+test	層の全件を回す	2026-12-10T23:34:16.5228457Z tests/unit/dev_docs/features/lifecycle/test_control.py::test_request_when_in_progress PASSED [ 27%]
+test	層の全件を回す	2026-12-10T23:34:16.5238840Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone PASSED [ 28%]
+test	層の全件を回す	2026-12-10T23:34:16.5247325Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_up_to_date PASSED [ 28%]
+test	層の全件を回す	2026-12-10T23:34:16.5258624Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_migration_needed PASSED [ 28%]
+test	層の全件を回す	2026-12-10T23:34:16.5267661Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_in_progress PASSED [ 28%]
+test	層の全件を回す	2026-12-10T23:34:16.5277229Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_up_to_date_then_again PASSED [ 28%]
+test	層の全件を回す	2026-12-10T23:34:16.5287717Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_failed_then_again PASSED [ 28%]
+test	層の全件を回す	2026-12-10T23:34:16.5297694Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_failed PASSED [ 28%]
+test	層の全件を回す	2026-12-10T23:34:16.5306682Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_timeout PASSED [ 29%]
+test	層の全件を回す	2026-12-10T23:34:16.5316590Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_not_found PASSED [ 29%]
+test	層の全件を回す	2026-12-10T23:34:16.5321299Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations PASSED [ 29%]
+test	層の全件を回す	2026-12-10T23:34:16.5326170Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_mapped_tags PASSED [ 29%]
+test	層の全件を回す	2026-12-10T23:34:16.5330532Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_unmappable PASSED [ 29%]
+test	層の全件を回す	2026-12-10T23:34:16.5335103Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_mapped_name PASSED [ 29%]
+test	層の全件を回す	2026-12-10T23:34:16.5357052Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits PASSED [ 29%]
+test	層の全件を回す	2026-12-10T23:34:16.5374993Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_validation_failed PASSED [ 30%]
+test	層の全件を回す	2026-12-10T23:34:16.5389637Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_not_permitted PASSED [ 30%]
+test	層の全件を回す	2026-12-10T23:34:16.5404504Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_timed_out PASSED [ 30%]
+test	層の全件を回す	2026-12-10T23:34:16.5420848Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_dry_run PASSED [ 30%]
+test	層の全件を回す	2026-12-10T23:34:16.5436753Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_mapped_tags PASSED [ 30%]
+test	層の全件を回す	2026-12-10T23:34:16.5454326Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_base_commit_unusable PASSED [ 30%]
+test	層の全件を回す	2026-12-10T23:34:16.5469658Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_conflict PASSED [ 30%]
+test	層の全件を回す	2026-12-10T23:34:16.5481116Z tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions PASSED [ 30%]
+test	層の全件を回す	2026-12-10T23:34:16.5495324Z tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions_when_not_found PASSED [ 31%]
+test	層の全件を回す	2026-12-10T23:34:16.5500120Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_conflict PASSED [ 31%]
+test	層の全件を回す	2026-12-10T23:34:16.5505061Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_conflict_when_version_mismatch PASSED [ 31%]
+test	層の全件を回す	2026-12-10T23:34:16.5514971Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_conflict_when_script_missing PASSED [ 31%]
+test	層の全件を回す	2026-12-10T23:34:16.5515643Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_conflict_when_no_pr_url PASSED [ 31%]
+test	層の全件を回す	2026-12-10T23:34:16.5524001Z tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions_when_key_missing PASSED [ 31%]
+test	層の全件を回す	2026-12-10T23:34:16.5534485Z tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions_when_base_commit_missing PASSED [ 31%]
+test	層の全件を回す	2026-12-10T23:34:16.5543393Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_body PASSED [ 32%]
+test	層の全件を回す	2026-12-10T23:34:16.5550676Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_whole_file_unparsable PASSED [ 32%]
+test	層の全件を回す	2026-12-10T23:34:16.5587268Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_body_path_unknown[unknown-path] PASSED [ 32%]
+test	層の全件を回す	2026-12-10T23:34:16.5618101Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_body_path_unknown[not-editable] PASSED [ 32%]
+test	層の全件を回す	2026-12-10T23:34:16.5628893Z tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions_when_body PASSED [ 32%]
+test	層の全件を回す	2026-12-10T23:34:16.5637331Z tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits PASSED [ 32%]
+test	層の全件を回す	2026-12-10T23:34:16.5642702Z tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_column_not_editable[description] PASSED [ 32%]
+test	層の全件を回す	2026-12-10T23:34:16.5647851Z tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_column_not_editable[path] PASSED [ 33%]
+test	層の全件を回す	2026-12-10T23:34:16.5654822Z tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_whole_file_mixed PASSED [ 33%]
+test	層の全件を回す	2026-12-10T23:34:16.5661761Z tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_whole_file_unparsable PASSED [ 33%]
+test	層の全件を回す	2026-12-10T23:34:16.5681518Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_replaced PASSED [ 33%]
+test	層の全件を回す	2026-12-10T23:34:16.5702023Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_response_invalid PASSED [ 33%]
+test	層の全件を回す	2026-12-10T23:34:16.5722030Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_null_values PASSED [ 33%]
+test	層の全件を回す	2026-12-10T23:34:16.5741251Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_null_results PASSED [ 33%]
+test	層の全件を回す	2026-12-10T23:34:16.5757565Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_null_problem_lists PASSED [ 34%]
+test	層の全件を回す	2026-12-10T23:34:16.5761718Z tests/unit/dev_docs/features/metadata/test_metadata.py::test_key_mapping PASSED [ 34%]
+test	層の全件を回す	2026-12-10T23:34:16.5788104Z tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata PASSED [ 34%]
+test	層の全件を回す	2026-12-10T23:34:16.5807724Z tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_mapped PASSED [ 34%]
+test	層の全件を回す	2026-12-10T23:34:16.5825584Z tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_rule_index_missing PASSED [ 34%]
+test	層の全件を回す	2026-12-10T23:34:16.5835737Z tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_unreachable PASSED [ 34%]
+test	層の全件を回す	2026-12-10T23:34:16.5860233Z tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_ref_omitted PASSED [ 34%]
+test	層の全件を回す	2026-12-10T23:34:16.5883202Z tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_ref PASSED [ 35%]
+test	層の全件を回す	2026-12-10T23:34:16.5900593Z tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_ref_not_found PASSED [ 35%]
+test	層の全件を回す	2026-12-10T23:34:16.6609922Z tests/unit/dev_docs/features/metadata/test_route.py::test_build_metadata_router_when_metadata PASSED [ 35%]
+test	層の全件を回す	2026-12-10T23:34:16.6680288Z tests/unit/dev_docs/features/metadata/test_route.py::test_build_metadata_router_when_cross_origin PASSED [ 35%]
+test	層の全件を回す	2026-12-10T23:34:16.6752615Z tests/unit/dev_docs/features/metadata/test_route.py::test_build_metadata_router_when_ref PASSED [ 35%]
+test	層の全件を回す	2026-12-10T23:34:16.6757154Z tests/unit/dev_docs/features/migrate/test_service.py::test_resolve_target PASSED [ 35%]
+test	層の全件を回す	2026-12-10T23:34:16.6785503Z tests/unit/dev_docs/features/migrate/test_service.py::test_plan_migration PASSED [ 35%]
+test	層の全件を回す	2026-12-10T23:34:16.6801214Z tests/unit/dev_docs/features/migrate/test_service.py::test_plan_migration_when_current PASSED [ 36%]
+test	層の全件を回す	2026-12-10T23:34:16.6813358Z tests/unit/dev_docs/features/migrate/test_service.py::test_plan_migration_when_newer PASSED [ 36%]
+test	層の全件を回す	2026-12-10T23:34:16.6824505Z tests/unit/dev_docs/features/migrate/test_service.py::test_plan_migration_when_no_version PASSED [ 36%]
+test	層の全件を回す	2026-12-10T23:34:16.7017819Z tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration PASSED [ 36%]
+test	層の全件を回す	2026-12-10T23:34:16.7085926Z tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_record PASSED [ 36%]
+test	層の全件を回す	2026-12-10T23:34:16.7100340Z tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_destructive PASSED [ 36%]
+test	層の全件を回す	2026-12-10T23:34:16.7157193Z tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_invalid_result PASSED [ 36%]
+test	層の全件を回す	2026-12-10T23:34:16.7181347Z tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_changed PASSED [ 37%]
+test	層の全件を回す	2026-12-10T23:34:16.7260411Z tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_export_sources PASSED [ 37%]
+test	層の全件を回す	2026-12-10T23:34:16.7300221Z tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_export_unreachable PASSED [ 37%]
+test	層の全件を回す	2026-12-10T23:34:16.7355907Z tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_export_unexpected_status PASSED [ 37%]
+test	層の全件を回す	2026-12-10T23:34:16.7386629Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources PASSED [ 37%]
+test	層の全件を回す	2026-12-10T23:34:16.7408277Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_id_omitted PASSED [ 37%]
+test	層の全件を回す	2026-12-10T23:34:16.7426692Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_name_unresolved PASSED [ 37%]
+test	層の全件を回す	2026-12-10T23:34:16.7444798Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_save_timeout PASSED [ 38%]
+test	層の全件を回す	2026-12-10T23:34:16.7469336Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_save_timeout_with_id_omitted PASSED [ 38%]
+test	層の全件を回す	2026-12-10T23:34:16.7486717Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_save_unconfirmed PASSED [ 38%]
+test	層の全件を回す	2026-12-10T23:34:16.7497880Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_fetch_unreachable PASSED [ 38%]
+test	層の全件を回す	2026-12-10T23:34:16.7524960Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_rejected PASSED [ 38%]
+test	層の全件を回す	2026-12-10T23:34:16.7542090Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_conflict PASSED [ 38%]
+test	層の全件を回す	2026-12-10T23:34:16.7575862Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_disabled_id_omitted PASSED [ 38%]
+test	層の全件を回す	2026-12-10T23:34:16.7597438Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_storage PASSED [ 38%]
+test	層の全件を回す	2026-12-10T23:34:16.7615404Z tests/unit/dev_docs/features/migrate/test_steps.py::test_load_steps PASSED [ 39%]
+test	層の全件を回す	2026-12-10T23:34:16.7625900Z tests/unit/dev_docs/features/migrate/test_steps.py::test_load_steps_when_none PASSED [ 39%]
+test	層の全件を回す	2026-12-10T23:34:16.7641082Z tests/unit/dev_docs/features/migrate/test_steps.py::test_load_steps_when_invalid_op PASSED [ 39%]
+test	層の全件を回す	2026-12-10T23:34:16.7664916Z tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_rename PASSED [ 39%]
+test	層の全件を回す	2026-12-10T23:34:16.7673486Z tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_add PASSED [ 39%]
+test	層の全件を回す	2026-12-10T23:34:16.7682114Z tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_delete PASSED [ 39%]
+test	層の全件を回す	2026-12-10T23:34:16.7690722Z tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_rename_conflict PASSED [ 39%]
+test	層の全件を回す	2026-12-10T23:34:16.7702160Z tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_delete_value PASSED [ 40%]
+test	層の全件を回す	2026-12-10T23:34:16.7735181Z tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_lift PASSED [ 40%]
+test	層の全件を回す	2026-12-10T23:34:16.7760793Z tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_unwrap PASSED [ 40%]
+test	層の全件を回す	2026-12-10T23:34:16.7774125Z tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_lift_conflict PASSED [ 40%]
+test	層の全件を回す	2026-12-10T23:34:16.7778685Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_flatten_vars PASSED [ 40%]
+test	層の全件を回す	2026-12-10T23:34:16.7810059Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_environment PASSED [ 40%]
+test	層の全件を回す	2026-12-10T23:34:16.7819737Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_environment_when_traced PASSED [ 40%]
+test	層の全件を回す	2026-12-10T23:34:16.7824680Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_values PASSED [ 41%]
+test	層の全件を回す	2026-12-10T23:34:16.7831820Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_values_when_type_mismatch PASSED [ 41%]
+test	層の全件を回す	2026-12-10T23:34:16.7843989Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_compile_parts PASSED [ 41%]
+test	層の全件を回す	2026-12-10T23:34:16.7851144Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_compile_parts_when_syntax_error PASSED [ 41%]
+test	層の全件を回す	2026-12-10T23:34:16.7864697Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_compile_parts_when_condition_braced PASSED [ 41%]
+test	層の全件を回す	2026-12-10T23:34:16.7881347Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example PASSED [ 41%]
+test	層の全件を回す	2026-12-10T23:34:16.7897641Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_condition_false PASSED [ 41%]
+test	層の全件を回す	2026-12-10T23:34:16.7907237Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_hook PASSED [ 42%]
+test	層の全件を回す	2026-12-10T23:34:16.7917058Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_agent PASSED [ 42%]
+test	層の全件を回す	2026-12-10T23:34:16.7927893Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_lang_missing PASSED [ 42%]
+test	層の全件を回す	2026-12-10T23:34:16.7936737Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_undefined PASSED [ 42%]
+test	層の全件を回す	2026-12-10T23:34:16.7952063Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_syntax_error PASSED [ 42%]
+test	層の全件を回す	2026-12-10T23:34:16.7962623Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_runtime_error PASSED [ 42%]
+test	層の全件を回す	2026-12-10T23:34:16.8268349Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompt_set_render PASSED [ 42%]
+test	層の全件を回す	2026-12-10T23:34:16.8556508Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompt_set_render_when_lang_missing PASSED [ 43%]
+test	層の全件を回す	2026-12-10T23:34:16.8564320Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompts_dir PASSED [ 43%]
+test	層の全件を回す	2026-12-10T23:34:16.8570402Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompts_dir_when_env PASSED [ 43%]
+test	層の全件を回す	2026-12-10T23:34:16.8868356Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts PASSED [ 43%]
+test	層の全件を回す	2026-12-10T23:34:16.9148453Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_agent PASSED [ 43%]
+test	層の全件を回す	2026-12-10T23:34:16.9441692Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_schema_violation PASSED [ 43%]
+test	層の全件を回す	2026-12-10T23:34:16.9722396Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_many_violations PASSED [ 43%]
+test	層の全件を回す	2026-12-10T23:34:17.0003074Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_id_mismatch PASSED [ 44%]
+test	層の全件を回す	2026-12-10T23:34:17.0287922Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_syntax_error PASSED [ 44%]
+test	層の全件を回す	2026-12-10T23:34:17.0572669Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_undefined_variable PASSED [ 44%]
+test	層の全件を回す	2026-12-10T23:34:17.0844104Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_required_missing PASSED [ 44%]
+test	層の全件を回す	2026-12-10T23:34:17.1163233Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_bundled PASSED [ 44%]
+test	層の全件を回す	2026-12-10T23:34:17.1166359Z tests/unit/dev_docs/features/settings/test_query.py::test_config_path PASSED [ 44%]
+test	層の全件を回す	2026-12-10T23:34:17.1170558Z tests/unit/dev_docs/features/settings/test_query.py::test_config_path_when_unset PASSED [ 44%]
+test	層の全件を回す	2026-12-10T23:34:17.1175217Z tests/unit/dev_docs/features/settings/test_query.py::test_config_path_when_xdg_config_home_set PASSED [ 45%]
+test	層の全件を回す	2026-12-10T23:34:17.1179144Z tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir PASSED [ 45%]
+test	層の全件を回す	2026-12-10T23:34:17.1185339Z tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir_when_unset_or_relative[env0] PASSED [ 45%]
+test	層の全件を回す	2026-12-10T23:34:17.1190542Z tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir_when_unset_or_relative[env1] PASSED [ 45%]
+test	層の全件を回す	2026-12-10T23:34:17.1196213Z tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir_when_unset_or_relative[env2] PASSED [ 45%]
+test	層の全件を回す	2026-12-10T23:34:17.1200242Z tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path PASSED [ 45%]
+test	層の全件を回す	2026-12-10T23:34:17.1204844Z tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path_when_config_value PASSED [ 45%]
+test	層の全件を回す	2026-12-10T23:34:17.1208814Z tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path_when_xdg_state_home_set PASSED [ 46%]
+test	層の全件を回す	2026-12-10T23:34:17.1213855Z tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path_when_unset PASSED [ 46%]
+test	層の全件を回す	2026-12-10T23:34:17.1254935Z tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config PASSED [ 46%]
+test	層の全件を回す	2026-12-10T23:34:17.1296392Z tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_mdmark_version PASSED [ 46%]
+test	層の全件を回す	2026-12-10T23:34:17.1334707Z tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_state_dir_env_set PASSED [ 46%]
+test	層の全件を回す	2026-12-10T23:34:17.1342767Z tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_missing PASSED [ 46%]
+test	層の全件を回す	2026-12-10T23:34:17.1354277Z tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_yaml_broken PASSED [ 46%]
+test	層の全件を回す	2026-12-10T23:34:17.1397356Z tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_schema_invalid PASSED [ 46%]
+test	層の全件を回す	2026-12-10T23:34:17.1442847Z tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_leftover_sources PASSED [ 47%]
+test	層の全件を回す	2026-12-10T23:34:17.1471442Z tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config PASSED [ 47%]
+test	層の全件を回す	2026-12-10T23:34:17.1505702Z tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_newer_version PASSED [ 47%]
+test	層の全件を回す	2026-12-10T23:34:17.1538646Z tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_project_index_invalid PASSED [ 47%]
+test	層の全件を回す	2026-12-10T23:34:17.1569067Z tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_leftover_sources PASSED [ 47%]
+test	層の全件を回す	2026-12-10T23:34:17.1577329Z tests/unit/dev_docs/features/settings/test_query.py::test_listen_port PASSED [ 47%]
+test	層の全件を回す	2026-12-10T23:34:17.1585251Z tests/unit/dev_docs/features/settings/test_query.py::test_listen_port_when_unset PASSED [ 47%]
+test	層の全件を回す	2026-12-10T23:34:17.1593856Z tests/unit/dev_docs/features/settings/test_query.py::test_listen_port_when_invalid PASSED [ 48%]
+test	層の全件を回す	2026-12-10T23:34:17.1662506Z tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_get PASSED [ 48%]
+test	層の全件を回す	2026-12-10T23:34:17.1723776Z tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_put PASSED [ 48%]
+test	層の全件を回す	2026-12-10T23:34:17.1776743Z tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_pending_reload PASSED [ 48%]
+test	層の全件を回す	2026-12-10T23:34:17.1832509Z tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_rejected PASSED [ 48%]
+test	層の全件を回す	2026-12-10T23:34:17.1889118Z tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_unexpected_status PASSED [ 48%]
+test	層の全件を回す	2026-12-10T23:34:17.1963805Z tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_unreachable PASSED [ 48%]
+test	層の全件を回す	2026-12-10T23:34:17.2019042Z tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_version_conflict PASSED [ 49%]
+test	層の全件を回す	2026-12-10T23:34:17.2071488Z tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_storage PASSED [ 49%]
+test	層の全件を回す	2026-12-10T23:34:17.2086205Z tests/unit/dev_docs/features/settings/test_service.py::test_save_sources PASSED [ 49%]
+test	層の全件を回す	2026-12-10T23:34:17.2099096Z tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_defaults PASSED [ 49%]
+test	層の全件を回す	2026-12-10T23:34:17.2111885Z tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_outside_read_false PASSED [ 49%]
+test	層の全件を回す	2026-12-10T23:34:17.2123137Z tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_rejected PASSED [ 49%]
+test	層の全件を回す	2026-12-10T23:34:17.2135666Z tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_expected_version PASSED [ 49%]
+test	層の全件を回す	2026-12-10T23:34:17.2146862Z tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_version_conflict PASSED [ 50%]
+test	層の全件を回す	2026-12-10T23:34:17.2160561Z tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_storage PASSED [ 50%]
+test	層の全件を回す	2026-12-10T23:34:17.2185201Z tests/unit/dev_docs/features/view/test_columns.py::test_save PASSED      [ 50%]
+test	層の全件を回す	2026-12-10T23:34:17.2194243Z tests/unit/dev_docs/features/view/test_columns.py::test_get_when_not_list_value PASSED [ 50%]
+test	層の全件を回す	2026-12-10T23:34:17.2204250Z tests/unit/dev_docs/features/view/test_columns.py::test_get_when_not_iterable_value PASSED [ 50%]
+test	層の全件を回す	2026-12-10T23:34:17.2241867Z tests/unit/dev_docs/features/view/test_document.py::test_get_document PASSED [ 50%]
+test	層の全件を回す	2026-12-10T23:34:17.2282558Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_diff PASSED [ 50%]
+test	層の全件を回す	2026-12-10T23:34:17.2314935Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_convert_failed PASSED [ 51%]
+test	層の全件を回す	2026-12-10T23:34:17.2346418Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_yaml_unreadable PASSED [ 51%]
+test	層の全件を回す	2026-12-10T23:34:17.2377003Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_missing PASSED [ 51%]
+test	層の全件を回す	2026-12-10T23:34:17.2409897Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_not_git PASSED [ 51%]
+test	層の全件を回す	2026-12-10T23:34:17.2447820Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_aliases PASSED [ 51%]
+test	層の全件を回す	2026-12-10T23:34:17.2477847Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_decision PASSED [ 51%]
+test	層の全件を回す	2026-12-10T23:34:17.2507791Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_decision_name PASSED [ 51%]
+test	層の全件を回す	2026-12-10T23:34:17.2563634Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_not_in_nav PASSED [ 52%]
+test	層の全件を回す	2026-12-10T23:34:17.2595608Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_decision_ambiguous PASSED [ 52%]
+test	層の全件を回す	2026-12-10T23:34:17.2674080Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_body_path PASSED [ 52%]
+test	層の全件を回す	2026-12-10T23:34:17.2710002Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_embed PASSED [ 52%]
+test	層の全件を回す	2026-12-10T23:34:17.2726826Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_unreachable PASSED [ 52%]
+test	層の全件を回す	2026-12-10T23:34:17.2730909Z tests/unit/dev_docs/features/view/test_document.py::test_not_found_fields PASSED [ 52%]
+test	層の全件を回す	2026-12-10T23:34:17.2765821Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_requests_concurrent PASSED [ 52%]
+test	層の全件を回す	2026-12-10T23:34:17.4785208Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_total_timeout PASSED [ 53%]
+test	層の全件を回す	2026-12-10T23:34:17.4840693Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_list_reused PASSED [ 53%]
+test	層の全件を回す	2026-12-10T23:34:17.4918410Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_diff_list_reused PASSED [ 53%]
+test	層の全件を回す	2026-12-10T23:34:17.4973281Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_config_changed PASSED [ 53%]
+test	層の全件を回す	2026-12-10T23:34:17.5026716Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_list_not_cacheable PASSED [ 53%]
+test	層の全件を回す	2026-12-10T23:34:17.5045135Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_source_unknown PASSED [ 53%]
+test	層の全件を回す	2026-12-10T23:34:17.5083893Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_edit PASSED [ 53%]
+test	層の全件を回す	2026-12-10T23:34:17.5116691Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_edit_other_ref PASSED [ 53%]
+test	層の全件を回す	2026-12-10T23:34:17.5121435Z tests/unit/dev_docs/features/view/test_document_lists.py::test_get_when_used PASSED [ 54%]
+test	層の全件を回す	2026-12-10T23:34:17.5126413Z tests/unit/dev_docs/features/view/test_document_lists.py::test_put_when_limit_exceeded PASSED [ 54%]
+test	層の全件を回す	2026-12-10T23:34:17.5133306Z tests/unit/dev_docs/features/view/test_document_lists.py::test_fetch_when_shared PASSED [ 54%]
+test	層の全件を回す	2026-12-10T23:34:17.5139671Z tests/unit/dev_docs/features/view/test_document_lists.py::test_fetch_when_failed PASSED [ 54%]
+test	層の全件を回す	2026-12-10T23:34:17.5146412Z tests/unit/dev_docs/features/view/test_document_lists.py::test_fetch_when_waiter_cancelled PASSED [ 54%]
+test	層の全件を回す	2026-12-10T23:34:17.5150659Z tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit PASSED [ 54%]
+test	層の全件を回す	2026-12-10T23:34:17.5157047Z tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit_when_unresolvable[expression] PASSED [ 54%]
+test	層の全件を回す	2026-12-10T23:34:17.5162763Z tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit_when_unresolvable[unknown-branch] PASSED [ 55%]
+test	層の全件を回す	2026-12-10T23:34:17.5169348Z tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit_when_unresolvable[not-git] PASSED [ 55%]
+test	層の全件を回す	2026-12-10T23:34:17.5185369Z tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit PASSED [ 55%]
+test	層の全件を回す	2026-12-10T23:34:17.5190957Z tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_markdown PASSED [ 55%]
+test	層の全件を回す	2026-12-10T23:34:17.5198480Z tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[not-write-api-kind] PASSED [ 55%]
+test	層の全件を回す	2026-12-10T23:34:17.5205425Z tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[sqlite] PASSED [ 55%]
+test	層の全件を回す	2026-12-10T23:34:17.5211587Z tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[metadata-only] PASSED [ 55%]
+test	層の全件を回す	2026-12-10T23:34:17.5218536Z tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[not-markdown-body] PASSED [ 56%]
+test	層の全件を回す	2026-12-10T23:34:17.5232409Z tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_converter PASSED [ 56%]
+test	層の全件を回す	2026-12-10T23:34:17.5238416Z tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_failure PASSED [ 56%]
+test	層の全件を回す	2026-12-10T23:34:17.5253693Z tests/unit/dev_docs/features/view/test_edit.py::test_dump_source PASSED  [ 56%]
+test	層の全件を回す	2026-12-10T23:34:17.5258993Z tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks PASSED [ 56%]
+test	層の全件を回す	2026-12-10T23:34:17.5263935Z tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_keyed_array PASSED [ 56%]
+test	層の全件を回す	2026-12-10T23:34:17.5268583Z tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_sections PASSED [ 56%]
+test	層の全件を回す	2026-12-10T23:34:17.5272767Z tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_hidden PASSED [ 57%]
+test	層の全件を回す	2026-12-10T23:34:17.5278496Z tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_ranges_missing PASSED [ 57%]
+test	層の全件を回す	2026-12-10T23:34:17.5315637Z tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths PASSED [ 57%]
+test	層の全件を回す	2026-12-10T23:34:17.5341606Z tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_markdown PASSED [ 57%]
+test	層の全件を回す	2026-12-10T23:34:17.5370022Z tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[not-markdown-body] PASSED [ 57%]
+test	層の全件を回す	2026-12-10T23:34:17.5396832Z tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[metadata-only] PASSED [ 57%]
+test	層の全件を回す	2026-12-10T23:34:17.5424433Z tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[not-write-api-kind] PASSED [ 57%]
+test	層の全件を回す	2026-12-10T23:34:17.5460351Z tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_rendered PASSED [ 58%]
+test	層の全件を回す	2026-12-10T23:34:17.5507711Z tests/unit/dev_docs/features/view/test_edit.py::test_preview_document PASSED [ 58%]
+test	層の全件を回す	2026-12-10T23:34:17.5539389Z tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_yaml_invalid PASSED [ 58%]
+test	層の全件を回す	2026-12-10T23:34:17.5586743Z tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_converter PASSED [ 58%]
+test	層の全件を回す	2026-12-10T23:34:17.5612176Z tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_markdown PASSED [ 58%]
+test	層の全件を回す	2026-12-10T23:34:17.5637780Z tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_missing PASSED [ 58%]
+test	層の全件を回す	2026-12-10T23:34:17.5645880Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav PASSED     [ 58%]
+test	層の全件を回す	2026-12-10T23:34:17.5654179Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_no_nav PASSED [ 59%]
+test	層の全件を回す	2026-12-10T23:34:17.5663240Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_metadata_filter PASSED [ 59%]
+test	層の全件を回す	2026-12-10T23:34:17.5671442Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_metadata_column_renamed PASSED [ 59%]
+test	層の全件を回す	2026-12-10T23:34:17.5680956Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_folder PASSED [ 59%]
+test	層の全件を回す	2026-12-10T23:34:17.5688173Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_common_keys PASSED [ 59%]
+test	層の全件を回す	2026-12-10T23:34:17.5694836Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_tag_prefix PASSED [ 59%]
+test	層の全件を回す	2026-12-10T23:34:17.5700691Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_yaml_kind PASSED [ 59%]
+test	層の全件を回す	2026-12-10T23:34:17.5707911Z tests/unit/dev_docs/features/view/test_nav.py::test_folder_items PASSED  [ 60%]
+test	層の全件を回す	2026-12-10T23:34:17.5714695Z tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_multiple_globs PASSED [ 60%]
+test	層の全件を回す	2026-12-10T23:34:17.5720208Z tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_records PASSED [ 60%]
+test	層の全件を回す	2026-12-10T23:34:17.5725083Z tests/unit/dev_docs/features/view/test_nav.py::test_mark_nav_changes PASSED [ 60%]
+test	層の全件を回す	2026-12-10T23:34:17.5729964Z tests/unit/dev_docs/features/view/test_nav.py::test_mark_nav_changes_when_deleted PASSED [ 60%]
+test	層の全件を回す	2026-12-10T23:34:17.5734159Z tests/unit/dev_docs/features/view/test_nav.py::test_mark_nav_changes_when_group_missing PASSED [ 60%]
+test	層の全件を回す	2026-12-10T23:34:17.5742864Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_filter PASSED [ 60%]
+test	層の全件を回す	2026-12-10T23:34:17.5750421Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_records_filter PASSED [ 61%]
+test	層の全件を回す	2026-12-10T23:34:17.5756529Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_excluded PASSED [ 61%]
+test	層の全件を回す	2026-12-10T23:34:17.5760407Z tests/unit/dev_docs/features/view/test_nav.py::test_row_title PASSED     [ 61%]
+test	層の全件を回す	2026-12-10T23:34:17.5764664Z tests/unit/dev_docs/features/view/test_nav.py::test_row_title_when_no_title PASSED [ 61%]
+test	層の全件を回す	2026-12-10T23:34:17.5769033Z tests/unit/dev_docs/features/view/test_paths.py::test_page_path PASSED   [ 61%]
+test	層の全件を回す	2026-12-10T23:34:17.5773361Z tests/unit/dev_docs/features/view/test_paths.py::test_find_page PASSED   [ 61%]
+test	層の全件を回す	2026-12-10T23:34:17.5778076Z tests/unit/dev_docs/features/view/test_paths.py::test_find_page_when_body_path PASSED [ 61%]
+test	層の全件を回す	2026-12-10T23:34:17.5782709Z tests/unit/dev_docs/features/view/test_paths.py::test_find_page_when_missing PASSED [ 61%]
+test	層の全件を回す	2026-12-10T23:34:17.5951834Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_document PASSED [ 62%]
+test	層の全件を回す	2026-12-10T23:34:17.6099023Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_document_missing PASSED [ 62%]
+test	層の全件を回す	2026-12-10T23:34:17.6235301Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_search PASSED [ 62%]
+test	層の全件を回す	2026-12-10T23:34:17.6359964Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_query_too_long PASSED [ 62%]
+test	層の全件を回す	2026-12-10T23:34:17.6487417Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_refs PASSED [ 62%]
+test	層の全件を回す	2026-12-10T23:34:17.6957680Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_columns PASSED [ 62%]
+test	層の全件を回す	2026-12-10T23:34:17.7083973Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_cross_origin PASSED [ 62%]
+test	層の全件を回す	2026-12-10T23:34:17.7255843Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_project_index_unreachable PASSED [ 63%]
+test	層の全件を回す	2026-12-10T23:34:17.7398777Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_preview PASSED [ 63%]
+test	層の全件を回す	2026-12-10T23:34:17.7531928Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_preview_not_yaml PASSED [ 63%]
+test	層の全件を回す	2026-12-10T23:34:17.7551134Z tests/unit/dev_docs/features/view/test_search.py::test_screen_search PASSED [ 63%]
+test	層の全件を回す	2026-12-10T23:34:17.7564203Z tests/unit/dev_docs/features/view/test_search.py::test_screen_search_when_unreachable PASSED [ 63%]
+test	層の全件を回す	2026-12-10T23:34:17.7591897Z tests/unit/dev_docs/features/view/test_search.py::test_screen_search_when_excluded PASSED [ 63%]
+test	層の全件を回す	2026-12-10T23:34:17.7610788Z tests/unit/dev_docs/features/view/test_search.py::test_screen_search_when_match_count PASSED [ 63%]
+test	層の全件を回す	2026-12-10T23:34:17.7619570Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_refused PASSED [ 64%]
+test	層の全件を回す	2026-12-10T23:34:17.7627612Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_timeout PASSED [ 64%]
+test	層の全件を回す	2026-12-10T23:34:17.9647000Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_total_timeout PASSED [ 64%]
+test	層の全件を回す	2026-12-10T23:34:17.9659292Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[source] PASSED [ 64%]
+test	層の全件を回す	2026-12-10T23:34:17.9671217Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[not_served] PASSED [ 64%]
+test	層の全件を回す	2026-12-10T23:34:17.9682743Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[ref] PASSED [ 64%]
+test	層の全件を回す	2026-12-10T23:34:17.9694672Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[doc] PASSED [ 64%]
+test	層の全件を回す	2026-12-10T23:34:17.9704787Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_unexpected_status PASSED [ 65%]
+test	層の全件を回す	2026-12-10T23:34:17.9715361Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_sources PASSED [ 65%]
+test	層の全件を回す	2026-12-10T23:34:17.9729678Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view PASSED [ 65%]
+test	層の全件を回す	2026-12-10T23:34:17.9742861Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view_when_not_git PASSED [ 65%]
+test	層の全件を回す	2026-12-10T23:34:17.9755655Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view_when_source_unknown PASSED [ 65%]
+test	層の全件を回す	2026-12-10T23:34:17.9772734Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_config PASSED [ 65%]
+test	層の全件を回す	2026-12-10T23:34:17.9777443Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_build_source_view_when_not_git PASSED [ 65%]
+test	層の全件を回す	2026-12-10T23:34:17.9788898Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_documents PASSED [ 66%]
+test	層の全件を回す	2026-12-10T23:34:17.9800017Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_fetch_document_list PASSED [ 66%]
+test	層の全件を回す	2026-12-10T23:34:17.9811156Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_fetch_document_list_when_contract_violated PASSED [ 66%]
+test	層の全件を回す	2026-12-10T23:34:17.9822200Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_documents_when_records PASSED [ 66%]
+test	層の全件を回す	2026-12-10T23:34:17.9833395Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_failure PASSED [ 66%]
+test	層の全件を回す	2026-12-10T23:34:17.9844783Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_record PASSED [ 66%]
+test	層の全件を回す	2026-12-10T23:34:17.9855318Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_yaml_unreadable PASSED [ 66%]
+test	層の全件を回す	2026-12-10T23:34:17.9865263Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_decisions PASSED [ 67%]
+test	層の全件を回す	2026-12-10T23:34:17.9875406Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_decision_when_ambiguous PASSED [ 67%]
+test	層の全件を回す	2026-12-10T23:34:17.9886500Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_search PASSED [ 67%]
+test	層の全件を回す	2026-12-10T23:34:17.9896002Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_refs_when_not_git PASSED [ 67%]
+test	層の全件を回す	2026-12-10T23:34:17.9905864Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_settings_sources PASSED [ 67%]
+test	層の全件を回す	2026-12-10T23:34:17.9917701Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources PASSED [ 67%]
+test	層の全件を回す	2026-12-10T23:34:17.9927528Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_rejected PASSED [ 67%]
+test	層の全件を回す	2026-12-10T23:34:17.9939232Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_expected_version PASSED [ 68%]
+test	層の全件を回す	2026-12-10T23:34:17.9948675Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_conflict PASSED [ 68%]
+test	層の全件を回す	2026-12-10T23:34:17.9958398Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources PASSED [ 68%]
+test	層の全件を回す	2026-12-10T23:34:17.9968247Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources_when_conflict PASSED [ 68%]
+test	層の全件を回す	2026-12-10T23:34:17.9977923Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources_when_invalid PASSED [ 68%]
+test	層の全件を回す	2026-12-10T23:34:17.9988007Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_sources_when_loading PASSED [ 68%]
+test	層の全件を回す	2026-12-10T23:34:17.9999079Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents PASSED [ 68%]
+test	層の全件を回す	2026-12-10T23:34:18.0007830Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_timed_out PASSED [ 69%]
+test	層の全件を回す	2026-12-10T23:34:18.0016361Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_conflict PASSED [ 69%]
+test	層の全件を回す	2026-12-10T23:34:18.0026119Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_item_versions PASSED [ 69%]
+test	層の全件を回す	2026-12-10T23:34:18.0035698Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_item_versions_when_missing PASSED [ 69%]
+test	層の全件を回す	2026-12-10T23:34:18.0048583Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_search_when_excluded PASSED [ 69%]
+test	層の全件を回す	2026-12-10T23:34:18.0059056Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_search_when_match_count PASSED [ 69%]
+test	層の全件を回す	2026-12-10T23:34:18.0063430Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document PASSED [ 69%]
+test	層の全件を回す	2026-12-10T23:34:18.0067564Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_when_value_null PASSED [ 69%]
+test	層の全件を回す	2026-12-10T23:34:18.0071244Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_when_common_keys_null PASSED [ 70%]
+test	層の全件を回す	2026-12-10T23:34:18.0075623Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_list_when_records PASSED [ 70%]
+test	層の全件を回す	2026-12-10T23:34:18.0079841Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_when_excluded PASSED [ 70%]
+test	層の全件を回す	2026-12-10T23:34:18.0084252Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_indexed_document_name PASSED [ 70%]
+test	層の全件を回す	2026-12-10T23:34:18.0089553Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_indexed_document_name_when_no_name[missing] PASSED [ 70%]
+test	層の全件を回す	2026-12-10T23:34:18.0094786Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_indexed_document_name_when_no_name[empty] PASSED [ 70%]
+test	層の全件を回す	2026-12-10T23:34:18.0099703Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_commit_problem_message[detail] PASSED [ 70%]
+test	層の全件を回す	2026-12-10T23:34:18.0104536Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_commit_problem_message[title] PASSED [ 71%]
+test	層の全件を回す	2026-12-10T23:34:18.0109707Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_commit_problem_message[default] PASSED [ 71%]
+test	層の全件を回す	2026-12-10T23:34:18.0491008Z tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp PASSED [ 71%]
+test	層の全件を回す	2026-12-10T23:34:18.0834130Z tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_status PASSED [ 71%]
+test	層の全件を回す	2026-12-10T23:34:18.1187182Z tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_restart_in_progress PASSED [ 71%]
+test	層の全件を回す	2026-12-10T23:34:18.1538918Z tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_descriptions PASSED [ 71%]
+test	層の全件を回す	2026-12-10T23:34:18.1542661Z tests/unit/dev_docs/server/mcp/test_result.py::test_to_tool_result PASSED [ 71%]
+test	層の全件を回す	2026-12-10T23:34:18.1547182Z tests/unit/dev_docs/server/mcp/test_result.py::test_to_tool_result_when_json PASSED [ 72%]
+test	層の全件を回す	2026-12-10T23:34:18.1556348Z tests/unit/dev_docs/server/mcp/test_result.py::test_tool_error PASSED    [ 72%]
+test	層の全件を回す	2026-12-10T23:34:18.1561015Z tests/unit/dev_docs/server/mcp/test_result.py::test_tool_error_when_validation PASSED [ 72%]
+test	層の全件を回す	2026-12-10T23:34:18.1564994Z tests/unit/dev_docs/server/mcp/test_result.py::test_tool_prompt_id PASSED [ 72%]
+test	層の全件を回す	2026-12-10T23:34:18.1568875Z tests/unit/dev_docs/server/mcp/test_result.py::test_mcp_prompt_ids PASSED [ 72%]
+test	層の全件を回す	2026-12-10T23:34:18.2659096Z tests/unit/dev_docs/server/test_app.py::test_build_app PASSED            [ 72%]
+test	層の全件を回す	2026-12-10T23:34:18.3848760Z tests/unit/dev_docs/server/test_app.py::test_build_app_when_openapi PASSED [ 72%]
+test	層の全件を回す	2026-12-10T23:34:18.4373456Z tests/unit/dev_docs/server/test_app.py::test_build_app_when_screen PASSED [ 73%]
+test	層の全件を回す	2026-12-10T23:34:18.4972179Z tests/unit/dev_docs/server/test_app.py::test_build_app_when_mcp_without_slash PASSED [ 73%]
+test	層の全件を回す	2026-12-10T23:34:18.4977873Z tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware PASSED [ 73%]
+test	層の全件を回す	2026-12-10T23:34:18.4983866Z tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[with_slash] PASSED [ 73%]
+test	層の全件を回す	2026-12-10T23:34:18.4989277Z tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[prefix] PASSED [ 73%]
+test	層の全件を回す	2026-12-10T23:34:18.4995044Z tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[removed] PASSED [ 73%]
+test	層の全件を回す	2026-12-10T23:34:18.5000558Z tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[lifespan] PASSED [ 73%]
+test	層の全件を回す	2026-12-10T23:34:18.5040316Z tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware PASSED  [ 74%]
+test	層の全件を回す	2026-12-10T23:34:18.5061334Z tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware_when_other_path[/_admin/mcp/] PASSED [ 74%]
+test	層の全件を回す	2026-12-10T23:34:18.5082586Z tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware_when_other_path[/] PASSED [ 74%]
+test	層の全件を回す	2026-12-10T23:34:18.5103228Z tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware_when_other_path[/_apix] PASSED [ 74%]
+test	層の全件を回す	2026-12-10T23:34:18.6443807Z tests/unit/dev_docs/server/test_app.py::test_build_app_when_gzip PASSED  [ 74%]
+test	層の全件を回す	2026-12-10T23:34:18.6449959Z tests/unit/dev_docs/server/test_app.py::test_route_operation_id PASSED   [ 74%]
+test	層の全件を回す	2026-12-10T23:34:18.6456167Z tests/unit/dev_docs/server/test_app.py::test_route_operation_id_when_no_tag PASSED [ 74%]
+test	層の全件を回す	2026-12-10T23:34:18.6487520Z tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers PASSED [ 75%]
+test	層の全件を回す	2026-12-10T23:34:18.6518272Z tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_request_invalid PASSED [ 75%]
+test	層の全件を回す	2026-12-10T23:34:18.6540715Z tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_http_error PASSED [ 75%]
+test	層の全件を回す	2026-12-10T23:34:18.6568019Z tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_http_error_headers PASSED [ 75%]
+test	層の全件を回す	2026-12-10T23:34:18.6597358Z tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_details_snake PASSED [ 75%]
+test	層の全件を回す	2026-12-10T23:34:18.6628304Z tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_project_index_unreachable PASSED [ 75%]
+test	層の全件を回す	2026-12-10T23:34:18.6659669Z tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_project_index_failed PASSED [ 75%]
+test	層の全件を回す	2026-12-10T23:34:18.6689208Z tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_project_index_timed_out PASSED [ 76%]
+test	層の全件を回す	2026-12-10T23:34:18.6696050Z tests/unit/dev_docs/server/test_lifespan.py::test_build_lifespan PASSED  [ 76%]
+test	層の全件を回す	2026-12-10T23:34:18.6700293Z tests/unit/dev_docs/server/test_origin.py::test_require_same_origin PASSED [ 76%]
+test	層の全件を回す	2026-12-10T23:34:18.6704232Z tests/unit/dev_docs/server/test_origin.py::test_require_same_origin_when_fetch_site PASSED [ 76%]
+test	層の全件を回す	2026-12-10T23:34:18.6708190Z tests/unit/dev_docs/server/test_origin.py::test_require_same_origin_when_cross_origin PASSED [ 76%]
+test	層の全件を回す	2026-12-10T23:34:18.6712176Z tests/unit/dev_docs/server/test_origin.py::test_require_same_origin_when_unknown PASSED [ 76%]
+test	層の全件を回す	2026-12-10T23:34:18.6762012Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router PASSED [ 76%]
+test	層の全件を回す	2026-12-10T23:34:18.6809068Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_mdmark_version PASSED [ 76%]
+test	層の全件を回す	2026-12-10T23:34:18.7320535Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_asset PASSED [ 77%]
+test	層の全件を回す	2026-12-10T23:34:18.7392199Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_asset_missing PASSED [ 77%]
+test	層の全件を回す	2026-12-10T23:34:18.7441028Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded[/_api/none] PASSED [ 77%]
+test	層の全件を回す	2026-12-10T23:34:18.7490141Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded[/mcp/none] PASSED [ 77%]
+test	層の全件を回す	2026-12-10T23:34:18.7538208Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded[/_admin/none] PASSED [ 77%]
+test	層の全件を回す	2026-12-10T23:34:18.7588216Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_not_get[post-admin] PASSED [ 77%]
+test	層の全件を回す	2026-12-10T23:34:18.7640721Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_not_get[put-api] PASSED [ 77%]
+test	層の全件を回す	2026-12-10T23:34:18.7691360Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_not_get[delete-admin] PASSED [ 78%]
+test	層の全件を回す	2026-12-10T23:34:18.7741654Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_wrong_method PASSED [ 78%]
+test	層の全件を回す	2026-12-10T23:34:18.7788700Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_not_get PASSED [ 78%]
+test	層の全件を回す	2026-12-10T23:34:18.7835019Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_build_missing PASSED [ 78%]
+test	層の全件を回す	2026-12-10T23:34:18.7840115Z tests/unit/dev_docs/shared/test_errors.py::test_dev_docs_error_details PASSED [ 78%]
+test	層の全件を回す	2026-12-10T23:34:18.7844252Z tests/unit/dev_docs/shared/test_errors.py::test_dev_docs_error_details_when_no_extra PASSED [ 78%]
+test	層の全件を回す	2026-12-10T23:34:18.7848392Z tests/unit/dev_docs/shared/test_errors.py::test_project_index_unreachable_error PASSED [ 78%]
+test	層の全件を回す	2026-12-10T23:34:18.7865283Z tests/unit/dev_docs/shared/test_files.py::test_replace_file PASSED       [ 79%]
+test	層の全件を回す	2026-12-10T23:34:18.7877701Z tests/unit/dev_docs/shared/test_files.py::test_replace_file_when_new_folder PASSED [ 79%]
+test	層の全件を回す	2026-12-10T23:34:18.7892373Z tests/unit/dev_docs/shared/test_files.py::test_replace_file_when_replace_fails PASSED [ 79%]
+test	層の全件を回す	2026-12-10T23:34:18.7896370Z tests/unit/dev_docs/shared/test_hashing.py::test_content_hash PASSED     [ 79%]
+test	層の全件を回す	2026-12-10T23:34:18.7900457Z tests/unit/dev_docs/shared/test_hashing.py::test_value_hash PASSED       [ 79%]
+test	層の全件を回す	2026-12-10T23:34:18.7904764Z tests/unit/dev_docs/shared/test_paths.py::test_normalize_path PASSED     [ 79%]
+test	層の全件を回す	2026-12-10T23:34:18.7909073Z tests/unit/dev_docs/shared/test_plain_value.py::test_as_mapping PASSED   [ 79%]
+test	層の全件を回す	2026-12-10T23:34:18.7913366Z tests/unit/dev_docs/shared/test_plain_value.py::test_as_mapping_when_not_mapping PASSED [ 80%]
+test	層の全件を回す	2026-12-10T23:34:18.7917240Z tests/unit/dev_docs/shared/test_plain_value.py::test_as_sequence PASSED  [ 80%]
+test	層の全件を回す	2026-12-10T23:34:18.7921956Z tests/unit/dev_docs/shared/test_plain_value.py::test_as_sequence_when_str PASSED [ 80%]
+test	層の全件を回す	2026-12-10T23:34:18.7926126Z tests/unit/dev_docs/shared/test_plain_value.py::test_text_of PASSED      [ 80%]
+test	層の全件を回す	2026-12-10T23:34:18.7931987Z tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_missing[missing] PASSED [ 80%]
+test	層の全件を回す	2026-12-10T23:34:18.7937708Z tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_missing[none] PASSED [ 80%]
+test	層の全件を回す	2026-12-10T23:34:18.7943149Z tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_missing[empty] PASSED [ 80%]
+test	層の全件を回す	2026-12-10T23:34:18.7948419Z tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_missing[default_omitted] PASSED [ 81%]
+test	層の全件を回す	2026-12-10T23:34:18.7952435Z tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_falsy_value[zero] PASSED [ 81%]
+test	層の全件を回す	2026-12-10T23:34:18.7956890Z tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_falsy_value[false] PASSED [ 81%]
+test	層の全件を回す	2026-12-10T23:34:18.7960452Z tests/unit/dev_docs/shared/test_plain_value.py::test_sequence_of PASSED  [ 81%]
+test	層の全件を回す	2026-12-10T23:34:18.7964890Z tests/unit/dev_docs/shared/test_plain_value.py::test_sequence_of_when_not_sequence[none] PASSED [ 81%]
+test	層の全件を回す	2026-12-10T23:34:18.7969002Z tests/unit/dev_docs/shared/test_plain_value.py::test_sequence_of_when_not_sequence[str] PASSED [ 81%]
+test	層の全件を回す	2026-12-10T23:34:18.7972997Z tests/unit/dev_docs/shared/test_plain_value.py::test_sequence_of_when_not_sequence[dict] PASSED [ 81%]
+test	層の全件を回す	2026-12-10T23:34:18.7976486Z tests/unit/dev_docs/shared/test_plain_value.py::test_mappings_of PASSED  [ 82%]
+test	層の全件を回す	2026-12-10T23:34:18.7979943Z tests/unit/dev_docs/shared/test_plain_value.py::test_mappings_of_when_not_sequence PASSED [ 82%]
+test	層の全件を回す	2026-12-10T23:34:18.7983300Z tests/unit/dev_docs/shared/test_plain_value.py::test_mapping_of PASSED   [ 82%]
+test	層の全件を回す	2026-12-10T23:34:18.7987685Z tests/unit/dev_docs/shared/test_plain_value.py::test_mapping_of_when_not_mapping[none] PASSED [ 82%]
+test	層の全件を回す	2026-12-10T23:34:18.7991694Z tests/unit/dev_docs/shared/test_plain_value.py::test_mapping_of_when_not_mapping[list] PASSED [ 82%]
+test	層の全件を回す	2026-12-10T23:34:18.7995602Z tests/unit/dev_docs/shared/test_plain_value.py::test_object_items PASSED [ 82%]
+test	層の全件を回す	2026-12-10T23:34:18.7999142Z tests/unit/dev_docs/shared/test_plain_value.py::test_object_items_when_not_list PASSED [ 82%]
+test	層の全件を回す	2026-12-10T23:34:18.8002443Z tests/unit/dev_docs/shared/test_plain_value.py::test_object_entries PASSED [ 83%]
+test	層の全件を回す	2026-12-10T23:34:18.8006494Z tests/unit/dev_docs/shared/test_plain_value.py::test_object_entries_when_not_dict PASSED [ 83%]
+test	層の全件を回す	2026-12-10T23:34:18.8009797Z tests/unit/dev_docs/shared/test_schema_check.py::test_format_path PASSED [ 83%]
+test	層の全件を回す	2026-12-10T23:34:18.8013207Z tests/unit/dev_docs/shared/test_schema_check.py::test_format_path_when_index_first PASSED [ 83%]
+test	層の全件を回す	2026-12-10T23:34:18.8016626Z tests/unit/dev_docs/shared/test_schema_check.py::test_format_path_when_empty PASSED [ 83%]
+test	層の全件を回す	2026-12-10T23:34:18.8020335Z tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations PASSED [ 83%]
+test	層の全件を回す	2026-12-10T23:34:18.8024881Z tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_many PASSED [ 83%]
+test	層の全件を回す	2026-12-10T23:34:18.8029577Z tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_registry PASSED [ 84%]
+test	層の全件を回す	2026-12-10T23:34:18.8033555Z tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_required PASSED [ 84%]
+test	層の全件を回す	2026-12-10T23:34:18.8037698Z tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_additional_properties PASSED [ 84%]
+test	層の全件を回す	2026-12-10T23:34:18.8041728Z tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_type PASSED [ 84%]
+test	層の全件を回す	2026-12-10T23:34:18.8045745Z tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_enum PASSED [ 84%]
+test	層の全件を回す	2026-12-10T23:34:18.8050151Z tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_other PASSED [ 84%]
+test	層の全件を回す	2026-12-10T23:34:18.8058677Z tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml PASSED        [ 84%]
+test	層の全件を回す	2026-12-10T23:34:18.8065779Z tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml_when_syntax_error PASSED [ 84%]
+test	層の全件を回す	2026-12-10T23:34:18.8072719Z tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml_when_duplicate_key PASSED [ 85%]
+test	層の全件を回す	2026-12-10T23:34:18.8084318Z tests/unit/dev_docs/shared/test_yaml_io.py::test_load_roundtrip PASSED   [ 85%]
+test	層の全件を回す	2026-12-10T23:34:18.8096723Z tests/unit/dev_docs/shared/test_yaml_io.py::test_load_roundtrip_when_quotes PASSED [ 85%]
+test	層の全件を回す	2026-12-10T23:34:18.8103703Z tests/unit/dev_docs/shared/test_yaml_io.py::test_load_roundtrip_when_not_mapping PASSED [ 85%]
+test	層の全件を回す	2026-12-10T23:34:18.8110265Z tests/unit/dev_docs/shared/test_yaml_io.py::test_dump_roundtrip PASSED   [ 85%]
+test	層の全件を回す	2026-12-10T23:34:18.8117110Z tests/unit/dev_docs/shared/test_yaml_io.py::test_dump_yaml PASSED        [ 85%]
+test	層の全件を回す	2026-12-10T23:34:18.8127290Z tests/unit/dev_docs/shared/test_yaml_io.py::test_roundtrip_entries PASSED [ 85%]
+test	層の全件を回す	2026-12-10T23:34:18.8138598Z tests/unit/dev_docs/shared/test_yaml_io.py::test_rename_roundtrip_key PASSED [ 86%]
+test	層の全件を回す	2026-12-10T23:34:18.8150899Z tests/unit/dev_docs/test_main.py::test_build_parser PASSED               [ 86%]
+test	層の全件を回す	2026-12-10T23:34:18.8162132Z tests/unit/dev_docs/test_main.py::test_build_parser_when_serve PASSED    [ 86%]
+test	層の全件を回す	2026-12-10T23:34:18.8172868Z tests/unit/dev_docs/test_main.py::test_build_parser_when_migrate PASSED  [ 86%]
+test	層の全件を回す	2026-12-10T23:34:18.8184980Z tests/unit/dev_docs/test_main.py::test_build_parser_when_plan_and_record PASSED [ 86%]
+test	層の全件を回す	2026-12-10T23:34:18.8197584Z tests/unit/dev_docs/test_main.py::test_build_parser_when_removed_command[files] PASSED [ 86%]
+test	層の全件を回す	2026-12-10T23:34:18.8209911Z tests/unit/dev_docs/test_main.py::test_build_parser_when_removed_command[prompt-doc] PASSED [ 86%]
+test	層の全件を回す	2026-12-10T23:34:18.8222248Z tests/unit/dev_docs/test_main.py::test_build_parser_when_removed_command[migrate-source] PASSED [ 87%]
+test	層の全件を回す	2026-12-10T23:34:18.8239498Z tests/unit/dev_docs/test_main.py::test_main_when_version PASSED          [ 87%]
+test	層の全件を回す	2026-12-10T23:34:18.8253881Z tests/unit/dev_docs/test_main.py::test_main_when_help PASSED             [ 87%]
+test	層の全件を回す	2026-12-10T23:34:18.8266805Z tests/unit/dev_docs/test_main.py::test_main_when_no_command PASSED       [ 87%]
+test	層の全件を回す	2026-12-10T23:34:19.4385446Z tests/unit/dev_docs/test_serve.py::test_run_serve PASSED                 [ 87%]
+test	層の全件を回す	2026-12-10T23:34:19.4436319Z tests/unit/dev_docs/test_serve.py::test_run_serve_when_config_invalid PASSED [ 87%]
+test	層の全件を回す	2026-12-10T23:34:19.4524921Z tests/unit/dev_docs/test_serve.py::test_run_serve_when_port_in_use PASSED [ 87%]
+test	層の全件を回す	2026-12-10T23:34:19.5028566Z tests/unit/dev_docs/test_serve.py::test_run_serve_when_startup_fails PASSED [ 88%]
+test	層の全件を回す	2026-12-10T23:34:19.5412740Z tests/unit/dev_docs/test_serve.py::test_run_serve_when_prompt_invalid PASSED [ 88%]
+test	層の全件を回す	2026-12-10T23:34:19.5899501Z tests/unit/dev_docs/test_serve.py::test_run_serve_when_restart PASSED    [ 88%]
+test	層の全件を回す	2026-12-10T23:34:19.6464740Z tests/unit/dev_docs/test_serve.py::test_run_serve_when_leftover_sources PASSED [ 88%]
+test	層の全件を回す	2026-12-10T23:34:19.6469003Z tests/unit/dev_docs/test_serve.py::test_check_port PASSED                [ 88%]
+test	層の全件を回す	2026-12-10T23:34:19.6474675Z tests/unit/dev_docs/test_serve.py::test_check_port_when_time_wait PASSED [ 88%]
+test	層の全件を回す	2026-12-10T23:34:19.6479117Z tests/unit/dev_docs/test_serve.py::test_check_port_when_in_use PASSED    [ 88%]
+test	層の全件を回す	2026-12-10T23:34:19.6516425Z tests/unit/dev_docs/test_serve.py::test_find_port_owner PASSED           [ 89%]
+test	層の全件を回す	2026-12-10T23:34:19.6550238Z tests/unit/dev_docs/test_serve.py::test_find_port_owner_when_bind_is_hostname PASSED [ 89%]
+test	層の全件を回す	2026-12-10T23:34:19.6557581Z tests/unit/dev_docs/test_serve.py::test_find_port_owner_when_not_listening PASSED [ 89%]
+test	層の全件を回す	2026-12-10T23:34:19.6566935Z tests/unit/dev_docs/test_serve.py::test_find_port_owner_when_proc_missing PASSED [ 89%]
+test	層の全件を回す	2026-12-10T23:34:19.6926011Z tests/unit/dev_docs/test_serve.py::test_build_handlers PASSED            [ 89%]
+test	層の全件を回す	2026-12-10T23:34:19.7203160Z tests/unit/dev_docs/test_serve.py::test_build_handlers_when_prompt_invalid PASSED [ 89%]
+test	層の全件を回す	2026-12-10T23:34:20.2277753Z tests/unit/dev_docs/test_serve.py::test_announce_sources PASSED          [ 89%]
+test	層の全件を回す	2026-12-10T23:34:20.2351733Z tests/unit/dev_docs/test_serve.py::test_announce_sources_when_unreachable PASSED [ 90%]
+test	層の全件を回す	2026-12-10T23:34:20.2379110Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_plan PASSED     [ 90%]
+test	層の全件を回す	2026-12-10T23:34:20.2469412Z tests/unit/dev_docs/test_serve.py::test_run_migrate PASSED               [ 90%]
+test	層の全件を回す	2026-12-10T23:34:20.2485558Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_current PASSED  [ 90%]
+test	層の全件を回す	2026-12-10T23:34:20.2563364Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_record PASSED   [ 90%]
+test	層の全件を回す	2026-12-10T23:34:20.2586565Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_destructive PASSED [ 90%]
+test	層の全件を回す	2026-12-10T23:34:20.2602206Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_newer PASSED    [ 90%]
+test	層の全件を回す	2026-12-10T23:34:20.2613284Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_config_invalid PASSED [ 91%]
+test	層の全件を回す	2026-12-10T23:34:20.7811678Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_sources_moved PASSED [ 91%]
+test	層の全件を回す	2026-12-10T23:34:20.7914061Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_project_index_unreachable PASSED [ 91%]
+test	層の全件を回す	2026-12-10T23:34:20.8000700Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_no_export PASSED [ 91%]
+test	層の全件を回す	2026-12-10T23:34:21.3088358Z tests/unit/dev_docs/test_serve.py::test_announce_sources_when_loading PASSED [ 91%]
+test	層の全件を回す	2026-12-10T23:34:21.3118055Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_listening PASSED [ 91%]
+test	層の全件を回す	2026-12-10T23:34:21.3126949Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_cleared PASSED [ 91%]
+test	層の全件を回す	2026-12-10T23:34:21.3143209Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_down PASSED [ 92%]
+test	層の全件を回す	2026-12-10T23:34:21.3157062Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_config_missing PASSED [ 92%]
+test	層の全件を回す	2026-12-10T23:34:21.3166492Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_input_unparsable PASSED [ 92%]
+test	層の全件を回す	2026-12-10T23:34:21.3176568Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_is_listening PASSED [ 92%]
+test	層の全件を回す	2026-12-10T23:34:21.3185465Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_is_listening_when_closed PASSED [ 92%]
+test	層の全件を回す	2026-12-10T23:34:21.3192648Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path PASSED [ 92%]
+test	層の全件を回す	2026-12-10T23:34:21.3200752Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_xdg_config_home_set PASSED [ 92%]
+test	層の全件を回す	2026-12-10T23:34:21.3209334Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_unset_or_relative[env0] PASSED [ 92%]
+test	層の全件を回す	2026-12-10T23:34:21.3218073Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_unset_or_relative[env1] PASSED [ 93%]
+test	層の全件を回す	2026-12-10T23:34:21.3226351Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_unset_or_relative[env2] PASSED [ 93%]
+test	層の全件を回す	2026-12-10T23:34:21.3238700Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_read_clone PASSED [ 93%]
+test	層の全件を回す	2026-12-10T23:34:21.3252297Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_read_clone_when_missing PASSED [ 93%]
+test	層の全件を回す	2026-12-10T23:34:21.3773575Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_server PASSED [ 93%]
+test	層の全件を回す	2026-12-10T23:34:21.3786438Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_server_when_no_venv PASSED [ 93%]
+test	層の全件を回す	2026-12-10T23:34:21.3796629Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_unit_exists PASSED [ 93%]
+test	層の全件を回す	2026-12-10T23:34:21.3806638Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_unit_start_fails PASSED [ 94%]
+test	層の全件を回す	2026-12-10T23:34:21.3816630Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_unit_check_times_out PASSED [ 94%]
+test	層の全件を回す	2026-12-10T23:34:21.3824217Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_name PASSED [ 94%]
+test	層の全件を回す	2026-12-10T23:34:21.3831857Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_name_when_empty PASSED [ 94%]
+test	層の全件を回す	2026-12-10T23:34:21.3872526Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_exists PASSED [ 94%]
+test	層の全件を回す	2026-12-10T23:34:21.3887046Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_exists_when_no_systemctl PASSED [ 94%]
+test	層の全件を回す	2026-12-10T23:34:21.4910607Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_exists_when_timeout PASSED [ 94%]
+test	層の全件を回す	2026-12-10T23:34:21.4931561Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_unit PASSED [ 95%]
+test	層の全件を回す	2026-12-10T23:34:21.4951133Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_unit_when_failed PASSED [ 95%]
+test	層の全件を回す	2026-12-10T23:34:21.5023535Z tests/unit/scripts/test_build_pages.py::test_main PASSED                 [ 95%]
+test	層の全件を回す	2026-12-10T23:34:21.5052857Z tests/unit/scripts/test_build_pages.py::test_main_when_no_public PASSED  [ 95%]
+test	層の全件を回す	2026-12-10T23:34:21.5081809Z tests/unit/scripts/test_build_pages.py::test_main_when_build_failed PASSED [ 95%]
+test	層の全件を回す	2026-12-10T23:34:21.5105861Z tests/unit/scripts/test_build_pages.py::test_list_public_guides PASSED   [ 95%]
+test	層の全件を回す	2026-12-10T23:34:21.5121225Z tests/unit/scripts/test_build_pages.py::test_list_public_guides_when_no_file PASSED [ 95%]
+test	層の全件を回す	2026-12-10T23:34:21.5143148Z tests/unit/scripts/test_build_pages.py::test_list_public_guides_when_invalid_row[no_category] PASSED [ 96%]
+test	層の全件を回す	2026-12-10T23:34:21.5165537Z tests/unit/scripts/test_build_pages.py::test_list_public_guides_when_invalid_row[no_file] PASSED [ 96%]
+test	層の全件を回す	2026-12-10T23:34:21.5195866Z tests/unit/scripts/test_build_pages.py::test_load_public_flowcharts PASSED [ 96%]
+test	層の全件を回す	2026-12-10T23:34:21.5211287Z tests/unit/scripts/test_build_pages.py::test_load_public_flowcharts_when_no_folder PASSED [ 96%]
+test	層の全件を回す	2026-12-10T23:34:21.5230700Z tests/unit/scripts/test_build_pages.py::test_load_public_flowcharts_when_invalid PASSED [ 96%]
+test	層の全件を回す	2026-12-10T23:34:21.5254348Z tests/unit/scripts/test_build_pages.py::test_index_document_paths PASSED [ 96%]
+test	層の全件を回す	2026-12-10T23:34:21.5265880Z tests/unit/scripts/test_build_pages.py::test_render_page PASSED          [ 96%]
+test	層の全件を回す	2026-12-10T23:34:21.5277287Z tests/unit/scripts/test_build_pages.py::test_render_page_when_nested_group PASSED [ 97%]
+test	層の全件を回す	2026-12-10T23:34:21.5288917Z tests/unit/scripts/test_build_pages.py::test_item_anchors PASSED         [ 97%]
+test	層の全件を回す	2026-12-10T23:34:21.5301279Z tests/unit/scripts/test_build_pages.py::test_item_anchors_when_in_code_block PASSED [ 97%]
+test	層の全件を回す	2026-12-10T23:34:21.5323985Z tests/unit/scripts/test_build_pages.py::test_rewrite_references PASSED   [ 97%]
+test	層の全件を回す	2026-12-10T23:34:21.5324738Z tests/unit/scripts/test_build_pages.py::test_rewrite_references_when_guide_path PASSED [ 97%]
+test	層の全件を回す	2026-12-10T23:34:21.5336927Z tests/unit/scripts/test_build_pages.py::test_rewrite_references_when_internal_document PASSED [ 97%]
+test	層の全件を回す	2026-12-10T23:34:21.5354397Z tests/unit/scripts/test_build_pages.py::test_rewrite_references_when_in_code_block PASSED [ 97%]
+test	層の全件を回す	2026-12-10T23:34:21.5361732Z tests/unit/scripts/test_build_pages.py::test_rewrite_references_when_unresolved PASSED [ 98%]
+test	層の全件を回す	2026-12-10T23:34:21.5379547Z tests/unit/scripts/test_build_pages.py::test_write_bundle_config PASSED  [ 98%]
+test	層の全件を回す	2026-12-10T23:34:21.5396322Z tests/unit/scripts/test_build_pages.py::test_run_mdmark PASSED           [ 98%]
+test	層の全件を回す	2026-12-10T23:34:21.5413469Z tests/unit/scripts/test_build_pages.py::test_run_mdmark_when_failed PASSED [ 98%]
+test	層の全件を回す	2026-12-10T23:34:21.5430985Z tests/unit/scripts/test_build_pages.py::test_run_mdmark_when_npx_missing PASSED [ 98%]
+test	層の全件を回す	2026-12-10T23:34:21.5986274Z tests/unit/scripts/test_on_conflict_script.py::test_main PASSED          [ 98%]
+test	層の全件を回す	2026-12-10T23:34:21.6242150Z tests/unit/scripts/test_on_conflict_script.py::test_main_when_env_missing PASSED [ 98%]
+test	層の全件を回す	2026-12-10T23:34:21.6534398Z tests/unit/scripts/test_on_conflict_script.py::test_main_when_push_failed PASSED [ 99%]
+test	層の全件を回す	2026-12-10T23:34:21.6889490Z tests/unit/scripts/test_on_conflict_script.py::test_main_when_pr_create_failed PASSED [ 99%]
+test	層の全件を回す	2026-12-10T23:34:21.7108607Z tests/unit/scripts/test_restart_resident.py::test_main_when_no_record PASSED [ 99%]
+test	層の全件を回す	2026-12-10T23:34:21.7412691Z tests/unit/scripts/test_restart_resident.py::test_main_when_runtime_changed PASSED [ 99%]
+test	層の全件を回す	2026-12-10T23:34:21.7626744Z tests/unit/scripts/test_restart_resident.py::test_main_when_runtime_unchanged PASSED [ 99%]
+test	層の全件を回す	2026-12-10T23:34:21.7860891Z tests/unit/scripts/test_restart_resident.py::test_main_when_record_unknown PASSED [ 99%]
+test	層の全件を回す	2026-12-10T23:34:21.8015659Z tests/unit/scripts/test_restart_resident.py::test_main_when_sync_failed PASSED [ 99%]
+test	層の全件を回す	2026-12-10T23:34:21.8313677Z tests/unit/scripts/test_restart_resident.py::test_main_when_restart_failed PASSED [100%]
+test	層の全件を回す	2026-12-10T23:34:21.8315093Z 
+test	層の全件を回す	2026-12-10T23:34:21.8315366Z ============================= 713 passed in 7.33s ==============================
+test	ログを成果物に上げる	﻿2026-12-10T23:34:22.7384391Z ##[group]Run actions/upload-artifact@v7
+test	ログを成果物に上げる	2026-12-10T23:34:22.7384697Z with:
+test	ログを成果物に上げる	2026-12-10T23:34:22.7384898Z   name: test-log
+test	ログを成果物に上げる	2026-12-10T23:34:22.7385144Z   path: test.log
+test	ログを成果物に上げる	2026-12-10T23:34:22.7385389Z   if-no-files-found: ignore
+test	ログを成果物に上げる	2026-12-10T23:34:22.7385645Z   compression-level: 6
+test	ログを成果物に上げる	2026-12-10T23:34:22.7385915Z   overwrite: false
+test	ログを成果物に上げる	2026-12-10T23:34:22.7386149Z   include-hidden-files: false
+test	ログを成果物に上げる	2026-12-10T23:34:22.7386416Z   archive: true
+test	ログを成果物に上げる	2026-12-10T23:34:22.7386641Z env:
+test	ログを成果物に上げる	2026-12-10T23:34:22.7386915Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	ログを成果物に上げる	2026-12-10T23:34:22.7387269Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+test	ログを成果物に上げる	2026-12-10T23:34:22.7387552Z ##[endgroup]
+test	ログを成果物に上げる	2026-12-10T23:34:22.8463441Z With the provided path, there will be 1 file uploaded
+test	ログを成果物に上げる	2026-12-10T23:34:22.8464246Z Artifact name is valid!
+test	ログを成果物に上げる	2026-12-10T23:34:22.8464651Z Root directory input is valid!
+test	ログを成果物に上げる	2026-12-10T23:34:23.0551669Z Uploading artifact: test-log.zip
+test	ログを成果物に上げる	2026-12-10T23:34:23.0577477Z Beginning upload of artifact content to blob storage
+test	ログを成果物に上げる	2026-12-10T23:34:23.1527075Z Uploaded bytes 6729
+test	ログを成果物に上げる	2026-12-10T23:34:23.1868059Z Finished uploading artifact content to blob storage!
+test	ログを成果物に上げる	2026-12-10T23:34:23.1868942Z SHA256 digest of uploaded artifact is 4c8446215cda78c13767ddbb911e657e85f2441a0ecaafca6281764d59cc50cd
+test	ログを成果物に上げる	2026-12-10T23:34:23.1869439Z Finalizing artifact upload
+test	ログを成果物に上げる	2026-12-10T23:34:23.5174595Z Artifact test-log successfully finalized. Artifact ID 16467777628
+test	ログを成果物に上げる	2026-12-10T23:34:23.5176099Z Artifact test-log has been successfully uploaded! Final size is 6729 bytes. Artifact ID is 16467777628
+test	ログを成果物に上げる	2026-12-10T23:34:23.5178434Z Artifact download URL: https://github.com/shuhei1101/dev-docs/actions/runs/48673582441/artifacts/16467777628
+test	Post uv を入れる	﻿2026-12-10T23:34:23.5328313Z Post job cleanup.
+test	Post uv を入れる	2026-12-10T23:34:23.6203412Z UV_CACHE_DIR is already set to /home/runner/work/_temp/setup-uv-cache
+test	Post uv を入れる	2026-12-10T23:34:23.6216430Z UV_PYTHON_INSTALL_DIR is already set to /home/runner/work/_temp/uv-python-dir
+test	Post uv を入れる	2026-12-10T23:34:23.6216938Z Including uv cache path: /home/runner/work/_temp/setup-uv-cache
+test	Post uv を入れる	2026-12-10T23:34:23.6333148Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/dev-docs/dev-docs --files-from manifest.txt --use-compress-program zstdmt
+test	Post uv を入れる	2026-12-10T23:34:25.7758344Z Sent 91947008 of 108506871 (84.7%), 87.8 MBs/sec
+test	Post uv を入れる	2026-12-10T23:34:26.2736043Z Sent 108506871 of 108506871 (100.0%), 69.1 MBs/sec
+test	Post uv を入れる	2026-12-10T23:34:26.3814486Z uv cache saved with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.14.4-bf18dabe977857bc8e29ceea2b41040cff78a803078be1495e1311bbae195956
+test	Post Node.js を入れる	﻿2026-12-10T23:34:26.4909217Z Post job cleanup.
+test	Post ブランチを取得する	﻿2026-12-10T23:34:26.5807532Z Post job cleanup.
+test	Post ブランチを取得する	2026-12-10T23:34:26.6482089Z [command]/usr/bin/git version
+test	Post ブランチを取得する	2026-12-10T23:34:26.6510193Z git version 2.56.1
+test	Post ブランチを取得する	2026-12-10T23:34:26.6531607Z Temporarily overriding HOME='/home/runner/work/_temp/9c75650f-3226-40c4-8d5d-b5fa1a8c90a4' before making global git config changes
+test	Post ブランチを取得する	2026-12-10T23:34:26.6532208Z Adding repository directory to the temporary git global config as a safe directory
+test	Post ブランチを取得する	2026-12-10T23:34:26.6535037Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dev-docs/dev-docs
+test	Post ブランチを取得する	2026-12-10T23:34:26.6558526Z Removing SSH command configuration
+test	Post ブランチを取得する	2026-12-10T23:34:26.6563333Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	Post ブランチを取得する	2026-12-10T23:34:26.6587756Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	Post ブランチを取得する	2026-12-10T23:34:26.6771499Z Removing HTTP extra header
+test	Post ブランチを取得する	2026-12-10T23:34:26.6775498Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	Post ブランチを取得する	2026-12-10T23:34:26.6799650Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	Post ブランチを取得する	2026-12-10T23:34:26.6968954Z Removing includeIf entries pointing to credentials config files
+test	Post ブランチを取得する	2026-12-10T23:34:26.6972800Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	Post ブランチを取得する	2026-12-10T23:34:26.6989644Z includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path
+test	Post ブランチを取得する	2026-12-10T23:34:26.6990288Z includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-10T23:34:26.6990758Z includeif.gitdir:/github/workspace/.git.path
+test	Post ブランチを取得する	2026-12-10T23:34:26.6991226Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-10T23:34:26.6995321Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path
+test	Post ブランチを取得する	2026-12-10T23:34:26.7012182Z /home/runner/work/_temp/git-credentials-c4831f2b-badc-40b6-bcac-992cb55e8724.config
+test	Post ブランチを取得する	2026-12-10T23:34:26.7017900Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-c4831f2b\-badc\-40b6\-bcac\-992cb55e8724\.config
+test	Post ブランチを取得する	2026-12-10T23:34:26.7039450Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-10T23:34:26.7056673Z /home/runner/work/_temp/git-credentials-c4831f2b-badc-40b6-bcac-992cb55e8724.config
+test	Post ブランチを取得する	2026-12-10T23:34:26.7062114Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-c4831f2b\-badc\-40b6\-bcac\-992cb55e8724\.config
+test	Post ブランチを取得する	2026-12-10T23:34:26.7083054Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+test	Post ブランチを取得する	2026-12-10T23:34:26.7098885Z /github/runner_temp/git-credentials-c4831f2b-badc-40b6-bcac-992cb55e8724.config
+test	Post ブランチを取得する	2026-12-10T23:34:26.7103148Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-c4831f2b\-badc\-40b6\-bcac\-992cb55e8724\.config
+test	Post ブランチを取得する	2026-12-10T23:34:26.7124674Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-10T23:34:26.7139298Z /github/runner_temp/git-credentials-c4831f2b-badc-40b6-bcac-992cb55e8724.config
+test	Post ブランチを取得する	2026-12-10T23:34:26.7143478Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-c4831f2b\-badc\-40b6\-bcac\-992cb55e8724\.config
+test	Post ブランチを取得する	2026-12-10T23:34:26.7166122Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	Post ブランチを取得する	2026-12-10T23:34:26.7333729Z Removing credentials config '/home/runner/work/_temp/git-credentials-c4831f2b-badc-40b6-bcac-992cb55e8724.config'
+test	Complete job	﻿2026-12-10T23:34:26.7441639Z Cleaning up orphan processes
+rc=0 url=https://github.com/shuhei1101/dev-docs/actions/runs/48673582441
