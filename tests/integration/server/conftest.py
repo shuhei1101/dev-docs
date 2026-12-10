@@ -1049,6 +1049,11 @@ class RealIndex:
         self._process: subprocess.Popen[str] | None = None
         self._log: TextIO | None = None
 
+    @property
+    def running(self) -> bool:
+        """project-index のプロセスを起動しているか。"""
+        return self._process is not None
+
     def serve(
         self, source_id: str, source: IndexSource | None = None, **row_values: PlainValue
     ) -> IndexSource:
@@ -1223,7 +1228,7 @@ def direct_source(
             "direct_commit": direct,
         }
     )
-    if index._process is not None:
+    if index.running:
         index.put_rows(index.rows)
     return DirectSource(repo=repo, bare=bare, develop=develop)
 

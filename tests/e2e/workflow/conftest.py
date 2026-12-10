@@ -8,6 +8,7 @@ import subprocess
 import time
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
+from typing import Protocol
 
 import pytest
 
@@ -44,18 +45,31 @@ def _run(
     )
 
 
+class _NodeRequest(Protocol):
+    """pytest の `FixtureRequest` のうち、テストの項目（pytest は `node` に戻り値の型を持たない）。"""
+
+    @property
+    def node(self) -> pytest.Item: ...
+
+
+def _test_name(request: _NodeRequest) -> str:
+    """テストの関数名（parametrize の ID を含む）。"""
+    return request.node.name
+
+
 @pytest.fixture
 def branch_factory(
     request: pytest.FixtureRequest, tmp_path: Path
 ) -> Iterator[Callable[[Mutation | None], str]]:
     """今の HEAD から検証用のブランチを作って push する関数を返却し、テストの後にブランチと worktree を削除する。"""
     created: list[tuple[str, Path]] = []
+    test_name = _test_name(request)
 
     def _create(mutation: Mutation | None = None) -> str:
         # テストの関数名と時刻を含め、同時に回したテストと重ならない名前にする
         stamp = time.strftime("%Y%m%d%H%M%S")
         # parametrize の ID の [] などブランチ名に使えない文字は - に置き換える
-        name = _UNSAFE_REF_CHARS.sub("-", request.node.name)
+        name = _UNSAFE_REF_CHARS.sub("-", test_name)
         branch = f"test-workflow/{name}-{stamp}-{len(created)}"
         worktree = tmp_path / f"worktree-{len(created)}"
         _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"], REPO_ROOT)
@@ -70,7 +84,7 @@ def branch_factory(
                     "commit",
                     "--no-verify",
                     "--message",
-                    f"test: {request.node.name} の検証用の変更",
+                    f"test: {test_name} の検証用の変更",
                 ],
                 worktree,
             )

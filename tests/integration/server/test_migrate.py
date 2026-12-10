@@ -4,12 +4,13 @@ import json
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import pytest
 
 from dev_docs import main as main_module
 from dev_docs.__main__ import main
-from dev_docs.shared.plain_value import as_mapping
+from dev_docs.shared.plain_value import PlainValue, as_mapping, mappings_of
 from dev_docs.shared.yaml_io import load_yaml
 
 from .conftest import IndexSource, MockIndex, RealIndex, materialize
@@ -214,12 +215,12 @@ def test_normal_when_sources_moved_to_project_index(
     assert code == 0
     assert len(fetched) == 1
     assert len(saved) == 1
-    body = saved[0]
-    assert isinstance(body, dict)
-    assert [row.get("id") for row in body["sources"]] == ["extra", "sample", "notes"]
-    assert body["sources"][0]["config"] == ["/repo/other/project-index.yaml"]
+    body = as_mapping(cast("PlainValue", saved[0]))
+    rows = mappings_of(body["sources"])
+    assert [row.get("id") for row in rows] == ["extra", "sample", "notes"]
+    assert rows[0]["config"] == ["/repo/other/project-index.yaml"]
     assert body["expectedVersion"] == "1"
-    assert all(set(row) <= SEND_KEYS for row in body["sources"])
+    assert all(set(row) <= SEND_KEYS for row in rows)
     assert written["sources"] == [{"id": "extra", "config": "/repo/extra/dev-docs.yaml"}]
     assert (written["project_index"], written["version"]) == (mock_index.address, "2")
     assert "extra" in out

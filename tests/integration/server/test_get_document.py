@@ -9,7 +9,7 @@ import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import cast
+from typing import Protocol, cast
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
@@ -1325,13 +1325,6 @@ def test_error_when_project_index_timed_out(
     assert elapsed < 2.5
 
 
-def _wait_for_requests(mock: MockIndex, count: int) -> None:
-    """偽物が `count` 件の要求を受け付けるまで待つ（5 秒で打ち切る）。"""
-    deadline = time.monotonic() + 5
-    while len(mock.received) < count and time.monotonic() < deadline:
-        time.sleep(0.05)
-
-
 def _times(mock: MockIndex, event: str, path: str) -> list[float]:
     """偽物が `path` の要求を受け付けた・応答した時刻を並べる。"""
     return [at for kind, found, at in mock.timeline if kind == event and found == path]
@@ -1437,13 +1430,23 @@ def test_normal_when_document_list_reused(
     assert responses[0].json()["ref"] == "main"
 
 
-def _send_together(env: ServerEnv, paths: list[str]) -> list[httpx.Response]:
+class _Response(Protocol):
+    """同時に送信した取得の応答のうち、確認に使用するステータスと本文。"""
+
+    @property
+    def status_code(self) -> int: ...
+
+    def json(self) -> PlainValue: ...
+
+
+def _send_together(env: ServerEnv, paths: list[str]) -> list[_Response]:
     """`paths` の取得を別々のスレッドで同時に送信し、応答を並べる。"""
-    responses: dict[int, httpx.Response] = {}
-    threads = [
-        threading.Thread(target=lambda n=n, p=p: responses.update({n: env.client.get(p)}))
-        for n, p in enumerate(paths)
-    ]
+    responses: dict[int, _Response] = {}
+
+    def _get(index: int, path: str) -> None:
+        responses[index] = env.client.get(path)
+
+    threads = [threading.Thread(target=_get, args=(n, p)) for n, p in enumerate(paths)]
     for thread in threads:
         thread.start()
     for thread in threads:
@@ -1494,7 +1497,7 @@ def test_normal_when_document_list_shared(
     assert retried_refs.count(C0) == 2
     assert cancelled
     assert survivor.status_code == 200
-    assert survivor.json()["markdown"] == shared[1].json()["markdown"]
+    assert survivor.json()["markdown"] == as_mapping(shared[1].json())["markdown"]
     assert cancel_refs.count(C0) == 1
 
 
