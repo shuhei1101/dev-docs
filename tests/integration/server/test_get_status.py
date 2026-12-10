@@ -86,7 +86,7 @@ def test_normal_when_source_loading(
     sources = {
         item["id"]: item["status"] for item in map(as_mapping, as_sequence(result.data["sources"]))
     }
-    queries = [path for method, path, _ in mock_index.received if path.startswith("/sources?")]
+    queries = [path for _, path, _ in mock_index.received if path.startswith("/sources?")]
     assert sources == {"sample": "serving", "slow": "loading"}
     assert queries
     assert all("include_loading=true" in path for path in queries)

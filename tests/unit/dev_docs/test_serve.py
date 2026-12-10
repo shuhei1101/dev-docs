@@ -8,7 +8,7 @@ import shutil
 import socket
 import sys
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import closing, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -57,7 +57,7 @@ def _closed_address() -> str:
 
 
 @contextmanager
-def _listening() -> Iterator[int]:
+def _listening() -> Generator[int]:
     """テストが `listen` しているポートの番号を指定する。"""
     with closing(socket.socket(socket.AF_INET, socket.SOCK_STREAM)) as sock:
         sock.bind(("127.0.0.1", 0))
@@ -66,7 +66,7 @@ def _listening() -> Iterator[int]:
 
 
 @contextmanager
-def _http_index(fake: FakeIndex) -> Iterator[str]:
+def _http_index(fake: FakeIndex) -> Generator[str]:
     """`FakeIndex` に応答させる偽物の project-index の HTTP サーバーを起動し、アドレスを指定する。"""
 
     class Handler(BaseHTTPRequestHandler):
@@ -707,7 +707,11 @@ def test_run_migrate_when_no_export(
         [{"op": "add", "path": "bind", "value": "127.0.0.1", "description": "追加"}],
     )
     ports: list[str] = []
-    monkeypatch.setattr(main_module, "_sources_port", lambda address: ports.append(address))
+
+    def _record(address: str) -> None:
+        ports.append(address)
+
+    monkeypatch.setattr(main_module, "_sources_port", _record)
     # 実行
     code = run_migrate(_migrate_args(project_index=_closed_address()))
     # 検証

@@ -57,7 +57,7 @@ def _slow_update(port: int) -> tuple[socket.socket, bytes]:
 
 def _read_result(sock: socket.socket) -> PlainDict:
     """接続が閉じるまで応答を読み込み、JSON-RPC の結果の辞書を返却する。"""
-    chunks = []
+    chunks: list[bytes] = []
     while chunk := sock.recv(65536):
         chunks.append(chunk)
     payload = b"".join(chunks).split(b"\r\n\r\n", 1)[1]

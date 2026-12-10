@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime
+from typing import cast
 
 # 辞書・配列でない素の値（YAML の安全なローダーは日付と日時を date・datetime で返却する）
 type PlainScalar = str | int | float | bool | date | datetime | None
@@ -59,3 +60,13 @@ def mapping_of(value: PlainValue) -> PlainMapping:
     if isinstance(value, Mapping):
         return value
     return {}
+
+
+def object_items(value: object) -> list[object]:
+    """型を持たない値が配列（list）ならその配列、配列でなければ空の並びを返却する。"""
+    return cast("list[object]", value) if isinstance(value, list) else []
+
+
+def object_entries(value: object) -> dict[object, object] | None:
+    """型を持たない値が辞書（dict）ならその辞書、辞書でなければ None を返却する。"""
+    return cast("dict[object, object]", value) if isinstance(value, dict) else None

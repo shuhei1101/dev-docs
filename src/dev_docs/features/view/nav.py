@@ -137,7 +137,7 @@ def _auto(
     if not group_by:
         return [_link(document) for document in found]
     if group_by == FOLDER_GROUP_BY:
-        return _folder_items(found, rows=rows)
+        return folder_items(found, rows=rows)
     buckets: dict[str, list[NavItem]] = {}
     for document in found:
         value = _group_value(document, str(group_by), _columns(rows, document.kind))
@@ -206,7 +206,7 @@ def _folder_nav(folder: _Folder) -> list[NavItem]:
     return [*(_link(document) for document in pages), *groups]
 
 
-def _folder_items(
+def folder_items(
     documents: Sequence[IndexedDocument], *, rows: Mapping[str, DocumentRow]
 ) -> list[NavItem]:
     """`auto` が選んだ文書を、行の `paths` の起点からのフォルダごとの入れ子の `group` にする。"""

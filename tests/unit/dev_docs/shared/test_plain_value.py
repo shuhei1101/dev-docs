@@ -8,6 +8,8 @@ from dev_docs.shared.plain_value import (
     as_sequence,
     mapping_of,
     mappings_of,
+    object_entries,
+    object_items,
     sequence_of,
     text_of,
 )
@@ -148,3 +150,43 @@ def test_mapping_of_when_not_mapping(value: PlainValue) -> None:
     result = mapping_of(value)
     # 検証
     assert result == {}
+
+
+def test_object_items() -> None:
+    """配列の要素の並び（正常系）。"""
+    # 準備
+    value: object = [1, "a"]
+    # 実行
+    result = object_items(value)
+    # 検証
+    assert result == [1, "a"]
+
+
+def test_object_items_when_not_list() -> None:
+    """配列でない（正常系）。"""
+    # 準備
+    value: object = "a"
+    # 実行
+    result = object_items(value)
+    # 検証
+    assert result == []
+
+
+def test_object_entries() -> None:
+    """辞書（正常系）。"""
+    # 準備
+    value: object = {"a": 1}
+    # 実行
+    result = object_entries(value)
+    # 検証
+    assert result == {"a": 1}
+
+
+def test_object_entries_when_not_dict() -> None:
+    """辞書でない（正常系）。"""
+    # 準備
+    value: object = ["a"]
+    # 実行
+    result = object_entries(value)
+    # 検証
+    assert result is None

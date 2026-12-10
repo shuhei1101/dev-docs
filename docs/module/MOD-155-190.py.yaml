@@ -209,10 +209,114 @@ functions:
         condition: '`{"a": "x\ny"}`'
         mock: なし
         expected: '`a: |-\n  x\n  y\n`'
+  - name: dump_yaml
+    title: YAMLの書き出し
+    kind: 関数
+    container: shared/yaml_io.py
+    usecase: 共通
+    role: 書き出し
+    summary: 素の値を、ブロックの書式の YAML の文字列にする
+    scope: public
+    is_async: false
+    thread_safe: true
+    args:
+      - name: value
+        title: 値
+        type: PlainValue
+        required: true
+        passing: positional
+        description: 書き出す素の値
+    returns:
+      type: str
+      description: YAML の文字列（末尾は改行 1 つ）
+    process: 1. ruamel.yaml の安全な書き出し（`typ="safe"`、Python 実装）に `default_flow_style = False`・`allow_unicode = True` を設定し、ブロックの書式で書き出す
+    unit_tests:
+      - name: test_dump_yaml
+        case: 正常
+        summary: ブロックの書式で書き出す
+        condition: '`{"a": [1, "あ"]}`'
+        mock: なし
+        expected: '`a:\n- 1\n- あ\n`'
+  - name: roundtrip_entries
+    title: 往復編集の辞書の項目
+    kind: 関数
+    container: shared/yaml_io.py
+    usecase: 共通
+    role: 変換
+    summary: 往復編集の辞書を、キーが文字列で値の型を問わない辞書の型で受ける
+    scope: public
+    is_async: false
+    thread_safe: true
+    args:
+      - name: node
+        title: 辞書
+        type: CommentedMap
+        required: true
+        passing: positional
+        description: 『往復編集の読み込み』で読み込んだ辞書か、その中の辞書
+    returns:
+      type: MutableMapping[str, object]
+      description: '`node` そのもの（書き換えると `node` が変わる）'
+    process: 1. `node` をそのまま返却する。ruamel.yaml の `CommentedMap` は型引数を持たず、項目の参照が型を持たないため、戻り値の型で受ける
+    unit_tests:
+      - name: test_roundtrip_entries
+        case: 正常
+        summary: 書き換えが元の辞書に及ぶ
+        condition: '`a: 1` を読み込み、戻り値の `b` に `2` を設定する'
+        mock: なし
+        expected: '『往復編集の書き出し』の結果が `a: 1\nb: 2\n`'
+  - name: rename_roundtrip_key
+    title: 往復編集のキーの改名
+    kind: 関数
+    container: shared/yaml_io.py
+    usecase: 共通
+    role: 変換
+    summary: 往復編集の辞書のキーを、同じ位置・同じコメントのまま改名する
+    scope: public
+    is_async: false
+    thread_safe: false
+    side_effects: '`node` を書き換える'
+    args:
+      - name: node
+        title: 辞書
+        type: CommentedMap
+        required: true
+        passing: positional
+        description: 改名するキーを持つ辞書
+      - name: old
+        title: 改名前のキー
+        type: str
+        required: true
+        passing: positional
+        description: '`node` にあるキー'
+      - name: new
+        title: 改名後のキー
+        type: str
+        required: true
+        passing: positional
+        description: '`node` に無いキー（あるかは呼び出し元が確認する）'
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. `old` の位置と、`old` に付いたコメントを取る
+      2. `old` を削除し、同じ位置に `new` で値を挿入する
+      3. コメントがあれば `new` に付け替える
+    unit_tests:
+      - name: test_rename_roundtrip_key
+        case: 正常
+        summary: 同じ位置・同じコメントで改名する
+        condition: '`a: 1  # c\nb: 2` の `a` を `x` に改名する'
+        mock: なし
+        expected: '『往復編集の書き出し』の結果が `x: 1  # c\nb: 2\n`'
 tags:
   - name: topic:ユーティリティ
     main: true
   - name: tool:ruamel.yaml
+  - name: topic:型
+  - name: action:読み込み
+  - name: action:書き出し
+  - name: action:改名
 refs:
   - to: MOD-155-243
     type: requires
@@ -222,3 +326,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `_ScalarRepresenter`（スカラーを書き出す ruamel.yaml の representer のうち、使用するメソッドの Protocol） | representer・`represent_scalar`・`Protocol`・`BaseRepresenter` | ruamel.yaml の `BaseRepresenter`（引数に型を持たず、呼ぶと型が分からないと型検査が診断する） | 別に新規作成する（外部ライブラリの型を持たない引数を、使用するメソッドだけの Protocol で受ける） |
+    | `dump_yaml`（素の値をブロックの書式の YAML の文字列にする） | YAML の書き出し・`dump`・`default_flow_style`・`YAML(typ="safe"` | 管理のMCPの result.py の `_yaml`・メタデータの metadata.py のセルの文字列（同じ設定の safe の書き出しを 2 か所で持つ）、『往復編集の書き出し』（往復編集の方式で、素の値を受けない） | 既存を広げる（result.py の `_yaml` を共通の配置先へ移し、metadata.py もこれを使用する） |
+    | `roundtrip_entries`（往復編集の辞書を型を持つ辞書で受ける） | 往復編集・`CommentedMap`・辞書として扱う・`as_mapping`・`object_entries` | 共通の plain_value.py の `as_mapping`（素の値 `PlainValue` を受け、往復編集の値を受けない）・`object_entries`（実行時に辞書かを確認して `dict[object, object]` で受け、キーを文字列として扱えない） | 別に新規作成する（往復編集の辞書は書き換えもするため `MutableMapping[str, object]` で受ける。配列の要素は共通の `object_items` で受ける） |
+    | `rename_roundtrip_key`（往復編集のキーを同じ位置・同じコメントで改名する） | 改名・`rename`・`ca.items`・`insert` | 設定の移し替えの steps.py の `_rename`（手順の検査と改名を 1 つの関数で行う） | 既存を広げる（キーの位置とコメントを移す処理を共通の配置先へ移し、`_rename` は改名先の検査と呼び出しだけにする） |
+    | `_SafeYaml`・`_RoundtripYaml`・`_OrderedMap`・`_CommentStore`（ruamel.yaml の `YAML`・`CommentedMap` のうち使用するメソッド・属性の Protocol） | `Protocol`・`YAML`・`CommentedMap`・`_ScalarRepresenter` | `_ScalarRepresenter`（representer のメソッドだけを持つ） | 別に新規作成する（`_ScalarRepresenter` と同じく、型を持たない外部ライブラリのメソッドを、使用するものだけの Protocol で受ける） |

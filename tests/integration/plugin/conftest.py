@@ -6,7 +6,7 @@ import socket
 import subprocess
 import sys
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -95,7 +95,7 @@ def context_server() -> Callable[..., AbstractContextManager[ContextServer]]:
     """決めた応答を返却する HTTP サーバーを一時のポートで起動する関数を返却する。"""
 
     @contextmanager
-    def _serve(*, hold_sec: float = 0.0) -> Iterator[ContextServer]:
+    def _serve(*, hold_sec: float = 0.0) -> Generator[ContextServer]:
         released = threading.Event()
         holder: list[ContextServer] = []
 

@@ -14,6 +14,7 @@ import subprocess
 import sys
 from collections.abc import Mapping
 from pathlib import Path
+from typing import cast
 
 DEFAULT_PORT = 8781
 # `XDG_CONFIG_HOME` が無いか空の文字列か相対パスのときの設定の配置先の親
@@ -195,13 +196,18 @@ def _context(event: Mapping[str, object]) -> str | None:
     return _start_context(read_clone(config), config)
 
 
+def _as_event(value: object) -> Mapping[str, object] | None:
+    """フックの入力の JSON を、キーが文字列の辞書として受ける（辞書でなければ `None`）。"""
+    return cast("dict[str, object]", value) if isinstance(value, dict) else None
+
+
 def main() -> int:
     """stdin の JSON を読み込み、サーバーが落ちていれば起動して、入れる文だけを出す。"""
     try:
-        event = json.load(sys.stdin)
+        event = _as_event(json.load(sys.stdin))
     except ValueError:
         return 0
-    if not isinstance(event, dict):
+    if event is None:
         return 0
     try:
         context = _context(event)

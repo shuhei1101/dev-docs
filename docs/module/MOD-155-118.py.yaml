@@ -60,7 +60,7 @@ functions:
         summary: 取り込んで移し替えが要らなければ再起動を要求する
         condition: HEAD が変わる。`migrate --plan` の標準出力が空。`pyproject.toml` の `version` が `0.3.0`
         mock: '`subprocess.run`（コマンドごとの終了コードと標準出力）'
-        expected: '`version` が `0.3.0`、`updated`・`restarting` が `True`、`control.requested` が `True`。呼んだコマンドが `rev-parse`・`pull --ff-only`・`rev-parse`・`uv sync`・`migrate --plan` の順'
+        expected: '`version` が `0.3.0`、`updated`・`restarting` が `True`、`control.requested` が `True`。呼んだコマンドが `rev-parse`・`pull --ff-only`・`rev-parse`・`uv sync`・`migrate --plan` の順。どのコマンドの `timeout` にも `COMMAND_TIMEOUT_SEC` を指定する'
       - name: test_update_clone_when_up_to_date
         case: 正常
         summary: 新しい commit が無ければ何もしない
@@ -92,6 +92,27 @@ functions:
         condition: 1 回目は `git pull --ff-only` が終了コード 1、2 回目は HEAD が同じ
         mock: '`subprocess.run`（呼ぶごとに応答を変える）'
         expected: 1 回目が `UpdateFailedError`、2 回目は `RestartInProgressError` にならず `updated` が `False`
+      - name: test_update_clone_when_failed
+        case: 異常
+        summary: コマンドの終了コードが 0 以外
+        condition: '`git pull --ff-only` が終了コード 1、stderr `Not possible to fast-forward`'
+        mock: '`subprocess.run`'
+        expected: '`UpdateFailedError` で `command` が `git pull --ff-only`、`stderr` がその文'
+        exception: コマンドの実行から伝わる
+      - name: test_update_clone_when_timeout
+        case: 異常
+        summary: コマンドを打ち切る
+        condition: '`git pull --ff-only` で `subprocess.run` が `TimeoutExpired` を送出する'
+        mock: '`subprocess.run`'
+        expected: '`UpdateFailedError`'
+        exception: コマンドの実行から伝わる
+      - name: test_update_clone_when_not_found
+        case: 異常
+        summary: コマンドが無い
+        condition: 最初の `git rev-parse HEAD` で `subprocess.run` が `FileNotFoundError` を送出する
+        mock: '`subprocess.run`'
+        expected: '`UpdateFailedError`'
+        exception: コマンドの実行から伝わる
     callees:
       - '#functions[_run]'
   - name: _run
@@ -138,34 +159,6 @@ functions:
       - name: UpdateFailedError
         condition: 終了コードが 0 以外
         message: '`{コマンド}: 終了コード {コード}`（`command`・`stderr` を持つ）'
-    unit_tests:
-      - name: test_run
-        case: 正常
-        summary: 標準出力を返却する
-        condition: 終了コード 0、標準出力 `abc`
-        mock: '`subprocess.run`'
-        expected: '`abc`。`timeout` に `COMMAND_TIMEOUT_SEC` が渡る'
-      - name: test_run_when_failed
-        case: 異常
-        summary: 終了コードが 0 以外
-        condition: '`git pull --ff-only` が終了コード 1、stderr `Not possible to fast-forward`'
-        mock: '`subprocess.run`'
-        expected: '`UpdateFailedError` で `command` が `git pull --ff-only`、`stderr` がその文'
-        exception: 終了コードが 0 以外
-      - name: test_run_when_timeout
-        case: 異常
-        summary: 打ち切る
-        condition: '`subprocess.run` が `TimeoutExpired` を送出する'
-        mock: '`subprocess.run`'
-        expected: '`UpdateFailedError`'
-        exception: 打ち切り
-      - name: test_run_when_not_found
-        case: 異常
-        summary: コマンドが無い
-        condition: '`subprocess.run` が `FileNotFoundError` を送出する'
-        mock: '`subprocess.run`'
-        expected: '`UpdateFailedError`'
-        exception: コマンドが見つからない
 tags:
   - name: topic:再起動
     main: true

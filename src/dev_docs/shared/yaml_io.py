@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import MutableMapping
 from io import StringIO
 from typing import Protocol
 
@@ -53,9 +54,35 @@ def _error_from(error: Exception, file: str | None, text: str) -> YamlLoadError:
     return YamlLoadError(reason, file=file, line=line, column=mark.column + 1)
 
 
+class _SafeYaml(Protocol):
+    """safe の方式の ruamel.yaml の `YAML` のうち、読み込みと書き出しで使用するメソッド。"""
+
+    def load(self, stream: str, /) -> PlainValue: ...
+
+    def dump(self, data: PlainValue, stream: StringIO, /) -> None: ...
+
+
+class _RoundtripYaml(Protocol):
+    """往復編集の方式の ruamel.yaml の `YAML` のうち、読み込みと書き出しで使用するメソッド。"""
+
+    def load(self, stream: str, /) -> object: ...
+
+    def dump(self, data: CommentedMap, stream: StringIO, /) -> None: ...
+
+
+def _safe(yaml: _SafeYaml) -> _SafeYaml:
+    """ruamel.yaml の `YAML` を、safe の方式の型で受ける（ruamel.yaml は引数の型を持たない）。"""
+    return yaml
+
+
+def _roundtrip(yaml: _RoundtripYaml) -> _RoundtripYaml:
+    """ruamel.yaml の `YAML` を、往復編集の方式の型で受ける。"""
+    return yaml
+
+
 def load_yaml(text: str, *, file: str | None = None) -> PlainValue:
     """YAML の文字列を素の値で読み込む。"""
-    yaml = YAML(typ="safe", pure=True)
+    yaml = _safe(YAML(typ="safe", pure=True))
     try:
         return yaml.load(text)
     except MarkedYAMLError as error:
@@ -68,7 +95,7 @@ def load_roundtrip(text: str, *, file: str | None = None) -> CommentedMap:
     # 引用符つきの文字列を、引用符の種類を持つ文字列で読み込む（書き出しで同じ引用符になる）
     yaml.preserve_quotes = True
     try:
-        value = yaml.load(text)
+        value = _roundtrip(yaml).load(text)
     except MarkedYAMLError as error:
         raise _error_from(error, file, text) from error
     if value is None:
@@ -86,8 +113,56 @@ def dump_roundtrip(doc: CommentedMap) -> str:
     yaml.preserve_quotes = True
     yaml.representer.add_representer(str, _represent_str)
     stream = StringIO()
-    yaml.dump(doc, stream)
+    _roundtrip(yaml).dump(doc, stream)
     return stream.getvalue()
+
+
+def dump_yaml(value: PlainValue) -> str:
+    """素の値を、ブロックの書式の YAML の文字列にする（末尾の改行を含む）。"""
+    yaml = YAML(typ="safe", pure=True)
+    yaml.default_flow_style = False
+    yaml.allow_unicode = True
+    stream = StringIO()
+    _safe(yaml).dump(value, stream)
+    return stream.getvalue()
+
+
+class _CommentStore(Protocol):
+    """ruamel.yaml の辞書のコメントのうち、キーごとのコメント。"""
+
+    @property
+    def items(self) -> MutableMapping[str, object]: ...
+
+
+class _OrderedMap(Protocol):
+    """ruamel.yaml の `CommentedMap` のうち、位置への挿入とコメント。"""
+
+    @property
+    def ca(self) -> _CommentStore: ...
+
+    def insert(self, pos: int, key: str, value: object, /) -> None: ...
+
+
+def _ordered(node: _OrderedMap) -> _OrderedMap:
+    """`CommentedMap` を、位置への挿入とコメントを持つ型で受ける。"""
+    return node
+
+
+def roundtrip_entries(node: CommentedMap) -> MutableMapping[str, object]:
+    """往復編集の辞書を、キーが文字列で値の型を問わない辞書の型で受ける（ruamel.yaml は型引数を持たない）。"""
+    return node
+
+
+def rename_roundtrip_key(node: CommentedMap, old: str, new: str) -> None:
+    """往復編集の辞書のキーを、同じ位置・同じコメントのまま改名する。"""
+    entries = roundtrip_entries(node)
+    ordered = _ordered(node)
+    position = list(entries).index(old)
+    comment = ordered.ca.items.pop(old, None)
+    value = entries.pop(old)
+    ordered.insert(position, new, value)
+    if comment is not None:
+        ordered.ca.items[new] = comment
 
 
 class _ScalarRepresenter(Protocol):

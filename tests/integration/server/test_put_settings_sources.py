@@ -248,7 +248,7 @@ def test_error_when_version_conflict(
         "/_api/settings/sources", json={**body, "expectedVersion": "v2"}, headers=ORIGIN
     )
     # 検証
-    puts = [sent for method, path, sent in mock_index.received if method == "PUT"]
+    puts = [sent for method, _, sent in mock_index.received if method == "PUT"]
     assert conflict.status_code == 409
     assert conflict.json()["current"] == "v2"
     assert as_mapping(puts[0])["expectedVersion"] == "v1"

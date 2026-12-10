@@ -426,7 +426,7 @@ def test_folder_items(make_document: Callable[..., Document]) -> None:
         ],
     )
     # 実行
-    items = nav_module._folder_items(documents, rows=rows)
+    items = nav_module.folder_items(documents, rows=rows)
     # 検証
     assert [_shape(item) for item in items] == [
         "rules/a",
@@ -446,7 +446,7 @@ def test_folder_items_when_multiple_globs(make_document: Callable[..., Document]
     )
     documents = [make_document(id="a", kind="docs", path="docs/guide/start/a.md")]
     # 実行
-    items = nav_module._folder_items(documents, rows={"docs": row})
+    items = nav_module.folder_items(documents, rows={"docs": row})
     # 検証
     assert [_shape(item) for item in items] == [("start", ["docs/guide/start/a"])]
 
@@ -465,7 +465,7 @@ def test_folder_items_when_records(make_document: Callable[..., Document]) -> No
         make_document(id="a.md", kind="notes", path="notes/index/files.yaml", record_index=0),
     ]
     # 実行
-    items = nav_module._folder_items(documents, rows={"notes": row})
+    items = nav_module.folder_items(documents, rows={"notes": row})
     # 検証
     assert all(item.kind == "page" for item in items)
     assert [item.path for item in items] == [

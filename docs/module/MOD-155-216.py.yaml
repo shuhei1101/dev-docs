@@ -212,7 +212,7 @@ classes:
             summary: 同時の取得で問い合わせを 1 回にまとめる
             condition: 同じ組で `fetch` を 2 つ同時に呼ぶ。`request` はイベントを待ってから応答を返却する
             mock: '`request`（呼ばれた数を数える偽物）'
-            expected: '`request` が 1 回だけ呼ばれ、2 つの `fetch` が同じ応答を返却し、終わった後の `_inflight` が空'
+            expected: '`request` が 1 回だけ呼ばれ、2 つの `fetch` が同じ応答を返却し、終わった後に同じ組で `fetch` すると `request` がもう一度呼ばれる（取得中から取り除かれている）'
           - name: test_fetch_when_failed
             case: 異常
             summary: 失敗を待っていた取得にも返却し、次はもう一度問い合わせる

@@ -87,17 +87,37 @@ def test_request_when_total_timeout() -> None:
     assert caught.value.reason == "0.2 秒以内に応答がありませんでした"
 
 
+def _source_id(error: Exception) -> object:
+    """配信元が無い例外の配信元の ID。"""
+    assert isinstance(error, UnknownSourceError)
+    return error.source_id
+
+
+def _violation_count(error: Exception) -> object:
+    """配信していない例外の違反の数。"""
+    assert isinstance(error, SourceNotServedError)
+    return len(error.violations)
+
+
+def _ref_argument(error: Exception) -> object:
+    """リビジョンが無い例外の引数と値。"""
+    assert isinstance(error, RefNotFoundError)
+    return (error.argument, error.value)
+
+
+def _missing(error: Exception) -> object:
+    """文書が無い例外の見つからない値。"""
+    assert isinstance(error, DocumentNotFoundError)
+    return error.missing
+
+
 @pytest.mark.parametrize(
     ("missing", "expected", "field", "value"),
     [
-        pytest.param("source", UnknownSourceError, lambda e: e.source_id, "x", id="source"),
-        pytest.param(
-            "not_served", SourceNotServedError, lambda e: len(e.violations), 1, id="not_served"
-        ),
-        pytest.param(
-            "ref", RefNotFoundError, lambda e: (e.argument, e.value), ("ref", "x"), id="ref"
-        ),
-        pytest.param("doc", DocumentNotFoundError, lambda e: e.missing, ["x"], id="doc"),
+        pytest.param("source", UnknownSourceError, _source_id, "x", id="source"),
+        pytest.param("not_served", SourceNotServedError, _violation_count, 1, id="not_served"),
+        pytest.param("ref", RefNotFoundError, _ref_argument, ("ref", "x"), id="ref"),
+        pytest.param("doc", DocumentNotFoundError, _missing, ["x"], id="doc"),
     ],
 )
 def test_request_when_not_found(
@@ -379,6 +399,7 @@ def test_document_when_record(
     assert detail.document.id == "n-1"
     assert (detail.document.body, detail.document.body_path) == ("# N1\n", "notes/n-1.md")
     assert detail.document.updated == datetime.fromisoformat("2026-11-12T10:00:00+09:00")
+    assert detail.document.updated is not None
     assert detail.document.updated.tzinfo is not None
     assert detail.document.metadata["aliases"] == ["作業場所"]
 
@@ -664,7 +685,7 @@ def test_commit_documents() -> None:
         return next(replies)
 
     client = _client(record)
-    body = {"writes": [], "deletes": [], "message": "m", "dryRun": False}
+    body: PlainDict = {"writes": [], "deletes": [], "message": "m", "dryRun": False}
     # 実行
     first = asyncio.run(client.commit_documents("sample", body))
     second = asyncio.run(client.commit_documents("sample", body))
@@ -707,14 +728,20 @@ def test_commit_documents_when_conflict() -> None:
         "errors": [{"path": "writes[0]", "reason": "tags が変わっています"}],
         "script": None,
     }
-    reply = {"applied": False, "results": [], "commit": None, "conflict": conflict}
+    reply: PlainDict = {"applied": False, "results": [], "commit": None, "conflict": conflict}
 
     def record(request: httpx.Request) -> httpx.Response:
         requests.append(request)
         return httpx.Response(200, json=reply)
 
     client = _client(record)
-    body = {"writes": [], "deletes": [], "message": "m", "dryRun": False, "baseCommit": "0a1b2c3"}
+    body: PlainDict = {
+        "writes": [],
+        "deletes": [],
+        "message": "m",
+        "dryRun": False,
+        "baseCommit": "0a1b2c3",
+    }
     # 実行
     result = asyncio.run(client.commit_documents("sample", body))
     # 検証
@@ -764,7 +791,7 @@ def test_search_when_excluded(
     """検索から除外される文書（正常系）。"""
     # 準備
     fake_index.configs["sample"] = config_json()
-    item = {
+    item: PlainDict = {
         "path": "docs/a",
         "id": "a",
         "filePath": "docs/a.yaml",
@@ -795,7 +822,13 @@ def test_search_when_match_count(
     """一致した行の数（正常系）。"""
     # 準備
     fake_index.configs["sample"] = config_json()
-    item = {"path": "docs/a", "id": "a", "filePath": "docs/a.yaml", "name": "A", "snippets": []}
+    item: PlainDict = {
+        "path": "docs/a",
+        "id": "a",
+        "filePath": "docs/a.yaml",
+        "name": "A",
+        "snippets": [],
+    }
     fake_index.search_results = {
         "totalCount": 2,
         "items": [

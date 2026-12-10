@@ -24,11 +24,11 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 from urllib.parse import quote
 
-from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
 from dev_docs.features.convert.diagram_kinds import MDMARK_MAP
-from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue
+from dev_docs.shared.plain_value import PlainDict, PlainMapping
+from dev_docs.shared.yaml_io import YamlLoadError, load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -112,11 +112,6 @@ class BuildError(Exception):
         self.message = message
 
 
-def _load_yaml(text: str) -> PlainValue:
-    """YAML の文字列を safe の方式で読み込む。"""
-    return YAML(typ="safe", pure=True).load(text)
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     """公開の文書を 1 枚の HTML にして出力のフォルダに配置し、終了コードを返却する。"""
     parser = argparse.ArgumentParser(
@@ -190,8 +185,8 @@ def list_public_guides(root: Path) -> list[GuidePage]:
     if not files_yml.is_file():
         return []
     try:
-        data = _load_yaml(files_yml.read_text(encoding="utf-8"))
-    except YAMLError as error:
+        data = load_yaml(files_yml.read_text(encoding="utf-8"))
+    except (YamlLoadError, YAMLError) as error:
         message = f"{GUIDE_DIR}/{GUIDE_FILES}: YAML として読み込めません"
         raise BuildError(message) from error
     rows = data.get("files") if isinstance(data, dict) else None
@@ -226,8 +221,8 @@ def load_public_flowcharts(root: Path) -> list[PlainDict]:
             continue
         relative = f"{FLOWCHART_DIR}/{file.name}"
         try:
-            doc = _load_yaml(file.read_text(encoding="utf-8"))
-        except YAMLError as error:
+            doc = load_yaml(file.read_text(encoding="utf-8"))
+        except (YamlLoadError, YAMLError) as error:
             message = f"{relative}: YAML として読み込めません"
             raise BuildError(message) from error
         if not isinstance(doc, dict):
@@ -251,8 +246,8 @@ def index_document_paths(root: Path) -> dict[str, str]:
         if relative.parts[0] in SKIPPED_DIRS or file.name in SKIPPED_FILES:
             continue
         try:
-            doc = _load_yaml(file.read_text(encoding="utf-8"))
-        except YAMLError:
+            doc = load_yaml(file.read_text(encoding="utf-8"))
+        except YamlLoadError, YAMLError:
             # 変換する文書は公開の判定フローチャートの読み込みが確認するため、ここでは飛ばす
             continue
         if isinstance(doc, dict) and isinstance(doc_id := doc.get("id"), str):

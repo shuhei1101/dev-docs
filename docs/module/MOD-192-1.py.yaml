@@ -238,7 +238,7 @@ functions:
       type: list[GuidePage]
       description: 公開の文書。ファイルが無ければ空のリスト
     process: |-
-      1. `{root}/GUIDE_DIR/GUIDE_FILES` を ruamel.yaml（`typ="safe"`）で読み込む
+      1. `{root}/GUIDE_DIR/GUIDE_FILES` を共通の『YAMLの読み込み』（`load_yaml`）で読み込む
          - ファイルが無い場合、空のリストを返却する
       2. `files` の行のうち `visibility` が `PUBLIC` の行を、行の順に `GuidePage` にする
          - `category` が `CATEGORIES` に無いか、`{root}/GUIDE_DIR/{path}` が無い場合、行の `path` を添えて `BuildError` を送出する
@@ -286,7 +286,7 @@ functions:
       type: list[PlainDict]
       description: 公開の文書の YAML の中身。無ければ空のリスト
     process: |-
-      1. `{root}/FLOWCHART_DIR` の直下の `*.yaml` のうち、`SKIPPED_FILES` に無いものをファイル名の順に ruamel.yaml（`typ="safe"`）で読み込む
+      1. `{root}/FLOWCHART_DIR` の直下の `*.yaml` のうち、`SKIPPED_FILES` に無いものをファイル名の順に共通の『YAMLの読み込み』（`load_yaml`）で読み込む
          - フォルダが無い場合、空のリストを返却する
          - YAML として読み込めないか、トップレベルがマッピングでないか、`id`・`name` が文字列でない場合、ファイルのパスを添えて `BuildError` を送出する
       2. `visibility` が `PUBLIC` の文書だけを返却する
@@ -614,6 +614,9 @@ refs:
   - to: MOD-155-242
     type: requires
     when: 公開ページの図の種類の外観（`MDMARK_MAP`）の定義を確認するとき。
+  - to: MOD-155-190
+    type: requires
+    when: 公開の文書の YAML の読み込みと読み込めないときの扱いを変えるときに、共通の『YAMLの読み込み』と突き合わせる。
 notes:
   補足: GitHub Actions の Pages のワークフローが呼び、出力のフォルダを Pages へ配信する。
 tags:

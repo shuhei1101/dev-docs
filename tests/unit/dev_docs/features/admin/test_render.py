@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dev_docs.features.admin.render import _source_row, render_status
+from dev_docs.features.admin.render import render_status
 from dev_docs.features.admin.types import (
     ProjectIndexState,
     ServerStatus,
@@ -94,19 +94,11 @@ def test_render_status_when_leftover_sources() -> None:
     )
 
 
-def test_source_row() -> None:
-    """配信中の行（正常系）。"""
-    # 実行
-    result = _source_row(SourceState(id="sample", status="serving", errors=[]))
-    # 検証
-    assert result == "| sample | serving |"
-
-
-def test_source_row_when_not_served() -> None:
-    """配信していない行（正常系）。"""
+def test_render_status_when_not_served() -> None:
+    """配信しない理由を全て添える（正常系）。"""
     # 準備
-    state = SourceState(id="broken", status="not_served", errors=["a: 誤り", "b: 誤り"])
+    status = _status([SourceState(id="broken", status="not_served", errors=["a: 誤り", "b: 誤り"])])
     # 実行
-    result = _source_row(state)
+    result = render_status(status)
     # 検証
-    assert result == "| broken | not_served（a: 誤り、b: 誤り） |"
+    assert result.splitlines()[5] == "| broken | not_served（a: 誤り、b: 誤り） |"

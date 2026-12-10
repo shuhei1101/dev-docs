@@ -6,7 +6,7 @@ import asyncio
 import hashlib
 from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
-from typing import Literal, cast
+from typing import Literal
 from urllib.parse import quote
 
 import httpx
@@ -29,7 +29,6 @@ from dev_docs.integrations.project_index.types import (
     SettingsSourcesView,
     SourceConfig,
     SourceState,
-    SourceStateKind,
     SourceView,
     parse_document_list,
 )
@@ -102,7 +101,7 @@ def _state(value: models.SettingsSourceStatus | models.SettingsSourceRow) -> Sou
     version = value.config_version
     return SourceState(
         id=value.id,
-        status=cast("SourceStateKind", value.status.value),
+        status=value.status.value,
         errors=_violations(value.errors),
         config=list(value.config) if isinstance(value, models.SettingsSourceRow) else [],
         config_version=(version.config, version.server) if version is not None else None,

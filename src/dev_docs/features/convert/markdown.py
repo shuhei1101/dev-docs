@@ -455,7 +455,7 @@ class _Builder:
         """図と、続けて同じ値の閉じた元データの表を配置する。"""
         kind = cast("DiagramKind", sub.raw.get("x-diagram", "flowchart"))
         # ER 図の列を補う同じ文書のテーブル（ER 図以外は使用しない）
-        tables = self.data.get(ER_TABLES_KEY) if isinstance(self.data, Mapping) else None
+        tables = self.data.get(ER_TABLES_KEY)
         self.blocks.append(
             render_diagram(
                 value,
@@ -707,7 +707,7 @@ def _first(data: PlainMapping, keys: Sequence[str]) -> str | None:
 def _assemble(document: IndexedDocument, schema: PlainMapping, context: RenderContext) -> _Builder:
     """文書をスキーマ駆動の変換の組み立てにかけ、塊を並べた組み立てを返却する。"""
     data = document.data
-    tables = data.get(ER_TABLES_KEY) if isinstance(data, Mapping) else None
+    tables = data.get(ER_TABLES_KEY)
     context = replace(context, table_titles=er_table_titles(mappings_of(tables)))
     heading_key = _first(data, HEADING_KEYS)
     lead_key = _first(data, LEAD_KEYS)
@@ -728,7 +728,7 @@ def _assemble(document: IndexedDocument, schema: PlainMapping, context: RenderCo
 def _build(document: IndexedDocument, schema: PlainMapping, context: RenderContext) -> _Builder:
     """文書を組み立て、同じ文書のテーブルがあれば、その見出しのアンカーを文脈に与えてもう一度組み立てる。"""
     data = document.data
-    paths = _table_paths(data.get(ER_TABLES_KEY) if isinstance(data, Mapping) else None)
+    paths = _table_paths(data.get(ER_TABLES_KEY))
     builder = _assemble(document, schema, context)
     # テーブルの `title` が無い: 外部キーのリンクのアンカーが要らないため、1 回の組み立てで返却する
     if not paths:

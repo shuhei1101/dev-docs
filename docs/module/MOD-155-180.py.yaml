@@ -110,7 +110,7 @@ functions:
       type: mcp.types.CallToolResult
       description: '`isError: true` の結果'
     process: |-
-      1. `DevDocsError` の場合、text の 1 行目を `{name}: {message}`、次に `details()` を YAML で、最後に `next_steps` を `- ` の行で並べる
+      1. `DevDocsError` の場合、text の 1 行目を `{name}: {message}`、次に `details()` を YAML（共通の『YAMLの書き出し』）で、最後に `next_steps` を `- ` の行で並べる
       2. `pydantic.ValidationError` の場合、`InvalidArgumentError` として、誤りごとに `{loc を . で繋いだパス}: {msg}` の行を並べる
       3. どちらも `isError=True` で返却する（`ToolError` は送信しない。内容を text に残すため）
     unit_tests:
@@ -187,3 +187,7 @@ tags:
   - name: action:管理
   - name: topic:エラー
   - name: topic:プロンプト
+refs:
+  - to: MOD-155-190
+    type: requires
+    when: エラーの詳細の YAML の書式を変えるときに、共通の『YAMLの書き出し』と突き合わせる。

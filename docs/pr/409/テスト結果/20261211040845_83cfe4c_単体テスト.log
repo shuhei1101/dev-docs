@@ -1,0 +1,1142 @@
+$ run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=backend-unit | ...) && ... gh run view "$run_id" --log
+# 実行: https://github.com/shuhei1101/dev-docs/actions/runs/48624407213
+2026-12-10T19:07:46.8847039Z Current runner version: '2.338.2'
+2026-12-10T19:07:46.8874180Z ##[group]Runner Image Provisioner
+2026-12-10T19:07:46.8875324Z Hosted Compute Agent
+2026-12-10T19:07:46.8875947Z Version: 20261111.635
+2026-12-10T19:07:46.8876599Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-10T19:07:46.8877481Z Build Date: 2026-11-11T01:49:01Z
+2026-12-10T19:07:46.8878210Z Worker ID: {1ebc7c1b-08b2-42d0-9251-67fca15f46a5}
+2026-12-10T19:07:46.8878993Z Region: northcentralus
+2026-12-10T19:07:46.8879662Z Cloud: Azure
+2026-12-10T19:07:46.8880235Z ##[endgroup]
+2026-12-10T19:07:46.8881710Z ##[group]Operating System
+2026-12-10T19:07:46.8882354Z Ubuntu
+2026-12-10T19:07:46.8883000Z 26.04.1
+2026-12-10T19:07:46.8883628Z LTS
+2026-12-10T19:07:46.8884489Z ##[endgroup]
+2026-12-10T19:07:46.8885182Z ##[group]Runner Image
+2026-12-10T19:07:46.8885835Z Image: ubuntu-26.04
+2026-12-10T19:07:46.8886417Z Version: 20261129.15.1
+2026-12-10T19:07:46.8887667Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-10T19:07:46.8889580Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-10T19:07:46.8890576Z ##[endgroup]
+2026-12-10T19:07:46.8891850Z ##[group]GITHUB_TOKEN Permissions
+2026-12-10T19:07:46.8894135Z Contents: read
+2026-12-10T19:07:46.8895287Z Metadata: read
+2026-12-10T19:07:46.8895917Z ##[endgroup]
+2026-12-10T19:07:46.8898221Z Secret source: Actions
+2026-12-10T19:07:46.8899408Z Cache mode: write
+2026-12-10T19:07:46.8900335Z Prepare workflow directory
+2026-12-10T19:07:46.9266806Z Prepare all required actions
+2026-12-10T19:07:46.9317741Z Getting action download info
+2026-12-10T19:07:47.2868554Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-10T19:07:47.3690487Z Download action repository 'actions/setup-node@v7' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+2026-12-10T19:07:47.6934321Z Download action repository 'astral-sh/setup-uv@v10.3.3' (SHA:68559e99cc807c1eb7e9238fd43a15bba460eec2)
+2026-12-10T19:07:48.1006431Z Download action repository 'actions/upload-artifact@v7' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+2026-12-10T19:07:48.3306988Z Complete job name: test
+﻿2026-12-10T19:07:48.4485577Z ##[group]Run actions/checkout@v7
+2026-12-10T19:07:48.4487442Z with:
+2026-12-10T19:07:48.4488627Z   repository: shuhei1101/dev-docs
+2026-12-10T19:07:48.4502064Z   token: ***
+2026-12-10T19:07:48.4503220Z   ssh-strict: true
+2026-12-10T19:07:48.4504508Z   ssh-user: git
+2026-12-10T19:07:48.4505702Z   persist-credentials: true
+2026-12-10T19:07:48.4507046Z   clean: true
+2026-12-10T19:07:48.4508253Z   sparse-checkout-cone-mode: true
+2026-12-10T19:07:48.4509678Z   fetch-depth: 1
+2026-12-10T19:07:48.4510858Z   fetch-tags: false
+2026-12-10T19:07:48.4512055Z   show-progress: true
+2026-12-10T19:07:48.4513267Z   lfs: false
+2026-12-10T19:07:48.4514501Z   submodules: false
+2026-12-10T19:07:48.4515741Z   set-safe-directory: true
+2026-12-10T19:07:48.4517145Z   allow-unsafe-pr-checkout: false
+2026-12-10T19:07:48.4518914Z ##[endgroup]
+2026-12-10T19:07:48.6754537Z Syncing repository: shuhei1101/dev-docs
+2026-12-10T19:07:48.6759552Z ##[group]Getting Git version info
+2026-12-10T19:07:48.6762476Z Working directory is '/home/runner/work/dev-docs/dev-docs'
+2026-12-10T19:07:48.6767081Z [command]/usr/bin/git version
+2026-12-10T19:07:48.6769416Z git version 2.56.1
+2026-12-10T19:07:48.6775574Z ##[endgroup]
+2026-12-10T19:07:48.6787245Z Temporarily overriding HOME='/home/runner/work/_temp/86320a67-787f-45f9-b031-7cda38b2e64d' before making global git config changes
+2026-12-10T19:07:48.6792781Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T19:07:48.6797449Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dev-docs/dev-docs
+2026-12-10T19:07:48.6855899Z Deleting the contents of '/home/runner/work/dev-docs/dev-docs'
+2026-12-10T19:07:48.6860173Z ##[group]Determining repository object format
+2026-12-10T19:07:48.6863397Z ##[endgroup]
+2026-12-10T19:07:48.6866908Z ##[group]Initializing the repository
+2026-12-10T19:07:48.6869792Z [command]/usr/bin/git init /home/runner/work/dev-docs/dev-docs
+2026-12-10T19:07:48.6947848Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-10T19:07:48.6951368Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-10T19:07:48.6954926Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-10T19:07:48.6957906Z hint: call:
+2026-12-10T19:07:48.6959840Z hint:
+2026-12-10T19:07:48.6962091Z hint: 	git config --global init.defaultBranch <name>
+2026-12-10T19:07:48.6964992Z hint:
+2026-12-10T19:07:48.6967507Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-10T19:07:48.6971353Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-10T19:07:48.6974689Z hint:
+2026-12-10T19:07:48.6976554Z hint: 	git branch -m <name>
+2026-12-10T19:07:48.6978636Z hint:
+2026-12-10T19:07:48.6981613Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-10T19:07:48.6984959Z Initialized empty Git repository in /home/runner/work/dev-docs/dev-docs/.git/
+2026-12-10T19:07:48.6990027Z [command]/usr/bin/git remote add origin https://github.com/shuhei1101/dev-docs
+2026-12-10T19:07:48.7036626Z ##[endgroup]
+2026-12-10T19:07:48.7039488Z ##[group]Disabling automatic garbage collection
+2026-12-10T19:07:48.7042404Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-10T19:07:48.7082168Z ##[endgroup]
+2026-12-10T19:07:48.7085435Z ##[group]Setting up auth
+2026-12-10T19:07:48.7087724Z Removing SSH command configuration
+2026-12-10T19:07:48.7090985Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T19:07:48.7132980Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T19:07:48.7537903Z Removing HTTP extra header
+2026-12-10T19:07:48.7543636Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T19:07:48.7584275Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T19:07:48.7885474Z Removing includeIf entries pointing to credentials config files
+2026-12-10T19:07:48.7890857Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T19:07:48.7936427Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T19:07:48.8250649Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-2241a227-6623-439a-980e-cfd620f6dfc1.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-10T19:07:48.8295464Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path /home/runner/work/_temp/git-credentials-2241a227-6623-439a-980e-cfd620f6dfc1.config
+2026-12-10T19:07:48.8331610Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-2241a227-6623-439a-980e-cfd620f6dfc1.config
+2026-12-10T19:07:48.8371928Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-2241a227-6623-439a-980e-cfd620f6dfc1.config
+2026-12-10T19:07:48.8410112Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-2241a227-6623-439a-980e-cfd620f6dfc1.config
+2026-12-10T19:07:48.8445725Z ##[endgroup]
+2026-12-10T19:07:48.8447834Z ##[group]Fetching the repository
+2026-12-10T19:07:48.8454279Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +83cfe4cb8e773893756b2537e47b5746b88f71cb:refs/remotes/origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:07:50.4230539Z From https://github.com/shuhei1101/dev-docs
+2026-12-10T19:07:50.4345607Z  * [new ref]         83cfe4cb8e773893756b2537e47b5746b88f71cb -> origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:07:50.4349604Z [command]/usr/bin/git branch --list --remote origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:07:50.4350677Z   origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:07:50.4352322Z [command]/usr/bin/git rev-parse refs/remotes/origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:07:50.4353413Z 83cfe4cb8e773893756b2537e47b5746b88f71cb
+2026-12-10T19:07:50.4358249Z ##[endgroup]
+2026-12-10T19:07:50.4359155Z ##[group]Determining the checkout info
+2026-12-10T19:07:50.4360105Z ##[endgroup]
+2026-12-10T19:07:50.4360789Z [command]/usr/bin/git sparse-checkout disable
+2026-12-10T19:07:50.4396764Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-10T19:07:50.4436578Z ##[group]Checking out the ref
+2026-12-10T19:07:50.4441921Z [command]/usr/bin/git checkout --progress --force -B refactor/lint/fix-baseline-type-violations refs/remotes/origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:07:50.9151873Z Switched to a new branch 'refactor/lint/fix-baseline-type-violations'
+2026-12-10T19:07:50.9156276Z branch 'refactor/lint/fix-baseline-type-violations' set up to track 'origin/refactor/lint/fix-baseline-type-violations'.
+2026-12-10T19:07:50.9180865Z ##[endgroup]
+2026-12-10T19:07:50.9237716Z [command]/usr/bin/git log -1 --format=%H
+2026-12-10T19:07:50.9273141Z 83cfe4cb8e773893756b2537e47b5746b88f71cb
+﻿2026-12-10T19:07:50.9578289Z ##[group]Run actions/setup-node@v7
+2026-12-10T19:07:50.9578638Z with:
+2026-12-10T19:07:50.9578866Z   node-version: 24
+2026-12-10T19:07:50.9579109Z   check-latest: false
+2026-12-10T19:07:50.9579354Z   allow-alpha: false
+2026-12-10T19:07:50.9581847Z   token: ***
+2026-12-10T19:07:50.9582106Z   package-manager-cache: true
+2026-12-10T19:07:50.9582417Z ##[endgroup]
+2026-12-10T19:07:51.0929657Z Found in cache @ /opt/hostedtoolcache/node/24.22.3/x64
+2026-12-10T19:07:51.1442924Z ##[group]Environment details
+2026-12-10T19:07:51.4770855Z node: v24.22.3
+2026-12-10T19:07:51.4771458Z npm: 11.19.1
+2026-12-10T19:07:51.4771841Z yarn: 1.22.22
+2026-12-10T19:07:51.4772735Z ##[endgroup]
+﻿2026-12-10T19:07:51.5007713Z ##[group]Run astral-sh/setup-uv@v10.3.3
+2026-12-10T19:07:51.5008060Z with:
+2026-12-10T19:07:51.5008305Z   activate-environment: false
+2026-12-10T19:07:51.5008580Z   no-project: false
+2026-12-10T19:07:51.5008878Z   working-directory: /home/runner/work/dev-docs/dev-docs
+2026-12-10T19:07:51.5011524Z   github-token: ***
+2026-12-10T19:07:51.5011772Z   enable-cache: auto
+2026-12-10T19:07:51.5012346Z   cache-dependency-glob: **/*requirements*.txt
+**/*requirements*.in
+**/*constraints*.txt
+**/*constraints*.in
+**/pyproject.toml
+**/uv.lock
+**/*.py.lock
+
+2026-12-10T19:07:51.5012963Z   restore-cache: true
+2026-12-10T19:07:51.5013234Z   save-cache: auto
+2026-12-10T19:07:51.5013466Z   prune-cache: false
+2026-12-10T19:07:51.5013917Z   cache-python: false
+2026-12-10T19:07:51.5014237Z   ignore-nothing-to-cache: false
+2026-12-10T19:07:51.5014527Z   ignore-empty-workdir: false
+2026-12-10T19:07:51.5014812Z   download-from-astral-mirror: true
+2026-12-10T19:07:51.5015105Z   add-problem-matchers: true
+2026-12-10T19:07:51.5015361Z   quiet: false
+2026-12-10T19:07:51.5015650Z   resolution-strategy: highest
+2026-12-10T19:07:51.5015922Z ##[endgroup]
+2026-12-10T19:07:51.7283576Z Trying to find version for uv in: /home/runner/work/dev-docs/dev-docs/uv.toml
+2026-12-10T19:07:51.7285271Z Could not find file: /home/runner/work/dev-docs/dev-docs/uv.toml
+2026-12-10T19:07:51.7286224Z Trying to find version for uv in: /home/runner/work/dev-docs/dev-docs/pyproject.toml
+2026-12-10T19:07:51.7287495Z Could not determine uv version from uv.toml or pyproject.toml. Falling back to latest.
+2026-12-10T19:07:51.7292038Z Fetching manifest data from https://releases.astral.sh/github/versions/main/v1/uv.ndjson ...
+2026-12-10T19:07:51.8299159Z Downloading uv from "https://releases.astral.sh/github/uv/releases/download/0.13.14/uv-x86_64-unknown-linux-gnu.tar.gz" ...
+2026-12-10T19:07:52.2334390Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/1c02e73d-a515-40d2-86fa-7751b0476759 -f /home/runner/work/_temp/9c515aed-dc9b-4943-8ff5-11e6ca92ddd1
+2026-12-10T19:07:52.4817841Z Added /home/runner/.local/bin to the path
+2026-12-10T19:07:52.4822387Z Added /opt/hostedtoolcache/uv/0.13.14/x86_64 to the path
+2026-12-10T19:07:52.4824532Z Set UV_PYTHON_INSTALL_DIR to /home/runner/work/_temp/uv-python-dir
+2026-12-10T19:07:52.4825308Z Added /home/runner/work/_temp/uv-python-dir to the path
+2026-12-10T19:07:52.4831927Z Set UV_CACHE_DIR to /home/runner/work/_temp/setup-uv-cache
+2026-12-10T19:07:52.4834073Z Successfully installed uv version 0.13.14
+2026-12-10T19:07:52.5625662Z Searching files using cache dependency glob: /home/runner/work/dev-docs/dev-docs/**/*requirements*.txt,/home/runner/work/dev-docs/dev-docs/**/*requirements*.in,/home/runner/work/dev-docs/dev-docs/**/*constraints*.txt,/home/runner/work/dev-docs/dev-docs/**/*constraints*.in,/home/runner/work/dev-docs/dev-docs/**/pyproject.toml,/home/runner/work/dev-docs/dev-docs/**/uv.lock,/home/runner/work/dev-docs/dev-docs/**/*.py.lock
+2026-12-10T19:07:52.8893272Z /home/runner/work/dev-docs/dev-docs/pyproject.toml
+2026-12-10T19:07:52.9239163Z /home/runner/work/dev-docs/dev-docs/uv.lock
+2026-12-10T19:07:52.9251524Z Found 2 files to hash.
+2026-12-10T19:07:52.9336783Z Trying to restore cache from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.14.4-bf18dabe977857bc8e29ceea2b41040cff78a803078be1495e1311bbae195956
+2026-12-10T19:07:53.0332175Z No GitHub Actions cache found for key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.14.4-bf18dabe977857bc8e29ceea2b41040cff78a803078be1495e1311bbae195956
+﻿2026-12-10T19:07:53.1514405Z ##[group]Run uv sync --frozen
+2026-12-10T19:07:53.1514872Z ^[[36;1muv sync --frozen^[[0m
+2026-12-10T19:07:53.1560077Z shell: /usr/bin/bash -e {0}
+2026-12-10T19:07:53.1560402Z env:
+2026-12-10T19:07:53.1560733Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-12-10T19:07:53.1561166Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-10T19:07:53.1561492Z ##[endgroup]
+2026-12-10T19:07:53.1749283Z Using CPython 3.14.4 interpreter at: /usr/bin/python3.14
+2026-12-10T19:07:53.1750094Z Creating virtual environment at: .venv
+2026-12-10T19:07:53.1895144Z    Building dev-docs @ file:///home/runner/work/dev-docs/dev-docs
+2026-12-10T19:07:53.2697546Z Downloading pygments (1.2MiB)
+2026-12-10T19:07:53.2706548Z Downloading basedpyright (13.1MiB)
+2026-12-10T19:07:53.2722888Z Downloading nodejs-wheel-binaries (58.3MiB)
+2026-12-10T19:07:53.2724015Z Downloading grimp (2.2MiB)
+2026-12-10T19:07:53.2726161Z Downloading black (1.9MiB)
+2026-12-10T19:07:53.2728164Z Downloading ty (17.8MiB)
+2026-12-10T19:07:53.2730679Z Downloading ruff (10.0MiB)
+2026-12-10T19:07:53.2736076Z Downloading cryptography (4.5MiB)
+2026-12-10T19:07:53.2742958Z Downloading pydantic-core (2.1MiB)
+2026-12-10T19:07:53.2743593Z Downloading datamodel-code-generator (2.6MiB)
+2026-12-10T19:07:53.4540955Z  Downloaded pygments
+2026-12-10T19:07:53.4773325Z  Downloaded pydantic-core
+2026-12-10T19:07:53.4824476Z  Downloaded grimp
+2026-12-10T19:07:53.4915893Z  Downloaded datamodel-code-generator
+2026-12-10T19:07:53.4934543Z  Downloaded black
+2026-12-10T19:07:53.5266572Z  Downloaded cryptography
+2026-12-10T19:07:53.6172806Z  Downloaded ruff
+2026-12-10T19:07:53.7583602Z  Downloaded ty
+2026-12-10T19:07:53.9185082Z  Downloaded basedpyright
+2026-12-10T19:07:53.9726951Z       Built dev-docs @ file:///home/runner/work/dev-docs/dev-docs
+2026-12-10T19:07:54.2790812Z  Downloaded nodejs-wheel-binaries
+2026-12-10T19:07:54.2792417Z Prepared 66 packages in 1.10s
+2026-12-10T19:07:54.4138079Z Installed 66 packages in 134ms
+2026-12-10T19:07:54.4138659Z  + annotated-doc==0.0.5
+2026-12-10T19:07:54.4139411Z  + annotated-types==0.8.0
+2026-12-10T19:07:54.4144456Z  + anyio==4.15.1
+2026-12-10T19:07:54.4144840Z  + argcomplete==3.8.0
+2026-12-10T19:07:54.4145195Z  + attrs==26.1.0
+2026-12-10T19:07:54.4145538Z  + basedpyright==1.40.2
+2026-12-10T19:07:54.4145913Z  + black==26.12.0
+2026-12-10T19:07:54.4146251Z  + certifi==2026.10.23
+2026-12-10T19:07:54.4146598Z  + cffi==2.1.1
+2026-12-10T19:07:54.4146919Z  + click==8.5.0
+2026-12-10T19:07:54.4147271Z  + cryptography==50.0.2
+2026-12-10T19:07:54.4147735Z  + datamodel-code-generator==0.109.0
+2026-12-10T19:07:54.4148416Z  + dev-docs==0.0.0 (from file:///home/runner/work/dev-docs/dev-docs)
+2026-12-10T19:07:54.4149037Z  + fastapi==0.162.0
+2026-12-10T19:07:54.4149386Z  + genson==1.4.0
+2026-12-10T19:07:54.4149741Z  + grimp==3.20
+2026-12-10T19:07:54.4150059Z  + h11==0.16.0
+2026-12-10T19:07:54.4150376Z  + httpcore==1.0.9
+2026-12-10T19:07:54.4150727Z  + httpcore2==2.16.0
+2026-12-10T19:07:54.4151084Z  + httpx==0.28.1
+2026-12-10T19:07:54.4151411Z  + httpx2==2.16.0
+2026-12-10T19:07:54.4151763Z  + idna==3.20
+2026-12-10T19:07:54.4152093Z  + import-linter==2.17
+2026-12-10T19:07:54.4152512Z  + inflect==7.6.0
+2026-12-10T19:07:54.4152891Z  + iniconfig==2.3.1
+2026-12-10T19:07:54.4153231Z  + isort==8.0.1
+2026-12-10T19:07:54.4153577Z  + jaraco-functools==4.6.0
+2026-12-10T19:07:54.4154101Z  + jinja2==3.1.6
+2026-12-10T19:07:54.4154433Z  + jsonschema==4.26.0
+2026-12-10T19:07:54.4154884Z  + jsonschema-specifications==2025.9.1
+2026-12-10T19:07:54.4155356Z  + markdown-it-py==4.3.0
+2026-12-10T19:07:54.4155698Z  + markupsafe==3.0.4
+2026-12-10T19:07:54.4156027Z  + mcp==2.3.0
+2026-12-10T19:07:54.4156335Z  + mcp-types==2.3.0
+2026-12-10T19:07:54.4156665Z  + mdurl==0.1.2
+2026-12-10T19:07:54.4156994Z  + more-itertools==11.2.1
+2026-12-10T19:07:54.4157366Z  + mypy-extensions==1.1.0
+2026-12-10T19:07:54.4157760Z  + nodejs-wheel-binaries==24.19.0
+2026-12-10T19:07:54.4158183Z  + opentelemetry-api==1.45.1
+2026-12-10T19:07:54.4158554Z  + packaging==26.3
+2026-12-10T19:07:54.4158887Z  + pathspec==1.1.1
+2026-12-10T19:07:54.4159605Z  + platformdirs==4.14.9
+2026-12-10T19:07:54.4159954Z  + pluggy==1.7.0
+2026-12-10T19:07:54.4160276Z  + pycparser==3.12
+2026-12-10T19:07:54.4160603Z  + pydantic==2.14.1
+2026-12-10T19:07:54.4160944Z  + pydantic-core==2.50.1
+2026-12-10T19:07:54.4161305Z  + pygments==2.21.0
+2026-12-10T19:07:54.4161623Z  + pyjwt==2.15.1
+2026-12-10T19:07:54.4161945Z  + pytest==9.1.1
+2026-12-10T19:07:54.4162295Z  + python-multipart==0.0.32
+2026-12-10T19:07:54.4162673Z  + pytokens==0.4.1
+2026-12-10T19:07:54.4162997Z  + pyyaml==6.0.4
+2026-12-10T19:07:54.4163327Z  + referencing==0.37.0
+2026-12-10T19:07:54.4163921Z  + rich==15.0.0
+2026-12-10T19:07:54.4164264Z  + rpds-py==2026.9.1
+2026-12-10T19:07:54.4164615Z  + ruamel-yaml==0.19.1
+2026-12-10T19:07:54.4164927Z  + ruff==0.17.2
+2026-12-10T19:07:54.4165242Z  + sse-starlette==3.6.0
+2026-12-10T19:07:54.4165599Z  + starlette==1.10.0
+2026-12-10T19:07:54.4165944Z  + truststore==0.10.5
+2026-12-10T19:07:54.4166288Z  + ty==1.3.0
+2026-12-10T19:07:54.4166645Z  + typeguard==4.7.0
+2026-12-10T19:07:54.4167058Z  + types-jsonschema==4.26.0.20261006
+2026-12-10T19:07:54.4167498Z  + typing-extensions==4.16.0
+2026-12-10T19:07:54.4168034Z  + typing-inspection==0.4.4
+2026-12-10T19:07:54.4168373Z  + uvicorn==0.54.0
+﻿2026-12-10T19:07:54.4411264Z ##[group]Run : > test.log
+2026-12-10T19:07:54.4411659Z ^[[36;1m: > test.log^[[0m
+2026-12-10T19:07:54.4411938Z ^[[36;1m# 結果の行を test.log と step の標準出力の両方に出す^[[0m
+2026-12-10T19:07:54.4412300Z ^[[36;1msay() { echo "$1" | tee -a test.log; }^[[0m
+2026-12-10T19:07:54.4412612Z ^[[36;1mcase "$LAYER" in^[[0m
+2026-12-10T19:07:54.4412882Z ^[[36;1m  backend-unit) limit=7 ;;^[[0m
+2026-12-10T19:07:54.4413246Z ^[[36;1m  backend-integration) limit=62; dir=tests/integration/ ;;^[[0m
+2026-12-10T19:07:54.4413630Z ^[[36;1m  frontend-unit) limit=19 ;;^[[0m
+2026-12-10T19:07:54.4414358Z ^[[36;1m  frontend-integration) limit=75; dir=tests/integration/frontend/ ;;^[[0m
+2026-12-10T19:07:54.4414763Z ^[[36;1mesac^[[0m
+2026-12-10T19:07:54.4415033Z ^[[36;1m# paths は結合テストの層の、層の結合テストのフォルダの下のパスだけを受け付ける^[[0m
+2026-12-10T19:07:54.4415575Z ^[[36;1mif [ -n "$PATHS" ]; then^[[0m
+2026-12-10T19:07:54.4415865Z ^[[36;1m  if [ -z "${dir:-}" ]; then^[[0m
+2026-12-10T19:07:54.4416202Z ^[[36;1m    say "paths は結合テストの層でだけ指定できる: layer=$LAYER"^[[0m
+2026-12-10T19:07:54.4416510Z ^[[36;1m    exit 1^[[0m
+2026-12-10T19:07:54.4416791Z ^[[36;1m  fi^[[0m
+2026-12-10T19:07:54.4417099Z ^[[36;1m  if ! printf '%s' "$PATHS" | grep -Eq '^[A-Za-z0-9_./ -]+$'; then^[[0m
+2026-12-10T19:07:54.4417569Z ^[[36;1m    say "paths に許可しない文字がある（英数字・_・.・/・-・空白だけを許可する）: $PATHS"^[[0m
+2026-12-10T19:07:54.4417927Z ^[[36;1m    exit 1^[[0m
+2026-12-10T19:07:54.4418148Z ^[[36;1m  fi^[[0m
+2026-12-10T19:07:54.4418374Z ^[[36;1m  for p in $PATHS; do^[[0m
+2026-12-10T19:07:54.4418642Z ^[[36;1m    case "$p" in^[[0m
+2026-12-10T19:07:54.4418942Z ^[[36;1m      *..*) say "paths の値が .. を含む: $p"; exit 1 ;;^[[0m
+2026-12-10T19:07:54.4419252Z ^[[36;1m    esac^[[0m
+2026-12-10T19:07:54.4419469Z ^[[36;1m    case "$p" in^[[0m
+2026-12-10T19:07:54.4419705Z ^[[36;1m      "$dir"*) ;;^[[0m
+2026-12-10T19:07:54.4420012Z ^[[36;1m      *) say "paths の値が層の結合テストのフォルダ（$dir）の外: $p"; exit 1 ;;^[[0m
+2026-12-10T19:07:54.4420360Z ^[[36;1m    esac^[[0m
+2026-12-10T19:07:54.4420622Z ^[[36;1m    if [ "$LAYER" = backend-integration ]; then^[[0m
+2026-12-10T19:07:54.4420942Z ^[[36;1m      case "$p" in^[[0m
+2026-12-10T19:07:54.4421513Z ^[[36;1m        tests/integration/frontend/*) say "paths の値が層の結合テストのフォルダの外（tests/integration/frontend/ は frontend-integration の層）: $p"; exit 1 ;;^[[0m
+2026-12-10T19:07:54.4422087Z ^[[36;1m      esac^[[0m
+2026-12-10T19:07:54.4422300Z ^[[36;1m    fi^[[0m
+2026-12-10T19:07:54.4422507Z ^[[36;1m  done^[[0m
+2026-12-10T19:07:54.4422708Z ^[[36;1mfi^[[0m
+2026-12-10T19:07:54.4422925Z ^[[36;1mcase "$LAYER" in^[[0m
+2026-12-10T19:07:54.4423236Z ^[[36;1m  backend-unit) cmd="uv run pytest tests/unit/ -v" ;;^[[0m
+2026-12-10T19:07:54.4423844Z ^[[36;1m  backend-integration) cmd="uv run pytest ${PATHS:-$dir} -v" ;;^[[0m
+2026-12-10T19:07:54.4424460Z ^[[36;1m  frontend-unit) cmd="npx vitest run --config frontend/vitest.config.ts --reporter=verbose" ;;^[[0m
+2026-12-10T19:07:54.4425232Z ^[[36;1m  frontend-integration) cmd="npx playwright test --config tests/integration/frontend/playwright.config.ts $PATHS" ;;^[[0m
+2026-12-10T19:07:54.4425776Z ^[[36;1mesac^[[0m
+2026-12-10T19:07:54.4426026Z ^[[36;1m# テストを裏で起動し、出力を test.log と step の標準出力の両方に出す^[[0m
+2026-12-10T19:07:54.4426450Z ^[[36;1msetsid -w bash -c "set -o pipefail; $cmd 2>&1 | tee -a test.log" &^[[0m
+2026-12-10T19:07:54.4426823Z ^[[36;1mpid=$!^[[0m
+2026-12-10T19:07:54.4427041Z ^[[36;1mlast=-1^[[0m
+2026-12-10T19:07:54.4427254Z ^[[36;1midle=0^[[0m
+2026-12-10T19:07:54.4427512Z ^[[36;1m# test.log の大きさを 1 秒ごとに確認し、無出力の時間が上限を超えたらテストを止める^[[0m
+2026-12-10T19:07:54.4427857Z ^[[36;1mwhile kill -0 "$pid" 2> /dev/null; do^[[0m
+2026-12-10T19:07:54.4428161Z ^[[36;1m  sleep 1^[[0m
+2026-12-10T19:07:54.4428404Z ^[[36;1m  size=$(stat -c %s test.log)^[[0m
+2026-12-10T19:07:54.4428696Z ^[[36;1m  if [ "$size" = "$last" ]; then^[[0m
+2026-12-10T19:07:54.4428988Z ^[[36;1m    idle=$((idle + 1))^[[0m
+2026-12-10T19:07:54.4429241Z ^[[36;1m  else^[[0m
+2026-12-10T19:07:54.4429458Z ^[[36;1m    idle=0^[[0m
+2026-12-10T19:07:54.4429697Z ^[[36;1m    last=$size^[[0m
+2026-12-10T19:07:54.4429925Z ^[[36;1m  fi^[[0m
+2026-12-10T19:07:54.4430164Z ^[[36;1m  if [ "$idle" -gt "$limit" ]; then^[[0m
+2026-12-10T19:07:54.4430466Z ^[[36;1m    kill -- "-$pid"^[[0m
+2026-12-10T19:07:54.4430962Z ^[[36;1m    say "出力が ${limit} 秒変わらなかったため、テストを止めた"^[[0m
+2026-12-10T19:07:54.4431256Z ^[[36;1m    exit 1^[[0m
+2026-12-10T19:07:54.4431476Z ^[[36;1m  fi^[[0m
+2026-12-10T19:07:54.4431680Z ^[[36;1mdone^[[0m
+2026-12-10T19:07:54.4431887Z ^[[36;1mwait "$pid"^[[0m
+2026-12-10T19:07:54.4468306Z shell: /usr/bin/bash -e {0}
+2026-12-10T19:07:54.4468592Z env:
+2026-12-10T19:07:54.4468886Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-12-10T19:07:54.4469303Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-10T19:07:54.4469638Z   LAYER: backend-unit
+2026-12-10T19:07:54.4469873Z   PATHS: 
+2026-12-10T19:07:54.4470090Z   PYTHONUNBUFFERED: 1
+2026-12-10T19:07:54.4470322Z ##[endgroup]
+2026-12-10T19:07:55.3100858Z ============================= test session starts ==============================
+2026-12-10T19:07:55.3108457Z platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.7.0 -- /home/runner/work/dev-docs/dev-docs/.venv/bin/python
+2026-12-10T19:07:55.3118967Z cachedir: .pytest_cache
+2026-12-10T19:07:55.3119521Z rootdir: /home/runner/work/dev-docs/dev-docs
+2026-12-10T19:07:55.3120022Z configfile: pyproject.toml
+2026-12-10T19:07:55.3120466Z plugins: anyio-4.15.1, typeguard-4.7.0, platformdirs-4.14.9
+2026-12-10T19:07:58.0690541Z collecting ... collected 713 items
+2026-12-10T19:07:58.0706647Z 
+2026-12-10T19:07:58.0718135Z tests/unit/dev_docs/features/admin/test_render.py::test_render_status PASSED [  0%]
+2026-12-10T19:07:58.0725972Z tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_no_sources PASSED [  0%]
+2026-12-10T19:07:58.0733001Z tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_unreachable PASSED [  0%]
+2026-12-10T19:07:58.0740512Z tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_leftover_sources PASSED [  0%]
+2026-12-10T19:07:58.0749253Z tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_not_served PASSED [  0%]
+2026-12-10T19:07:58.0795887Z tests/unit/dev_docs/features/admin/test_service.py::test_get_status PASSED [  0%]
+2026-12-10T19:07:58.0819135Z tests/unit/dev_docs/features/admin/test_service.py::test_get_status_when_port_env PASSED [  0%]
+2026-12-10T19:07:58.0838441Z tests/unit/dev_docs/features/admin/test_service.py::test_get_status_when_unreachable PASSED [  1%]
+2026-12-10T19:07:58.0858347Z tests/unit/dev_docs/features/admin/test_service.py::test_get_status_when_leftover_sources PASSED [  1%]
+2026-12-10T19:07:58.0867227Z tests/unit/dev_docs/features/admin/test_service.py::test_version_state[same] PASSED [  1%]
+2026-12-10T19:07:58.0875773Z tests/unit/dev_docs/features/admin/test_service.py::test_version_state[older] PASSED [  1%]
+2026-12-10T19:07:58.0884020Z tests/unit/dev_docs/features/admin/test_service.py::test_version_state[newer] PASSED [  1%]
+2026-12-10T19:07:58.0892713Z tests/unit/dev_docs/features/admin/test_service.py::test_version_state_when_not_integer PASSED [  1%]
+2026-12-10T19:07:58.0902061Z tests/unit/dev_docs/features/changes/test_compare.py::test_changed_keys PASSED [  1%]
+2026-12-10T19:07:58.0908876Z tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id PASSED [  2%]
+2026-12-10T19:07:58.0916564Z tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[other] PASSED [  2%]
+2026-12-10T19:07:58.0923551Z tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[outside] PASSED [  2%]
+2026-12-10T19:07:58.0931458Z tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[lowercase] PASSED [  2%]
+2026-12-10T19:07:58.0940216Z tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds PASSED [  2%]
+2026-12-10T19:07:58.0955643Z tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_class_missing PASSED [  2%]
+2026-12-10T19:07:58.0969521Z tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_class_unused PASSED [  2%]
+2026-12-10T19:07:58.0983132Z tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_default_node_kind_missing PASSED [  3%]
+2026-12-10T19:07:58.0996588Z tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_default_line_in_lines PASSED [  3%]
+2026-12-10T19:07:58.1009720Z tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_extra_key PASSED [  3%]
+2026-12-10T19:07:58.1017734Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram PASSED [  3%]
+2026-12-10T19:07:58.1026441Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[actor] PASSED [  3%]
+2026-12-10T19:07:58.1034549Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[external] PASSED [  3%]
+2026-12-10T19:07:58.1042542Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[process] PASSED [  3%]
+2026-12-10T19:07:58.1050759Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[system] PASSED [  4%]
+2026-12-10T19:07:58.1059942Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[store] PASSED [  4%]
+2026-12-10T19:07:58.1067978Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[start] PASSED [  4%]
+2026-12-10T19:07:58.1076753Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[question] PASSED [  4%]
+2026-12-10T19:07:58.1084931Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[action] PASSED [  4%]
+2026-12-10T19:07:58.1092944Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[result] PASSED [  4%]
+2026-12-10T19:07:58.1101161Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[none] PASSED [  4%]
+2026-12-10T19:07:58.1109989Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_hint_and_tip PASSED [  5%]
+2026-12-10T19:07:58.1117153Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unknown_line PASSED [  5%]
+2026-12-10T19:07:58.1126363Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[flowchart] PASSED [  5%]
+2026-12-10T19:07:58.1135020Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[dataflow] PASSED [  5%]
+2026-12-10T19:07:58.1143936Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[architecture] PASSED [  5%]
+2026-12-10T19:07:58.1152608Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[dataflow-td] PASSED [  5%]
+2026-12-10T19:07:58.1159559Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_frame PASSED [  5%]
+2026-12-10T19:07:58.1167392Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unsafe_id PASSED [  6%]
+2026-12-10T19:07:58.1174321Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state PASSED [  6%]
+2026-12-10T19:07:58.1181230Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state_representative PASSED [  6%]
+2026-12-10T19:07:58.1188334Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state_without_representative PASSED [  6%]
+2026-12-10T19:07:58.1195700Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_er PASSED [  6%]
+2026-12-10T19:07:58.1202630Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_er_relation_dropped PASSED [  6%]
+2026-12-10T19:07:58.1210686Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_marker_text PASSED [  6%]
+2026-12-10T19:07:58.1218239Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unknown_kind PASSED [  7%]
+2026-12-10T19:07:58.1225001Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_er_table_titles PASSED [  7%]
+2026-12-10T19:07:58.1245204Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_er_table_titles_when_duplicated_or_untitled PASSED [  7%]
+2026-12-10T19:07:58.1246620Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid PASSED [  7%]
+2026-12-10T19:07:58.1254913Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[flowchart] PASSED [  7%]
+2026-12-10T19:07:58.1262766Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[graph] PASSED [  7%]
+2026-12-10T19:07:58.1273320Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[er] PASSED [  7%]
+2026-12-10T19:07:58.1284256Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[state-v2] PASSED [  7%]
+2026-12-10T19:07:58.1294097Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[state] PASSED [  8%]
+2026-12-10T19:07:58.1303105Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_not_mappable PASSED [  8%]
+2026-12-10T19:07:58.1312940Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_clicks PASSED [  8%]
+2026-12-10T19:07:58.1322694Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_clicks_unsafe_id PASSED [  8%]
+2026-12-10T19:07:58.1332664Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_id_click PASSED [  8%]
+2026-12-10T19:07:58.1342112Z tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_id_click_not_flowchart PASSED [  8%]
+2026-12-10T19:07:58.1353976Z tests/unit/dev_docs/features/convert/test_embed.py::test_embed_paths PASSED [  8%]
+2026-12-10T19:07:58.1364499Z tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds PASSED [  9%]
+2026-12-10T19:07:58.1373880Z tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_in_code_block PASSED [  9%]
+2026-12-10T19:07:58.1382485Z tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_missing PASSED [  9%]
+2026-12-10T19:07:58.1389999Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_mermaid PASSED [  9%]
+2026-12-10T19:07:58.1396615Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_tree PASSED [  9%]
+2026-12-10T19:07:58.1402504Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_steps PASSED [  9%]
+2026-12-10T19:07:58.1408809Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_issue PASSED [  9%]
+2026-12-10T19:07:58.1414860Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_heading_link PASSED [ 10%]
+2026-12-10T19:07:58.1420596Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_no_issue_url PASSED [ 10%]
+2026-12-10T19:07:58.1427416Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_choices PASSED [ 10%]
+2026-12-10T19:07:58.1434367Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_id_link PASSED [ 10%]
+2026-12-10T19:07:58.1441211Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_id_link_no_heading PASSED [ 10%]
+2026-12-10T19:07:58.1448582Z tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_mermaid_click PASSED [ 10%]
+2026-12-10T19:07:58.1454860Z tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference PASSED [ 10%]
+2026-12-10T19:07:58.1461599Z tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference_when_heading PASSED [ 11%]
+2026-12-10T19:07:58.1468045Z tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference_when_unknown PASSED [ 11%]
+2026-12-10T19:07:58.1474483Z tests/unit/dev_docs/features/convert/test_inline.py::test_link_decisions PASSED [ 11%]
+2026-12-10T19:07:58.1480794Z tests/unit/dev_docs/features/convert/test_inline.py::test_heading_anchor PASSED [ 11%]
+2026-12-10T19:07:58.1487515Z tests/unit/dev_docs/features/convert/test_inline.py::test_link_target PASSED [ 11%]
+2026-12-10T19:07:58.1494467Z tests/unit/dev_docs/features/convert/test_inline.py::test_link_target_when_unknown PASSED [ 11%]
+2026-12-10T19:07:58.1503666Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown PASSED [ 11%]
+2026-12-10T19:07:58.1512300Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections PASSED [ 12%]
+2026-12-10T19:07:58.1520769Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_no_schema PASSED [ 12%]
+2026-12-10T19:07:58.1528579Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_title_and_lead PASSED [ 12%]
+2026-12-10T19:07:58.1536510Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_hidden PASSED [ 12%]
+2026-12-10T19:07:58.1545219Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_attributes PASSED [ 12%]
+2026-12-10T19:07:58.1552824Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_multiline PASSED [ 12%]
+2026-12-10T19:07:58.1562143Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_diagram PASSED [ 12%]
+2026-12-10T19:07:58.1575125Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_er PASSED [ 13%]
+2026-12-10T19:07:58.1581838Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading PASSED [ 13%]
+2026-12-10T19:07:58.1588918Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_section PASSED [ 13%]
+2026-12-10T19:07:58.1595733Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_not_heading PASSED [ 13%]
+2026-12-10T19:07:58.1602120Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_nested_brackets PASSED [ 13%]
+2026-12-10T19:07:58.1610093Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[unclosed] PASSED [ 13%]
+2026-12-10T19:07:58.1617637Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[extra_close] PASSED [ 13%]
+2026-12-10T19:07:58.1624790Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[reversed] PASSED [ 14%]
+2026-12-10T19:07:58.1631904Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[name_after_close] PASSED [ 14%]
+2026-12-10T19:07:58.1639167Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[empty_name] PASSED [ 14%]
+2026-12-10T19:07:58.1647480Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order[order] PASSED [ 14%]
+2026-12-10T19:07:58.1655105Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order[same_value_first] PASSED [ 14%]
+2026-12-10T19:07:58.1662473Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[over] PASSED [ 14%]
+2026-12-10T19:07:58.1670294Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[zero] PASSED [ 14%]
+2026-12-10T19:07:58.1677417Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[no_element] PASSED [ 15%]
+2026-12-10T19:07:58.1684289Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[superscript] PASSED [ 15%]
+2026-12-10T19:07:58.1692385Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[key] PASSED [ 15%]
+2026-12-10T19:07:58.1700207Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[title] PASSED [ 15%]
+2026-12-10T19:07:58.1707735Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[missing] PASSED [ 15%]
+2026-12-10T19:07:58.1714105Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_consecutive_brackets PASSED [ 15%]
+2026-12-10T19:07:58.1721048Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[name] PASSED [ 15%]
+2026-12-10T19:07:58.1728197Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[dict_key] PASSED [ 15%]
+2026-12-10T19:07:58.1735263Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[inside_empty] PASSED [ 16%]
+2026-12-10T19:07:58.1741949Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[name] PASSED [ 16%]
+2026-12-10T19:07:58.1749268Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[dict_key] PASSED [ 16%]
+2026-12-10T19:07:58.1756414Z tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[inside_hidden] PASSED [ 16%]
+2026-12-10T19:07:58.1764334Z tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors PASSED [ 16%]
+2026-12-10T19:07:58.1772389Z tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_other_item PASSED [ 16%]
+2026-12-10T19:07:58.1780473Z tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_text_heading PASSED [ 16%]
+2026-12-10T19:07:58.1788527Z tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_code_block PASSED [ 17%]
+2026-12-10T19:07:58.1796069Z tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_hidden PASSED [ 17%]
+2026-12-10T19:07:58.1803643Z tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_not_atx PASSED [ 17%]
+2026-12-10T19:07:58.1811836Z tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_closing_hashes PASSED [ 17%]
+2026-12-10T19:07:58.1820129Z tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_tilde_fence PASSED [ 17%]
+2026-12-10T19:07:58.1828030Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_test_files PASSED [ 17%]
+2026-12-10T19:07:58.1835589Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_examples PASSED [ 17%]
+2026-12-10T19:07:58.1846490Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key PASSED [ 18%]
+2026-12-10T19:07:58.1857071Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key_physical_name PASSED [ 18%]
+2026-12-10T19:07:58.1867819Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key_duplicate_heading PASSED [ 18%]
+2026-12-10T19:07:58.1875819Z tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table PASSED [ 18%]
+2026-12-10T19:07:58.1883497Z tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_objects PASSED [ 18%]
+2026-12-10T19:07:58.1890322Z tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_physical_name PASSED [ 18%]
+2026-12-10T19:07:58.1897262Z tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_closed_and_hidden PASSED [ 18%]
+2026-12-10T19:07:58.1905541Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_decisions PASSED [ 19%]
+2026-12-10T19:07:58.1912078Z tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_wide PASSED [ 19%]
+2026-12-10T19:07:58.1919450Z tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_decisions PASSED [ 19%]
+2026-12-10T19:07:58.1925845Z tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes PASSED [ 19%]
+2026-12-10T19:07:58.1932474Z tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes_when_long PASSED [ 19%]
+2026-12-10T19:07:58.1941487Z tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_item_ranges PASSED [ 19%]
+2026-12-10T19:07:58.1947750Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_of_when_not_mapping PASSED [ 19%]
+2026-12-10T19:07:58.1955950Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_title_or[title] PASSED [ 20%]
+2026-12-10T19:07:58.1963131Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_title_or[empty] PASSED [ 20%]
+2026-12-10T19:07:58.1970653Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_title_or[missing] PASSED [ 20%]
+2026-12-10T19:07:58.1978206Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_heading_or[heading] PASSED [ 20%]
+2026-12-10T19:07:58.1985719Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_heading_or[title] PASSED [ 20%]
+2026-12-10T19:07:58.1992720Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_heading_or[key] PASSED [ 20%]
+2026-12-10T19:07:58.1999094Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_properties PASSED [ 20%]
+2026-12-10T19:07:58.2006458Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_properties_when_missing[missing] PASSED [ 21%]
+2026-12-10T19:07:58.2013648Z tests/unit/dev_docs/features/convert/test_schema_node.py::test_properties_when_missing[null] PASSED [ 21%]
+2026-12-10T19:07:58.2022711Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render PASSED [ 21%]
+2026-12-10T19:07:58.2030183Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_converter PASSED [ 21%]
+2026-12-10T19:07:58.2037649Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_failure PASSED [ 21%]
+2026-12-10T19:07:58.2045999Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_markdown PASSED [ 21%]
+2026-12-10T19:07:58.2053916Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_records PASSED [ 21%]
+2026-12-10T19:07:58.2063026Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_id_link PASSED [ 22%]
+2026-12-10T19:07:58.2073045Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_id_link_duplicate PASSED [ 22%]
+2026-12-10T19:07:58.2081575Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish PASSED [ 22%]
+2026-12-10T19:07:58.2088245Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish_when_table_marker PASSED [ 22%]
+2026-12-10T19:07:58.2096105Z tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish_when_embed PASSED [ 22%]
+2026-12-10T19:07:58.2263619Z tests/unit/dev_docs/features/documents/test_aliases.py::test_alias_schema PASSED [ 22%]
+2026-12-10T19:07:58.2271455Z tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document PASSED [ 22%]
+2026-12-10T19:07:58.2278983Z tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document_when_aliases_number PASSED [ 23%]
+2026-12-10T19:07:58.2286181Z tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document_when_required_missing PASSED [ 23%]
+2026-12-10T19:07:58.2292684Z tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document_when_aliases_string PASSED [ 23%]
+2026-12-10T19:07:58.2300742Z tests/unit/dev_docs/features/documents/test_aliases.py::test_collect_aliases PASSED [ 23%]
+2026-12-10T19:07:58.2308880Z tests/unit/dev_docs/features/documents/test_aliases.py::test_collect_aliases_when_no_alias_rows PASSED [ 23%]
+2026-12-10T19:07:58.2315450Z tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path PASSED [ 23%]
+2026-12-10T19:07:58.2323277Z tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path_when_invalid[empty-key] PASSED [ 23%]
+2026-12-10T19:07:58.2330792Z tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path_when_invalid[bad-index] PASSED [ 23%]
+2026-12-10T19:07:58.2337270Z tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path_when_selector PASSED [ 24%]
+2026-12-10T19:07:58.2342987Z tests/unit/dev_docs/features/documents/test_fields.py::test_get_field PASSED [ 24%]
+2026-12-10T19:07:58.2350274Z tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_missing[a.x] PASSED [ 24%]
+2026-12-10T19:07:58.2357886Z tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_missing[a.b[3].c] PASSED [ 24%]
+2026-12-10T19:07:58.2364690Z tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_missing[a.b.c] PASSED [ 24%]
+2026-12-10T19:07:58.2370860Z tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_selector PASSED [ 24%]
+2026-12-10T19:07:58.2379147Z tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[markdown] PASSED [ 24%]
+2026-12-10T19:07:58.2387323Z tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[upper-case] PASSED [ 25%]
+2026-12-10T19:07:58.2394884Z tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[source-code] PASSED [ 25%]
+2026-12-10T19:07:58.2402925Z tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[no-body-file] PASSED [ 25%]
+2026-12-10T19:07:58.2409953Z tests/unit/dev_docs/features/filter/test_fields.py::test_field_values PASSED [ 25%]
+2026-12-10T19:07:58.2416778Z tests/unit/dev_docs/features/filter/test_fields.py::test_field_values_when_columns PASSED [ 25%]
+2026-12-10T19:07:58.2423335Z tests/unit/dev_docs/features/filter/test_fields.py::test_heading_lines PASSED [ 25%]
+2026-12-10T19:07:58.2429973Z tests/unit/dev_docs/features/filter/test_filters.py::test_parse_compare_value PASSED [ 25%]
+2026-12-10T19:07:58.2437116Z tests/unit/dev_docs/features/filter/test_filters.py::test_parse_compare_value_when_invalid PASSED [ 26%]
+2026-12-10T19:07:58.2445173Z tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter PASSED [ 26%]
+2026-12-10T19:07:58.2452118Z tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_match_all PASSED [ 26%]
+2026-12-10T19:07:58.2459021Z tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_case_sensitive PASSED [ 26%]
+2026-12-10T19:07:58.2467117Z tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_regex_lines PASSED [ 26%]
+2026-12-10T19:07:58.2474282Z tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_not PASSED [ 26%]
+2026-12-10T19:07:58.2484195Z tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_glob PASSED [ 26%]
+2026-12-10T19:07:58.2490831Z tests/unit/dev_docs/features/filter/test_filters.py::test_check_filter_when_group_keys PASSED [ 27%]
+2026-12-10T19:07:58.2498377Z tests/unit/dev_docs/features/filter/test_filters.py::test_check_filter_when_not_child PASSED [ 27%]
+2026-12-10T19:07:58.2504486Z tests/unit/dev_docs/features/filter/test_filters.py::test_check_filter_when_matches PASSED [ 27%]
+2026-12-10T19:07:58.2511716Z tests/unit/dev_docs/features/filter/test_filters.py::test_compile_regex PASSED [ 27%]
+2026-12-10T19:07:58.2518092Z tests/unit/dev_docs/features/lifecycle/test_control.py::test_attach PASSED [ 27%]
+2026-12-10T19:07:58.2524186Z tests/unit/dev_docs/features/lifecycle/test_control.py::test_request PASSED [ 27%]
+2026-12-10T19:07:58.2531087Z tests/unit/dev_docs/features/lifecycle/test_control.py::test_request_when_in_progress PASSED [ 27%]
+2026-12-10T19:07:58.2547163Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone PASSED [ 28%]
+2026-12-10T19:07:58.2560012Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_up_to_date PASSED [ 28%]
+2026-12-10T19:07:58.2575957Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_migration_needed PASSED [ 28%]
+2026-12-10T19:07:58.2588806Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_in_progress PASSED [ 28%]
+2026-12-10T19:07:58.2601842Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_up_to_date_then_again PASSED [ 28%]
+2026-12-10T19:07:58.2616556Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_failed_then_again PASSED [ 28%]
+2026-12-10T19:07:58.2630685Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_failed PASSED [ 28%]
+2026-12-10T19:07:58.2644320Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_timeout PASSED [ 29%]
+2026-12-10T19:07:58.2658438Z tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_not_found PASSED [ 29%]
+2026-12-10T19:07:58.2665859Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations PASSED [ 29%]
+2026-12-10T19:07:58.2672287Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_mapped_tags PASSED [ 29%]
+2026-12-10T19:07:58.2679012Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_unmappable PASSED [ 29%]
+2026-12-10T19:07:58.2685218Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_mapped_name PASSED [ 29%]
+2026-12-10T19:07:58.2714070Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits PASSED [ 29%]
+2026-12-10T19:07:58.2736015Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_validation_failed PASSED [ 30%]
+2026-12-10T19:07:58.2756860Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_not_permitted PASSED [ 30%]
+2026-12-10T19:07:58.2776192Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_timed_out PASSED [ 30%]
+2026-12-10T19:07:58.2797080Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_dry_run PASSED [ 30%]
+2026-12-10T19:07:58.2817700Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_mapped_tags PASSED [ 30%]
+2026-12-10T19:07:58.2838098Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_base_commit_unusable PASSED [ 30%]
+2026-12-10T19:07:58.2859129Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_conflict PASSED [ 30%]
+2026-12-10T19:07:58.2873464Z tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions PASSED [ 30%]
+2026-12-10T19:07:58.2891529Z tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions_when_not_found PASSED [ 31%]
+2026-12-10T19:07:58.2898993Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_conflict PASSED [ 31%]
+2026-12-10T19:07:58.2905951Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_conflict_when_version_mismatch PASSED [ 31%]
+2026-12-10T19:07:58.2912057Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_conflict_when_script_missing PASSED [ 31%]
+2026-12-10T19:07:58.2918560Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_conflict_when_no_pr_url PASSED [ 31%]
+2026-12-10T19:07:58.2932829Z tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions_when_key_missing PASSED [ 31%]
+2026-12-10T19:07:58.2947615Z tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions_when_base_commit_missing PASSED [ 31%]
+2026-12-10T19:07:58.2960713Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_body PASSED [ 32%]
+2026-12-10T19:07:58.2971744Z tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_whole_file_unparsable PASSED [ 32%]
+2026-12-10T19:07:58.3019090Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_body_path_unknown[unknown-path] PASSED [ 32%]
+2026-12-10T19:07:58.3058647Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_body_path_unknown[not-editable] PASSED [ 32%]
+2026-12-10T19:07:58.3073073Z tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions_when_body PASSED [ 32%]
+2026-12-10T19:07:58.3085152Z tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits PASSED [ 32%]
+2026-12-10T19:07:58.3093554Z tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_column_not_editable[description] PASSED [ 32%]
+2026-12-10T19:07:58.3101547Z tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_column_not_editable[path] PASSED [ 33%]
+2026-12-10T19:07:58.3111767Z tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_whole_file_mixed PASSED [ 33%]
+2026-12-10T19:07:58.3122563Z tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_whole_file_unparsable PASSED [ 33%]
+2026-12-10T19:07:58.3149170Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_replaced PASSED [ 33%]
+2026-12-10T19:07:58.3176136Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_response_invalid PASSED [ 33%]
+2026-12-10T19:07:58.3202199Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_null_values PASSED [ 33%]
+2026-12-10T19:07:58.3227736Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_null_results PASSED [ 33%]
+2026-12-10T19:07:58.3249019Z tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_null_problem_lists PASSED [ 34%]
+2026-12-10T19:07:58.3255714Z tests/unit/dev_docs/features/metadata/test_metadata.py::test_key_mapping PASSED [ 34%]
+2026-12-10T19:07:58.3290518Z tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata PASSED [ 34%]
+2026-12-10T19:07:58.3316371Z tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_mapped PASSED [ 34%]
+2026-12-10T19:07:58.3339473Z tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_rule_index_missing PASSED [ 34%]
+2026-12-10T19:07:58.3353099Z tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_unreachable PASSED [ 34%]
+2026-12-10T19:07:58.3383880Z tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_ref_omitted PASSED [ 34%]
+2026-12-10T19:07:58.3413919Z tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_ref PASSED [ 35%]
+2026-12-10T19:07:58.3438011Z tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_ref_not_found PASSED [ 35%]
+2026-12-10T19:07:58.4439125Z tests/unit/dev_docs/features/metadata/test_route.py::test_build_metadata_router_when_metadata PASSED [ 35%]
+2026-12-10T19:07:58.4528578Z tests/unit/dev_docs/features/metadata/test_route.py::test_build_metadata_router_when_cross_origin PASSED [ 35%]
+2026-12-10T19:07:58.4628321Z tests/unit/dev_docs/features/metadata/test_route.py::test_build_metadata_router_when_ref PASSED [ 35%]
+2026-12-10T19:07:58.4635325Z tests/unit/dev_docs/features/migrate/test_service.py::test_resolve_target PASSED [ 35%]
+2026-12-10T19:07:58.4677852Z tests/unit/dev_docs/features/migrate/test_service.py::test_plan_migration PASSED [ 35%]
+2026-12-10T19:07:58.4700789Z tests/unit/dev_docs/features/migrate/test_service.py::test_plan_migration_when_current PASSED [ 36%]
+2026-12-10T19:07:58.4717902Z tests/unit/dev_docs/features/migrate/test_service.py::test_plan_migration_when_newer PASSED [ 36%]
+2026-12-10T19:07:58.4733477Z tests/unit/dev_docs/features/migrate/test_service.py::test_plan_migration_when_no_version PASSED [ 36%]
+2026-12-10T19:07:58.4932720Z tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration PASSED [ 36%]
+2026-12-10T19:07:58.5029605Z tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_record PASSED [ 36%]
+2026-12-10T19:07:58.5051387Z tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_destructive PASSED [ 36%]
+2026-12-10T19:07:58.5128762Z tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_invalid_result PASSED [ 36%]
+2026-12-10T19:07:58.5164379Z tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_changed PASSED [ 37%]
+2026-12-10T19:07:58.5274270Z tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_export_sources PASSED [ 37%]
+2026-12-10T19:07:58.5330043Z tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_export_unreachable PASSED [ 37%]
+2026-12-10T19:07:58.5403978Z tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_export_unexpected_status PASSED [ 37%]
+2026-12-10T19:07:58.5448184Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources PASSED [ 37%]
+2026-12-10T19:07:58.5480116Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_id_omitted PASSED [ 37%]
+2026-12-10T19:07:58.5507246Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_name_unresolved PASSED [ 37%]
+2026-12-10T19:07:58.5531084Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_save_timeout PASSED [ 38%]
+2026-12-10T19:07:58.5564799Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_save_timeout_with_id_omitted PASSED [ 38%]
+2026-12-10T19:07:58.5587873Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_save_unconfirmed PASSED [ 38%]
+2026-12-10T19:07:58.5602578Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_fetch_unreachable PASSED [ 38%]
+2026-12-10T19:07:58.5646532Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_rejected PASSED [ 38%]
+2026-12-10T19:07:58.5681016Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_conflict PASSED [ 38%]
+2026-12-10T19:07:58.5749619Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_disabled_id_omitted PASSED [ 38%]
+2026-12-10T19:07:58.5784696Z tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_storage PASSED [ 38%]
+2026-12-10T19:07:58.5822717Z tests/unit/dev_docs/features/migrate/test_steps.py::test_load_steps PASSED [ 39%]
+2026-12-10T19:07:58.5839613Z tests/unit/dev_docs/features/migrate/test_steps.py::test_load_steps_when_none PASSED [ 39%]
+2026-12-10T19:07:58.5862464Z tests/unit/dev_docs/features/migrate/test_steps.py::test_load_steps_when_invalid_op PASSED [ 39%]
+2026-12-10T19:07:58.5892793Z tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_rename PASSED [ 39%]
+2026-12-10T19:07:58.5908265Z tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_add PASSED [ 39%]
+2026-12-10T19:07:58.5920515Z tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_delete PASSED [ 39%]
+2026-12-10T19:07:58.5932955Z tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_rename_conflict PASSED [ 39%]
+2026-12-10T19:07:58.5948939Z tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_delete_value PASSED [ 40%]
+2026-12-10T19:07:58.5990799Z tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_lift PASSED [ 40%]
+2026-12-10T19:07:58.6028187Z tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_unwrap PASSED [ 40%]
+2026-12-10T19:07:58.6047001Z tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_lift_conflict PASSED [ 40%]
+2026-12-10T19:07:58.6054387Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_flatten_vars PASSED [ 40%]
+2026-12-10T19:07:58.6097849Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_environment PASSED [ 40%]
+2026-12-10T19:07:58.6111083Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_environment_when_traced PASSED [ 40%]
+2026-12-10T19:07:58.6119292Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_values PASSED [ 41%]
+2026-12-10T19:07:58.6130211Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_values_when_type_mismatch PASSED [ 41%]
+2026-12-10T19:07:58.6147585Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_compile_parts PASSED [ 41%]
+2026-12-10T19:07:58.6157438Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_compile_parts_when_syntax_error PASSED [ 41%]
+2026-12-10T19:07:58.6175446Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_compile_parts_when_condition_braced PASSED [ 41%]
+2026-12-10T19:07:58.6198271Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example PASSED [ 41%]
+2026-12-10T19:07:58.6220372Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_condition_false PASSED [ 41%]
+2026-12-10T19:07:58.6233562Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_hook PASSED [ 42%]
+2026-12-10T19:07:58.6249315Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_agent PASSED [ 42%]
+2026-12-10T19:07:58.6264419Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_lang_missing PASSED [ 42%]
+2026-12-10T19:07:58.6275944Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_undefined PASSED [ 42%]
+2026-12-10T19:07:58.6297423Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_syntax_error PASSED [ 42%]
+2026-12-10T19:07:58.6310957Z tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_runtime_error PASSED [ 42%]
+2026-12-10T19:07:58.6702753Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompt_set_render PASSED [ 42%]
+2026-12-10T19:07:58.7075667Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompt_set_render_when_lang_missing PASSED [ 43%]
+2026-12-10T19:07:58.7081749Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompts_dir PASSED [ 43%]
+2026-12-10T19:07:58.7094314Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompts_dir_when_env PASSED [ 43%]
+2026-12-10T19:07:58.7467023Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts PASSED [ 43%]
+2026-12-10T19:07:58.7824744Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_agent PASSED [ 43%]
+2026-12-10T19:07:58.8192316Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_schema_violation PASSED [ 43%]
+2026-12-10T19:07:58.8546653Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_many_violations PASSED [ 43%]
+2026-12-10T19:07:58.8910366Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_id_mismatch PASSED [ 44%]
+2026-12-10T19:07:58.9270676Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_syntax_error PASSED [ 44%]
+2026-12-10T19:07:58.9631828Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_undefined_variable PASSED [ 44%]
+2026-12-10T19:07:58.9974389Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_required_missing PASSED [ 44%]
+2026-12-10T19:07:59.0374403Z tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_bundled PASSED [ 44%]
+2026-12-10T19:07:59.0380384Z tests/unit/dev_docs/features/settings/test_query.py::test_config_path PASSED [ 44%]
+2026-12-10T19:07:59.0388358Z tests/unit/dev_docs/features/settings/test_query.py::test_config_path_when_unset PASSED [ 44%]
+2026-12-10T19:07:59.0394883Z tests/unit/dev_docs/features/settings/test_query.py::test_config_path_when_xdg_config_home_set PASSED [ 45%]
+2026-12-10T19:07:59.0400831Z tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir PASSED [ 45%]
+2026-12-10T19:07:59.0409554Z tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir_when_unset_or_relative[env0] PASSED [ 45%]
+2026-12-10T19:07:59.0417668Z tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir_when_unset_or_relative[env1] PASSED [ 45%]
+2026-12-10T19:07:59.0425287Z tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir_when_unset_or_relative[env2] PASSED [ 45%]
+2026-12-10T19:07:59.0431129Z tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path PASSED [ 45%]
+2026-12-10T19:07:59.0437632Z tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path_when_config_value PASSED [ 45%]
+2026-12-10T19:07:59.0443577Z tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path_when_xdg_state_home_set PASSED [ 46%]
+2026-12-10T19:07:59.0450818Z tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path_when_unset PASSED [ 46%]
+2026-12-10T19:07:59.0503827Z tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config PASSED [ 46%]
+2026-12-10T19:07:59.0559315Z tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_mdmark_version PASSED [ 46%]
+2026-12-10T19:07:59.0612050Z tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_state_dir_env_set PASSED [ 46%]
+2026-12-10T19:07:59.0625082Z tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_missing PASSED [ 46%]
+2026-12-10T19:07:59.0641038Z tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_yaml_broken PASSED [ 46%]
+2026-12-10T19:07:59.0698247Z tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_schema_invalid PASSED [ 46%]
+2026-12-10T19:07:59.0752244Z tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_leftover_sources PASSED [ 47%]
+2026-12-10T19:07:59.0793433Z tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config PASSED [ 47%]
+2026-12-10T19:07:59.0835195Z tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_newer_version PASSED [ 47%]
+2026-12-10T19:07:59.0877018Z tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_project_index_invalid PASSED [ 47%]
+2026-12-10T19:07:59.0917977Z tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_leftover_sources PASSED [ 47%]
+2026-12-10T19:07:59.0930852Z tests/unit/dev_docs/features/settings/test_query.py::test_listen_port PASSED [ 47%]
+2026-12-10T19:07:59.0942510Z tests/unit/dev_docs/features/settings/test_query.py::test_listen_port_when_unset PASSED [ 47%]
+2026-12-10T19:07:59.0955223Z tests/unit/dev_docs/features/settings/test_query.py::test_listen_port_when_invalid PASSED [ 48%]
+2026-12-10T19:07:59.1034868Z tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_get PASSED [ 48%]
+2026-12-10T19:07:59.1112895Z tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_put PASSED [ 48%]
+2026-12-10T19:07:59.1183046Z tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_pending_reload PASSED [ 48%]
+2026-12-10T19:07:59.1257250Z tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_rejected PASSED [ 48%]
+2026-12-10T19:07:59.1336802Z tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_unexpected_status PASSED [ 48%]
+2026-12-10T19:07:59.1432664Z tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_unreachable PASSED [ 48%]
+2026-12-10T19:07:59.1507075Z tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_version_conflict PASSED [ 49%]
+2026-12-10T19:07:59.1577552Z tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_storage PASSED [ 49%]
+2026-12-10T19:07:59.1595824Z tests/unit/dev_docs/features/settings/test_service.py::test_save_sources PASSED [ 49%]
+2026-12-10T19:07:59.1611859Z tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_defaults PASSED [ 49%]
+2026-12-10T19:07:59.1628085Z tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_outside_read_false PASSED [ 49%]
+2026-12-10T19:07:59.1642209Z tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_rejected PASSED [ 49%]
+2026-12-10T19:07:59.1658414Z tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_expected_version PASSED [ 49%]
+2026-12-10T19:07:59.1673160Z tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_version_conflict PASSED [ 50%]
+2026-12-10T19:07:59.1690896Z tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_storage PASSED [ 50%]
+2026-12-10T19:07:59.1729688Z tests/unit/dev_docs/features/view/test_columns.py::test_save PASSED      [ 50%]
+2026-12-10T19:07:59.1743146Z tests/unit/dev_docs/features/view/test_columns.py::test_get_when_not_list_value PASSED [ 50%]
+2026-12-10T19:07:59.1758244Z tests/unit/dev_docs/features/view/test_columns.py::test_get_when_not_iterable_value PASSED [ 50%]
+2026-12-10T19:07:59.1807745Z tests/unit/dev_docs/features/view/test_document.py::test_get_document PASSED [ 50%]
+2026-12-10T19:07:59.1861365Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_diff PASSED [ 50%]
+2026-12-10T19:07:59.1904460Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_convert_failed PASSED [ 51%]
+2026-12-10T19:07:59.1944473Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_yaml_unreadable PASSED [ 51%]
+2026-12-10T19:07:59.1984618Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_missing PASSED [ 51%]
+2026-12-10T19:07:59.2029265Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_not_git PASSED [ 51%]
+2026-12-10T19:07:59.2080300Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_aliases PASSED [ 51%]
+2026-12-10T19:07:59.2121010Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_decision PASSED [ 51%]
+2026-12-10T19:07:59.2160710Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_decision_name PASSED [ 51%]
+2026-12-10T19:07:59.2231902Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_not_in_nav PASSED [ 52%]
+2026-12-10T19:07:59.2271908Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_decision_ambiguous PASSED [ 52%]
+2026-12-10T19:07:59.2375273Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_body_path PASSED [ 52%]
+2026-12-10T19:07:59.2422830Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_embed PASSED [ 52%]
+2026-12-10T19:07:59.2445648Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_unreachable PASSED [ 52%]
+2026-12-10T19:07:59.2452483Z tests/unit/dev_docs/features/view/test_document.py::test_not_found_fields PASSED [ 52%]
+2026-12-10T19:07:59.2498200Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_requests_concurrent PASSED [ 52%]
+2026-12-10T19:07:59.4533565Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_total_timeout PASSED [ 53%]
+2026-12-10T19:07:59.4614686Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_list_reused PASSED [ 53%]
+2026-12-10T19:07:59.4720487Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_diff_list_reused PASSED [ 53%]
+2026-12-10T19:07:59.4794289Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_config_changed PASSED [ 53%]
+2026-12-10T19:07:59.4870520Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_list_not_cacheable PASSED [ 53%]
+2026-12-10T19:07:59.4897850Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_source_unknown PASSED [ 53%]
+2026-12-10T19:07:59.4954026Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_edit PASSED [ 53%]
+2026-12-10T19:07:59.4998640Z tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_edit_other_ref PASSED [ 53%]
+2026-12-10T19:07:59.5005729Z tests/unit/dev_docs/features/view/test_document_lists.py::test_get_when_used PASSED [ 54%]
+2026-12-10T19:07:59.5012631Z tests/unit/dev_docs/features/view/test_document_lists.py::test_put_when_limit_exceeded PASSED [ 54%]
+2026-12-10T19:07:59.5022405Z tests/unit/dev_docs/features/view/test_document_lists.py::test_fetch_when_shared PASSED [ 54%]
+2026-12-10T19:07:59.5032148Z tests/unit/dev_docs/features/view/test_document_lists.py::test_fetch_when_failed PASSED [ 54%]
+2026-12-10T19:07:59.5041326Z tests/unit/dev_docs/features/view/test_document_lists.py::test_fetch_when_waiter_cancelled PASSED [ 54%]
+2026-12-10T19:07:59.5048073Z tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit PASSED [ 54%]
+2026-12-10T19:07:59.5056874Z tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit_when_unresolvable[expression] PASSED [ 54%]
+2026-12-10T19:07:59.5064846Z tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit_when_unresolvable[unknown-branch] PASSED [ 55%]
+2026-12-10T19:07:59.5073333Z tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit_when_unresolvable[not-git] PASSED [ 55%]
+2026-12-10T19:07:59.5095440Z tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit PASSED [ 55%]
+2026-12-10T19:07:59.5103997Z tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_markdown PASSED [ 55%]
+2026-12-10T19:07:59.5113234Z tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[not-write-api-kind] PASSED [ 55%]
+2026-12-10T19:07:59.5122077Z tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[sqlite] PASSED [ 55%]
+2026-12-10T19:07:59.5131373Z tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[metadata-only] PASSED [ 55%]
+2026-12-10T19:07:59.5140371Z tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[not-markdown-body] PASSED [ 56%]
+2026-12-10T19:07:59.5159399Z tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_converter PASSED [ 56%]
+2026-12-10T19:07:59.5167705Z tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_failure PASSED [ 56%]
+2026-12-10T19:07:59.5189225Z tests/unit/dev_docs/features/view/test_edit.py::test_dump_source PASSED  [ 56%]
+2026-12-10T19:07:59.5197212Z tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks PASSED [ 56%]
+2026-12-10T19:07:59.5204320Z tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_keyed_array PASSED [ 56%]
+2026-12-10T19:07:59.5211451Z tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_sections PASSED [ 56%]
+2026-12-10T19:07:59.5218523Z tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_hidden PASSED [ 57%]
+2026-12-10T19:07:59.5226331Z tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_ranges_missing PASSED [ 57%]
+2026-12-10T19:07:59.5281466Z tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths PASSED [ 57%]
+2026-12-10T19:07:59.5316022Z tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_markdown PASSED [ 57%]
+2026-12-10T19:07:59.5351860Z tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[not-markdown-body] PASSED [ 57%]
+2026-12-10T19:07:59.5386572Z tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[metadata-only] PASSED [ 57%]
+2026-12-10T19:07:59.5421510Z tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[not-write-api-kind] PASSED [ 57%]
+2026-12-10T19:07:59.5470060Z tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_rendered PASSED [ 58%]
+2026-12-10T19:07:59.5536888Z tests/unit/dev_docs/features/view/test_edit.py::test_preview_document PASSED [ 58%]
+2026-12-10T19:07:59.5578616Z tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_yaml_invalid PASSED [ 58%]
+2026-12-10T19:07:59.5641154Z tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_converter PASSED [ 58%]
+2026-12-10T19:07:59.5674818Z tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_markdown PASSED [ 58%]
+2026-12-10T19:07:59.5708299Z tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_missing PASSED [ 58%]
+2026-12-10T19:07:59.5719086Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav PASSED     [ 58%]
+2026-12-10T19:07:59.5730671Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_no_nav PASSED [ 59%]
+2026-12-10T19:07:59.5742745Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_metadata_filter PASSED [ 59%]
+2026-12-10T19:07:59.5753354Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_metadata_column_renamed PASSED [ 59%]
+2026-12-10T19:07:59.5765850Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_folder PASSED [ 59%]
+2026-12-10T19:07:59.5775757Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_common_keys PASSED [ 59%]
+2026-12-10T19:07:59.5785068Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_tag_prefix PASSED [ 59%]
+2026-12-10T19:07:59.5793318Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_yaml_kind PASSED [ 59%]
+2026-12-10T19:07:59.5803122Z tests/unit/dev_docs/features/view/test_nav.py::test_folder_items PASSED  [ 60%]
+2026-12-10T19:07:59.5812659Z tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_multiple_globs PASSED [ 60%]
+2026-12-10T19:07:59.5820301Z tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_records PASSED [ 60%]
+2026-12-10T19:07:59.5827539Z tests/unit/dev_docs/features/view/test_nav.py::test_mark_nav_changes PASSED [ 60%]
+2026-12-10T19:07:59.5834425Z tests/unit/dev_docs/features/view/test_nav.py::test_mark_nav_changes_when_deleted PASSED [ 60%]
+2026-12-10T19:07:59.5841102Z tests/unit/dev_docs/features/view/test_nav.py::test_mark_nav_changes_when_group_missing PASSED [ 60%]
+2026-12-10T19:07:59.5854350Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_filter PASSED [ 60%]
+2026-12-10T19:07:59.5864859Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_records_filter PASSED [ 61%]
+2026-12-10T19:07:59.5873599Z tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_excluded PASSED [ 61%]
+2026-12-10T19:07:59.5879955Z tests/unit/dev_docs/features/view/test_nav.py::test_row_title PASSED     [ 61%]
+2026-12-10T19:07:59.5887007Z tests/unit/dev_docs/features/view/test_nav.py::test_row_title_when_no_title PASSED [ 61%]
+2026-12-10T19:07:59.5893798Z tests/unit/dev_docs/features/view/test_paths.py::test_page_path PASSED   [ 61%]
+2026-12-10T19:07:59.5900697Z tests/unit/dev_docs/features/view/test_paths.py::test_find_page PASSED   [ 61%]
+2026-12-10T19:07:59.5907973Z tests/unit/dev_docs/features/view/test_paths.py::test_find_page_when_body_path PASSED [ 61%]
+2026-12-10T19:07:59.5915291Z tests/unit/dev_docs/features/view/test_paths.py::test_find_page_when_missing PASSED [ 61%]
+2026-12-10T19:07:59.6136639Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_document PASSED [ 62%]
+2026-12-10T19:07:59.6345071Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_document_missing PASSED [ 62%]
+2026-12-10T19:07:59.6548292Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_search PASSED [ 62%]
+2026-12-10T19:07:59.6716040Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_query_too_long PASSED [ 62%]
+2026-12-10T19:07:59.6904276Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_refs PASSED [ 62%]
+2026-12-10T19:07:59.7591687Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_columns PASSED [ 62%]
+2026-12-10T19:07:59.7770777Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_cross_origin PASSED [ 62%]
+2026-12-10T19:07:59.7998061Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_project_index_unreachable PASSED [ 63%]
+2026-12-10T19:07:59.8202459Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_preview PASSED [ 63%]
+2026-12-10T19:07:59.8394404Z tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_preview_not_yaml PASSED [ 63%]
+2026-12-10T19:07:59.8420486Z tests/unit/dev_docs/features/view/test_search.py::test_screen_search PASSED [ 63%]
+2026-12-10T19:07:59.8437369Z tests/unit/dev_docs/features/view/test_search.py::test_screen_search_when_unreachable PASSED [ 63%]
+2026-12-10T19:07:59.8474184Z tests/unit/dev_docs/features/view/test_search.py::test_screen_search_when_excluded PASSED [ 63%]
+2026-12-10T19:07:59.8498600Z tests/unit/dev_docs/features/view/test_search.py::test_screen_search_when_match_count PASSED [ 63%]
+2026-12-10T19:07:59.8510192Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_refused PASSED [ 64%]
+2026-12-10T19:07:59.8521247Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_timeout PASSED [ 64%]
+2026-12-10T19:08:00.0548234Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_total_timeout PASSED [ 64%]
+2026-12-10T19:08:00.0566222Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[source] PASSED [ 64%]
+2026-12-10T19:08:00.0581339Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[not_served] PASSED [ 64%]
+2026-12-10T19:08:00.0596167Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[ref] PASSED [ 64%]
+2026-12-10T19:08:00.0610500Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[doc] PASSED [ 64%]
+2026-12-10T19:08:00.0623030Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_unexpected_status PASSED [ 65%]
+2026-12-10T19:08:00.0636904Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_sources PASSED [ 65%]
+2026-12-10T19:08:00.0654941Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view PASSED [ 65%]
+2026-12-10T19:08:00.0672470Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view_when_not_git PASSED [ 65%]
+2026-12-10T19:08:00.0689045Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view_when_source_unknown PASSED [ 65%]
+2026-12-10T19:08:00.0711891Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_config PASSED [ 65%]
+2026-12-10T19:08:00.0719600Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_build_source_view_when_not_git PASSED [ 65%]
+2026-12-10T19:08:00.0734455Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_documents PASSED [ 66%]
+2026-12-10T19:08:00.0748776Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_fetch_document_list PASSED [ 66%]
+2026-12-10T19:08:00.0763487Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_fetch_document_list_when_contract_violated PASSED [ 66%]
+2026-12-10T19:08:00.0778327Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_documents_when_records PASSED [ 66%]
+2026-12-10T19:08:00.0793184Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_failure PASSED [ 66%]
+2026-12-10T19:08:00.0808249Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_record PASSED [ 66%]
+2026-12-10T19:08:00.0822007Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_yaml_unreadable PASSED [ 66%]
+2026-12-10T19:08:00.0835741Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_decisions PASSED [ 67%]
+2026-12-10T19:08:00.0849432Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_decision_when_ambiguous PASSED [ 67%]
+2026-12-10T19:08:00.0864040Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_search PASSED [ 67%]
+2026-12-10T19:08:00.0877804Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_refs_when_not_git PASSED [ 67%]
+2026-12-10T19:08:00.0891544Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_settings_sources PASSED [ 67%]
+2026-12-10T19:08:00.0907761Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources PASSED [ 67%]
+2026-12-10T19:08:00.0921469Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_rejected PASSED [ 67%]
+2026-12-10T19:08:00.0937545Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_expected_version PASSED [ 68%]
+2026-12-10T19:08:00.0950821Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_conflict PASSED [ 68%]
+2026-12-10T19:08:00.0964518Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources PASSED [ 68%]
+2026-12-10T19:08:00.0978471Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources_when_conflict PASSED [ 68%]
+2026-12-10T19:08:00.0991989Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources_when_invalid PASSED [ 68%]
+2026-12-10T19:08:00.1005768Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_sources_when_loading PASSED [ 68%]
+2026-12-10T19:08:00.1021432Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents PASSED [ 68%]
+2026-12-10T19:08:00.1034124Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_timed_out PASSED [ 69%]
+2026-12-10T19:08:00.1046568Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_conflict PASSED [ 69%]
+2026-12-10T19:08:00.1060531Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_item_versions PASSED [ 69%]
+2026-12-10T19:08:00.1074259Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_item_versions_when_missing PASSED [ 69%]
+2026-12-10T19:08:00.1092636Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_search_when_excluded PASSED [ 69%]
+2026-12-10T19:08:00.1107438Z tests/unit/dev_docs/integrations/project_index/test_client.py::test_search_when_match_count PASSED [ 69%]
+2026-12-10T19:08:00.1115026Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document PASSED [ 69%]
+2026-12-10T19:08:00.1122235Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_when_value_null PASSED [ 69%]
+2026-12-10T19:08:00.1129294Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_when_common_keys_null PASSED [ 70%]
+2026-12-10T19:08:00.1136752Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_list_when_records PASSED [ 70%]
+2026-12-10T19:08:00.1143872Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_when_excluded PASSED [ 70%]
+2026-12-10T19:08:00.1150971Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_indexed_document_name PASSED [ 70%]
+2026-12-10T19:08:00.1159926Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_indexed_document_name_when_no_name[missing] PASSED [ 70%]
+2026-12-10T19:08:00.1168432Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_indexed_document_name_when_no_name[empty] PASSED [ 70%]
+2026-12-10T19:08:00.1176488Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_commit_problem_message[detail] PASSED [ 70%]
+2026-12-10T19:08:00.1184235Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_commit_problem_message[title] PASSED [ 71%]
+2026-12-10T19:08:00.1192730Z tests/unit/dev_docs/integrations/project_index/test_types.py::test_commit_problem_message[default] PASSED [ 71%]
+2026-12-10T19:08:00.1682548Z tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp PASSED [ 71%]
+2026-12-10T19:08:00.2137984Z tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_status PASSED [ 71%]
+2026-12-10T19:08:00.2594361Z tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_restart_in_progress PASSED [ 71%]
+2026-12-10T19:08:00.3056916Z tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_descriptions PASSED [ 71%]
+2026-12-10T19:08:00.3063209Z tests/unit/dev_docs/server/mcp/test_result.py::test_to_tool_result PASSED [ 71%]
+2026-12-10T19:08:00.3070692Z tests/unit/dev_docs/server/mcp/test_result.py::test_to_tool_result_when_json PASSED [ 72%]
+2026-12-10T19:08:00.3084362Z tests/unit/dev_docs/server/mcp/test_result.py::test_tool_error PASSED    [ 72%]
+2026-12-10T19:08:00.3091643Z tests/unit/dev_docs/server/mcp/test_result.py::test_tool_error_when_validation PASSED [ 72%]
+2026-12-10T19:08:00.3098073Z tests/unit/dev_docs/server/mcp/test_result.py::test_tool_prompt_id PASSED [ 72%]
+2026-12-10T19:08:00.3105316Z tests/unit/dev_docs/server/mcp/test_result.py::test_mcp_prompt_ids PASSED [ 72%]
+2026-12-10T19:08:00.4560517Z tests/unit/dev_docs/server/test_app.py::test_build_app PASSED            [ 72%]
+2026-12-10T19:08:00.6164910Z tests/unit/dev_docs/server/test_app.py::test_build_app_when_openapi PASSED [ 72%]
+2026-12-10T19:08:00.6875388Z tests/unit/dev_docs/server/test_app.py::test_build_app_when_screen PASSED [ 73%]
+2026-12-10T19:08:00.7684622Z tests/unit/dev_docs/server/test_app.py::test_build_app_when_mcp_without_slash PASSED [ 73%]
+2026-12-10T19:08:00.7693288Z tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware PASSED [ 73%]
+2026-12-10T19:08:00.7702962Z tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[with_slash] PASSED [ 73%]
+2026-12-10T19:08:00.7711849Z tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[prefix] PASSED [ 73%]
+2026-12-10T19:08:00.7720354Z tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[removed] PASSED [ 73%]
+2026-12-10T19:08:00.7728888Z tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[lifespan] PASSED [ 73%]
+2026-12-10T19:08:00.7775735Z tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware PASSED  [ 74%]
+2026-12-10T19:08:00.7801992Z tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware_when_other_path[/_admin/mcp/] PASSED [ 74%]
+2026-12-10T19:08:00.7828285Z tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware_when_other_path[/] PASSED [ 74%]
+2026-12-10T19:08:00.7854167Z tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware_when_other_path[/_apix] PASSED [ 74%]
+2026-12-10T19:08:00.9701324Z tests/unit/dev_docs/server/test_app.py::test_build_app_when_gzip PASSED  [ 74%]
+2026-12-10T19:08:00.9710770Z tests/unit/dev_docs/server/test_app.py::test_route_operation_id PASSED   [ 74%]
+2026-12-10T19:08:00.9719386Z tests/unit/dev_docs/server/test_app.py::test_route_operation_id_when_no_tag PASSED [ 74%]
+2026-12-10T19:08:00.9758490Z tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers PASSED [ 75%]
+2026-12-10T19:08:00.9798653Z tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_request_invalid PASSED [ 75%]
+2026-12-10T19:08:00.9850563Z tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_http_error PASSED [ 75%]
+2026-12-10T19:08:00.9896116Z tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_http_error_headers PASSED [ 75%]
+2026-12-10T19:08:00.9932032Z tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_details_snake PASSED [ 75%]
+2026-12-10T19:08:00.9971963Z tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_project_index_unreachable PASSED [ 75%]
+2026-12-10T19:08:01.0010248Z tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_project_index_failed PASSED [ 75%]
+2026-12-10T19:08:01.0046101Z tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_project_index_timed_out PASSED [ 76%]
+2026-12-10T19:08:01.0056509Z tests/unit/dev_docs/server/test_lifespan.py::test_build_lifespan PASSED  [ 76%]
+2026-12-10T19:08:01.0063950Z tests/unit/dev_docs/server/test_origin.py::test_require_same_origin PASSED [ 76%]
+2026-12-10T19:08:01.0070603Z tests/unit/dev_docs/server/test_origin.py::test_require_same_origin_when_fetch_site PASSED [ 76%]
+2026-12-10T19:08:01.0078162Z tests/unit/dev_docs/server/test_origin.py::test_require_same_origin_when_cross_origin PASSED [ 76%]
+2026-12-10T19:08:01.0085487Z tests/unit/dev_docs/server/test_origin.py::test_require_same_origin_when_unknown PASSED [ 76%]
+2026-12-10T19:08:01.0152152Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router PASSED [ 76%]
+2026-12-10T19:08:01.0217358Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_mdmark_version PASSED [ 76%]
+2026-12-10T19:08:01.0476453Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_asset PASSED [ 77%]
+2026-12-10T19:08:01.0576996Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_asset_missing PASSED [ 77%]
+2026-12-10T19:08:01.0644655Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded[/_api/none] PASSED [ 77%]
+2026-12-10T19:08:01.0707954Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded[/mcp/none] PASSED [ 77%]
+2026-12-10T19:08:01.0770529Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded[/_admin/none] PASSED [ 77%]
+2026-12-10T19:08:01.0839912Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_not_get[post-admin] PASSED [ 77%]
+2026-12-10T19:08:01.0910158Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_not_get[put-api] PASSED [ 77%]
+2026-12-10T19:08:01.0979472Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_not_get[delete-admin] PASSED [ 78%]
+2026-12-10T19:08:01.1045227Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_wrong_method PASSED [ 78%]
+2026-12-10T19:08:01.1109222Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_not_get PASSED [ 78%]
+2026-12-10T19:08:01.1176732Z tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_build_missing PASSED [ 78%]
+2026-12-10T19:08:01.1185678Z tests/unit/dev_docs/shared/test_errors.py::test_dev_docs_error_details PASSED [ 78%]
+2026-12-10T19:08:01.1192311Z tests/unit/dev_docs/shared/test_errors.py::test_dev_docs_error_details_when_no_extra PASSED [ 78%]
+2026-12-10T19:08:01.1199931Z tests/unit/dev_docs/shared/test_errors.py::test_project_index_unreachable_error PASSED [ 78%]
+2026-12-10T19:08:01.1227277Z tests/unit/dev_docs/shared/test_files.py::test_replace_file PASSED       [ 79%]
+2026-12-10T19:08:01.1246977Z tests/unit/dev_docs/shared/test_files.py::test_replace_file_when_new_folder PASSED [ 79%]
+2026-12-10T19:08:01.1268854Z tests/unit/dev_docs/shared/test_files.py::test_replace_file_when_replace_fails PASSED [ 79%]
+2026-12-10T19:08:01.1275937Z tests/unit/dev_docs/shared/test_hashing.py::test_content_hash PASSED     [ 79%]
+2026-12-10T19:08:01.1283227Z tests/unit/dev_docs/shared/test_hashing.py::test_value_hash PASSED       [ 79%]
+2026-12-10T19:08:01.1290551Z tests/unit/dev_docs/shared/test_paths.py::test_normalize_path PASSED     [ 79%]
+2026-12-10T19:08:01.1297045Z tests/unit/dev_docs/shared/test_plain_value.py::test_as_mapping PASSED   [ 79%]
+2026-12-10T19:08:01.1304209Z tests/unit/dev_docs/shared/test_plain_value.py::test_as_mapping_when_not_mapping PASSED [ 80%]
+2026-12-10T19:08:01.1311030Z tests/unit/dev_docs/shared/test_plain_value.py::test_as_sequence PASSED  [ 80%]
+2026-12-10T19:08:01.1317997Z tests/unit/dev_docs/shared/test_plain_value.py::test_as_sequence_when_str PASSED [ 80%]
+2026-12-10T19:08:01.1324170Z tests/unit/dev_docs/shared/test_plain_value.py::test_text_of PASSED      [ 80%]
+2026-12-10T19:08:01.1332692Z tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_missing[missing] PASSED [ 80%]
+2026-12-10T19:08:01.1341082Z tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_missing[none] PASSED [ 80%]
+2026-12-10T19:08:01.1349483Z tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_missing[empty] PASSED [ 80%]
+2026-12-10T19:08:01.1357828Z tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_missing[default_omitted] PASSED [ 81%]
+2026-12-10T19:08:01.1365063Z tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_falsy_value[zero] PASSED [ 81%]
+2026-12-10T19:08:01.1372023Z tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_falsy_value[false] PASSED [ 81%]
+2026-12-10T19:08:01.1378504Z tests/unit/dev_docs/shared/test_plain_value.py::test_sequence_of PASSED  [ 81%]
+2026-12-10T19:08:01.1385813Z tests/unit/dev_docs/shared/test_plain_value.py::test_sequence_of_when_not_sequence[none] PASSED [ 81%]
+2026-12-10T19:08:01.1392818Z tests/unit/dev_docs/shared/test_plain_value.py::test_sequence_of_when_not_sequence[str] PASSED [ 81%]
+2026-12-10T19:08:01.1399984Z tests/unit/dev_docs/shared/test_plain_value.py::test_sequence_of_when_not_sequence[dict] PASSED [ 81%]
+2026-12-10T19:08:01.1406530Z tests/unit/dev_docs/shared/test_plain_value.py::test_mappings_of PASSED  [ 82%]
+2026-12-10T19:08:01.1412449Z tests/unit/dev_docs/shared/test_plain_value.py::test_mappings_of_when_not_sequence PASSED [ 82%]
+2026-12-10T19:08:01.1418775Z tests/unit/dev_docs/shared/test_plain_value.py::test_mapping_of PASSED   [ 82%]
+2026-12-10T19:08:01.1426259Z tests/unit/dev_docs/shared/test_plain_value.py::test_mapping_of_when_not_mapping[none] PASSED [ 82%]
+2026-12-10T19:08:01.1433117Z tests/unit/dev_docs/shared/test_plain_value.py::test_mapping_of_when_not_mapping[list] PASSED [ 82%]
+2026-12-10T19:08:01.1439340Z tests/unit/dev_docs/shared/test_plain_value.py::test_object_items PASSED [ 82%]
+2026-12-10T19:08:01.1445699Z tests/unit/dev_docs/shared/test_plain_value.py::test_object_items_when_not_list PASSED [ 82%]
+2026-12-10T19:08:01.1451557Z tests/unit/dev_docs/shared/test_plain_value.py::test_object_entries PASSED [ 83%]
+2026-12-10T19:08:01.1458633Z tests/unit/dev_docs/shared/test_plain_value.py::test_object_entries_when_not_dict PASSED [ 83%]
+2026-12-10T19:08:01.1464953Z tests/unit/dev_docs/shared/test_schema_check.py::test_format_path PASSED [ 83%]
+2026-12-10T19:08:01.1470912Z tests/unit/dev_docs/shared/test_schema_check.py::test_format_path_when_index_first PASSED [ 83%]
+2026-12-10T19:08:01.1477112Z tests/unit/dev_docs/shared/test_schema_check.py::test_format_path_when_empty PASSED [ 83%]
+2026-12-10T19:08:01.1484173Z tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations PASSED [ 83%]
+2026-12-10T19:08:01.1491552Z tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_many PASSED [ 83%]
+2026-12-10T19:08:01.1499848Z tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_registry PASSED [ 84%]
+2026-12-10T19:08:01.1507039Z tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_required PASSED [ 84%]
+2026-12-10T19:08:01.1514112Z tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_additional_properties PASSED [ 84%]
+2026-12-10T19:08:01.1520827Z tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_type PASSED [ 84%]
+2026-12-10T19:08:01.1527823Z tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_enum PASSED [ 84%]
+2026-12-10T19:08:01.1535544Z tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_other PASSED [ 84%]
+2026-12-10T19:08:01.1548385Z tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml PASSED        [ 84%]
+2026-12-10T19:08:01.1559239Z tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml_when_syntax_error PASSED [ 84%]
+2026-12-10T19:08:01.1570199Z tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml_when_duplicate_key PASSED [ 85%]
+2026-12-10T19:08:01.1586383Z tests/unit/dev_docs/shared/test_yaml_io.py::test_load_roundtrip PASSED   [ 85%]
+2026-12-10T19:08:01.1603553Z tests/unit/dev_docs/shared/test_yaml_io.py::test_load_roundtrip_when_quotes PASSED [ 85%]
+2026-12-10T19:08:01.1614149Z tests/unit/dev_docs/shared/test_yaml_io.py::test_load_roundtrip_when_not_mapping PASSED [ 85%]
+2026-12-10T19:08:01.1624412Z tests/unit/dev_docs/shared/test_yaml_io.py::test_dump_roundtrip PASSED   [ 85%]
+2026-12-10T19:08:01.1635247Z tests/unit/dev_docs/shared/test_yaml_io.py::test_dump_yaml PASSED        [ 85%]
+2026-12-10T19:08:01.1649677Z tests/unit/dev_docs/shared/test_yaml_io.py::test_roundtrip_entries PASSED [ 85%]
+2026-12-10T19:08:01.1666321Z tests/unit/dev_docs/shared/test_yaml_io.py::test_rename_roundtrip_key PASSED [ 86%]
+2026-12-10T19:08:01.1684141Z tests/unit/dev_docs/test_main.py::test_build_parser PASSED               [ 86%]
+2026-12-10T19:08:01.1700440Z tests/unit/dev_docs/test_main.py::test_build_parser_when_serve PASSED    [ 86%]
+2026-12-10T19:08:01.1716067Z tests/unit/dev_docs/test_main.py::test_build_parser_when_migrate PASSED  [ 86%]
+2026-12-10T19:08:01.1733544Z tests/unit/dev_docs/test_main.py::test_build_parser_when_plan_and_record PASSED [ 86%]
+2026-12-10T19:08:01.1751696Z tests/unit/dev_docs/test_main.py::test_build_parser_when_removed_command[files] PASSED [ 86%]
+2026-12-10T19:08:01.1769131Z tests/unit/dev_docs/test_main.py::test_build_parser_when_removed_command[prompt-doc] PASSED [ 86%]
+2026-12-10T19:08:01.1786733Z tests/unit/dev_docs/test_main.py::test_build_parser_when_removed_command[migrate-source] PASSED [ 87%]
+2026-12-10T19:08:01.1810979Z tests/unit/dev_docs/test_main.py::test_main_when_version PASSED          [ 87%]
+2026-12-10T19:08:01.1831719Z tests/unit/dev_docs/test_main.py::test_main_when_help PASSED             [ 87%]
+2026-12-10T19:08:01.1850235Z tests/unit/dev_docs/test_main.py::test_main_when_no_command PASSED       [ 87%]
+2026-12-10T19:08:01.8337451Z tests/unit/dev_docs/test_serve.py::test_run_serve PASSED                 [ 87%]
+2026-12-10T19:08:01.8401251Z tests/unit/dev_docs/test_serve.py::test_run_serve_when_config_invalid PASSED [ 87%]
+2026-12-10T19:08:01.8531626Z tests/unit/dev_docs/test_serve.py::test_run_serve_when_port_in_use PASSED [ 87%]
+2026-12-10T19:08:01.9169313Z tests/unit/dev_docs/test_serve.py::test_run_serve_when_startup_fails PASSED [ 88%]
+2026-12-10T19:08:01.9663303Z tests/unit/dev_docs/test_serve.py::test_run_serve_when_prompt_invalid PASSED [ 88%]
+2026-12-10T19:08:02.0302852Z tests/unit/dev_docs/test_serve.py::test_run_serve_when_restart PASSED    [ 88%]
+2026-12-10T19:08:02.1029242Z tests/unit/dev_docs/test_serve.py::test_run_serve_when_leftover_sources PASSED [ 88%]
+2026-12-10T19:08:02.1036101Z tests/unit/dev_docs/test_serve.py::test_check_port PASSED                [ 88%]
+2026-12-10T19:08:02.1045073Z tests/unit/dev_docs/test_serve.py::test_check_port_when_time_wait PASSED [ 88%]
+2026-12-10T19:08:02.1052407Z tests/unit/dev_docs/test_serve.py::test_check_port_when_in_use PASSED    [ 88%]
+2026-12-10T19:08:02.1114160Z tests/unit/dev_docs/test_serve.py::test_find_port_owner PASSED           [ 89%]
+2026-12-10T19:08:02.1168731Z tests/unit/dev_docs/test_serve.py::test_find_port_owner_when_bind_is_hostname PASSED [ 89%]
+2026-12-10T19:08:02.1179161Z tests/unit/dev_docs/test_serve.py::test_find_port_owner_when_not_listening PASSED [ 89%]
+2026-12-10T19:08:02.1193293Z tests/unit/dev_docs/test_serve.py::test_find_port_owner_when_proc_missing PASSED [ 89%]
+2026-12-10T19:08:02.1666482Z tests/unit/dev_docs/test_serve.py::test_build_handlers PASSED            [ 89%]
+2026-12-10T19:08:02.2062371Z tests/unit/dev_docs/test_serve.py::test_build_handlers_when_prompt_invalid PASSED [ 89%]
+2026-12-10T19:08:02.7178982Z tests/unit/dev_docs/test_serve.py::test_announce_sources PASSED          [ 89%]
+2026-12-10T19:08:02.7275165Z tests/unit/dev_docs/test_serve.py::test_announce_sources_when_unreachable PASSED [ 90%]
+2026-12-10T19:08:02.7313542Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_plan PASSED     [ 90%]
+2026-12-10T19:08:02.7429228Z tests/unit/dev_docs/test_serve.py::test_run_migrate PASSED               [ 90%]
+2026-12-10T19:08:02.7452679Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_current PASSED  [ 90%]
+2026-12-10T19:08:02.7558261Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_record PASSED   [ 90%]
+2026-12-10T19:08:02.7591791Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_destructive PASSED [ 90%]
+2026-12-10T19:08:02.7613442Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_newer PASSED    [ 90%]
+2026-12-10T19:08:02.7629050Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_config_invalid PASSED [ 91%]
+2026-12-10T19:08:03.2898448Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_sources_moved PASSED [ 91%]
+2026-12-10T19:08:03.3034776Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_project_index_unreachable PASSED [ 91%]
+2026-12-10T19:08:03.3146495Z tests/unit/dev_docs/test_serve.py::test_run_migrate_when_no_export PASSED [ 91%]
+2026-12-10T19:08:03.8262991Z tests/unit/dev_docs/test_serve.py::test_announce_sources_when_loading PASSED [ 91%]
+2026-12-10T19:08:03.8299747Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_listening PASSED [ 91%]
+2026-12-10T19:08:03.8314513Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_cleared PASSED [ 91%]
+2026-12-10T19:08:03.8337406Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_down PASSED [ 92%]
+2026-12-10T19:08:03.8356599Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_config_missing PASSED [ 92%]
+2026-12-10T19:08:03.8369196Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_input_unparsable PASSED [ 92%]
+2026-12-10T19:08:03.8382012Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_is_listening PASSED [ 92%]
+2026-12-10T19:08:03.8394235Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_is_listening_when_closed PASSED [ 92%]
+2026-12-10T19:08:03.8404629Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path PASSED [ 92%]
+2026-12-10T19:08:03.8415430Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_xdg_config_home_set PASSED [ 92%]
+2026-12-10T19:08:03.8427906Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_unset_or_relative[env0] PASSED [ 92%]
+2026-12-10T19:08:03.8439771Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_unset_or_relative[env1] PASSED [ 93%]
+2026-12-10T19:08:03.8451440Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_unset_or_relative[env2] PASSED [ 93%]
+2026-12-10T19:08:03.8469445Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_read_clone PASSED [ 93%]
+2026-12-10T19:08:03.8489091Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_read_clone_when_missing PASSED [ 93%]
+2026-12-10T19:08:03.9020659Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_server PASSED [ 93%]
+2026-12-10T19:08:03.9040226Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_server_when_no_venv PASSED [ 93%]
+2026-12-10T19:08:03.9055004Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_unit_exists PASSED [ 93%]
+2026-12-10T19:08:03.9068166Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_unit_start_fails PASSED [ 94%]
+2026-12-10T19:08:03.9081488Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_unit_check_times_out PASSED [ 94%]
+2026-12-10T19:08:03.9092073Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_name PASSED [ 94%]
+2026-12-10T19:08:03.9102630Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_name_when_empty PASSED [ 94%]
+2026-12-10T19:08:03.9152408Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_exists PASSED [ 94%]
+2026-12-10T19:08:03.9172686Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_exists_when_no_systemctl PASSED [ 94%]
+2026-12-10T19:08:04.0206138Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_exists_when_timeout PASSED [ 94%]
+2026-12-10T19:08:04.0239861Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_unit PASSED [ 95%]
+2026-12-10T19:08:04.0270155Z tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_unit_when_failed PASSED [ 95%]
+2026-12-10T19:08:04.0379425Z tests/unit/scripts/test_build_pages.py::test_main PASSED                 [ 95%]
+2026-12-10T19:08:04.0423541Z tests/unit/scripts/test_build_pages.py::test_main_when_no_public PASSED  [ 95%]
+2026-12-10T19:08:04.0465474Z tests/unit/scripts/test_build_pages.py::test_main_when_build_failed PASSED [ 95%]
+2026-12-10T19:08:04.0501837Z tests/unit/scripts/test_build_pages.py::test_list_public_guides PASSED   [ 95%]
+2026-12-10T19:08:04.0526117Z tests/unit/scripts/test_build_pages.py::test_list_public_guides_when_no_file PASSED [ 95%]
+2026-12-10T19:08:04.0559428Z tests/unit/scripts/test_build_pages.py::test_list_public_guides_when_invalid_row[no_category] PASSED [ 96%]
+2026-12-10T19:08:04.0592437Z tests/unit/scripts/test_build_pages.py::test_list_public_guides_when_invalid_row[no_file] PASSED [ 96%]
+2026-12-10T19:08:04.0638203Z tests/unit/scripts/test_build_pages.py::test_load_public_flowcharts PASSED [ 96%]
+2026-12-10T19:08:04.0660822Z tests/unit/scripts/test_build_pages.py::test_load_public_flowcharts_when_no_folder PASSED [ 96%]
+2026-12-10T19:08:04.0689340Z tests/unit/scripts/test_build_pages.py::test_load_public_flowcharts_when_invalid PASSED [ 96%]
+2026-12-10T19:08:04.0723588Z tests/unit/scripts/test_build_pages.py::test_index_document_paths PASSED [ 96%]
+2026-12-10T19:08:04.0739765Z tests/unit/scripts/test_build_pages.py::test_render_page PASSED          [ 96%]
+2026-12-10T19:08:04.0755267Z tests/unit/scripts/test_build_pages.py::test_render_page_when_nested_group PASSED [ 97%]
+2026-12-10T19:08:04.0770747Z tests/unit/scripts/test_build_pages.py::test_item_anchors PASSED         [ 97%]
+2026-12-10T19:08:04.0786133Z tests/unit/scripts/test_build_pages.py::test_item_anchors_when_in_code_block PASSED [ 97%]
+2026-12-10T19:08:04.0801251Z tests/unit/scripts/test_build_pages.py::test_rewrite_references PASSED   [ 97%]
+2026-12-10T19:08:04.0816814Z tests/unit/scripts/test_build_pages.py::test_rewrite_references_when_guide_path PASSED [ 97%]
+2026-12-10T19:08:04.0832375Z tests/unit/scripts/test_build_pages.py::test_rewrite_references_when_internal_document PASSED [ 97%]
+2026-12-10T19:08:04.0847740Z tests/unit/scripts/test_build_pages.py::test_rewrite_references_when_in_code_block PASSED [ 97%]
+2026-12-10T19:08:04.0863609Z tests/unit/scripts/test_build_pages.py::test_rewrite_references_when_unresolved PASSED [ 98%]
+2026-12-10T19:08:04.0887732Z tests/unit/scripts/test_build_pages.py::test_write_bundle_config PASSED  [ 98%]
+2026-12-10T19:08:04.0909405Z tests/unit/scripts/test_build_pages.py::test_run_mdmark PASSED           [ 98%]
+2026-12-10T19:08:04.0932612Z tests/unit/scripts/test_build_pages.py::test_run_mdmark_when_failed PASSED [ 98%]
+2026-12-10T19:08:04.0956035Z tests/unit/scripts/test_build_pages.py::test_run_mdmark_when_npx_missing PASSED [ 98%]
+2026-12-10T19:08:04.1782786Z tests/unit/scripts/test_on_conflict_script.py::test_main PASSED          [ 98%]
+2026-12-10T19:08:04.2268361Z tests/unit/scripts/test_on_conflict_script.py::test_main_when_env_missing PASSED [ 98%]
+2026-12-10T19:08:04.2837160Z tests/unit/scripts/test_on_conflict_script.py::test_main_when_push_failed PASSED [ 99%]
+2026-12-10T19:08:04.3533471Z tests/unit/scripts/test_on_conflict_script.py::test_main_when_pr_create_failed PASSED [ 99%]
+2026-12-10T19:08:04.3926890Z tests/unit/scripts/test_restart_resident.py::test_main_when_no_record PASSED [ 99%]
+2026-12-10T19:08:04.4456640Z tests/unit/scripts/test_restart_resident.py::test_main_when_runtime_changed PASSED [ 99%]
+2026-12-10T19:08:04.4855770Z tests/unit/scripts/test_restart_resident.py::test_main_when_runtime_unchanged PASSED [ 99%]
+2026-12-10T19:08:04.5293382Z tests/unit/scripts/test_restart_resident.py::test_main_when_record_unknown PASSED [ 99%]
+2026-12-10T19:08:04.5589013Z tests/unit/scripts/test_restart_resident.py::test_main_when_sync_failed PASSED [ 99%]
+2026-12-10T19:08:04.6141827Z tests/unit/scripts/test_restart_resident.py::test_main_when_restart_failed PASSED [100%]
+2026-12-10T19:08:04.6144330Z 
+2026-12-10T19:08:04.6144793Z ============================= 713 passed in 9.30s ==============================
+﻿2026-12-10T19:08:05.5350713Z ##[group]Run actions/upload-artifact@v7
+2026-12-10T19:08:05.5351035Z with:
+2026-12-10T19:08:05.5351255Z   name: test-log
+2026-12-10T19:08:05.5351477Z   path: test.log
+2026-12-10T19:08:05.5351707Z   if-no-files-found: ignore
+2026-12-10T19:08:05.5351972Z   compression-level: 6
+2026-12-10T19:08:05.5352214Z   overwrite: false
+2026-12-10T19:08:05.5352448Z   include-hidden-files: false
+2026-12-10T19:08:05.5352727Z   archive: true
+2026-12-10T19:08:05.5352949Z env:
+2026-12-10T19:08:05.5353241Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-12-10T19:08:05.5353640Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-10T19:08:05.5354320Z ##[endgroup]
+2026-12-10T19:08:05.6864775Z With the provided path, there will be 1 file uploaded
+2026-12-10T19:08:05.6865480Z Artifact name is valid!
+2026-12-10T19:08:05.6865952Z Root directory input is valid!
+2026-12-10T19:08:05.9603945Z Uploading artifact: test-log.zip
+2026-12-10T19:08:05.9656992Z Beginning upload of artifact content to blob storage
+2026-12-10T19:08:06.0939922Z Uploaded bytes 6729
+2026-12-10T19:08:06.1237796Z Finished uploading artifact content to blob storage!
+2026-12-10T19:08:06.1238793Z SHA256 digest of uploaded artifact is 4bc5028f4f6696328d0f9c937ca31ec79a1532e982500dc74a6b496d186a7df5
+2026-12-10T19:08:06.1239672Z Finalizing artifact upload
+2026-12-10T19:08:06.5414819Z Artifact test-log successfully finalized. Artifact ID 16442298520
+2026-12-10T19:08:06.5416483Z Artifact test-log has been successfully uploaded! Final size is 6729 bytes. Artifact ID is 16442298520
+2026-12-10T19:08:06.5419609Z Artifact download URL: https://github.com/shuhei1101/dev-docs/actions/runs/48624407213/artifacts/16442298520
+﻿2026-12-10T19:08:06.5636117Z Post job cleanup.
+2026-12-10T19:08:06.6908648Z UV_CACHE_DIR is already set to /home/runner/work/_temp/setup-uv-cache
+2026-12-10T19:08:06.6925923Z UV_PYTHON_INSTALL_DIR is already set to /home/runner/work/_temp/uv-python-dir
+2026-12-10T19:08:06.6926629Z Including uv cache path: /home/runner/work/_temp/setup-uv-cache
+2026-12-10T19:08:06.7110794Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/dev-docs/dev-docs --files-from manifest.txt --use-compress-program zstdmt
+2026-12-10T19:08:09.2446249Z Sent 58916864 of 108767974 (54.2%), 56.2 MBs/sec
+2026-12-10T19:08:10.2057060Z Sent 108767974 of 108767974 (100.0%), 52.9 MBs/sec
+2026-12-10T19:08:10.3790696Z uv cache saved with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.14.4-bf18dabe977857bc8e29ceea2b41040cff78a803078be1495e1311bbae195956
+﻿2026-12-10T19:08:10.4953618Z Post job cleanup.
+﻿2026-12-10T19:08:10.6392445Z Post job cleanup.
+2026-12-10T19:08:10.7327698Z [command]/usr/bin/git version
+2026-12-10T19:08:10.7372697Z git version 2.56.1
+2026-12-10T19:08:10.7409744Z Temporarily overriding HOME='/home/runner/work/_temp/b3bfe1ff-dad8-49fb-bb1c-b04403409e12' before making global git config changes
+2026-12-10T19:08:10.7411685Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T19:08:10.7416273Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dev-docs/dev-docs
+2026-12-10T19:08:10.7457314Z Removing SSH command configuration
+2026-12-10T19:08:10.7464808Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T19:08:10.7508872Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T19:08:10.7836119Z Removing HTTP extra header
+2026-12-10T19:08:10.7842228Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T19:08:10.7886563Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T19:08:10.8211494Z Removing includeIf entries pointing to credentials config files
+2026-12-10T19:08:10.8218810Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T19:08:10.8252642Z includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path
+2026-12-10T19:08:10.8253664Z includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path
+2026-12-10T19:08:10.8254983Z includeif.gitdir:/github/workspace/.git.path
+2026-12-10T19:08:10.8255743Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-10T19:08:10.8263097Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path
+2026-12-10T19:08:10.8294387Z /home/runner/work/_temp/git-credentials-2241a227-6623-439a-980e-cfd620f6dfc1.config
+2026-12-10T19:08:10.8310333Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-2241a227\-6623\-439a\-980e\-cfd620f6dfc1\.config
+2026-12-10T19:08:10.8352708Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path
+2026-12-10T19:08:10.8384380Z /home/runner/work/_temp/git-credentials-2241a227-6623-439a-980e-cfd620f6dfc1.config
+2026-12-10T19:08:10.8395810Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-2241a227\-6623\-439a\-980e\-cfd620f6dfc1\.config
+2026-12-10T19:08:10.8439638Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-10T19:08:10.8471494Z /github/runner_temp/git-credentials-2241a227-6623-439a-980e-cfd620f6dfc1.config
+2026-12-10T19:08:10.8479702Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-2241a227\-6623\-439a\-980e\-cfd620f6dfc1\.config
+2026-12-10T19:08:10.8521682Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-10T19:08:10.8552283Z /github/runner_temp/git-credentials-2241a227-6623-439a-980e-cfd620f6dfc1.config
+2026-12-10T19:08:10.8561148Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-2241a227\-6623\-439a\-980e\-cfd620f6dfc1\.config
+2026-12-10T19:08:10.8606383Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T19:08:10.8957066Z Removing credentials config '/home/runner/work/_temp/git-credentials-2241a227-6623-439a-980e-cfd620f6dfc1.config'
+﻿2026-12-10T19:08:10.9159188Z Cleaning up orphan processes

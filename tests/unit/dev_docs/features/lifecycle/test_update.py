@@ -9,7 +9,7 @@ import pytest
 
 from dev_docs.features.lifecycle.control import RestartControl
 from dev_docs.features.lifecycle.types import COMMAND_TIMEOUT_SEC
-from dev_docs.features.lifecycle.update import _run, update_clone
+from dev_docs.features.lifecycle.update import update_clone
 from dev_docs.shared.errors import RestartInProgressError, UpdateFailedError
 
 if TYPE_CHECKING:
@@ -88,6 +88,7 @@ def test_update_clone(
     assert fake.calls[4][0] == str(clone / ".venv" / "bin" / "python")
     assert fake.calls[4][1:] == ["-m", "dev_docs", "migrate", "--plan"]
     assert {call["cwd"] for call in fake.kwargs} == {clone}
+    assert {call["timeout"] for call in fake.kwargs} == {COMMAND_TIMEOUT_SEC}
 
 
 def test_update_clone_when_up_to_date(
@@ -171,45 +172,42 @@ def test_update_clone_when_failed_then_again(
     assert result.updated is False
 
 
-def test_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """標準出力を返却する（正常系）。"""
+def test_update_clone_when_failed(
+    monkeypatch: pytest.MonkeyPatch, clone: Path, control: RestartControl
+) -> None:
+    """コマンドの終了コードが 0 以外（異常系）。"""
     # 準備
-    fake = FakeRun(_ok("abc"))
-    _install(monkeypatch, fake)
-    # 実行
-    result = _run(["git", "status"], cwd=tmp_path)
-    # 検証
-    assert result == "abc"
-    assert fake.kwargs[0]["timeout"] == COMMAND_TIMEOUT_SEC
-
-
-def test_run_when_failed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """終了コードが 0 以外（異常系）。"""
-    # 準備
-    fake = FakeRun((1, "", "Not possible to fast-forward"))
+    fake = FakeRun(_ok("aaa\n"), (1, "", "Not possible to fast-forward"))
     _install(monkeypatch, fake)
     # 実行・検証
     with pytest.raises(UpdateFailedError) as exc_info:
-        _run(["git", "pull", "--ff-only"], cwd=tmp_path)
+        update_clone(clone, control=control)
     assert exc_info.value.command == ["git", "pull", "--ff-only"]
     assert exc_info.value.stderr == "Not possible to fast-forward"
 
 
-def test_run_when_timeout(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """打ち切る（異常系）。"""
+def test_update_clone_when_timeout(
+    monkeypatch: pytest.MonkeyPatch, clone: Path, control: RestartControl
+) -> None:
+    """コマンドを打ち切る（異常系）。"""
     # 準備
-    fake = FakeRun(subprocess.TimeoutExpired(["uv", "sync"], COMMAND_TIMEOUT_SEC))
+    fake = FakeRun(
+        _ok("aaa\n"),
+        subprocess.TimeoutExpired(["git", "pull", "--ff-only"], COMMAND_TIMEOUT_SEC),
+    )
     _install(monkeypatch, fake)
     # 実行・検証
     with pytest.raises(UpdateFailedError):
-        _run(["uv", "sync"], cwd=tmp_path)
+        update_clone(clone, control=control)
 
 
-def test_run_when_not_found(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_update_clone_when_not_found(
+    monkeypatch: pytest.MonkeyPatch, clone: Path, control: RestartControl
+) -> None:
     """コマンドが無い（異常系）。"""
     # 準備
-    fake = FakeRun(FileNotFoundError("uv"))
+    fake = FakeRun(FileNotFoundError("git"))
     _install(monkeypatch, fake)
     # 実行・検証
     with pytest.raises(UpdateFailedError):
-        _run(["uv", "sync"], cwd=tmp_path)
+        update_clone(clone, control=control)
