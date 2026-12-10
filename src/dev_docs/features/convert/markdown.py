@@ -409,7 +409,8 @@ class _Builder:
         elif shape == "list" and isinstance(value, list):
             self.bullets(value, title)
         elif shape == "table" and _is_rows(value):
-            self.table(value, sub, path)
+            # 辞書だけの配列なので、要素はそのまま表の行になる
+            self.table(_items(value), sub, path)
         else:
             self.plain(title, value, sub, path, content_level, labeled=not heading)
         if item is not None:
