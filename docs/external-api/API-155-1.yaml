@@ -160,7 +160,7 @@ notes:
 
     | 応答 | 型 | dev-docs の受け取り |
     | --- | --- | --- |
-    | 4xx・5xx の problem+json | `ProblemDetail`（`type`・`title`・`status`・`detail` が必須。`value`・`disabled`・`current`・`errors` は既定 `null`。`errors[]` は `ProblemFieldError`） | 本文が `ProblemDetail` に通らないときは、`missing` などのキーを持たない誤りとして状態コードで分類する |
+    | 4xx・5xx の problem+json | `ProblemDetail`（`type`・`title`・`status`・`detail` が必須。`missing`（`source`・`not_served`・`ref`・`doc`）・`value`・`argument`・`disabled`・`current`・`errors` は既定 `null`、`nextSteps` は既定 `[]`。`errors[]` は `ProblemFieldError`） | 通ったときは `missing` で配信元・リビジョン・文書の誤りに分け、`argument` で誤った引数を示す。通らないときは、`missing` などのキーを持たない誤りとして状態コードで分類する |
     | `GET /sources/{source}/config` の `documents[]` | `SourceDocumentRow`（配信元の設定の行のキーを名前つきで持つ） | `records`・`search`・`converter`・`alias_type`・`metadata`・`body_file`・`sqlite` を参照する |
     | `GET /sources/{source}/config` の `diff`・`decisions` | 必須の `SourceDiff`・`SourceDecisions`（中の `ignore_keys`・`folders` は既定 `["updated"]`・`[]`） | `diff.ignore_keys` の既定値は `SourceDiff` のフィールドの既定値から参照する |
     | `GET /sources/{source}/config` の `nav`・`schemas`、文書の一覧・文書の取得の `value`・`schema` | `SourceNav`（`tabs[]` の型つき）・`YamlObject`（YAML の値の辞書） | 画面の API の応答にする前に JSON の値へ戻し、画面の API の応答の型は変えない |
