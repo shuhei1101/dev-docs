@@ -96,8 +96,9 @@ categories:
          ```bash
          uv run --frozen python scripts/build_pages.py --out tmp/pages
          ```
-      5. project-index の応答のモデルを、`src/dev_docs/schemas/project-index.openapi.json` から `src/dev_docs/integrations/project_index/models.py` へ生成する（OpenAPI の複製を更新したとき。設定は `pyproject.toml` の `[tool.datamodel-codegen]`）
+      5. project-index の応答のモデルを再生成する（取り込む project-index の commit を変えたとき。設定は `pyproject.toml` の `[tool.datamodel-codegen]`）。project-index のクローンから、取り込む commit の `schemas/openapi.json` を手を加えずに `src/dev_docs/schemas/project-index.openapi.json` へ複製し、`src/dev_docs/integrations/project_index/models.py` へ生成する
          ```bash
+         git -C {project-index のクローン} show {commit}:schemas/openapi.json > src/dev_docs/schemas/project-index.openapi.json
          uv run datamodel-codegen
          ```
     verification:
