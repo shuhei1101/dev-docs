@@ -872,3 +872,28 @@ def test_commit_edits_when_response_invalid(
     # 検証
     assert caught.value.status_code == 502
     assert "200" in caught.value.message
+
+
+def test_commit_edits_when_null_values(
+    fake_index: FakeIndex,
+    make_client: Callable[..., ProjectIndexClient],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """null の項目を既定値として受ける（正常系）。"""
+    # 準備
+    edit = _body_edit("body:n1:@file", "@file", "id: n1\nname: 修正後\n")
+    result = {"kind": "write", "index": 0, "id": "n1", "status": "updated", "diff": None}
+    _prepare(fake_index, 200, {"applied": None, "results": [result], "commit": None})
+
+    async def _allowed(*_: object, **__: object) -> None:
+        return None
+
+    # 修正できる項目のパスの確認は test_commit_edits_when_body_path_unknown が確かめる
+    monkeypatch.setattr("dev_docs.features.metadata.commits._check_body_paths", _allowed)
+    # 実行
+    committed = asyncio.run(
+        commit_edits(make_client(), "sample", _request(edits=[edit]), convert=ConvertService())
+    )
+    # 検証
+    assert committed.results[0].diff == ""
+    assert committed.applied is False

@@ -320,6 +320,12 @@ functions:
         mock: project-indexの呼び出し（偽物）
         expected: '`EditsRejectedError`（502）で、`detail` に 200'
         exception: project-index の応答が書き込みの応答の型に合わない
+      - name: test_commit_edits_when_null_values
+        case: 正常
+        summary: null の項目を既定値として受ける
+        condition: '偽物が `results[0].diff: null`・`applied: null` の 200 を返却する'
+        mock: project-indexの呼び出し（偽物）
+        expected: '`results[0].diff` が空の文字列、`applied` が `False`'
     exceptions:
       - name: EditsRejectedError
         condition: 本文の検証・編集を始めたときの文書が無い・編集を始めたときのコミットが使用できない・project-index の 4xx・5xx・待ちの上限
