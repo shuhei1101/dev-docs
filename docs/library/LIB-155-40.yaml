@@ -44,7 +44,7 @@ docs_url: https://github.com/astral-sh/setup-uv/blob/v10.3.3/docs/caching.md
 selection:
   candidates: astral-sh/setup-uv
   decision: uv の公式の Action で、uv のキャッシュの保存・復元を持つ
-  consequences: uv が入れた Python は `cache-python` を使用せず、`.venv` と同じキーで `actions/cache` に保存する（規約『Git フックと CI で動かすもの』が `actions/cache` でのキャッシュを定めるため）。フォルダは `uv python dir` で実行時に取得する
+  consequences: 'uv が入れた Python は `cache-python` を使用せず、`.venv` と同じキーで `actions/cache` に保存する（規約『Git フックと CI で動かすもの』が `actions/cache` でのキャッシュを定めるため）。フォルダは `uv python dir` で実行時に取得する。ジョブの `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定し、ランナーのイメージの Python を使用させずに、そのフォルダへ Python を入れさせる'
 install: 'workflow の step に `uses: astral-sh/setup-uv@v10.3.3` と、`with` の入力を記載する。'
 tags:
   - name: tool:uv

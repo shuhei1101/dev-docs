@@ -56,6 +56,9 @@ constraints:
   - item: 定期の起動の間隔
     constraint: '`schedule` の `cron` を `0 18 * * 0,3`（UTC の日曜と水曜の 18 時。間隔は最大 4 日）にする'
     notes: GitHub が 7 日アクセスの無いキャッシュを削除する上限から安全率 20% を引いた 5.6 日に、最大の間隔を収める（規約『資源の値の決め方』の安全率）
+  - item: uv が入れる Python
+    constraint: 'ジョブ `test`・`cache` の `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定し、`uv sync --frozen` が `.python-version` の Python を `uv python dir` のフォルダへ入れる'
+    notes: 既定の `managed` では、ランナーのイメージに同じバージョンの Python があると uv がそれを使用してフォルダを作らず、`actions/cache` の Post の step が `Path Validation Error` でキャッシュを保存しない（規約『Git フックと CI で動かすもの』）
 overall_flow: |-
   <!-- map -->
 
