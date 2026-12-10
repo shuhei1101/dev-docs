@@ -16,3 +16,29 @@ def test_save(tmp_path: Path) -> None:
     result = settings.get("sample")
     # 検証
     assert result == {"a:y": ["c3"]}
+
+
+def test_get_when_not_list_value(tmp_path: Path) -> None:
+    """値の要素を文字列にする（正常系）。"""
+    # 準備
+    folder = tmp_path / "columns"
+    folder.mkdir()
+    (folder / "sample.json").write_text('{"a": "x", "b": [1, "y"]}', encoding="utf-8")
+    settings = ColumnSettings(folder)
+    # 実行
+    result = settings.get("sample")
+    # 検証
+    assert result == {"a": ["x"], "b": ["1", "y"]}
+
+
+def test_get_when_not_iterable_value(tmp_path: Path) -> None:
+    """繰り返せない値（異常系）。"""
+    # 準備
+    folder = tmp_path / "columns"
+    folder.mkdir()
+    (folder / "sample.json").write_text('{"a": 1}', encoding="utf-8")
+    settings = ColumnSettings(folder)
+    # 実行
+    result = settings.get("sample")
+    # 検証
+    assert result == {}

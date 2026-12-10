@@ -1,0 +1,533 @@
+$ run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=backend-integration -f paths="tests/integration/plugin/test_session_start.py tests/integration/server/test_migrate.py tests/integration/server/test_put_columns.py tests/integration/server/test_get_document.py tests/integration/server/test_post_preview.py tests/integration/server/test_get_metadata.py tests/integration/server/test_get_settings_sources.py tests/integration/server/test_get_status.py tests/integration/server/test_serve.py tests/integration/server/test_restart.py tests/integration/server/test_update.py tests/integration/server/test_put_settings_sources.py tests/integration/server/test_post_commits.py tests/integration/server/test_on_conflict_script.py" | ...) && ... gh run view "$run_id" --log
+# 実行: https://github.com/shuhei1101/dev-docs/actions/runs/48626542136（最初の gh run watch が jobs の取得で 404 を返して途中で抜けたため、同じ実行を gh run watch し直して出力を取得した）
+2026-12-10T19:18:33.4717409Z Current runner version: '2.338.2'
+2026-12-10T19:18:33.4743909Z ##[group]Runner Image Provisioner
+2026-12-10T19:18:33.4745121Z Hosted Compute Agent
+2026-12-10T19:18:33.4745841Z Version: 20261111.635
+2026-12-10T19:18:33.4746492Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-10T19:18:33.4747247Z Build Date: 2026-11-11T01:49:01Z
+2026-12-10T19:18:33.4748051Z Worker ID: {7bfc734f-134a-49e9-8d63-927bd3f8a83d}
+2026-12-10T19:18:33.4748760Z Region: eastus
+2026-12-10T19:18:33.4749352Z Cloud: Azure
+2026-12-10T19:18:33.4749881Z ##[endgroup]
+2026-12-10T19:18:33.4751409Z ##[group]Operating System
+2026-12-10T19:18:33.4752156Z Ubuntu
+2026-12-10T19:18:33.4752682Z 26.04.1
+2026-12-10T19:18:33.4753224Z LTS
+2026-12-10T19:18:33.4753755Z ##[endgroup]
+2026-12-10T19:18:33.4754590Z ##[group]Runner Image
+2026-12-10T19:18:33.4755439Z Image: ubuntu-26.04
+2026-12-10T19:18:33.4756036Z Version: 20261129.15.1
+2026-12-10T19:18:33.4757225Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-10T19:18:33.4758979Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-10T19:18:33.4760062Z ##[endgroup]
+2026-12-10T19:18:33.4761499Z ##[group]GITHUB_TOKEN Permissions
+2026-12-10T19:18:33.4763693Z Contents: read
+2026-12-10T19:18:33.4764644Z Metadata: read
+2026-12-10T19:18:33.4765470Z ##[endgroup]
+2026-12-10T19:18:33.4767811Z Secret source: Actions
+2026-12-10T19:18:33.4768956Z Cache mode: write
+2026-12-10T19:18:33.4769728Z Prepare workflow directory
+2026-12-10T19:18:33.5117181Z Prepare all required actions
+2026-12-10T19:18:33.5168094Z Getting action download info
+2026-12-10T19:18:33.8002782Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-10T19:18:33.8933123Z Download action repository 'actions/setup-node@v7' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+2026-12-10T19:18:34.0687277Z Download action repository 'astral-sh/setup-uv@v10.3.3' (SHA:68559e99cc807c1eb7e9238fd43a15bba460eec2)
+2026-12-10T19:18:34.2382162Z Download action repository 'actions/upload-artifact@v7' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+2026-12-10T19:18:34.4135963Z Complete job name: test
+﻿2026-12-10T19:18:34.5084293Z ##[group]Run actions/checkout@v7
+2026-12-10T19:18:34.5085436Z with:
+2026-12-10T19:18:34.5085921Z   repository: shuhei1101/dev-docs
+2026-12-10T19:18:34.5090007Z   token: ***
+2026-12-10T19:18:34.5090454Z   ssh-strict: true
+2026-12-10T19:18:34.5090920Z   ssh-user: git
+2026-12-10T19:18:34.5091377Z   persist-credentials: true
+2026-12-10T19:18:34.5091874Z   clean: true
+2026-12-10T19:18:34.5092324Z   sparse-checkout-cone-mode: true
+2026-12-10T19:18:34.5092854Z   fetch-depth: 1
+2026-12-10T19:18:34.5093290Z   fetch-tags: false
+2026-12-10T19:18:34.5093739Z   show-progress: true
+2026-12-10T19:18:34.5094191Z   lfs: false
+2026-12-10T19:18:34.5094785Z   submodules: false
+2026-12-10T19:18:34.5095242Z   set-safe-directory: true
+2026-12-10T19:18:34.5095755Z   allow-unsafe-pr-checkout: false
+2026-12-10T19:18:34.5096591Z ##[endgroup]
+2026-12-10T19:18:34.8193431Z Syncing repository: shuhei1101/dev-docs
+2026-12-10T19:18:34.8196113Z ##[group]Getting Git version info
+2026-12-10T19:18:34.8197447Z Working directory is '/home/runner/work/dev-docs/dev-docs'
+2026-12-10T19:18:34.8199382Z [command]/usr/bin/git version
+2026-12-10T19:18:34.8206627Z git version 2.56.1
+2026-12-10T19:18:34.8229210Z ##[endgroup]
+2026-12-10T19:18:34.8239987Z Temporarily overriding HOME='/home/runner/work/_temp/499f9989-d4c7-4c1c-b601-0c2f2f613715' before making global git config changes
+2026-12-10T19:18:34.8243952Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T19:18:34.8246939Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dev-docs/dev-docs
+2026-12-10T19:18:34.8314527Z Deleting the contents of '/home/runner/work/dev-docs/dev-docs'
+2026-12-10T19:18:34.8317853Z ##[group]Determining repository object format
+2026-12-10T19:18:34.8321144Z ##[endgroup]
+2026-12-10T19:18:34.8324330Z ##[group]Initializing the repository
+2026-12-10T19:18:34.8326989Z [command]/usr/bin/git init /home/runner/work/dev-docs/dev-docs
+2026-12-10T19:18:34.8426314Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-10T19:18:34.8429805Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-10T19:18:34.8432760Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-10T19:18:34.8435519Z hint: call:
+2026-12-10T19:18:34.8437588Z hint:
+2026-12-10T19:18:34.8439829Z hint: 	git config --global init.defaultBranch <name>
+2026-12-10T19:18:34.8442026Z hint:
+2026-12-10T19:18:34.8444199Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-10T19:18:34.8447698Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-10T19:18:34.8450543Z hint:
+2026-12-10T19:18:34.8452307Z hint: 	git branch -m <name>
+2026-12-10T19:18:34.8454172Z hint:
+2026-12-10T19:18:34.8457193Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-10T19:18:34.8460290Z Initialized empty Git repository in /home/runner/work/dev-docs/dev-docs/.git/
+2026-12-10T19:18:34.8465314Z [command]/usr/bin/git remote add origin https://github.com/shuhei1101/dev-docs
+2026-12-10T19:18:34.8506598Z ##[endgroup]
+2026-12-10T19:18:34.8509064Z ##[group]Disabling automatic garbage collection
+2026-12-10T19:18:34.8511206Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-10T19:18:34.8549231Z ##[endgroup]
+2026-12-10T19:18:34.8551223Z ##[group]Setting up auth
+2026-12-10T19:18:34.8552828Z Removing SSH command configuration
+2026-12-10T19:18:34.8555411Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T19:18:34.8587208Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T19:18:34.9013581Z Removing HTTP extra header
+2026-12-10T19:18:34.9018992Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T19:18:34.9061653Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T19:18:34.9333403Z Removing includeIf entries pointing to credentials config files
+2026-12-10T19:18:34.9338564Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T19:18:34.9380531Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T19:18:34.9668030Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-71af143a-7450-463f-bc44-5d2180707900.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-10T19:18:34.9717045Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path /home/runner/work/_temp/git-credentials-71af143a-7450-463f-bc44-5d2180707900.config
+2026-12-10T19:18:34.9755182Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-71af143a-7450-463f-bc44-5d2180707900.config
+2026-12-10T19:18:34.9795818Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-71af143a-7450-463f-bc44-5d2180707900.config
+2026-12-10T19:18:34.9832497Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-71af143a-7450-463f-bc44-5d2180707900.config
+2026-12-10T19:18:34.9864971Z ##[endgroup]
+2026-12-10T19:18:34.9866836Z ##[group]Fetching the repository
+2026-12-10T19:18:34.9873510Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +0d1c25b7fd92e22d14f81cb46cbf49584da3e385:refs/remotes/origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:18:36.6036866Z From https://github.com/shuhei1101/dev-docs
+2026-12-10T19:18:36.6037860Z  * [new ref]         0d1c25b7fd92e22d14f81cb46cbf49584da3e385 -> origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:18:36.6045952Z [command]/usr/bin/git branch --list --remote origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:18:36.6072998Z   origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:18:36.6081777Z [command]/usr/bin/git rev-parse refs/remotes/origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:18:36.6105424Z 0d1c25b7fd92e22d14f81cb46cbf49584da3e385
+2026-12-10T19:18:36.6109685Z ##[endgroup]
+2026-12-10T19:18:36.6110593Z ##[group]Determining the checkout info
+2026-12-10T19:18:36.6111597Z ##[endgroup]
+2026-12-10T19:18:36.6115705Z [command]/usr/bin/git sparse-checkout disable
+2026-12-10T19:18:36.6169009Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-10T19:18:36.6201173Z ##[group]Checking out the ref
+2026-12-10T19:18:36.6206365Z [command]/usr/bin/git checkout --progress --force -B refactor/lint/fix-baseline-type-violations refs/remotes/origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:18:37.0605761Z Switched to a new branch 'refactor/lint/fix-baseline-type-violations'
+2026-12-10T19:18:37.0610041Z branch 'refactor/lint/fix-baseline-type-violations' set up to track 'origin/refactor/lint/fix-baseline-type-violations'.
+2026-12-10T19:18:37.0632645Z ##[endgroup]
+2026-12-10T19:18:37.0689350Z [command]/usr/bin/git log -1 --format=%H
+2026-12-10T19:18:37.0718525Z 0d1c25b7fd92e22d14f81cb46cbf49584da3e385
+﻿2026-12-10T19:18:37.1030962Z ##[group]Run actions/setup-node@v7
+2026-12-10T19:18:37.1031292Z with:
+2026-12-10T19:18:37.1031497Z   node-version: 24
+2026-12-10T19:18:37.1031715Z   check-latest: false
+2026-12-10T19:18:37.1031944Z   allow-alpha: false
+2026-12-10T19:18:37.1034936Z   token: ***
+2026-12-10T19:18:37.1035184Z   package-manager-cache: true
+2026-12-10T19:18:37.1035474Z ##[endgroup]
+2026-12-10T19:18:37.2356830Z Found in cache @ /opt/hostedtoolcache/node/24.22.3/x64
+2026-12-10T19:18:38.0877930Z ##[group]Environment details
+2026-12-10T19:18:40.2512301Z node: v24.22.3
+2026-12-10T19:18:40.2512935Z npm: 11.19.1
+2026-12-10T19:18:40.2514101Z yarn: 1.22.22
+2026-12-10T19:18:40.2514951Z ##[endgroup]
+﻿2026-12-10T19:18:40.2734081Z ##[group]Run astral-sh/setup-uv@v10.3.3
+2026-12-10T19:18:40.2734594Z with:
+2026-12-10T19:18:40.2734808Z   activate-environment: false
+2026-12-10T19:18:40.2735054Z   no-project: false
+2026-12-10T19:18:40.2735338Z   working-directory: /home/runner/work/dev-docs/dev-docs
+2026-12-10T19:18:40.2738157Z   github-token: ***
+2026-12-10T19:18:40.2738375Z   enable-cache: auto
+2026-12-10T19:18:40.2738943Z   cache-dependency-glob: **/*requirements*.txt
+**/*requirements*.in
+**/*constraints*.txt
+**/*constraints*.in
+**/pyproject.toml
+**/uv.lock
+**/*.py.lock
+
+2026-12-10T19:18:40.2739558Z   restore-cache: true
+2026-12-10T19:18:40.2739782Z   save-cache: auto
+2026-12-10T19:18:40.2739984Z   prune-cache: false
+2026-12-10T19:18:40.2740194Z   cache-python: false
+2026-12-10T19:18:40.2740421Z   ignore-nothing-to-cache: false
+2026-12-10T19:18:40.2740676Z   ignore-empty-workdir: false
+2026-12-10T19:18:40.2740940Z   download-from-astral-mirror: true
+2026-12-10T19:18:40.2741214Z   add-problem-matchers: true
+2026-12-10T19:18:40.2741442Z   quiet: false
+2026-12-10T19:18:40.2741681Z   resolution-strategy: highest
+2026-12-10T19:18:40.2741915Z ##[endgroup]
+2026-12-10T19:18:40.4702350Z Trying to find version for uv in: /home/runner/work/dev-docs/dev-docs/uv.toml
+2026-12-10T19:18:40.4703598Z Could not find file: /home/runner/work/dev-docs/dev-docs/uv.toml
+2026-12-10T19:18:40.4704963Z Trying to find version for uv in: /home/runner/work/dev-docs/dev-docs/pyproject.toml
+2026-12-10T19:18:40.4706492Z Could not determine uv version from uv.toml or pyproject.toml. Falling back to latest.
+2026-12-10T19:18:40.4711405Z Fetching manifest data from https://releases.astral.sh/github/versions/main/v1/uv.ndjson ...
+2026-12-10T19:18:40.5367931Z Downloading uv from "https://releases.astral.sh/github/uv/releases/download/0.13.14/uv-x86_64-unknown-linux-gnu.tar.gz" ...
+2026-12-10T19:18:40.6941289Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/11d5d4ce-ba07-4e81-9bfd-aaf1064d504e -f /home/runner/work/_temp/4bbb59c8-0c01-4d61-b6d8-051afe41a682
+2026-12-10T19:18:40.9177582Z Added /home/runner/.local/bin to the path
+2026-12-10T19:18:40.9180611Z Added /opt/hostedtoolcache/uv/0.13.14/x86_64 to the path
+2026-12-10T19:18:40.9181945Z Set UV_PYTHON_INSTALL_DIR to /home/runner/work/_temp/uv-python-dir
+2026-12-10T19:18:40.9182967Z Added /home/runner/work/_temp/uv-python-dir to the path
+2026-12-10T19:18:40.9188695Z Set UV_CACHE_DIR to /home/runner/work/_temp/setup-uv-cache
+2026-12-10T19:18:40.9189538Z Successfully installed uv version 0.13.14
+2026-12-10T19:18:40.9914076Z Searching files using cache dependency glob: /home/runner/work/dev-docs/dev-docs/**/*requirements*.txt,/home/runner/work/dev-docs/dev-docs/**/*requirements*.in,/home/runner/work/dev-docs/dev-docs/**/*constraints*.txt,/home/runner/work/dev-docs/dev-docs/**/*constraints*.in,/home/runner/work/dev-docs/dev-docs/**/pyproject.toml,/home/runner/work/dev-docs/dev-docs/**/uv.lock,/home/runner/work/dev-docs/dev-docs/**/*.py.lock
+2026-12-10T19:18:41.3978459Z /home/runner/work/dev-docs/dev-docs/pyproject.toml
+2026-12-10T19:18:41.4387649Z /home/runner/work/dev-docs/dev-docs/uv.lock
+2026-12-10T19:18:41.4398869Z Found 2 files to hash.
+2026-12-10T19:18:41.4477554Z Trying to restore cache from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.14.4-bf18dabe977857bc8e29ceea2b41040cff78a803078be1495e1311bbae195956
+2026-12-10T19:18:41.5165049Z Cache hit for: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.14.4-bf18dabe977857bc8e29ceea2b41040cff78a803078be1495e1311bbae195956
+2026-12-10T19:18:42.0512916Z Received 108767974 of 108767974 (100.0%), 215.7 MBs/sec
+2026-12-10T19:18:42.0514042Z Cache Size: ~104 MB (108767974 B)
+2026-12-10T19:18:42.0648603Z [command]/usr/bin/tar -xf /home/runner/work/_temp/d08dd7d9-01eb-463a-89c7-2e1b13483664/cache.tzst -P -C /home/runner/work/dev-docs/dev-docs --use-compress-program unzstd
+2026-12-10T19:18:43.1112806Z Cache restored successfully
+2026-12-10T19:18:43.1164914Z cache restored from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.14.4-bf18dabe977857bc8e29ceea2b41040cff78a803078be1495e1311bbae195956
+﻿2026-12-10T19:18:43.2340631Z ##[group]Run uv sync --frozen
+2026-12-10T19:18:43.2341046Z ^[[36;1muv sync --frozen^[[0m
+2026-12-10T19:18:43.2433657Z shell: /usr/bin/bash -e {0}
+2026-12-10T19:18:43.2433976Z env:
+2026-12-10T19:18:43.2434283Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-12-10T19:18:43.2434997Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-10T19:18:43.2435335Z ##[endgroup]
+2026-12-10T19:18:43.2612370Z Using CPython 3.14.4 interpreter at: /usr/bin/python3.14
+2026-12-10T19:18:43.2613011Z Creating virtual environment at: .venv
+2026-12-10T19:18:43.2658641Z    Building dev-docs @ file:///home/runner/work/dev-docs/dev-docs
+2026-12-10T19:18:43.6139534Z       Built dev-docs @ file:///home/runner/work/dev-docs/dev-docs
+2026-12-10T19:18:43.6154799Z Prepared 1 package in 350ms
+2026-12-10T19:18:43.8014502Z Installed 66 packages in 185ms
+2026-12-10T19:18:43.8015136Z  + annotated-doc==0.0.5
+2026-12-10T19:18:43.8015589Z  + annotated-types==0.8.0
+2026-12-10T19:18:43.8016020Z  + anyio==4.15.1
+2026-12-10T19:18:43.8016580Z  + argcomplete==3.8.0
+2026-12-10T19:18:43.8016962Z  + attrs==26.1.0
+2026-12-10T19:18:43.8017345Z  + basedpyright==1.40.2
+2026-12-10T19:18:43.8017809Z  + black==26.12.0
+2026-12-10T19:18:43.8018173Z  + certifi==2026.10.23
+2026-12-10T19:18:43.8025116Z  + cffi==2.1.1
+2026-12-10T19:18:43.8025706Z  + click==8.5.0
+2026-12-10T19:18:43.8026197Z  + cryptography==50.0.2
+2026-12-10T19:18:43.8026743Z  + datamodel-code-generator==0.109.0
+2026-12-10T19:18:43.8027518Z  + dev-docs==0.0.0 (from file:///home/runner/work/dev-docs/dev-docs)
+2026-12-10T19:18:43.8028477Z  + fastapi==0.162.0
+2026-12-10T19:18:43.8028888Z  + genson==1.4.0
+2026-12-10T19:18:43.8029264Z  + grimp==3.20
+2026-12-10T19:18:43.8029629Z  + h11==0.16.0
+2026-12-10T19:18:43.8029995Z  + httpcore==1.0.9
+2026-12-10T19:18:43.8030376Z  + httpcore2==2.16.0
+2026-12-10T19:18:43.8030768Z  + httpx==0.28.1
+2026-12-10T19:18:43.8031179Z  + httpx2==2.16.0
+2026-12-10T19:18:43.8031550Z  + idna==3.20
+2026-12-10T19:18:43.8031931Z  + import-linter==2.17
+2026-12-10T19:18:43.8032359Z  + inflect==7.6.0
+2026-12-10T19:18:43.8032737Z  + iniconfig==2.3.1
+2026-12-10T19:18:43.8033129Z  + isort==8.0.1
+2026-12-10T19:18:43.8033523Z  + jaraco-functools==4.6.0
+2026-12-10T19:18:43.8033981Z  + jinja2==3.1.6
+2026-12-10T19:18:43.8034643Z  + jsonschema==4.26.0
+2026-12-10T19:18:43.8035165Z  + jsonschema-specifications==2025.9.1
+2026-12-10T19:18:43.8035740Z  + markdown-it-py==4.3.0
+2026-12-10T19:18:43.8036176Z  + markupsafe==3.0.4
+2026-12-10T19:18:43.8036561Z  + mcp==2.3.0
+2026-12-10T19:18:43.8036953Z  + mcp-types==2.3.0
+2026-12-10T19:18:43.8037328Z  + mdurl==0.1.2
+2026-12-10T19:18:43.8037706Z  + more-itertools==11.2.1
+2026-12-10T19:18:43.8038157Z  + mypy-extensions==1.1.0
+2026-12-10T19:18:43.8038703Z  + nodejs-wheel-binaries==24.19.0
+2026-12-10T19:18:43.8039214Z  + opentelemetry-api==1.45.1
+2026-12-10T19:18:43.8039659Z  + packaging==26.3
+2026-12-10T19:18:43.8040038Z  + pathspec==1.1.1
+2026-12-10T19:18:43.8040423Z  + platformdirs==4.14.9
+2026-12-10T19:18:43.8040828Z  + pluggy==1.7.0
+2026-12-10T19:18:43.8041247Z  + pycparser==3.12
+2026-12-10T19:18:43.8041637Z  + pydantic==2.14.1
+2026-12-10T19:18:43.8042033Z  + pydantic-core==2.50.1
+2026-12-10T19:18:43.8042451Z  + pygments==2.21.0
+2026-12-10T19:18:43.8042832Z  + pyjwt==2.15.1
+2026-12-10T19:18:43.8043212Z  + pytest==9.1.1
+2026-12-10T19:18:43.8043617Z  + python-multipart==0.0.32
+2026-12-10T19:18:43.8044056Z  + pytokens==0.4.1
+2026-12-10T19:18:43.8044623Z  + pyyaml==6.0.4
+2026-12-10T19:18:43.8045012Z  + referencing==0.37.0
+2026-12-10T19:18:43.8045435Z  + rich==15.0.0
+2026-12-10T19:18:43.8045815Z  + rpds-py==2026.9.1
+2026-12-10T19:18:43.8046224Z  + ruamel-yaml==0.19.1
+2026-12-10T19:18:43.8046615Z  + ruff==0.17.2
+2026-12-10T19:18:43.8046984Z  + sse-starlette==3.6.0
+2026-12-10T19:18:43.8047396Z  + starlette==1.10.0
+2026-12-10T19:18:43.8047809Z  + truststore==0.10.5
+2026-12-10T19:18:43.8048220Z  + ty==1.3.0
+2026-12-10T19:18:43.8048598Z  + typeguard==4.7.0
+2026-12-10T19:18:43.8049068Z  + types-jsonschema==4.26.0.20261006
+2026-12-10T19:18:43.8049605Z  + typing-extensions==4.16.0
+2026-12-10T19:18:43.8050538Z  + typing-inspection==0.4.4
+2026-12-10T19:18:43.8051050Z  + uvicorn==0.54.0
+﻿2026-12-10T19:18:43.8219969Z ##[group]Run : > test.log
+2026-12-10T19:18:43.8220351Z ^[[36;1m: > test.log^[[0m
+2026-12-10T19:18:43.8220613Z ^[[36;1m# 結果の行を test.log と step の標準出力の両方に出す^[[0m
+2026-12-10T19:18:43.8220952Z ^[[36;1msay() { echo "$1" | tee -a test.log; }^[[0m
+2026-12-10T19:18:43.8221255Z ^[[36;1mcase "$LAYER" in^[[0m
+2026-12-10T19:18:43.8221509Z ^[[36;1m  backend-unit) limit=7 ;;^[[0m
+2026-12-10T19:18:43.8221877Z ^[[36;1m  backend-integration) limit=62; dir=tests/integration/ ;;^[[0m
+2026-12-10T19:18:43.8222250Z ^[[36;1m  frontend-unit) limit=19 ;;^[[0m
+2026-12-10T19:18:43.8222637Z ^[[36;1m  frontend-integration) limit=75; dir=tests/integration/frontend/ ;;^[[0m
+2026-12-10T19:18:43.8223031Z ^[[36;1mesac^[[0m
+2026-12-10T19:18:43.8223269Z ^[[36;1m# paths は結合テストの層の、層の結合テストのフォルダの下のパスだけを受け付ける^[[0m
+2026-12-10T19:18:43.8223575Z ^[[36;1mif [ -n "$PATHS" ]; then^[[0m
+2026-12-10T19:18:43.8223832Z ^[[36;1m  if [ -z "${dir:-}" ]; then^[[0m
+2026-12-10T19:18:43.8224145Z ^[[36;1m    say "paths は結合テストの層でだけ指定できる: layer=$LAYER"^[[0m
+2026-12-10T19:18:43.8224667Z ^[[36;1m    exit 1^[[0m
+2026-12-10T19:18:43.8224911Z ^[[36;1m  fi^[[0m
+2026-12-10T19:18:43.8225201Z ^[[36;1m  if ! printf '%s' "$PATHS" | grep -Eq '^[A-Za-z0-9_./ -]+$'; then^[[0m
+2026-12-10T19:18:43.8225665Z ^[[36;1m    say "paths に許可しない文字がある（英数字・_・.・/・-・空白だけを許可する）: $PATHS"^[[0m
+2026-12-10T19:18:43.8226025Z ^[[36;1m    exit 1^[[0m
+2026-12-10T19:18:43.8226413Z ^[[36;1m  fi^[[0m
+2026-12-10T19:18:43.8226620Z ^[[36;1m  for p in $PATHS; do^[[0m
+2026-12-10T19:18:43.8226869Z ^[[36;1m    case "$p" in^[[0m
+2026-12-10T19:18:43.8227155Z ^[[36;1m      *..*) say "paths の値が .. を含む: $p"; exit 1 ;;^[[0m
+2026-12-10T19:18:43.8227456Z ^[[36;1m    esac^[[0m
+2026-12-10T19:18:43.8227658Z ^[[36;1m    case "$p" in^[[0m
+2026-12-10T19:18:43.8227880Z ^[[36;1m      "$dir"*) ;;^[[0m
+2026-12-10T19:18:43.8228172Z ^[[36;1m      *) say "paths の値が層の結合テストのフォルダ（$dir）の外: $p"; exit 1 ;;^[[0m
+2026-12-10T19:18:43.8228491Z ^[[36;1m    esac^[[0m
+2026-12-10T19:18:43.8228736Z ^[[36;1m    if [ "$LAYER" = backend-integration ]; then^[[0m
+2026-12-10T19:18:43.8229048Z ^[[36;1m      case "$p" in^[[0m
+2026-12-10T19:18:43.8229629Z ^[[36;1m        tests/integration/frontend/*) say "paths の値が層の結合テストのフォルダの外（tests/integration/frontend/ は frontend-integration の層）: $p"; exit 1 ;;^[[0m
+2026-12-10T19:18:43.8230212Z ^[[36;1m      esac^[[0m
+2026-12-10T19:18:43.8230411Z ^[[36;1m    fi^[[0m
+2026-12-10T19:18:43.8230600Z ^[[36;1m  done^[[0m
+2026-12-10T19:18:43.8230800Z ^[[36;1mfi^[[0m
+2026-12-10T19:18:43.8230989Z ^[[36;1mcase "$LAYER" in^[[0m
+2026-12-10T19:18:43.8231289Z ^[[36;1m  backend-unit) cmd="uv run pytest tests/unit/ -v" ;;^[[0m
+2026-12-10T19:18:43.8231740Z ^[[36;1m  backend-integration) cmd="uv run pytest ${PATHS:-$dir} -v" ;;^[[0m
+2026-12-10T19:18:43.8232342Z ^[[36;1m  frontend-unit) cmd="npx vitest run --config frontend/vitest.config.ts --reporter=verbose" ;;^[[0m
+2026-12-10T19:18:43.8233126Z ^[[36;1m  frontend-integration) cmd="npx playwright test --config tests/integration/frontend/playwright.config.ts $PATHS" ;;^[[0m
+2026-12-10T19:18:43.8233685Z ^[[36;1mesac^[[0m
+2026-12-10T19:18:43.8233914Z ^[[36;1m# テストを裏で起動し、出力を test.log と step の標準出力の両方に出す^[[0m
+2026-12-10T19:18:43.8234327Z ^[[36;1msetsid -w bash -c "set -o pipefail; $cmd 2>&1 | tee -a test.log" &^[[0m
+2026-12-10T19:18:43.8234953Z ^[[36;1mpid=$!^[[0m
+2026-12-10T19:18:43.8235159Z ^[[36;1mlast=-1^[[0m
+2026-12-10T19:18:43.8235356Z ^[[36;1midle=0^[[0m
+2026-12-10T19:18:43.8235613Z ^[[36;1m# test.log の大きさを 1 秒ごとに確認し、無出力の時間が上限を超えたらテストを止める^[[0m
+2026-12-10T19:18:43.8235961Z ^[[36;1mwhile kill -0 "$pid" 2> /dev/null; do^[[0m
+2026-12-10T19:18:43.8236255Z ^[[36;1m  sleep 1^[[0m
+2026-12-10T19:18:43.8236475Z ^[[36;1m  size=$(stat -c %s test.log)^[[0m
+2026-12-10T19:18:43.8236755Z ^[[36;1m  if [ "$size" = "$last" ]; then^[[0m
+2026-12-10T19:18:43.8237029Z ^[[36;1m    idle=$((idle + 1))^[[0m
+2026-12-10T19:18:43.8237259Z ^[[36;1m  else^[[0m
+2026-12-10T19:18:43.8237448Z ^[[36;1m    idle=0^[[0m
+2026-12-10T19:18:43.8237657Z ^[[36;1m    last=$size^[[0m
+2026-12-10T19:18:43.8237873Z ^[[36;1m  fi^[[0m
+2026-12-10T19:18:43.8238090Z ^[[36;1m  if [ "$idle" -gt "$limit" ]; then^[[0m
+2026-12-10T19:18:43.8238373Z ^[[36;1m    kill -- "-$pid"^[[0m
+2026-12-10T19:18:43.8238827Z ^[[36;1m    say "出力が ${limit} 秒変わらなかったため、テストを止めた"^[[0m
+2026-12-10T19:18:43.8239118Z ^[[36;1m    exit 1^[[0m
+2026-12-10T19:18:43.8239316Z ^[[36;1m  fi^[[0m
+2026-12-10T19:18:43.8239498Z ^[[36;1mdone^[[0m
+2026-12-10T19:18:43.8239690Z ^[[36;1mwait "$pid"^[[0m
+2026-12-10T19:18:43.8271846Z shell: /usr/bin/bash -e {0}
+2026-12-10T19:18:43.8272118Z env:
+2026-12-10T19:18:43.8272401Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-12-10T19:18:43.8272823Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-10T19:18:43.8273152Z   LAYER: backend-integration
+2026-12-10T19:18:43.8275669Z   PATHS: tests/integration/plugin/test_session_start.py tests/integration/server/test_migrate.py tests/integration/server/test_put_columns.py tests/integration/server/test_get_document.py tests/integration/server/test_post_preview.py tests/integration/server/test_get_metadata.py tests/integration/server/test_get_settings_sources.py tests/integration/server/test_get_status.py tests/integration/server/test_serve.py tests/integration/server/test_restart.py tests/integration/server/test_update.py tests/integration/server/test_put_settings_sources.py tests/integration/server/test_post_commits.py tests/integration/server/test_on_conflict_script.py
+2026-12-10T19:18:43.8278053Z   PYTHONUNBUFFERED: 1
+2026-12-10T19:18:43.8278441Z ##[endgroup]
+2026-12-10T19:18:46.5801954Z ============================= test session starts ==============================
+2026-12-10T19:18:46.5806734Z platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.7.0 -- /home/runner/work/dev-docs/dev-docs/.venv/bin/python
+2026-12-10T19:18:46.5819023Z cachedir: .pytest_cache
+2026-12-10T19:18:46.5819698Z rootdir: /home/runner/work/dev-docs/dev-docs
+2026-12-10T19:18:46.5820201Z configfile: pyproject.toml
+2026-12-10T19:18:46.5820698Z plugins: anyio-4.15.1, typeguard-4.7.0, platformdirs-4.14.9
+2026-12-10T19:18:46.9922715Z collecting ... collected 123 items
+2026-12-10T19:18:46.9928533Z 
+2026-12-10T19:18:47.5305170Z tests/integration/plugin/test_session_start.py::test_normal_when_server_listening PASSED [  0%]
+2026-12-10T19:18:47.5703421Z tests/integration/plugin/test_session_start.py::test_normal_when_server_down PASSED [  1%]
+2026-12-10T19:18:47.6482565Z tests/integration/plugin/test_session_start.py::test_normal_when_xdg_config_home_set PASSED [  2%]
+2026-12-10T19:18:47.6881495Z tests/integration/plugin/test_session_start.py::test_normal_when_terminal_config_missing PASSED [  3%]
+2026-12-10T19:18:47.7310893Z tests/integration/plugin/test_session_start.py::test_normal_when_unit_exists PASSED [  4%]
+2026-12-10T19:18:47.7723771Z tests/integration/plugin/test_session_start.py::test_normal_when_unit_start_fails PASSED [  4%]
+2026-12-10T19:18:47.9124859Z tests/integration/plugin/test_session_start.py::test_normal_when_unit_check_times_out PASSED [  5%]
+2026-12-10T19:18:47.9561127Z tests/integration/server/test_migrate.py::test_normal PASSED             [  6%]
+2026-12-10T19:18:47.9690896Z tests/integration/server/test_migrate.py::test_normal_when_record_only PASSED [  7%]
+2026-12-10T19:18:47.9723060Z tests/integration/server/test_migrate.py::test_error_when_config_invalid PASSED [  8%]
+2026-12-10T19:18:47.9835767Z tests/integration/server/test_migrate.py::test_error_when_step_fails PASSED [  8%]
+2026-12-10T19:18:47.9987253Z tests/integration/server/test_migrate.py::test_error_when_destructive_step_blocked PASSED [  9%]
+2026-12-10T19:18:48.0018241Z tests/integration/server/test_migrate.py::test_error_when_config_newer PASSED [ 10%]
+2026-12-10T19:18:48.6415766Z tests/integration/server/test_migrate.py::test_normal_when_sources_moved_to_project_index PASSED [ 11%]
+2026-12-10T19:18:50.1787223Z tests/integration/server/test_migrate.py::test_normal_when_save_response_exceeds_timeout PASSED [ 12%]
+2026-12-10T19:18:50.7072563Z tests/integration/server/test_migrate.py::test_error_when_project_index_rejects_save PASSED [ 13%]
+2026-12-10T19:18:52.2444162Z tests/integration/server/test_migrate.py::test_error_when_save_unconfirmed_after_timeout PASSED [ 13%]
+2026-12-10T19:18:52.2604955Z tests/integration/server/test_migrate.py::test_error_when_project_index_unreachable PASSED [ 14%]
+2026-12-10T19:18:57.5579886Z tests/integration/server/test_migrate.py::test_normal_when_sources_moved_to_real_project_index PASSED [ 15%]
+2026-12-10T19:18:58.3112869Z tests/integration/server/test_put_columns.py::test_normal PASSED         [ 16%]
+2026-12-10T19:18:58.8132179Z tests/integration/server/test_put_columns.py::test_error_when_body_invalid PASSED [ 17%]
+2026-12-10T19:18:59.3151969Z tests/integration/server/test_put_columns.py::test_error_when_cross_origin PASSED [ 17%]
+2026-12-10T19:18:59.9021439Z tests/integration/server/test_put_columns.py::test_error_when_source_not_found PASSED [ 18%]
+2026-12-10T19:19:01.4149154Z tests/integration/server/test_get_document.py::test_normal PASSED        [ 19%]
+2026-12-10T19:19:02.9382249Z tests/integration/server/test_get_document.py::test_normal_when_nav_missing PASSED [ 20%]
+2026-12-10T19:19:04.5672204Z tests/integration/server/test_get_document.py::test_normal_when_ref_given PASSED [ 21%]
+2026-12-10T19:19:06.1263181Z tests/integration/server/test_get_document.py::test_normal_when_diff_given PASSED [ 21%]
+2026-12-10T19:19:07.7399064Z tests/integration/server/test_get_document.py::test_normal_when_custom_converter PASSED [ 22%]
+2026-12-10T19:19:09.3916451Z tests/integration/server/test_get_document.py::test_normal_when_conversion_failed PASSED [ 23%]
+2026-12-10T19:19:11.0294905Z tests/integration/server/test_get_document.py::test_normal_when_not_in_nav PASSED [ 24%]
+2026-12-10T19:19:12.6043351Z tests/integration/server/test_get_document.py::test_error_when_not_found PASSED [ 25%]
+2026-12-10T19:19:14.1799479Z tests/integration/server/test_get_document.py::test_normal_when_nav_filtered_by_tags PASSED [ 26%]
+2026-12-10T19:19:15.7769675Z tests/integration/server/test_get_document.py::test_normal_when_aliases_returned PASSED [ 26%]
+2026-12-10T19:19:17.4104180Z tests/integration/server/test_get_document.py::test_normal_when_body_path_given PASSED [ 27%]
+2026-12-10T19:19:18.9570816Z tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_folder PASSED [ 28%]
+2026-12-10T19:19:20.4830138Z tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_common_keys PASSED [ 29%]
+2026-12-10T19:19:22.0113249Z tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_tag_prefix PASSED [ 30%]
+2026-12-10T19:19:23.5605968Z tests/integration/server/test_get_document.py::test_normal_when_schema_document_drawn PASSED [ 30%]
+2026-12-10T19:19:25.1603327Z tests/integration/server/test_get_document.py::test_normal_when_mermaid_not_mappable PASSED [ 31%]
+2026-12-10T19:19:26.7485644Z tests/integration/server/test_get_document.py::test_normal_when_er_diagram_drawn PASSED [ 32%]
+2026-12-10T19:20:14.5300856Z tests/integration/server/test_get_document.py::test_normal_when_diagrams_checked PASSED [ 33%]
+2026-12-10T19:20:16.1178609Z tests/integration/server/test_get_document.py::test_normal_when_id_link_resolved PASSED [ 34%]
+2026-12-10T19:20:17.7388115Z tests/integration/server/test_get_document.py::test_normal_when_diagram_node_id_link_resolved PASSED [ 34%]
+2026-12-10T19:20:19.2733979Z tests/integration/server/test_get_document.py::test_normal_when_mermaid_click_id_resolved PASSED [ 35%]
+2026-12-10T19:20:20.8142919Z tests/integration/server/test_get_document.py::test_normal_when_decision_linked PASSED [ 36%]
+2026-12-10T19:20:22.3939731Z tests/integration/server/test_get_document.py::test_normal_when_decision_document_returned PASSED [ 37%]
+2026-12-10T19:20:23.4241156Z tests/integration/server/test_get_document.py::test_error_when_project_index_unreachable PASSED [ 38%]
+2026-12-10T19:20:25.0142455Z tests/integration/server/test_get_document.py::test_error_when_project_index_timed_out PASSED [ 39%]
+2026-12-10T19:20:28.6200290Z tests/integration/server/test_get_document.py::test_normal_when_requests_sent_concurrently PASSED [ 39%]
+2026-12-10T19:20:29.3895326Z tests/integration/server/test_get_document.py::test_normal_when_document_list_reused PASSED [ 40%]
+2026-12-10T19:20:34.4524889Z tests/integration/server/test_get_document.py::test_normal_when_document_list_shared PASSED [ 41%]
+2026-12-10T19:20:35.0988120Z tests/integration/server/test_get_document.py::test_normal_when_revision_or_config_changed PASSED [ 42%]
+2026-12-10T19:20:35.7728197Z tests/integration/server/test_get_document.py::test_normal_when_cache_limit_exceeded PASSED [ 43%]
+2026-12-10T19:20:36.3866560Z tests/integration/server/test_get_document.py::test_normal_when_document_list_not_cacheable PASSED [ 43%]
+2026-12-10T19:20:36.9979677Z tests/integration/server/test_get_document.py::test_normal_when_gzip_accepted PASSED [ 44%]
+2026-12-10T19:20:37.6060219Z tests/integration/server/test_get_document.py::test_error_when_project_index_failed PASSED [ 45%]
+2026-12-10T19:20:39.1278621Z tests/integration/server/test_get_document.py::test_normal_when_search_excluded PASSED [ 46%]
+2026-12-10T19:20:40.8379178Z tests/integration/server/test_get_document.py::test_normal_when_edit_returned PASSED [ 47%]
+2026-12-10T19:20:42.6105205Z tests/integration/server/test_get_document.py::test_normal_when_not_editable PASSED [ 47%]
+2026-12-10T19:20:44.3568841Z tests/integration/server/test_post_preview.py::test_normal PASSED        [ 48%]
+2026-12-10T19:20:45.9574811Z tests/integration/server/test_post_preview.py::test_normal_when_yaml_invalid PASSED [ 49%]
+2026-12-10T19:20:47.4953082Z tests/integration/server/test_post_preview.py::test_normal_when_custom_converter PASSED [ 50%]
+2026-12-10T19:20:49.1417602Z tests/integration/server/test_post_preview.py::test_error_when_not_found PASSED [ 51%]
+2026-12-10T19:20:50.7503456Z tests/integration/server/test_get_metadata.py::test_normal PASSED        [ 52%]
+2026-12-10T19:20:52.3513361Z tests/integration/server/test_get_metadata.py::test_normal_when_rule_index_not_served PASSED [ 52%]
+2026-12-10T19:20:53.9210841Z tests/integration/server/test_get_metadata.py::test_error_when_source_missing PASSED [ 53%]
+2026-12-10T19:20:54.0104125Z tests/integration/server/test_get_metadata.py::test_error_when_project_index_unreachable PASSED [ 54%]
+2026-12-10T19:20:55.5623362Z tests/integration/server/test_get_settings_sources.py::test_normal PASSED [ 55%]
+2026-12-10T19:20:57.1627613Z tests/integration/server/test_get_settings_sources.py::test_normal_when_source_not_served PASSED [ 56%]
+2026-12-10T19:20:58.7019929Z tests/integration/server/test_get_settings_sources.py::test_normal_when_pending_reload PASSED [ 56%]
+2026-12-10T19:21:00.2716092Z tests/integration/server/test_get_settings_sources.py::test_normal_when_storage_given PASSED [ 57%]
+2026-12-10T19:21:00.8570046Z tests/integration/server/test_get_status.py::test_normal PASSED          [ 58%]
+2026-12-10T19:21:01.3678254Z tests/integration/server/test_get_status.py::test_normal_when_project_index_unreachable PASSED [ 59%]
+2026-12-10T19:21:01.9526090Z tests/integration/server/test_get_status.py::test_normal_when_leftover_sources PASSED [ 60%]
+2026-12-10T19:21:02.5530105Z tests/integration/server/test_get_status.py::test_normal_when_source_loading PASSED [ 60%]
+2026-12-10T19:21:04.4560766Z tests/integration/server/test_serve.py::test_normal PASSED               [ 61%]
+2026-12-10T19:21:05.8305244Z tests/integration/server/test_serve.py::test_normal_when_project_index_unreachable PASSED [ 62%]
+2026-12-10T19:21:08.0172481Z tests/integration/server/test_serve.py::test_error_when_terminal_config_invalid PASSED [ 63%]
+2026-12-10T19:21:09.5204628Z tests/integration/server/test_serve.py::test_error_when_port_in_use PASSED [ 64%]
+2026-12-10T19:21:11.5692582Z tests/integration/server/test_serve.py::test_error_when_started_twice PASSED [ 65%]
+2026-12-10T19:21:13.1013358Z tests/integration/server/test_serve.py::test_normal_when_mcp_path_without_slash PASSED [ 65%]
+2026-12-10T19:21:17.5334770Z tests/integration/server/test_serve.py::test_normal_when_xdg_dirs_set PASSED [ 66%]
+2026-12-10T19:21:19.0649363Z tests/integration/server/test_serve.py::test_normal_when_mcp_text_from_prompts PASSED [ 67%]
+2026-12-10T19:21:20.5686993Z tests/integration/server/test_serve.py::test_error_when_prompt_invalid PASSED [ 68%]
+2026-12-10T19:21:22.0882775Z tests/integration/server/test_serve.py::test_normal_when_source_loading PASSED [ 69%]
+2026-12-10T19:21:25.3644165Z tests/integration/server/test_restart.py::test_normal PASSED             [ 69%]
+2026-12-10T19:21:28.4765281Z tests/integration/server/test_restart.py::test_error_when_restart_in_progress PASSED [ 70%]
+2026-12-10T19:21:35.0250593Z tests/integration/server/test_update.py::test_normal PASSED              [ 71%]
+2026-12-10T19:21:41.9014663Z tests/integration/server/test_update.py::test_normal_when_up_to_date PASSED [ 72%]
+2026-12-10T19:21:49.7489073Z tests/integration/server/test_update.py::test_normal_when_migration_needed PASSED [ 73%]
+2026-12-10T19:21:56.7452514Z tests/integration/server/test_update.py::test_error_when_pull_fails PASSED [ 73%]
+2026-12-10T19:22:01.5945097Z tests/integration/server/test_update.py::test_error_when_restart_in_progress PASSED [ 74%]
+2026-12-10T19:22:03.2748414Z tests/integration/server/test_put_settings_sources.py::test_normal PASSED [ 75%]
+2026-12-10T19:22:04.9235443Z tests/integration/server/test_put_settings_sources.py::test_normal_when_source_disabled PASSED [ 76%]
+2026-12-10T19:22:06.6153246Z tests/integration/server/test_put_settings_sources.py::test_normal_when_source_deleted PASSED [ 77%]
+2026-12-10T19:22:08.3398671Z tests/integration/server/test_put_settings_sources.py::test_normal_when_added_source_invalid PASSED [ 78%]
+2026-12-10T19:22:09.8977097Z tests/integration/server/test_put_settings_sources.py::test_error_when_cross_origin PASSED [ 78%]
+2026-12-10T19:22:11.4522815Z tests/integration/server/test_put_settings_sources.py::test_error_when_body_invalid PASSED [ 79%]
+2026-12-10T19:22:12.0389012Z tests/integration/server/test_put_settings_sources.py::test_error_when_project_index_rejects PASSED [ 80%]
+2026-12-10T19:22:12.6293214Z tests/integration/server/test_put_settings_sources.py::test_error_when_version_conflict PASSED [ 81%]
+2026-12-10T19:22:14.2842747Z tests/integration/server/test_put_settings_sources.py::test_normal_when_storage_sent PASSED [ 82%]
+2026-12-10T19:22:16.0219060Z tests/integration/server/test_post_commits.py::test_normal PASSED        [ 82%]
+2026-12-10T19:22:17.7506028Z tests/integration/server/test_post_commits.py::test_normal_when_dry_run PASSED [ 83%]
+2026-12-10T19:22:19.3712202Z tests/integration/server/test_post_commits.py::test_error_when_cross_origin PASSED [ 84%]
+2026-12-10T19:22:19.8732413Z tests/integration/server/test_post_commits.py::test_error_when_body_invalid PASSED [ 85%]
+2026-12-10T19:22:21.6445906Z tests/integration/server/test_post_commits.py::test_error_when_validation_failed PASSED [ 86%]
+2026-12-10T19:22:23.2322856Z tests/integration/server/test_post_commits.py::test_error_when_base_commit_unusable PASSED [ 86%]
+2026-12-10T19:22:24.9184750Z tests/integration/server/test_post_commits.py::test_error_when_direct_commit_not_permitted PASSED [ 87%]
+2026-12-10T19:22:26.5495213Z tests/integration/server/test_post_commits.py::test_error_when_remote_unreachable PASSED [ 88%]
+2026-12-10T19:22:28.1470162Z tests/integration/server/test_post_commits.py::test_error_when_write_timed_out PASSED [ 89%]
+2026-12-10T19:22:29.9067458Z tests/integration/server/test_post_commits.py::test_normal_when_tags_mapped PASSED [ 90%]
+2026-12-10T19:22:31.6501255Z tests/integration/server/test_post_commits.py::test_normal_when_other_item_changed PASSED [ 91%]
+2026-12-10T19:22:33.4311691Z tests/integration/server/test_post_commits.py::test_normal_when_conflict_kept_on_branch PASSED [ 91%]
+2026-12-10T19:22:35.2286526Z tests/integration/server/test_post_commits.py::test_normal_when_conflict_script_not_configured PASSED [ 92%]
+2026-12-10T19:22:36.9919271Z tests/integration/server/test_post_commits.py::test_normal_when_conflict_script_failed PASSED [ 93%]
+2026-12-10T19:22:38.8663742Z tests/integration/server/test_post_commits.py::test_normal_when_dry_run_conflicted PASSED [ 94%]
+2026-12-10T19:22:40.6962456Z tests/integration/server/test_post_commits.py::test_normal_when_document_body_edited PASSED [ 95%]
+2026-12-10T19:22:42.4603773Z tests/integration/server/test_post_commits.py::test_normal_when_whole_file_edit_conflicted PASSED [ 95%]
+2026-12-10T19:22:42.9623568Z tests/integration/server/test_post_commits.py::test_error_when_whole_file_unparsable PASSED [ 96%]
+2026-12-10T19:22:44.7169410Z tests/integration/server/test_post_commits.py::test_error_when_document_body_invalid PASSED [ 97%]
+2026-12-10T19:22:45.2190813Z tests/integration/server/test_post_commits.py::test_error_when_whole_file_and_item_edits_mixed PASSED [ 98%]
+2026-12-10T19:22:45.2932688Z tests/integration/server/test_on_conflict_script.py::test_normal PASSED  [ 99%]
+2026-12-10T19:22:45.3626486Z tests/integration/server/test_on_conflict_script.py::test_error_when_pr_create_failed PASSED [100%]
+2026-12-10T19:22:45.3627315Z 
+2026-12-10T19:22:45.3627762Z ======================= 123 passed in 238.78s (0:03:58) ========================
+﻿2026-12-10T19:22:46.4675692Z ##[group]Run actions/upload-artifact@v7
+2026-12-10T19:22:46.4676030Z with:
+2026-12-10T19:22:46.4676226Z   name: test-log
+2026-12-10T19:22:46.4676433Z   path: test.log
+2026-12-10T19:22:46.4676645Z   if-no-files-found: ignore
+2026-12-10T19:22:46.4676896Z   compression-level: 6
+2026-12-10T19:22:46.4677120Z   overwrite: false
+2026-12-10T19:22:46.4677333Z   include-hidden-files: false
+2026-12-10T19:22:46.4677773Z   archive: true
+2026-12-10T19:22:46.4677971Z env:
+2026-12-10T19:22:46.4678232Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-12-10T19:22:46.4678610Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-10T19:22:46.4678919Z ##[endgroup]
+2026-12-10T19:22:46.6250472Z With the provided path, there will be 1 file uploaded
+2026-12-10T19:22:46.6257164Z Artifact name is valid!
+2026-12-10T19:22:46.6257888Z Root directory input is valid!
+2026-12-10T19:22:46.8338634Z Uploading artifact: test-log.zip
+2026-12-10T19:22:46.8381672Z Beginning upload of artifact content to blob storage
+2026-12-10T19:22:46.9292556Z Uploaded bytes 1985
+2026-12-10T19:22:46.9474292Z Finished uploading artifact content to blob storage!
+2026-12-10T19:22:46.9475651Z SHA256 digest of uploaded artifact is 009bcf80bb076af55e83fdc47e1ba539da36934cbfa87f898d51b9fe37cbd78b
+2026-12-10T19:22:46.9476947Z Finalizing artifact upload
+2026-12-10T19:22:47.3126304Z Artifact test-log successfully finalized. Artifact ID 16445911484
+2026-12-10T19:22:47.3127675Z Artifact test-log has been successfully uploaded! Final size is 1985 bytes. Artifact ID is 16445911484
+2026-12-10T19:22:47.3130011Z Artifact download URL: https://github.com/shuhei1101/dev-docs/actions/runs/48626542136/artifacts/16445911484
+﻿2026-12-10T19:22:47.3360465Z Post job cleanup.
+2026-12-10T19:22:47.4582750Z UV_CACHE_DIR is already set to /home/runner/work/_temp/setup-uv-cache
+2026-12-10T19:22:47.4589043Z UV_PYTHON_INSTALL_DIR is already set to /home/runner/work/_temp/uv-python-dir
+2026-12-10T19:22:47.4592489Z Cache hit occurred on key setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.14.4-bf18dabe977857bc8e29ceea2b41040cff78a803078be1495e1311bbae195956, not saving cache.
+﻿2026-12-10T19:22:47.5757630Z Post job cleanup.
+﻿2026-12-10T19:22:47.7086880Z Post job cleanup.
+2026-12-10T19:22:47.7961749Z [command]/usr/bin/git version
+2026-12-10T19:22:47.8005377Z git version 2.56.1
+2026-12-10T19:22:47.8050544Z Temporarily overriding HOME='/home/runner/work/_temp/f7725de0-54be-42ca-811f-6204c27e5b7d' before making global git config changes
+2026-12-10T19:22:47.8052194Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T19:22:47.8057758Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dev-docs/dev-docs
+2026-12-10T19:22:47.8104835Z Removing SSH command configuration
+2026-12-10T19:22:47.8112348Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T19:22:47.8157956Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T19:22:47.8459909Z Removing HTTP extra header
+2026-12-10T19:22:47.8465471Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T19:22:47.8519597Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T19:22:47.8819179Z Removing includeIf entries pointing to credentials config files
+2026-12-10T19:22:47.8827433Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T19:22:47.8859045Z includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path
+2026-12-10T19:22:47.8860161Z includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path
+2026-12-10T19:22:47.8861818Z includeif.gitdir:/github/workspace/.git.path
+2026-12-10T19:22:47.8862773Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-10T19:22:47.8870828Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path
+2026-12-10T19:22:47.8899021Z /home/runner/work/_temp/git-credentials-71af143a-7450-463f-bc44-5d2180707900.config
+2026-12-10T19:22:47.8910960Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-71af143a\-7450\-463f\-bc44\-5d2180707900\.config
+2026-12-10T19:22:47.8950798Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path
+2026-12-10T19:22:47.9006286Z /home/runner/work/_temp/git-credentials-71af143a-7450-463f-bc44-5d2180707900.config
+2026-12-10T19:22:47.9015643Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-71af143a\-7450\-463f\-bc44\-5d2180707900\.config
+2026-12-10T19:22:47.9049982Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-10T19:22:47.9075632Z /github/runner_temp/git-credentials-71af143a-7450-463f-bc44-5d2180707900.config
+2026-12-10T19:22:47.9083201Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-71af143a\-7450\-463f\-bc44\-5d2180707900\.config
+2026-12-10T19:22:47.9117666Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-10T19:22:47.9141011Z /github/runner_temp/git-credentials-71af143a-7450-463f-bc44-5d2180707900.config
+2026-12-10T19:22:47.9149207Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-71af143a\-7450\-463f\-bc44\-5d2180707900\.config
+2026-12-10T19:22:47.9183664Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T19:22:47.9460258Z Removing credentials config '/home/runner/work/_temp/git-credentials-71af143a-7450-463f-bc44-5d2180707900.config'
+﻿2026-12-10T19:22:47.9607331Z Cleaning up orphan processes

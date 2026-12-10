@@ -6,16 +6,15 @@ import dataclasses
 import json
 from collections.abc import Callable
 from datetime import datetime
-from io import StringIO
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, cast
 
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import ValidationError
-from ruamel.yaml import YAML
 
 from dev_docs.shared.errors import DevDocsError
 from dev_docs.shared.plain_value import PlainValue
+from dev_docs.shared.yaml_io import dump_yaml
 
 if TYPE_CHECKING:
     from _typeshed import DataclassInstance
@@ -82,12 +81,7 @@ def to_tool_result[T](
 
 def _yaml(value: PlainValue) -> str:
     """辞書を YAML の文字列にする。"""
-    yaml = YAML(typ="safe", pure=True)
-    yaml.default_flow_style = False
-    yaml.allow_unicode = True
-    stream = StringIO()
-    yaml.dump(value, stream)
-    return stream.getvalue().rstrip("\n")
+    return dump_yaml(value).rstrip("\n")
 
 
 def tool_error(error: DevDocsError | ValidationError) -> CallToolResult:

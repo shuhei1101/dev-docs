@@ -391,7 +391,7 @@ def test_normal_when_source_loading(
     output = process.stdout.read() if process.stdout else ""
     # 検証
     lines = output.splitlines()
-    queries = [path for method, path, _ in mock_index.received if path.startswith("/sources?")]
+    queries = [path for _, path, _ in mock_index.received if path.startswith("/sources?")]
     assert f"http://127.0.0.1:{port}/" in lines
     assert "sample" in lines
     assert "slow（読み込み中）" in lines

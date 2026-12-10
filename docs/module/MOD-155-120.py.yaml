@@ -96,7 +96,7 @@ functions:
       1. `path` を `.` で分け、末尾の手前までをたどって親の辞書を集める。`{キー}[]` は配列の要素ごとにたどる（`lift` のために、親の辞書を持つ辞書も記録する）
          - 途中のキーが無い親は飛ばす
       2. 親ごとに、末尾のキー（`*` なら親の全てのキー）へ操作を適用する
-         - `rename` の場合、キーがあれば同じ位置で `to` に改名する。`to` が既にあれば `MigrationFailedError` を送出する
+         - `rename` の場合、キーがあれば同じ位置・同じコメントで `to` に改名する（共通の『往復編集のキーの改名』）。`to` が既にあれば `MigrationFailedError` を送出する
          - `add` の場合、キーが無ければ `value` を末尾に追加する
          - `delete` の場合、キーがあれば削除する。`value` があるときは値が `value` と等しいときだけ削除する
          - `lift` の場合、値が `match` に該当する辞書なら、親の辞書を持つ辞書の `to` に値の `take` を配置し、キーを削除する。親の辞書が空になったら親の辞書も削除する。`to` が既にあれば `MigrationFailedError` を送出する
@@ -157,6 +157,10 @@ functions:
         mock: なし
         expected: '`MigrationFailedError`'
         exception: 改名先がある
+    callees:
+      - MOD-155-190#functions[roundtrip_entries]
+      - MOD-155-243#functions[object_items]
+      - MOD-155-190#functions[rename_roundtrip_key]
 notes:
   補足: ファイルには書き込まない。
 tags:
@@ -165,3 +169,8 @@ tags:
   - name: topic:端末の設定
   - name: topic:端末
   - name: topic:設定
+  - name: tool:ruamel.yaml
+refs:
+  - to: MOD-155-190
+    type: requires
+    when: 往復編集の辞書の参照・改名の仕方を変えるときに、共通の往復編集の関数と突き合わせる。

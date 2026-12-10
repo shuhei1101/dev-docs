@@ -394,7 +394,7 @@ def test_collect_blocks_when_sections() -> None:
 def test_collect_blocks_when_hidden() -> None:
     """除く項目（正常系）。"""
     # 準備
-    schema = {
+    schema: PlainDict = {
         "type": "object",
         "properties": {
             "secret": {"type": "string", "title": "内部", "x-hidden": True},
@@ -418,7 +418,7 @@ def test_collect_blocks_when_hidden() -> None:
             },
         },
     }
-    value = {
+    value: PlainDict = {
         "secret": "s",
         "nodes": [{"id": "n"}],
         "meta": {"a": "b"},

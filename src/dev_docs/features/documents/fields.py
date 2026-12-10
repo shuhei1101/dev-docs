@@ -71,14 +71,6 @@ def parse_field_path(path: str) -> list[Token]:
     return tokens
 
 
-def _plain_tokens(path: str, verb: str) -> list[str | int]:
-    """要素の選び方を含まないパスを分ける。含めば `InvalidArgumentError` を送出する。"""
-    tokens = parse_field_path(path)
-    if any(isinstance(token, ArraySelector) for token in tokens):
-        raise _invalid(path, f"{path}: `[]`・`[{{キー}}]` を含む項目のパス{verb}")
-    return [token for token in tokens if not isinstance(token, ArraySelector)]
-
-
 def _select(data: PlainValue, tokens: Sequence[Token], default: PlainValue) -> PlainValue:
     """要素の選び方を含む並びをたどり、選んだ要素ごとの値の配列にする。"""
     for depth, token in enumerate(tokens):
@@ -120,17 +112,6 @@ def _walk(data: PlainValue, tokens: Sequence[str | int]) -> tuple[bool, PlainVal
                 return False, None
             current = current[token]
     return True, current
-
-
-def _join(tokens: Sequence[str | int]) -> str:
-    """キーと位置の並びを項目のパスの文字列に戻す。"""
-    text = ""
-    for token in tokens:
-        if isinstance(token, int):
-            text += f"[{token}]"
-        else:
-            text += f".{token}" if text else token
-    return text
 
 
 def get_field(data: PlainMapping, path: str, *, default: PlainValue = None) -> PlainValue:

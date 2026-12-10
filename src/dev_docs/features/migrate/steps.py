@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
 from importlib import resources
 from importlib.resources.abc import Traversable
 from typing import Literal, TypeGuard, cast
@@ -16,8 +15,13 @@ from dev_docs.features.migrate.types import (
     MigrationFailedError,
     MigrationStep,
 )
-from dev_docs.shared.plain_value import PlainMapping, PlainValue
-from dev_docs.shared.yaml_io import YamlLoadError, load_yaml
+from dev_docs.shared.plain_value import PlainMapping, PlainValue, object_items
+from dev_docs.shared.yaml_io import (
+    YamlLoadError,
+    load_yaml,
+    rename_roundtrip_key,
+    roundtrip_entries,
+)
 
 OPERATIONS = ("rename", "add", "delete", "lift", "unwrap", "export_sources")
 EXPORT_PATH = "sources"
@@ -85,13 +89,16 @@ def _read_version(file: Traversable, version: str) -> list[MigrationStep]:
     return steps
 
 
-@dataclass(frozen=True)
 class _Parent:
     """末尾のキーを持つ親の辞書と、その親の辞書を持つ辞書（`lift` が使用する）。"""
 
-    node: CommentedMap
-    owner: CommentedMap | None = None
-    owner_key: str | None = None
+    # ruamel.yaml の `CommentedMap` はクラスの属性の注釈では型が決まらないため、`__init__` で代入する
+    def __init__(
+        self, node: CommentedMap, owner: CommentedMap | None = None, owner_key: str | None = None
+    ) -> None:
+        self.node = node
+        self.owner = owner
+        self.owner_key = owner_key
 
 
 def _parents(data: CommentedMap, parts: list[str]) -> list[_Parent]:
@@ -102,12 +109,11 @@ def _parents(data: CommentedMap, parts: list[str]) -> list[_Parent]:
         for parent in parents:
             # `{キー}[]` は配列の要素ごとにたどる
             key = part.removesuffix(ARRAY_SUFFIX)
-            child = parent.node.get(key)
+            child = roundtrip_entries(parent.node).get(key)
             if part.endswith(ARRAY_SUFFIX):
-                if isinstance(child, list):
-                    next_parents.extend(
-                        _Parent(item) for item in child if isinstance(item, CommentedMap)
-                    )
+                next_parents.extend(
+                    _Parent(item) for item in object_items(child) if isinstance(item, CommentedMap)
+                )
             elif isinstance(child, CommentedMap):
                 next_parents.append(_Parent(child, parent.node, key))
         parents = next_parents
@@ -121,12 +127,7 @@ def _rename(parent: CommentedMap, step: MigrationStep, key: str) -> None:
         raise MigrationFailedError(
             f"{step.version}: {step.path} を {to} に改名できません（{to} があります）"
         )
-    position = list(parent).index(key)
-    comment = parent.ca.items.pop(key, None)
-    value = parent.pop(key)
-    parent.insert(position, to, value)
-    if comment is not None:
-        parent.ca.items[to] = comment
+    rename_roundtrip_key(parent, key, to)
 
 
 def _matches(value: PlainValue, step: MigrationStep) -> TypeGuard[PlainMapping]:
@@ -138,39 +139,40 @@ def _matches(value: PlainValue, step: MigrationStep) -> TypeGuard[PlainMapping]:
 
 def _lift(parent: _Parent, step: MigrationStep, key: str) -> None:
     """値の `take` を、親の辞書を持つ辞書の `to` に配置し、キーを削除する。"""
-    value = parent.node[key]
+    node = roundtrip_entries(parent.node)
     # ruamel.yaml の値は型を持たないため、素の値として扱う
-    plain = cast("PlainValue", value)
+    plain = cast("PlainValue", node[key])
     take = cast("str", step.take)
     to = cast("str", step.to)
     if parent.owner is None or not _matches(plain, step) or take not in plain:
         return
-    if to in parent.owner:
+    owner = roundtrip_entries(parent.owner)
+    if to in owner:
         raise MigrationFailedError(
             f"{step.version}: {step.path} を {to} に引き上げられません（{to} があります）"
         )
-    parent.owner[to] = plain[take]
-    del parent.node[key]
+    owner[to] = plain[take]
+    del node[key]
     # 親の辞書が空になったら、親の辞書も削除する
-    if not parent.node and parent.owner_key is not None:
-        del parent.owner[parent.owner_key]
+    if not node and parent.owner_key is not None:
+        del owner[parent.owner_key]
 
 
 def _unwrap(parent: CommentedMap, step: MigrationStep, key: str) -> None:
     """辞書の値を、`take` の値（無ければキー名）に置き換える。"""
-    value = parent[key]
+    node = roundtrip_entries(parent)
     # ruamel.yaml の値は型を持たないため、素の値として扱う
-    plain = cast("PlainValue", value)
+    plain = cast("PlainValue", node[key])
     if _matches(plain, step):
-        parent[key] = plain.get(step.take, key) if step.take is not None else key
+        node[key] = plain.get(step.take, key) if step.take is not None else key
 
 
 def _apply_key(parent: _Parent, step: MigrationStep, key: str) -> None:
     """親の辞書の 1 つのキーに操作を適用する。"""
-    node = parent.node
+    node = roundtrip_entries(parent.node)
     if step.op == "rename":
         if key in node:
-            _rename(node, step, key)
+            _rename(parent.node, step, key)
     elif step.op == "add":
         if key not in node:
             node[key] = step.value
@@ -181,7 +183,7 @@ def _apply_key(parent: _Parent, step: MigrationStep, key: str) -> None:
         if step.op == "lift":
             _lift(parent, step, key)
         else:
-            _unwrap(node, step, key)
+            _unwrap(parent.node, step, key)
 
 
 def apply_step(data: CommentedMap, step: MigrationStep) -> None:
@@ -191,6 +193,6 @@ def apply_step(data: CommentedMap, step: MigrationStep) -> None:
     *parents_path, key = step.path.split(".")
     for parent in _parents(data, parents_path):
         # 末尾が `*` なら親の辞書の全てのキーに適用する（キーが無い親では何もしない）
-        keys = list(parent.node) if key == WILDCARD else [key]
+        keys = list(roundtrip_entries(parent.node)) if key == WILDCARD else [key]
         for name in keys:
             _apply_key(parent, step, name)

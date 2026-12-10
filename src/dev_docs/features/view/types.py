@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Literal
 
 from pydantic import ConfigDict, Field
+from pydantic.alias_generators import to_camel
 
 from dev_docs.features.documents.types import AliasType
 from dev_docs.shared.api_model import ApiModel
@@ -69,7 +70,7 @@ class AliasItem(ApiModel):
     """文書の取得の `aliases` の 1 件（`AliasEntry` の `extra` のキーは同じ階層に配置する）。"""
 
     model_config = ConfigDict(
-        alias_generator=ApiModel.model_config["alias_generator"],
+        alias_generator=to_camel,
         validate_by_name=True,
         serialize_by_alias=True,
         extra="allow",
@@ -132,7 +133,7 @@ class ColumnsRequest(ApiModel):
     """PUT `/_api/sources/{source}/columns` の本文と応答。"""
 
     model_config = ConfigDict(
-        alias_generator=ApiModel.model_config["alias_generator"],
+        alias_generator=to_camel,
         validate_by_name=True,
         serialize_by_alias=True,
         extra="forbid",

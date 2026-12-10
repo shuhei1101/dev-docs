@@ -7,7 +7,6 @@ import re
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
-from typing import cast
 
 from pydantic import ValidationError
 from ruamel.yaml.comments import CommentedMap
@@ -44,8 +43,14 @@ from dev_docs.shared.errors import (
 )
 from dev_docs.shared.files import replace_file
 from dev_docs.shared.hashing import content_hash
-from dev_docs.shared.plain_value import PlainDict, PlainValue, sequence_of
-from dev_docs.shared.yaml_io import YamlLoadError, dump_roundtrip, load_roundtrip, load_yaml
+from dev_docs.shared.plain_value import PlainDict, PlainValue, object_items, sequence_of
+from dev_docs.shared.yaml_io import (
+    YamlLoadError,
+    dump_roundtrip,
+    load_roundtrip,
+    load_yaml,
+    roundtrip_entries,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +74,8 @@ def plan_migration(target: MigrationTarget) -> tuple[CommentedMap, list[Migratio
         data = load_roundtrip(target.file.read_text(encoding="utf-8"), file=str(target.file))
     except (OSError, YamlLoadError) as error:
         raise MigrationConfigInvalidError(f"{target.file}: {error}") from error
-    version = str(data["version"]) if "version" in data else ""
+    entries = roundtrip_entries(data)
+    version = str(entries["version"]) if "version" in entries else ""
     if not version.isdecimal():
         raise MigrationConfigInvalidError(
             f"{target.file}: version が整数の文字列で記載されていません"
@@ -86,7 +92,7 @@ def plan_migration(target: MigrationTarget) -> tuple[CommentedMap, list[Migratio
     return data, load_steps(target.kind, mine=version, current=target.current)
 
 
-def _export_sources(
+def export_sources(
     data: CommentedMap, port: SourcesPort, project_index: str
 ) -> tuple[list[str], list[str]]:
     """`sources` の行を project-index の端末の設定の今の行に加えて 1 回で保存し、移した行を除く。
@@ -95,14 +101,12 @@ def _export_sources(
     """
     view = _fetch(port)
     current = _current_rows(view)
-    rows = data.get(SOURCES_KEY)
+    rows = roundtrip_entries(data).get(SOURCES_KEY)
     kept_rows: list[object] = []
     kept: list[str] = []
     unresolved: list[str] = []
     adding: list[tuple[str, LegacySourceRow]] = []
-    # 往復編集の配列の要素（CommentedMap など）は素の値の型を持たないため、object として受ける
-    source_rows = cast("list[object]", rows) if isinstance(rows, list) else []
-    for row in source_rows:
+    for row in object_items(rows):
         plain = _plain_row(row)
         # 前のバージョンの行として読めない行: ID を求められない行と同じく残す
         try:
@@ -325,11 +329,12 @@ def apply_migration(
     unresolved: list[str] = []
     for step in steps:
         if step.op == "export_sources" and sources_port is not None:
-            kept, unresolved = _export_sources(data, sources_port, project_index)
+            kept, unresolved = export_sources(data, sources_port, project_index)
             continue
         apply_step(data, step)
-    previous_version = str(data["version"])
-    data["version"] = DoubleQuotedScalarString(target.current)
+    entries = roundtrip_entries(data)
+    previous_version = str(entries["version"])
+    entries["version"] = DoubleQuotedScalarString(target.current)
     text = dump_roundtrip(data)
     violations = validate_terminal_config(load_yaml(text))
     # 適用した結果が新しいスキーマに違反するときは書き込まない

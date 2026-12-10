@@ -1,0 +1,572 @@
+$ run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=backend-unit | ...) && ... gh run view "$run_id" --log
+# 実行: https://github.com/shuhei1101/dev-docs/actions/runs/48623872851
+2026-12-10T19:05:05.8282849Z Current runner version: '2.338.2'
+2026-12-10T19:05:05.8304824Z ##[group]Runner Image Provisioner
+2026-12-10T19:05:05.8305581Z Hosted Compute Agent
+2026-12-10T19:05:05.8305976Z Version: 20261111.635
+2026-12-10T19:05:05.8306381Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-10T19:05:05.8307114Z Build Date: 2026-11-11T01:49:01Z
+2026-12-10T19:05:05.8307560Z Worker ID: {4f799904-ed1a-4a89-932c-dcc7331e9c74}
+2026-12-10T19:05:05.8308041Z Region: southcentralus
+2026-12-10T19:05:05.8308470Z Cloud: Azure
+2026-12-10T19:05:05.8308822Z ##[endgroup]
+2026-12-10T19:05:05.8309830Z ##[group]Operating System
+2026-12-10T19:05:05.8310231Z Ubuntu
+2026-12-10T19:05:05.8310620Z 26.04.1
+2026-12-10T19:05:05.8310978Z LTS
+2026-12-10T19:05:05.8311323Z ##[endgroup]
+2026-12-10T19:05:05.8311759Z ##[group]Runner Image
+2026-12-10T19:05:05.8312167Z Image: ubuntu-26.04
+2026-12-10T19:05:05.8312536Z Version: 20261129.15.1
+2026-12-10T19:05:05.8313321Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-10T19:05:05.8314507Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-10T19:05:05.8315109Z ##[endgroup]
+2026-12-10T19:05:05.8315876Z ##[group]GITHUB_TOKEN Permissions
+2026-12-10T19:05:05.8317376Z Contents: read
+2026-12-10T19:05:05.8318161Z Metadata: read
+2026-12-10T19:05:05.8318543Z ##[endgroup]
+2026-12-10T19:05:05.8320108Z Secret source: Actions
+2026-12-10T19:05:05.8320745Z Cache mode: write
+2026-12-10T19:05:05.8321246Z Prepare workflow directory
+2026-12-10T19:05:05.8587571Z Prepare all required actions
+2026-12-10T19:05:05.8623583Z Getting action download info
+2026-12-10T19:05:06.2663854Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-10T19:05:06.3337599Z Download action repository 'actions/setup-node@v7' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+2026-12-10T19:05:06.8119466Z Download action repository 'astral-sh/setup-uv@v10.3.3' (SHA:68559e99cc807c1eb7e9238fd43a15bba460eec2)
+2026-12-10T19:05:07.3326593Z Download action repository 'actions/upload-artifact@v7' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+2026-12-10T19:05:07.5217386Z Complete job name: test
+﻿2026-12-10T19:05:07.5914910Z ##[group]Run actions/checkout@v7
+2026-12-10T19:05:07.5915889Z with:
+2026-12-10T19:05:07.5916717Z   repository: shuhei1101/dev-docs
+2026-12-10T19:05:07.5921632Z   token: ***
+2026-12-10T19:05:07.5922364Z   ssh-strict: true
+2026-12-10T19:05:07.5922917Z   ssh-user: git
+2026-12-10T19:05:07.5923484Z   persist-credentials: true
+2026-12-10T19:05:07.5924102Z   clean: true
+2026-12-10T19:05:07.5924669Z   sparse-checkout-cone-mode: true
+2026-12-10T19:05:07.5925333Z   fetch-depth: 1
+2026-12-10T19:05:07.5925897Z   fetch-tags: false
+2026-12-10T19:05:07.5926546Z   show-progress: true
+2026-12-10T19:05:07.5927151Z   lfs: false
+2026-12-10T19:05:07.5927669Z   submodules: false
+2026-12-10T19:05:07.5928234Z   set-safe-directory: true
+2026-12-10T19:05:07.5928876Z   allow-unsafe-pr-checkout: false
+2026-12-10T19:05:07.5929673Z ##[endgroup]
+2026-12-10T19:05:07.7961336Z Syncing repository: shuhei1101/dev-docs
+2026-12-10T19:05:07.7963504Z ##[group]Getting Git version info
+2026-12-10T19:05:07.7964367Z Working directory is '/home/runner/work/dev-docs/dev-docs'
+2026-12-10T19:05:07.7965787Z [command]/usr/bin/git version
+2026-12-10T19:05:07.7979041Z git version 2.56.1
+2026-12-10T19:05:07.7992879Z ##[endgroup]
+2026-12-10T19:05:07.8003060Z Temporarily overriding HOME='/home/runner/work/_temp/b00c3d67-ff09-4914-910e-18d25e99f785' before making global git config changes
+2026-12-10T19:05:07.8005747Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T19:05:07.8008085Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dev-docs/dev-docs
+2026-12-10T19:05:07.8065337Z Deleting the contents of '/home/runner/work/dev-docs/dev-docs'
+2026-12-10T19:05:07.8067989Z ##[group]Determining repository object format
+2026-12-10T19:05:07.8069621Z ##[endgroup]
+2026-12-10T19:05:07.8071002Z ##[group]Initializing the repository
+2026-12-10T19:05:07.8073670Z [command]/usr/bin/git init /home/runner/work/dev-docs/dev-docs
+2026-12-10T19:05:07.8170580Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-10T19:05:07.8171920Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-10T19:05:07.8173125Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-10T19:05:07.8174061Z hint: call:
+2026-12-10T19:05:07.8174550Z hint:
+2026-12-10T19:05:07.8175225Z hint: 	git config --global init.defaultBranch <name>
+2026-12-10T19:05:07.8176158Z hint:
+2026-12-10T19:05:07.8177174Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-10T19:05:07.8178448Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-10T19:05:07.8179794Z hint:
+2026-12-10T19:05:07.8180615Z hint: 	git branch -m <name>
+2026-12-10T19:05:07.8181499Z hint:
+2026-12-10T19:05:07.8182664Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-10T19:05:07.8184876Z Initialized empty Git repository in /home/runner/work/dev-docs/dev-docs/.git/
+2026-12-10T19:05:07.8188679Z [command]/usr/bin/git remote add origin https://github.com/shuhei1101/dev-docs
+2026-12-10T19:05:07.8237038Z ##[endgroup]
+2026-12-10T19:05:07.8238498Z ##[group]Disabling automatic garbage collection
+2026-12-10T19:05:07.8239826Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-10T19:05:07.8272580Z ##[endgroup]
+2026-12-10T19:05:07.8273903Z ##[group]Setting up auth
+2026-12-10T19:05:07.8274968Z Removing SSH command configuration
+2026-12-10T19:05:07.8277733Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T19:05:07.8309660Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T19:05:07.8647216Z Removing HTTP extra header
+2026-12-10T19:05:07.8653866Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T19:05:07.8690226Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T19:05:07.8964687Z Removing includeIf entries pointing to credentials config files
+2026-12-10T19:05:07.8969154Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T19:05:07.9005019Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T19:05:07.9253265Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-0668198e-aad5-4026-88ee-baf592931c61.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-10T19:05:07.9287466Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path /home/runner/work/_temp/git-credentials-0668198e-aad5-4026-88ee-baf592931c61.config
+2026-12-10T19:05:07.9316946Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-0668198e-aad5-4026-88ee-baf592931c61.config
+2026-12-10T19:05:07.9348178Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-0668198e-aad5-4026-88ee-baf592931c61.config
+2026-12-10T19:05:07.9377091Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-0668198e-aad5-4026-88ee-baf592931c61.config
+2026-12-10T19:05:07.9403173Z ##[endgroup]
+2026-12-10T19:05:07.9404141Z ##[group]Fetching the repository
+2026-12-10T19:05:07.9409015Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +68ee4e30a0e323d76480d3506c0e9cf64555fd1c:refs/remotes/origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:05:10.3953689Z From https://github.com/shuhei1101/dev-docs
+2026-12-10T19:05:10.3954441Z  * [new ref]         68ee4e30a0e323d76480d3506c0e9cf64555fd1c -> origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:05:10.4021410Z [command]/usr/bin/git branch --list --remote origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:05:10.4021984Z   origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:05:10.4022925Z [command]/usr/bin/git rev-parse refs/remotes/origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:05:10.4023440Z 68ee4e30a0e323d76480d3506c0e9cf64555fd1c
+2026-12-10T19:05:10.4024194Z ##[endgroup]
+2026-12-10T19:05:10.4024581Z ##[group]Determining the checkout info
+2026-12-10T19:05:10.4024953Z ##[endgroup]
+2026-12-10T19:05:10.4025176Z [command]/usr/bin/git sparse-checkout disable
+2026-12-10T19:05:10.4066765Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-10T19:05:10.4095307Z ##[group]Checking out the ref
+2026-12-10T19:05:10.4095806Z [command]/usr/bin/git checkout --progress --force -B refactor/lint/fix-baseline-type-violations refs/remotes/origin/refactor/lint/fix-baseline-type-violations
+2026-12-10T19:05:10.7325843Z Switched to a new branch 'refactor/lint/fix-baseline-type-violations'
+2026-12-10T19:05:10.7335952Z branch 'refactor/lint/fix-baseline-type-violations' set up to track 'origin/refactor/lint/fix-baseline-type-violations'.
+2026-12-10T19:05:10.7352514Z ##[endgroup]
+2026-12-10T19:05:10.7427064Z [command]/usr/bin/git log -1 --format=%H
+2026-12-10T19:05:10.7427465Z 68ee4e30a0e323d76480d3506c0e9cf64555fd1c
+﻿2026-12-10T19:05:10.7643879Z ##[group]Run actions/setup-node@v7
+2026-12-10T19:05:10.7644081Z with:
+2026-12-10T19:05:10.7644201Z   node-version: 24
+2026-12-10T19:05:10.7644328Z   check-latest: false
+2026-12-10T19:05:10.7644455Z   allow-alpha: false
+2026-12-10T19:05:10.7645712Z   token: ***
+2026-12-10T19:05:10.7645847Z   package-manager-cache: true
+2026-12-10T19:05:10.7646017Z ##[endgroup]
+2026-12-10T19:05:10.8542356Z Found in cache @ /opt/hostedtoolcache/node/24.22.3/x64
+2026-12-10T19:05:10.9039490Z ##[group]Environment details
+2026-12-10T19:05:11.1441219Z node: v24.22.3
+2026-12-10T19:05:11.1441727Z npm: 11.19.1
+2026-12-10T19:05:11.1441960Z yarn: 1.22.22
+2026-12-10T19:05:11.1442595Z ##[endgroup]
+﻿2026-12-10T19:05:11.1606986Z ##[group]Run astral-sh/setup-uv@v10.3.3
+2026-12-10T19:05:11.1607186Z with:
+2026-12-10T19:05:11.1607317Z   activate-environment: false
+2026-12-10T19:05:11.1607469Z   no-project: false
+2026-12-10T19:05:11.1607632Z   working-directory: /home/runner/work/dev-docs/dev-docs
+2026-12-10T19:05:11.1608962Z   github-token: ***
+2026-12-10T19:05:11.1609086Z   enable-cache: auto
+2026-12-10T19:05:11.1609397Z   cache-dependency-glob: **/*requirements*.txt
+**/*requirements*.in
+**/*constraints*.txt
+**/*constraints*.in
+**/pyproject.toml
+**/uv.lock
+**/*.py.lock
+
+2026-12-10T19:05:11.1609734Z   restore-cache: true
+2026-12-10T19:05:11.1609883Z   save-cache: auto
+2026-12-10T19:05:11.1610007Z   prune-cache: false
+2026-12-10T19:05:11.1610141Z   cache-python: false
+2026-12-10T19:05:11.1610278Z   ignore-nothing-to-cache: false
+2026-12-10T19:05:11.1610435Z   ignore-empty-workdir: false
+2026-12-10T19:05:11.1610594Z   download-from-astral-mirror: true
+2026-12-10T19:05:11.1610753Z   add-problem-matchers: true
+2026-12-10T19:05:11.1610891Z   quiet: false
+2026-12-10T19:05:11.1611044Z   resolution-strategy: highest
+2026-12-10T19:05:11.1611197Z ##[endgroup]
+2026-12-10T19:05:11.2893696Z Trying to find version for uv in: /home/runner/work/dev-docs/dev-docs/uv.toml
+2026-12-10T19:05:11.2894491Z Could not find file: /home/runner/work/dev-docs/dev-docs/uv.toml
+2026-12-10T19:05:11.2895188Z Trying to find version for uv in: /home/runner/work/dev-docs/dev-docs/pyproject.toml
+2026-12-10T19:05:11.2895799Z Could not determine uv version from uv.toml or pyproject.toml. Falling back to latest.
+2026-12-10T19:05:11.2897005Z Fetching manifest data from https://releases.astral.sh/github/versions/main/v1/uv.ndjson ...
+2026-12-10T19:05:11.3841772Z Downloading uv from "https://releases.astral.sh/github/uv/releases/download/0.13.14/uv-x86_64-unknown-linux-gnu.tar.gz" ...
+2026-12-10T19:05:11.7995472Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/6963b6f6-2a4f-40df-9913-e4cbf2c83a0f -f /home/runner/work/_temp/c438c4e4-55d4-4b62-90ff-c49463946e1d
+2026-12-10T19:05:12.1774821Z Added /home/runner/.local/bin to the path
+2026-12-10T19:05:12.1776271Z Added /opt/hostedtoolcache/uv/0.13.14/x86_64 to the path
+2026-12-10T19:05:12.1777320Z Set UV_PYTHON_INSTALL_DIR to /home/runner/work/_temp/uv-python-dir
+2026-12-10T19:05:12.1777855Z Added /home/runner/work/_temp/uv-python-dir to the path
+2026-12-10T19:05:12.1783212Z Set UV_CACHE_DIR to /home/runner/work/_temp/setup-uv-cache
+2026-12-10T19:05:12.1783683Z Successfully installed uv version 0.13.14
+2026-12-10T19:05:12.2320359Z Searching files using cache dependency glob: /home/runner/work/dev-docs/dev-docs/**/*requirements*.txt,/home/runner/work/dev-docs/dev-docs/**/*requirements*.in,/home/runner/work/dev-docs/dev-docs/**/*constraints*.txt,/home/runner/work/dev-docs/dev-docs/**/*constraints*.in,/home/runner/work/dev-docs/dev-docs/**/pyproject.toml,/home/runner/work/dev-docs/dev-docs/**/uv.lock,/home/runner/work/dev-docs/dev-docs/**/*.py.lock
+2026-12-10T19:05:12.4274378Z /home/runner/work/dev-docs/dev-docs/pyproject.toml
+2026-12-10T19:05:12.4491428Z /home/runner/work/dev-docs/dev-docs/uv.lock
+2026-12-10T19:05:12.4500201Z Found 2 files to hash.
+2026-12-10T19:05:12.4568530Z Trying to restore cache from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.14.4-bf18dabe977857bc8e29ceea2b41040cff78a803078be1495e1311bbae195956
+2026-12-10T19:05:12.6206955Z No GitHub Actions cache found for key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.14.4-bf18dabe977857bc8e29ceea2b41040cff78a803078be1495e1311bbae195956
+﻿2026-12-10T19:05:12.7361363Z ##[group]Run uv sync --frozen
+2026-12-10T19:05:12.7361635Z ^[[36;1muv sync --frozen^[[0m
+2026-12-10T19:05:12.7395520Z shell: /usr/bin/bash -e {0}
+2026-12-10T19:05:12.7395684Z env:
+2026-12-10T19:05:12.7395852Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-12-10T19:05:12.7396077Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-10T19:05:12.7396250Z ##[endgroup]
+2026-12-10T19:05:12.7533252Z Using CPython 3.14.4 interpreter at: /usr/bin/python3.14
+2026-12-10T19:05:12.7533680Z Creating virtual environment at: .venv
+2026-12-10T19:05:12.7633640Z    Building dev-docs @ file:///home/runner/work/dev-docs/dev-docs
+2026-12-10T19:05:12.8493777Z Downloading pygments (1.2MiB)
+2026-12-10T19:05:12.8496701Z Downloading ruff (10.0MiB)
+2026-12-10T19:05:12.8498548Z Downloading nodejs-wheel-binaries (58.3MiB)
+2026-12-10T19:05:12.8501104Z Downloading grimp (2.2MiB)
+2026-12-10T19:05:12.8505735Z Downloading cryptography (4.5MiB)
+2026-12-10T19:05:12.8509554Z Downloading basedpyright (13.1MiB)
+2026-12-10T19:05:12.8512601Z Downloading datamodel-code-generator (2.6MiB)
+2026-12-10T19:05:12.8513442Z Downloading ty (17.8MiB)
+2026-12-10T19:05:12.8517556Z Downloading black (1.9MiB)
+2026-12-10T19:05:12.8521841Z Downloading pydantic-core (2.1MiB)
+2026-12-10T19:05:13.2701924Z  Downloaded pygments
+2026-12-10T19:05:13.3270997Z  Downloaded black
+2026-12-10T19:05:13.3372311Z  Downloaded pydantic-core
+2026-12-10T19:05:13.3380673Z  Downloaded grimp
+2026-12-10T19:05:13.3508100Z  Downloaded datamodel-code-generator
+2026-12-10T19:05:13.4020709Z  Downloaded cryptography
+2026-12-10T19:05:13.4867665Z  Downloaded ruff
+2026-12-10T19:05:13.5265778Z       Built dev-docs @ file:///home/runner/work/dev-docs/dev-docs
+2026-12-10T19:05:13.5606533Z  Downloaded ty
+2026-12-10T19:05:13.6565604Z  Downloaded basedpyright
+2026-12-10T19:05:13.9250133Z  Downloaded nodejs-wheel-binaries
+2026-12-10T19:05:13.9251304Z Prepared 66 packages in 1.17s
+2026-12-10T19:05:14.1522075Z Installed 66 packages in 226ms
+2026-12-10T19:05:14.1522525Z  + annotated-doc==0.0.5
+2026-12-10T19:05:14.1523025Z  + annotated-types==0.8.0
+2026-12-10T19:05:14.1523244Z  + anyio==4.15.1
+2026-12-10T19:05:14.1523445Z  + argcomplete==3.8.0
+2026-12-10T19:05:14.1523650Z  + attrs==26.1.0
+2026-12-10T19:05:14.1523842Z  + basedpyright==1.40.2
+2026-12-10T19:05:14.1524047Z  + black==26.12.0
+2026-12-10T19:05:14.1524237Z  + certifi==2026.10.23
+2026-12-10T19:05:14.1524432Z  + cffi==2.1.1
+2026-12-10T19:05:14.1524626Z  + click==8.5.0
+2026-12-10T19:05:14.1524826Z  + cryptography==50.0.2
+2026-12-10T19:05:14.1525154Z  + datamodel-code-generator==0.109.0
+2026-12-10T19:05:14.1525528Z  + dev-docs==0.0.0 (from file:///home/runner/work/dev-docs/dev-docs)
+2026-12-10T19:05:14.1525858Z  + fastapi==0.162.0
+2026-12-10T19:05:14.1526057Z  + genson==1.4.0
+2026-12-10T19:05:14.1526259Z  + grimp==3.20
+2026-12-10T19:05:14.1526657Z  + h11==0.16.0
+2026-12-10T19:05:14.1526929Z  + httpcore==1.0.9
+2026-12-10T19:05:14.1543479Z  + httpcore2==2.16.0
+2026-12-10T19:05:14.1543881Z  + httpx==0.28.1
+2026-12-10T19:05:14.1544577Z  + httpx2==2.16.0
+2026-12-10T19:05:14.1544809Z  + idna==3.20
+2026-12-10T19:05:14.1545004Z  + import-linter==2.17
+2026-12-10T19:05:14.1545208Z  + inflect==7.6.0
+2026-12-10T19:05:14.1545399Z  + iniconfig==2.3.1
+2026-12-10T19:05:14.1545590Z  + isort==8.0.1
+2026-12-10T19:05:14.1545797Z  + jaraco-functools==4.6.0
+2026-12-10T19:05:14.1546020Z  + jinja2==3.1.6
+2026-12-10T19:05:14.1546238Z  + jsonschema==4.26.0
+2026-12-10T19:05:14.1546627Z  + jsonschema-specifications==2025.9.1
+2026-12-10T19:05:14.1546888Z  + markdown-it-py==4.3.0
+2026-12-10T19:05:14.1547106Z  + markupsafe==3.0.4
+2026-12-10T19:05:14.1547297Z  + mcp==2.3.0
+2026-12-10T19:05:14.1547490Z  + mcp-types==2.3.0
+2026-12-10T19:05:14.1547676Z  + mdurl==0.1.2
+2026-12-10T19:05:14.1547869Z  + more-itertools==11.2.1
+2026-12-10T19:05:14.1548097Z  + mypy-extensions==1.1.0
+2026-12-10T19:05:14.1548351Z  + nodejs-wheel-binaries==24.19.0
+2026-12-10T19:05:14.1548607Z  + opentelemetry-api==1.45.1
+2026-12-10T19:05:14.1548827Z  + packaging==26.3
+2026-12-10T19:05:14.1548960Z  + pathspec==1.1.1
+2026-12-10T19:05:14.1549285Z  + platformdirs==4.14.9
+2026-12-10T19:05:14.1549418Z  + pluggy==1.7.0
+2026-12-10T19:05:14.1549540Z  + pycparser==3.12
+2026-12-10T19:05:14.1549664Z  + pydantic==2.14.1
+2026-12-10T19:05:14.1549870Z  + pydantic-core==2.50.1
+2026-12-10T19:05:14.1550072Z  + pygments==2.21.0
+2026-12-10T19:05:14.1550263Z  + pyjwt==2.15.1
+2026-12-10T19:05:14.1550454Z  + pytest==9.1.1
+2026-12-10T19:05:14.1550653Z  + python-multipart==0.0.32
+2026-12-10T19:05:14.1550874Z  + pytokens==0.4.1
+2026-12-10T19:05:14.1551066Z  + pyyaml==6.0.4
+2026-12-10T19:05:14.1551256Z  + referencing==0.37.0
+2026-12-10T19:05:14.1551455Z  + rich==15.0.0
+2026-12-10T19:05:14.1551644Z  + rpds-py==2026.9.1
+2026-12-10T19:05:14.1551845Z  + ruamel-yaml==0.19.1
+2026-12-10T19:05:14.1552045Z  + ruff==0.17.2
+2026-12-10T19:05:14.1552244Z  + sse-starlette==3.6.0
+2026-12-10T19:05:14.1552451Z  + starlette==1.10.0
+2026-12-10T19:05:14.1552648Z  + truststore==0.10.5
+2026-12-10T19:05:14.1552849Z  + ty==1.3.0
+2026-12-10T19:05:14.1553058Z  + typeguard==4.7.0
+2026-12-10T19:05:14.1553292Z  + types-jsonschema==4.26.0.20261006
+2026-12-10T19:05:14.1553552Z  + typing-extensions==4.16.0
+2026-12-10T19:05:14.1553866Z  + typing-inspection==0.4.4
+2026-12-10T19:05:14.1554111Z  + uvicorn==0.54.0
+﻿2026-12-10T19:05:14.1721249Z ##[group]Run : > test.log
+2026-12-10T19:05:14.1721488Z ^[[36;1m: > test.log^[[0m
+2026-12-10T19:05:14.1721641Z ^[[36;1m# 結果の行を test.log と step の標準出力の両方に出す^[[0m
+2026-12-10T19:05:14.1721832Z ^[[36;1msay() { echo "$1" | tee -a test.log; }^[[0m
+2026-12-10T19:05:14.1722011Z ^[[36;1mcase "$LAYER" in^[[0m
+2026-12-10T19:05:14.1722158Z ^[[36;1m  backend-unit) limit=7 ;;^[[0m
+2026-12-10T19:05:14.1722362Z ^[[36;1m  backend-integration) limit=62; dir=tests/integration/ ;;^[[0m
+2026-12-10T19:05:14.1722570Z ^[[36;1m  frontend-unit) limit=19 ;;^[[0m
+2026-12-10T19:05:14.1722788Z ^[[36;1m  frontend-integration) limit=75; dir=tests/integration/frontend/ ;;^[[0m
+2026-12-10T19:05:14.1723001Z ^[[36;1mesac^[[0m
+2026-12-10T19:05:14.1723143Z ^[[36;1m# paths は結合テストの層の、層の結合テストのフォルダの下のパスだけを受け付ける^[[0m
+2026-12-10T19:05:14.1723449Z ^[[36;1mif [ -n "$PATHS" ]; then^[[0m
+2026-12-10T19:05:14.1723602Z ^[[36;1m  if [ -z "${dir:-}" ]; then^[[0m
+2026-12-10T19:05:14.1723791Z ^[[36;1m    say "paths は結合テストの層でだけ指定できる: layer=$LAYER"^[[0m
+2026-12-10T19:05:14.1723961Z ^[[36;1m    exit 1^[[0m
+2026-12-10T19:05:14.1724112Z ^[[36;1m  fi^[[0m
+2026-12-10T19:05:14.1724287Z ^[[36;1m  if ! printf '%s' "$PATHS" | grep -Eq '^[A-Za-z0-9_./ -]+$'; then^[[0m
+2026-12-10T19:05:14.1724562Z ^[[36;1m    say "paths に許可しない文字がある（英数字・_・.・/・-・空白だけを許可する）: $PATHS"^[[0m
+2026-12-10T19:05:14.1724758Z ^[[36;1m    exit 1^[[0m
+2026-12-10T19:05:14.1724880Z ^[[36;1m  fi^[[0m
+2026-12-10T19:05:14.1725005Z ^[[36;1m  for p in $PATHS; do^[[0m
+2026-12-10T19:05:14.1725153Z ^[[36;1m    case "$p" in^[[0m
+2026-12-10T19:05:14.1725310Z ^[[36;1m      *..*) say "paths の値が .. を含む: $p"; exit 1 ;;^[[0m
+2026-12-10T19:05:14.1725480Z ^[[36;1m    esac^[[0m
+2026-12-10T19:05:14.1725602Z ^[[36;1m    case "$p" in^[[0m
+2026-12-10T19:05:14.1725744Z ^[[36;1m      "$dir"*) ;;^[[0m
+2026-12-10T19:05:14.1725920Z ^[[36;1m      *) say "paths の値が層の結合テストのフォルダ（$dir）の外: $p"; exit 1 ;;^[[0m
+2026-12-10T19:05:14.1726114Z ^[[36;1m    esac^[[0m
+2026-12-10T19:05:14.1726267Z ^[[36;1m    if [ "$LAYER" = backend-integration ]; then^[[0m
+2026-12-10T19:05:14.1726638Z ^[[36;1m      case "$p" in^[[0m
+2026-12-10T19:05:14.1727008Z ^[[36;1m        tests/integration/frontend/*) say "paths の値が層の結合テストのフォルダの外（tests/integration/frontend/ は frontend-integration の層）: $p"; exit 1 ;;^[[0m
+2026-12-10T19:05:14.1727322Z ^[[36;1m      esac^[[0m
+2026-12-10T19:05:14.1727441Z ^[[36;1m    fi^[[0m
+2026-12-10T19:05:14.1727556Z ^[[36;1m  done^[[0m
+2026-12-10T19:05:14.1727673Z ^[[36;1mfi^[[0m
+2026-12-10T19:05:14.1727791Z ^[[36;1mcase "$LAYER" in^[[0m
+2026-12-10T19:05:14.1727966Z ^[[36;1m  backend-unit) cmd="uv run pytest tests/unit/ -v" ;;^[[0m
+2026-12-10T19:05:14.1728212Z ^[[36;1m  backend-integration) cmd="uv run pytest ${PATHS:-$dir} -v" ;;^[[0m
+2026-12-10T19:05:14.1728532Z ^[[36;1m  frontend-unit) cmd="npx vitest run --config frontend/vitest.config.ts --reporter=verbose" ;;^[[0m
+2026-12-10T19:05:14.1728953Z ^[[36;1m  frontend-integration) cmd="npx playwright test --config tests/integration/frontend/playwright.config.ts $PATHS" ;;^[[0m
+2026-12-10T19:05:14.1729255Z ^[[36;1mesac^[[0m
+2026-12-10T19:05:14.1729391Z ^[[36;1m# テストを裏で起動し、出力を test.log と step の標準出力の両方に出す^[[0m
+2026-12-10T19:05:14.1729629Z ^[[36;1msetsid -w bash -c "set -o pipefail; $cmd 2>&1 | tee -a test.log" &^[[0m
+2026-12-10T19:05:14.1729833Z ^[[36;1mpid=$!^[[0m
+2026-12-10T19:05:14.1729952Z ^[[36;1mlast=-1^[[0m
+2026-12-10T19:05:14.1730069Z ^[[36;1midle=0^[[0m
+2026-12-10T19:05:14.1730209Z ^[[36;1m# test.log の大きさを 1 秒ごとに確認し、無出力の時間が上限を超えたらテストを止める^[[0m
+2026-12-10T19:05:14.1730397Z ^[[36;1mwhile kill -0 "$pid" 2> /dev/null; do^[[0m
+2026-12-10T19:05:14.1730559Z ^[[36;1m  sleep 1^[[0m
+2026-12-10T19:05:14.1730692Z ^[[36;1m  size=$(stat -c %s test.log)^[[0m
+2026-12-10T19:05:14.1730852Z ^[[36;1m  if [ "$size" = "$last" ]; then^[[0m
+2026-12-10T19:05:14.1731015Z ^[[36;1m    idle=$((idle + 1))^[[0m
+2026-12-10T19:05:14.1731154Z ^[[36;1m  else^[[0m
+2026-12-10T19:05:14.1731267Z ^[[36;1m    idle=0^[[0m
+2026-12-10T19:05:14.1731397Z ^[[36;1m    last=$size^[[0m
+2026-12-10T19:05:14.1731522Z ^[[36;1m  fi^[[0m
+2026-12-10T19:05:14.1731653Z ^[[36;1m  if [ "$idle" -gt "$limit" ]; then^[[0m
+2026-12-10T19:05:14.1731817Z ^[[36;1m    kill -- "-$pid"^[[0m
+2026-12-10T19:05:14.1732113Z ^[[36;1m    say "出力が ${limit} 秒変わらなかったため、テストを止めた"^[[0m
+2026-12-10T19:05:14.1732271Z ^[[36;1m    exit 1^[[0m
+2026-12-10T19:05:14.1732388Z ^[[36;1m  fi^[[0m
+2026-12-10T19:05:14.1732502Z ^[[36;1mdone^[[0m
+2026-12-10T19:05:14.1732622Z ^[[36;1mwait "$pid"^[[0m
+2026-12-10T19:05:14.1760391Z shell: /usr/bin/bash -e {0}
+2026-12-10T19:05:14.1760543Z env:
+2026-12-10T19:05:14.1760703Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-12-10T19:05:14.1760921Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-10T19:05:14.1761094Z   LAYER: backend-unit
+2026-12-10T19:05:14.1761217Z   PATHS: 
+2026-12-10T19:05:14.1761334Z   PYTHONUNBUFFERED: 1
+2026-12-10T19:05:14.1761464Z ##[endgroup]
+2026-12-10T19:05:14.7636168Z ============================= test session starts ==============================
+2026-12-10T19:05:14.7640855Z platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.7.0 -- /home/runner/work/dev-docs/dev-docs/.venv/bin/python
+2026-12-10T19:05:14.7648302Z cachedir: .pytest_cache
+2026-12-10T19:05:14.7648621Z rootdir: /home/runner/work/dev-docs/dev-docs
+2026-12-10T19:05:14.7648917Z configfile: pyproject.toml
+2026-12-10T19:05:14.7649259Z plugins: anyio-4.15.1, typeguard-4.7.0, platformdirs-4.14.9
+2026-12-10T19:05:16.7177000Z collecting ... collected 655 items / 3 errors
+2026-12-10T19:05:16.7621978Z 
+2026-12-10T19:05:16.7622555Z ==================================== ERRORS ====================================
+2026-12-10T19:05:16.7623087Z ____ ERROR collecting tests/unit/dev_docs/features/migrate/test_service.py _____
+2026-12-10T19:05:16.7623982Z ImportError while importing test module '/home/runner/work/dev-docs/dev-docs/tests/unit/dev_docs/features/migrate/test_service.py'.
+2026-12-10T19:05:16.7624582Z Hint: make sure your test modules/packages have valid Python names.
+2026-12-10T19:05:16.7624982Z Traceback:
+2026-12-10T19:05:16.7625338Z tests/unit/dev_docs/features/migrate/test_service.py:11: in <module>
+2026-12-10T19:05:16.7625711Z     from dev_docs.features.migrate.service import (
+2026-12-10T19:05:16.7626638Z E   ImportError: cannot import name 'export_sources' from 'dev_docs.features.migrate.service' (/home/runner/work/dev-docs/dev-docs/src/dev_docs/features/migrate/service.py)
+2026-12-10T19:05:16.7627432Z _______ ERROR collecting tests/unit/dev_docs/shared/test_plain_value.py ________
+2026-12-10T19:05:16.7628113Z ImportError while importing test module '/home/runner/work/dev-docs/dev-docs/tests/unit/dev_docs/shared/test_plain_value.py'.
+2026-12-10T19:05:16.7628715Z Hint: make sure your test modules/packages have valid Python names.
+2026-12-10T19:05:16.7629026Z Traceback:
+2026-12-10T19:05:16.7629331Z tests/unit/dev_docs/shared/test_plain_value.py:5: in <module>
+2026-12-10T19:05:16.7629670Z     from dev_docs.shared.plain_value import (
+2026-12-10T19:05:16.7630438Z E   ImportError: cannot import name 'object_entries' from 'dev_docs.shared.plain_value' (/home/runner/work/dev-docs/dev-docs/src/dev_docs/shared/plain_value.py)
+2026-12-10T19:05:16.7630987Z _________ ERROR collecting tests/unit/dev_docs/shared/test_yaml_io.py __________
+2026-12-10T19:05:16.7631415Z ImportError while importing test module '/home/runner/work/dev-docs/dev-docs/tests/unit/dev_docs/shared/test_yaml_io.py'.
+2026-12-10T19:05:16.7631821Z Hint: make sure your test modules/packages have valid Python names.
+2026-12-10T19:05:16.7632018Z Traceback:
+2026-12-10T19:05:16.7632204Z tests/unit/dev_docs/shared/test_yaml_io.py:6: in <module>
+2026-12-10T19:05:16.7632412Z     from dev_docs.shared.yaml_io import (
+2026-12-10T19:05:16.7632828Z E   ImportError: cannot import name 'dump_yaml' from 'dev_docs.shared.yaml_io' (/home/runner/work/dev-docs/dev-docs/src/dev_docs/shared/yaml_io.py)
+2026-12-10T19:05:16.7633246Z =========================== short test summary info ============================
+2026-12-10T19:05:16.7633508Z ERROR tests/unit/dev_docs/features/migrate/test_service.py
+2026-12-10T19:05:16.7633758Z ERROR tests/unit/dev_docs/shared/test_plain_value.py
+2026-12-10T19:05:16.7633982Z ERROR tests/unit/dev_docs/shared/test_yaml_io.py
+2026-12-10T19:05:16.7634462Z !!!!!!!!!!!!!!!!!!! Interrupted: 3 errors during collection !!!!!!!!!!!!!!!!!!!!
+2026-12-10T19:05:16.7634737Z ============================== 3 errors in 2.00s ===============================
+2026-12-10T19:05:18.2067758Z ##[error]Process completed with exit code 2.
+﻿2026-12-10T19:05:18.2117219Z ##[group]Run actions/upload-artifact@v7
+2026-12-10T19:05:18.2117405Z with:
+2026-12-10T19:05:18.2117526Z   name: test-log
+2026-12-10T19:05:18.2117651Z   path: test.log
+2026-12-10T19:05:18.2117777Z   if-no-files-found: ignore
+2026-12-10T19:05:18.2117920Z   compression-level: 6
+2026-12-10T19:05:18.2118048Z   overwrite: false
+2026-12-10T19:05:18.2118176Z   include-hidden-files: false
+2026-12-10T19:05:18.2118317Z   archive: true
+2026-12-10T19:05:18.2118578Z env:
+2026-12-10T19:05:18.2118732Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-12-10T19:05:18.2118948Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-10T19:05:18.2119120Z ##[endgroup]
+2026-12-10T19:05:18.3118728Z With the provided path, there will be 1 file uploaded
+2026-12-10T19:05:18.3121539Z Artifact name is valid!
+2026-12-10T19:05:18.3121871Z Root directory input is valid!
+2026-12-10T19:05:18.6039810Z Uploading artifact: test-log.zip
+2026-12-10T19:05:18.6064465Z Beginning upload of artifact content to blob storage
+2026-12-10T19:05:18.8037258Z Uploaded bytes 760
+2026-12-10T19:05:18.8487706Z Finished uploading artifact content to blob storage!
+2026-12-10T19:05:18.8488380Z SHA256 digest of uploaded artifact is abcfa252e6ba76903f1c7f08525992ac4d31be1b0788620fe0627a16c5d03324
+2026-12-10T19:05:18.8488847Z Finalizing artifact upload
+2026-12-10T19:05:19.3347719Z Artifact test-log successfully finalized. Artifact ID 16444746892
+2026-12-10T19:05:19.3348214Z Artifact test-log has been successfully uploaded! Final size is 760 bytes. Artifact ID is 16444746892
+2026-12-10T19:05:19.3351379Z Artifact download URL: https://github.com/shuhei1101/dev-docs/actions/runs/48623872851/artifacts/16444746892
+﻿2026-12-10T19:05:19.3502819Z Post job cleanup.
+2026-12-10T19:05:19.4125862Z [command]/usr/bin/git version
+2026-12-10T19:05:19.4159566Z git version 2.56.1
+2026-12-10T19:05:19.4183185Z Temporarily overriding HOME='/home/runner/work/_temp/9044c7ea-7bb7-4db7-9e2b-22dfbf550e3a' before making global git config changes
+2026-12-10T19:05:19.4187429Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T19:05:19.4188122Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dev-docs/dev-docs
+2026-12-10T19:05:19.4220636Z Removing SSH command configuration
+2026-12-10T19:05:19.4225333Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T19:05:19.4257696Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T19:05:19.4525731Z Removing HTTP extra header
+2026-12-10T19:05:19.4530412Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T19:05:19.4562439Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T19:05:19.4800041Z Removing includeIf entries pointing to credentials config files
+2026-12-10T19:05:19.4805826Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T19:05:19.4831542Z includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path
+2026-12-10T19:05:19.4832079Z includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path
+2026-12-10T19:05:19.4832369Z includeif.gitdir:/github/workspace/.git.path
+2026-12-10T19:05:19.4832648Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-10T19:05:19.4839868Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path
+2026-12-10T19:05:19.4862080Z /home/runner/work/_temp/git-credentials-0668198e-aad5-4026-88ee-baf592931c61.config
+2026-12-10T19:05:19.4870371Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-0668198e\-aad5\-4026\-88ee\-baf592931c61\.config
+2026-12-10T19:05:19.4904280Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path
+2026-12-10T19:05:19.4926298Z /home/runner/work/_temp/git-credentials-0668198e-aad5-4026-88ee-baf592931c61.config
+2026-12-10T19:05:19.4934789Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-0668198e\-aad5\-4026\-88ee\-baf592931c61\.config
+2026-12-10T19:05:19.4963850Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-10T19:05:19.4984594Z /github/runner_temp/git-credentials-0668198e-aad5-4026-88ee-baf592931c61.config
+2026-12-10T19:05:19.4990750Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-0668198e\-aad5\-4026\-88ee\-baf592931c61\.config
+2026-12-10T19:05:19.5020807Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-10T19:05:19.5041022Z /github/runner_temp/git-credentials-0668198e-aad5-4026-88ee-baf592931c61.config
+2026-12-10T19:05:19.5046358Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-0668198e\-aad5\-4026\-88ee\-baf592931c61\.config
+2026-12-10T19:05:19.5075234Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T19:05:19.5307366Z Removing credentials config '/home/runner/work/_temp/git-credentials-0668198e-aad5-4026-88ee-baf592931c61.config'
+﻿2026-12-10T19:05:19.5443897Z Cleaning up orphan processes
+
+# 収集の誤りで中断し、ほかのテストが実行されなかったため、手元で収集の誤りを飛ばして全件を実行した（個別の確認）
+$ uv run pytest tests/unit/ --continue-on-collection-errors -q
+Uninstalled 1 package in 0.34ms
+Installed 1 package in 2ms
+........................................................................ [ 10%]
+........................................................................ [ 21%]
+........................................................................ [ 32%]
+........................................................................ [ 43%]
+........................................................................ [ 54%]
+...........................................FFF.......................... [ 65%]
+........................................................................ [ 76%]
+........................................................................ [ 87%]
+........................................................................ [ 98%]
+.......                                                                  [100%]
+==================================== ERRORS ====================================
+____ ERROR collecting tests/unit/dev_docs/features/migrate/test_service.py _____
+ImportError while importing test module '/home/shuhei2441/repo/dev-docs/.claude/worktrees/refactor-lint-fix-baseline-type-violations/tests/unit/dev_docs/features/migrate/test_service.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/dev_docs/features/migrate/test_service.py:11: in <module>
+    from dev_docs.features.migrate.service import (
+E   ImportError: cannot import name 'export_sources' from 'dev_docs.features.migrate.service' (/home/shuhei2441/repo/dev-docs/.claude/worktrees/refactor-lint-fix-baseline-type-violations/src/dev_docs/features/migrate/service.py)
+_______ ERROR collecting tests/unit/dev_docs/shared/test_plain_value.py ________
+ImportError while importing test module '/home/shuhei2441/repo/dev-docs/.claude/worktrees/refactor-lint-fix-baseline-type-violations/tests/unit/dev_docs/shared/test_plain_value.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/dev_docs/shared/test_plain_value.py:5: in <module>
+    from dev_docs.shared.plain_value import (
+E   ImportError: cannot import name 'object_entries' from 'dev_docs.shared.plain_value' (/home/shuhei2441/repo/dev-docs/.claude/worktrees/refactor-lint-fix-baseline-type-violations/src/dev_docs/shared/plain_value.py)
+_________ ERROR collecting tests/unit/dev_docs/shared/test_yaml_io.py __________
+ImportError while importing test module '/home/shuhei2441/repo/dev-docs/.claude/worktrees/refactor-lint-fix-baseline-type-violations/tests/unit/dev_docs/shared/test_yaml_io.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/dev_docs/shared/test_yaml_io.py:6: in <module>
+    from dev_docs.shared.yaml_io import (
+E   ImportError: cannot import name 'dump_yaml' from 'dev_docs.shared.yaml_io' (/home/shuhei2441/repo/dev-docs/.claude/worktrees/refactor-lint-fix-baseline-type-violations/src/dev_docs/shared/yaml_io.py)
+=================================== FAILURES ===================================
+______________________________ test_folder_items _______________________________
+
+make_document = <function make_document.<locals>._make at 0x70f305ee00f0>
+
+    def test_folder_items(make_document: Callable[..., Document]) -> None:
+        """入れ子のフォルダと並び（正常系）。"""
+        # 準備
+        rows = {row.id: row for row in _folder_tables()}
+        documents = _rule_documents(
+            make_document,
+            [
+                "rules/z.yaml",
+                "rules/a.yaml",
+                "rules/lang/ts.yaml",
+                "rules/lang/index.yaml",
+                "rules/lang/py/style.yaml",
+                "rules/b/x.yaml",
+            ],
+        )
+        # 実行
+>       items = nav_module.folder_items(documents, rows=rows)
+                ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'dev_docs.features.view.nav' has no attribute 'folder_items'
+
+tests/unit/dev_docs/features/view/test_nav.py:429: AttributeError
+____________________ test_folder_items_when_multiple_globs _____________________
+
+make_document = <function make_document.<locals>._make at 0x70f305ee1430>
+
+    def test_folder_items_when_multiple_globs(make_document: Callable[..., Document]) -> None:
+        """先に並ぶ glob の起点を使用する（正常系）。"""
+        # 準備
+        row = DocumentRow(
+            id="docs",
+            paths=["docs/guide/**/*.md", "docs/**/*.md"],
+            schema={},
+        )
+        documents = [make_document(id="a", kind="docs", path="docs/guide/start/a.md")]
+        # 実行
+>       items = nav_module.folder_items(documents, rows={"docs": row})
+                ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'dev_docs.features.view.nav' has no attribute 'folder_items'
+
+tests/unit/dev_docs/features/view/test_nav.py:449: AttributeError
+________________________ test_folder_items_when_records ________________________
+
+make_document = <function make_document.<locals>._make at 0x70f305ee1b10>
+
+    def test_folder_items_when_records(make_document: Callable[..., Document]) -> None:
+        """管理用の YAML の行の文書はまとめない（正常系）。"""
+        # 準備
+        row = DocumentRow(
+            id="notes",
+            paths=["notes/index/files.yaml"],
+            schema={},
+            records="files",
+        )
+        documents = [
+            make_document(id="b.md", kind="notes", path="notes/index/files.yaml", record_index=1),
+            make_document(id="a.md", kind="notes", path="notes/index/files.yaml", record_index=0),
+        ]
+        # 実行
+>       items = nav_module.folder_items(documents, rows={"notes": row})
+                ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'dev_docs.features.view.nav' has no attribute 'folder_items'
+
+tests/unit/dev_docs/features/view/test_nav.py:468: AttributeError
+=========================== short test summary info ============================
+ERROR tests/unit/dev_docs/features/migrate/test_service.py
+ERROR tests/unit/dev_docs/shared/test_plain_value.py
+ERROR tests/unit/dev_docs/shared/test_yaml_io.py
+FAILED tests/unit/dev_docs/features/view/test_nav.py::test_folder_items - Att...
+FAILED tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_multiple_globs
+FAILED tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_records
+3 failed, 652 passed, 3 errors in 6.12s
+
+# fail と error は全て実装が無いことによる
+# - 収集の誤り 3 件: export_sources（service.py）・object_entries/object_items（plain_value.py）・dump_yaml/roundtrip_entries/rename_roundtrip_key（yaml_io.py）が無い
+# - fail 3 件: nav.py の folder_items が無い（今は内部の _folder_items）
+
+# 実装の前から pass した、変更・追加したテストと、振る舞いを持つコードの箇所（base の develop の b7dccc4 にある）
+# - test_schema_check.py の test_schema_violations_when_required・_when_additional_properties・_when_type・_when_enum・_when_other: src/dev_docs/shared/schema_check.py の _from_error（schema_violations から呼ぶ）
+# - test_render.py の test_render_status_when_not_served: src/dev_docs/features/admin/render.py の _source_row（render_status から呼ぶ）
+# - test_update.py の test_update_clone（timeout の検証）・test_update_clone_when_failed・_when_timeout・_when_not_found: src/dev_docs/features/lifecycle/update.py の _run（update_clone から呼ぶ）
+# - test_document_lists.py の test_fetch_when_shared: src/dev_docs/features/view/document_lists.py の fetch の _forget（終わったタスクを取得中から除く）
+# - test_columns.py の test_get_when_not_list_value・test_get_when_not_iterable_value: src/dev_docs/features/view/columns.py の _read（キーと要素を文字列にする。繰り返せない値は TypeError で空）
+# - 型の注釈だけを変えたテスト（test_markdown.py・test_steps.py・test_edit.py・test_search.py・test_client.py・test_serve.py・test_session_start.py）は、期待値を変えていない

@@ -1,0 +1,112 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書の変換・ナビゲーション・文書の一覧・表の列の設定の内部の型が変わる。参照の振る舞いは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: メタデータの組み立ての内部の型が変わる。メタデータの参照の振る舞いは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: YAML の往復編集の内部の型が変わる。編集中の変更の送信の振る舞いは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-10.yaml
+    impact: run_only
+    detail: アプリの寿命・管理の MCP の結果・project-index の応答の受け取り・セッション開始のフックの内部の型が変わる。起動の振る舞いは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: run_only
+    detail: 端末の設定の移し替えの手順と更新の内部の型が変わる。更新と移し替えの振る舞いは変えない
+    depends_on: []
+scope_out:
+  - item: 生成物 `src/dev_docs/integrations/project_index/models.py` の `reportExplicitAny` の 10 件
+    reason: datamodel-code-generator の生成物で、手で修正すると再生成で戻る。要望は明示の `Any` 以外の違反（#403 のスコープ外の行と同じ扱い）
+    plan: none
+  - item: モジュール構成の設計書の構成図で、他の設計書を `./{ID}.py.yaml#...` のパスで指す `click`（MOD-155-158・MOD-155-160・MOD-155-188 ほか）
+    reason: マージの前の設計書の検証で見つけた対象外の逸脱。develop にも同じ記述があり、この作業 PR が変えた箇所ではない
+    plan: '#410'
+docs:
+  - page: docs/module/MOD-155-120.py.yaml
+    new: false
+    change: 改名を共通の『往復編集のキーの改名』で行い、手順の適用が呼ぶ共通の関数を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T18:41:19.550623+00:00'
+  - page: docs/module/MOD-155-188.py.yaml
+    new: false
+    change: 検査器を jsonschema の `Validator` の型で受け、内部の関数の単体テストを『スキーマの違反』の単体テストへ移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T18:41:19.550623+00:00'
+  - page: docs/module/MOD-155-158.py.yaml
+    new: false
+    change: 列の設定のファイルの最上位を共通の『型を持たない値の辞書』で受け、今の変換を保つこととその単体テストを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T18:41:19.550623+00:00'
+  - page: docs/module/MOD-155-119.py.yaml
+    new: false
+    change: '`sources` の書き出しを公開の `export_sources` にする'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T18:41:19.550623+00:00'
+  - page: docs/module/MOD-155-190.py.yaml
+    new: false
+    change: 素の値の YAML の書き出しと、往復編集の辞書を型で受ける関数・キーの改名を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T18:41:19.550623+00:00'
+  - page: docs/module/MOD-155-180.py.yaml
+    new: false
+    change: エラーの YAML を共通の『YAMLの書き出し』で作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T18:41:19.550623+00:00'
+  - page: docs/module/MOD-155-85.py.yaml
+    new: false
+    change: 配信元の行の単体テストを『状態の文』の単体テストへ移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T18:41:19.550623+00:00'
+  - page: docs/module/MOD-155-118.py.yaml
+    new: false
+    change: コマンドの実行の単体テストを『クローンの更新』の単体テストへ移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T18:41:19.550623+00:00'
+  - page: docs/module/MOD-155-216.py.yaml
+    new: false
+    change: 同時の取得の単体テストで、取得中から取り除いたことをもう一度の問い合わせで確認する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T18:41:19.550623+00:00'
+  - page: docs/module/MOD-155-160.py.yaml
+    new: false
+    change: フォルダごとの項目を公開の `folder_items` にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T18:41:19.550623+00:00'
+  - page: docs/module/MOD-155-80.py.yaml
+    new: false
+    change: フックの入力が辞書でないときの扱いを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T18:41:19.550623+00:00'
+  - page: docs/module/MOD-192-1.py.yaml
+    new: false
+    change: YAML を共通の『YAMLの読み込み』で読み込む
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T18:41:19.550623+00:00'
+  - page: docs/module/MOD-155-243.py.yaml
+    new: false
+    change: 型を持たない値を配列・辞書として受ける `object_items`・`object_entries` を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T18:56:21.171064+00:00'

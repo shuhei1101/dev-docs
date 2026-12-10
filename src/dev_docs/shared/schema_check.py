@@ -7,10 +7,11 @@ from typing import cast
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
+from jsonschema.protocols import Validator
 from referencing.jsonschema import SchemaRegistry
 
 from dev_docs.shared.errors import Violation
-from dev_docs.shared.plain_value import PlainMapping, PlainValue
+from dev_docs.shared.plain_value import PlainMapping, PlainValue, object_entries, object_items
 
 # jsonschema が受ける JSON の値の型（YAML の日付・日時は持たない）
 type _JsonValue = str | int | float | bool | Mapping[str, _JsonValue] | Sequence[_JsonValue] | None
@@ -29,24 +30,35 @@ def format_path(parts: Iterable[str | int]) -> str:
 
 def _as_list(value: object) -> list[str]:
     """`required` の値を文字列の並びとして読み込む。"""
-    return [str(item) for item in cast(list[object], value)] if isinstance(value, list) else []
+    return [str(item) for item in object_items(value)]
+
+
+def _keys(value: object) -> list[str] | None:
+    """辞書のキーを文字列の並びとして読み込む（辞書でなければ None）。"""
+    entries = object_entries(value)
+    return None if entries is None else [str(key) for key in entries]
 
 
 def _from_error(error: ValidationError) -> list[Violation]:
     """jsonschema の誤り 1 つを違反の並びにする（必須のキーと知らないキーは 1 キーずつ）。"""
     base = list(error.absolute_path)
-    if error.validator == "required" and isinstance(error.instance, dict):
+    keys = _keys(error.instance)
+    if error.validator == "required" and keys is not None:
         return [
             Violation(path=format_path([*base, key]), rule="必須のキーが無い")
             for key in _as_list(error.validator_value)
-            if key not in error.instance
+            if key not in keys
         ]
-    if error.validator == "additionalProperties" and isinstance(error.instance, dict):
+    if error.validator == "additionalProperties" and keys is not None:
         schema = error.schema
-        known = set(schema.get("properties", {})) if isinstance(schema, Mapping) else set()
+        known = (
+            set(_keys(schema.get("properties")) or [])
+            if isinstance(schema, Mapping)
+            else set[str]()
+        )
         return [
             Violation(path=format_path([*base, key]), rule="知らないキー")
-            for key in error.instance
+            for key in keys
             if key not in known
         ]
     path = format_path(base) or "$"
@@ -57,15 +69,18 @@ def _from_error(error: ValidationError) -> list[Violation]:
     return [Violation(path=path, rule=error.message)]
 
 
+def _validator(schema: PlainMapping, registry: SchemaRegistry | None) -> Validator:
+    """スキーマの検査器を、引数と戻り値の型を持つ jsonschema の `Validator` で受ける。"""
+    if registry is None:
+        return Draft202012Validator(dict(schema))
+    return Draft202012Validator(dict(schema), registry=registry)
+
+
 def schema_violations(
     schema: PlainMapping, value: PlainValue, *, registry: SchemaRegistry | None = None
 ) -> list[Violation]:
     """スキーマの違反を全て集める（`registry` は別のファイルを `$ref` で指すスキーマの解決先）。"""
-    validator = (
-        Draft202012Validator(dict(schema))
-        if registry is None
-        else Draft202012Validator(dict(schema), registry=registry)
-    )
+    validator = _validator(schema, registry)
     errors = sorted(
         # YAML の日付・日時を含む値もそのまま検査する（jsonschema は実行時に型を確かめずに辿る）
         validator.iter_errors(cast(_JsonValue, value)),

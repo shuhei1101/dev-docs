@@ -56,7 +56,24 @@ classes:
         returns:
           type: dict[str, list[str]]
           description: ファイルが無い・読み込めないときは空（参照できないときは `[warning]` 列の設定を読み込めない（パス・理由）を記載する）
-        process: 1. `{dir}/{source_id}.json` を参照して返却する
+        process: |-
+          1. `{dir}/{source_id}.json` を JSON として読み込み、最上位を共通の『型を持たない値の辞書』で受ける
+             - 最上位が辞書でない場合、読み込めないファイルとして空を返却する
+          2. キーを文字列にし、値を繰り返して要素を文字列にした辞書を返却する（値は `Iterable[object]` として繰り返す）
+             - 値が繰り返せない場合（`TypeError`）、読み込めないファイルとして空を返却する
+        unit_tests:
+          - name: test_get_when_not_list_value
+            case: 正常
+            summary: 値の要素を文字列にする
+            condition: '`{dir}/{source_id}.json` が `{"a": "x", "b": [1, "y"]}`'
+            mock: なし（一時フォルダ）
+            expected: '`{"a": ["x"], "b": ["1", "y"]}`'
+          - name: test_get_when_not_iterable_value
+            case: 異常
+            summary: 繰り返せない値
+            condition: '`{dir}/{source_id}.json` が `{"a": 1}`'
+            mock: なし（一時フォルダ）
+            expected: '`{}`'
       - name: save
         title: 列の設定を書き込む
         kind: メソッド
@@ -110,3 +127,8 @@ tags:
   - name: topic:画面
   - name: topic:表
   - name: topic:列
+  - name: topic:設定
+refs:
+  - to: MOD-155-243
+    type: requires
+    when: 列の設定のファイルの読み込みを変えるときに、共通の『型を持たない値の辞書』と突き合わせる。

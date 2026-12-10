@@ -5,9 +5,12 @@ from __future__ import annotations
 import json
 import logging
 import threading
+from collections.abc import Iterable
 from pathlib import Path
+from typing import cast
 
 from dev_docs.shared.files import replace_file
+from dev_docs.shared.plain_value import object_entries
 
 logger = logging.getLogger(__name__)
 
@@ -31,10 +34,14 @@ class ColumnSettings:
         if not path.is_file():
             return {}
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-            if not isinstance(data, dict):
+            data = object_entries(json.loads(path.read_text(encoding="utf-8")))
+            if data is None:
                 raise ValueError("最上位が辞書ではありません")
-            return {str(key): [str(item) for item in value] for key, value in data.items()}
+            # 値の要素を文字列にする（繰り返せない値は TypeError で読み込めないファイルとして扱う）
+            return {
+                str(key): [str(item) for item in cast("Iterable[object]", value)]
+                for key, value in data.items()
+            }
         except (OSError, ValueError, TypeError) as error:
             logger.warning("列の設定を読み込めない（%s・%s）", path, error)
             return {}

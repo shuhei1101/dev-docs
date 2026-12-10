@@ -427,7 +427,7 @@ def test_item_heading_when_empty(item: str) -> None:
             "scenarios": {"x-shape": "sections", "x-key": "name"},
         }
     }
-    data = {"flow": "", "notes": {"steps": []}, "scenarios": {}}
+    data: PlainDict = {"flow": "", "notes": {"steps": []}, "scenarios": {}}
     # 実行
     result = item_heading(data, schema, item)
     # 検証
@@ -620,7 +620,7 @@ def test_schema_to_markdown_when_examples(make_document: Callable[..., Document]
 def test_schema_to_markdown_when_foreign_key(make_document: Callable[..., Document]) -> None:
     """同じ文書のテーブルへの外部キー（正常系）。"""
     # 準備
-    schema = {
+    schema: PlainDict = {
         "properties": {
             "tables": {
                 "x-shape": "sections",
@@ -657,7 +657,7 @@ def test_schema_to_markdown_when_foreign_key_physical_name(
 ) -> None:
     """物理名で記載した同じ文書のテーブルへの外部キー（正常系）。"""
     # 準備
-    schema = {
+    schema: PlainDict = {
         "properties": {
             "tables": {
                 "x-shape": "sections",
@@ -694,7 +694,7 @@ def test_schema_to_markdown_when_foreign_key_duplicate_heading(
 ) -> None:
     """前に同じ文字の見出しがある同じ文書のテーブルへの外部キー（正常系）。"""
     # 準備
-    schema = {
+    schema: PlainDict = {
         "properties": {
             "summary": {"x-heading": "tasks"},
             "tables": {
