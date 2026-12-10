@@ -35,8 +35,9 @@ used_in:
   - .github/workflows/pages.yml
 upstream: astral-sh/setup-uv
 verification:
-  state: 未確認
-  detail: 'v10.3.3 のキャッシュの入力をランナーで動かしていない。実装の工程で、2 回目の起動で uv のキャッシュを復元し、`ignore-nothing-to-cache: true` で post の step が失敗しないことを確認する'
+  state: 済
+  detail: '作業ブランチで `layer: backend-unit` を 2 回起動し、2 回目に `setup-uv-2-...` のキーで `Cache hit` し、`.venv` を復元して `uv sync` を飛ばした実行でも post の step が失敗しなかった（actions/runs/48641103896）。`ubuntu-latest`（Ubuntu 26.04）は `/usr/bin/python3.14` を持ち、uv はシステムの Python を使用して Python を取得しなかった（`Using CPython 3.14.4 interpreter at: /usr/bin/python3.14`）。`uv python dir` のフォルダは、uv が管理する Python を入れたときだけ中身を持つ'
+  date: '2026-12-11'
 license: MIT（CI で動かすだけで配布しない）
 official_url: https://github.com/astral-sh/setup-uv
 docs_url: https://github.com/astral-sh/setup-uv/blob/v10.3.3/docs/caching.md

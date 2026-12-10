@@ -31,8 +31,9 @@ used_in:
   - .github/workflows/test.yml
 upstream: actions/cache
 verification:
-  state: 未確認
-  detail: v6 を作業ブランチのランナーで動かしていない。実装の工程で、同じ層を 2 回起動して 2 回目に `cache-hit` が `true` になることを確認する
+  state: 済
+  detail: 作業ブランチで 4 つの層を 2 回ずつ起動し、1 回目は `Cache not found for input keys` の後に post の step が `Cache saved with key` で保存し、2 回目は `Cache hit for` で復元して `cache-hit` が `true` になり、入れる step が `skipped` になった（actions/runs/48639845581 など → 48641103896 など）。一致したときは post の step が保存しなかった。複数行の `path`（`.venv` と `uv python dir` のフォルダ）も失敗せずに保存した
+  date: '2026-12-11'
 license: MIT（CI で動かすだけで配布しない）
 official_url: https://github.com/actions/cache
 docs_url: https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching
