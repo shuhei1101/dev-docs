@@ -8,6 +8,7 @@ import pytest
 from dev_docs.features.view.search import screen_search
 from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.shared.errors import ProjectIndexUnreachableError
+from dev_docs.shared.plain_value import PlainDict
 
 from ...conftest import FakeIndex, config_json, doc_json
 
@@ -80,7 +81,7 @@ def test_screen_search_when_excluded(
         "sample", documents=[{"id": "rules", "paths": ["docs/*.yaml"], "schema": {}}]
     )
     fake_index.docs["sample"] = {None: [doc_json("a", "docs/a.yaml")]}
-    item = {
+    item: PlainDict = {
         "path": "docs/a",
         "id": "a",
         "filePath": "docs/a.yaml",

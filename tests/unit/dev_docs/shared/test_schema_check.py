@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 from referencing.jsonschema import SchemaRegistry, SchemaResource
 
 from dev_docs.shared.errors import Violation
 from dev_docs.shared.plain_value import PlainDict
-from dev_docs.shared.schema_check import _as_list, _from_error, format_path, schema_violations
+from dev_docs.shared.schema_check import format_path, schema_violations
 
 
 def test_format_path() -> None:
@@ -37,81 +36,6 @@ def test_format_path_when_empty() -> None:
     result = format_path(parts)
     # 検証
     assert result == ""
-
-
-def test_as_list() -> None:
-    """配列の要素を文字列にする（正常系）。"""
-    # 準備
-    value = ["a", 1]
-    # 実行
-    result = _as_list(value)
-    # 検証
-    assert result == ["a", "1"]
-
-
-def test_as_list_when_not_list() -> None:
-    """配列でない（正常系）。"""
-    # 準備
-    value = "a"
-    # 実行
-    result = _as_list(value)
-    # 検証
-    assert result == []
-
-
-def test_from_error_when_required() -> None:
-    """必須のキーが無い誤りは無いキーごと（正常系）。"""
-    # 準備
-    schema = {"properties": {"s": {"required": ["a", "b"]}}}
-    [error] = Draft202012Validator(schema).iter_errors({"s": {"a": 1}})
-    # 実行
-    result = _from_error(error)
-    # 検証
-    assert result == [Violation(path="s.b", rule="必須のキーが無い")]
-
-
-def test_from_error_when_additional_properties() -> None:
-    """知らないキーの誤りはキーごと（正常系）。"""
-    # 準備
-    schema = {"properties": {"a": {}}, "additionalProperties": False}
-    [error] = Draft202012Validator(schema).iter_errors({"a": 1, "x": 2})
-    # 実行
-    result = _from_error(error)
-    # 検証
-    assert result == [Violation(path="x", rule="知らないキー")]
-
-
-def test_from_error_when_type() -> None:
-    """型の誤り（正常系）。"""
-    # 準備
-    schema = {"properties": {"a": {"type": "string"}}}
-    [error] = Draft202012Validator(schema).iter_errors({"a": 1})
-    # 実行
-    result = _from_error(error)
-    # 検証
-    assert result == [Violation(path="a", rule="型が違う（期待: string）")]
-
-
-def test_from_error_when_enum() -> None:
-    """列挙の誤り（最上位）（正常系）。"""
-    # 準備
-    schema = {"enum": ["x", "y"]}
-    [error] = Draft202012Validator(schema).iter_errors("z")
-    # 実行
-    result = _from_error(error)
-    # 検証
-    assert result == [Violation(path="$", rule="次のどれかにする: ['x', 'y']")]
-
-
-def test_from_error_when_other() -> None:
-    """その他の誤りは誤りの message（正常系）。"""
-    # 準備
-    schema = {"minimum": 1}
-    [error] = Draft202012Validator(schema).iter_errors(0)
-    # 実行
-    result = _from_error(error)
-    # 検証
-    assert result == [Violation(path="$", rule="0 is less than the minimum of 1")]
 
 
 def test_schema_violations() -> None:
@@ -150,3 +74,53 @@ def test_schema_violations_when_registry() -> None:
     result = schema_violations(schema, 1, registry=registry)
     # 検証
     assert result == [Violation(path="$", rule="型が違う（期待: string）")]
+
+
+def test_schema_violations_when_required() -> None:
+    """必須のキーが無い誤りは無いキーごと（正常系）。"""
+    # 準備
+    schema: PlainDict = {"properties": {"s": {"required": ["a", "b"]}}}
+    # 実行
+    result = schema_violations(schema, {"s": {"a": 1}})
+    # 検証
+    assert result == [Violation(path="s.b", rule="必須のキーが無い")]
+
+
+def test_schema_violations_when_additional_properties() -> None:
+    """知らないキーの誤りはキーごと（正常系）。"""
+    # 準備
+    schema: PlainDict = {"properties": {"a": {}}, "additionalProperties": False}
+    # 実行
+    result = schema_violations(schema, {"a": 1, "x": 2})
+    # 検証
+    assert result == [Violation(path="x", rule="知らないキー")]
+
+
+def test_schema_violations_when_type() -> None:
+    """型の誤り（正常系）。"""
+    # 準備
+    schema: PlainDict = {"properties": {"a": {"type": "string"}}}
+    # 実行
+    result = schema_violations(schema, {"a": 1})
+    # 検証
+    assert result == [Violation(path="a", rule="型が違う（期待: string）")]
+
+
+def test_schema_violations_when_enum() -> None:
+    """列挙の誤り（最上位）（正常系）。"""
+    # 準備
+    schema: PlainDict = {"enum": ["x", "y"]}
+    # 実行
+    result = schema_violations(schema, "z")
+    # 検証
+    assert result == [Violation(path="$", rule="次のどれかにする: ['x', 'y']")]
+
+
+def test_schema_violations_when_other() -> None:
+    """その他の誤りは誤りの message（正常系）。"""
+    # 準備
+    schema: PlainDict = {"minimum": 1}
+    # 実行
+    result = schema_violations(schema, 0)
+    # 検証
+    assert result == [Violation(path="$", rule="0 is less than the minimum of 1")]

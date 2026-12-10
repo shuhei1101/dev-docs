@@ -5,7 +5,7 @@ import json
 import os
 import socket
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import closing, contextmanager
 from pathlib import Path
 from types import ModuleType
@@ -20,8 +20,23 @@ def _free_port() -> int:
         return int(sock.getsockname()[1])
 
 
+def _always_listening(port: int) -> bool:
+    """どのポートも待ち受けている。"""
+    return True
+
+
+def _never_listening(port: int) -> bool:
+    """どのポートも待ち受けていない。"""
+    return False
+
+
+def _unit_present(unit: str) -> bool:
+    """どの unit もある。"""
+    return True
+
+
 @contextmanager
-def _listening() -> Iterator[int]:
+def _listening() -> Generator[int]:
     """テストが `listen` しているポートの番号を指定する。"""
     with closing(socket.socket(socket.AF_INET, socket.SOCK_STREAM)) as sock:
         sock.bind(("127.0.0.1", 0))
@@ -54,7 +69,7 @@ def test_main_when_listening(
     # 準備
     hook = load_hook("session_start")
     started: list[Path] = []
-    monkeypatch.setattr(hook, "is_listening", lambda port: True)
+    monkeypatch.setattr(hook, "is_listening", _always_listening)
     monkeypatch.setattr(hook, "start_server", started.append)
     _stdin(monkeypatch, json.dumps({"session_id": "s1", "cwd": "/repo", "source": "startup"}))
     # 実行
@@ -78,7 +93,7 @@ def test_main_when_cleared(
     def _urlopen(*args: object, **kwargs: object) -> None:
         opened.append(args)
 
-    monkeypatch.setattr(hook, "is_listening", lambda port: True)
+    monkeypatch.setattr(hook, "is_listening", _always_listening)
     monkeypatch.setattr("urllib.request.urlopen", _urlopen)
     _stdin(monkeypatch, json.dumps({"session_id": "s1", "cwd": "/repo", "source": "clear"}))
     # 実行
@@ -104,7 +119,7 @@ def test_main_when_down(
     config = tmp_path / "settings.yaml"
     config.write_text(f'version: "1"\nclone: {clone}\n', encoding="utf-8")
     started: list[Path] = []
-    monkeypatch.setattr(hook, "is_listening", lambda port: False)
+    monkeypatch.setattr(hook, "is_listening", _never_listening)
     monkeypatch.setattr(hook, "start_server", started.append)
     monkeypatch.setenv("DEV_DOCS_CONFIG", str(config))
     monkeypatch.setenv("DEV_DOCS_UNIT", "")
@@ -132,7 +147,7 @@ def test_main_when_config_missing(
     hook = load_hook("session_start")
     config = tmp_path / "missing.yaml"
     started: list[Path] = []
-    monkeypatch.setattr(hook, "is_listening", lambda port: False)
+    monkeypatch.setattr(hook, "is_listening", _never_listening)
     monkeypatch.setattr(hook, "start_server", started.append)
     monkeypatch.setenv("DEV_DOCS_CONFIG", str(config))
     _stdin(
@@ -287,7 +302,7 @@ def _down_unit_hook(
     """ポートにつながらず、`DEV_DOCS_UNIT` が `x.service` のフックと、サーバーの起動の記録を返却する。"""
     hook = load_hook("session_start")
     started: list[Path] = []
-    monkeypatch.setattr(hook, "is_listening", lambda port: False)
+    monkeypatch.setattr(hook, "is_listening", _never_listening)
     monkeypatch.setattr(hook, "start_server", started.append)
     monkeypatch.setenv("DEV_DOCS_UNIT", "x.service")
     _stdin(monkeypatch, json.dumps({"session_id": "s1", "cwd": "/repo", "source": "startup"}))
@@ -303,7 +318,7 @@ def test_main_when_unit_exists(
     # 準備
     hook, started = _down_unit_hook(load_hook, monkeypatch)
     units: list[str] = []
-    monkeypatch.setattr(hook, "unit_exists", lambda unit: True)
+    monkeypatch.setattr(hook, "unit_exists", _unit_present)
     monkeypatch.setattr(hook, "start_unit", units.append)
     # 実行
     code = hook.main()
@@ -327,7 +342,7 @@ def test_main_when_unit_start_fails(
     def fail(unit: str) -> None:
         raise hook.UnitStartError("Failed to start")
 
-    monkeypatch.setattr(hook, "unit_exists", lambda unit: True)
+    monkeypatch.setattr(hook, "unit_exists", _unit_present)
     monkeypatch.setattr(hook, "start_unit", fail)
     # 実行
     code = hook.main()

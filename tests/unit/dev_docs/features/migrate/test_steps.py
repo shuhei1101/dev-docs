@@ -7,8 +7,8 @@ import pytest
 
 from dev_docs.features.migrate.steps import apply_step, load_steps
 from dev_docs.features.migrate.types import MigrationFailedError, MigrationStep
-from dev_docs.shared.plain_value import PlainDict
-from dev_docs.shared.yaml_io import dump_roundtrip, load_roundtrip
+from dev_docs.shared.plain_value import PlainDict, as_mapping, mappings_of
+from dev_docs.shared.yaml_io import dump_roundtrip, load_roundtrip, load_yaml
 
 
 def _rename_step(version: str = "2") -> PlainDict:
@@ -74,8 +74,9 @@ def test_apply_step_when_rename() -> None:
     apply_step(data, step)
     # 検証
     dumped = dump_roundtrip(data)
-    assert [row["access"] for row in data["sources"]] == ["x", "y"]
-    assert [list(row) for row in data["sources"]] == [["id", "access"], ["id", "access"]]
+    rows = mappings_of(as_mapping(load_yaml(dumped))["sources"])
+    assert [row["access"] for row in rows] == ["x", "y"]
+    assert [list(row) for row in rows] == [["id", "access"], ["id", "access"]]
     assert "# 権限の範囲" in dumped
 
 
@@ -148,10 +149,10 @@ def test_apply_step_when_lift() -> None:
     # 実行
     apply_step(data, step)
     # 検証
-    rows = data["documents"]
+    rows = mappings_of(as_mapping(load_yaml(dump_roundtrip(data)))["documents"])
     assert [row["alias_type"] for row in rows] == ["term", "term"]
     assert "metadata" not in rows[0]
-    assert list(rows[1]["metadata"]) == ["name"]
+    assert list(as_mapping(rows[1]["metadata"])) == ["name"]
 
 
 def test_apply_step_when_unwrap() -> None:
@@ -169,10 +170,11 @@ def test_apply_step_when_unwrap() -> None:
     # 実行
     apply_step(data, step)
     # 検証
-    metadata = data["documents"][0]["metadata"]
+    rows = mappings_of(as_mapping(load_yaml(dump_roundtrip(data)))["documents"])
+    metadata = as_mapping(rows[0]["metadata"])
     assert metadata["name"] == "title"
     assert metadata["summary"] == "summary"
-    assert metadata["tags"]["type"] == "custom"
+    assert as_mapping(metadata["tags"])["type"] == "custom"
 
 
 def test_apply_step_when_lift_conflict() -> None:

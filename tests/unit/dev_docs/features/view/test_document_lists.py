@@ -78,20 +78,24 @@ def test_fetch_when_shared() -> None:
     cache = DocumentListCache(max_entries=4)
     request = _Request()
 
-    async def run() -> tuple[models.DocumentListResponse, models.DocumentListResponse]:
+    async def run() -> tuple[models.DocumentListResponse, models.DocumentListResponse, int]:
         first = asyncio.create_task(cache.fetch("s", "c1", request))
         second = asyncio.create_task(cache.fetch("s", "c1", request))
         await asyncio.sleep(0)
         request.release.set()
-        return await first, await second
+        results = await first, await second
+        calls = request.calls
+        # 終わった後の同じ組の取得は、取得中から取り除かれているため問い合わせ直す
+        await cache.fetch("s", "c1", request)
+        return results[0], results[1], calls
 
     # 実行
-    first, second = asyncio.run(run())
+    first, second, calls = asyncio.run(run())
     # 検証
-    assert request.calls == 1
+    assert calls == 1
     assert first == BODY
     assert second == BODY
-    assert cache._inflight == {}
+    assert request.calls == 2
 
 
 def test_fetch_when_failed() -> None:

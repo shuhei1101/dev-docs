@@ -9,8 +9,8 @@ import pytest
 from ruamel.yaml.comments import CommentedMap
 
 from dev_docs.features.migrate.service import (
-    _export_sources,
     apply_migration,
+    export_sources,
     plan_migration,
     resolve_target,
 )
@@ -377,7 +377,7 @@ def test_export_sources() -> None:
         ]
     )
     # 実行
-    kept, unresolved = _export_sources(data, fake.port(), PROJECT_INDEX)
+    kept, unresolved = export_sources(data, fake.port(), PROJECT_INDEX)
     # 検証
     assert len(fake.saved) == 1
     rows, version = fake.saved[0]
@@ -397,7 +397,7 @@ def test_export_sources_when_id_omitted(tmp_path: Path) -> None:
     data = _data(f'version: "1"\nclone: /x\nsources:\n  - config: {config}\n')
     fake = FakePort([_view([_pi_row("notes", str(config))])])
     # 実行
-    _export_sources(data, fake.port(), PROJECT_INDEX)
+    export_sources(data, fake.port(), PROJECT_INDEX)
     # 検証
     assert fake.saved == []
     assert "sources" not in data
@@ -410,7 +410,7 @@ def test_export_sources_when_name_unresolved(tmp_path: Path) -> None:
     data = _data(f'version: "1"\nclone: /x\nsources:\n  - config: {missing}\n')
     fake = FakePort([_view([])])
     # 実行
-    kept, unresolved = _export_sources(data, fake.port(), PROJECT_INDEX)
+    kept, unresolved = export_sources(data, fake.port(), PROJECT_INDEX)
     # 検証
     assert fake.saved == []
     assert [str(row["config"]) for row in _rows(data)] == [str(missing)]
@@ -426,7 +426,7 @@ def test_export_sources_when_save_timeout() -> None:
         save_error=UNREACHABLE,
     )
     # 実行
-    _export_sources(data, fake.port(), PROJECT_INDEX)
+    export_sources(data, fake.port(), PROJECT_INDEX)
     # 検証
     assert fake.fetched == 2
     assert "sources" not in data
@@ -443,7 +443,7 @@ def test_export_sources_when_save_timeout_with_id_omitted(tmp_path: Path) -> Non
         save_error=UNREACHABLE,
     )
     # 実行
-    _export_sources(data, fake.port(), PROJECT_INDEX)
+    export_sources(data, fake.port(), PROJECT_INDEX)
     # 検証
     assert "sources" not in data
 
@@ -455,7 +455,7 @@ def test_export_sources_when_save_unconfirmed() -> None:
     fake = FakePort([_view([]), _view([])], save_error=UNREACHABLE)
     # 実行
     with pytest.raises(ProjectIndexUnreachableMigrationError) as caught:
-        _export_sources(data, fake.port(), PROJECT_INDEX)
+        export_sources(data, fake.port(), PROJECT_INDEX)
     # 検証
     assert caught.value.unconfirmed is True
 
@@ -467,7 +467,7 @@ def test_export_sources_when_fetch_unreachable() -> None:
     fake = FakePort([UNREACHABLE])
     # 実行
     with pytest.raises(ProjectIndexUnreachableMigrationError) as caught:
-        _export_sources(data, fake.port(), PROJECT_INDEX)
+        export_sources(data, fake.port(), PROJECT_INDEX)
     # 検証
     assert caught.value.unconfirmed is False
     assert fake.saved == []
@@ -489,7 +489,7 @@ def test_export_sources_when_rejected() -> None:
     fake = FakePort([_view([_pi_row("extra", "/e/dev-docs.yaml")])], save_error=error)
     # 実行
     with pytest.raises(MigrationFailedError, match=r"(?m)^broken: "):
-        _export_sources(data, fake.port(), PROJECT_INDEX)
+        export_sources(data, fake.port(), PROJECT_INDEX)
     # 検証
     assert [row["id"] for row in _rows(data)] == ["sample", "broken"]
 
@@ -504,7 +504,7 @@ def test_export_sources_when_conflict() -> None:
     fake = FakePort([_view([])], save_error=error)
     # 実行
     with pytest.raises(MigrationFailedError, match="409") as caught:
-        _export_sources(data, fake.port(), PROJECT_INDEX)
+        export_sources(data, fake.port(), PROJECT_INDEX)
     # 検証
     assert "やり直" in str(caught.value)
 
@@ -520,7 +520,7 @@ def test_export_sources_when_disabled_id_omitted(tmp_path: Path) -> None:
     )
     fake = FakePort([_view([_pi_row("sources[0]", str(config), enabled=False)], status="disabled")])
     # 実行
-    kept, _ = _export_sources(data, fake.port(), PROJECT_INDEX)
+    kept, _ = export_sources(data, fake.port(), PROJECT_INDEX)
     # 検証
     assert len(fake.saved) == 1
     rows, _ = fake.saved[0]
@@ -536,7 +536,7 @@ def test_export_sources_when_storage() -> None:
     data = _data(SAMPLE_V1)
     fake = FakePort([_view([_pi_row("local", "/l/dev-docs.yaml", storage={"type": "disk"})])])
     # 実行
-    _export_sources(data, fake.port(), PROJECT_INDEX)
+    export_sources(data, fake.port(), PROJECT_INDEX)
     # 検証
     rows, _ = fake.saved[0]
     assert [row["id"] for row in rows] == ["local", "sample"]
