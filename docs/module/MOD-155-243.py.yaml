@@ -35,7 +35,8 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 型 `PlainScalar`・`PlainValue`・`PlainMapping`・`PlainDict`（YAML・JSON の素の値） | 素の値・YAML の値・JSON の値・`JsonValue`・`YamlValue`・`type` 文・`TypeAlias` | 共通の `yaml_io.py` の `load_yaml`（戻り値が `Any`）、`Literal` の型エイリアス（`Shape`・`VersionState` など） | 別に新規作成する。同じ役割の型は無く、`load_yaml` は値を読み込む関数で、型は画面の API・MCP の応答・スクリプトからも使用するため、YAML の読み書きと分けて共通に配置する |
-    | 同上 | 同上 | pydantic の `pydantic.JsonValue`（再帰の JSON の値の型） | 使用しない。YAML の `date`・`datetime` を持たず、`list`・`dict` で表して不変のため `dict[str, str]` などをそのまま指定できない |
+    | 関数 `as_mapping`・`as_sequence`（素の値を辞書・配列として扱う） | 辞書として扱う・配列として扱う・`as_`・`_as_list`・`_mappings`・`_list_of`・`isinstance` | 絞り込みの `as_datetime`（日時への変換）、`schema_check.py`・`aliases.py` の `_as_list`（文字列の並びへの変換）、`nav.py` の `_mappings`・`commits.py` の `_list_of`（配列でなければ空の並びにする） | 別に新規作成する。候補は値を変換するか、型が違う値を空の並びに置き換えるもので、型が違えばエラーにする素の値の型の確認と意味が違う。テストが応答の JSON・YAML の入れ子の値を参照する箇所で繰り返し使用するため、共通に配置する |
+    | 型 `PlainScalar`・`PlainValue`・`PlainMapping`・`PlainDict` | 同上（型の行） | pydantic の `pydantic.JsonValue`（再帰の JSON の値の型） | 使用しない。YAML の `date`・`datetime` を持たず、`list`・`dict` で表して不変のため `dict[str, str]` などをそのまま指定できない |
 tags:
   - name: topic:ユーティリティ
     main: true
@@ -43,3 +44,86 @@ tags:
   - name: topic:型ヒント
   - name: tool:yaml
   - name: topic:json
+test_files:
+  - tests/unit/dev_docs/shared/test_plain_value.py
+functions:
+  - name: as_mapping
+    title: 辞書として扱う
+    kind: 関数
+    container: shared/plain_value.py
+    usecase: 共通
+    role: 型の確認
+    summary: 素の値が辞書であることを確認し、素の値の辞書として返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: value
+        title: 値
+        type: PlainValue
+        required: true
+        passing: positional
+        description: 辞書のはずの素の値（テストで参照する応答の JSON・YAML の入れ子の値など）
+    returns:
+      type: PlainMapping
+      description: 受けた値そのもの
+    process: |-
+      1. `Mapping` ならそのまま返却する
+      2. それ以外は `TypeError` を送出する
+    exceptions:
+      - name: TypeError
+        condition: 辞書でない
+        message: '`辞書ではありません（{型の名前}）`'
+    unit_tests:
+      - name: test_as_mapping
+        case: 正常
+        summary: 辞書をそのまま返却する
+        condition: '`{"a": 1}`'
+        mock: なし
+        expected: 同じオブジェクト
+      - name: test_as_mapping_when_not_mapping
+        case: 異常
+        summary: 辞書でない
+        condition: '`[1]`'
+        mock: なし
+        expected: '`TypeError` で、本文に `list` が載る'
+        exception: 辞書でない
+  - name: as_sequence
+    title: 配列として扱う
+    kind: 関数
+    container: shared/plain_value.py
+    usecase: 共通
+    role: 型の確認
+    summary: 素の値が配列（文字列を除く）であることを確認し、素の値の配列として返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: value
+        title: 値
+        type: PlainValue
+        required: true
+        passing: positional
+        description: 配列のはずの素の値
+    returns:
+      type: Sequence[PlainValue]
+      description: 受けた値そのもの
+    process: |-
+      1. 文字列でない `Sequence` ならそのまま返却する
+      2. それ以外（文字列を含む）は `TypeError` を送出する
+    exceptions:
+      - name: TypeError
+        condition: 配列でない（文字列を含む）
+        message: '`配列ではありません（{型の名前}）`'
+    unit_tests:
+      - name: test_as_sequence
+        case: 正常
+        summary: 配列をそのまま返却する
+        condition: '`[1, "a"]`'
+        mock: なし
+        expected: 同じオブジェクト
+      - name: test_as_sequence_when_str
+        case: 異常
+        summary: 文字列は配列にしない
+        condition: '`"ab"`'
+        mock: なし
+        expected: '`TypeError` で、本文に `str` が載る'
+        exception: 配列でない（文字列を含む）
