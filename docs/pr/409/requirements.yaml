@@ -1,0 +1,83 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書の変換・ナビゲーション・文書の一覧・表の列の設定の内部の型が変わる。参照の振る舞いは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: メタデータの組み立ての内部の型が変わる。メタデータの参照の振る舞いは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: YAML の往復編集の内部の型が変わる。編集中の変更の送信の振る舞いは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-10.yaml
+    impact: run_only
+    detail: アプリの寿命・管理の MCP の結果・project-index の応答の受け取り・セッション開始のフックの内部の型が変わる。起動の振る舞いは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: run_only
+    detail: 端末の設定の移し替えの手順と更新の内部の型が変わる。更新と移し替えの振る舞いは変えない
+    depends_on: []
+scope_out:
+  - item: 生成物 `src/dev_docs/integrations/project_index/models.py` の `reportExplicitAny` の 10 件
+    reason: datamodel-code-generator の生成物で、手で修正すると再生成で戻る。要望は明示の `Any` 以外の違反（#403 のスコープ外の行と同じ扱い）
+    plan: none
+docs:
+  - page: docs/module/MOD-155-120.py.yaml
+    new: false
+    change: 移し替えの手順の関数の引数・戻り値の型を素の値の型にする
+    status: todo
+  - page: docs/module/MOD-155-188.py.yaml
+    new: false
+    change: 関数の型を修正し、テストから参照される内部の関数の扱いを反映する
+    status: todo
+  - page: docs/module/MOD-155-158.py.yaml
+    new: false
+    change: 列の設定の読み込みの関数の型を修正する
+    status: todo
+  - page: docs/module/MOD-155-119.py.yaml
+    new: false
+    change: 関数の型を修正し、テストから参照される内部の関数の扱いを反映する
+    status: todo
+  - page: docs/module/MOD-155-190.py.yaml
+    new: false
+    change: YAML の読み込みの関数の戻り値の型を修正する
+    status: todo
+  - page: docs/module/MOD-155-100.py.yaml
+    new: false
+    change: 変換の型の項目の型を修正する
+    status: todo
+  - page: docs/module/MOD-155-107.py.yaml
+    new: false
+    change: 使用されない内部の関数を削除する
+    status: todo
+  - page: docs/module/MOD-155-217.py.yaml
+    new: false
+    change: メタデータの組み立ての関数の型を修正する
+    status: todo
+  - page: docs/module/MOD-155-180.py.yaml
+    new: false
+    change: ツールの結果の変換の関数の型を修正する
+    status: todo
+  - page: docs/module/MOD-155-85.py.yaml
+    new: false
+    change: テストから参照される内部の関数の扱いを反映する
+    status: todo
+  - page: docs/module/MOD-155-118.py.yaml
+    new: false
+    change: テストから参照される内部の関数の扱いを反映する
+    status: todo
+  - page: docs/module/MOD-155-216.py.yaml
+    new: false
+    change: テストから参照される内部の属性の扱いを反映する
+    status: todo
+  - page: docs/module/MOD-155-160.py.yaml
+    new: false
+    change: テストから参照される内部の関数の扱いを反映する
+    status: todo
