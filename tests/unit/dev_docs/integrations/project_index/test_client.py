@@ -148,6 +148,7 @@ def test_request_when_unexpected_status() -> None:
     # 検証
     assert caught.value.status_code == 500
     assert caught.value.summary == "e" * 200
+    assert caught.value.reason == "e" * 200
 
 
 def test_list_sources(
