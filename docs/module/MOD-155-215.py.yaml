@@ -98,7 +98,7 @@ classes:
              - 404: problem+json の `missing` で分ける。`source` なら `UnknownSourceError`（`source_id` は `value`）、`not_served` なら `SourceNotServedError`（`violations` は `errors[]` の `{path, reason}` を `Violation(path, rule=reason)` にしたもの、`disabled` は応答の `disabled`）、`ref` なら `RefNotFoundError`（`argument` は応答の `argument`、無ければ `ref`。`value` は応答の `value`）、それ以外は `DocumentNotFoundError`（`missing` は `[value]`、`candidates` は空）
              - 400: `InvalidArgumentError`（`message` は `detail`、`violations` は `errors[]` を `Violation` にしたもの）を送信する
              - 422: `ProjectIndexRejectedError`（`violations` は `errors[]` を `Violation` にしたもの）を送信する
-             - それ以外: `ProjectIndexResponseError`（`address` は `self.address`、`status_code` は応答のステータス、`summary` は本文の先頭 200 文字、`reason` は problem+json の `detail`（参照できなければ `summary`））を送信する
+             - それ以外: `ProjectIndexResponseError`（`address` は `self.address`、`status_code` は応答のステータス、`summary` は本文の先頭 200 文字、`reason` は problem+json の `detail`（`detail` が空の文字列なら `summary`））を送信する
         exceptions:
           - name: ProjectIndexUnreachableError
             condition: 接続できない・制限時間を超えた
@@ -148,7 +148,7 @@ classes:
             summary: 想定しないステータス
             condition: 500 で本文が 300 文字
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
-            expected: '`ProjectIndexResponseError` で、`status_code` が 500、`summary` が本文の先頭 200 文字'
+            expected: '`ProjectIndexResponseError` で、`status_code` が 500、`summary` が本文の先頭 200 文字、`reason` が `summary` と同じ'
             exception: 2xx・400・404・409・422 以外
           - name: test_request_when_total_timeout
             case: 異常
