@@ -244,8 +244,8 @@ functions:
       2. project-indexの呼び出し.配信元の設定の取得で `metadata` を取得する
       3. 編集を始めたときの項目ごとのバージョンで、`update` の変更ごとの `expected_version` の辞書を求める
       4. 書き込みと削除への変換をし、project-indexの呼び出し.直コミットの書き込みを呼ぶ（`message` は要求の説明、`dry_run` のときは固定の説明 `差分確認`。project-index の書き込みの API は `message` を必須にしている。`baseCommit` は要求の `base_commit`）
-      5. 200 は `results[]` の `kind`（`write`・`delete`）・`index` を変更の `key` に戻し（`status` の `replaced` は `updated` にする）、`conflict` があれば衝突の結果への変換をして `CommitResult` を返却する
-      6. 409 の `BaseCommitUnusableError` は `title` を `BaseCommitUnusableError`、`detail` を project-index の理由にした `EditsRejectedError`（409、`errors[]` なし）を送出する。403・404・409・422 は `errors[]`（`path` の先頭の `writes[{添字}]`・`deletes[{添字}]`）と `kinds`（変更の `doc_kind` と照合する）・`docId` を変更の `key` へ戻した `EditsRejectedError` を送出する。500・502 は 502、504 と待ちの上限の打ち切りは 504 にする
+      5. 200 の本文は project-indexの呼び出しの書き込みの応答（`CommitResponse`）、それ以外は書き込みの失敗（`CommitProblem`）で検証する。検証に合格しない本文は、状態コードと検証の理由を `detail` に入れた `EditsRejectedError`（502）を送出する。200 は `results[]` の `kind`（`write`・`delete`）・`index` を変更の `key` に戻し（`status` の `replaced` は `updated` にする）、`conflict` があれば衝突の結果への変換をして `CommitResult` を返却する
+      6. 失敗の `detail` は、書き込みの失敗（`CommitProblem`）の `message` にする。409 の `BaseCommitUnusableError` は `title` を `BaseCommitUnusableError`、`detail` を project-index の理由にした `EditsRejectedError`（409、`errors[]` なし）を送出する。403・404・409・422 は `errors[]`（`path` の先頭の `writes[{添字}]`・`deletes[{添字}]`）と `kinds`（変更の `doc_kind` と照合する）・`docId` を変更の `key` へ戻した `EditsRejectedError` を送出する。500・502 は 502、504 と待ちの上限の打ち切りは 504 にする
       7. 送信ごとに、配信元の ID・`dryRun`・変更の件数・状態コード・コミットの SHA（衝突したときは残したブランチ、打ち切ったときはその旨）を 1 行のログに出力する
     unit_tests:
       - name: test_commit_edits
@@ -313,6 +313,13 @@ functions:
         condition: YAML の文書の `@file` の変更と、`results[0].status` が `replaced` の 200 を返却する偽物
         mock: project-indexの呼び出し（偽物）
         expected: '`results[0].status` が `updated`'
+      - name: test_commit_edits_when_response_invalid
+        case: 異常
+        summary: 型に合わない応答
+        condition: 偽物が `results` を辞書にした 200 を返却する
+        mock: project-indexの呼び出し（偽物）
+        expected: '`EditsRejectedError`（502）で、`detail` に 200'
+        exception: project-index の応答が書き込みの応答の型に合わない
     exceptions:
       - name: EditsRejectedError
         condition: 本文の検証・編集を始めたときの文書が無い・編集を始めたときのコミットが使用できない・project-index の 4xx・5xx・待ちの上限
@@ -408,10 +415,10 @@ functions:
     scope: public
     args:
       - name: conflict
-        type: PlainMapping
+        type: CommitConflict
         required: true
         passing: positional
-        description: project-index の応答の `conflict`
+        description: project-index の応答の `conflict`（project-indexの呼び出しの書き込みの衝突）
       - name: index_keys
         type: list[tuple[Literal['write', 'delete'], int, str]]
         required: true
@@ -519,8 +526,3 @@ tags:
   - name: tool:project-index
 test_files:
   - tests/unit/dev_docs/features/metadata/test_commits.py
-notes:
-  再利用と新規作成の判定: |-
-    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
-    | --- | --- | --- | --- |
-    | `_list_of`（配列ならその要素の並び、配列でなければ空の並び） | 配列・並び・`or []`・`as_sequence`・`_mappings` | 共通の `as_sequence`（配列でなければ `TypeError`）、`nav.py` の `_mappings`（辞書の要素だけを並べる） | 別に新規作成する（project-index の応答に配列が無いときは空にする受け方で、型が違えばエラーにする `as_sequence` と、辞書だけを残す `_mappings` と意味が違う） |

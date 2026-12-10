@@ -1,0 +1,216 @@
+id: MOD-155-244
+title: 開発ドキュメントサーバー / 変換 / schema_node.py
+lead: 種類のスキーマの 1 つの定義から、スキーマ駆動の変換と本文の編集が参照するキーを既定値つきで取り出す処理を受け持ち、変換の schema_node.py を修正するときに参照する。
+test_files:
+  - tests/unit/dev_docs/features/convert/test_schema_node.py
+data_models:
+  - name: SchemaNode
+    title: スキーマの定義
+    container: features/convert/schema_node.py
+    usecase: 共通
+    role: DTO
+    summary: 種類のスキーマの 1 つの定義（最上位・`properties` の子・`items`）を包み、`title`・`x-heading`・`x-shape`・`x-key`・`x-hidden`・`properties`・`items` を既定値つきで返却する
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。変換の markdown.py と画面の API の edit.py が、スキーマの辞書を直接 `get` せずにこの型を参照する。定義が辞書でないとき（`true` など）も空の定義として扱い、変換を失敗にしない。'
+    properties:
+      - name: raw
+        title: 定義の辞書
+        type: PlainMapping
+        access: 公開
+        description: 包んだ定義そのもの。書き換えない
+    methods:
+      - name: of
+        title: 定義から作る
+        kind: メソッド
+        summary: 素の値を包む（`classmethod`）
+        scope: public
+        args:
+          - name: value
+            title: 定義
+            type: PlainValue
+            required: true
+            passing: positional
+            description: スキーマの定義のはずの値
+        returns:
+          type: SchemaNode
+          description: 辞書ならその辞書、それ以外は空の辞書を包んだ定義
+        process: 1. 共通の辞書か空の辞書（`mapping_of`）を `raw` にして返却する
+        unit_tests:
+          - name: test_of_when_not_mapping
+            case: 正常
+            summary: 辞書でない定義
+            condition: '`True`'
+            mock: なし
+            expected: '`raw` が `{}`、`properties` が空、`title_or("k")` が `k`'
+      - name: title_or
+        title: 項目の名前
+        kind: メソッド
+        summary: '`title`（無いか空ならキー）を返却する'
+        scope: public
+        args:
+          - name: key
+            title: キー
+            type: str
+            required: true
+            passing: positional
+            description: この定義を持つプロパティのキー
+        returns:
+          type: str
+          description: '`title` か `key`'
+        process: 1. 共通の辞書の値の文字列（`text_of(raw, "title", key)`）を返却する
+        unit_tests:
+          - name: test_title_or
+            case: 正常
+            summary: title とキー
+            condition: '`{title: 名前}` と `{title: ""}` と `{}` でキー `name`'
+            mock: なし
+            expected: '`名前`・`name`・`name`'
+      - name: heading_or
+        title: 子の見出し
+        kind: メソッド
+        summary: '`x-heading`、無ければ `title`、無ければキーを返却する'
+        scope: public
+        args:
+          - name: key
+            title: キー
+            type: str
+            required: true
+            passing: positional
+            description: この定義を持つプロパティのキー
+        returns:
+          type: str
+          description: 見出しの文字列
+        process: 1. `text_of(raw, "x-heading", title_or(key))` を返却する
+        unit_tests:
+          - name: test_heading_or
+            case: 正常
+            summary: x-heading・title・キーの順
+            condition: '`{x-heading: 見出し, title: 名前}` と `{title: 名前}` と `{}` でキー `k`'
+            mock: なし
+            expected: '`見出し`・`名前`・`k`'
+      - name: heading
+        title: 見出しの指定
+        kind: メソッド
+        summary: '`x-heading` の値をそのまま返却する（`property`）'
+        scope: public
+        returns:
+          type: PlainValue
+          description: 無ければ `None`
+        process: 1. `raw.get("x-heading")` を返却する
+      - name: shape
+        title: 描き方
+        kind: メソッド
+        summary: '`x-shape` を返却する（`property`）'
+        scope: public
+        returns:
+          type: str | None
+          description: 文字列でなければ `None`
+        process: 1. `x-shape` が文字列ならその値、それ以外は `None` を返却する
+      - name: x_key
+        title: 要素を見分けるキー
+        kind: メソッド
+        summary: '`x-key` を返却する（`property`）'
+        scope: public
+        returns:
+          type: str | None
+          description: 無いか空なら `None`
+        process: 1. `x-key` が空でない文字列ならその値、それ以外は `None` を返却する
+      - name: hidden
+        title: 内部向けの項目か
+        kind: メソッド
+        summary: '`x-hidden` が `true` かを返却する（`property`）'
+        scope: public
+        returns:
+          type: bool
+          description: '`x-hidden is True`'
+        process: 1. `raw.get("x-hidden") is True` を返却する
+      - name: is_string
+        title: 文字列の項目か
+        kind: メソッド
+        summary: '`type` が `string` か `enum` を持つかを返却する（`property`）'
+        scope: public
+        returns:
+          type: bool
+          description: 文字列（`enum` を含む）の項目なら `True`
+        process: 1. `raw.get("type") == "string" or "enum" in raw` を返却する
+      - name: properties
+        title: 子の定義
+        kind: メソッド
+        summary: '`properties` のキーごとの定義を並びのまま返却する（`property`）'
+        scope: public
+        returns:
+          type: dict[str, SchemaNode]
+          description: '`properties` が無いか辞書でなければ空。辞書でない子の定義は空の定義'
+        process: 1. `mapping_of(raw.get("properties"))` のキーごとに、値を定義から作る（`of`）で包んだ辞書を返却する
+        unit_tests:
+          - name: test_properties
+            case: 正常
+            summary: 並びを保つ
+            condition: '`{properties: {b: {title: B}, a: true}}`'
+            mock: なし
+            expected: キーが `b`・`a` の順で、`a` は空の定義
+          - name: test_properties_when_missing
+            case: 正常
+            summary: properties が無い
+            condition: '`{type: object}` と `{properties: null}`'
+            mock: なし
+            expected: どちらも空の辞書
+      - name: property
+        title: 子の定義の引き当て
+        kind: メソッド
+        summary: キーの子の定義を返却する
+        scope: public
+        args:
+          - name: key
+            title: キー
+            type: str
+            required: true
+            passing: positional
+            description: '`properties` のキー'
+        returns:
+          type: SchemaNode
+          description: 無ければ空の定義
+        process: 1. `of(mapping_of(raw.get("properties")).get(key))` を返却する
+      - name: element
+        title: 配列の要素の定義
+        kind: メソッド
+        summary: '`items` の定義を返却する（`property`）'
+        scope: public
+        returns:
+          type: SchemaNode
+          description: 無ければ空の定義
+        process: 1. `of(raw.get("items"))` を返却する
+      - name: without_heading
+        title: 見出しの指定を除外した定義
+        kind: メソッド
+        summary: '`x-heading` を `None` にした定義を返却する'
+        scope: public
+        returns:
+          type: SchemaNode
+          description: '`raw` を複製して `x-heading` を `None` にした定義。元の定義は書き換えない'
+        process: '1. `{**raw, "x-heading": None}` を包んだ定義を返却する'
+      - name: get
+        title: そのほかのキーの値
+        kind: メソッド
+        summary: メソッドを持たないキー（`enum`・`contentMediaType`・`x-diagram` など）の値を返却する
+        scope: public
+        args:
+          - name: key
+            title: キー
+            type: str
+            required: true
+            passing: positional
+            description: 定義のキー
+        returns:
+          type: PlainValue
+          description: 無ければ `None`
+        process: 1. `raw.get(key)` を返却する
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 型 `SchemaNode`（スキーマの定義からキーを既定値つきで取り出す） | スキーマ・`properties`・`title`・`x-heading`・`x-shape`・`x-hidden`・`Schema`・`sub` | markdown.py の `_is_hidden`・`_child_heading`・`sub_of`（内部）、edit.py の `_title_of`・`_is_string_schema`・`_element_properties`（内部）、絞り込みの fields.py（使用できる項目の列挙で `properties`・`items` をたどる）、共通の schema_check.py（スキーマの検証） | 既存を広げる。markdown.py と edit.py の内部の関数が `title`・`properties` の既定値を別々に持つため、この型に集めて両方が使用する。edit.py は既に変換の markdown.py を参照しているため、変換の下に配置する。fields.py は `.get(…) or <リテラル>` を持たず、schema_check.py は jsonschema へ指定する検証で役割が違うため置き換えない |
+tags:
+  - name: topic:スキーマ
+    main: true
+  - name: action:変換
+  - name: topic:型

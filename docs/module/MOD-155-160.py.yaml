@@ -297,43 +297,6 @@ functions:
         condition: '`title` が無く `id` が `log` の行'
         mock: なし
         expected: '`log`'
-  - name: document_name
-    title: 文書の名前
-    kind: 関数
-    container: features/view/nav.py
-    usecase: 文書の取得
-    role: 変換
-    summary: 文書の名前（サイドバーの page の名前）を返却する
-    scope: public
-    args:
-      - name: document
-        title: 文書
-        type: IndexedDocument
-        required: true
-        passing: positional
-        description: 文書の一覧の 1 件
-    returns:
-      type: str
-      description: メタデータの `name`。空か無ければ文書の ID
-    process: 1. `document.metadata` の `name` が空でなければそれ、無ければ `document.id` を返却する。サイドバーの page の名前もこの関数で求める
-    notes:
-      再利用と新規作成の判定: |-
-        | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
-        | --- | --- | --- | --- |
-        | `document_name` | 文書の名前・name | 同じファイルの内部関数 `_link` の中の `metadata.get("name") or document.id` | 既存を広げる（その式を公開の `document_name` に切り出し、`_link` と document.py が使用する） |
-    unit_tests:
-      - name: test_document_name
-        case: 正常
-        summary: メタデータの name
-        condition: '`name` が `メモ 1` の文書'
-        mock: なし
-        expected: '`メモ 1`'
-      - name: test_document_name_when_no_name
-        case: 正常
-        summary: name を持たない文書
-        condition: '`name` を持たない ID `l1` の文書'
-        mock: なし
-        expected: '`l1`'
 tags:
   - name: topic:api
     main: true
@@ -345,7 +308,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `TAG_PREFIX_GROUP_BY`（`group_by` の `tags.{接頭辞}` を見分ける頭） | `tags.`・`TAG`・`PREFIX`・`group_by`・接頭辞 | `FOLDER_GROUP_BY`（`'@folder'` を見分ける値。役割が似るが値と意味が違う） | 別に新規作成する（`'@folder'` は完全一致で見分ける値で、接頭辞で見分ける `tags.` と意味が違う） |
-    | `_mappings`（配列の要素のうち辞書を並べる。配列でなければ空） | 配列・辞書・`tabs`・`items`・`as_sequence`・`_items` | 共通の `as_sequence`・`as_mapping`（型が違えば `TypeError`）、変換の `markdown.py` の `_items`（内部の関数） | 別に新規作成する（`nav` の書き方の誤りを画面の失敗にせず除いて組み立てる受け方で、`as_sequence` と意味が違う。`_items` は変換の内部の関数で、画面の API から変換の内部へ依存させない） |
 constants:
   - name: TAG_PREFIX_GROUP_BY
     title: 接頭辞のタグでまとめる group_by の頭

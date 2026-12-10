@@ -278,7 +278,7 @@ functions:
       1. `port.fetch()` で project-index の端末の設定を取得する。取得した行の `id` が `sources[{n}]` の書式のときは、`id` を省いた行として扱う（project-index は、配信していない `id` 省略の行の `id` に状態の ID の `sources[{n}]` を返却し、再読み込みの途中の行では `null` を返却する）。取得した行ごとの配信元の ID は、手順 2 と同じく行の `id`、無ければ `config` の設定を重ねた `name` にする（状態の `id` は使用しない。再取得も同じ求め方）
          - `ProjectIndexUnreachableError` の場合、`ProjectIndexUnreachableMigrationError`（`unconfirmed` は `False`）を送出する
          - `ProjectIndexResponseError` の場合、ステータスと要約で `MigrationFailedError` を送出する
-      2. `sources` の行ごとに、`config` を配列にした素の辞書にし、配信元の ID を求める。ID は `id`、無ければ `config` の各ファイルを YAML として読み込み、読めた辞書を上から順に重ねた `name`（参照できないファイルは飛ばす）
+      2. `sources` の行ごとに、前のバージョンの配信元の行（`LegacySourceRow`。取得した行も同じ型にする）にし、配信元の ID を求める。ID は `id`、無ければ `config` の各ファイルを YAML として読み込み、読めた辞書を上から順に重ねた `name`（参照できないファイルは飛ばす）
          - ID を求められない行は `sources` に残し、`config` を `, ` でつないだ文字列を `unresolved` に加える
          - 取得した行に同じ ID があり、内容が同じ行は移した行にする。内容は、既定値（`enabled` が `true`・`outside_read` が `OUTSIDE_READ_DEFAULT`・`scope` が空・`storage` が無い）と同じキーを除いた `config`・`enabled`・`scope`・`outside_read`・`storage` で比べる
          - 同じ ID で内容が違う行は `sources` に残し、ID を `kept` に加える
