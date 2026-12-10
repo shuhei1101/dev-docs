@@ -1,4 +1,5 @@
 # テスト実行方法の実行場所が runner の層の全件か、指定した結合テストをランナーで回し、出力を成果物 test-log に上げる
+# develop で依存を固定したファイル・mdmark の参照先が変わったときと定期の起動では、テストを回さずに依存とブラウザを入れてキャッシュを保存する
 name: test
 
 on:
@@ -17,17 +18,34 @@ on:
         description: 回す結合テストのファイルかフォルダを空白で区切って並べたもの（結合テストの層のときだけ使用し、省くと全件）
         type: string
         required: false
+  push:
+    branches:
+      - develop
+    paths:
+      - .github/workflows/test.yml
+      - uv.lock
+      - .python-version
+      - package-lock.json
+      - tests/integration/server/test_get_document.py
+  # GitHub が 7 日アクセスの無いキャッシュを削除する前に作り直す（日曜と水曜。間隔は最大 4 日）
+  schedule:
+    - cron: '0 18 * * 0,3'
 
 permissions:
   contents: read
 
+# push と schedule の実行は inputs.layer が空のため cache の group にまとめ、テストの実行と止め合わない
 concurrency:
-  group: test-${{ github.ref }}-${{ inputs.layer }}
+  group: test-${{ github.ref }}-${{ inputs.layer || 'cache' }}
   cancel-in-progress: true
 
 jobs:
   test:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
+    # ランナーのイメージの Python を使用させず、uv python dir のフォルダへ Python を入れさせて actions/cache で保存する
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
     steps:
       - name: ブランチを取得する
         uses: actions/checkout@v7
@@ -40,18 +58,102 @@ jobs:
       - name: uv を入れる
         if: ${{ startsWith(inputs.layer, 'backend-') }}
         uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+          prune-cache: false
+          ignore-nothing-to-cache: true
+
+      - name: uv の Python のフォルダを取得する
+        id: uv-python
+        if: ${{ startsWith(inputs.layer, 'backend-') }}
+        run: echo "dir=$(uv python dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Python と依存のキャッシュを復元する
+        id: python-cache
+        if: ${{ startsWith(inputs.layer, 'backend-') }}
+        uses: actions/cache@v6
+        with:
+          path: |
+            .venv
+            ${{ steps.uv-python.outputs.dir }}
+          key: python-deps-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version') }}
 
       - name: Python の依存を入れる
-        if: ${{ startsWith(inputs.layer, 'backend-') }}
+        if: ${{ startsWith(inputs.layer, 'backend-') && steps.python-cache.outputs.cache-hit != 'true' }}
         run: uv sync --frozen
 
-      - name: npm の依存を入れる
+      # MDMARK_REF（tests/integration/server/test_get_document.py）はブランチ名でバージョンを固定しないため、参照先が今指す commit をキャッシュのキーにする
+      - name: mdmark の参照先の commit を取得する
+        id: mdmark-ref
+        if: ${{ inputs.layer == 'backend-integration' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref=$(sed -n 's/^MDMARK_REF = "\(.*\)"$/\1/p' tests/integration/server/test_get_document.py)
+          if [ -z "$ref" ]; then
+            echo "tests/integration/server/test_get_document.py に MDMARK_REF がありません" >&2
+            exit 1
+          fi
+          if [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
+            sha=$ref
+          else
+            # ls-remote のパターンは ref の名前の末尾と照合するため、名前が完全に一致する行だけを使用する
+            lines=$(git ls-remote https://github.com/shuhei1101/mdmark "refs/heads/$ref" "refs/tags/$ref")
+            branch=$(awk -v r="refs/heads/$ref" '$2 == r {print $1}' <<< "$lines")
+            tag=$(awk -v r="refs/tags/$ref^{}" '$2 == r {print $1}' <<< "$lines")
+            if [ -z "$tag" ]; then
+              tag=$(awk -v r="refs/tags/$ref" '$2 == r {print $1}' <<< "$lines")
+            fi
+            if [ -n "$branch" ] && [ -n "$tag" ] && [ "$branch" != "$tag" ]; then
+              echo "MDMARK_REF=$ref がブランチ（$branch）とタグ（$tag）の両方に一致し、commit が 1 つに決定しません" >&2
+              exit 1
+            fi
+            sha=${branch:-$tag}
+            if [ -z "$sha" ]; then
+              echo "MDMARK_REF=$ref に一致するブランチもタグもありません" >&2
+              exit 1
+            fi
+          fi
+          echo "ref=$ref sha=$sha"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      # npx は ~/.npm/_npx に入れたものがあると参照先が進んでも取得し直さないため、restore-keys で前の commit のキャッシュを復元しない
+      - name: mdmark のキャッシュを復元する
+        if: ${{ inputs.layer == 'backend-integration' }}
+        uses: actions/cache@v6
+        with:
+          path: ~/.npm/_npx
+          key: mdmark-npx-${{ runner.os }}-node24-${{ steps.mdmark-ref.outputs.ref }}-${{ steps.mdmark-ref.outputs.sha }}
+
+      - name: npm の依存のキャッシュを復元する
+        id: npm-cache
         if: ${{ startsWith(inputs.layer, 'frontend-') }}
+        uses: actions/cache@v6
+        with:
+          path: node_modules
+          key: npm-deps-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
+
+      - name: npm の依存を入れる
+        if: ${{ startsWith(inputs.layer, 'frontend-') && steps.npm-cache.outputs.cache-hit != 'true' }}
         run: npm ci
 
-      - name: Chromium を入れる
+      - name: Chromium のキャッシュを復元する
+        id: chromium-cache
         if: ${{ inputs.layer == 'frontend-integration' }}
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Chromium を入れる
+        if: ${{ inputs.layer == 'frontend-integration' && steps.chromium-cache.outputs.cache-hit != 'true' }}
         run: npx playwright install --with-deps chromium
+
+      # OS の依存はランナーのイメージに入り、actions/cache で残せないため、復元できたときも入れる
+      - name: Chromium の OS の依存を入れる
+        if: ${{ inputs.layer == 'frontend-integration' && steps.chromium-cache.outputs.cache-hit == 'true' }}
+        run: npx playwright install-deps chromium
 
       - name: 層の全件を回す
         timeout-minutes: ${{ fromJSON('{"backend-unit":1,"backend-integration":17,"frontend-unit":3,"frontend-integration":18}')[inputs.layer] }}
@@ -130,3 +232,113 @@ jobs:
           name: test-log
           path: test.log
           if-no-files-found: ignore
+
+  cache:
+    # 起動は develop への push と schedule。パスとキーは test のジョブと同じにする
+    if: ${{ github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    # ランナーのイメージの Python を使用させず、uv python dir のフォルダへ Python を入れさせて actions/cache で保存する
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
+    steps:
+      - name: ブランチを取得する
+        uses: actions/checkout@v7
+
+      - name: Node.js を入れる
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: uv を入れる
+        uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+          prune-cache: false
+          ignore-nothing-to-cache: true
+
+      - name: uv の Python のフォルダを取得する
+        id: uv-python
+        run: echo "dir=$(uv python dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Python と依存のキャッシュを復元する
+        id: python-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            .venv
+            ${{ steps.uv-python.outputs.dir }}
+          key: python-deps-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version') }}
+
+      - name: Python の依存を入れる
+        if: ${{ steps.python-cache.outputs.cache-hit != 'true' }}
+        run: uv sync --frozen
+
+      - name: mdmark の参照先の commit を取得する
+        id: mdmark-ref
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref=$(sed -n 's/^MDMARK_REF = "\(.*\)"$/\1/p' tests/integration/server/test_get_document.py)
+          if [ -z "$ref" ]; then
+            echo "tests/integration/server/test_get_document.py に MDMARK_REF がありません" >&2
+            exit 1
+          fi
+          if [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
+            sha=$ref
+          else
+            # ls-remote のパターンは ref の名前の末尾と照合するため、名前が完全に一致する行だけを使用する
+            lines=$(git ls-remote https://github.com/shuhei1101/mdmark "refs/heads/$ref" "refs/tags/$ref")
+            branch=$(awk -v r="refs/heads/$ref" '$2 == r {print $1}' <<< "$lines")
+            tag=$(awk -v r="refs/tags/$ref^{}" '$2 == r {print $1}' <<< "$lines")
+            if [ -z "$tag" ]; then
+              tag=$(awk -v r="refs/tags/$ref" '$2 == r {print $1}' <<< "$lines")
+            fi
+            if [ -n "$branch" ] && [ -n "$tag" ] && [ "$branch" != "$tag" ]; then
+              echo "MDMARK_REF=$ref がブランチ（$branch）とタグ（$tag）の両方に一致し、commit が 1 つに決定しません" >&2
+              exit 1
+            fi
+            sha=${branch:-$tag}
+            if [ -z "$sha" ]; then
+              echo "MDMARK_REF=$ref に一致するブランチもタグもありません" >&2
+              exit 1
+            fi
+          fi
+          echo "ref=$ref sha=$sha"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: mdmark のキャッシュを復元する
+        id: mdmark-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.npm/_npx
+          key: mdmark-npx-${{ runner.os }}-node24-${{ steps.mdmark-ref.outputs.ref }}-${{ steps.mdmark-ref.outputs.sha }}
+
+      # 指定の文字列は結合テスト（バック）の npx と同じにする（npx は指定の文字列ごとに ~/.npm/_npx のフォルダを分ける）
+      - name: mdmark を取得する
+        if: ${{ steps.mdmark-cache.outputs.cache-hit != 'true' }}
+        env:
+          MDMARK_REF: ${{ steps.mdmark-ref.outputs.ref }}
+        run: npx -y "github:shuhei1101/mdmark#$MDMARK_REF" --version
+
+      - name: npm の依存のキャッシュを復元する
+        id: npm-cache
+        uses: actions/cache@v6
+        with:
+          path: node_modules
+          key: npm-deps-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
+
+      - name: npm の依存を入れる
+        if: ${{ steps.npm-cache.outputs.cache-hit != 'true' }}
+        run: npm ci
+
+      - name: Chromium のキャッシュを復元する
+        id: chromium-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Chromium を入れる
+        if: ${{ steps.chromium-cache.outputs.cache-hit != 'true' }}
+        run: npx playwright install chromium

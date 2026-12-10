@@ -129,18 +129,40 @@ def _wait_visible(run_id: str) -> None:
     pytest.fail(f"実行 {run_id} を {_VISIBLE_TRIES * _VISIBLE_INTERVAL_SEC} 秒参照できません")
 
 
+# gh run watch が実行の終わる前に戻ったとき（API の一時的な失敗）に、状態を確かめ直す間隔の秒数
+_STATUS_INTERVAL_SEC = 10
+
+
 def _watch(run_id: str) -> tuple[str, dict[str, str]]:
     """実行が終わるまで待ち、実行の結論と step の名前ごとの結論を返却する。"""
-    # 異常系のフローは 0 以外で終わるため、終了コードでは失敗にせず、結論で確認する
-    _run(
-        ["gh", "run", "watch", run_id, "--exit-status"], REPO_ROOT, timeout=_WATCH_SEC, check=False
-    )
-    result = _run(["gh", "run", "view", run_id, "--json", "conclusion,jobs"], REPO_ROOT)
-    data = json.loads(result.stdout)
-    steps = {
-        str(step["name"]): str(step["conclusion"]) for job in data["jobs"] for step in job["steps"]
-    }
-    return str(data["conclusion"]), steps
+    deadline = time.monotonic() + _WATCH_SEC
+    while True:
+        # 異常系のフローは 0 以外で終わるため、終了コードでは失敗にせず、状態と結論で確認する
+        remaining = max(1, int(deadline - time.monotonic()))
+        _run(
+            ["gh", "run", "watch", run_id, "--exit-status"],
+            REPO_ROOT,
+            timeout=remaining,
+            check=False,
+        )
+        result = _run(
+            ["gh", "run", "view", run_id, "--json", "status,conclusion,jobs"],
+            REPO_ROOT,
+            check=False,
+        )
+        # gh run watch は API の一時的な失敗でも終わる前に戻るため、状態が completed になるまで確かめ直す
+        if result.returncode == 0:
+            data = json.loads(result.stdout)
+            if data["status"] == "completed":
+                steps = {
+                    str(step["name"]): str(step["conclusion"])
+                    for job in data["jobs"]
+                    for step in job["steps"]
+                }
+                return str(data["conclusion"]), steps
+        if time.monotonic() >= deadline:
+            pytest.fail(f"実行 {run_id} が {_WATCH_SEC} 秒で終わりません")
+        time.sleep(_STATUS_INTERVAL_SEC)
 
 
 @pytest.fixture
@@ -168,3 +190,94 @@ def artifact_reader(tmp_path: Path) -> Callable[[str, str, str], str]:
         return (destination / file_name).read_text(encoding="utf-8")
 
     return _read
+
+
+# push で起動した実行が一覧に現れるまで試す回数と間隔の秒数。push から実行の作成までの遅れを吸収する（10 秒ごとに 30 回 = 5 分）
+_PUSH_RUN_TRIES = 30
+_PUSH_RUN_INTERVAL_SEC = 10
+
+
+def _find_push_run(workflow: str, branch: str) -> str:
+    """ブランチへの push で起動した workflow の実行を探して ID を返却し、決めた回数で見つからなければテストを失敗にする。"""
+    for _ in range(_PUSH_RUN_TRIES):
+        result = _run(
+            [
+                "gh",
+                "run",
+                "list",
+                "--workflow",
+                workflow,
+                "--branch",
+                branch,
+                "--event",
+                "push",
+                "--limit",
+                "1",
+                "--json",
+                "databaseId",
+                "--jq",
+                ".[0].databaseId // empty",
+            ],
+            REPO_ROOT,
+        )
+        run_id = result.stdout.strip()
+        # 見つかった: 終わるまで待てる
+        if run_id:
+            return run_id
+        # まだ一覧に無い: 間隔を空けてもう一度試す
+        time.sleep(_PUSH_RUN_INTERVAL_SEC)
+    pytest.fail(
+        f"{branch} への push で起動した {workflow} の実行が {_PUSH_RUN_TRIES * _PUSH_RUN_INTERVAL_SEC} 秒見つかりません"
+    )
+
+
+@pytest.fixture
+def push_run_waiter() -> Callable[[str, str], tuple[str, str, dict[str, str], dict[str, str]]]:
+    """push で起動した実行を探して終わるまで待ち、実行の ID・結論・step ごとの結論・ジョブごとの結論を返却する関数を返却する。"""
+
+    def _wait(workflow: str, branch: str) -> tuple[str, str, dict[str, str], dict[str, str]]:
+        run_id = _find_push_run(workflow, branch)
+        conclusion, steps = _watch(run_id)
+        result = _run(["gh", "run", "view", run_id, "--json", "jobs"], REPO_ROOT)
+        jobs = {
+            str(job["name"]): str(job["conclusion"]) for job in json.loads(result.stdout)["jobs"]
+        }
+        return run_id, conclusion, steps, jobs
+
+    return _wait
+
+
+@pytest.fixture
+def job_log_reader() -> Callable[[str], str]:
+    """実行の全てのジョブのログを返却する関数を返却する。"""
+
+    def _read(run_id: str) -> str:
+        return _run(["gh", "run", "view", run_id, "--log"], REPO_ROOT).stdout
+
+    return _read
+
+
+@pytest.fixture
+def cache_key_lister() -> Callable[[str], list[str]]:
+    """ブランチが作った Actions のキャッシュのキーを返却する関数を返却する。"""
+
+    def _list(branch: str) -> list[str]:
+        result = _run(
+            [
+                "gh",
+                "cache",
+                "list",
+                "--ref",
+                f"refs/heads/{branch}",
+                "--limit",
+                "100",
+                "--json",
+                "key",
+                "--jq",
+                ".[].key",
+            ],
+            REPO_ROOT,
+        )
+        return result.stdout.split()
+
+    return _list
