@@ -218,7 +218,7 @@ def parse_document(
     metadata = value.model_dump(include=set(LISTED_METADATA_KEYS))
     # 共通のキーを求めたときだけ、project-index が解決した値を重ねる
     if value.common_keys is not None:
-        metadata.update(value.common_keys)
+        metadata.update(value.common_keys.model_dump(mode="json", exclude_none=True))
     return IndexedDocument(
         id=value.id,
         kind=value.kind,

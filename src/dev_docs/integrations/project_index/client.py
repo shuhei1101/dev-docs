@@ -67,18 +67,24 @@ def _seg(value: str) -> str:
 
 
 def _violations(
-    errors: Sequence[models.ProblemViolation | models.SourceViolation],
+    errors: Sequence[models.ProblemFieldError | models.SourceViolation] | None,
 ) -> list[Violation]:
-    """problem+json・配信元の状態の `errors[]` の `{path, reason}` を `Violation` にする。"""
-    return [Violation(path=item.path, rule=item.reason) for item in errors]
+    """problem+json・配信元の状態の `errors[]` の `{path, reason}` を `Violation` にする（`None` は空）。"""
+    return [Violation(path=item.path, rule=item.reason) for item in errors or []]
 
 
-def _problem(response: httpx.Response) -> models.Problem:
-    """2xx 以外の応答の本文を problem+json のモデルにする（参照できなければ既定値のモデル）。"""
+def _problem(response: httpx.Response) -> models.ProblemDetail | None:
+    """2xx 以外の応答の本文を problem+json のモデルにする（参照できなければ `None`）。"""
     try:
-        return models.Problem.model_validate_json(response.content)
+        return models.ProblemDetail.model_validate_json(response.content)
     except ValidationError:
-        return models.Problem()
+        return None
+
+
+def _conflict_current(response: httpx.Response) -> str:
+    """409 の本文の今の内容のバージョンを返却する（参照できない・null なら空の文字列）。"""
+    problem = _problem(response)
+    return (problem.current if problem is not None else None) or ""
 
 
 def _failure(value: models.ConversionError | None) -> IndexFailure | None:
@@ -175,10 +181,12 @@ class ProjectIndexClient:
         if SUCCESS_MIN <= status <= SUCCESS_MAX or status == HTTP_CONFLICT:
             return response
         problem = _problem(response)
-        detail = problem.detail
+        # 本文を参照できない・キーが null のときは、文字列を空・`missing` を `None`・`errors[]` を空として扱う
+        detail = problem.detail if problem is not None else ""
+        errors = problem.errors if problem is not None else None
         if status == HTTP_NOT_FOUND:
-            missing = problem.missing
-            value = problem.value
+            missing = problem.missing if problem is not None else None
+            value = (problem.value if problem is not None else None) or ""
             # 404 は見つからないものの種類で分ける
             if missing == "source":
                 raise UnknownSourceError(
@@ -187,24 +195,24 @@ class ProjectIndexClient:
             if missing == "not_served":
                 raise SourceNotServedError(
                     message=detail or f"{value} は配信していません",
-                    violations=_violations(problem.errors),
-                    disabled=problem.disabled,
+                    violations=_violations(errors),
+                    disabled=bool(problem.disabled) if problem is not None else False,
                 )
             if missing == "ref":
                 raise RefNotFoundError(
                     message=detail or f"ref を解決できません: {value}",
-                    argument=problem.argument or "ref",
+                    argument=(problem.argument if problem is not None else None) or "ref",
                     value=value,
                 )
             raise DocumentNotFoundError(
                 message=detail or f"文書がありません: {value}", missing=[value]
             )
         if status == HTTP_BAD_REQUEST:
-            raise InvalidArgumentError(message=detail, violations=_violations(problem.errors))
+            raise InvalidArgumentError(message=detail, violations=_violations(errors))
         if status == HTTP_UNPROCESSABLE:
             raise ProjectIndexRejectedError(
                 message=detail or "project-index が要求を受け付けませんでした",
-                violations=_violations(problem.errors),
+                violations=_violations(errors),
             )
         summary = response.text[:SUMMARY_CHARS]
         raise ProjectIndexResponseError(
@@ -304,7 +312,7 @@ class ProjectIndexClient:
                 else dict.fromkeys(LISTED_METADATA_KEYS)
             )
             if metadata is not None and metadata.common_keys is not None:
-                listed.update(metadata.common_keys)
+                listed.update(metadata.common_keys.model_dump(mode="json", exclude_none=True))
             document = IndexedDocument(
                 id=metadata.id if metadata is not None else "",
                 kind=metadata.kind if metadata is not None else "",
@@ -417,7 +425,7 @@ class ProjectIndexClient:
         if response.status_code == HTTP_CONFLICT:
             raise SettingsVersionConflictError(
                 message="端末の設定は他の書き換えで変わっています",
-                current=_problem(response).current,
+                current=_conflict_current(response),
             )
         # PUT の応答は行（`config`・`scope`）を持たないため、取得し直す
         return await self.settings_sources()
@@ -478,7 +486,11 @@ def build_source_view(source: str, config: SourceConfig, refs: RefList) -> Sourc
         id=source,
         git=refs.git,
         default_ref=refs.default_ref if refs.git else None,
-        nav=value.nav,
+        nav=(
+            value.nav.model_dump(mode="json", by_alias=True, exclude_unset=True)
+            if value.nav is not None
+            else None
+        ),
         documents=[
             DocumentRow(
                 id=row.id,

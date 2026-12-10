@@ -257,7 +257,7 @@ def _columns(
     return result
 
 
-def _is_files_row(row: DocumentRow, raw_rows: Mapping[str, models.SourceConfigDocument]) -> bool:
+def _is_files_row(row: DocumentRow, raw_rows: Mapping[str, models.SourceDocumentRow]) -> bool:
     """`records` と `body_file` を持つ、管理用の YAML の行か。"""
     raw = raw_rows.get(row.id)
     return bool(row.records) and raw is not None and bool(raw.body_file)

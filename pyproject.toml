@@ -24,7 +24,6 @@ dev = [
     "import-linter",
     "pytest",
     "ruff",
-    "ty",
     "types-jsonschema>=4.26.0.20261006",
 ]
 
@@ -78,9 +77,6 @@ typeCheckingMode = "strict"
 reportExplicitAny = "error"
 exclude = ["docs/pr/"]
 
-[tool.ty.src]
-exclude = ["docs/pr/"]
-
 [tool.importlinter]
 root_package = "dev_docs"
 exclude_type_checking_imports = true
@@ -118,3 +114,6 @@ use-union-operator = true
 use-annotated = true
 field-constraints = true
 snake-case-field = true
+untyped-value-type = "pydantic.JsonValue"
+type-overrides = {"YamlValue" = "pydantic.JsonValue"}
+use-type-alias = true
