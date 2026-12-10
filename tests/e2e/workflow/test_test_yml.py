@@ -26,7 +26,6 @@ STEPS = (
     "Python の依存を入れる",
     "mdmark の参照先の commit を取得する",
     "mdmark のキャッシュを復元する",
-    "mdmark を取得する",
     "npm の依存のキャッシュを復元する",
     "npm の依存を入れる",
     "Chromium のキャッシュを復元する",
@@ -34,6 +33,23 @@ STEPS = (
     "Chromium の OS の依存を入れる",
     "層の全件を回す",
     "ログを成果物に上げる",
+)
+
+# ジョブ cache の step の名前
+CACHE_JOB_STEPS = (
+    "ブランチを取得する",
+    "Node.js を入れる",
+    "uv を入れる",
+    "uv の Python のフォルダを取得する",
+    "Python と依存のキャッシュを復元する",
+    "Python の依存を入れる",
+    "mdmark の参照先の commit を取得する",
+    "mdmark のキャッシュを復元する",
+    "mdmark を取得する",
+    "npm の依存のキャッシュを復元する",
+    "npm の依存を入れる",
+    "Chromium のキャッシュを復元する",
+    "Chromium を入れる",
 )
 
 # backend- の層のキャッシュが無いときに通る step
@@ -107,9 +123,11 @@ def _read_log(artifact_reader: ArtifactReader, run_id: str) -> str:
     return ANSI_ESCAPE.sub("", artifact_reader(run_id, ARTIFACT, LOG_FILE))
 
 
-def _assert_steps(steps: Mapping[str, str], expected: Mapping[str, str]) -> None:
-    """図の step が期待した結論で通り、図に無い step が skipped かを確認する。"""
-    for name in STEPS:
+def _assert_steps(
+    steps: Mapping[str, str], expected: Mapping[str, str], names: tuple[str, ...] = STEPS
+) -> None:
+    """図の step が期待した結論で通り、図に無い step が skipped かを確認する（names は起動したジョブの step の名前）。"""
+    for name in names:
         assert steps.get(name) == expected.get(name, "skipped"), name
 
 
@@ -403,6 +421,7 @@ def test_normal_when_cache_job_runs(
             **FRONTEND_STEPS,
             **CHROMIUM_STEPS,
         },
+        CACHE_JOB_STEPS,
     )
     keys = cache_key_lister(branch)
     for prefix in CACHE_KEY_PREFIXES:
