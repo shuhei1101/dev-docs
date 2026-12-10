@@ -1,7 +1,16 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
+import pytest
+
 from dev_docs.integrations.project_index import models
-from dev_docs.integrations.project_index.types import parse_document, parse_document_list
+from dev_docs.integrations.project_index.types import (
+    CommitProblem,
+    IndexedDocument,
+    parse_document,
+    parse_document_list,
+)
 
 from ...conftest import doc_json, list_entry
 
@@ -125,3 +134,50 @@ def test_parse_document_when_excluded() -> None:
     assert "excluded" not in plain_json
     assert excluded_document.excluded is True
     assert plain_document.excluded is False
+
+
+def test_indexed_document_name(make_document: Callable[..., IndexedDocument]) -> None:
+    """メタデータの name（正常系）。"""
+    # 準備
+    document = make_document(id="m1", metadata={"id": "m1", "name": "メモ 1"})
+    # 実行
+    name = document.name
+    # 検証
+    assert name == "メモ 1"
+
+
+@pytest.mark.parametrize(
+    ("doc_id", "metadata"),
+    [
+        pytest.param("l1", {"id": "l1"}, id="missing"),
+        pytest.param("l2", {"id": "l2", "name": ""}, id="empty"),
+    ],
+)
+def test_indexed_document_name_when_no_name(
+    make_document: Callable[..., IndexedDocument], doc_id: str, metadata: dict[str, str]
+) -> None:
+    """name が無いか空の文書（正常系）。"""
+    # 準備
+    document = make_document(id=doc_id, metadata=metadata)
+    # 実行
+    name = document.name
+    # 検証
+    assert name == doc_id
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        pytest.param({"detail": "d", "title": "t"}, "d", id="detail"),
+        pytest.param({"title": "t"}, "t", id="title"),
+        pytest.param({}, "project-index が 500 を返却しました", id="default"),
+    ],
+)
+def test_commit_problem_message(body: dict[str, str], expected: str) -> None:
+    """detail・title・既定の順（正常系）。"""
+    # 準備
+    problem = CommitProblem.model_validate(body)
+    # 実行
+    message = problem.message(500)
+    # 検証
+    assert message == expected
