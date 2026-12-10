@@ -1,0 +1,458 @@
+$ run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=backend-unit ...)  # TP-155-1 TL-1 の run_runner
+# 回した commit: 2753dc8（テストコードの末尾）
+# 結果: Red。fail は実装が無いことによる収集のエラー（schema_node モジュール・CommitConflict・CommitProblem・mapping_of などが無い）だけ。実装の前から pass したテストのうち、変更したファイルのものは無い（4 ファイルとも収集の時点で止まる）
+
+test	Set up job	﻿2026-12-10T16:48:47.7751383Z Current runner version: '2.338.2'
+test	Set up job	2026-12-10T16:48:47.7779061Z ##[group]Runner Image Provisioner
+test	Set up job	2026-12-10T16:48:47.7779905Z Hosted Compute Agent
+test	Set up job	2026-12-10T16:48:47.7780580Z Version: 20261207.648
+test	Set up job	2026-12-10T16:48:47.7781196Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+test	Set up job	2026-12-10T16:48:47.7781955Z Build Date: 2026-12-07T12:11:09Z
+test	Set up job	2026-12-10T16:48:47.7782648Z Worker ID: {5c5afd0c-2023-45b4-874a-29a0cc06ef7e}
+test	Set up job	2026-12-10T16:48:47.7783391Z Region: us-east-1
+test	Set up job	2026-12-10T16:48:47.7784247Z Cloud: AWS
+test	Set up job	2026-12-10T16:48:47.7784791Z ##[endgroup]
+test	Set up job	2026-12-10T16:48:47.7786177Z ##[group]Operating System
+test	Set up job	2026-12-10T16:48:47.7786898Z Ubuntu
+test	Set up job	2026-12-10T16:48:47.7787381Z 26.04.1
+test	Set up job	2026-12-10T16:48:47.7787867Z LTS
+test	Set up job	2026-12-10T16:48:47.7788327Z ##[endgroup]
+test	Set up job	2026-12-10T16:48:47.7788826Z ##[group]Runner Image
+test	Set up job	2026-12-10T16:48:47.7789411Z Image: ubuntu-26.04
+test	Set up job	2026-12-10T16:48:47.7789937Z Version: 20261207.23.1
+test	Set up job	2026-12-10T16:48:47.7790988Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261207.23/images/ubuntu/Ubuntu2604-Readme.md
+test	Set up job	2026-12-10T16:48:47.7792804Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261207.23
+test	Set up job	2026-12-10T16:48:47.7793786Z ##[endgroup]
+test	Set up job	2026-12-10T16:48:47.7795502Z ##[group]GITHUB_TOKEN Permissions
+test	Set up job	2026-12-10T16:48:47.7798007Z Contents: read
+test	Set up job	2026-12-10T16:48:47.7798676Z Metadata: read
+test	Set up job	2026-12-10T16:48:47.7799232Z ##[endgroup]
+test	Set up job	2026-12-10T16:48:47.7801505Z Secret source: Actions
+test	Set up job	2026-12-10T16:48:47.7802411Z Cache mode: write
+test	Set up job	2026-12-10T16:48:47.7803228Z Prepare workflow directory
+test	Set up job	2026-12-10T16:48:47.8136516Z Prepare all required actions
+test	Set up job	2026-12-10T16:48:47.8188336Z Getting action download info
+test	Set up job	2026-12-10T16:48:48.1549535Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+test	Set up job	2026-12-10T16:48:49.0871666Z Download action repository 'actions/setup-node@v7' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+test	Set up job	2026-12-10T16:48:49.2197386Z Download action repository 'astral-sh/setup-uv@v10.3.3' (SHA:68559e99cc807c1eb7e9238fd43a15bba460eec2)
+test	Set up job	2026-12-10T16:48:49.3421327Z Download action repository 'actions/upload-artifact@v7' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+test	Set up job	2026-12-10T16:48:49.6179171Z Complete job name: test
+test	ブランチを取得する	﻿2026-12-10T16:48:49.6945243Z ##[group]Run actions/checkout@v7
+test	ブランチを取得する	2026-12-10T16:48:49.6946467Z with:
+test	ブランチを取得する	2026-12-10T16:48:49.6947240Z   repository: shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-10T16:48:49.6954512Z   token: ***
+test	ブランチを取得する	2026-12-10T16:48:49.6955318Z   ssh-strict: true
+test	ブランチを取得する	2026-12-10T16:48:49.6956278Z   ssh-user: git
+test	ブランチを取得する	2026-12-10T16:48:49.6957104Z   persist-credentials: true
+test	ブランチを取得する	2026-12-10T16:48:49.6957985Z   clean: true
+test	ブランチを取得する	2026-12-10T16:48:49.6958812Z   sparse-checkout-cone-mode: true
+test	ブランチを取得する	2026-12-10T16:48:49.6959776Z   fetch-depth: 1
+test	ブランチを取得する	2026-12-10T16:48:49.6960536Z   fetch-tags: false
+test	ブランチを取得する	2026-12-10T16:48:49.6961397Z   show-progress: true
+test	ブランチを取得する	2026-12-10T16:48:49.6962198Z   lfs: false
+test	ブランチを取得する	2026-12-10T16:48:49.6963049Z   submodules: false
+test	ブランチを取得する	2026-12-10T16:48:49.6964091Z   set-safe-directory: true
+test	ブランチを取得する	2026-12-10T16:48:49.6965033Z   allow-unsafe-pr-checkout: false
+test	ブランチを取得する	2026-12-10T16:48:49.6966249Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T16:48:52.7405544Z Syncing repository: shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-10T16:48:52.7407643Z ##[group]Getting Git version info
+test	ブランチを取得する	2026-12-10T16:48:52.7408173Z Working directory is '/home/runner/work/dev-docs/dev-docs'
+test	ブランチを取得する	2026-12-10T16:48:52.7409165Z [command]/usr/bin/git version
+test	ブランチを取得する	2026-12-10T16:48:52.7409573Z git version 2.56.1
+test	ブランチを取得する	2026-12-10T16:48:52.7410791Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T16:48:52.7416054Z Temporarily overriding HOME='/home/runner/work/_temp/513c8b61-df45-48c9-a057-d8ba4df5bc28' before making global git config changes
+test	ブランチを取得する	2026-12-10T16:48:52.7417142Z Adding repository directory to the temporary git global config as a safe directory
+test	ブランチを取得する	2026-12-10T16:48:52.7420228Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dev-docs/dev-docs
+test	ブランチを取得する	2026-12-10T16:48:52.7930697Z Deleting the contents of '/home/runner/work/dev-docs/dev-docs'
+test	ブランチを取得する	2026-12-10T16:48:52.7934392Z ##[group]Determining repository object format
+test	ブランチを取得する	2026-12-10T16:48:52.7935398Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T16:48:52.7936239Z ##[group]Initializing the repository
+test	ブランチを取得する	2026-12-10T16:48:52.7939149Z [command]/usr/bin/git init /home/runner/work/dev-docs/dev-docs
+test	ブランチを取得する	2026-12-10T16:48:52.8803298Z hint: Using 'master' as the name for the initial branch. This default branch name
+test	ブランチを取得する	2026-12-10T16:48:52.8804413Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+test	ブランチを取得する	2026-12-10T16:48:52.8804954Z hint: to use in all of your new repositories, which will suppress this warning,
+test	ブランチを取得する	2026-12-10T16:48:52.8805277Z hint: call:
+test	ブランチを取得する	2026-12-10T16:48:52.8805488Z hint:
+test	ブランチを取得する	2026-12-10T16:48:52.8805767Z hint: 	git config --global init.defaultBranch <name>
+test	ブランチを取得する	2026-12-10T16:48:52.8806047Z hint:
+test	ブランチを取得する	2026-12-10T16:48:52.8806339Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+test	ブランチを取得する	2026-12-10T16:48:52.8806784Z hint: 'development'. The just-created branch can be renamed via this command:
+test	ブランチを取得する	2026-12-10T16:48:52.8807108Z hint:
+test	ブランチを取得する	2026-12-10T16:48:52.8807318Z hint: 	git branch -m <name>
+test	ブランチを取得する	2026-12-10T16:48:52.8807553Z hint:
+test	ブランチを取得する	2026-12-10T16:48:52.8807849Z hint: Disable this message with "git config set advice.defaultBranchName false"
+test	ブランチを取得する	2026-12-10T16:48:52.8820997Z Initialized empty Git repository in /home/runner/work/dev-docs/dev-docs/.git/
+test	ブランチを取得する	2026-12-10T16:48:52.8830160Z [command]/usr/bin/git remote add origin https://github.com/shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-10T16:48:52.8891941Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T16:48:52.8892419Z ##[group]Disabling automatic garbage collection
+test	ブランチを取得する	2026-12-10T16:48:52.8894236Z [command]/usr/bin/git config --local gc.auto 0
+test	ブランチを取得する	2026-12-10T16:48:52.8916443Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T16:48:52.8917034Z ##[group]Setting up auth
+test	ブランチを取得する	2026-12-10T16:48:52.8917393Z Removing SSH command configuration
+test	ブランチを取得する	2026-12-10T16:48:52.8920571Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	ブランチを取得する	2026-12-10T16:48:52.8943226Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	ブランチを取得する	2026-12-10T16:48:53.2091457Z Removing HTTP extra header
+test	ブランチを取得する	2026-12-10T16:48:53.2096402Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	ブランチを取得する	2026-12-10T16:48:53.2120616Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	ブランチを取得する	2026-12-10T16:48:53.2294932Z Removing includeIf entries pointing to credentials config files
+test	ブランチを取得する	2026-12-10T16:48:53.2299368Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	ブランチを取得する	2026-12-10T16:48:53.2323154Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	ブランチを取得する	2026-12-10T16:48:53.2505677Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-02e4abb6-e5e1-4716-a67e-cf907f5f56b1.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+test	ブランチを取得する	2026-12-10T16:48:53.2530373Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path /home/runner/work/_temp/git-credentials-02e4abb6-e5e1-4716-a67e-cf907f5f56b1.config
+test	ブランチを取得する	2026-12-10T16:48:53.2549160Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-02e4abb6-e5e1-4716-a67e-cf907f5f56b1.config
+test	ブランチを取得する	2026-12-10T16:48:53.2578185Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-02e4abb6-e5e1-4716-a67e-cf907f5f56b1.config
+test	ブランチを取得する	2026-12-10T16:48:53.2598056Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-02e4abb6-e5e1-4716-a67e-cf907f5f56b1.config
+test	ブランチを取得する	2026-12-10T16:48:53.2615531Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T16:48:53.2616077Z ##[group]Fetching the repository
+test	ブランチを取得する	2026-12-10T16:48:53.2621753Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +2753dc87928e5861f2bdfda36309f7b02c15ea0e:refs/remotes/origin/refactor/src/defaults-from-models
+test	ブランチを取得する	2026-12-10T16:48:54.6114054Z From https://github.com/shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-10T16:48:54.6114687Z  * [new ref]         2753dc87928e5861f2bdfda36309f7b02c15ea0e -> origin/refactor/src/defaults-from-models
+test	ブランチを取得する	2026-12-10T16:48:54.6124028Z [command]/usr/bin/git branch --list --remote origin/refactor/src/defaults-from-models
+test	ブランチを取得する	2026-12-10T16:48:54.6146257Z   origin/refactor/src/defaults-from-models
+test	ブランチを取得する	2026-12-10T16:48:54.6158327Z [command]/usr/bin/git rev-parse refs/remotes/origin/refactor/src/defaults-from-models
+test	ブランチを取得する	2026-12-10T16:48:54.6171812Z 2753dc87928e5861f2bdfda36309f7b02c15ea0e
+test	ブランチを取得する	2026-12-10T16:48:54.6175047Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T16:48:54.6175553Z ##[group]Determining the checkout info
+test	ブランチを取得する	2026-12-10T16:48:54.6176062Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T16:48:54.6178771Z [command]/usr/bin/git sparse-checkout disable
+test	ブランチを取得する	2026-12-10T16:48:54.6230077Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+test	ブランチを取得する	2026-12-10T16:48:54.6252364Z ##[group]Checking out the ref
+test	ブランチを取得する	2026-12-10T16:48:54.6255575Z [command]/usr/bin/git checkout --progress --force -B refactor/src/defaults-from-models refs/remotes/origin/refactor/src/defaults-from-models
+test	ブランチを取得する	2026-12-10T16:48:54.9831153Z Switched to a new branch 'refactor/src/defaults-from-models'
+test	ブランチを取得する	2026-12-10T16:48:54.9839260Z branch 'refactor/src/defaults-from-models' set up to track 'origin/refactor/src/defaults-from-models'.
+test	ブランチを取得する	2026-12-10T16:48:54.9858506Z ##[endgroup]
+test	ブランチを取得する	2026-12-10T16:48:54.9906674Z [command]/usr/bin/git log -1 --format=%H
+test	ブランチを取得する	2026-12-10T16:48:54.9926926Z 2753dc87928e5861f2bdfda36309f7b02c15ea0e
+test	Node.js を入れる	﻿2026-12-10T16:48:55.0163136Z ##[group]Run actions/setup-node@v7
+test	Node.js を入れる	2026-12-10T16:48:55.0163363Z with:
+test	Node.js を入れる	2026-12-10T16:48:55.0163515Z   node-version: 24
+test	Node.js を入れる	2026-12-10T16:48:55.0163678Z   check-latest: false
+test	Node.js を入れる	2026-12-10T16:48:55.0164066Z   allow-alpha: false
+test	Node.js を入れる	2026-12-10T16:48:55.0165987Z   token: ***
+test	Node.js を入れる	2026-12-10T16:48:55.0166161Z   package-manager-cache: true
+test	Node.js を入れる	2026-12-10T16:48:55.0166356Z ##[endgroup]
+test	Node.js を入れる	2026-12-10T16:48:55.2418344Z Found in cache @ /opt/hostedtoolcache/node/24.23.0/x64
+test	Node.js を入れる	2026-12-10T16:48:57.1121575Z ##[group]Environment details
+test	Node.js を入れる	2026-12-10T16:48:59.9459242Z node: v24.23.0
+test	Node.js を入れる	2026-12-10T16:48:59.9459558Z npm: 11.21.3
+test	Node.js を入れる	2026-12-10T16:48:59.9474851Z yarn: 1.22.22
+test	Node.js を入れる	2026-12-10T16:48:59.9475529Z ##[endgroup]
+test	uv を入れる	﻿2026-12-10T16:48:59.9618759Z ##[group]Run astral-sh/setup-uv@v10.3.3
+test	uv を入れる	2026-12-10T16:48:59.9618998Z with:
+test	uv を入れる	2026-12-10T16:48:59.9619174Z   activate-environment: false
+test	uv を入れる	2026-12-10T16:48:59.9619376Z   no-project: false
+test	uv を入れる	2026-12-10T16:48:59.9619593Z   working-directory: /home/runner/work/dev-docs/dev-docs
+test	uv を入れる	2026-12-10T16:48:59.9621607Z   github-token: ***
+test	uv を入れる	2026-12-10T16:48:59.9621776Z   enable-cache: auto
+test	uv を入れる	2026-12-10T16:48:59.9622179Z   cache-dependency-glob: **/*requirements*.txt
+test	uv を入れる	**/*requirements*.in
+test	uv を入れる	**/*constraints*.txt
+test	uv を入れる	**/*constraints*.in
+test	uv を入れる	**/pyproject.toml
+test	uv を入れる	**/uv.lock
+test	uv を入れる	**/*.py.lock
+test	uv を入れる	
+test	uv を入れる	2026-12-10T16:48:59.9622628Z   restore-cache: true
+test	uv を入れる	2026-12-10T16:48:59.9622794Z   save-cache: auto
+test	uv を入れる	2026-12-10T16:48:59.9622957Z   prune-cache: false
+test	uv を入れる	2026-12-10T16:48:59.9623141Z   cache-python: false
+test	uv を入れる	2026-12-10T16:48:59.9623330Z   ignore-nothing-to-cache: false
+test	uv を入れる	2026-12-10T16:48:59.9623532Z   ignore-empty-workdir: false
+test	uv を入れる	2026-12-10T16:48:59.9623733Z   download-from-astral-mirror: true
+test	uv を入れる	2026-12-10T16:48:59.9624137Z   add-problem-matchers: true
+test	uv を入れる	2026-12-10T16:48:59.9624329Z   quiet: false
+test	uv を入れる	2026-12-10T16:48:59.9624546Z   resolution-strategy: highest
+test	uv を入れる	2026-12-10T16:48:59.9624730Z ##[endgroup]
+test	uv を入れる	2026-12-10T16:49:00.1727764Z Trying to find version for uv in: /home/runner/work/dev-docs/dev-docs/uv.toml
+test	uv を入れる	2026-12-10T16:49:00.1728529Z Could not find file: /home/runner/work/dev-docs/dev-docs/uv.toml
+test	uv を入れる	2026-12-10T16:49:00.1728983Z Trying to find version for uv in: /home/runner/work/dev-docs/dev-docs/pyproject.toml
+test	uv を入れる	2026-12-10T16:49:00.1729438Z Could not determine uv version from uv.toml or pyproject.toml. Falling back to latest.
+test	uv を入れる	2026-12-10T16:49:00.1730983Z Fetching manifest data from https://releases.astral.sh/github/versions/main/v1/uv.ndjson ...
+test	uv を入れる	2026-12-10T16:49:00.2406036Z Downloading uv from "https://releases.astral.sh/github/uv/releases/download/0.13.14/uv-x86_64-unknown-linux-gnu.tar.gz" ...
+test	uv を入れる	2026-12-10T16:49:00.6816609Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/66b2784e-8013-434a-9bd9-35f28f217e53 -f /home/runner/work/_temp/9afe0359-ad25-40af-a27f-2b421a346af7
+test	uv を入れる	2026-12-10T16:49:00.8824606Z Added /home/runner/.local/bin to the path
+test	uv を入れる	2026-12-10T16:49:00.8826214Z Added /opt/hostedtoolcache/uv/0.13.14/x86_64 to the path
+test	uv を入れる	2026-12-10T16:49:00.8826934Z Set UV_PYTHON_INSTALL_DIR to /home/runner/work/_temp/uv-python-dir
+test	uv を入れる	2026-12-10T16:49:00.8827612Z Added /home/runner/work/_temp/uv-python-dir to the path
+test	uv を入れる	2026-12-10T16:49:00.8832700Z Set UV_CACHE_DIR to /home/runner/work/_temp/setup-uv-cache
+test	uv を入れる	2026-12-10T16:49:00.8833052Z Successfully installed uv version 0.13.14
+test	uv を入れる	2026-12-10T16:49:00.9328942Z Searching files using cache dependency glob: /home/runner/work/dev-docs/dev-docs/**/*requirements*.txt,/home/runner/work/dev-docs/dev-docs/**/*requirements*.in,/home/runner/work/dev-docs/dev-docs/**/*constraints*.txt,/home/runner/work/dev-docs/dev-docs/**/*constraints*.in,/home/runner/work/dev-docs/dev-docs/**/pyproject.toml,/home/runner/work/dev-docs/dev-docs/**/uv.lock,/home/runner/work/dev-docs/dev-docs/**/*.py.lock
+test	uv を入れる	2026-12-10T16:49:01.3092586Z /home/runner/work/dev-docs/dev-docs/pyproject.toml
+test	uv を入れる	2026-12-10T16:49:01.3351679Z /home/runner/work/dev-docs/dev-docs/uv.lock
+test	uv を入れる	2026-12-10T16:49:01.3360994Z Found 2 files to hash.
+test	uv を入れる	2026-12-10T16:49:01.3413732Z Trying to restore cache from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.14.4-46740e3afd05dbf8bb4924c695c82c01841d341b38dbef6387e9c49c6eee2d47
+test	uv を入れる	2026-12-10T16:49:01.3928599Z No GitHub Actions cache found for key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-26.04-3.14.4-46740e3afd05dbf8bb4924c695c82c01841d341b38dbef6387e9c49c6eee2d47
+test	Python の依存を入れる	﻿2026-12-10T16:49:01.5037671Z ##[group]Run uv sync --frozen
+test	Python の依存を入れる	2026-12-10T16:49:01.5037985Z ^[[36;1muv sync --frozen^[[0m
+test	Python の依存を入れる	2026-12-10T16:49:01.6903164Z shell: /usr/bin/bash -e {0}
+test	Python の依存を入れる	2026-12-10T16:49:01.6903439Z env:
+test	Python の依存を入れる	2026-12-10T16:49:01.6903665Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	Python の依存を入れる	2026-12-10T16:49:01.6904198Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+test	Python の依存を入れる	2026-12-10T16:49:01.6904429Z ##[endgroup]
+test	Python の依存を入れる	2026-12-10T16:49:01.7036636Z Using CPython 3.14.4 interpreter at: /usr/bin/python3.14
+test	Python の依存を入れる	2026-12-10T16:49:01.7037189Z Creating virtual environment at: .venv
+test	Python の依存を入れる	2026-12-10T16:49:01.7106969Z    Building dev-docs @ file:///home/runner/work/dev-docs/dev-docs
+test	Python の依存を入れる	2026-12-10T16:49:01.7989065Z Downloading pydantic-core (2.1MiB)
+test	Python の依存を入れる	2026-12-10T16:49:01.7991764Z Downloading basedpyright (13.1MiB)
+test	Python の依存を入れる	2026-12-10T16:49:01.7994181Z Downloading cryptography (4.5MiB)
+test	Python の依存を入れる	2026-12-10T16:49:01.7995395Z Downloading nodejs-wheel-binaries (58.3MiB)
+test	Python の依存を入れる	2026-12-10T16:49:01.7996988Z Downloading pygments (1.2MiB)
+test	Python の依存を入れる	2026-12-10T16:49:01.7997775Z Downloading ruff (10.0MiB)
+test	Python の依存を入れる	2026-12-10T16:49:01.7999339Z Downloading grimp (2.2MiB)
+test	Python の依存を入れる	2026-12-10T16:49:01.8002395Z Downloading ty (17.8MiB)
+test	Python の依存を入れる	2026-12-10T16:49:01.8005158Z Downloading datamodel-code-generator (2.6MiB)
+test	Python の依存を入れる	2026-12-10T16:49:01.8021540Z Downloading black (1.9MiB)
+test	Python の依存を入れる	2026-12-10T16:49:01.9309924Z  Downloaded pygments
+test	Python の依存を入れる	2026-12-10T16:49:01.9686045Z  Downloaded pydantic-core
+test	Python の依存を入れる	2026-12-10T16:49:01.9751533Z  Downloaded black
+test	Python の依存を入れる	2026-12-10T16:49:01.9754830Z  Downloaded grimp
+test	Python の依存を入れる	2026-12-10T16:49:01.9804824Z  Downloaded datamodel-code-generator
+test	Python の依存を入れる	2026-12-10T16:49:02.0045644Z  Downloaded cryptography
+test	Python の依存を入れる	2026-12-10T16:49:02.0675267Z  Downloaded ruff
+test	Python の依存を入れる	2026-12-10T16:49:02.1466769Z  Downloaded ty
+test	Python の依存を入れる	2026-12-10T16:49:02.2360568Z  Downloaded basedpyright
+test	Python の依存を入れる	2026-12-10T16:49:02.3669970Z       Built dev-docs @ file:///home/runner/work/dev-docs/dev-docs
+test	Python の依存を入れる	2026-12-10T16:49:02.4873094Z  Downloaded nodejs-wheel-binaries
+test	Python の依存を入れる	2026-12-10T16:49:02.4874669Z Prepared 66 packages in 782ms
+test	Python の依存を入れる	2026-12-10T16:49:02.6097346Z Installed 66 packages in 122ms
+test	Python の依存を入れる	2026-12-10T16:49:02.6097753Z  + annotated-doc==0.0.5
+test	Python の依存を入れる	2026-12-10T16:49:02.6098038Z  + annotated-types==0.8.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6098292Z  + anyio==4.15.1
+test	Python の依存を入れる	2026-12-10T16:49:02.6098696Z  + argcomplete==3.8.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6098898Z  + attrs==26.1.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6099093Z  + basedpyright==1.40.2
+test	Python の依存を入れる	2026-12-10T16:49:02.6099295Z  + black==26.12.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6099481Z  + certifi==2026.10.23
+test	Python の依存を入れる	2026-12-10T16:49:02.6099682Z  + cffi==2.1.1
+test	Python の依存を入れる	2026-12-10T16:49:02.6099861Z  + click==8.5.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6100051Z  + cryptography==50.0.2
+test	Python の依存を入れる	2026-12-10T16:49:02.6100314Z  + datamodel-code-generator==0.109.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6100658Z  + dev-docs==0.0.0 (from file:///home/runner/work/dev-docs/dev-docs)
+test	Python の依存を入れる	2026-12-10T16:49:02.6100975Z  + fastapi==0.162.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6101163Z  + genson==1.4.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6101353Z  + grimp==3.20
+test	Python の依存を入れる	2026-12-10T16:49:02.6101590Z  + h11==0.16.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6101810Z  + httpcore==1.0.9
+test	Python の依存を入れる	2026-12-10T16:49:02.6102010Z  + httpcore2==2.16.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6102218Z  + httpx==0.28.1
+test	Python の依存を入れる	2026-12-10T16:49:02.6102501Z  + httpx2==2.16.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6102719Z  + idna==3.20
+test	Python の依存を入れる	2026-12-10T16:49:02.6102928Z  + import-linter==2.17
+test	Python の依存を入れる	2026-12-10T16:49:02.6103177Z  + inflect==7.6.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6103403Z  + iniconfig==2.3.1
+test	Python の依存を入れる	2026-12-10T16:49:02.6103617Z  + isort==8.0.1
+test	Python の依存を入れる	2026-12-10T16:49:02.6103841Z  + jaraco-functools==4.6.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6104346Z  + jinja2==3.1.6
+test	Python の依存を入れる	2026-12-10T16:49:02.6104561Z  + jsonschema==4.26.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6104837Z  + jsonschema-specifications==2025.9.1
+test	Python の依存を入れる	2026-12-10T16:49:02.6105137Z  + markdown-it-py==4.3.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6105374Z  + markupsafe==3.0.4
+test	Python の依存を入れる	2026-12-10T16:49:02.6105823Z  + mcp==2.3.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6106060Z  + mcp-types==2.3.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6106266Z  + mdurl==0.1.2
+test	Python の依存を入れる	2026-12-10T16:49:02.6106479Z  + more-itertools==11.2.1
+test	Python の依存を入れる	2026-12-10T16:49:02.6106707Z  + mypy-extensions==1.1.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6106917Z  + nodejs-wheel-binaries==24.19.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6107130Z  + opentelemetry-api==1.45.1
+test	Python の依存を入れる	2026-12-10T16:49:02.6107315Z  + packaging==26.3
+test	Python の依存を入れる	2026-12-10T16:49:02.6107486Z  + pathspec==1.1.1
+test	Python の依存を入れる	2026-12-10T16:49:02.6107950Z  + platformdirs==4.14.9
+test	Python の依存を入れる	2026-12-10T16:49:02.6108136Z  + pluggy==1.7.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6108293Z  + pycparser==3.12
+test	Python の依存を入れる	2026-12-10T16:49:02.6108461Z  + pydantic==2.14.1
+test	Python の依存を入れる	2026-12-10T16:49:02.6108626Z  + pydantic-core==2.50.1
+test	Python の依存を入れる	2026-12-10T16:49:02.6108806Z  + pygments==2.21.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6108979Z  + pyjwt==2.15.1
+test	Python の依存を入れる	2026-12-10T16:49:02.6109133Z  + pytest==9.1.1
+test	Python の依存を入れる	2026-12-10T16:49:02.6109301Z  + python-multipart==0.0.32
+test	Python の依存を入れる	2026-12-10T16:49:02.6109479Z  + pytokens==0.4.1
+test	Python の依存を入れる	2026-12-10T16:49:02.6109635Z  + pyyaml==6.0.4
+test	Python の依存を入れる	2026-12-10T16:49:02.6109801Z  + referencing==0.37.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6109961Z  + rich==15.0.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6110121Z  + rpds-py==2026.9.1
+test	Python の依存を入れる	2026-12-10T16:49:02.6110285Z  + ruamel-yaml==0.19.1
+test	Python の依存を入れる	2026-12-10T16:49:02.6110444Z  + ruff==0.17.2
+test	Python の依存を入れる	2026-12-10T16:49:02.6110608Z  + sse-starlette==3.6.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6110776Z  + starlette==1.10.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6110938Z  + truststore==0.10.5
+test	Python の依存を入れる	2026-12-10T16:49:02.6111099Z  + ty==1.3.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6111257Z  + typeguard==4.7.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6111452Z  + types-jsonschema==4.26.0.20261006
+test	Python の依存を入れる	2026-12-10T16:49:02.6111658Z  + typing-extensions==4.16.0
+test	Python の依存を入れる	2026-12-10T16:49:02.6111851Z  + typing-inspection==0.4.4
+test	Python の依存を入れる	2026-12-10T16:49:02.6112026Z  + uvicorn==0.54.0
+test	層の全件を回す	﻿2026-12-10T16:49:02.6227266Z ##[group]Run : > test.log
+test	層の全件を回す	2026-12-10T16:49:02.6227546Z ^[[36;1m: > test.log^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6227748Z ^[[36;1m# 結果の行を test.log と step の標準出力の両方に出す^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6227987Z ^[[36;1msay() { echo "$1" | tee -a test.log; }^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6228199Z ^[[36;1mcase "$LAYER" in^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6228386Z ^[[36;1m  backend-unit) limit=7 ;;^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6228640Z ^[[36;1m  backend-integration) limit=62; dir=tests/integration/ ;;^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6228899Z ^[[36;1m  frontend-unit) limit=19 ;;^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6229176Z ^[[36;1m  frontend-integration) limit=75; dir=tests/integration/frontend/ ;;^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6229441Z ^[[36;1mesac^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6229627Z ^[[36;1m# paths は結合テストの層の、層の結合テストのフォルダの下のパスだけを受け付ける^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6229846Z ^[[36;1mif [ -n "$PATHS" ]; then^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6230087Z ^[[36;1m  if [ -z "${dir:-}" ]; then^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6230395Z ^[[36;1m    say "paths は結合テストの層でだけ指定できる: layer=$LAYER"^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6230618Z ^[[36;1m    exit 1^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6230830Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6231049Z ^[[36;1m  if ! printf '%s' "$PATHS" | grep -Eq '^[A-Za-z0-9_./ -]+$'; then^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6231393Z ^[[36;1m    say "paths に許可しない文字がある（英数字・_・.・/・-・空白だけを許可する）: $PATHS"^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6231621Z ^[[36;1m    exit 1^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6231770Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6231924Z ^[[36;1m  for p in $PATHS; do^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6232116Z ^[[36;1m    case "$p" in^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6232317Z ^[[36;1m      *..*) say "paths の値が .. を含む: $p"; exit 1 ;;^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6232530Z ^[[36;1m    esac^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6232679Z ^[[36;1m    case "$p" in^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6232852Z ^[[36;1m      "$dir"*) ;;^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6233071Z ^[[36;1m      *) say "paths の値が層の結合テストのフォルダ（$dir）の外: $p"; exit 1 ;;^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6233301Z ^[[36;1m    esac^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6233498Z ^[[36;1m    if [ "$LAYER" = backend-integration ]; then^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6233725Z ^[[36;1m      case "$p" in^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6234363Z ^[[36;1m        tests/integration/frontend/*) say "paths の値が層の結合テストのフォルダの外（tests/integration/frontend/ は frontend-integration の層）: $p"; exit 1 ;;^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6234769Z ^[[36;1m      esac^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6234924Z ^[[36;1m    fi^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6235073Z ^[[36;1m  done^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6235220Z ^[[36;1mfi^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6235451Z ^[[36;1mcase "$LAYER" in^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6235688Z ^[[36;1m  backend-unit) cmd="uv run pytest tests/unit/ -v" ;;^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6236007Z ^[[36;1m  backend-integration) cmd="uv run pytest ${PATHS:-$dir} -v" ;;^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6236419Z ^[[36;1m  frontend-unit) cmd="npx vitest run --config frontend/vitest.config.ts --reporter=verbose" ;;^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6236946Z ^[[36;1m  frontend-integration) cmd="npx playwright test --config tests/integration/frontend/playwright.config.ts $PATHS" ;;^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6237334Z ^[[36;1mesac^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6237507Z ^[[36;1m# テストを裏で起動し、出力を test.log と step の標準出力の両方に出す^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6237801Z ^[[36;1msetsid -w bash -c "set -o pipefail; $cmd 2>&1 | tee -a test.log" &^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6238063Z ^[[36;1mpid=$!^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6238222Z ^[[36;1mlast=-1^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6238376Z ^[[36;1midle=0^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6238556Z ^[[36;1m# test.log の大きさを 1 秒ごとに確認し、無出力の時間が上限を超えたらテストを止める^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6238795Z ^[[36;1mwhile kill -0 "$pid" 2> /dev/null; do^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6239010Z ^[[36;1m  sleep 1^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6239176Z ^[[36;1m  size=$(stat -c %s test.log)^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6239380Z ^[[36;1m  if [ "$size" = "$last" ]; then^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6239578Z ^[[36;1m    idle=$((idle + 1))^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6239752Z ^[[36;1m  else^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6239894Z ^[[36;1m    idle=0^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6240048Z ^[[36;1m    last=$size^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6240203Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6240375Z ^[[36;1m  if [ "$idle" -gt "$limit" ]; then^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6240581Z ^[[36;1m    kill -- "-$pid"^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6240928Z ^[[36;1m    say "出力が ${limit} 秒変わらなかったため、テストを止めた"^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6241134Z ^[[36;1m    exit 1^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6241281Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6241421Z ^[[36;1mdone^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6241562Z ^[[36;1mwait "$pid"^[[0m
+test	層の全件を回す	2026-12-10T16:49:02.6259146Z shell: /usr/bin/bash -e {0}
+test	層の全件を回す	2026-12-10T16:49:02.6259366Z env:
+test	層の全件を回す	2026-12-10T16:49:02.6259576Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	層の全件を回す	2026-12-10T16:49:02.6259856Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+test	層の全件を回す	2026-12-10T16:49:02.6260076Z   LAYER: backend-unit
+test	層の全件を回す	2026-12-10T16:49:02.6260242Z   PATHS: 
+test	層の全件を回す	2026-12-10T16:49:02.6260390Z   PYTHONUNBUFFERED: 1
+test	層の全件を回す	2026-12-10T16:49:02.6260551Z ##[endgroup]
+test	層の全件を回す	2026-12-10T16:49:03.2925752Z ============================= test session starts ==============================
+test	層の全件を回す	2026-12-10T16:49:03.2930872Z platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.7.0 -- /home/runner/work/dev-docs/dev-docs/.venv/bin/python
+test	層の全件を回す	2026-12-10T16:49:03.2939204Z cachedir: .pytest_cache
+test	層の全件を回す	2026-12-10T16:49:03.2939656Z rootdir: /home/runner/work/dev-docs/dev-docs
+test	層の全件を回す	2026-12-10T16:49:03.2940013Z configfile: pyproject.toml
+test	層の全件を回す	2026-12-10T16:49:03.2940452Z plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+test	層の全件を回す	2026-12-10T16:49:05.2618014Z collecting ... collected 632 items / 4 errors
+test	層の全件を回す	2026-12-10T16:49:05.3046819Z 
+test	層の全件を回す	2026-12-10T16:49:05.3047835Z ==================================== ERRORS ====================================
+test	層の全件を回す	2026-12-10T16:49:05.3048466Z __ ERROR collecting tests/unit/dev_docs/features/convert/test_schema_node.py ___
+test	層の全件を回す	2026-12-10T16:49:05.3049290Z ImportError while importing test module '/home/runner/work/dev-docs/dev-docs/tests/unit/dev_docs/features/convert/test_schema_node.py'.
+test	層の全件を回す	2026-12-10T16:49:05.3049960Z Hint: make sure your test modules/packages have valid Python names.
+test	層の全件を回す	2026-12-10T16:49:05.3050364Z Traceback:
+test	層の全件を回す	2026-12-10T16:49:05.3051185Z tests/unit/dev_docs/features/convert/test_schema_node.py:5: in <module>
+test	層の全件を回す	2026-12-10T16:49:05.3051586Z     from dev_docs.features.convert.schema_node import SchemaNode
+test	層の全件を回す	2026-12-10T16:49:05.3052005Z E   ModuleNotFoundError: No module named 'dev_docs.features.convert.schema_node'
+test	層の全件を回す	2026-12-10T16:49:05.3052437Z ____ ERROR collecting tests/unit/dev_docs/features/metadata/test_commits.py ____
+test	層の全件を回す	2026-12-10T16:49:05.3053001Z ImportError while importing test module '/home/runner/work/dev-docs/dev-docs/tests/unit/dev_docs/features/metadata/test_commits.py'.
+test	層の全件を回す	2026-12-10T16:49:05.3053510Z Hint: make sure your test modules/packages have valid Python names.
+test	層の全件を回す	2026-12-10T16:49:05.3053764Z Traceback:
+test	層の全件を回す	2026-12-10T16:49:05.3054277Z tests/unit/dev_docs/features/metadata/test_commits.py:23: in <module>
+test	層の全件を回す	2026-12-10T16:49:05.3054648Z     from dev_docs.integrations.project_index.types import CommitConflict
+test	層の全件を回す	2026-12-10T16:49:05.3055381Z E   ImportError: cannot import name 'CommitConflict' from 'dev_docs.integrations.project_index.types' (/home/runner/work/dev-docs/dev-docs/src/dev_docs/integrations/project_index/types.py)
+test	層の全件を回す	2026-12-10T16:49:05.3056063Z _ ERROR collecting tests/unit/dev_docs/integrations/project_index/test_types.py _
+test	層の全件を回す	2026-12-10T16:49:05.3056667Z ImportError while importing test module '/home/runner/work/dev-docs/dev-docs/tests/unit/dev_docs/integrations/project_index/test_types.py'.
+test	層の全件を回す	2026-12-10T16:49:05.3057192Z Hint: make sure your test modules/packages have valid Python names.
+test	層の全件を回す	2026-12-10T16:49:05.3057436Z Traceback:
+test	層の全件を回す	2026-12-10T16:49:05.3057716Z tests/unit/dev_docs/integrations/project_index/test_types.py:8: in <module>
+test	層の全件を回す	2026-12-10T16:49:05.3058070Z     from dev_docs.integrations.project_index.types import (
+test	層の全件を回す	2026-12-10T16:49:05.3058764Z E   ImportError: cannot import name 'CommitProblem' from 'dev_docs.integrations.project_index.types' (/home/runner/work/dev-docs/dev-docs/src/dev_docs/integrations/project_index/types.py)
+test	層の全件を回す	2026-12-10T16:49:05.3059424Z _______ ERROR collecting tests/unit/dev_docs/shared/test_plain_value.py ________
+test	層の全件を回す	2026-12-10T16:49:05.3059963Z ImportError while importing test module '/home/runner/work/dev-docs/dev-docs/tests/unit/dev_docs/shared/test_plain_value.py'.
+test	層の全件を回す	2026-12-10T16:49:05.3060628Z Hint: make sure your test modules/packages have valid Python names.
+test	層の全件を回す	2026-12-10T16:49:05.3060879Z Traceback:
+test	層の全件を回す	2026-12-10T16:49:05.3061131Z tests/unit/dev_docs/shared/test_plain_value.py:5: in <module>
+test	層の全件を回す	2026-12-10T16:49:05.3061415Z     from dev_docs.shared.plain_value import (
+test	層の全件を回す	2026-12-10T16:49:05.3061994Z E   ImportError: cannot import name 'mapping_of' from 'dev_docs.shared.plain_value' (/home/runner/work/dev-docs/dev-docs/src/dev_docs/shared/plain_value.py)
+test	層の全件を回す	2026-12-10T16:49:05.3062542Z =========================== short test summary info ============================
+test	層の全件を回す	2026-12-10T16:49:05.3062882Z ERROR tests/unit/dev_docs/features/convert/test_schema_node.py
+test	層の全件を回す	2026-12-10T16:49:05.3063206Z ERROR tests/unit/dev_docs/features/metadata/test_commits.py
+test	層の全件を回す	2026-12-10T16:49:05.3063574Z ERROR tests/unit/dev_docs/integrations/project_index/test_types.py
+test	層の全件を回す	2026-12-10T16:49:05.3064122Z ERROR tests/unit/dev_docs/shared/test_plain_value.py
+test	層の全件を回す	2026-12-10T16:49:05.3064471Z !!!!!!!!!!!!!!!!!!! Interrupted: 4 errors during collection !!!!!!!!!!!!!!!!!!!!
+test	層の全件を回す	2026-12-10T16:49:05.3064812Z ============================== 4 errors in 2.01s ===============================
+test	層の全件を回す	2026-12-10T16:49:05.6478939Z ##[error]Process completed with exit code 2.
+test	ログを成果物に上げる	﻿2026-12-10T16:49:05.6535502Z ##[group]Run actions/upload-artifact@v7
+test	ログを成果物に上げる	2026-12-10T16:49:05.6535823Z with:
+test	ログを成果物に上げる	2026-12-10T16:49:05.6536041Z   name: test-log
+test	ログを成果物に上げる	2026-12-10T16:49:05.6536307Z   path: test.log
+test	ログを成果物に上げる	2026-12-10T16:49:05.6536551Z   if-no-files-found: ignore
+test	ログを成果物に上げる	2026-12-10T16:49:05.6536791Z   compression-level: 6
+test	ログを成果物に上げる	2026-12-10T16:49:05.6537049Z   overwrite: false
+test	ログを成果物に上げる	2026-12-10T16:49:05.6537284Z   include-hidden-files: false
+test	ログを成果物に上げる	2026-12-10T16:49:05.6537537Z   archive: true
+test	ログを成果物に上げる	2026-12-10T16:49:05.6537775Z env:
+test	ログを成果物に上げる	2026-12-10T16:49:05.6538042Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	ログを成果物に上げる	2026-12-10T16:49:05.6538397Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+test	ログを成果物に上げる	2026-12-10T16:49:05.6538701Z ##[endgroup]
+test	ログを成果物に上げる	2026-12-10T16:49:05.7623214Z With the provided path, there will be 1 file uploaded
+test	ログを成果物に上げる	2026-12-10T16:49:05.7626619Z Artifact name is valid!
+test	ログを成果物に上げる	2026-12-10T16:49:05.7627055Z Root directory input is valid!
+test	ログを成果物に上げる	2026-12-10T16:49:06.0400109Z Uploading artifact: test-log.zip
+test	ログを成果物に上げる	2026-12-10T16:49:06.0426419Z Beginning upload of artifact content to blob storage
+test	ログを成果物に上げる	2026-12-10T16:49:06.1874883Z Uploaded bytes 853
+test	ログを成果物に上げる	2026-12-10T16:49:06.2028048Z Finished uploading artifact content to blob storage!
+test	ログを成果物に上げる	2026-12-10T16:49:06.2030130Z SHA256 digest of uploaded artifact is de1a9e253f2f4318a8d4c77d045ab4117d5b269cc5d3cbc1be4d384e70a12f22
+test	ログを成果物に上げる	2026-12-10T16:49:06.2030978Z Finalizing artifact upload
+test	ログを成果物に上げる	2026-12-10T16:49:06.5635147Z Artifact test-log successfully finalized. Artifact ID 16430091107
+test	ログを成果物に上げる	2026-12-10T16:49:06.5636293Z Artifact test-log has been successfully uploaded! Final size is 853 bytes. Artifact ID is 16430091107
+test	ログを成果物に上げる	2026-12-10T16:49:06.5637201Z Artifact download URL: https://github.com/shuhei1101/dev-docs/actions/runs/48597405438/artifacts/16430091107
+test	Post ブランチを取得する	﻿2026-12-10T16:49:06.5781682Z Post job cleanup.
+test	Post ブランチを取得する	2026-12-10T16:49:06.6445159Z [command]/usr/bin/git version
+test	Post ブランチを取得する	2026-12-10T16:49:06.6474806Z git version 2.56.1
+test	Post ブランチを取得する	2026-12-10T16:49:06.6496963Z Temporarily overriding HOME='/home/runner/work/_temp/c2af0363-e9f4-4a9a-bbce-ddc54a4559d5' before making global git config changes
+test	Post ブランチを取得する	2026-12-10T16:49:06.6497888Z Adding repository directory to the temporary git global config as a safe directory
+test	Post ブランチを取得する	2026-12-10T16:49:06.6499851Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dev-docs/dev-docs
+test	Post ブランチを取得する	2026-12-10T16:49:06.6524159Z Removing SSH command configuration
+test	Post ブランチを取得する	2026-12-10T16:49:06.6528345Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	Post ブランチを取得する	2026-12-10T16:49:06.6552911Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	Post ブランチを取得する	2026-12-10T16:49:06.6743267Z Removing HTTP extra header
+test	Post ブランチを取得する	2026-12-10T16:49:06.6747173Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	Post ブランチを取得する	2026-12-10T16:49:06.6770864Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	Post ブランチを取得する	2026-12-10T16:49:06.6952085Z Removing includeIf entries pointing to credentials config files
+test	Post ブランチを取得する	2026-12-10T16:49:06.6955771Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	Post ブランチを取得する	2026-12-10T16:49:06.6973192Z includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path
+test	Post ブランチを取得する	2026-12-10T16:49:06.6974505Z includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-10T16:49:06.6975320Z includeif.gitdir:/github/workspace/.git.path
+test	Post ブランチを取得する	2026-12-10T16:49:06.6976062Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-10T16:49:06.6979395Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path
+test	Post ブランチを取得する	2026-12-10T16:49:06.6995438Z /home/runner/work/_temp/git-credentials-02e4abb6-e5e1-4716-a67e-cf907f5f56b1.config
+test	Post ブランチを取得する	2026-12-10T16:49:06.7001494Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-02e4abb6\-e5e1\-4716\-a67e\-cf907f5f56b1\.config
+test	Post ブランチを取得する	2026-12-10T16:49:06.7025046Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-10T16:49:06.7042723Z /home/runner/work/_temp/git-credentials-02e4abb6-e5e1-4716-a67e-cf907f5f56b1.config
+test	Post ブランチを取得する	2026-12-10T16:49:06.7049246Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-02e4abb6\-e5e1\-4716\-a67e\-cf907f5f56b1\.config
+test	Post ブランチを取得する	2026-12-10T16:49:06.7069936Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+test	Post ブランチを取得する	2026-12-10T16:49:06.7084825Z /github/runner_temp/git-credentials-02e4abb6-e5e1-4716-a67e-cf907f5f56b1.config
+test	Post ブランチを取得する	2026-12-10T16:49:06.7089229Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-02e4abb6\-e5e1\-4716\-a67e\-cf907f5f56b1\.config
+test	Post ブランチを取得する	2026-12-10T16:49:06.7109317Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-10T16:49:06.7124697Z /github/runner_temp/git-credentials-02e4abb6-e5e1-4716-a67e-cf907f5f56b1.config
+test	Post ブランチを取得する	2026-12-10T16:49:06.7129755Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-02e4abb6\-e5e1\-4716\-a67e\-cf907f5f56b1\.config
+test	Post ブランチを取得する	2026-12-10T16:49:06.7154342Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	Post ブランチを取得する	2026-12-10T16:49:06.7329894Z Removing credentials config '/home/runner/work/_temp/git-credentials-02e4abb6-e5e1-4716-a67e-cf907f5f56b1.config'
+test	Complete job	﻿2026-12-10T16:49:06.7434461Z Cleaning up orphan processes
+exit=1 url=https://github.com/shuhei1101/dev-docs/actions/runs/48597405438
