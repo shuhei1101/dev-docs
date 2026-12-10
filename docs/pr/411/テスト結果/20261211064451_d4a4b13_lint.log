@@ -1,0 +1,205 @@
+$ (rc=0; uv run ruff check . || rc=1; ... actionlint ...; uses の確認; exit $rc)
+All checks passed!
+174 files already formatted
+0 errors, 0 warnings, 0 notes
+error[invalid-argument-type]: Argument to function `_walk` is incorrect
+  --> src/dev_docs/features/documents/fields.py:79:38
+   |
+79 |         found, current = _walk(data, tokens[:depth])  # type: ignore[arg-type]
+   |                                      ^^^^^^^^^^^^^^ Expected `Sequence[str | int]`, found `Sequence[str | int | ArraySelector]`
+info: element `ArraySelector` of union `str | int | ArraySelector` is not assignable to `str | int`
+info: Function defined here
+   --> src/dev_docs/features/documents/fields.py:102:5
+    |
+102 | def _walk(data: PlainValue, tokens: Sequence[str | int]) -> tuple[bool, PlainValue]:
+    |     ^^^^^                   --------------------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_walk` is incorrect
+  --> src/dev_docs/features/documents/fields.py:94:40
+   |
+94 |             ok, value = _walk(element, rest)  # type: ignore[arg-type]
+   |                                        ^^^^ Expected `Sequence[str | int]`, found `Sequence[str | int | ArraySelector]`
+info: element `ArraySelector` of union `str | int | ArraySelector` is not assignable to `str | int`
+info: Function defined here
+   --> src/dev_docs/features/documents/fields.py:102:5
+    |
+102 | def _walk(data: PlainValue, tokens: Sequence[str | int]) -> tuple[bool, PlainValue]:
+    |     ^^^^^                   --------------------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_walk` is incorrect
+  --> src/dev_docs/features/documents/fields.py:98:32
+   |
+98 |     found, value = _walk(data, tokens)  # type: ignore[arg-type]
+   |                                ^^^^^^ Expected `Sequence[str | int]`, found `Sequence[str | int | ArraySelector]`
+info: element `ArraySelector` of union `str | int | ArraySelector` is not assignable to `str | int`
+info: Function defined here
+   --> src/dev_docs/features/documents/fields.py:102:5
+    |
+102 | def _walk(data: PlainValue, tokens: Sequence[str | int]) -> tuple[bool, PlainValue]:
+    |     ^^^^^                   --------------------------- Parameter declared here
+
+error[missing-attribute]: Unresolved attribute `__signature__` on type `def tool(**arguments: object) -> CoroutineType[Any, Any, CallToolResult]`
+  --> src/dev_docs/server/mcp/admin.py:90:5
+   |
+90 |     tool.__signature__ = _signature(model)  # type: ignore[attr-defined]
+   |     ^^^^^^^^^^^^^^^^^^
+
+error[unsupported-operator]: Unsupported `>=` operation
+    --> tests/integration/server/test_get_document.py:1272:12
+     |
+1272 |     assert datetime.fromisoformat(body["updatedAt"]) >= before
+     |            -----------------------------------------^^^^------
+     |            |                                            |
+     |            |                                            Has type `datetime[tzinfo]`
+     |            Has type `datetime[tzinfo] | datetime[None]`
+info: Operation fails because operator `>=` is not supported between objects of type `datetime[None]` and `datetime[tzinfo]`
+
+error[invalid-argument-type]: Argument to function `render_diagram` is incorrect
+   --> tests/unit/dev_docs/features/convert/test_diagrams.py:132:36
+    |
+132 |     result = render_diagram(graph, kind, HEAD, link=_no_link)  # type: ignore[arg-type]
+    |                                    ^^^^ Expected `DiagramKind`, found `str`
+info: Function defined here
+   --> src/dev_docs/features/convert/diagrams.py:391:5
+    |
+391 | def render_diagram(
+    |     ^^^^^^^^^^^^^^
+392 |     value: PlainMapping,
+393 |     kind: DiagramKind,
+    |     ----------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `render_diagram` is incorrect
+   --> tests/unit/dev_docs/features/convert/test_diagrams.py:327:28
+    |
+327 |         render_diagram({}, "gantt", HEAD, link=_no_link)  # type: ignore[arg-type]
+    |                            ^^^^^^^ Expected `DiagramKind`, found `Literal["gantt"]`
+info: Function defined here
+   --> src/dev_docs/features/convert/diagrams.py:391:5
+    |
+391 | def render_diagram(
+    |     ^^^^^^^^^^^^^^
+392 |     value: PlainMapping,
+393 |     kind: DiagramKind,
+    |     ----------------- Parameter declared here
+
+error[invalid-argument-type]: Argument is incorrect
+   --> tests/unit/dev_docs/features/migrate/test_service.py:242:40
+    |
+242 |         states=[SourceState(id=row.id, status=status, config=row.config) for row in rows],  # type: ignore[arg-type]
+    |                                        ^^^^^^^^^^^^^ Expected `SourceStateKind`, found `str`
+
+error[missing-union-attribute]: Attribute `destructive_hint` is not defined on `None` in union `ToolAnnotations | None`
+  --> tests/unit/dev_docs/server/mcp/test_admin.py:36:15
+   |
+36 |         name: by_name[name].annotations.destructive_hint  # type: ignore[union-attr]
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `read_only_hint` is not defined on `None` in union `ToolAnnotations | None`
+  --> tests/unit/dev_docs/server/mcp/test_admin.py:39:12
+   |
+39 |     assert by_name["status"].annotations.read_only_hint is True  # type: ignore[union-attr]
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument is incorrect
+  --> tests/unit/dev_docs/server/mcp/test_result.py:70:23
+   |
+70 |         FormatRequest(format="x")  # type: ignore[arg-type]
+   |                       ^^^^^^^^^^ Expected `Literal["markdown", "json"]`, found `Literal["x"]`
+
+error[invalid-argument-type]: Argument to function `build_lifespan` is incorrect
+  --> tests/unit/dev_docs/server/test_lifespan.py:34:9
+   |
+34 |         [_fake_mcp("admin", events)],  # type: ignore[list-item]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected `Sequence[MCPServer[Any]]`, found `list[SimpleNamespace]`
+info: Function defined here
+  --> src/dev_docs/server/lifespan.py:14:5
+   |
+14 | def build_lifespan(
+   |     ^^^^^^^^^^^^^^
+15 |     mcps: Sequence[MCPServer], *, project_index: ProjectIndexClient
+   |     ------------------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `build_lifespan` is incorrect
+  --> tests/unit/dev_docs/server/test_lifespan.py:35:9
+   |
+35 |         project_index=SimpleNamespace(aclose=aclose),  # type: ignore[arg-type]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected `ProjectIndexClient`, found `SimpleNamespace`
+info: Function defined here
+  --> src/dev_docs/server/lifespan.py:14:5
+   |
+14 | def build_lifespan(
+   |     ^^^^^^^^^^^^^^
+15 |     mcps: Sequence[MCPServer], *, project_index: ProjectIndexClient
+   |                                   --------------------------------- Parameter declared here
+
+Found 13 diagnostics
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 83 files, 232 dependencies.
+------------------------------------
+
+dev_docs の層 KEPT (5 ignored imports)
+
+Contracts: 1 kept, 0 broken.
+Validating marketplace manifest: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-test-workflow-dependency-cache/.claude-plugin/marketplace.json
+
+⚠ Found 3 warnings:
+
+  ❯ description: No marketplace description provided. Adding a description helps users understand what this marketplace offers
+  ❯ plugins[0] plugin.json → version: No version specified. Consider adding a version following semver (e.g., "1.0.0")
+  ❯ plugins[0] plugin.json → author: No author information provided. Consider adding author details for plugin attribution
+
+ℹ Advice (does not change the verdict):
+
+  ❯ /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-test-workflow-dependency-cache/README.md: This README has no line that installs "dev-docs" from a marketplace. Add the install line, which works in one step on Claude Code 2.1.275 or later. In it, replace <owner>/<repo> with the repository that holds the marketplace.
+      /plugin install dev-docs --marketplace <owner>/<repo>
+
+✔ Validation passed with warnings
+
+> lint
+> eslint frontend tests/unit/frontend tests/integration/frontend eslint.config.js
+
+
+> typecheck
+> node node_modules/typescript-native/bin/tsc --noEmit -p frontend/tsconfig.json
+
+gh: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 5B60:38FD28:EED4D:197339:6B1B1D60 and timestamp 2026-12-10 21:45:04 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
+uses のバージョンがありません: actions/cache@v6
+gh: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID CB62:EC123:EBCFD:192BD7:6B1B1D61 and timestamp 2026-12-10 21:45:05 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
+uses のバージョンがありません: actions/checkout@v4
+gh: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 2B63:34F156:F7C84:1A0B77:6B1B1D61 and timestamp 2026-12-10 21:45:05 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
+uses のバージョンがありません: actions/checkout@v7
+gh: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID AB61:158E7E:F95FF:1A2F7E:6B1B1D61 and timestamp 2026-12-10 21:45:05 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
+uses のバージョンがありません: actions/configure-pages@v5
+gh: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB6A:137BF:F8219:1A06CD:6B1B1D62 and timestamp 2026-12-10 21:45:06 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
+uses のバージョンがありません: actions/deploy-pages@v4
+gh: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 7B65:C3126:F9B91:1A3472:6B1B1D62 and timestamp 2026-12-10 21:45:06 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
+uses のバージョンがありません: actions/setup-node@v4
+gh: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID DB65:8D5D9:F8EF8:1A259D:6B1B1D62 and timestamp 2026-12-10 21:45:07 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
+uses のバージョンがありません: actions/setup-node@v7
+gh: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID CB63:E4E9C:F532C:19ECA3:6B1B1D63 and timestamp 2026-12-10 21:45:07 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
+uses のバージョンがありません: actions/upload-artifact@v7
+gh: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID CB60:38FD28:EEEF5:197639:6B1B1D63 and timestamp 2026-12-10 21:45:08 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
+uses のバージョンがありません: actions/upload-pages-artifact@v3
+gh: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID EB62:27E7:FA969:1A42E3:6B1B1D64 and timestamp 2026-12-10 21:45:08 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
+uses のバージョンがありません: astral-sh/setup-uv@v10.3.3
+gh: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 2B60:3D42:F0AFF:199F1C:6B1B1D64 and timestamp 2026-12-10 21:45:08 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
+uses のバージョンがありません: astral-sh/setup-uv@v6
+exit=1
+
+# gh の API の上限（rate limit）で uses の確認が失敗したため、上限が戻った後に uses の確認だけを再実行した
+$ (rc=0; for u in ...; do gh api "repos/.../commits/..." --silent || ...; done; exit $rc)
+exit=0
