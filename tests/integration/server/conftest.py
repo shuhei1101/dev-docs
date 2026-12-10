@@ -8,12 +8,12 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import TextIO
 from urllib.parse import parse_qs, unquote, urlsplit
 
 import pytest
@@ -22,7 +22,7 @@ from fastapi.testclient import TestClient
 from dev_docs.features.settings.query import load_terminal_config
 from dev_docs.main import Handlers, build_handlers
 from dev_docs.server.app import build_app
-from dev_docs.shared.plain_value import PlainDict, PlainValue
+from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_mapping, as_sequence
 
 LOCAL_BASE_URL = "http://127.0.0.1:8781"
 MCP_HEADERS = {
@@ -64,7 +64,9 @@ SAMPLE_SCHEMA: PlainDict = {
 }
 
 
-def row(row_id: str, paths: list[str], schema: PlainDict | None = None, **extra: Any) -> PlainDict:
+def row(
+    row_id: str, paths: list[str], schema: PlainMapping | None = None, **extra: PlainValue
+) -> PlainDict:
     """配信元の設定の文書の行の JSON を作る。"""
     return {"id": row_id, "paths": paths, "schema": schema or SAMPLE_SCHEMA, **extra}
 
@@ -74,8 +76,8 @@ def doc(
     path: str,
     *,
     kind: str = "sample",
-    data: PlainDict | None = None,
-    metadata: PlainDict | None = None,
+    data: PlainMapping | None = None,
+    metadata: PlainMapping | None = None,
     version: str | None = None,
     record_index: int | None = None,
     body_path: str | None = None,
@@ -97,7 +99,7 @@ def doc(
         "kind": kind,
         "name": str(meta.get("name") or doc_id),
         "description": meta.get("description"),
-        "tags": list(meta.get("tags") or []),
+        "tags": list(as_sequence(meta.get("tags") or [])),
         "visibility": meta.get("visibility"),
         "bodyPath": body_path,
         "version": version if version is not None else f"v-{doc_id}",
@@ -123,16 +125,16 @@ class IndexSource:
 
     documents: list[PlainDict] = field(default_factory=lambda: [row("sample", ["docs/*.yaml"])])
     docs: dict[str | None, list[PlainDict]] = field(default_factory=dict)
-    nav: PlainDict | None = None
+    nav: PlainMapping | None = None
     git: bool = True
     default_ref: str = "develop"
     decision_folders: list[str] = field(default_factory=list)
     unreadable: list[PlainDict] = field(default_factory=list)
-    details: dict[str, PlainDict] = field(default_factory=dict)
+    details: dict[str, PlainMapping] = field(default_factory=dict)
     decisions: dict[str, int] = field(default_factory=dict)
     decision_texts: dict[str, str] = field(default_factory=dict)
-    search: PlainDict = field(default_factory=lambda: {"totalCount": 0, "items": []})
-    refs: PlainDict | None = None
+    search: PlainMapping = field(default_factory=lambda: {"totalCount": 0, "items": []})
+    refs: PlainMapping | None = None
     errors: list[dict[str, str]] = field(default_factory=list)
     config_version: dict[str, str] | None = None
 
@@ -148,7 +150,10 @@ class IndexSource:
             "diff": {"ignore_keys": ["updated"]},
             "directCommit": {"metadataOnlyKinds": []},
             "schemas": (
-                {item["id"]: dict(item.get("schema") or {}) for item in self.documents}
+                {
+                    str(item["id"]): dict(as_mapping(item.get("schema") or {}))
+                    for item in self.documents
+                }
                 if schemas
                 else None
             ),
@@ -204,7 +209,7 @@ class MockIndex:
         return f"http://127.0.0.1:{self.port}"
 
     def serve(
-        self, source_id: str, source: IndexSource | None = None, **row_values: Any
+        self, source_id: str, source: IndexSource | None = None, **row_values: PlainValue
     ) -> IndexSource:
         """配信元を追加し、端末の設定の行にも並べる。"""
         found = source or IndexSource()
@@ -236,7 +241,7 @@ class MockIndex:
 
             do_GET = do_POST = do_PUT = _answer
 
-            def log_message(self, format: str, *args: Any) -> None:
+            def log_message(self, format: str, *args: object) -> None:
                 return
 
         self._server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
@@ -283,8 +288,8 @@ class MockIndex:
                     "config": config if isinstance(config, list) else [config],
                     "enabled": values.get("enabled", True),
                     "scope": {
-                        "read": (values.get("scope") or {}).get("read", []),
-                        "write": (values.get("scope") or {}).get("write"),
+                        "read": as_mapping(values.get("scope") or {}).get("read", []),
+                        "write": as_mapping(values.get("scope") or {}).get("write"),
                     },
                     "outsideRead": values.get("outside_read", True),
                     "status": state["status"],
@@ -307,7 +312,7 @@ class MockIndex:
                 return None, (404, missing)
         return None, (404, {"missing": "source", "value": source_id})
 
-    def answer(self, method: str, raw_path: str, body: Any) -> tuple[int, PlainValue]:
+    def answer(self, method: str, raw_path: str, body: PlainValue) -> tuple[int, PlainValue]:
         """要求 1 つに応答する。"""
         path = unquote(urlsplit(raw_path).path)
         self.received.append((method, raw_path, body))
@@ -327,7 +332,7 @@ class MockIndex:
         self.timeline.append(("answered", path, time.monotonic()))
         return result
 
-    def _respond(self, method: str, raw_path: str, body: Any) -> tuple[int, PlainValue]:
+    def _respond(self, method: str, raw_path: str, body: PlainValue) -> tuple[int, PlainValue]:
         """要求 1 つの応答を作る。"""
         url = urlsplit(raw_path)
         path = unquote(url.path)
@@ -362,12 +367,14 @@ class MockIndex:
             states.append(self._state(index, values))
         return 200, {"sources": states}
 
-    def _settings_answer(self, method: str, body: Any) -> tuple[int, PlainValue]:
+    def _settings_answer(self, method: str, body: PlainValue) -> tuple[int, PlainValue]:
         """端末の設定の API に応答する。"""
         if method == "PUT":
             # project-index と同じく、保存してから再読み込みの間は応答しない
             if self.put_saves:
-                self.rows = [dict(row) for row in body["sources"]]
+                self.rows = [
+                    dict(as_mapping(row)) for row in as_sequence(as_mapping(body)["sources"])
+                ]
                 self.pending = set()
                 self.version += 1
             if self.put_delay_sec:
@@ -379,7 +386,7 @@ class MockIndex:
                 ]
             }
         if method == "POST":
-            added = body["source"]
+            added = dict(as_mapping(as_mapping(body)["source"]))
             same_id = next((r for r in self.rows if r.get("id") == added.get("id")), None)
             if same_id is not None:
                 return 409, {"result": "exists", "same": same_id == added, "sources": []}
@@ -400,12 +407,13 @@ class MockIndex:
             None,
         )
         extra = dict(source.details.get(file) or {})
-        document = extra.pop("document", None) or found
+        picked = extra.pop("document", None) or found
+        document = None if picked is None else as_mapping(picked)
         broken = next(
             (
                 problem
                 for problem in source.unreadable
-                if file in (problem["file"], problem["file"].rsplit(".", 1)[0])
+                if file in (problem["file"], str(problem["file"]).rsplit(".", 1)[0])
             ),
             None,
         )
@@ -510,9 +518,9 @@ class ToolResult:
     structured: PlainDict | None
 
     @property
-    def data(self) -> Any:
-        """本文を JSON として読み込んだ値を返却する。"""
-        return json.loads(self.text)
+    def data(self) -> PlainMapping:
+        """本文を JSON として読み込んだ辞書を返却する。"""
+        return as_mapping(json.loads(self.text))
 
 
 @dataclass
@@ -524,7 +532,7 @@ class ServerEnv:
     handlers: Handlers
     client: TestClient
 
-    def call_admin(self, name: str, **arguments: Any) -> ToolResult:
+    def call_admin(self, name: str, **arguments: PlainValue) -> ToolResult:
         """`/_admin/mcp` のツールを HTTP で呼ぶ。"""
         response = self.client.post(
             "/_admin/mcp/",
@@ -788,7 +796,7 @@ def call_tool() -> Callable[..., PlainDict]:
     import httpx
 
     def _call(
-        client: httpx.Client, port: int, endpoint: str, name: str, **arguments: Any
+        client: httpx.Client, port: int, endpoint: str, name: str, **arguments: PlainValue
     ) -> PlainDict:
         response = client.post(
             f"http://127.0.0.1:{port}{endpoint}",
@@ -906,32 +914,32 @@ def _write(root: Path, path: str, text: str) -> None:
     target.write_text(text, encoding="utf-8")
 
 
-def _files(source: IndexSource, documents: list[PlainDict]) -> dict[str, tuple[str, str]]:
+def _files(source: IndexSource, documents: Sequence[PlainMapping]) -> dict[str, tuple[str, str]]:
     """文書の並びを、パス →（内容, 更新日時）にする。`records` の行の文書は 1 つのファイルにまとめる。"""
     records = {item["id"]: str(item["records"]) for item in source.documents if item.get("records")}
     files: dict[str, tuple[str, str]] = {}
-    grouped: dict[str, list[PlainDict]] = {}
+    grouped: dict[str, list[PlainMapping]] = {}
     for document in documents:
-        updated = document.get("_updated") or DEFAULT_UPDATED
+        updated = str(document.get("_updated") or DEFAULT_UPDATED)
         if document["kind"] in records:
-            grouped.setdefault(document["path"], []).append(document)
+            grouped.setdefault(str(document["path"]), []).append(document)
             if document.get("bodyPath"):
-                files[document["bodyPath"]] = (document["_body"], updated)
+                files[str(document["bodyPath"])] = (str(document["_body"]), updated)
             continue
-        files[document["path"]] = (json.dumps(document["value"], ensure_ascii=False), updated)
+        files[str(document["path"])] = (json.dumps(document["value"], ensure_ascii=False), updated)
     for path, items in grouped.items():
-        key = records[items[0]["kind"]]
+        key = records[str(items[0]["kind"])]
         value = {key: [item["value"] for item in items]}
-        updated = max(item.get("_updated") or DEFAULT_UPDATED for item in items)
+        updated = max(str(item.get("_updated") or DEFAULT_UPDATED) for item in items)
         files[path] = (json.dumps(value, ensure_ascii=False), updated)
     for problem in source.unreadable:
-        files[problem["file"]] = ("id: [閉じていない\n", DEFAULT_UPDATED)
+        files[str(problem["file"])] = ("id: [閉じていない\n", DEFAULT_UPDATED)
     return files
 
 
-def _config(source_id: str, source: IndexSource, documents: list[PlainDict]) -> str:
+def _config(source_id: str, source: IndexSource, documents: Sequence[PlainMapping]) -> str:
     """配信元の設定 `project-index.yaml` の内容を作る（JSON は YAML として読み込める）。"""
-    body_kinds = {document["kind"] for document in documents if document.get("bodyPath")}
+    body_kinds = {str(document["kind"]) for document in documents if document.get("bodyPath")}
     converters = {
         str(item["converter"]) for item in source.documents if item.get("converter") is not None
     }
@@ -975,7 +983,9 @@ def materialize(root: Path, source_id: str, source: IndexSource) -> Path:
     """
     repo = root / source_id
     repo.mkdir(parents=True)
-    extra_docs = [extra["document"] for extra in source.details.values() if "document" in extra]
+    extra_docs = [
+        as_mapping(extra["document"]) for extra in source.details.values() if "document" in extra
+    ]
     default_docs = [*source.docs.get(None, []), *extra_docs]
 
     def write_common() -> None:
@@ -989,7 +999,7 @@ def materialize(root: Path, source_id: str, source: IndexSource) -> Path:
         _write(repo, "scripts/convert.py", CONVERTER_ECHO)
         _write(repo, "scripts/convert_fail.py", CONVERTER_FAIL)
 
-    def write_files(documents: list[PlainDict], *, commit: bool) -> None:
+    def write_files(documents: Sequence[PlainMapping], *, commit: bool) -> None:
         files = _files(source, documents)
         for when in sorted({updated for _, updated in files.values()}):
             for path, (text, updated) in files.items():
@@ -1037,10 +1047,10 @@ class RealIndex:
         self.sources: dict[str, IndexSource] = {}
         self.rows: list[PlainDict] = []
         self._process: subprocess.Popen[str] | None = None
-        self._log: Any = None
+        self._log: TextIO | None = None
 
     def serve(
-        self, source_id: str, source: IndexSource | None = None, **row_values: Any
+        self, source_id: str, source: IndexSource | None = None, **row_values: PlainValue
     ) -> IndexSource:
         """配信元を書き込み、端末の設定の行に並べる（起動の後は再読み込みさせる）。"""
         found = source or IndexSource()
@@ -1068,7 +1078,8 @@ class RealIndex:
         """端末の設定のファイルの `sources` を読み込む。"""
         from dev_docs.shared.yaml_io import load_yaml
 
-        return list(load_yaml(self.settings_path.read_text(encoding="utf-8")).get("sources") or [])
+        settings = as_mapping(load_yaml(self.settings_path.read_text(encoding="utf-8")))
+        return [dict(as_mapping(row)) for row in as_sequence(settings.get("sources") or [])]
 
     def put_rows(self, rows: list[PlainDict]) -> None:
         """今の内容のバージョンを添えた PUT `/settings/sources` で行を保存させ、再読み込みさせる。"""
@@ -1172,7 +1183,7 @@ def direct_source(
     source_id: str,
     *,
     files: dict[str, str],
-    config: PlainDict,
+    config: PlainMapping,
     write_api_kinds: list[str],
     on_conflict: list[str] | None = None,
 ) -> DirectSource:
@@ -1243,7 +1254,7 @@ def write_index(
     index.stop()
 
 
-def _schema(required: list[str], **properties: Any) -> str:
+def _schema(required: list[str], **properties: PlainValue) -> str:
     """文書の種類のスキーマ（JSON は YAML として読み込める）。"""
     return json.dumps(
         {"type": "object", "required": required, "properties": properties}, ensure_ascii=False
@@ -1431,7 +1442,7 @@ NOTE_BODY_SCHEMA: PlainDict = {
 GUIDE_BODY = "# 案内\n\n1 行目の説明\n"
 
 
-def note_value(note_id: str, **values: Any) -> PlainDict:
+def note_value(note_id: str, **values: PlainValue) -> PlainDict:
     """種類 note の文書の値（`items` は `i1` の 1 件、`rows` は 2 行）。"""
     return {
         "id": note_id,
