@@ -687,7 +687,7 @@ data_models:
         description: '`baseCommit`'
       - name: errors
         title: 違反
-        type: list[CommitViolation]
+        type: NullableList[CommitViolation]
         access: 公開
         default: '[]'
         description: 今のブランチで断られた理由
@@ -774,7 +774,7 @@ data_models:
         description: 差分確認・衝突は `False`
       - name: results
         title: 結果
-        type: list[CommitResultItem]
+        type: NullableList[CommitResultItem]
         access: 公開
         default: '[]'
         description: 書き込みと削除ごとの結果
@@ -818,19 +818,19 @@ data_models:
         description: 起点に使えない理由（`not_ancestor` など）
       - name: next_steps
         title: 次の操作
-        type: list[str]
+        type: NullableList[str]
         access: 公開
         default: '[]'
         description: '`nextSteps`'
       - name: kinds
         title: 直コミットを許可していない種類
-        type: list[str]
+        type: NullableList[str]
         access: 公開
         default: '[]'
         description: 403 の種類
       - name: errors
         title: 違反
-        type: list[CommitViolation]
+        type: NullableList[CommitViolation]
         access: 公開
         default: '[]'
         description: 404・409・422 の違反
@@ -874,6 +874,13 @@ data_models:
     role: 型エイリアス
     summary: 書き込みの API の応答の、`null` を返却しうる真偽値の項目
     description: '`type` 文の別名。`Annotated[bool, BeforeValidator(...)]` で、`null` を `False` にしてから検証する（置き換える前の `bool(... .get(...))` と同じ）。'
+  - name: NullableList
+    title: null を空にする配列
+    container: integrations/project_index/types.py
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    role: 型エイリアス
+    summary: 書き込みの API の応答の、`null` を返却しうる配列の項目
+    description: '`type` 文の型引数つきの別名 `NullableList[T]`。`Annotated[list[T], BeforeValidator(...)]` で、`null` を空の配列にしてから検証する（置き換える前の `... .get(...) or []`・`_list_of(...)` と同じ）。'
 functions:
   - name: parse_document
     title: 索引の文書の読み取り

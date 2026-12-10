@@ -897,3 +897,53 @@ def test_commit_edits_when_null_values(
     # 検証
     assert committed.results[0].diff == ""
     assert committed.applied is False
+
+
+def test_commit_edits_when_null_results(
+    fake_index: FakeIndex,
+    make_client: Callable[..., ProjectIndexClient],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """null の結果を空の並びとして受ける（正常系）。"""
+    # 準備
+    edit = _body_edit("body:n1:@file", "@file", "id: n1\nname: 修正後\n")
+    _prepare(fake_index, 200, {"applied": False, "results": None, "commit": None})
+
+    async def _allowed(*_: object, **__: object) -> None:
+        return None
+
+    # 修正できる項目のパスの確認は test_commit_edits_when_body_path_unknown が確かめる
+    monkeypatch.setattr("dev_docs.features.metadata.commits._check_body_paths", _allowed)
+    # 実行
+    committed = asyncio.run(
+        commit_edits(make_client(), "sample", _request(edits=[edit]), convert=ConvertService())
+    )
+    # 検証
+    assert committed.results == []
+
+
+def test_commit_edits_when_null_problem_lists(
+    fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+) -> None:
+    """失敗の null の配列を空の並びとして受ける（異常系）。"""
+    # 準備
+    _prepare(
+        fake_index,
+        422,
+        {
+            "title": "ValidationFailedError",
+            "status": 422,
+            "detail": "検査に合格しませんでした",
+            "errors": None,
+            "nextSteps": None,
+            "kinds": None,
+        },
+    )
+    request = _request()
+    # 実行
+    with pytest.raises(EditsRejectedError) as caught:
+        asyncio.run(commit_edits(make_client(), "sample", request, convert=ConvertService()))
+    # 検証
+    assert caught.value.status_code == 422
+    assert caught.value.errors == []
+    assert caught.value.next_steps == []

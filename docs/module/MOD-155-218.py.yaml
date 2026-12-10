@@ -326,6 +326,19 @@ functions:
         condition: '偽物が `results[0].diff: null`・`applied: null` の 200 を返却する'
         mock: project-indexの呼び出し（偽物）
         expected: '`results[0].diff` が空の文字列、`applied` が `False`'
+      - name: test_commit_edits_when_null_results
+        case: 正常
+        summary: null の結果を空の並びとして受ける
+        condition: '偽物が `results: null` の 200 を返却する'
+        mock: project-indexの呼び出し（偽物）
+        expected: '`results` が空の並び'
+      - name: test_commit_edits_when_null_problem_lists
+        case: 異常
+        summary: 失敗の null の配列を空の並びとして受ける
+        condition: '偽物が `errors: null`・`nextSteps: null`・`kinds: null` の 422 を返却する'
+        mock: project-indexの呼び出し（偽物）
+        expected: '`EditsRejectedError`（422）で、`errors` と `next_steps` が空の並び'
+        exception: 検査に合格しない
     exceptions:
       - name: EditsRejectedError
         condition: 本文の検証・編集を始めたときの文書が無い・編集を始めたときのコミットが使用できない・project-index の 4xx・5xx・待ちの上限
