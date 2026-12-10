@@ -27,9 +27,9 @@ data_models:
         description: 変数の表・ツールチップに出す
       - name: example
         title: 例
-        type: PlainValue
+        type: Annotated[PlainValue, SkipValidation]
         default: None
-        description: 「既定の例」と、組で省いた変数の値
+        description: 「既定の例」と、組で省いた変数の値。pydantic の検証を除外し（`SkipValidation`）、読み込んだ値をそのまま持つ
       - name: source
         title: 出典
         type: str | None
@@ -106,9 +106,9 @@ data_models:
         description: セクションの見出し
       - name: values
         title: 値
-        type: PlainDict
+        type: Annotated[PlainDict, SkipValidation]
         default: '{}'
-        description: 変数の値。無い変数は `example` で埋める
+        description: 変数の値。無い変数は `example` で埋める。pydantic の検証を除外し（`SkipValidation`）、読み込んだ値をそのまま持つ
   - name: PromptDoc
     title: プロンプト
     container: features/prompt_doc/types.py
@@ -141,9 +141,9 @@ data_models:
         description: タグの行
       - name: output
         title: 出力
-        type: PlainValue
+        type: Annotated[PlainValue, SkipValidation]
         default: None
-        description: 出力の行に YAML のフロー形式で出す
+        description: 出力の行に YAML のフロー形式で出す。pydantic の検証を除外し（`SkipValidation`）、読み込んだ値をそのまま持つ
       - name: vars
         title: 変数
         type: dict[str, PromptVar]

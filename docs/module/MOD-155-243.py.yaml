@@ -15,7 +15,7 @@ data_models:
     usecase: 共通
     role: 型エイリアス
     summary: YAML・JSON から読み込んだ値と、YAML・JSON に書き出す値
-    description: '`type` 文の再帰の別名。`PlainScalar | Sequence[PlainValue] | Mapping[str, PlainValue]`。読み取り専用の `Sequence`・`Mapping` で表し、`dict[str, str]` や `list[int]` もそのまま指定できるようにする。値の種類は `isinstance` で確認してから使用する。'
+    description: '`type` 文の再帰の別名。`PlainScalar | Sequence[PlainValue] | Mapping[str, PlainValue]`。読み取り専用の `Sequence`・`Mapping` で表し、`dict[str, str]` や `list[int]` もそのまま指定できるようにする。値の種類は `isinstance` で確認してから使用する。`load_yaml` が返却する辞書のキーは文字列とは限らない（`1: a` のキーは `int`）ため、キーを文字列として使用する呼び出し元はキーの型を確認する。'
   - name: PlainMapping
     title: 素の値の辞書
     container: shared/plain_value.py
@@ -35,8 +35,11 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 型 `PlainScalar`・`PlainValue`・`PlainMapping`・`PlainDict`（YAML・JSON の素の値） | 素の値・YAML の値・JSON の値・`JsonValue`・`YamlValue`・`type` 文・`TypeAlias` | 共通の `yaml_io.py` の `load_yaml`（戻り値が `Any`）、`Literal` の型エイリアス（`Shape`・`VersionState` など） | 別に新規作成する。同じ役割の型は無く、`load_yaml` は値を読み込む関数で、型は画面の API・MCP の応答・スクリプトからも使用するため、YAML の読み書きと分けて共通に配置する |
+    | 同上 | 同上 | pydantic の `pydantic.JsonValue`（再帰の JSON の値の型） | 使用しない。YAML の `date`・`datetime` を持たず、`list`・`dict` で表して不変のため `dict[str, str]` などをそのまま指定できない |
 tags:
   - name: topic:ユーティリティ
     main: true
   - name: topic:型
   - name: topic:型ヒント
+  - name: tool:yaml
+  - name: topic:json
