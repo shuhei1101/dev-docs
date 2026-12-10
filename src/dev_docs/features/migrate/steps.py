@@ -65,6 +65,9 @@ def _read_version(file: Traversable, version: str) -> list[MigrationStep]:
             raise MigrationFailedError(f"{label}: {op} には to が要ります（{row.get('path')}）")
         if op == "lift" and not take:
             raise MigrationFailedError(f"{label}: lift には take が要ります（{row.get('path')}）")
+        # match は辞書だけ（誤った手順を広く適用しない）
+        if match is not None and not isinstance(match, dict):
+            raise MigrationFailedError(f"{label}: match は辞書です（{row.get('path')}）")
         if op == "export_sources" and row.get("path") != EXPORT_PATH:
             raise MigrationFailedError(f"{label}: export_sources の path は {EXPORT_PATH} です")
         steps.append(
