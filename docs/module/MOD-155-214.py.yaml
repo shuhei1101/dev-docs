@@ -850,7 +850,9 @@ data_models:
         returns:
           type: str
           description: 失敗の説明
-        process: 1. `detail` が空でなければ `detail`、`title` が空でなければ `title`、どちらも無ければ `COMMIT_PROBLEM_DETAIL` に `status` を入れた文字列を返却する
+        process: |-
+          1. `detail` が空でなければ `detail`、`title` が空でなければ `title` を返却する
+          2. どちらも無ければ、状態コードを入れた既定の説明 `project-index が {status} を返却しました` を、このメソッドの中の名前付きの変数にして返却する（使用するのはこの 1 か所だけのため、判定フローチャート『設定値の置き場所』のその場の名前付き変数）
         unit_tests:
           - name: test_commit_problem_message
             case: 正常
@@ -974,17 +976,11 @@ constants:
     usecase: 端末の設定
     summary: 端末の設定の行の `outside_read` の既定値。project-index の OpenAPI から生成した `models.SourceEntry` の `outside_read` の既定値を参照する
     value: models.SourceEntry.model_fields["outside_read"].default
-  - name: COMMIT_PROBLEM_DETAIL
-    title: 書き込みの失敗の既定の説明
-    container: integrations/project_index/types.py
-    usecase: 画面で編集中の変更をまとめて直コミットする
-    summary: problem+json が `detail`・`title` を持たないときの説明。`{status}` に状態コードを入れる
-    value: "'project-index が {status} を返却しました'"
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 定数 `OUTSIDE_READ_DEFAULT`（端末の設定の行の `outside_read` の既定値） | `outside_read`・`outsideRead`・既定値・作業範囲の外 | 端末の設定の `types.py` の `SourceEntry`・`SettingsSourceRow` の既定値、`route.py`・設定の移し替えの `service.py`・端末の設定の `service.py` の `True`、生成した `models.SourceEntry` の既定値 | 既存を使用する。値は生成した `models.SourceEntry` の既定値を参照し、dev-docs の 4 か所の `True` をこの定数に置き換える |
-    | 書き込みの応答の型 `CommitResponse`・`CommitProblem`・`CommitConflict`・`CommitScriptOutput`・`CommitResultItem`・`CommitCreated`・`CommitViolation` と定数 `COMMIT_PROBLEM_DETAIL` | 書き込み・`commits`・`conflict`・`problem`・`nextSteps`・`results`・応答の型 | 生成したモデル `models`（project-index の OpenAPI に書き込みの API が無く、生成されない）、メタデータの commits.py の `CommitResult`・`ConflictResult`・`ConflictScript`（画面の API の応答の型）と、`PlainMapping` の応答を `get` で参照する内部の関数 | 別に新規作成する。画面の API の応答の型は変更の `key` に戻した後の型で、project-index の応答の構造と違う。応答を `get` で参照する内部の関数の既定値をこの型に集め、#392 で OpenAPI に書き込みの API が載ったら生成したモデルに置き換える |
+    | 書き込みの応答の型 `CommitResponse`・`CommitProblem`・`CommitConflict`・`CommitScriptOutput`・`CommitResultItem`・`CommitCreated`・`CommitViolation` | 書き込み・`commits`・`conflict`・`problem`・`nextSteps`・`results`・応答の型 | 生成したモデル `models`（project-index の OpenAPI に書き込みの API が無く、生成されない）、メタデータの commits.py の `CommitResult`・`ConflictResult`・`ConflictScript`（画面の API の応答の型）と、`PlainMapping` の応答を `get` で参照する内部の関数 | 別に新規作成する。画面の API の応答の型は変更の `key` に戻した後の型で、project-index の応答の構造と違う。応答を `get` で参照する内部の関数の既定値をこの型に集め、#392 で OpenAPI に書き込みの API が載ったら生成したモデルに置き換える |
     | メソッド `IndexedDocument.name`（文書の名前） | 文書の名前・`name`・`document_name` | 画面の API の nav.py の公開の関数 `document_name`、変換の service.py の `metadata.get("name") or found.id` | 既存を広げる。同じ式が画面の API と変換に別々にあり、変換から画面の API へ依存させないため、両方が参照する索引の文書の型のメソッドへ移し、`document_name` を除く |
     | 生成したモデル `models`（`integrations/project_index/models.py`） | 応答の型・`Response`・`Mapping[str, Any]`・`parse_` | このファイルの `SourceConfig.value`・`SettingsSourcesView.rows` の辞書、`parse_document`・`parse_document_list`・`parse_datetime` の手で記載した読み取り | 既存を置き換える。応答の型は project-index の OpenAPI から生成し、手で記載した読み取りと `parse_datetime` を除く。dev-docs が情報を加える型（`IndexedDocument`・`SourceView` など）は残す |

@@ -120,7 +120,7 @@ data_models:
     usecase: 設定の移し替え
     role: DTO
     summary: '`export_sources` の手順が project-index へ移す、端末の設定の `sources[]` の 1 行と、取得した project-index の端末の設定の行'
-    description: '`pydantic.BaseModel`（`extra="ignore"`）。行の既定値をこの型に持ち、設定の移し替えの service.py は行の辞書を `get` せずにこの型を参照する。前のバージョンの設定は今のスキーマで検証しないため、`enabled`・`scope`・`outside_read`・`storage` は素の値のまま受け、値を変えずに保存で送信する。保存で送信するキーは、元の行が持っていたキー（`model_fields_set`）だけにする。'
+    description: '`pydantic.BaseModel`（`extra="ignore"`・`coerce_numbers_to_str=True`）。行の既定値と文字列への変換をこの型に持ち、設定の移し替えの service.py は行の辞書を `get` せずにこの型を参照する。前のバージョンの設定は今のスキーマで検証しないため、`id` の数は文字列にし（`coerce_numbers_to_str`）、`enabled`・`scope`・`outside_read`・`storage` は素の値のまま受け、値を変えずに保存で送信する。保存で送信するキーは、元の行が持っていたキー（`model_fields_set`）だけにする。'
     properties:
       - name: id
         title: 配信元の ID
@@ -133,7 +133,7 @@ data_models:
         type: list[str]
         access: 公開
         default: '[]'
-        description: 文字列 1 つは要素 1 つの配列、`None` は空の配列にする（`field_validator` の `mode="before"`）
+        description: '`field_validator` の `mode="before"` で、文字列 1 つは要素 1 つの配列、`None` は空の配列、配列は要素ごとに `str()` にした配列にする'
       - name: enabled
         title: 配信するか
         type: PlainValue

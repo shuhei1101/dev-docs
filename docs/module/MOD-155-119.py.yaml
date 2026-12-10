@@ -279,7 +279,7 @@ functions:
          - `ProjectIndexUnreachableError` の場合、`ProjectIndexUnreachableMigrationError`（`unconfirmed` は `False`）を送出する
          - `ProjectIndexResponseError` の場合、ステータスと要約で `MigrationFailedError` を送出する
       2. `sources` の行ごとに、前のバージョンの配信元の行（`LegacySourceRow`。取得した行も同じ型にする）にし、配信元の ID を求める。ID は `id`、無ければ `config` の各ファイルを YAML として読み込み、読めた辞書を上から順に重ねた `name`（参照できないファイルは飛ばす）
-         - ID を求められない行は `sources` に残し、`config` を `, ` でつないだ文字列を `unresolved` に加える
+         - ID を求められない行は `sources` に残し、`config` を `, ` でつないだ文字列を `unresolved` に加える。`LegacySourceRow` の検証に合格しない行（`ValidationError`）も同じく残し、元の行の `config` が配列なら要素を文字列にして `, ` でつないだ文字列、文字列ならその文字列（どちらでもなければ空の文字列）を `unresolved` に加える
          - 取得した行に同じ ID があり、内容が同じ行は移した行にする。内容は、既定値（`enabled` が `true`・`outside_read` が `OUTSIDE_READ_DEFAULT`・`scope` が空・`storage` が無い）と同じキーを除いた `config`・`enabled`・`scope`・`outside_read`・`storage` で比べる
          - 同じ ID で内容が違う行は `sources` に残し、ID を `kept` に加える
          - それ以外の行は加える行にする

@@ -45,6 +45,7 @@ tags:
   - name: topic:型ヒント
   - name: tool:yaml
   - name: topic:json
+  - name: topic:既定値
 test_files:
   - tests/unit/dev_docs/shared/test_plain_value.py
 functions:
@@ -134,7 +135,7 @@ functions:
     container: shared/plain_value.py
     usecase: 共通
     role: 変換
-    summary: 辞書のキーの値を文字列にし、無いか空なら既定を返却する
+    summary: 辞書のキーの値を文字列にし、無いか偽の値なら既定を返却する
     scope: public
     thread_safe: true
     args:
@@ -156,13 +157,13 @@ functions:
         required: false
         passing: positional
         default: '""'
-        description: キーが無い・値が `None`・空の文字列のときに返却する文字列
+        description: キーが無い・値が偽（`None`・空の文字列・`0`・`False`・空の配列・空の辞書）のときに返却する文字列
     returns:
       type: str
       description: 値の `str()`、または `default`
     process: |-
-      1. `mapping` の `key` の値が無いか、`None` か、空の文字列なら `default` を返却する
-      2. それ以外は値を `str()` にして返却する（`0`・`False` も文字列にする）
+      1. `mapping` の `key` の値が無いか、偽（`None`・空の文字列・`0`・`False`・空の配列・空の辞書）なら `default` を返却する（置き換える前の `str(m.get(k) or default)` と同じ判定）
+      2. それ以外は値を `str()` にして返却する
     unit_tests:
       - name: test_text_of
         case: 正常
@@ -178,10 +179,10 @@ functions:
         expected: '`x`・`x`・`x` と `""`'
       - name: test_text_of_when_falsy_value
         case: 正常
-        summary: 0 と False は既定にしない
+        summary: 0 と False も既定
         condition: '`{"a": 0, "b": False}` の `a`・`b`（`default` は `x`）'
         mock: なし
-        expected: '`"0"`・`"False"`'
+        expected: '`x`・`x`'
   - name: sequence_of
     title: 配列の要素の並び
     kind: 関数
