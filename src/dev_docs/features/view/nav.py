@@ -6,7 +6,6 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import PurePosixPath
-from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
 
@@ -18,7 +17,13 @@ from dev_docs.features.view.paths import page_path
 from dev_docs.features.view.types import NavItem, NavTab
 from dev_docs.integrations.project_index.types import DocumentRow, IndexedDocument, SourceView
 from dev_docs.shared.errors import InvalidArgumentError
-from dev_docs.shared.plain_value import PlainMapping, PlainValue
+from dev_docs.shared.plain_value import (
+    PlainMapping,
+    PlainValue,
+    mapping_of,
+    mappings_of,
+    text_of,
+)
 
 OTHER_GROUP = "その他"
 FOLDER_GROUP_BY = "@folder"
@@ -28,16 +33,11 @@ INDEX_FILE = "index.yaml"
 GLOB_CHARS = ("*", "?", "[")
 
 
-def document_name(document: IndexedDocument) -> str:
-    """文書の名前（メタデータの `name`、空か無ければ文書の ID）を返却する。"""
-    return str(document.metadata.get("name") or document.id)
-
-
 def _link(document: IndexedDocument, title: str | None = None) -> NavItem:
     """文書をサイドバーの `page` の項目にする。"""
     return NavItem(
         kind="page",
-        title=title or document_name(document),
+        title=title or document.name,
         path=page_path(document),
         excluded=document.excluded,
     )
@@ -48,7 +48,7 @@ def _documents_of(documents: Sequence[IndexedDocument], kind: str) -> list[Index
     return sorted((d for d in documents if d.kind == kind), key=page_path)
 
 
-def _filter_of(spec: Mapping[str, Any]) -> Condition | Group | None:
+def _filter_of(spec: PlainMapping) -> Condition | Group | None:
     """`auto.filter` を条件の木にする（読み取れない条件は `ValidationError`）。"""
     raw = spec.get("filter")
     if raw is None:
@@ -59,7 +59,7 @@ def _filter_of(spec: Mapping[str, Any]) -> Condition | Group | None:
 
 def _select(
     documents: Sequence[IndexedDocument],
-    spec: Mapping[str, Any],
+    spec: PlainMapping,
     *,
     fields: Mapping[str, str],
     today: date,
@@ -90,7 +90,7 @@ def _columns(rows: Mapping[str, DocumentRow], kind: str) -> Mapping[str, str]:
     return row.metadata if row is not None else {}
 
 
-def _group_value(document: IndexedDocument, key: str, columns: Mapping[str, str]) -> Any:
+def _group_value(document: IndexedDocument, key: str, columns: Mapping[str, str]) -> PlainValue:
     """`group_by` の値を、共通のキー・対応付けた列・文書の YAML の項目のパスの順で取得する。"""
     # 共通のキー: project-index が組み立てた文書のメタデータから取得する
     if key in METADATA_KEYS:
@@ -117,7 +117,7 @@ def _group_value(document: IndexedDocument, key: str, columns: Mapping[str, str]
 
 def _auto(
     documents: Sequence[IndexedDocument],
-    spec: Mapping[str, Any],
+    spec: PlainMapping,
     *,
     fields: Mapping[str, str],
     today: date,
@@ -220,13 +220,13 @@ def _folder_items(
 
 
 def _manual_pages(
-    view: SourceView, documents: Sequence[IndexedDocument], items: Sequence[Mapping[str, Any]]
+    view: SourceView, documents: Sequence[IndexedDocument], items: Sequence[PlainMapping]
 ) -> set[str]:
     """`items[]` を `group` の入れ子までたどり、手で記載した `page` が指す文書のページのパスを集める。"""
     found: set[str] = set()
     for item in items:
         if "group" in item:
-            found |= _manual_pages(view, documents, item.get("items") or [])
+            found |= _manual_pages(view, documents, mappings_of(item.get("items")))
         elif "page" in item:
             document = _page(view, documents, str(item["page"]))
             if document is not None:
@@ -237,7 +237,7 @@ def _manual_pages(
 def _items(
     view: SourceView,
     documents: Sequence[IndexedDocument],
-    items: Sequence[Mapping[str, Any]],
+    items: Sequence[PlainMapping],
     *,
     fields: Mapping[str, str],
     today: date,
@@ -250,7 +250,7 @@ def _items(
             children = _items(
                 view,
                 documents,
-                item.get("items") or [],
+                mappings_of(item.get("items")),
                 fields=fields,
                 today=today,
                 excluded=excluded,
@@ -261,17 +261,17 @@ def _items(
             # 無い文書は飛ばす（nav の検査は project-index が行う）
             if document is None:
                 continue
-            result.append(_link(document, item.get("title")))
+            result.append(_link(document, text_of(item, "title")))
         elif "auto" in item:
             auto = _auto(
                 documents,
-                item["auto"],
+                mapping_of(item["auto"]),
                 fields=fields,
                 today=today,
                 rows={row.id: row for row in view.documents},
                 excluded=excluded,
             )
-            title = item.get("title")
+            title = text_of(item, "title")
             # 見出しを持たない並びは、title があれば各行の名前を上書きする
             if title and all(entry.kind == "page" for entry in auto):
                 auto = [_link_titled(entry, title) for entry in auto]
@@ -333,19 +333,14 @@ def build_nav(view: SourceView, documents: Sequence[IndexedDocument]) -> list[Na
             items=_items(
                 view,
                 documents,
-                _mappings(tab.get("items")),
+                mappings_of(tab.get("items")),
                 fields=fields,
                 today=today,
-                excluded=_manual_pages(view, documents, _mappings(tab.get("items"))),
+                excluded=_manual_pages(view, documents, mappings_of(tab.get("items"))),
             ),
         )
-        for tab in _mappings(nav.get("tabs"))
+        for tab in mappings_of(nav.get("tabs"))
     ]
-
-
-def _mappings(value: PlainValue) -> list[PlainMapping]:
-    """配列の要素のうち辞書を並べる（配列でなければ空の並び）。"""
-    return [tab for tab in value if isinstance(tab, Mapping)] if isinstance(value, list) else []
 
 
 def first_page(tab: NavTab) -> str | None:

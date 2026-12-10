@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any
 
 from dev_docs.features.convert.diagram_kinds import (
     DEFAULT_LINE,
@@ -14,6 +13,14 @@ from dev_docs.features.convert.diagram_kinds import (
     NODE_KINDS,
 )
 from dev_docs.features.convert.types import DiagramHead, DiagramKind
+from dev_docs.shared.plain_value import (
+    PlainDict,
+    PlainMapping,
+    PlainValue,
+    mappings_of,
+    sequence_of,
+    text_of,
+)
 
 FLOW_KINDS = ("flowchart", "dataflow", "architecture")
 LEFT_TO_RIGHT_KINDS = ("dataflow", "architecture")
@@ -69,18 +76,12 @@ MERMAID_ID_CLICK = re.compile(
 )
 
 
-def _items(value: Mapping[str, Any], key: str) -> list[Mapping[str, Any]]:
-    """値の配列のうち、辞書の要素だけを取り出す。"""
-    items = value.get(key)
-    return [item for item in items if isinstance(item, Mapping)] if isinstance(items, list) else []
-
-
-def _quote(text: Any) -> str:
+def _quote(text: PlainValue) -> str:
     """Mermaid の文字列を閉じる `"` を `#quot;` にする。"""
     return str(text).replace('"', "#quot;")
 
 
-def _comment_safe(value: Any) -> Any:
+def _comment_safe(value: PlainValue) -> PlainValue:
     """マーカーの JSON の文字の値とキーの `--` を `- -` にする（HTML のコメントを閉じないため）。"""
     if isinstance(value, str):
         # `---` は 1 回の置き換えで `- --` になるため、無くなるまで置き換える
@@ -88,13 +89,13 @@ def _comment_safe(value: Any) -> Any:
             value = value.replace("--", "- -")
         return value
     if isinstance(value, Mapping):
-        return {_comment_safe(key): _comment_safe(item) for key, item in value.items()}
+        return {str(_comment_safe(key)): _comment_safe(item) for key, item in value.items()}
     if isinstance(value, list):
         return [_comment_safe(item) for item in value]
     return value
 
 
-def _marker(name: str, value: Mapping[str, Any]) -> str:
+def _marker(name: str, value: PlainMapping) -> str:
     """`<!-- {name}: {JSON} -->` のマーカーを組み立てる。"""
     return f"<!-- {name}: {json.dumps(_comment_safe(value), ensure_ascii=False)} -->"
 
@@ -106,7 +107,7 @@ class _MapData:
         self.notes: dict[str, dict[str, str]] = {}
         self.layout: dict[str, dict[str, str]] = {}
 
-    def note(self, key: str, text: Any) -> None:
+    def note(self, key: str, text: PlainValue) -> None:
         """値があれば、`key` のツールチップに出す説明を入れる。"""
         if text:
             self.notes[key] = {"text": str(text)}
@@ -115,7 +116,7 @@ class _MapData:
         """補足のマーカー（`notes`・`layout` がどちらも空なら `None`）。"""
         if not self.notes and not self.layout:
             return None
-        data: dict[str, Any] = {"version": MAP_DATA_VERSION}
+        data: PlainDict = {"version": MAP_DATA_VERSION}
         if self.notes:
             data["notes"] = self.notes
         if self.layout:
@@ -133,7 +134,7 @@ def _map_block(code: str, head: DiagramHead, data: _MapData | None = None) -> st
     return "\n\n".join(parts)
 
 
-def _node_class(node: Mapping[str, Any]) -> str:
+def _node_class(node: PlainMapping) -> str:
     """ノードの `kind` から Mermaid のクラスを決める。"""
     return NODE_KINDS.get(str(node.get("kind", DEFAULT_NODE_KIND)), NODE_KINDS[DEFAULT_NODE_KIND])
 
@@ -165,14 +166,14 @@ def _link_href(href: str) -> str:
 
 
 def _click_lines(
-    value: Mapping[str, Any],
+    value: PlainMapping,
     ids: _NodeIds,
     drawn: Mapping[str, str],
     link: Callable[[str], str | None],
 ) -> list[str]:
     """`clicks` のうち、図にあるノードを指し、リンク先が決まる要素を `click` の行にする。"""
     lines: list[str] = []
-    for click in _items(value, "clicks"):
+    for click in mappings_of(value.get("clicks")):
         original = str(click.get("id", ""))
         # 図に無いノード: `click` のためだけにノードを増やさない
         if original not in ids.ids or ids.ids[original] not in drawn:
@@ -186,7 +187,7 @@ def _click_lines(
 
 
 def _flowchart(
-    value: Mapping[str, Any], kind: DiagramKind, link: Callable[[str], str | None]
+    value: PlainMapping, kind: DiagramKind, link: Callable[[str], str | None]
 ) -> tuple[list[str], _MapData]:
     """flow 系の値を `flowchart` の行と補足にする。"""
     # 向き: 指定があればその値、無ければ図の種類の既定
@@ -198,7 +199,7 @@ def _flowchart(
         else "TD"
     )
     data = _MapData()
-    nodes, edges = _items(value, "nodes"), _items(value, "edges")
+    nodes, edges = mappings_of(value.get("nodes")), mappings_of(value.get("edges"))
     ids = _NodeIds(
         {str(node["id"]) for node in nodes}
         | {str(edge[end]) for edge in edges for end in ("from", "to")}
@@ -233,7 +234,7 @@ def _flowchart(
     if isinstance(frame, Mapping):
         framed = [
             ids.get(str(node_id))
-            for node_id in frame.get("nodes") or []
+            for node_id in sequence_of(frame.get("nodes"))
             if ids.get(str(node_id)) in node_lines
         ]
         lines.append(f'  subgraph frame ["{_quote(frame.get("label", ""))}"]')
@@ -245,7 +246,7 @@ def _flowchart(
     return lines, data
 
 
-def _state_ends(transition: Mapping[str, Any]) -> tuple[str, str]:
+def _state_ends(transition: PlainMapping) -> tuple[str, str]:
     """遷移の元と先（`全状態`・`元の状態` は `representative` へ置き換える）。"""
     source = str(transition.get("from", ""))
     target = str(transition.get("to", ""))
@@ -256,7 +257,7 @@ def _state_ends(transition: Mapping[str, Any]) -> tuple[str, str]:
     return source, target
 
 
-def _state_label(transition: Mapping[str, Any]) -> str | None:
+def _state_label(transition: PlainMapping) -> str | None:
     """遷移のラベル（`{trigger} [{condition}]`。どちらも無ければ `None`）。"""
     parts = [
         str(transition["trigger"]) if transition.get("trigger") else "",
@@ -265,10 +266,10 @@ def _state_label(transition: Mapping[str, Any]) -> str | None:
     return " ".join(part for part in parts if part) or None
 
 
-def _state(value: Mapping[str, Any]) -> list[str]:
+def _state(value: PlainMapping) -> list[str]:
     """状態遷移の値を `stateDiagram-v2` の行にする。"""
-    transitions = _items(value, "transitions")
-    names: list[str] = [str(item["name"]) for item in _items(value, "states")]
+    transitions = mappings_of(value.get("transitions"))
+    names: list[str] = [str(item["name"]) for item in mappings_of(value.get("states"))]
     # 遷移の端に出た `states` に無い状態も追加する
     for transition in transitions:
         for end in _state_ends(transition):
@@ -293,7 +294,7 @@ def _state(value: Mapping[str, Any]) -> list[str]:
     return lines
 
 
-def er_table_titles(tables: Sequence[Mapping[str, Any]]) -> dict[str, str]:
+def er_table_titles(tables: Sequence[PlainMapping]) -> dict[str, str]:
     """同じ文書の `tables[]` から、テーブルの物理名と論理名のどちらからも論理名を検索する表を作る。"""
     titles: dict[str, str] = {}
     for table in tables:
@@ -307,21 +308,19 @@ def er_table_titles(tables: Sequence[Mapping[str, Any]]) -> dict[str, str]:
     return titles
 
 
-def _er_columns(
-    entity: Mapping[str, Any], by_title: Mapping[str, Mapping[str, Any]]
-) -> list[dict[str, str]]:
+def _er_columns(entity: PlainMapping, by_title: Mapping[str, PlainMapping]) -> list[dict[str, str]]:
     """実体の列（`columns` を持たなければ論理名が実体の名前のテーブルの列）を、型・名前・キー・説明にする。"""
     # 実体が列を持つ: その列の `key` を使用する
-    if _items(entity, "columns"):
+    if mappings_of(entity.get("columns")):
         columns: list[dict[str, str]] = []
-        for column in _items(entity, "columns"):
+        for column in mappings_of(entity.get("columns")):
             key = str(column.get("key", ""))
             columns.append(
                 {
-                    "type": str(column.get("type") or ER_DEFAULT_TYPE),
+                    "type": text_of(column, "type", ER_DEFAULT_TYPE),
                     "name": str(column["name"]),
                     "key": key if key in ER_COLUMN_KEYS else "",
-                    "note": str(column.get("comment") or ""),
+                    "note": text_of(column, "comment"),
                 }
             )
         return columns
@@ -329,22 +328,22 @@ def _er_columns(
     table = by_title.get(str(entity.get("name")))
     return [
         {
-            "type": str(column.get("type") or ER_DEFAULT_TYPE),
+            "type": text_of(column, "type", ER_DEFAULT_TYPE),
             "name": str(column["name"]),
             "key": ", ".join(mark for flag, mark in ER_TABLE_KEYS if column.get(flag)),
-            "note": str(column.get("comment") or column.get("title") or ""),
+            "note": text_of(column, "comment", text_of(column, "title")),
         }
-        for column in (_items(table, "columns") if table is not None else [])
+        for column in (mappings_of(table.get("columns")) if table is not None else [])
     ]
 
 
 def _er_relations(
-    value: Mapping[str, Any], entities: Mapping[str, list[dict[str, str]]]
+    value: PlainMapping, entities: Mapping[str, list[dict[str, str]]]
 ) -> tuple[list[str], dict[tuple[str, str], str]]:
     """描ける関連の行と、先の列に付ける `参照:` のコメントを組み立てる。"""
     lines: list[str] = []
     references: dict[tuple[str, str], str] = {}
-    for relation in _items(value, "relations"):
+    for relation in mappings_of(value.get("relations")):
         source, target = str(relation.get("from")), str(relation.get("to"))
         from_column, to_column = relation.get("from_column"), relation.get("to_column")
         from_mark = ER_FROM_MARKS.get(str(relation.get("from_cardinality")))
@@ -364,13 +363,12 @@ def _er_relations(
     return lines, references
 
 
-def _er(
-    value: Mapping[str, Any], tables: Sequence[Mapping[str, Any]]
-) -> tuple[list[str], _MapData]:
+def _er(value: PlainMapping, tables: Sequence[PlainMapping]) -> tuple[list[str], _MapData]:
     """ER 図の値を `erDiagram` の行と補足にする。"""
     by_title = {str(table.get("title")): table for table in tables}
     entities = {
-        str(entity["name"]): _er_columns(entity, by_title) for entity in _items(value, "entities")
+        str(entity["name"]): _er_columns(entity, by_title)
+        for entity in mappings_of(value.get("entities"))
     }
     relation_lines, references = _er_relations(value, entities)
     data = _MapData()
@@ -391,11 +389,11 @@ def _er(
 
 
 def render_diagram(
-    value: Mapping[str, Any],
+    value: PlainMapping,
     kind: DiagramKind,
     head: DiagramHead,
     *,
-    tables: Sequence[Mapping[str, Any]] = (),
+    tables: Sequence[PlainMapping] = (),
     link: Callable[[str], str | None],
 ) -> str:
     """`x-diagram` の種類で、値から本文に配置する map の範囲を組み立てる。"""

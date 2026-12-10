@@ -7,9 +7,11 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 
+from pydantic import BaseModel, ConfigDict, Field
+
 from dev_docs.integrations.project_index import models
 from dev_docs.shared.errors import Violation
-from dev_docs.shared.plain_value import PlainDict
+from dev_docs.shared.plain_value import PlainDict, text_of
 
 type SourceStateKind = Literal["serving", "not_served", "disabled", "pending_reload", "loading"]
 type FailureReason = Literal["timeout", "exit", "not_runnable", "invalid_yaml"]
@@ -36,6 +38,11 @@ class IndexedDocument:
     updated: datetime | None = None
     # 配信元の設定の `documents[].search_exclude` に該当するか（文書の一覧の `excluded`）
     excluded: bool = False
+
+    @property
+    def name(self) -> str:
+        """文書の名前（メタデータの `name`、空か無ければ文書の ID）を返却する。"""
+        return text_of(self.metadata, "name", self.id)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -241,3 +248,95 @@ def parse_document_list(
         documents.append(parse_document(source_id, item, record_index=record_index))
     # Git 管理外の配信元は `ref` が空の文字列
     return DocumentList(ref=value.ref or None, documents=documents)
+
+
+class CommitViolation(BaseModel):
+    """書き込みの API の応答の `errors[]`・`conflict.errors[]` の 1 件。"""
+
+    model_config = ConfigDict(extra="ignore", coerce_numbers_to_str=True)
+
+    # `writes[{添字}]`・`deletes[{添字}]` で始まるパスか文書の ID。空は本文全体の違反
+    path: str = ""
+    reason: str = ""
+
+
+class CommitScriptOutput(BaseModel):
+    """書き込みの API の応答の `conflict.script`（衝突したときのスクリプトの出力）。"""
+
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    # 制限時間で止めたときは None
+    exit_code: int | None = Field(default=None, alias="exitCode")
+    timed_out: bool = Field(default=False, alias="timedOut")
+    stdout: str = ""
+    stderr: str = ""
+
+
+class CommitConflict(BaseModel):
+    """書き込みの API の応答の `conflict`。"""
+
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    # 差分確認は None
+    branch: str | None = None
+    base_commit: str = Field(default="", alias="baseCommit")
+    errors: list[CommitViolation] = Field(default_factory=list[CommitViolation])
+    # スクリプトの指定が無い・差分確認は None
+    script: CommitScriptOutput | None = None
+
+
+class CommitResultItem(BaseModel):
+    """書き込みの API の応答の `results[]` の 1 件。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    kind: str | None = None
+    index: int | None = None
+    id: str = ""
+    status: Literal["created", "updated", "deleted", "replaced"]
+    version: str | None = None
+    diff: str = ""
+
+
+class CommitCreated(BaseModel):
+    """書き込みの API の応答の `commit`（プッシュしたコミット）。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    sha: str
+    branch: str
+
+
+class CommitResponse(BaseModel):
+    """書き込みの API（`POST /sources/{source}/commits`）の 200 の応答。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    applied: bool = False
+    results: list[CommitResultItem] = Field(default_factory=list[CommitResultItem])
+    commit: CommitCreated | None = None
+    conflict: CommitConflict | None = None
+
+
+class CommitProblem(BaseModel):
+    """書き込みの API の 4xx・5xx の problem+json。"""
+
+    model_config = ConfigDict(extra="ignore", populate_by_name=True, coerce_numbers_to_str=True)
+
+    title: str | None = None
+    detail: str | None = None
+    # 編集を始めたときのコミットが起点に使えない理由（not_ancestor など）
+    reason: str | None = None
+    next_steps: list[str] = Field(default_factory=list[str], alias="nextSteps")
+    # 直コミットを許可していない種類（403）
+    kinds: list[str] = Field(default_factory=list[str])
+    errors: list[CommitViolation] = Field(default_factory=list[CommitViolation])
+
+    def message(self, status: int) -> str:
+        """`detail`、無ければ `title`、無ければ状態コードの既定の説明を返却する。"""
+        if self.detail:
+            return self.detail
+        if self.title:
+            return self.title
+        fallback = f"project-index が {status} を返却しました"
+        return fallback

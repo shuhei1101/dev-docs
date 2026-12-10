@@ -6,7 +6,7 @@ import asyncio
 import hashlib
 from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
-from typing import Any, Literal, cast
+from typing import Literal, cast
 from urllib.parse import quote
 
 import httpx
@@ -46,6 +46,7 @@ from dev_docs.shared.errors import (
     UnknownSourceError,
     Violation,
 )
+from dev_docs.shared.plain_value import PlainDict, PlainValue, mapping_of
 
 PROJECT_INDEX_DEFAULT = "http://127.0.0.1:8786"
 PROJECT_INDEX_TIMEOUT_SEC = 45
@@ -156,7 +157,7 @@ class ProjectIndexClient:
         path: str,
         *,
         params: Mapping[str, str | int | None] | None = None,
-        body: Any = None,
+        body: PlainValue = None,
     ) -> httpx.Response:
         """project-index へ 1 回要求し、つながらない・打ち切った・断られたことを例外に変える。"""
         query = {key: value for key, value in (params or {}).items() if value is not None}
@@ -298,7 +299,7 @@ class ProjectIndexClient:
         # YAML として読み込めなかった文書は値を持たない
         if value.value is not None:
             metadata = value.metadata
-            listed: dict[str, Any] = (
+            listed: PlainDict = (
                 metadata.model_dump(include=set(LISTED_METADATA_KEYS))
                 if metadata is not None
                 else dict.fromkeys(LISTED_METADATA_KEYS)
@@ -346,7 +347,7 @@ class ProjectIndexClient:
         include_excluded: bool = False,
     ) -> SearchHits:
         """単語を含む文書と一致した箇所を返却する。"""
-        params: dict[str, Any] = {"q": q, "ref": ref, "limit": limit}
+        params: dict[str, str | int | None] = {"q": q, "ref": ref, "limit": limit}
         if include_excluded:
             params["include_excluded"] = "true"
         response = await self.request("GET", f"/sources/{_seg(source)}/search", params=params)
@@ -406,10 +407,10 @@ class ProjectIndexClient:
         )
 
     async def put_settings_sources(
-        self, rows: list[dict[str, Any]], *, expected_version: str | None = None
+        self, rows: list[PlainDict], *, expected_version: str | None = None
     ) -> SettingsSourcesView:
         """`sources[]` の全行の保存と読み直しを依頼し、保存した後の行・状態・内容のバージョンを返却する。"""
-        body: dict[str, Any] = {"sources": rows}
+        body: PlainDict = {"sources": rows}
         if expected_version is not None:
             body["expectedVersion"] = expected_version
         response = await self.request("PUT", "/settings/sources", body=body)
@@ -423,7 +424,7 @@ class ProjectIndexClient:
         return await self.settings_sources()
 
     async def save_settings_sources(
-        self, rows: list[dict[str, Any]], *, expected_version: str | None
+        self, rows: list[PlainDict], *, expected_version: str | None
     ) -> None:
         """内容のバージョンを照合して `sources[]` の全行を保存する。保存した後の行は取得しない。"""
         response = await self.request(
@@ -442,7 +443,7 @@ class ProjectIndexClient:
 
     async def commit_documents(
         self, source_id: str, body: Mapping[str, object]
-    ) -> tuple[int, dict[str, Any]]:
+    ) -> tuple[int, PlainDict]:
         """書き込みの API へ 1 回送信し、状態コードと本文（200 の応答か problem+json）を返却する。"""
         # 書き込みは検査・コミット・プッシュまで待つため、読み取りの制限時間ではなく書き込みの上限で打ち切る
         limit = PROJECT_INDEX_WRITE_TIMEOUT_SEC
@@ -464,10 +465,10 @@ class ProjectIndexClient:
             raise self._unreachable(str(error)) from error
         # 4xx・5xx も例外にせず、変更ごとの理由への戻しは呼び出し元に任せる
         try:
-            parsed = response.json()
+            parsed: PlainValue = response.json()
         except ValueError:
             parsed = {"detail": response.text[:SUMMARY_CHARS]}
-        return response.status_code, parsed if isinstance(parsed, dict) else {}
+        return response.status_code, dict(mapping_of(parsed))
 
 
 def build_source_view(source: str, config: SourceConfig, refs: RefList) -> SourceView:
@@ -483,7 +484,7 @@ def build_source_view(source: str, config: SourceConfig, refs: RefList) -> Sourc
             DocumentRow(
                 id=row.id,
                 paths=list(row.paths),
-                schema=dict(schemas.get(row.id) or {}),
+                schema=dict(mapping_of(schemas.get(row.id))),
                 title=row.title,
                 records=row.records,
                 search=row.search,

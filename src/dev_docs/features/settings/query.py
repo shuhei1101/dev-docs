@@ -6,11 +6,11 @@ import os
 from collections.abc import Mapping
 from importlib import resources
 from pathlib import Path
-from typing import Any
 
 from dev_docs.features.settings.types import TerminalConfig, TerminalConfigInvalidError
 from dev_docs.shared.errors import Violation
 from dev_docs.shared.paths import normalize_path
+from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, mappings_of, text_of
 from dev_docs.shared.schema_check import schema_violations
 from dev_docs.shared.yaml_io import YamlLoadError, load_yaml
 
@@ -31,7 +31,7 @@ PORT_MAX = 65535
 
 def xdg_base_dir(env: Mapping[str, str], name: str, default: str) -> Path:
     """XDG の環境変数の値を、空の文字列か相対パスなら既定に替えて返却する。"""
-    value = env.get(name) or ""
+    value = text_of(env, name)
     # XDG Base Directory Specification は相対パスを無効として無視する
     return normalize_path(value if os.path.isabs(value) else default)
 
@@ -54,18 +54,18 @@ def state_dir_path(value: str | None, env: Mapping[str, str]) -> Path:
     return xdg_base_dir(env, XDG_STATE_HOME_ENV, DEFAULT_STATE_HOME) / STATE_SUBDIR
 
 
-def _settings_schema() -> dict[str, Any]:
+def _settings_schema() -> PlainMapping:
     """配布に同梱した端末の設定のスキーマを読み込む。"""
     text = resources.files("dev_docs").joinpath(SETTINGS_SCHEMA).read_text(encoding="utf-8")
     loaded = load_yaml(text)
     # 同梱したスキーマの最上位は辞書
     if not isinstance(loaded, dict):
         raise TypeError(f"{SETTINGS_SCHEMA} の最上位が辞書ではありません")
-    schema: dict[str, Any] = loaded
+    schema: PlainMapping = loaded
     return schema
 
 
-def validate_terminal_config(value: Any) -> list[Violation]:
+def validate_terminal_config(value: PlainValue) -> list[Violation]:
     """端末の設定の値をスキーマと行の間の決まりで確認し、違反を全て返却する。"""
     violations = schema_violations(_settings_schema(), value)
     if not isinstance(value, dict):
@@ -107,35 +107,35 @@ def load_terminal_config(path: Path, *, env: Mapping[str, str] | None = None) ->
     )
     raw_log_dir = config.get("log_dir")
     log_dir = normalize_path(raw_log_dir) if isinstance(raw_log_dir, str) else state_dir / "logs"
-    values: dict[str, Any] = {
+    values: PlainDict = {
         key: config[key]
         for key in ("port", "bind", "project_index", "mdmark_version")
         if key in config
     }
-    return TerminalConfig(
-        file=path,
-        version=str(config["version"]),
-        clone=normalize_path(str(config["clone"])),
-        state_dir=state_dir,
-        log_dir=log_dir,
-        leftover_sources=_leftover_ids(config.get("sources")),
-        **values,
+    return TerminalConfig.model_validate(
+        {
+            "file": path,
+            "version": str(config["version"]),
+            "clone": normalize_path(str(config["clone"])),
+            "state_dir": state_dir,
+            "log_dir": log_dir,
+            "leftover_sources": _leftover_ids(config.get("sources")),
+            **values,
+        }
     )
 
 
-def _leftover_ids(sources: Any) -> list[str]:
+def _leftover_ids(sources: PlainValue) -> list[str]:
     """前のバージョンから残った `sources` の行の ID（無ければ `config` の先頭）を並べる。"""
-    if not isinstance(sources, list):
-        return []
     ids: list[str] = []
-    for row in sources:
-        if not isinstance(row, dict):
-            continue
+    for row in mappings_of(sources):
         config = row.get("config")
         first = config[0] if isinstance(config, list) and config else config
-        name = row.get("id") or first
+        # `id` が無いか空の行: `config` の先頭を ID にする
+        fallback = str(first) if first else ""
+        name = text_of(row, "id", fallback)
         if name:
-            ids.append(str(name))
+            ids.append(name)
     return ids
 
 

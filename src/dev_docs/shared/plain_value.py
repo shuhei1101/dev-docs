@@ -31,3 +31,31 @@ def as_sequence(value: PlainValue) -> Sequence[PlainValue]:
     if isinstance(value, Sequence) and not isinstance(value, str):
         return value
     raise TypeError(f"配列ではありません（{type(value).__name__}）")
+
+
+def text_of(mapping: Mapping[str, PlainValue], key: str, default: str = "") -> str:
+    """辞書のキーの値を文字列にし、無いか偽の値なら既定を返却する。"""
+    value = mapping.get(key)
+    # 無い・None・空の文字列・0・False・空の配列・空の辞書: 既定
+    if not value:
+        return default
+    return str(value)
+
+
+def sequence_of(value: PlainValue) -> list[PlainValue]:
+    """素の値が配列ならその要素の並び、配列でなければ空の並びを返却する。"""
+    if isinstance(value, Sequence) and not isinstance(value, str):
+        return list(value)
+    return []
+
+
+def mappings_of(value: PlainValue) -> list[PlainMapping]:
+    """素の値が配列なら辞書の要素だけの並び、配列でなければ空の並びを返却する。"""
+    return [item for item in sequence_of(value) if isinstance(item, Mapping)]
+
+
+def mapping_of(value: PlainValue) -> PlainMapping:
+    """素の値が辞書ならその辞書、辞書でなければ空の辞書を返却する。"""
+    if isinstance(value, Mapping):
+        return value
+    return {}

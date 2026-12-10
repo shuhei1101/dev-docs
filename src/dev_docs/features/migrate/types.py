@@ -7,6 +7,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Literal
 
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from dev_docs.integrations.project_index.types import OUTSIDE_READ_DEFAULT
 from dev_docs.main import EXIT_CONFIG_INVALID
 from dev_docs.shared.plain_value import PlainDict, PlainValue
 
@@ -123,3 +126,37 @@ class ProjectIndexUnreachableMigrationError(MigrationError):
         self.address = address
         self.reason = reason
         self.unconfirmed = unconfirmed
+
+
+class LegacySourceRow(BaseModel):
+    """`export_sources` の手順が移す、端末の設定の `sources[]` の 1 行と、取得した project-index の行。
+
+    前のバージョンの設定は今のスキーマで検証しないため、`id` の数は文字列にし、
+    `enabled`・`scope`・`outside_read`・`storage` は素の値のまま受けて値を変えずに保存で送信する。
+    """
+
+    model_config = ConfigDict(extra="ignore", coerce_numbers_to_str=True)
+
+    # `sources[{n}]` の書式は状態の ID のため、`id` を省いた行として扱う
+    id: str | None = None
+    config: list[str] = Field(default_factory=list[str])
+    enabled: PlainValue = True
+    scope: PlainValue = None
+    outside_read: PlainValue = OUTSIDE_READ_DEFAULT
+    storage: PlainValue = None
+
+    @field_validator("config", mode="before")
+    @classmethod
+    def _config_list(cls, value: object) -> object:
+        """文字列 1 つは要素 1 つの配列、`None` は空の配列、配列は要素ごとに文字列にする。"""
+        # 文字列 1 つ: 要素 1 つの配列
+        if isinstance(value, str):
+            return [value]
+        # 省いた: 空の配列
+        if value is None:
+            return []
+        # 配列: 要素を文字列にする
+        if isinstance(value, list):
+            return [str(item) for item in value]  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
+        # それ以外: 検証で失敗させる
+        return value

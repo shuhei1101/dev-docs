@@ -34,7 +34,7 @@ from dev_docs.integrations.project_index.client import (
 from dev_docs.integrations.project_index.types import SettingsSourcesView
 from dev_docs.server.mcp.result import mcp_prompt_ids
 from dev_docs.shared.errors import ProjectIndexUnreachableError
-from dev_docs.shared.plain_value import PlainDict
+from dev_docs.shared.plain_value import PlainDict, text_of
 
 if TYPE_CHECKING:
     from dev_docs.features.migrate.types import SourcesPort
@@ -323,7 +323,7 @@ def _project_index_address(given: str | None, env: Mapping[str, str]) -> str:
     """`--project-index`、無ければ `PROJECT_INDEX_PORT`（無ければ 8786）から接続先を決める。"""
     if given:
         return given
-    port = env.get(PROJECT_INDEX_PORT_ENV) or PROJECT_INDEX_PORT_DEFAULT
+    port = text_of(env, PROJECT_INDEX_PORT_ENV, PROJECT_INDEX_PORT_DEFAULT)
     return f"http://127.0.0.1:{port}"
 
 
