@@ -3,19 +3,17 @@
 from __future__ import annotations
 
 import asyncio
-import io
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal
-
-from ruamel.yaml import YAML
 
 from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.client import ProjectIndexClient, build_source_view
 from dev_docs.integrations.project_index.types import DocumentRow, IndexedDocument, RefList
 from dev_docs.shared.api_model import ApiModel
 from dev_docs.shared.plain_value import PlainValue
+from dev_docs.shared.yaml_io import dump_yaml
 
 __all__ = [
     "KIND_SPECS",
@@ -202,11 +200,7 @@ def _text(value: PlainValue) -> str:
     if value is None:
         return ""
     if isinstance(value, (dict, list)):
-        dumper = YAML(typ="safe", pure=True)
-        dumper.default_flow_style = False
-        buffer = io.StringIO()
-        dumper.dump(value, buffer)
-        return buffer.getvalue().strip()
+        return dump_yaml(value).strip()
     return str(value)
 
 
