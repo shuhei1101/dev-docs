@@ -87,19 +87,6 @@ functions:
       type: list[str]
       description: 要素を文字列にした並び。配列でなければ空
     process: 1. 配列なら要素を文字列にした並びを、配列でなければ空の並びを返却する
-    unit_tests:
-      - name: test_as_list
-        case: 正常
-        summary: 配列の要素を文字列にする
-        condition: '`["a", 1]`'
-        mock: なし
-        expected: '`["a", "1"]`'
-      - name: test_as_list_when_not_list
-        case: 正常
-        summary: 配列でない
-        condition: '`"a"`'
-        mock: なし
-        expected: '`[]`'
   - name: _from_error
     title: 誤りの違反への変換
     kind: 関数
@@ -120,40 +107,9 @@ functions:
       type: list[Violation]
       description: 誤りから作った違反
     process: |-
-      1. `validator` が `required` で値が辞書の場合、`required` のキーのうち値に無いキーごとに、`absolute_path` にそのキーをつないだ項目のパスと `必須のキーが無い` の `Violation` を返却する（必須のキーの読み込み・項目のパスへの変換）
+      1. `validator` が `required` で値が辞書の場合（キーは文字列にして比べる）、`required` のキーのうち値に無いキーごとに、`absolute_path` にそのキーをつないだ項目のパスと `必須のキーが無い` の `Violation` を返却する（必須のキーの読み込み・項目のパスへの変換）
       2. `validator` が `additionalProperties` で値が辞書の場合、誤りのスキーマの `properties` に無いキーごとに、そのキーをつないだ項目のパスと `知らないキー` の `Violation` を返却する（項目のパスへの変換）
       3. それ以外は `absolute_path` を項目のパス（空なら `$`）にし（項目のパスへの変換）、`Violation` を 1 件返す。`rule` は、`type` なら `型が違う（期待: {validator_value}）`、`enum` なら `次のどれかにする: {validator_value}`、ほかは誤りの `message`
-    unit_tests:
-      - name: test_from_error_when_required
-        case: 正常
-        summary: 必須のキーが無い誤りは無いキーごと
-        condition: 'スキーマ `{"properties": {"s": {"required": ["a", "b"]}}}`、値 `{"s": {"a": 1}}` の誤り'
-        mock: なし
-        expected: '`[Violation(path="s.b", rule="必須のキーが無い")]`'
-      - name: test_from_error_when_additional_properties
-        case: 正常
-        summary: 知らないキーの誤りはキーごと
-        condition: 'スキーマ `{"properties": {"a": {}}, "additionalProperties": false}`、値 `{"a": 1, "x": 2}` の誤り'
-        mock: なし
-        expected: '`[Violation(path="x", rule="知らないキー")]`'
-      - name: test_from_error_when_type
-        case: 正常
-        summary: 型の誤り
-        condition: 'スキーマ `{"properties": {"a": {"type": "string"}}}`、値 `{"a": 1}` の誤り'
-        mock: なし
-        expected: '`[Violation(path="a", rule="型が違う（期待: string）")]`'
-      - name: test_from_error_when_enum
-        case: 正常
-        summary: 列挙の誤り（最上位）
-        condition: 'スキーマ `{"enum": ["x", "y"]}`、値 `"z"` の誤り'
-        mock: なし
-        expected: "`[Violation(path=\"$\", rule=\"次のどれかにする: ['x', 'y']\")]`"
-      - name: test_from_error_when_other
-        case: 正常
-        summary: その他の誤りは誤りの message
-        condition: 'スキーマ `{"minimum": 1}`、値 `0` の誤り'
-        mock: なし
-        expected: '`path` が `$`、`rule` が誤りの `message` の 1 件'
   - name: schema_violations
     title: スキーマの違反
     kind: 関数
@@ -187,7 +143,7 @@ functions:
       type: list[Violation]
       description: 違反の並び。無ければ空
     process: |-
-      1. `Draft202012Validator` を作る（`registry` があれば指定する）
+      1. `Draft202012Validator` を作り、引数と戻り値の型を持つ jsonschema の `Validator` の型で受ける（`registry` があれば指定する）
       2. `iter_errors` で誤りを全て取り、`absolute_path` を文字列にした並びの順に並べる
       3. 誤りごとに違反の並びにしてつなぎ（誤りの違反への変換）、返却する
     unit_tests:
@@ -209,6 +165,36 @@ functions:
         condition: 'スキーマ `{"$ref": "common.json#/$defs/name"}`、`common.json` に `{"$defs": {"name": {"type": "string"}}}`（`$schema` は Draft 2020-12）を登録した `registry`、値 `1`'
         mock: なし
         expected: '`[Violation(path="$", rule="型が違う（期待: string）")]`'
+      - name: test_schema_violations_when_required
+        case: 正常
+        summary: 必須のキーが無い誤りは無いキーごと
+        condition: 'スキーマ `{"properties": {"s": {"required": ["a", "b"]}}}`、値 `{"s": {"a": 1}}`'
+        mock: なし
+        expected: '`[Violation(path="s.b", rule="必須のキーが無い")]`'
+      - name: test_schema_violations_when_additional_properties
+        case: 正常
+        summary: 知らないキーの誤りはキーごと
+        condition: 'スキーマ `{"properties": {"a": {}}, "additionalProperties": false}`、値 `{"a": 1, "x": 2}`'
+        mock: なし
+        expected: '`[Violation(path="x", rule="知らないキー")]`'
+      - name: test_schema_violations_when_type
+        case: 正常
+        summary: 型の誤り
+        condition: 'スキーマ `{"properties": {"a": {"type": "string"}}}`、値 `{"a": 1}`'
+        mock: なし
+        expected: '`[Violation(path="a", rule="型が違う（期待: string）")]`'
+      - name: test_schema_violations_when_enum
+        case: 正常
+        summary: 列挙の誤り（最上位）
+        condition: 'スキーマ `{"enum": ["x", "y"]}`、値 `"z"`'
+        mock: なし
+        expected: "`[Violation(path=\"$\", rule=\"次のどれかにする: ['x', 'y']\")]`"
+      - name: test_schema_violations_when_other
+        case: 正常
+        summary: その他の誤りは誤りの message
+        condition: 'スキーマ `{"minimum": 1}`、値 `0`'
+        mock: なし
+        expected: '`path` が `$`、`rule` が誤りの `message` の 1 件'
 tags:
   - name: topic:ユーティリティ
     main: true
@@ -219,3 +205,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `_JsonValue`（jsonschema が受ける JSON の値の型） | JSON の値・`_JsonParameter`・`PlainValue`・`JsonValue` | 共通の `PlainValue`（YAML の日付・日時を持つ）、jsonschema の型スタブの `_JsonParameter`（内部の名前で import できない）、pydantic の `JsonValue`（`list`・`dict` で表して不変） | 別に新規作成する（jsonschema の `iter_errors` の引数の型と同じ構造を、このファイルの内部の型として持つ。素の値を渡すときに `cast` する） |
+    | `_keys`（誤りの値が辞書ならキーを文字列の並びにする。辞書でなければ `None`） | キー・`keys`・辞書として扱う・`_as_list`・`as_mapping` | 『必須のキーの読み込み』（`_as_list`。配列の要素を文字列にする）、共通の plain_value.py の `as_mapping`（素の値を受け、型を持たない jsonschema の誤りの値を受けない） | 別に新規作成する（`_as_list` は配列、`_keys` は辞書を受け、受ける値の構造が違う。辞書でないことを `None` で返却し、空の辞書と分ける） |
+    | `_validator`（スキーマの検査器を jsonschema の `Validator` の型で受ける） | 検査器・`Validator`・`Draft202012Validator`・`validator` | jsonschema の `Draft202012Validator`（`iter_errors` の引数と戻り値が型を持たない）、jsonschema の型スタブの `Validator` の Protocol（`iter_errors` が型を持つ） | 既存を使用する（`Validator` の Protocol を戻り値の型にした関数で検査器を作り、新規の型は作らない） |

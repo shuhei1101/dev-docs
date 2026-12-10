@@ -56,7 +56,16 @@ classes:
         returns:
           type: dict[str, list[str]]
           description: ファイルが無い・読み込めないときは空（参照できないときは `[warning]` 列の設定を読み込めない（パス・理由）を記載する）
-        process: 1. `{dir}/{source_id}.json` を参照して返却する
+        process: |-
+          1. `{dir}/{source_id}.json` を、表のキー → 隠す列（`dict[str, list[str]]`）の型で pydantic の `TypeAdapter` で検証して返却する
+             - ファイルが無い・読み込めない・型に合わない場合、空を返却する
+        unit_tests:
+          - name: test_get_when_invalid
+            case: 異常
+            summary: 型に合わないファイル
+            condition: '`{dir}/{source_id}.json` が `{"a": "x"}`'
+            mock: なし（一時フォルダ）
+            expected: '`{}`'
       - name: save
         title: 列の設定を書き込む
         kind: メソッド
@@ -110,3 +119,8 @@ tags:
   - name: topic:画面
   - name: topic:表
   - name: topic:列
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_SETTINGS`（列の設定のファイルの中身を検証する `TypeAdapter(dict[str, list[str]])`） | `TypeAdapter`・列の設定・`validate_json`・`json.loads` | 画面のAPIの types.py の `ColumnsRequest`（PUT の本文の 1 つの表の隠す列で、ファイル全体の表のキー → 隠す列を持たない） | 別に新規作成する（ファイルは表のキーごとの辞書で、`ColumnsRequest` と構造が違う） |

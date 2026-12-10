@@ -241,14 +241,15 @@ functions:
         exception: project-index が 201・409 以外を返却した
     callees:
       - MOD-155-120#functions[apply_step]
-  - name: _export_sources
+      - '#functions[export_sources]'
+  - name: export_sources
     title: sources の書き出し
     kind: 関数
     container: features/migrate/service.py
     usecase: 設定の移し替え
     role: サービス
     summary: '`sources` の行を project-index の端末の設定の今の行に加えて 1 回で保存し、移した行を `sources` から除く'
-    scope: internal
+    scope: public
     is_async: false
     thread_safe: false
     side_effects: project-index の端末の設定を書き換え、`data` を書き換える
