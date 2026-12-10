@@ -14,6 +14,7 @@ from dev_docs.features.settings.query import (
     xdg_base_dir,
 )
 from dev_docs.features.settings.types import TerminalConfig, TerminalConfigInvalidError
+from dev_docs.shared.plain_value import PlainDict
 
 
 def test_config_path() -> None:
@@ -202,7 +203,7 @@ def test_load_terminal_config_when_leftover_sources(tmp_path: Path) -> None:
     assert result.leftover_sources == ["sample", "/x/project-index.yaml"]
 
 
-def _valid_settings() -> dict[str, object]:
+def _valid_settings() -> PlainDict:
     """必須のキーだけを持つ端末の設定の値を返却する。"""
     return {"version": "2", "clone": "/tmp/clone"}
 
