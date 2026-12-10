@@ -43,6 +43,9 @@ jobs:
   test:
     if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
+    # ランナーのイメージの Python を使用させず、uv python dir のフォルダへ Python を入れさせて actions/cache で保存する
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
     steps:
       - name: ブランチを取得する
         uses: actions/checkout@v7
@@ -234,6 +237,9 @@ jobs:
     # 起動は develop への push と schedule。パスとキーは test のジョブと同じにする
     if: ${{ github.event_name != 'workflow_dispatch' }}
     runs-on: ubuntu-latest
+    # ランナーのイメージの Python を使用させず、uv python dir のフォルダへ Python を入れさせて actions/cache で保存する
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
     steps:
       - name: ブランチを取得する
         uses: actions/checkout@v7
