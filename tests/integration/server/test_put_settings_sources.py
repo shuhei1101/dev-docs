@@ -1,20 +1,21 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+
+from dev_docs.shared.plain_value import PlainDict, PlainValue
 
 from .conftest import IndexSource, MockIndex, RealIndex, ServerEnv, materialize, sample_docs
 
 ORIGIN = {"Origin": "http://127.0.0.1:8781"}
-SAMPLE_ROW: dict[str, Any] = {
+SAMPLE_ROW: PlainDict = {
     "id": "sample",
     "config": ["/repo/sample/project-index.yaml"],
     "scope": {"read": ["/repo/**"]},
 }
-EXTRA_ROW: dict[str, Any] = {"id": "extra", "config": ["/repo/extra/project-index.yaml"]}
+EXTRA_ROW: PlainDict = {"id": "extra", "config": ["/repo/extra/project-index.yaml"]}
 
 
-def _two_sources(index: RealIndex) -> tuple[dict[str, Any], dict[str, Any]]:
+def _two_sources(index: RealIndex) -> tuple[PlainDict, PlainDict]:
     """sample を端末の設定の行に並べ、extra は配信元の設定だけを用意して、2 つの行を返却する。"""
     index.serve("sample", IndexSource(docs={None: sample_docs()}))
     extra = materialize(index.root / "sources", "extra", IndexSource(docs={None: sample_docs()}))
@@ -28,7 +29,7 @@ def _version(env: ServerEnv) -> str:
     return version
 
 
-def _ids(index: RealIndex) -> list[Any]:
+def _ids(index: RealIndex) -> list[PlainValue]:
     """project-index の端末の設定のファイルの行の ID の並び。"""
     return [item.get("id") for item in index.file_rows()]
 

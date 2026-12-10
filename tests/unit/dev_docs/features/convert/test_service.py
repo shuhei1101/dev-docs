@@ -12,6 +12,7 @@ from dev_docs.integrations.project_index.types import (
     IndexFailure,
     SourceView,
 )
+from dev_docs.shared.plain_value import PlainDict
 
 ITEMS_SCHEMA = {
     "properties": {
@@ -43,9 +44,9 @@ RECORD_SCHEMA = {
 }
 
 
-def _view(make_view: Callable[..., SourceView], schema: dict[str, Any], **row: Any) -> SourceView:
+def _view(make_view: Callable[..., SourceView], schema: PlainDict, **row: Any) -> SourceView:
     """行 rules を 1 つ持つ配信元の表示の設定を作る。"""
-    values: dict[str, Any] = {"id": "rules", "paths": ["rules/*.yaml"], "schema": schema, **row}
+    values: PlainDict = {"id": "rules", "paths": ["rules/*.yaml"], "schema": schema, **row}
     return make_view(documents=[DocumentRow(**values)])
 
 

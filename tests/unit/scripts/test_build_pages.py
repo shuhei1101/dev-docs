@@ -8,6 +8,8 @@ from typing import Any
 
 import pytest
 
+from dev_docs.shared.plain_value import PlainDict
+
 
 def _write(path: Path, text: str) -> None:
     """親のフォルダを作って UTF-8 で書き込む。"""
@@ -20,12 +22,12 @@ def _guide_files(root: Path, rows: list[dict[str, str]]) -> None:
     _write(root / "docs/guide/files.yml", json.dumps({"files": rows}, ensure_ascii=False))
 
 
-def _flowchart(root: Path, name: str, doc: dict[str, Any]) -> None:
+def _flowchart(root: Path, name: str, doc: PlainDict) -> None:
     """`docs/flowchart/{name}` に判定フローチャートを JSON（YAML として読み込める）で書き込む。"""
     _write(root / "docs/flowchart" / name, json.dumps(doc, ensure_ascii=False))
 
 
-def _doc(doc_id: str, visibility: str, items: list[dict[str, str]] | None = None) -> dict[str, Any]:
+def _doc(doc_id: str, visibility: str, items: list[dict[str, str]] | None = None) -> PlainDict:
     """判定フローチャートの文書の中身を作る。"""
     return {
         "id": doc_id,
@@ -54,7 +56,7 @@ def test_main(build_pages: ModuleType, tmp_path: Path, monkeypatch: pytest.Monke
     for name in ("use.md", "secret.md", "intro.md"):
         _write(root / "docs/guide" / name, f"# {name}\n")
     _flowchart(root, "flowchart-a.yaml", _doc("flowchart-a", "public"))
-    recorded: dict[str, Any] = {}
+    recorded: PlainDict = {}
 
     def _fake_run(config: Path) -> str:
         recorded.update(json.loads(config.read_text(encoding="utf-8")))
@@ -275,7 +277,7 @@ def test_item_anchors_when_in_code_block(build_pages: ModuleType) -> None:
 
 def _rewrite(build_pages: ModuleType, text: str, **kwargs: Any) -> str:
     """既定の空の対応で `rewrite_references` を呼ぶ。"""
-    options: dict[str, Any] = {
+    options: PlainDict = {
         "public_ids": {},
         "anchors": {},
         "paths": {},
@@ -357,7 +359,7 @@ def test_run_mdmark(
     build_pages: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """`npx` で mdmark の build を設定のフォルダで実行し、標準出力を返却する。"""
-    calls: list[tuple[list[str], dict[str, Any]]] = []
+    calls: list[tuple[list[str], PlainDict]] = []
 
     def _fake(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
         calls.append((args, kwargs))

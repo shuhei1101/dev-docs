@@ -3,12 +3,12 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable
-from typing import Any
 
 import pytest
 
 from dev_docs.features.convert.diagrams import er_table_titles, render_diagram, render_mermaid
 from dev_docs.features.convert.types import DiagramHead
+from dev_docs.shared.plain_value import PlainDict
 
 HEAD = DiagramHead(title="図", scope="文書", updated="2026-11-03")
 
@@ -30,12 +30,12 @@ def _mermaid(block: str) -> list[str]:
     return [line.strip() for line in match.group(1).splitlines() if line.strip()]
 
 
-def _map_data(block: str) -> dict[str, Any] | None:
+def _map_data(block: str) -> PlainDict | None:
     """map の範囲から補足の JSON を取り出す（無ければ `None`）。"""
     match = re.search(r"<!-- map-data: (\{.*?\}) -->", block, re.S)
     if match is None:
         return None
-    data: dict[str, Any] = json.loads(match.group(1))
+    data: PlainDict = json.loads(match.group(1))
     return data
 
 
@@ -77,7 +77,7 @@ def test_render_diagram() -> None:
 def test_render_diagram_when_node_kinds(kind: str | None, expected: str) -> None:
     """ノードの種類（正常系）。"""
     # 準備
-    node: dict[str, Any] = {"id": "a"} if kind is None else {"id": "a", "kind": kind}
+    node: PlainDict = {"id": "a"} if kind is None else {"id": "a", "kind": kind}
     # 実行
     result = render_diagram({"nodes": [node], "edges": []}, "flowchart", HEAD, link=_no_link)
     # 検証
@@ -124,7 +124,7 @@ def test_render_diagram_when_unknown_line() -> None:
         pytest.param("dataflow", {"direction": "TD"}, "flowchart TD", id="dataflow-td"),
     ],
 )
-def test_render_diagram_when_direction(kind: str, value: dict[str, Any], expected: str) -> None:
+def test_render_diagram_when_direction(kind: str, value: PlainDict, expected: str) -> None:
     """向きの既定と指定（正常系）。"""
     # 準備
     graph = {**value, "nodes": [{"id": "a"}, {"id": "b"}], "edges": [{"from": "a", "to": "b"}]}

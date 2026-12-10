@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, ClassVar, Literal
+from typing import ClassVar, Literal, cast
+
+from dev_docs.shared.plain_value import PlainDict, PlainValue
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -39,10 +42,10 @@ class DevDocsError(Exception):
         """problem+json の状態コード（既定はクラスの `status`）。"""
         return self.status
 
-    def details(self) -> dict[str, Any]:
+    def details(self) -> PlainDict:
         """子クラスが持つ追加のプロパティを辞書で返却する。"""
         base = {item.name for item in dataclasses.fields(DevDocsError)}
-        result: dict[str, Any] = {}
+        result: PlainDict = {}
         for item in dataclasses.fields(self):
             if item.name in base:
                 continue
@@ -50,17 +53,23 @@ class DevDocsError(Exception):
         return result
 
 
-def _plain(value: Any) -> Any:
+def _plain(value: object) -> PlainValue:
     """違反の dataclass を辞書に、パスを文字列にし、配列と辞書は中身を再帰で変換する。"""
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
-        return dataclasses.asdict(value)
-    if isinstance(value, list):
-        return [_plain(item) for item in value]
-    if isinstance(value, dict):
-        return {key: _plain(item) for key, item in value.items()}
+        fields: dict[str, object] = dataclasses.asdict(value)
+        return {key: _plain(item) for key, item in fields.items()}
     if isinstance(value, Path):
         return str(value)
-    return value
+    # 文字列を除く配列は要素ごとに変換する
+    if isinstance(value, Sequence) and not isinstance(value, str):
+        return [_plain(item) for item in cast(Sequence[object], value)]
+    # 辞書はキーを文字列にして値を変換する
+    if isinstance(value, Mapping):
+        return {
+            str(key): _plain(item) for key, item in cast(Mapping[object, object], value).items()
+        }
+    # 残りはスカラー（str・int・float・bool・None など）としてそのまま返却する
+    return cast(PlainValue, value)
 
 
 @dataclass(kw_only=True)

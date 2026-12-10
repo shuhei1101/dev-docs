@@ -8,13 +8,17 @@ from collections.abc import Callable
 from datetime import datetime
 from io import StringIO
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Literal, cast
 
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import ValidationError
 from ruamel.yaml import YAML
 
 from dev_docs.shared.errors import DevDocsError
+from dev_docs.shared.plain_value import PlainValue
+
+if TYPE_CHECKING:
+    from _typeshed import DataclassInstance
 
 TOOL_ANNOTATIONS = {
     "status": ToolAnnotations(read_only_hint=True),
@@ -36,7 +40,7 @@ def mcp_prompt_ids() -> list[str]:
     return [tool_prompt_id("admin", name) for name in ADMIN_TOOL_NAMES]
 
 
-def _fields(value: Any) -> dict[str, Any]:
+def _fields(value: DataclassInstance) -> dict[str, object]:
     """dataclass のフィールドを、JSON に出さない内部のフィールドを除いて辞書にする。"""
     return {
         item.name: getattr(value, item.name)
@@ -45,26 +49,28 @@ def _fields(value: Any) -> dict[str, Any]:
     }
 
 
-def _plain(value: Any) -> Any:
+def _plain(value: object) -> PlainValue:
     """結果を JSON にできる辞書・配列・文字列にする（`None` と空の値は落とす）。"""
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         return _plain(_fields(value))
     if isinstance(value, dict):
-        cleaned = {str(key): _plain(item) for key, item in value.items() if item is not None}
+        items = cast(dict[object, object], value).items()
+        cleaned = {str(key): _plain(item) for key, item in items if item is not None}
         return {key: item for key, item in cleaned.items() if item not in ("", [], {})}
     if isinstance(value, list | tuple):
-        return [_plain(item) for item in value]
+        return [_plain(item) for item in cast(list[object] | tuple[object, ...], value)]
     if isinstance(value, datetime):
         return value.isoformat()
     if isinstance(value, Path):
         return str(value)
-    return value
+    # 残りはスカラー（str・int・float・bool・None など）としてそのまま返却する
+    return cast(PlainValue, value)
 
 
-def to_tool_result(
-    result: Any,
+def to_tool_result[T](
+    result: T,
     fmt: Literal["markdown", "json"],
-    render: Callable[[Any], str] | None,
+    render: Callable[[T], str] | None,
 ) -> CallToolResult:
     """サービスの結果を `format` に合わせて MCP の `CallToolResult` にする。"""
     if fmt == "markdown" and render is not None:
@@ -74,7 +80,7 @@ def to_tool_result(
     return CallToolResult(content=[TextContent(type="text", text=text)], structured_content=data)
 
 
-def _yaml(value: dict[str, Any]) -> str:
+def _yaml(value: PlainValue) -> str:
     """辞書を YAML の文字列にする。"""
     yaml = YAML(typ="safe", pure=True)
     yaml.default_flow_style = False

@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import replace
-from typing import Any
 
 from dev_docs.features.convert.embed import expand_embeds
 from dev_docs.features.convert.markdown import heading_anchors, item_heading, schema_to_markdown
@@ -21,6 +20,7 @@ from dev_docs.integrations.project_index.types import (
     IndexedDocument,
     SourceView,
 )
+from dev_docs.shared.plain_value import PlainMapping, PlainValue
 
 TABLE_KEY_PATTERN = r"^<!-- dev-docs-table: (?P<key>.+) -->$"
 
@@ -152,13 +152,13 @@ class ConvertService:
         if is_markdown_body(document):
             return document.body
         row = view.row(document.kind)
-        schema: Mapping[str, Any] = row.schema if row is not None else {}
+        schema: PlainMapping = row.schema if row is not None else {}
         context = replace(
             self._context(view, document, documents, linkable), item_ranges=item_ranges
         )
         return schema_to_markdown(document, schema, context)
 
-    def finish(self, markdown: str, kind: str, embedded: Mapping[str, Any | None]) -> Converted:
+    def finish(self, markdown: str, kind: str, embedded: Mapping[str, PlainValue]) -> Converted:
         """埋め込みを展開し、表のキーを取り出した変換の結果にする。"""
         stripped, keys = _strip_table_keys(expand_embeds(markdown, embedded), kind)
         return Converted(markdown=stripped, table_keys=keys)

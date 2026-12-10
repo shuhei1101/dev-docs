@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import functools
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from importlib import resources
-from typing import Any
+from typing import cast
 
-from dev_docs.features.documents.types import AliasCollection, AliasEntry
+from dev_docs.features.documents.types import AliasCollection, AliasEntry, AliasType
 from dev_docs.integrations.project_index.types import IndexedDocument, SourceView
 from dev_docs.shared.errors import Violation
+from dev_docs.shared.plain_value import PlainDict, PlainValue
 from dev_docs.shared.yaml_io import load_yaml
 
 ALIAS_SCHEMA_PATH = "schemas/aliases.schema.yaml"
@@ -28,29 +29,40 @@ ALIAS_LIST_KEYS = ("aliases", "avoid")
 ENTRY_KEYS = ("id", "name", "aliases", "description", "avoid")
 
 
-def _read(path: str) -> Any:
+def _read(path: str) -> PlainValue:
     """配布に同梱したファイルを YAML として読み込む。"""
     return load_yaml(resources.files("dev_docs").joinpath(path).read_text(encoding="utf-8"))
 
 
 @functools.cache
-def alias_schema() -> dict[str, Any]:
+def alias_schema() -> PlainDict:
     """同梱した alias-inject のエイリアスのスキーマを返却する。"""
-    schema: dict[str, Any] = _read(ALIAS_SCHEMA_PATH)
+    schema = _read(ALIAS_SCHEMA_PATH)
+    # 同梱したスキーマの最上位は辞書
+    if not isinstance(schema, dict):
+        raise TypeError(f"{ALIAS_SCHEMA_PATH} の最上位が辞書ではありません")
     return schema
 
 
 def _alias_keys() -> list[str]:
     """スキーマの `metadata` のキー（エイリアスのキー）。"""
-    return list(alias_schema()["$defs"]["alias"]["properties"]["metadata"]["properties"])
+    node: PlainValue = alias_schema()
+    for key in ("$defs", "alias", "properties", "metadata", "properties"):
+        # 同梱したスキーマはこのパスに辞書を持つ
+        if not isinstance(node, Mapping):
+            raise TypeError(f"{ALIAS_SCHEMA_PATH} の {key} の親が辞書ではありません")
+        node = node[key]
+    if not isinstance(node, Mapping):
+        raise TypeError(f"{ALIAS_SCHEMA_PATH} の metadata の properties が辞書ではありません")
+    return list(node)
 
 
-def _empty(value: Any) -> bool:
+def _empty(value: PlainValue) -> bool:
     """値が無いか空文字か。"""
     return value is None or value == ""
 
 
-def _type_rule(key: str, value: Any) -> str | None:
+def _type_rule(key: str, value: PlainValue) -> str | None:
     """エイリアスのキーの値の型の誤りを返却する。"""
     if key in ALIAS_LIST_KEYS:
         if isinstance(value, str):
@@ -97,9 +109,11 @@ def check_alias_document(document: IndexedDocument) -> list[Violation]:
     return violations
 
 
-def _as_list(value: Any) -> list[str]:
-    """文字列 1 つを要素 1 つの並びにする。"""
-    return [value] if isinstance(value, str) else list(value)
+def _as_list(value: PlainValue) -> list[str]:
+    """文字列 1 つを要素 1 つの並びにする（検証済みの文字列か文字列の並び）。"""
+    if isinstance(value, str):
+        return [value]
+    return [item for item in value if isinstance(item, str)] if isinstance(value, list) else []
 
 
 def collect_aliases(view: SourceView, documents: Sequence[IndexedDocument]) -> AliasCollection:
@@ -117,13 +131,15 @@ def collect_aliases(view: SourceView, documents: Sequence[IndexedDocument]) -> A
             violations.extend(found)
             continue
         avoid = metadata.get("avoid")
+        description = metadata.get("description")
         entries.append(
             AliasEntry(
                 id=document.id,
                 name=str(metadata["name"]),
                 aliases=_as_list(metadata.get("aliases", [])),
-                description=metadata.get("description"),
-                alias_type=metadata["alias_type"],
+                description=description if isinstance(description, str) else None,
+                # 値は check_alias_document の必須の判定に使用した引用の種類
+                alias_type=cast(AliasType, metadata["alias_type"]),
                 avoid=None if avoid is None else _as_list(avoid),
                 extra={
                     key: metadata[key]

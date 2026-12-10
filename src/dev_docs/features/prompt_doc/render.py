@@ -6,7 +6,6 @@ import json
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
 
 import jinja2
 from jinja2.environment import TemplateExpression
@@ -21,6 +20,7 @@ from dev_docs.features.prompt_doc.types import (
     Role,
     VarType,
 )
+from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue
 from dev_docs.shared.yaml_io import load_yaml
 
 # `kind: llm` のメッセージを並べる順
@@ -80,7 +80,7 @@ class CompiledPart:
     texts: dict[str, jinja2.Template]
 
 
-def _flow_scalar(value: Any) -> str:
+def _flow_scalar(value: PlainValue) -> str:
     """スカラーを、フロー形式の中で再度読み込める 1 単語にする。"""
     if value is None or isinstance(value, bool | int | float):
         return json.dumps(value)
@@ -91,7 +91,7 @@ def _flow_scalar(value: Any) -> str:
     return json.dumps(text, ensure_ascii=False)
 
 
-def flow_yaml(value: Any) -> str:
+def flow_yaml(value: PlainValue) -> str:
     """値を YAML のフロー形式の 1 行にする。"""
     if isinstance(value, Mapping):
         return "{" + ", ".join(f"{_flow_scalar(k)}: {flow_yaml(v)}" for k, v in value.items()) + "}"
@@ -117,7 +117,7 @@ def flatten_vars(
     return result
 
 
-def _finalize(value: Any) -> Any:
+def _finalize(value: object) -> object:
     """パス付きの値だけを区切りで囲む。"""
     if isinstance(value, TRACED_TYPES):
         return f"\ue000{value.path}\ue001{value}\ue002"
@@ -136,7 +136,7 @@ def build_environment() -> jinja2.Environment:
     )
 
 
-def _matches(value: Any, type_: VarType) -> bool:
+def _matches(value: PlainValue, type_: VarType) -> bool:
     """値が定義の型に合うかを返却する（`bool` は `integer`・`number` に合わない）。"""
     if type_ == "string":
         return isinstance(value, str)
@@ -151,7 +151,7 @@ def _matches(value: Any, type_: VarType) -> bool:
     return isinstance(value, dict)
 
 
-def _trace(value: Any, var: PromptVar, path: str, problems: list[str]) -> Any:
+def _trace(value: PlainValue, var: PromptVar, path: str, problems: list[str]) -> PlainValue:
     """値を定義と並べて辿り、型を確認してパス付きの値にする。"""
     # 型が合わない: 理由を加え、その下は辿らない
     if var.type is not None and not _matches(value, var.type):
@@ -184,8 +184,8 @@ def _trace(value: Any, var: PromptVar, path: str, problems: list[str]) -> Any:
 
 
 def build_values(
-    vars_: Mapping[str, PromptVar], values: Mapping[str, Any]
-) -> tuple[dict[str, Any], list[str]]:
+    vars_: Mapping[str, PromptVar], values: PlainMapping
+) -> tuple[PlainDict, list[str]]:
     """例の組の値を `example` で埋め、型を確認してパス付きの値にする。"""
     # 組に無い変数を example で埋める（example: null も値として埋める）
     filled = dict(values)
@@ -287,7 +287,7 @@ def render_example(
     *,
     compiled: Mapping[str, CompiledPart],
     syntax_errors: Sequence[PartSyntaxError],
-    values: Mapping[str, Any],
+    values: PlainMapping,
     lang: str,
 ) -> RenderedExample:
     """例の組を 1 言語で描画し、メッセージ・使用しなかった部品・字数を返却する。"""

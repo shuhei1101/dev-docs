@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from importlib import resources
-from typing import Any, Literal, cast
+from importlib.resources.abc import Traversable
+from typing import Literal, TypeGuard, cast
 
 from ruamel.yaml.comments import CommentedMap
 
@@ -15,6 +16,7 @@ from dev_docs.features.migrate.types import (
     MigrationFailedError,
     MigrationStep,
 )
+from dev_docs.shared.plain_value import PlainMapping, PlainValue
 from dev_docs.shared.yaml_io import YamlLoadError, load_yaml
 
 OPERATIONS = ("rename", "add", "delete", "lift", "unwrap", "export_sources")
@@ -40,7 +42,7 @@ def load_steps(kind: Literal["settings"], *, mine: str, current: str) -> list[Mi
     return steps
 
 
-def _read_version(file: Any, version: str) -> list[MigrationStep]:
+def _read_version(file: Traversable, version: str) -> list[MigrationStep]:
     """1 つのバージョンの `steps.yaml` を手順にする。"""
     label = f"{version}/{STEPS_FILE}"
     try:
@@ -53,26 +55,28 @@ def _read_version(file: Any, version: str) -> list[MigrationStep]:
     steps: list[MigrationStep] = []
     for row in rows:
         # 操作は選択肢の中だけ。改名と引き上げは新しいキーを持ち、引き上げは取り出すキーも持つ
-        if not isinstance(row, dict) or row.get("op") not in OPERATIONS:
+        op = row.get("op") if isinstance(row, dict) else None
+        if not isinstance(row, dict) or not isinstance(op, str) or op not in OPERATIONS:
             raise MigrationFailedError(f"{label}: op は {'・'.join(OPERATIONS)} のどれかです")
-        if row["op"] in ("rename", "lift") and not row.get("to"):
-            raise MigrationFailedError(
-                f"{label}: {row['op']} には to が要ります（{row.get('path')}）"
-            )
-        if row["op"] == "lift" and not row.get("take"):
+        to = row.get("to")
+        take = row.get("take")
+        match = row.get("match")
+        if op in ("rename", "lift") and not to:
+            raise MigrationFailedError(f"{label}: {op} には to が要ります（{row.get('path')}）")
+        if op == "lift" and not take:
             raise MigrationFailedError(f"{label}: lift には take が要ります（{row.get('path')}）")
-        if row["op"] == "export_sources" and row.get("path") != EXPORT_PATH:
+        if op == "export_sources" and row.get("path") != EXPORT_PATH:
             raise MigrationFailedError(f"{label}: export_sources の path は {EXPORT_PATH} です")
         steps.append(
             MigrationStep(
                 version=version,
-                op=row["op"],
+                op=op,
                 path=str(row.get("path", "")),
                 description=str(row.get("description", "")),
-                to=row.get("to"),
+                to=None if to is None else str(to),
                 value=row.get("value"),
-                match=row.get("match"),
-                take=row.get("take"),
+                match=match if isinstance(match, dict) else None,
+                take=None if take is None else str(take),
             )
         )
     return steps
@@ -122,7 +126,7 @@ def _rename(parent: CommentedMap, step: MigrationStep, key: str) -> None:
         parent.ca.items[to] = comment
 
 
-def _matches(value: Any, step: MigrationStep) -> bool:
+def _matches(value: PlainValue, step: MigrationStep) -> TypeGuard[PlainMapping]:
     """値が辞書で、`match` のキーと値を全て持つか（`match` が無ければ辞書なら該当する）。"""
     if not isinstance(value, Mapping):
         return False
@@ -132,15 +136,17 @@ def _matches(value: Any, step: MigrationStep) -> bool:
 def _lift(parent: _Parent, step: MigrationStep, key: str) -> None:
     """値の `take` を、親の辞書を持つ辞書の `to` に配置し、キーを削除する。"""
     value = parent.node[key]
+    # ruamel.yaml の値は型を持たないため、素の値として扱う
+    plain = cast("PlainValue", value)
     take = cast("str", step.take)
     to = cast("str", step.to)
-    if parent.owner is None or not _matches(value, step) or take not in value:
+    if parent.owner is None or not _matches(plain, step) or take not in plain:
         return
     if to in parent.owner:
         raise MigrationFailedError(
             f"{step.version}: {step.path} を {to} に引き上げられません（{to} があります）"
         )
-    parent.owner[to] = value[take]
+    parent.owner[to] = plain[take]
     del parent.node[key]
     # 親の辞書が空になったら、親の辞書も削除する
     if not parent.node and parent.owner_key is not None:
@@ -150,8 +156,10 @@ def _lift(parent: _Parent, step: MigrationStep, key: str) -> None:
 def _unwrap(parent: CommentedMap, step: MigrationStep, key: str) -> None:
     """辞書の値を、`take` の値（無ければキー名）に置き換える。"""
     value = parent[key]
-    if _matches(value, step):
-        parent[key] = value.get(step.take, key) if step.take is not None else key
+    # ruamel.yaml の値は型を持たないため、素の値として扱う
+    plain = cast("PlainValue", value)
+    if _matches(plain, step):
+        parent[key] = plain.get(step.take, key) if step.take is not None else key
 
 
 def _apply_key(parent: _Parent, step: MigrationStep, key: str) -> None:

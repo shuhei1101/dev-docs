@@ -14,6 +14,7 @@ import pytest
 
 from dev_docs.features.prompt_doc.runtime import DEFAULT_PROMPTS_DIR, load_prompts
 from dev_docs.server.mcp.result import mcp_prompt_ids, tool_prompt_id
+from dev_docs.shared.plain_value import PlainDict
 from dev_docs.shared.yaml_io import load_yaml
 
 from .conftest import MCP_HEADERS, SERVE_WAIT_SEC, IndexSource, MockIndex, sample_docs
@@ -51,7 +52,7 @@ def _listening_addresses(port: int) -> set[str]:
     return found
 
 
-def _mcp(port: int, path: str, payload: dict[str, Any]) -> httpx.Response:
+def _mcp(port: int, path: str, payload: PlainDict) -> httpx.Response:
     """MCP の JSON-RPC を 1 つ送信する。"""
     return httpx.post(
         f"http://127.0.0.1:{port}{path}", headers=MCP_HEADERS, json=payload, timeout=10

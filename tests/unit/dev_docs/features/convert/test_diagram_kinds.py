@@ -4,9 +4,10 @@ import importlib
 import json
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
+
+from dev_docs.shared.plain_value import PlainDict
 
 
 @pytest.fixture
@@ -15,7 +16,7 @@ def diagram_kinds() -> ModuleType:
     return importlib.import_module("dev_docs.features.convert.diagram_kinds")
 
 
-def _definition() -> dict[str, Any]:
+def _definition() -> PlainDict:
     """整合する最小の種類の定義を作る。"""
     return {
         "node_kinds": {"process": "script", "store": "data"},
@@ -41,7 +42,7 @@ def _definition() -> dict[str, Any]:
     }
 
 
-def _write(tmp_path: Path, definition: dict[str, Any]) -> Path:
+def _write(tmp_path: Path, definition: PlainDict) -> Path:
     """種類の定義を一時ディレクトリの JSON に書き込む。"""
     path = tmp_path / "diagram_kinds.json"
     path.write_text(json.dumps(definition, ensure_ascii=False), encoding="utf-8")

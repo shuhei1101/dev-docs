@@ -21,6 +21,7 @@ from dev_docs.features.metadata.commits import (
 )
 from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.shared.errors import ProjectIndexTimeoutError
+from dev_docs.shared.plain_value import PlainDict
 
 from ...conftest import FakeIndex, config_json, doc_json, value_json
 
@@ -66,7 +67,7 @@ def _edits() -> list[Edit]:
     ]
 
 
-def _prepare(fake_index: FakeIndex, status: int, body: dict[str, Any]) -> None:
+def _prepare(fake_index: FakeIndex, status: int, body: PlainDict) -> None:
     """配信元の設定と、書き込みの API の応答を偽物に配置する。"""
     fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
     fake_index.responses[N1_PATH] = (200, value_json("notes/n1.yaml", item_versions=N1_VERSIONS))
@@ -75,7 +76,7 @@ def _prepare(fake_index: FakeIndex, status: int, body: dict[str, Any]) -> None:
 
 def _request(**overrides: Any) -> CommitRequest:
     """3 件の変更と編集を始めたときのコミットを持つ要求を作る。"""
-    values: dict[str, Any] = {
+    values: PlainDict = {
         "edits": _edits(),
         "message": "用語とタグを追加する",
         "base_commit": BASE_COMMIT,
@@ -509,7 +510,7 @@ def test_to_conflict() -> None:
 def test_to_conflict_when_version_mismatch() -> None:
     """文書の ID の理由をその文書の変更へ戻す（正常系）。"""
     # 準備
-    conflict: dict[str, Any] = {
+    conflict: PlainDict = {
         "branch": "project-index/conflict/20261123-103000-0a1b2c3",
         "commit": "1b2c3d4",
         "baseCommit": BASE_COMMIT,
@@ -532,7 +533,7 @@ def test_to_conflict_when_version_mismatch() -> None:
 def test_to_conflict_when_script_missing() -> None:
     """スクリプトの指定が無い・差分確認（正常系）。"""
     # 準備
-    conflict: dict[str, Any] = {
+    conflict: PlainDict = {
         "branch": None,
         "commit": None,
         "baseCommit": BASE_COMMIT,
@@ -698,7 +699,7 @@ def test_commit_edits_when_body_path_unknown(
     fake_index: FakeIndex,
     make_client: Callable[..., ProjectIndexClient],
     target: tuple[str, str, str, str],
-    docs: list[dict[str, Any]],
+    docs: list[PlainDict],
 ) -> None:
     """修正できない項目のパス（異常系）。"""
     # 準備

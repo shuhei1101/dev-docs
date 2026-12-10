@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
-from typing import Any
+from collections.abc import Iterable, Mapping, Sequence
+from typing import cast
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
-from referencing import Registry
+from referencing.jsonschema import SchemaRegistry
 
 from dev_docs.shared.errors import Violation
+from dev_docs.shared.plain_value import PlainMapping, PlainValue
+
+# jsonschema が受ける JSON の値の型（YAML の日付・日時は持たない）
+type _JsonValue = str | int | float | bool | Mapping[str, _JsonValue] | Sequence[_JsonValue] | None
 
 
 def format_path(parts: Iterable[str | int]) -> str:
@@ -23,9 +27,9 @@ def format_path(parts: Iterable[str | int]) -> str:
     return result
 
 
-def _as_list(value: Any) -> list[str]:
+def _as_list(value: object) -> list[str]:
     """`required` の値を文字列の並びとして読み込む。"""
-    return [str(item) for item in value] if isinstance(value, list) else []
+    return [str(item) for item in cast(list[object], value)] if isinstance(value, list) else []
 
 
 def _from_error(error: ValidationError) -> list[Violation]:
@@ -54,7 +58,7 @@ def _from_error(error: ValidationError) -> list[Violation]:
 
 
 def schema_violations(
-    schema: Mapping[str, Any], value: Any, *, registry: Registry[Any] | None = None
+    schema: PlainMapping, value: PlainValue, *, registry: SchemaRegistry | None = None
 ) -> list[Violation]:
     """スキーマの違反を全て集める（`registry` は別のファイルを `$ref` で指すスキーマの解決先）。"""
     validator = (
@@ -63,7 +67,9 @@ def schema_violations(
         else Draft202012Validator(dict(schema), registry=registry)
     )
     errors = sorted(
-        validator.iter_errors(value), key=lambda item: list(map(str, item.absolute_path))
+        # YAML の日付・日時を含む値もそのまま検査する（jsonschema は実行時に型を確かめずに辿る）
+        validator.iter_errors(cast(_JsonValue, value)),
+        key=lambda item: list(map(str, item.absolute_path)),
     )
     violations: list[Violation] = []
     for error in errors:

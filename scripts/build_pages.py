@@ -21,13 +21,14 @@ import tempfile
 import traceback
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from urllib.parse import quote
 
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
 from dev_docs.features.convert.diagram_kinds import MDMARK_MAP
+from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -111,7 +112,7 @@ class BuildError(Exception):
         self.message = message
 
 
-def _load_yaml(text: str) -> Any:
+def _load_yaml(text: str) -> PlainValue:
     """YAML の文字列を safe の方式で読み込む。"""
     return YAML(typ="safe", pure=True).load(text)
 
@@ -213,13 +214,13 @@ def list_public_guides(root: Path) -> list[GuidePage]:
     return pages
 
 
-def load_public_flowcharts(root: Path) -> list[dict[str, Any]]:
+def load_public_flowcharts(root: Path) -> list[PlainDict]:
     """docs/flowchart/ の直下の YAML のうち visibility が public の文書を、ファイル名の順に返却する。"""
     folder = root / FLOWCHART_DIR
     # フォルダが無い: 判定フローチャートは無い
     if not folder.is_dir():
         return []
-    docs: list[dict[str, Any]] = []
+    docs: list[PlainDict] = []
     for file in sorted(folder.glob("*.yaml")):
         if file.name in SKIPPED_FILES:
             continue
@@ -254,8 +255,8 @@ def index_document_paths(root: Path) -> dict[str, str]:
         except YAMLError:
             # 変換する文書は公開の判定フローチャートの読み込みが確認するため、ここでは飛ばす
             continue
-        if isinstance(doc, dict) and isinstance(doc.get("id"), str):
-            paths.setdefault(doc["id"], f"{DOCS_DIR}/{relative.as_posix()}")
+        if isinstance(doc, dict) and isinstance(doc_id := doc.get("id"), str):
+            paths.setdefault(doc_id, f"{DOCS_DIR}/{relative.as_posix()}")
     return paths
 
 
@@ -264,11 +265,12 @@ def _heading(level: int, text: str) -> str:
     return f"{'#' * min(level, MAX_HEADING_LEVEL)} {text}"
 
 
-def render_page(document: Mapping[str, Any]) -> str:
+def render_page(document: PlainMapping) -> str:
     """判定フローチャートの文書 1 つを、# {name} と項目の見出し・本文の Markdown にする。"""
     blocks = [_heading(1, str(document["name"]))]
     current: list[str] = []
-    for item in document.get("items") or []:
+    items = document.get("items")
+    for item in items if isinstance(items, list) else []:
         if not isinstance(item, dict):
             continue
         body = str(item.get("body") or "")
@@ -297,7 +299,7 @@ def _github_slug(text: str) -> str:
     return _SLUG_REMOVE.sub("", text.strip().lower()).replace(" ", "-")
 
 
-def item_anchors(markdown: str, document: Mapping[str, Any]) -> dict[str, str]:
+def item_anchors(markdown: str, document: PlainMapping) -> dict[str, str]:
     """描いた Markdown の見出しを文書の項目と突き合わせ、項目の id → 見出しの ID を返却する。"""
     # コードブロックの外の見出しを、（深さ、文字、ID）で上から並べる
     headings: list[tuple[int, str, str]] = []
@@ -328,7 +330,8 @@ def item_anchors(markdown: str, document: Mapping[str, Any]) -> dict[str, str]:
     # 項目を順に、直前に対応づけた見出しより後の、同じ深さと文字の最初の見出しに対応づける
     anchors: dict[str, str] = {}
     start = 0
-    for item in document.get("items") or []:
+    items = document.get("items")
+    for item in items if isinstance(items, list) else []:
         if not isinstance(item, dict) or item.get("id") == OVERVIEW_ID:
             continue
         group = item.get("group")

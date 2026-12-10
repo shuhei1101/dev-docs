@@ -27,12 +27,13 @@ from dev_docs.integrations.project_index.types import (
     SourceView,
 )
 from dev_docs.shared.errors import DocumentNotFoundError
+from dev_docs.shared.plain_value import PlainDict
 from dev_docs.shared.yaml_io import load_yaml
 
 from ...conftest import FakeIndex, config_json, doc_json
 
 BASE_COMMIT = "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567"
-NOTE_SCHEMA: dict[str, Any] = {
+NOTE_SCHEMA: PlainDict = {
     "type": "object",
     "properties": {
         "id": {"type": "string", "title": "ID", "x-hidden": True},
@@ -71,7 +72,7 @@ NOTE_SCHEMA: dict[str, Any] = {
         },
     },
 }
-N1_VALUE: dict[str, Any] = {
+N1_VALUE: PlainDict = {
     "id": "n1",
     "title": "n1",
     "status": "draft",
@@ -129,7 +130,7 @@ def _config(**extra: Any) -> models.SourceConfigResponse:
 
 def _build(view: SourceView, detail: DocumentDetail, **overrides: Any) -> Any:
     """本文の編集の情報の組み立てを既定の引数で呼ぶ。"""
-    values: dict[str, Any] = {
+    values: PlainDict = {
         "write_api_kinds": ["note", "files", "log"],
         "base_commit": BASE_COMMIT,
         "version": "v-n1",
@@ -209,7 +210,7 @@ def test_build_document_edit_when_not_editable(
     make_document: Callable[..., IndexedDocument],
     kind: str,
     body_path: str | None,
-    config: dict[str, Any],
+    config: PlainDict,
 ) -> None:
     """編集できない文書（正常系）。"""
     # 準備
@@ -426,7 +427,7 @@ def test_collect_blocks_when_ranges_missing() -> None:
     assert title.markdown == "# n1"
 
 
-def _serve_note(fake_index: FakeIndex, docs: list[dict[str, Any]], **config: Any) -> None:
+def _serve_note(fake_index: FakeIndex, docs: list[PlainDict], **config: Any) -> None:
     """配信元 sample に種類の行と、既定のブランチと編集を始めたときのコミットの文書を配置する。"""
     cfg = config_json(
         "sample",
@@ -531,8 +532,8 @@ def test_body_item_paths_when_markdown(
 def test_body_item_paths_when_not_editable(
     fake_index: FakeIndex,
     make_client: Callable[..., ProjectIndexClient],
-    document: dict[str, Any],
-    config: dict[str, Any],
+    document: PlainDict,
+    config: PlainDict,
 ) -> None:
     """本文を編集できない文書（正常系）。"""
     # 準備

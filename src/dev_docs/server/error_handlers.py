@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Mapping
-from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -18,6 +17,7 @@ from dev_docs.shared.errors import (
     ProjectIndexResponseError,
     ProjectIndexUnreachableError,
 )
+from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue
 from dev_docs.shared.schema_check import format_path
 
 logger = logging.getLogger(__name__)
@@ -28,7 +28,7 @@ BAD_REQUEST = 400
 NOT_PARSEABLE_PARTS = ("body", "query", "path")
 
 
-def _camelize(value: Any) -> Any:
+def _camelize(value: PlainValue) -> PlainValue:
     """入れ子のキーを camelCase にする（値が全て配列の辞書は文書の ID などの索引なのでキーを保つ）。"""
     if isinstance(value, dict):
         keep = bool(value) and all(isinstance(item, list) for item in value.values())
@@ -42,7 +42,7 @@ def _problem(
     name: str,
     status: int,
     detail: str,
-    extra: dict[str, Any],
+    extra: PlainDict,
     headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
     """problem+json の応答を作る。"""
@@ -56,7 +56,7 @@ def _problem(
     return JSONResponse(body, status_code=status, media_type=PROBLEM_JSON, headers=headers)
 
 
-def problem_of(error: DevDocsError, fields: dict[str, Any] | None = None) -> JSONResponse:
+def problem_of(error: DevDocsError, fields: PlainMapping | None = None) -> JSONResponse:
     """`DevDocsError` を problem+json の応答にする（`fields` は本文に追加する値）。"""
     details = error.details()
     detail = error.message
@@ -86,7 +86,7 @@ def problem_of(error: DevDocsError, fields: dict[str, Any] | None = None) -> JSO
     elif isinstance(error, ProjectIndexResponseError):
         # 接続先を持たない想定しない応答は、今までどおり状態コードと本文の先頭だけを返す
         details = {"status_code": error.status_code, "summary": error.summary}
-    extra: dict[str, Any] = {
+    extra: PlainDict = {
         "nextSteps": error.next_steps,
         **{to_camel(key): _camelize(value) for key, value in details.items()},
     }

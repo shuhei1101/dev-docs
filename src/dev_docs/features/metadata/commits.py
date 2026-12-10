@@ -7,7 +7,7 @@ import logging
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, ClassVar, Literal
+from typing import ClassVar, Literal
 
 from pydantic import Field, model_validator
 
@@ -22,6 +22,7 @@ from dev_docs.shared.errors import (
     ProjectIndexTimeoutError,
     RefNotFoundError,
 )
+from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue
 from dev_docs.shared.yaml_io import YamlLoadError, load_yaml
 
 __all__ = [
@@ -200,7 +201,7 @@ class EditsRejectedError(DevDocsError):
         """problem+json の状態コード。"""
         return self.status_code
 
-    def details(self) -> dict[str, Any]:
+    def details(self) -> PlainDict:
         """problem+json の `errors[]`（値の無い項目は除く）。"""
         return {
             "errors": [
@@ -218,7 +219,7 @@ class EditsRejectedError(DevDocsError):
         }
 
 
-def _checked_values(edit: Edit, metadata: Mapping[str, str] | None) -> dict[str, Any]:
+def _checked_values(edit: Edit, metadata: Mapping[str, str] | None) -> PlainDict:
     """元のキーへ戻せる列かを確認し、列のキーと値をそのまま返却する。
 
     文書の実際のキーへは、project-index の書き込みの API が配信元の設定の行の `metadata` で戻す。
@@ -285,10 +286,10 @@ def to_operations(
     edits: list[Edit],
     mappings: Mapping[str, Mapping[str, str]],
     expected_versions: Mapping[str, Mapping[str, str] | str],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[tuple[OperationKind, int, str]]]:
+) -> tuple[list[PlainDict], list[PlainDict], list[tuple[OperationKind, int, str]]]:
     """編集中の変更を、共通のキーのままの `writes`・`deletes` と、添字と変更の `key` の対応にする。"""
-    writes: list[dict[str, Any]] = []
-    deletes: list[dict[str, Any]] = []
+    writes: list[PlainDict] = []
+    deletes: list[PlainDict] = []
     indexes: list[tuple[OperationKind, int, str]] = []
     for edit in edits:
         if edit.op == "delete":
@@ -319,7 +320,7 @@ def to_operations(
     return writes, deletes, indexes
 
 
-def _body_operation(edit: Edit, expected: Mapping[str, str] | str | None) -> dict[str, Any]:
+def _body_operation(edit: Edit, expected: Mapping[str, str] | str | None) -> PlainDict:
     """文書の本文の変更を、書き込みの API の 1 件の操作にする。"""
     version = _expected_version(expected)
     whole = edit.values.get(WHOLE_FILE_PATH)
@@ -403,8 +404,13 @@ def _key_of(
     return next((key for op, position, key in indexes if op == target and position == index), None)
 
 
+def _list_of(value: PlainValue) -> list[PlainValue]:
+    """配列ならその要素の並び、配列でなければ空の並びを返却する。"""
+    return list(value) if isinstance(value, list) else []
+
+
 def _violation(
-    item: Mapping[str, Any], indexes: list[tuple[OperationKind, int, str]], detail: str
+    item: PlainMapping, indexes: list[tuple[OperationKind, int, str]], detail: str
 ) -> EditError:
     """`errors[]` の 1 件の `path` の先頭（`writes[{添字}]`・`deletes[{添字}]`）を変更の `key` に戻す。"""
     path = str(item.get("path") or "")
@@ -422,7 +428,7 @@ def _violation(
 
 def _rejected(
     status: int,
-    body: Mapping[str, Any],
+    body: PlainMapping,
     edits: list[Edit],
     indexes: list[tuple[OperationKind, int, str]],
 ) -> EditsRejectedError:
@@ -430,10 +436,10 @@ def _rejected(
     detail = str(
         body.get("detail") or body.get("title") or f"project-index が {status} を返却しました"
     )
-    next_steps = [str(step) for step in body.get("nextSteps") or []]
+    next_steps = [str(step) for step in _list_of(body.get("nextSteps"))]
     # 直コミットを許可していない種類: その種類の文書を変える変更ごとに理由を出す
     if status == HTTP_FORBIDDEN:
-        kinds = {str(kind) for kind in body.get("kinds") or []}
+        kinds = {str(kind) for kind in _list_of(body.get("kinds"))}
         return EditsRejectedError(
             message=detail,
             status_code=HTTP_FORBIDDEN,
@@ -457,7 +463,7 @@ def _rejected(
     if status in (HTTP_NOT_FOUND, HTTP_CONFLICT, HTTP_UNPROCESSABLE):
         errors = [
             _violation(item, indexes, detail)
-            for item in body.get("errors") or []
+            for item in _list_of(body.get("errors"))
             if isinstance(item, Mapping)
         ]
         return EditsRejectedError(
@@ -565,7 +571,7 @@ def _pr_url(stdout: str) -> str | None:
 
 
 def _conflict_reasons(
-    item: Mapping[str, Any], index_keys: list[tuple[OperationKind, int, str]], edits: list[Edit]
+    item: PlainMapping, index_keys: list[tuple[OperationKind, int, str]], edits: list[Edit]
 ) -> list[ConflictReason]:
     """`errors[]` の 1 件を変更の `key` と理由の組にする。"""
     violation = _violation(item, index_keys, "")
@@ -578,14 +584,14 @@ def _conflict_reasons(
 
 
 def to_conflict(
-    conflict: Mapping[str, Any],
+    conflict: PlainMapping,
     index_keys: list[tuple[OperationKind, int, str]],
     edits: list[Edit],
 ) -> ConflictResult:
     """project-index の応答の `conflict` を、変更の `key` に戻した理由と PR の URL にする。"""
     reasons = [
         reason
-        for item in conflict.get("errors") or []
+        for item in _list_of(conflict.get("errors"))
         if isinstance(item, Mapping)
         for reason in _conflict_reasons(item, index_keys, edits)
     ]
@@ -593,7 +599,7 @@ def to_conflict(
     # スクリプトの指定が無い・差分確認: スクリプトの結果は無い
     result_script = (
         ConflictScript(
-            exit_code=script.get("exitCode"),
+            exit_code=exit_code if isinstance(exit_code := script.get("exitCode"), int) else None,
             timed_out=bool(script.get("timedOut")),
             pr_url=_pr_url(str(script.get("stdout") or "")),
             stderr=str(script.get("stderr") or ""),
@@ -629,7 +635,7 @@ async def commit_edits(
     # 4. 書き込みと削除にして送信する
     writes, deletes, indexes = to_operations(request.edits, mappings, expected_versions)
     # project-index の書き込みの API は説明を必須にしているため、差分確認は固定の説明を送信する
-    body: dict[str, Any] = {
+    body: PlainDict = {
         "writes": writes,
         "deletes": deletes,
         "message": DRY_RUN_MESSAGE if request.dry_run else request.message,

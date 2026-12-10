@@ -18,6 +18,7 @@ from dev_docs.shared.errors import (
     RefNotFoundError,
     UnknownSourceError,
 )
+from dev_docs.shared.plain_value import PlainDict
 
 from ...conftest import RULE_SCHEMA, FakeIndex, config_json, doc_json
 
@@ -25,12 +26,12 @@ UPDATED = "2026-11-01T10:00:00+09:00"
 LIST_VALUE = {"items": [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}]}
 
 
-def _row(row_id: str, paths: list[str], **extra: Any) -> dict[str, Any]:
+def _row(row_id: str, paths: list[str], **extra: Any) -> PlainDict:
     """配信元の表示の設定の文書の行の JSON を作る。"""
     return {"id": row_id, "paths": paths, "schema": RULE_SCHEMA, **extra}
 
 
-def _serve(fake_index: FakeIndex, docs: list[dict[str, Any]], **config: Any) -> None:
+def _serve(fake_index: FakeIndex, docs: list[PlainDict], **config: Any) -> None:
     """偽物の project-index に配信元 sample と既定のリビジョンの文書を配置する。"""
     fake_index.configs["sample"] = config_json("sample", **config)
     fake_index.docs["sample"] = {None: docs}
@@ -462,7 +463,7 @@ def test_get_document_when_total_timeout(
     assert caught.value.reason == "0.2 秒以内に応答がありませんでした"
 
 
-def _refs(default_ref: str, branches: dict[str, str]) -> dict[str, Any]:
+def _refs(default_ref: str, branches: dict[str, str]) -> PlainDict:
     """リビジョンの一覧の応答（IF-29）を作る。"""
     return {
         "git": True,

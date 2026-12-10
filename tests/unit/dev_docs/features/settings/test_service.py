@@ -11,6 +11,7 @@ from dev_docs.features.settings.service import save_sources
 from dev_docs.features.settings.types import SourceEntry
 from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.shared.errors import ProjectIndexRejectedError, SettingsVersionConflictError
+from dev_docs.shared.plain_value import PlainDict
 
 from ...conftest import FakeIndex
 
@@ -20,7 +21,7 @@ def _save(
     make_client: Callable[..., ProjectIndexClient],
     entries: list[SourceEntry],
     expected_version: str | None = None,
-) -> tuple[Any, dict[str, Any]]:
+) -> tuple[Any, PlainDict]:
     """保存を依頼し、返却された端末の設定と project-index へ送信した本文を返却する。"""
     view = asyncio.run(save_sources(make_client(), entries, expected_version=expected_version))
     put = next(request for request in fake_index.requests if request.method == "PUT")

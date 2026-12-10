@@ -23,6 +23,7 @@ from dev_docs.shared.errors import (
     SourceNotServedError,
     UnknownSourceError,
 )
+from dev_docs.shared.plain_value import PlainDict
 
 from ...conftest import FakeIndex, config_json, doc_json, value_json
 
@@ -472,7 +473,7 @@ def test_refs_when_not_git(
     assert refs.commits == []
 
 
-def _settings_row(row_id: str, status: str, **extra: Any) -> dict[str, Any]:
+def _settings_row(row_id: str, status: str, **extra: Any) -> PlainDict:
     """project-index の端末の設定の取得の `sources[]` の 1 件を作る。"""
     return {
         "id": row_id,

@@ -9,9 +9,10 @@ from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
+
+from dev_docs.shared.plain_value import PlainValue
 
 
 def _free_port() -> int:
@@ -74,7 +75,7 @@ def test_main_when_cleared(
     """/clear の後も HTTP の要求を送信せず、何も出さない（正常系）。"""
     # 準備
     hook = load_hook("session_start")
-    opened: list[Any] = []
+    opened: list[PlainValue] = []
     monkeypatch.setattr(hook, "is_listening", lambda port: True)
     monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: opened.append(args))
     _stdin(monkeypatch, json.dumps({"session_id": "s1", "cwd": "/repo", "source": "clear"}))

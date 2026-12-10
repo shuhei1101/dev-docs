@@ -13,6 +13,7 @@ import pytest
 from dev_docs.features.settings.types import TerminalConfig
 from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.integrations.project_index.types import DocumentRow, IndexedDocument, SourceView
+from dev_docs.shared.plain_value import PlainDict, PlainValue
 
 RULE_SCHEMA = {
     "title": "rule",
@@ -28,14 +29,14 @@ def doc_json(
     *,
     kind: str = "rules",
     name: str | None = None,
-    data: dict[str, Any] | None = None,
-    metadata: dict[str, Any] | None = None,
+    data: PlainDict | None = None,
+    metadata: PlainDict | None = None,
     version: str | None = None,
     record_index: int | None = None,
     body_path: str | None = None,
     body: str = "",
     updated: str | None = "2026-11-01T10:00:00+09:00",
-) -> dict[str, Any]:
+) -> PlainDict:
     """偽物の project-index に配置する文書 1 件を作る。
 
     `record_index` は使用しない（行の文書の添字は、配信元の設定の `records` の行から呼び出し側が決める）。
@@ -62,9 +63,7 @@ def doc_json(
     }
 
 
-def list_entry(
-    document: dict[str, Any], *, values: bool, common_keys: bool = False
-) -> dict[str, Any]:
+def list_entry(document: PlainDict, *, values: bool, common_keys: bool = False) -> PlainDict:
     """偽物に配置した文書を、文書の一覧の 1 件（IF-24）にする。"""
     entry = {key: value for key, value in document.items() if not key.startswith("_")}
     if not values:
@@ -79,12 +78,12 @@ def value_json(
     item_versions: dict[str, str] | None,
     source: str = "sample",
     ref: str = "develop",
-) -> dict[str, Any]:
+) -> PlainDict:
     """文書の取得（IF-25）の応答のうち、項目ごとのバージョンだけを使用する本文を作る。
 
     `item_versions` が `None` のときは `itemVersions` を持たない応答にする。
     """
-    body: dict[str, Any] = {
+    body: PlainDict = {
         "source": source,
         "ref": ref,
         "path": path,
@@ -101,12 +100,12 @@ def value_json(
 def config_json(
     source: str = "sample",
     *,
-    documents: list[dict[str, Any]] | None = None,
-    nav: dict[str, Any] | None = None,
+    documents: list[PlainDict] | None = None,
+    nav: PlainDict | None = None,
     git: bool = True,
     decisions: list[str] | None = None,
-    github: dict[str, Any] | None = None,
-) -> dict[str, Any]:
+    github: PlainDict | None = None,
+) -> PlainDict:
     """偽物の project-index に配置する配信元の設定を作る。
 
     `documents[].schema` には解いた種類のスキーマを格納する（偽物が `schemas` に分けて返却する）。
@@ -125,7 +124,7 @@ def config_json(
     }
 
 
-def _config_response(config: dict[str, Any], *, schemas: bool) -> dict[str, Any]:
+def _config_response(config: PlainDict, *, schemas: bool) -> PlainDict:
     """偽物に配置した配信元の設定を、配信元の設定の取得の応答（IF-23）にする。"""
     rows = [{**row, "schema": f"schemas/{row['id']}.schema.yaml"} for row in config["documents"]]
     body = {key: value for key, value in config.items() if not key.startswith("_")}
@@ -150,23 +149,23 @@ class FakeIndex:
     `responses` は（メソッド・パス）→（ステータス・本文）の上書き。
     """
 
-    configs: dict[str, dict[str, Any]] = field(default_factory=dict)
-    docs: dict[str, dict[str | None, list[dict[str, Any]]]] = field(default_factory=dict)
-    unreadable: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
-    details: dict[tuple[str, str], dict[str, Any]] = field(default_factory=dict)
+    configs: dict[str, PlainDict] = field(default_factory=dict)
+    docs: dict[str, dict[str | None, list[PlainDict]]] = field(default_factory=dict)
+    unreadable: dict[str, list[PlainDict]] = field(default_factory=dict)
+    details: dict[tuple[str, str], PlainDict] = field(default_factory=dict)
     decisions: dict[str, dict[str, int]] = field(default_factory=dict)
     decision_texts: dict[tuple[str, str], str] = field(default_factory=dict)
-    sources: list[dict[str, Any]] = field(default_factory=list)
-    search_results: dict[str, Any] = field(default_factory=dict)
-    refs_results: dict[str, Any] = field(default_factory=dict)
-    settings: dict[str, Any] = field(
+    sources: list[PlainDict] = field(default_factory=list)
+    search_results: PlainDict = field(default_factory=dict)
+    refs_results: PlainDict = field(default_factory=dict)
+    settings: PlainDict = field(
         default_factory=lambda: {
             "settingsPath": "/pi/settings.yaml",
             "sources": [],
             "version": "v-settings",
         }
     )
-    responses: dict[tuple[str, str], tuple[int, Any]] = field(default_factory=dict)
+    responses: dict[tuple[str, str], tuple[int, PlainValue]] = field(default_factory=dict)
     refused: bool = False
     requests: list[httpx.Request] = field(default_factory=list)
 
@@ -378,7 +377,7 @@ def make_terminal_config(tmp_path: Path) -> Callable[..., TerminalConfig]:
 
     def _make(**overrides: Any) -> TerminalConfig:
         state_dir = overrides.pop("state_dir", tmp_path / "state")
-        values: dict[str, Any] = {
+        values: PlainDict = {
             "file": tmp_path / "settings.yaml",
             "version": "2",
             "clone": tmp_path / "clone",
@@ -407,7 +406,7 @@ def make_handlers(
     from dev_docs.main import Handlers
 
     def _make(**overrides: Any) -> Handlers:
-        values: dict[str, Any] = {item.name: None for item in dataclasses.fields(Handlers)}
+        values: PlainDict = {item.name: None for item in dataclasses.fields(Handlers)}
         values.update(
             {
                 "terminal": make_terminal_config(),
@@ -450,7 +449,7 @@ def make_document() -> Callable[..., IndexedDocument]:
     """文書を作る関数を返却する。"""
 
     def _make(**overrides: Any) -> IndexedDocument:
-        values: dict[str, Any] = {
+        values: PlainDict = {
             "id": "doc-1",
             "kind": "rules",
             "source_id": "sample",
@@ -474,7 +473,7 @@ def make_view() -> Callable[..., SourceView]:
     """配信元の表示の設定を作る関数を返却する。"""
 
     def _make(**overrides: Any) -> SourceView:
-        values: dict[str, Any] = {
+        values: PlainDict = {
             "id": "sample",
             "git": True,
             "default_ref": "develop",
@@ -492,7 +491,7 @@ def write_settings(tmp_path: Path) -> Callable[..., Path]:
     """端末の設定をファイルに書き込み、そのパスを返却する関数を返却する（JSON は YAML として読み込める）。"""
 
     def _write(**top: Any) -> Path:
-        values: dict[str, Any] = {
+        values: PlainDict = {
             "version": "2",
             "clone": str(tmp_path / "clone"),
             "state_dir": str(tmp_path / "state"),
@@ -522,7 +521,7 @@ def migrations_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def write_steps(migrations_root: Path) -> Callable[..., None]:
     """移し替えの手順のファイル（`{kind}/{バージョン}/steps.yaml`）を書き込む関数を返却する。"""
 
-    def _write(kind: str, version: str, steps: list[dict[str, Any]]) -> None:
+    def _write(kind: str, version: str, steps: list[PlainDict]) -> None:
         target = migrations_root / kind / version / "steps.yaml"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps({"steps": steps}, ensure_ascii=False), encoding="utf-8")

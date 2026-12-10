@@ -3,7 +3,6 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Any
 from urllib.parse import quote
 
 import pytest
@@ -17,11 +16,12 @@ from dev_docs.features.convert.markdown import (
 )
 from dev_docs.features.convert.types import DiagramHead, DocumentLink, ItemHeading, RenderContext
 from dev_docs.integrations.project_index.types import IndexedDocument as Document
+from dev_docs.shared.plain_value import PlainDict
 
 CONTEXT = RenderContext(links={}, issue_url=None, path="rules/doc-1.yaml")
 HEAD = DiagramHead(title="図", scope="文書", updated="-")
 
-ITEMS_SCHEMA: dict[str, Any] = {
+ITEMS_SCHEMA: PlainDict = {
     "properties": {
         "name": {"type": "string"},
         "items": {
@@ -243,14 +243,14 @@ def test_schema_to_markdown_when_er(make_document: Callable[..., Document]) -> N
     assert "bigint id" in match.group(1)
 
 
-SCENARIO_SCHEMA: dict[str, Any] = {
+SCENARIO_SCHEMA: PlainDict = {
     "properties": {
         "name": {"type": "string"},
         "flow": {"x-heading": "処理の流れ"},
         "scenarios": {"x-shape": "sections", "x-key": "name"},
     }
 }
-SCENARIO_DATA: dict[str, Any] = {
+SCENARIO_DATA: PlainDict = {
     "name": "N",
     "flow": "a",
     "scenarios": [{"name": "正常シナリオ"}],
@@ -466,7 +466,7 @@ def test_item_heading_when_hidden(item: str) -> None:
 
 
 # 本文の値 `body` の後ろに、`x-key` が `name` の `sections` の `functions` を持つ種類のスキーマ
-ANCHOR_SCHEMA: dict[str, Any] = {
+ANCHOR_SCHEMA: PlainDict = {
     "properties": {
         "name": {"type": "string"},
         "secret": {"type": "string", "x-heading": "main", "x-hidden": True},
@@ -758,7 +758,7 @@ def test_render_table_when_objects() -> None:
         path="dev/er/タスク.yaml",
         anchors={"タスク": "tasks"},
     )
-    rows: list[dict[str, Any]] = [
+    rows: list[PlainDict] = [
         {"name": "task_id", "foreign_key": {"table": "タスク.ID"}},
         {
             "name": "user_id",
@@ -787,7 +787,7 @@ def test_render_table_when_physical_name() -> None:
         anchors={"タスク": "tasks"},
         table_titles={"tasks": "タスク", "タスク": "タスク"},
     )
-    rows: list[dict[str, Any]] = [{"name": "task_id", "foreign_key": {"table": "tasks.id"}}]
+    rows: list[PlainDict] = [{"name": "task_id", "foreign_key": {"table": "tasks.id"}}]
     # 実行
     result = render_table(rows, {}, table_key="er:columns", context=context)
     # 検証

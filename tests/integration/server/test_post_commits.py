@@ -9,6 +9,8 @@ from typing import Any
 
 import pytest
 
+from dev_docs.shared.plain_value import PlainDict
+
 from .conftest import (
     SAME_ORIGIN,
     DirectSource,
@@ -47,7 +49,7 @@ def _base(env: ServerEnv) -> str:
     return str(env.client.get(METADATA_URL).json()["baseCommit"])
 
 
-def _push_other(source: DirectSource, workdir: Path, path: str, value: dict[str, Any]) -> str:
+def _push_other(source: DirectSource, workdir: Path, path: str, value: PlainDict) -> str:
     """ほかの変更として、リモートの develop の文書を書き換えるコミットをプッシュし、そのコミットを返却する。"""
     other = workdir / "other"
     if not other.exists():
@@ -58,14 +60,14 @@ def _push_other(source: DirectSource, workdir: Path, path: str, value: dict[str,
     return _git(source.bare, "rev-parse", "develop")
 
 
-def _row(env: ServerEnv, kind_id: str, row_id: str) -> dict[str, Any]:
+def _row(env: ServerEnv, kind_id: str, row_id: str) -> PlainDict:
     """メタデータの取得から、種類の行 1 つを取り出す。"""
     body = env.client.get(METADATA_URL).json()
     kind = next(item for item in body["kinds"] if item["id"] == kind_id)
     return next(row for row in kind["rows"] if row["id"] == row_id)
 
 
-def _tag_edit(env: ServerEnv, tags: list[str]) -> dict[str, Any]:
+def _tag_edit(env: ServerEnv, tags: list[str]) -> PlainDict:
     """n1 のタグの update。"""
     row = _row(env, "tags", "n1")
     return {
@@ -80,7 +82,7 @@ def _tag_edit(env: ServerEnv, tags: list[str]) -> dict[str, Any]:
     }
 
 
-def _edits(env: ServerEnv) -> list[dict[str, Any]]:
+def _edits(env: ServerEnv) -> list[PlainDict]:
     """n1 のタグの update・用語 kind の add・用語 old-name の delete。"""
     old = _row(env, "terms", "old-name")
     return [
@@ -436,7 +438,7 @@ def _script(workdir: Path, text: str) -> list[str]:
     return ["/bin/sh", str(path)]
 
 
-def _n1(**values: Any) -> dict[str, Any]:
+def _n1(**values: Any) -> PlainDict:
     """文書 n1 の値。"""
     return {"id": "n1", "name": "メモ", "tags": ["topic:a"], **values}
 
@@ -574,12 +576,12 @@ def test_normal_when_dry_run_conflicted(
     assert not (tmp_path / "received.env").exists()
 
 
-def _doc_edit(env: ServerEnv, path: str) -> dict[str, Any]:
+def _doc_edit(env: ServerEnv, path: str) -> PlainDict:
     """文書の取得の `edit`（本文の編集の情報）。"""
     return dict(env.client.get(f"/_api/sources/sample/docs/{path}").json()["edit"])
 
 
-def _body_edit(edit: dict[str, Any], path: str, value: Any) -> dict[str, Any]:
+def _body_edit(edit: PlainDict, path: str, value: Any) -> PlainDict:
     """文書の取得の `edit` から、本文の項目のパスかファイル全体の変更を作る。"""
     return {
         "key": f"body:{edit['docId']}:{path}",
@@ -593,7 +595,7 @@ def _body_edit(edit: dict[str, Any], path: str, value: Any) -> dict[str, Any]:
     }
 
 
-def _replaced(edit: dict[str, Any], old: str, new: str) -> str:
+def _replaced(edit: PlainDict, old: str, new: str) -> str:
     """ファイル全体の元の内容の 1 か所を書き換える。"""
     assert old in edit["source"]
     return str(edit["source"]).replace(old, new, 1)

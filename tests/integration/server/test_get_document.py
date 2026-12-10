@@ -16,6 +16,7 @@ import httpx
 import pytest
 
 from dev_docs.features.view.document_lists import DOCUMENT_LIST_CACHE_SIZE
+from dev_docs.shared.plain_value import PlainDict, PlainValue
 from dev_docs.shared.yaml_io import load_yaml
 
 from .conftest import (
@@ -333,7 +334,7 @@ MAP_BLOCK = re.compile(
 )
 
 
-def _maps(markdown: str) -> list[tuple[list[str], dict[str, Any]]]:
+def _maps(markdown: str) -> list[tuple[list[str], PlainDict]]:
     """map の範囲ごとの Mermaid の行（前後の空白を除く）と補足（無ければ空）。"""
     return [
         (
@@ -344,7 +345,7 @@ def _maps(markdown: str) -> list[tuple[list[str], dict[str, Any]]]:
     ]
 
 
-def _sample(*extra: dict[str, Any], doc_1: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+def _sample(*extra: PlainDict, doc_1: PlainDict | None = None) -> list[PlainDict]:
     """文書 1・文書 2 と、`extra` の文書の並びを作る。"""
     return [
         doc_1 or doc("doc-1", "docs/doc-1.yaml", data=TABLE_DATA, updated=UPDATED),
@@ -353,7 +354,7 @@ def _sample(*extra: dict[str, Any], doc_1: dict[str, Any] | None = None) -> list
     ]
 
 
-def _page_changes(items: list[dict[str, Any]]) -> dict[str, str | None]:
+def _page_changes(items: list[PlainDict]) -> dict[str, str | None]:
     """サイドバーの項目の入れ子をたどり、page の文書のパスと変化を対応させる。"""
     changes: dict[str, str | None] = {}
     for item in items:
@@ -363,7 +364,7 @@ def _page_changes(items: list[dict[str, Any]]) -> dict[str, str | None]:
     return changes
 
 
-def _outline(items: list[dict[str, Any]]) -> list[Any]:
+def _outline(items: list[PlainDict]) -> list[PlainValue]:
     """サイドバーの項目を、page は文書のパス、group は（名前, 中の並び）にした入れ子にする。"""
     return [
         item["path"] if item["kind"] == "page" else (item["title"], _outline(item["items"]))
@@ -493,7 +494,7 @@ def _custom_source(**overrides: Any) -> IndexSource:
             data={"path": "intro.md"},
         ),
     )
-    values: dict[str, Any] = {"documents": rows, "docs": {None: documents}, **overrides}
+    values: PlainDict = {"documents": rows, "docs": {None: documents}, **overrides}
     return IndexSource(**values)
 
 
@@ -682,7 +683,7 @@ def test_normal_when_nav_filtered_by_tags(
     ]
 
 
-def _alias(doc_id: str, path: str, kind: str, **values: Any) -> dict[str, Any]:
+def _alias(doc_id: str, path: str, kind: str, **values: Any) -> PlainDict:
     """`alias_type` を持つ行の文書を作る。"""
     data = {"id": doc_id, **values}
     return doc(doc_id, path, kind=kind, data=data, metadata=data)
@@ -1014,12 +1015,12 @@ def test_normal_when_mermaid_not_mappable(
     assert body["conversionError"] is None
 
 
-def _table_markers(markdown: str) -> list[dict[str, Any]]:
+def _table_markers(markdown: str) -> list[PlainDict]:
     """本文の表のマーカーの JSON の引数を、出る順に返却する。"""
     return [json.loads(args) for args in TABLE_MARKER.findall(markdown)]
 
 
-def _marked_tables(markdown: str) -> list[tuple[dict[str, Any], list[str]]]:
+def _marked_tables(markdown: str) -> list[tuple[PlainDict, list[str]]]:
     """本文の表のマーカーの JSON の引数と、直後の表の列名を、出る順に返却する。"""
     return [
         (json.loads(args), [cell.strip() for cell in head.strip("|").split("|")])
@@ -1350,7 +1351,7 @@ C1 = "1111111"
 C2 = "2222222"
 
 
-def _main_refs(commit: str) -> dict[str, Any]:
+def _main_refs(commit: str) -> PlainDict:
     """main が `commit` を指すリビジョンの一覧の応答（IF-29）を作る。"""
     return {
         "git": True,
@@ -1361,7 +1362,7 @@ def _main_refs(commit: str) -> dict[str, Any]:
     }
 
 
-def _named(name: str) -> list[dict[str, Any]]:
+def _named(name: str) -> list[PlainDict]:
     """文書 1 の `name` を `name` にした sample の文書の並び。"""
     return _sample(
         doc_1=doc("doc-1", "docs/doc-1.yaml", data={"id": "doc-1", "name": name}, version=name)
@@ -1387,7 +1388,7 @@ def _list_refs(mock: MockIndex, source_id: str = "sample") -> list[str | None]:
     return found
 
 
-def _view(response: Any) -> dict[str, Any]:
+def _view(response: Any) -> PlainDict:
     """応答のうち保持の有無で変わってはいけない項目を取り出す。"""
     body = response.json()
     return {key: body[key] for key in ("path", "markdown", "tabs", "diff", "ref")}
@@ -1419,9 +1420,9 @@ def test_normal_when_document_list_reused(
     assert responses[0].json()["ref"] == "main"
 
 
-def _send_together(env: ServerEnv, paths: list[str]) -> list[Any]:
+def _send_together(env: ServerEnv, paths: list[str]) -> list[PlainValue]:
     """`paths` の取得を別々のスレッドで同時に送信し、応答を並べる。"""
-    responses: dict[int, Any] = {}
+    responses: dict[int, PlainValue] = {}
     threads = [
         threading.Thread(target=lambda n=n, p=p: responses.update({n: env.client.get(p)}))
         for n, p in enumerate(paths)
@@ -1487,7 +1488,7 @@ def _wait_for_list(mock: MockIndex) -> None:
         time.sleep(0.05)
 
 
-async def _cancel_first(env: ServerEnv, path: str, mock: MockIndex) -> tuple[bool, Any]:
+async def _cancel_first(env: ServerEnv, path: str, mock: MockIndex) -> tuple[bool, PlainValue]:
     """同じ取得を 2 つ送信し、先に送信した取得を文書の一覧の問い合わせが届いた後に取り消す。"""
     transport = httpx.ASGITransport(app=env.client.app)
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
@@ -1704,7 +1705,7 @@ def test_normal_when_not_editable(
     """書き込みの API が断る文書と既定のブランチでないリビジョンには edit を返却しない（正常系）。"""
     # 準備
     text = {"type": "string"}
-    documents: list[dict[str, Any]] = [
+    documents: list[PlainDict] = [
         {"id": "memo", "paths": ["memos/*.yaml"], "schema": "schemas/memo.schema.yaml"},
         {
             "id": "log",

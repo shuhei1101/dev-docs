@@ -11,6 +11,7 @@ from dev_docs.features.lifecycle.control import RestartControl
 from dev_docs.features.lifecycle.types import COMMAND_TIMEOUT_SEC
 from dev_docs.features.lifecycle.update import _run, update_clone
 from dev_docs.shared.errors import RestartInProgressError, UpdateFailedError
+from dev_docs.shared.plain_value import PlainDict
 
 type Response = tuple[int, str, str] | BaseException
 
@@ -26,7 +27,7 @@ class FakeRun:
     def __init__(self, *responses: Response) -> None:
         self.responses = list(responses)
         self.calls: list[list[str]] = []
-        self.kwargs: list[dict[str, Any]] = []
+        self.kwargs: list[PlainDict] = []
 
     def __call__(self, argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
         self.calls.append(list(argv))

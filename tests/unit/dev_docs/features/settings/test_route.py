@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from dev_docs.features.settings.route import build_settings_router
 from dev_docs.server.error_handlers import register_error_handlers
+from dev_docs.shared.plain_value import PlainDict
 
 from ...conftest import FakeIndex
 
@@ -16,7 +17,7 @@ SAME_ORIGIN = {"Sec-Fetch-Site": "same-origin"}
 PUT_BODY = {"sources": [{"id": "a", "config": "/tmp/a/project-index.yaml"}]}
 
 
-def _item(row: dict[str, Any], status: str, **extra: Any) -> dict[str, Any]:
+def _item(row: PlainDict, status: str, **extra: Any) -> PlainDict:
     """project-index の端末の設定の取得の `sources[]` の 1 件（行の値に状態を重ねたもの）を作る。"""
     return {
         "enabled": True,

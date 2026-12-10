@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from dev_docs.features.convert.service import ConvertService
 from dev_docs.features.lifecycle.control import RestartControl
@@ -34,6 +34,7 @@ from dev_docs.integrations.project_index.client import (
 from dev_docs.integrations.project_index.types import SettingsSourcesView
 from dev_docs.server.mcp.result import mcp_prompt_ids
 from dev_docs.shared.errors import ProjectIndexUnreachableError
+from dev_docs.shared.plain_value import PlainDict
 
 if TYPE_CHECKING:
     from dev_docs.features.migrate.types import SourcesPort
@@ -341,7 +342,7 @@ def _sources_port(address: str) -> SourcesPort:
 
         return asyncio.run(run())
 
-    def save(rows: list[dict[str, Any]], expected_version: str | None) -> None:
+    def save(rows: list[PlainDict], expected_version: str | None) -> None:
         async def run() -> None:
             client = ProjectIndexClient(address, timeout=PROJECT_INDEX_TIMEOUT_SEC)
             try:

@@ -4,18 +4,18 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Sequence
-from typing import Any
 
 from dev_docs.features.settings.types import SourceEntry
 from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.integrations.project_index.types import OUTSIDE_READ_DEFAULT, SettingsSourcesView
+from dev_docs.shared.plain_value import PlainDict
 
 logger = logging.getLogger(__name__)
 
 
-def _to_row(entry: SourceEntry) -> dict[str, Any]:
+def _to_row(entry: SourceEntry) -> PlainDict:
     """既定値と同じキーを送信しない `sources[]` の 1 行にする。"""
-    row: dict[str, Any] = {}
+    row: PlainDict = {}
     if entry.id is not None:
         row["id"] = entry.id
     row["config"] = list(entry.config)
@@ -25,7 +25,7 @@ def _to_row(entry: SourceEntry) -> dict[str, Any]:
         row["outside_read"] = entry.outside_read
     if entry.storage is not None:
         row["storage"] = {"type": entry.storage.type}
-    scope: dict[str, Any] = {}
+    scope: PlainDict = {}
     if entry.scope.read:
         scope["read"] = list(entry.scope.read)
     if entry.scope.write is not None:

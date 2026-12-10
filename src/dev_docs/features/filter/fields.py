@@ -5,12 +5,12 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, datetime
-from typing import Any
 
 from dev_docs.features.documents.fields import METADATA_KEYS, get_field, is_markdown_body
 from dev_docs.features.filter.types import Heading
 from dev_docs.integrations.project_index.types import IndexedDocument
 from dev_docs.shared.errors import InvalidArgumentError
+from dev_docs.shared.plain_value import PlainMapping, PlainValue
 
 COMPUTED_FIELDS = ("@chars", "@path", "@sections", "@matches")
 
@@ -21,7 +21,7 @@ FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
 SCHEMA_TYPES = {"string", "number", "boolean", "array", "object"}
 
 
-def _leaves(value: Any) -> list[str]:
+def _leaves(value: PlainValue) -> list[str]:
     """入れ子の値から文字列の葉を集める。"""
     if isinstance(value, str):
         return [value]
@@ -53,7 +53,7 @@ def _headings(body: str) -> list[str]:
 
 def _raw_values(
     document: IndexedDocument, field: str, columns: Mapping[str, str] | None = None
-) -> Any:
+) -> PlainValue:
     """項目の値を、配列のまま取得する。"""
     if field == "id":
         return document.id
@@ -88,7 +88,7 @@ def _raw_values(
 
 def field_values(
     document: IndexedDocument, field: str, *, columns: Mapping[str, str] | None = None
-) -> list[Any]:
+) -> list[PlainValue]:
     """文書から項目の値を引き、比べられる値の並びにする。"""
     value = _raw_values(document, field, columns)
     if value is None:
@@ -113,7 +113,7 @@ def _base_fields() -> dict[str, str]:
     return fields
 
 
-def _schema_type(schema: Mapping[str, Any]) -> str:
+def _schema_type(schema: PlainMapping) -> str:
     """スキーマの `type` と `format` から項目の型を決める。"""
     if schema.get("format") in ("date", "date-time"):
         return "date"
@@ -122,10 +122,10 @@ def _schema_type(schema: Mapping[str, Any]) -> str:
         declared = next((item for item in declared if item != "null"), "string")
     if declared == "integer":
         return "number"
-    return declared if declared in SCHEMA_TYPES else "string"
+    return declared if isinstance(declared, str) and declared in SCHEMA_TYPES else "string"
 
 
-def _walk(schema: Mapping[str, Any], prefix: str, fields: dict[str, str]) -> None:
+def _walk(schema: PlainMapping, prefix: str, fields: dict[str, str]) -> None:
     """スキーマの `properties` を再帰でたどり、項目のパスと型を追加する。"""
     properties = schema.get("properties")
     if isinstance(properties, Mapping):
@@ -142,7 +142,7 @@ def _walk(schema: Mapping[str, Any], prefix: str, fields: dict[str, str]) -> Non
         _walk(items, prefix, fields)
 
 
-def known_fields(schemas: Iterable[Mapping[str, Any]]) -> dict[str, str]:
+def known_fields(schemas: Iterable[PlainMapping]) -> dict[str, str]:
     """配信元の種類のスキーマから、条件・並べ替え・集計に使用できる項目の一覧を作る。"""
     fields = _base_fields()
     for schema in schemas:
@@ -150,7 +150,7 @@ def known_fields(schemas: Iterable[Mapping[str, Any]]) -> dict[str, str]:
     return fields
 
 
-def as_datetime(value: Any) -> datetime | None:
+def as_datetime(value: PlainValue) -> datetime | None:
     """日時・日付・ISO 8601 の文字列を日時にする。"""
     if isinstance(value, datetime):
         return value

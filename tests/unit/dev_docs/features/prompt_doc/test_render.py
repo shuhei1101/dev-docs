@@ -14,6 +14,7 @@ from dev_docs.features.prompt_doc.render import (
     render_example,
 )
 from dev_docs.features.prompt_doc.types import PartSyntaxError, PromptDoc, PromptVar
+from dev_docs.shared.plain_value import PlainDict
 
 # 描画結果の変数の値を囲む区切り（`VALUE_MARK_PATTERN` がヒットする私用領域の文字）
 MARK_START = ""
@@ -23,7 +24,7 @@ MARK_END = ""
 
 def _doc(**overrides: Any) -> PromptDoc:
     """変換に使用するキーだけを持つプロンプトを作る。"""
-    data: dict[str, Any] = {"name": "N", "kind": "llm", "lang": "en", "vars": {}, "parts": []}
+    data: PlainDict = {"name": "N", "kind": "llm", "lang": "en", "vars": {}, "parts": []}
     data.update(overrides)
     return PromptDoc.model_validate(data)
 

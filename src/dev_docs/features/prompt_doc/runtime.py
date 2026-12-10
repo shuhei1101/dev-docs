@@ -5,12 +5,11 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import jinja2
 from pydantic import ValidationError
 from referencing import Registry, Resource
-from referencing.jsonschema import DRAFT202012
+from referencing.jsonschema import DRAFT202012, SchemaRegistry, SchemaResource
 
 from dev_docs.features.prompt_doc.render import (
     CompiledPart,
@@ -20,6 +19,7 @@ from dev_docs.features.prompt_doc.render import (
 )
 from dev_docs.features.prompt_doc.types import PromptDoc, PromptInvalidError, PromptProblem
 from dev_docs.shared.errors import Violation
+from dev_docs.shared.plain_value import PlainDict, PlainMapping
 from dev_docs.shared.schema_check import format_path, schema_violations
 from dev_docs.shared.yaml_io import YamlLoadError, load_yaml
 
@@ -52,12 +52,12 @@ class PromptSet:
     prompts: dict[str, LoadedPrompt]
     env: jinja2.Environment
 
-    def render(self, prompt_id: str, values: Mapping[str, Any] | None = None) -> str:
+    def render(self, prompt_id: str, values: PlainMapping | None = None) -> str:
         """ID のプロンプトを変数の値で描画して 1 つの文にする。"""
         loaded = self.prompts[prompt_id]
         doc = loaded.doc
         # 指定されなかった変数は None にする（StrictUndefined で落とさない）
-        filled: dict[str, Any] = {name: None for name in doc.vars}
+        filled: PlainDict = {name: None for name in doc.vars}
         filled.update(values or {})
         rendered: list[str] = []
         for part in doc.parts:
@@ -79,12 +79,15 @@ def prompts_dir(env: Mapping[str, str]) -> Path:
     return Path(value).resolve() if value else DEFAULT_PROMPTS_DIR
 
 
-def _schema_registry() -> Registry[Any]:
+def _schema_registry() -> SchemaRegistry:
     """プロンプトのスキーマが `$ref` で指す共通の型を解決する登録簿を作る。"""
     common = load_yaml(COMMON_SCHEMA_PATH.read_text(encoding="utf-8"))
-    resource: Resource[Any] = Resource.from_contents(common, default_specification=DRAFT202012)
-    empty: Registry[Any] = Registry()
-    registry: Registry[Any] = empty.with_resource(COMMON_SCHEMA_PATH.name, resource)
+    # 同梱した共通の型のスキーマの最上位は辞書
+    if not isinstance(common, Mapping):
+        raise TypeError(f"{COMMON_SCHEMA_PATH} の最上位が辞書ではありません")
+    resource: SchemaResource = Resource.from_contents(common, default_specification=DRAFT202012)
+    empty: SchemaRegistry = Registry()
+    registry: SchemaRegistry = empty.with_resource(COMMON_SCHEMA_PATH.name, resource)
     return registry
 
 
@@ -100,8 +103,8 @@ def _check_file(
     file: Path,
     *,
     directory: Path,
-    schema: Mapping[str, Any],
-    registry: Registry[Any],
+    schema: PlainMapping,
+    registry: SchemaRegistry,
     env: jinja2.Environment,
 ) -> tuple[LoadedPrompt | None, list[PromptProblem]]:
     """プロンプトの YAML 1 枚を読み込んで検査する（違反があれば先の検査を飛ばす）。"""
@@ -120,7 +123,8 @@ def _check_file(
         return None, [problem(item.path, _schema_reason(item)) for item in violations]
     # id がフォルダからのパスと同じか
     expected_id = file.relative_to(directory).with_suffix("").as_posix()
-    if value["id"] != expected_id:
+    # スキーマに合格した値は id を持つ辞書
+    if not isinstance(value, Mapping) or value.get("id") != expected_id:
         return None, [problem("id", f"ファイルのパス {expected_id} と違います")]
     try:
         doc = PromptDoc.model_validate(value)
@@ -149,6 +153,9 @@ def _check_file(
 def load_prompts(directory: Path, *, required: Collection[str]) -> PromptSet:
     """フォルダのプロンプトの YAML を全て読み込んで検査し、描画できる一式にする。"""
     schema = load_yaml(PROMPT_SCHEMA_PATH.read_text(encoding="utf-8"))
+    # 同梱したプロンプトのスキーマの最上位は辞書
+    if not isinstance(schema, Mapping):
+        raise TypeError(f"{PROMPT_SCHEMA_PATH} の最上位が辞書ではありません")
     registry = _schema_registry()
     env = build_environment()
     prompts: dict[str, LoadedPrompt] = {}

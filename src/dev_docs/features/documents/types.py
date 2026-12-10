@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Literal
 
 from dev_docs.shared.errors import Violation
+from dev_docs.shared.plain_value import PlainDict
 
 AliasType = Literal["term", "doc", "command", "url", "skill", "tool", "path", "env", "avoid"]
 
@@ -20,7 +21,7 @@ class AliasEntry:
     description: str | None = None
     alias_type: AliasType
     avoid: list[str] | None = None
-    extra: dict[str, Any] = field(default_factory=dict)
+    extra: PlainDict = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

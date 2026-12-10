@@ -8,6 +8,8 @@ from typing import Any
 
 import httpx
 
+from dev_docs.shared.plain_value import PlainDict
+
 from .conftest import MCP_HEADERS, MockIndex
 
 INITIALIZE = {
@@ -38,7 +40,7 @@ def test_normal(
     free_port: Callable[[], int],
     start_serve: Callable[..., Any],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., PlainDict],
     started_count: Callable[[Path], int],
     wait_for_restart: Callable[..., None],
 ) -> None:
@@ -76,7 +78,7 @@ def test_error_when_restart_in_progress(
     free_port: Callable[[], int],
     start_serve: Callable[..., Any],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., PlainDict],
     started_count: Callable[[Path], int],
     wait_for_restart: Callable[..., None],
 ) -> None:
@@ -90,7 +92,7 @@ def test_error_when_restart_in_progress(
     started = started_count(state_dir)
     sample_index.received.clear()
     sample_index.hold.clear()
-    results: dict[str, dict[str, Any]] = {}
+    results: dict[str, PlainDict] = {}
 
     def fetch() -> None:
         httpx.get(f"http://127.0.0.1:{port}/_api/sources/sample/docs", timeout=60)

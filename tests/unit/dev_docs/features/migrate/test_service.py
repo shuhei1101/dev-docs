@@ -31,6 +31,7 @@ from dev_docs.shared.errors import (
     ProjectIndexUnreachableError,
     Violation,
 )
+from dev_docs.shared.plain_value import PlainDict
 from dev_docs.shared.yaml_io import load_roundtrip, load_yaml
 
 SETTINGS_V1 = 'version: "1"\nclone: /x\nlog_dir: /logs\n'
@@ -45,12 +46,12 @@ NOW = datetime(2026, 10, 29, 12, 0, 0, tzinfo=UTC)
 BACKUP_NAME = "settings.yaml.bak-20261029T120000"
 PROJECT_INDEX = "http://127.0.0.1:8786"
 # 配信元の行を書き出さない移し替えの引数
-OPTIONS: dict[str, Any] = {"sources_port": None, "project_index": PROJECT_INDEX, "now": NOW}
+OPTIONS: PlainDict = {"sources_port": None, "project_index": PROJECT_INDEX, "now": NOW}
 
 
 def _step(op: str, path: str, **overrides: Any) -> MigrationStep:
     """手順 1 つを作る。"""
-    values: dict[str, Any] = {
+    values: PlainDict = {
         "version": "2",
         "op": op,
         "path": path,
@@ -243,7 +244,7 @@ class FakePort:
         self._views: Iterator[SettingsSourcesView | Exception] = iter(views)
         self._save_error = save_error
         self.fetched = 0
-        self.saved: list[tuple[list[dict[str, Any]], str | None]] = []
+        self.saved: list[tuple[list[PlainDict], str | None]] = []
 
     def fetch(self) -> SettingsSourcesView:
         self.fetched += 1
@@ -252,7 +253,7 @@ class FakePort:
             raise view
         return view
 
-    def save(self, rows: list[dict[str, Any]], expected_version: str | None) -> None:
+    def save(self, rows: list[PlainDict], expected_version: str | None) -> None:
         self.saved.append((rows, expected_version))
         if self._save_error is not None:
             raise self._save_error

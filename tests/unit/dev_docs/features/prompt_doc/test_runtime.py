@@ -13,14 +13,15 @@ from dev_docs.features.prompt_doc.runtime import (
 )
 from dev_docs.features.prompt_doc.types import PromptInvalidError
 from dev_docs.server.mcp.result import mcp_prompt_ids
+from dev_docs.shared.plain_value import PlainDict
 
 # 本文に使用しない言い回し
 FORBIDDEN_WORDS = ("MUST", "必ず", "禁止")
 
 
-def _prompt(prompt_id: str, **overrides: Any) -> dict[str, Any]:
+def _prompt(prompt_id: str, **overrides: Any) -> PlainDict:
     """検査を通る最小のプロンプトの値を返却する。"""
-    value: dict[str, Any] = {
+    value: PlainDict = {
         "id": prompt_id,
         "name": f"{prompt_id} の名前",
         "description": f"{prompt_id} の説明",
@@ -32,7 +33,7 @@ def _prompt(prompt_id: str, **overrides: Any) -> dict[str, Any]:
     return value
 
 
-def _write(directory: Path, relative: str, value: dict[str, Any] | str) -> Path:
+def _write(directory: Path, relative: str, value: PlainDict | str) -> Path:
     """プロンプトの YAML を書き込む（JSON は YAML として読み込める）。"""
     path = directory / relative
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -15,6 +15,7 @@ from starlette.types import Message, Receive, Scope, Send
 
 from dev_docs.server import app as app_module
 from dev_docs.server.app import build_app, route_operation_id
+from dev_docs.shared.plain_value import PlainDict
 
 from ..conftest import FakeIndex
 
@@ -177,7 +178,7 @@ def test_slashless_mcp_path_middleware() -> None:
         pytest.param({"type": "lifespan"}, id="lifespan"),
     ],
 )
-def test_slashless_mcp_path_middleware_when_other_path(scope: dict[str, Any]) -> None:
+def test_slashless_mcp_path_middleware_when_other_path(scope: PlainDict) -> None:
     """他のパスと HTTP でない要求はそのまま次のアプリへ転送する（正常系）。"""
     # 実行
     received = _pass_through(scope)

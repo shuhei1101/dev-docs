@@ -9,6 +9,7 @@ from dev_docs.features.view.nav import build_nav, document_name, mark_nav_change
 from dev_docs.features.view.types import NavItem, NavTab
 from dev_docs.integrations.project_index.types import DocumentRow, SourceView
 from dev_docs.integrations.project_index.types import IndexedDocument as Document
+from dev_docs.shared.plain_value import PlainDict
 
 
 def _tables() -> list[DocumentRow]:
@@ -116,7 +117,7 @@ GUIDE_SCHEMA = {
 }
 
 
-def _guide_nav() -> dict[str, Any]:
+def _guide_nav() -> PlainDict:
     return {
         "tabs": [
             {

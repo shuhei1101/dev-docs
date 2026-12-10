@@ -5,12 +5,14 @@ from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any
 
+from dev_docs.shared.plain_value import PlainDict
+
 from .conftest import RealIndex, ServerEnv, metadata_source
 
 URL = "/_api/sources/sample/metadata"
 
 
-def _kind(body: dict[str, Any], kind_id: str) -> dict[str, Any]:
+def _kind(body: PlainDict, kind_id: str) -> PlainDict:
     """応答から種類 1 つを取り出す。"""
     return next(kind for kind in body["kinds"] if kind["id"] == kind_id)
 

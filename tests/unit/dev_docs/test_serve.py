@@ -30,6 +30,7 @@ from dev_docs.main import (
     run_migrate,
     run_serve,
 )
+from dev_docs.shared.plain_value import PlainDict
 from dev_docs.shared.yaml_io import load_yaml
 
 from .conftest import FakeIndex
@@ -129,9 +130,9 @@ def _serve_settings(
     return _write_settings(tmp_path, monkeypatch, text)
 
 
-def _record_config(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+def _record_config(monkeypatch: pytest.MonkeyPatch) -> list[PlainDict]:
     """`uvicorn.Config` に指定した引数を記録する。"""
-    configs: list[dict[str, Any]] = []
+    configs: list[PlainDict] = []
     real_config = uvicorn.Config
 
     def recording_config(*args: Any, **kwargs: Any) -> uvicorn.Config:
@@ -277,7 +278,7 @@ def test_run_serve_when_restart(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     # 準備
     _serve_settings(tmp_path, monkeypatch, _closed_address())
     monkeypatch.setenv("DEV_DOCS_PORT", str(_free_port()))
-    captured: dict[str, Any] = {}
+    captured: PlainDict = {}
     real_build_handlers = main_module.build_handlers
 
     def spy_build_handlers(terminal: TerminalConfig) -> Any:
@@ -477,7 +478,7 @@ def test_announce_sources_when_unreachable(
 
 def _migrate_args(**overrides: Any) -> argparse.Namespace:
     """`migrate` の解析結果を作る。"""
-    values: dict[str, Any] = {
+    values: PlainDict = {
         "plan": False,
         "record": False,
         "allow_destructive": False,

@@ -5,12 +5,12 @@ from __future__ import annotations
 import posixpath
 import re
 from collections.abc import Callable, Sequence
-from typing import Any
 from urllib.parse import quote
 
 from dev_docs.features.convert.decisions import DECISION_PAGE_PREFIX
 from dev_docs.features.convert.diagrams import render_mermaid
 from dev_docs.features.convert.types import DiagramHead, RenderContext
+from dev_docs.shared.plain_value import PlainValue
 
 TREE_LINE = re.compile(r"^(\S.*|(│   |\|   |    )*(├── |└── |\|-- |`-- ).+)$")
 TREE_BRANCH = re.compile(r"(├── |└── |\|-- |`-- )")
@@ -138,10 +138,10 @@ def link_reference(value: str, context: RenderContext) -> str | None:
     return f"[{_escape(title)}]({target})"
 
 
-def link_decisions(values: Sequence[Any], context: RenderContext) -> list[Any]:
+def link_decisions(values: Sequence[PlainValue], context: RenderContext) -> list[PlainValue]:
     """`decisions` の並びのうち、文脈の `decisions` にある ID を検討事項の文書へのリンクの Markdown にする。"""
     folder = posixpath.dirname(context.path) or "."
-    linked: list[Any] = []
+    linked: list[PlainValue] = []
     for value in values:
         # リンク先の決まる ID: 文書のフォルダから検討事項の文書のパスへの相対パスのリンク
         if isinstance(value, str) and value in context.decisions:

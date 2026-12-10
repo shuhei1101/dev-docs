@@ -15,6 +15,8 @@ from typing import Any
 
 import pytest
 
+from dev_docs.shared.plain_value import PlainDict
+
 HOOKS_DIR = Path(__file__).parents[3] / "plugins" / "dev-docs" / "hooks"
 
 
@@ -27,9 +29,9 @@ class HookRun:
     stderr: str
 
     @property
-    def output(self) -> dict[str, Any]:
+    def output(self) -> PlainDict:
         """標準出力を JSON として読み込んだ値を返却する。"""
-        value: dict[str, Any] = json.loads(self.stdout)
+        value: PlainDict = json.loads(self.stdout)
         return value
 
 
@@ -42,7 +44,7 @@ def run_hook() -> Callable[..., HookRun]:
 
     def _run(
         name: str,
-        event: dict[str, Any] | str,
+        event: PlainDict | str,
         env: dict[str, str],
         *,
         hooks_dir: Path = HOOKS_DIR,
@@ -80,7 +82,7 @@ class ContextServer:
     """`POST /_admin/session-start` を真似る HTTP サーバーのポートと、受けた本文・パス。"""
 
     port: int
-    bodies: list[dict[str, Any]] = field(default_factory=list)
+    bodies: list[PlainDict] = field(default_factory=list)
     paths: list[str] = field(default_factory=list)
 
 

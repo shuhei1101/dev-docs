@@ -57,7 +57,11 @@ def state_dir_path(value: str | None, env: Mapping[str, str]) -> Path:
 def _settings_schema() -> dict[str, Any]:
     """配布に同梱した端末の設定のスキーマを読み込む。"""
     text = resources.files("dev_docs").joinpath(SETTINGS_SCHEMA).read_text(encoding="utf-8")
-    schema: dict[str, Any] = load_yaml(text)
+    loaded = load_yaml(text)
+    # 同梱したスキーマの最上位は辞書
+    if not isinstance(loaded, dict):
+        raise TypeError(f"{SETTINGS_SCHEMA} の最上位が辞書ではありません")
+    schema: dict[str, Any] = loaded
     return schema
 
 
@@ -94,21 +98,27 @@ def load_terminal_config(path: Path, *, env: Mapping[str, str] | None = None) ->
             message=f"{path}: 端末の設定に違反が {len(violations)} 件あります",
             violations=violations,
         )
-    value = value or {}
-    state_dir = state_dir_path(value.get("state_dir"), os.environ if env is None else env)
-    log_dir = normalize_path(value["log_dir"]) if "log_dir" in value else state_dir / "logs"
+    # スキーマに合格した値は辞書（空のファイルは空の辞書）
+    config = value if isinstance(value, dict) else {}
+    raw_state_dir = config.get("state_dir")
+    state_dir = state_dir_path(
+        raw_state_dir if isinstance(raw_state_dir, str) else None,
+        os.environ if env is None else env,
+    )
+    raw_log_dir = config.get("log_dir")
+    log_dir = normalize_path(raw_log_dir) if isinstance(raw_log_dir, str) else state_dir / "logs"
     values: dict[str, Any] = {
-        key: value[key]
+        key: config[key]
         for key in ("port", "bind", "project_index", "mdmark_version")
-        if key in value
+        if key in config
     }
     return TerminalConfig(
         file=path,
-        version=value["version"],
-        clone=normalize_path(value["clone"]),
+        version=str(config["version"]),
+        clone=normalize_path(str(config["clone"])),
         state_dir=state_dir,
         log_dir=log_dir,
-        leftover_sources=_leftover_ids(value.get("sources")),
+        leftover_sources=_leftover_ids(config.get("sources")),
         **values,
     )
 

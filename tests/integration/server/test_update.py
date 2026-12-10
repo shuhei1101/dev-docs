@@ -10,6 +10,8 @@ from typing import Any
 
 import httpx
 
+from dev_docs.shared.plain_value import PlainDict
+
 from .conftest import MockIndex
 
 SETTINGS_QUERY = "src/dev_docs/features/settings/query.py"
@@ -53,13 +55,13 @@ def _slow_update(port: int) -> tuple[socket.socket, bytes]:
     return sock, body[10:]
 
 
-def _read_result(sock: socket.socket) -> dict[str, Any]:
+def _read_result(sock: socket.socket) -> PlainDict:
     """接続が閉じるまで応答を読み込み、JSON-RPC の結果の辞書を返却する。"""
     chunks = []
     while chunk := sock.recv(65536):
         chunks.append(chunk)
     payload = b"".join(chunks).split(b"\r\n\r\n", 1)[1]
-    result: dict[str, Any] = json.loads(payload)["result"]
+    result: PlainDict = json.loads(payload)["result"]
     return result
 
 
@@ -70,7 +72,7 @@ def test_normal(
     dev_docs_clone: Any,
     start_serve_from_clone: Callable[..., Any],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., PlainDict],
     started_count: Callable[[Path], int],
     wait_for_restart: Callable[..., None],
 ) -> None:
@@ -108,7 +110,7 @@ def test_normal_when_up_to_date(
     dev_docs_clone: Any,
     start_serve_from_clone: Callable[..., Any],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., PlainDict],
     started_count: Callable[[Path], int],
 ) -> None:
     """上流に新しい commit が無ければ、何も変えずに返却する（正常系）。"""
@@ -141,7 +143,7 @@ def test_normal_when_migration_needed(
     dev_docs_clone: Any,
     start_serve_from_clone: Callable[..., Any],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., PlainDict],
     started_count: Callable[[Path], int],
 ) -> None:
     """新しいバージョンに移し替えの手順があると、再起動せずに返却する（正常系）。"""
@@ -185,7 +187,7 @@ def test_error_when_pull_fails(
     dev_docs_clone: Any,
     start_serve_from_clone: Callable[..., Any],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., PlainDict],
     started_count: Callable[[Path], int],
 ) -> None:
     """fast-forward できないと、クローンに触らず再起動もしない（異常系）。"""
@@ -221,7 +223,7 @@ def test_error_when_restart_in_progress(
     dev_docs_clone: Any,
     start_serve_from_clone: Callable[..., Any],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., PlainDict],
     started_count: Callable[[Path], int],
     wait_for_restart: Callable[..., None],
 ) -> None:
