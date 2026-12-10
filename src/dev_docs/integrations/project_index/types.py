@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 from dev_docs.integrations.project_index import models
 from dev_docs.shared.errors import Violation
@@ -250,14 +250,30 @@ def parse_document_list(
     return DocumentList(ref=value.ref or None, documents=documents)
 
 
+def _empty_if_none(value: object) -> object:
+    """`null` を空の文字列にする（それ以外はそのまま検証に回す）。"""
+    return "" if value is None else value
+
+
+def _false_if_none(value: object) -> object:
+    """`null` を `False` にする（それ以外はそのまま検証に回す）。"""
+    return False if value is None else value
+
+
+# 書き込みの API の応答の、null を返却しうる文字列（削除の結果の diff など）
+type NullableText = Annotated[str, BeforeValidator(_empty_if_none)]
+# 書き込みの API の応答の、null を返却しうる真偽値
+type NullableFlag = Annotated[bool, BeforeValidator(_false_if_none)]
+
+
 class CommitViolation(BaseModel):
     """書き込みの API の応答の `errors[]`・`conflict.errors[]` の 1 件。"""
 
     model_config = ConfigDict(extra="ignore", coerce_numbers_to_str=True)
 
     # `writes[{添字}]`・`deletes[{添字}]` で始まるパスか文書の ID。空は本文全体の違反
-    path: str = ""
-    reason: str = ""
+    path: NullableText = ""
+    reason: NullableText = ""
 
 
 class CommitScriptOutput(BaseModel):
@@ -267,9 +283,9 @@ class CommitScriptOutput(BaseModel):
 
     # 制限時間で止めたときは None
     exit_code: int | None = Field(default=None, alias="exitCode")
-    timed_out: bool = Field(default=False, alias="timedOut")
-    stdout: str = ""
-    stderr: str = ""
+    timed_out: NullableFlag = Field(default=False, alias="timedOut")
+    stdout: NullableText = ""
+    stderr: NullableText = ""
 
 
 class CommitConflict(BaseModel):
@@ -279,7 +295,7 @@ class CommitConflict(BaseModel):
 
     # 差分確認は None
     branch: str | None = None
-    base_commit: str = Field(default="", alias="baseCommit")
+    base_commit: NullableText = Field(default="", alias="baseCommit")
     errors: list[CommitViolation] = Field(default_factory=list[CommitViolation])
     # スクリプトの指定が無い・差分確認は None
     script: CommitScriptOutput | None = None
@@ -292,10 +308,10 @@ class CommitResultItem(BaseModel):
 
     kind: str | None = None
     index: int | None = None
-    id: str = ""
+    id: NullableText = ""
     status: Literal["created", "updated", "deleted", "replaced"]
     version: str | None = None
-    diff: str = ""
+    diff: NullableText = ""
 
 
 class CommitCreated(BaseModel):
@@ -312,7 +328,7 @@ class CommitResponse(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    applied: bool = False
+    applied: NullableFlag = False
     results: list[CommitResultItem] = Field(default_factory=list[CommitResultItem])
     commit: CommitCreated | None = None
     conflict: CommitConflict | None = None
