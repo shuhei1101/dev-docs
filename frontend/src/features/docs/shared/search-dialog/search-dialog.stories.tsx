@@ -306,41 +306,6 @@ export const AllSourcesPartialFailure: Story = {
   },
 };
 
-/** 画面の検索が一致した行の数を返却しないとき（数を出さず、名前の順に並べる） */
-export const WithoutMatchCount: Story = {
-  parameters: {
-    msw: [
-      http.get(SEARCH, () =>
-        HttpResponse.json({
-          totalCount: 2,
-          items: [
-            {
-              path: "docs/design/paging",
-              name: "ページング",
-              snippets: ["…一覧のページングは…"],
-              matchCount: null,
-            },
-            {
-              path: "docs/design/index",
-              name: "インデックス",
-              snippets: ["…ページングの索引…"],
-              matchCount: null,
-            },
-          ],
-        }),
-      ),
-    ],
-  },
-  play: async (context) => {
-    await typeQuery(context);
-    const body = within(context.canvasElement.ownerDocument.body);
-    await body.findByText("2 件（リビジョン develop）");
-    await expect(body.queryByText(/一致 \d+ 行/)).not.toBeInTheDocument();
-    const options = body.getAllByRole("option");
-    await expect(options[0]).toHaveTextContent("インデックス");
-  },
-};
-
 /** 全ての配信元の検索で、一部の配信元の応答を待っているとき（返却された配信元の結果を先に出す） */
 export const AllSourcesPending: Story = {
   args: { sources: ["sample", "notes"] },

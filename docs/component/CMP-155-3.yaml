@@ -103,15 +103,6 @@ states:
         value: sample
       - name: ref
         value: develop
-  - name: WithoutMatchCount
-    description: 画面の検索が `matchCount` を `null` で返却した。行に `一致 N 行` を出さず、並び順が「一致した行の数」でも名前の順に並ぶ
-    args:
-      - name: open
-        value: 'true'
-      - name: source
-        value: sample
-      - name: ref
-        value: develop
   - name: AllSources
     description: 検索の範囲に「全ての配信元」を選んだ。配信元ごとの結果を 1 つの一覧にまとめ、行に配信元の ID のバッジを出す。件数の文言にリビジョンを出さない
     args:
@@ -191,7 +182,7 @@ refs:
     when: 検索のダイアログに出す件数と一致した箇所を変えるときに、画面の検索の応答と突き合わせる。
 notes:
   モック: '`docs/mock/pages/doc-view/36/default/index.html` の `検索`・`結果` の状態'
-  補足: 入力のたびに画面の検索を呼び、件数と、一致した文書の名前・一致した行の数・パス・一致した箇所を並べる。返却する件数は画面の検索の `limit` の上限（100）で、総件数が上回るときは件数の文言に `{件数} 件のうち {表示件数} 件を表示` を出す。全ての配信元では配信中の配信元へ同時に呼び、返却された配信元から順に一覧へ加え、全ての応答がそろうまで件数の文言に検索中であることを出す（非機能要件『配信元の横断の検索の問い合わせ』）。「検索できなかった配信元」には、引数 `unavailable` の配信していない配信元と、画面の検索が失敗した配信元（Problem Details の `detail` を理由にする）の両方を並べる。`matchCount` が `null` の結果は、並び順が「一致した行の数」のとき数のある結果の後ろに名前の順で並べる。スイッチを入れると、画面の検索に `include_excluded=true` を指定してもう一度呼ぶ。
+  補足: 入力のたびに画面の検索を呼び、件数と、一致した文書の名前・一致した行の数・パス・一致した箇所を並べる。返却する件数は画面の検索の `limit` の上限（100）で、総件数が上回るときは件数の文言に `{件数} 件のうち {表示件数} 件を表示` を出す。全ての配信元では配信中の配信元へ同時に呼び、返却された配信元から順に一覧へ加え、全ての応答がそろうまで件数の文言に検索中であることを出す（非機能要件『配信元の横断の検索の問い合わせ』）。「検索できなかった配信元」には、引数 `unavailable` の配信していない配信元と、画面の検索が失敗した配信元（Problem Details の `detail` を理由にする）の両方を並べる。スイッチを入れると、画面の検索に `include_excluded=true` を指定してもう一度呼ぶ。
 test_file: tests/integration/frontend/search-dialog.spec.ts
 tags:
   - name: action:検索

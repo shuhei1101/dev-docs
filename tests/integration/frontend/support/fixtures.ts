@@ -142,11 +142,13 @@ export const searchResult = (
       path: "docs/doc-1",
       name: "文書 1",
       snippets: ["…一覧のページングは先頭から数えます…"],
+      matchCount: 1,
     },
     {
       path: "docs/doc-2",
       name: "文書 2",
       snippets: ["…ページングの説明…"],
+      matchCount: 1,
     },
   ],
   ...overrides,

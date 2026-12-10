@@ -117,7 +117,7 @@ class ScreenSearchItem(ApiModel):
     snippets: list[str]
     excluded: bool = False
     # project-index が数えた一致した行の数
-    match_count: int | None = None
+    match_count: int
 
 
 class ScreenSearchResult(ApiModel):

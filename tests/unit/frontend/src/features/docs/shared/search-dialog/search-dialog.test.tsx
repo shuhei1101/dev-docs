@@ -174,7 +174,7 @@ test("test_search_dialog_when_sorted", async () => {
       HttpResponse.json({
         totalCount: 3,
         items: [
-          { path: "docs/c", name: "文書 C", snippets: [], matchCount: null },
+          { path: "docs/c", name: "文書 C", snippets: [], matchCount: 5 },
           { path: "docs/a", name: "文書 A", snippets: [], matchCount: 2 },
           { path: "docs/b", name: "文書 B", snippets: [], matchCount: 9 },
         ],
@@ -189,10 +189,11 @@ test("test_search_dialog_when_sorted", async () => {
     screen.getAllByRole("option").map((option) => option.textContent ?? "");
 
   expect(names()[0]).toContain("文書 B");
-  expect(names()[1]).toContain("文書 A");
-  expect(names()[2]).toContain("文書 C");
-  expect(names()[2]).not.toMatch(/一致 \d+ 行/);
+  expect(names()[1]).toContain("文書 C");
+  expect(names()[2]).toContain("文書 A");
   expect(names()[0]).toContain("一致 9 行");
+  expect(names()[1]).toContain("一致 5 行");
+  expect(names()[2]).toContain("一致 2 行");
 
   await userEvent.click(screen.getByRole("radio", { name: "名前" }));
   expect(names().map((name) => name.slice(0, 4))).toEqual([
