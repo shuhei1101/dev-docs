@@ -516,7 +516,7 @@ def test_put_settings_sources(
 ) -> None:
     """保存して行を再取得する（正常系）。"""
     # 準備
-    rows = [
+    rows: list[PlainDict] = [
         {"id": "a", "config": ["/a/project-index.yaml"]},
         {"id": "b", "config": ["/b/project-index.yaml"]},
     ]
@@ -552,7 +552,7 @@ def test_put_settings_sources_when_expected_version(
     """内容のバージョンを添えて保存する（正常系）。"""
     # 準備
     fake_index.settings = {"settingsPath": "/pi/settings.yaml", "sources": [], "version": "v2"}
-    rows = [{"id": "a", "config": ["/a/project-index.yaml"]}]
+    rows: list[PlainDict] = [{"id": "a", "config": ["/a/project-index.yaml"]}]
     # 実行
     view = asyncio.run(make_client().put_settings_sources(rows, expected_version="v1"))
     # 検証
@@ -579,7 +579,7 @@ def test_save_settings_sources(
 ) -> None:
     """照合つきで保存する（正常系）。"""
     # 準備
-    rows = [
+    rows: list[PlainDict] = [
         {"id": "a", "config": ["/a/project-index.yaml"]},
         {"id": "b", "config": ["/b/project-index.yaml"]},
     ]

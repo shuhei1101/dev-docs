@@ -114,6 +114,50 @@ data_models:
         title: 照合つきの保存
         type: Callable[[list[PlainDict], str | None], None]
         description: 行と内容のバージョンを受ける端末の設定の配信元の行の照合つきの保存
+  - name: LegacySourceRow
+    title: 前のバージョンの配信元の行
+    container: features/migrate/types.py
+    usecase: 設定の移し替え
+    role: DTO
+    summary: '`export_sources` の手順が project-index へ移す、端末の設定の `sources[]` の 1 行と、取得した project-index の端末の設定の行'
+    description: '`pydantic.BaseModel`（`extra="ignore"`・`coerce_numbers_to_str=True`）。行の既定値と文字列への変換をこの型に持ち、設定の移し替えの service.py は行の辞書を `get` せずにこの型を参照する。前のバージョンの設定は今のスキーマで検証しないため、`id` の数は文字列にし（`coerce_numbers_to_str`）、`enabled`・`scope`・`outside_read`・`storage` は素の値のまま受け、値を変えずに保存で送信する。保存で送信するキーは、元の行が持っていたキー（`model_fields_set`）だけにする。'
+    properties:
+      - name: id
+        title: 配信元の ID
+        type: str | None
+        access: 公開
+        default: None
+        description: 行の `id`。`sources[{n}]` の書式は状態の ID なので、`id` を省いた行として扱う
+      - name: config
+        title: 配信元の設定のファイル
+        type: list[str]
+        access: 公開
+        default: '[]'
+        description: '`field_validator` の `mode="before"` で、文字列 1 つは要素 1 つの配列、`None` は空の配列、配列は要素ごとに `str()` にした配列にする'
+      - name: enabled
+        title: 配信するか
+        type: PlainValue
+        access: 公開
+        default: 'True'
+        description: '`true` 以外は内容の比較に含める'
+      - name: scope
+        title: 作業場所
+        type: PlainValue
+        access: 公開
+        default: None
+        description: '`read`・`write` を持つ辞書。辞書でなければそのまま比べる'
+      - name: outside_read
+        title: 作業範囲の外から参照できるか
+        type: PlainValue
+        access: 公開
+        default: OUTSIDE_READ_DEFAULT
+        description: 既定値と違うときだけ内容の比較に含める
+      - name: storage
+        title: 読み書きの方法
+        type: PlainValue
+        access: 公開
+        default: None
+        description: 値を変えずに送信する
 classes:
   - name: MigrationError
     title: 移し替えの失敗
@@ -275,3 +319,8 @@ tags:
   - name: topic:端末
   - name: topic:設定
   - name: topic:型
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 型 `LegacySourceRow`（前のバージョンの配信元の行） | `sources`・配信元の行・`SourceEntry`・`SettingsSourceRow`・`config`・`outside_read` | 生成したモデルの `models.SourceEntry`（保存の要求の行）・`models.SettingsSourceRow`（取得の応答の行）、端末の設定の types.py の行の型 | 別に新規作成する。前のバージョンの `sources` の行は `config` を文字列 1 つでも持て、今のスキーマで検証しないため、生成したモデルの型では受けられない。取得した行も同じ型にして内容を比べる |

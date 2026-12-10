@@ -156,7 +156,7 @@ functions:
         description: YAML の文書（`records` の行は要素）
       - name: schema
         title: スキーマ
-        type: Mapping[str, Any]
+        type: PlainMapping
         required: true
         passing: positional
         description: 種類のスキーマ（`$ref` は project-index が解いた後のもの）。空なら全ての値を `x-shape` 無しとして組み立てる
@@ -275,13 +275,13 @@ functions:
     args:
       - name: data
         title: 文書の値
-        type: Mapping[str, Any]
+        type: PlainMapping
         required: true
         passing: positional
         description: リンク先の文書の値
       - name: schema
         title: スキーマ
-        type: Mapping[str, Any]
+        type: PlainMapping
         required: true
         passing: positional
         description: リンク先の文書の種類のスキーマ
@@ -384,13 +384,13 @@ functions:
     args:
       - name: rows
         title: 行
-        type: Sequence[Mapping[str, Any]]
+        type: Sequence[PlainMapping]
         required: true
         passing: positional
         description: 表にする要素
       - name: item_schema
         title: 要素のスキーマ
-        type: Mapping[str, Any]
+        type: PlainMapping
         required: true
         passing: positional
         description: 列の順と列名を決める。空なら要素のキーの出た順で、列名はキーの名前
@@ -503,7 +503,7 @@ functions:
     args:
       - name: pairs
         title: 組
-        type: Sequence[tuple[str, Any]]
+        type: Sequence[tuple[str, PlainValue]]
         required: true
         passing: positional
         description: 項目の `title` とスカラーの値の組
@@ -557,7 +557,7 @@ functions:
         description: リンク先の文書
       - name: schema
         title: スキーマ
-        type: Mapping[str, Any]
+        type: PlainMapping
         required: true
         passing: positional
         description: リンク先の文書の種類のスキーマ

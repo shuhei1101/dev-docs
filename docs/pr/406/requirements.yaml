@@ -1,0 +1,107 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書の変換（convert）・ナビゲーション（view/nav）・本文の編集の情報（view/edit）の内部の書き方が変わる。参照の振る舞いは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 編集中の変更の送信結果の受け取り（metadata/commits）の内部の書き方が変わる。送信の振る舞いは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-10.yaml
+    impact: run_only
+    detail: 起動（main）と端末の設定の読み込み（settings/query）・project-index の応答の受け取り（client）の内部の書き方が変わる。起動の振る舞いは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: run_only
+    detail: 端末の設定の移し替え（migrate）の内部の書き方が変わる。移し替えの振る舞いは変えない
+    depends_on: []
+docs:
+  - page: docs/module/MOD-155-97.py.yaml
+    new: false
+    change: 公開の関数の引数の明示の Any を素の値の型にする（スキーマの参照はスキーマの定義の型、既定値は共通の関数へ）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:33:59.945647+00:00'
+  - page: docs/module/MOD-155-93.py.yaml
+    new: false
+    change: 公開の関数の引数の明示の Any を素の値の型にする（既定値は共通の関数へ）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:33:59.945647+00:00'
+  - page: docs/module/MOD-155-218.py.yaml
+    new: false
+    change: 書き込みの API の応答を project-index の呼び出しの書き込みの応答・失敗の型で検証し、衝突の結果への変換の引数をその型にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:33:59.945647+00:00'
+  - page: docs/module/MOD-155-119.py.yaml
+    new: false
+    change: sources の書き出しが行を前のバージョンの配信元の行の型にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:33:59.945647+00:00'
+  - page: docs/module/MOD-155-146.py.yaml
+    new: false
+    change: 端末の設定の検証の引数の明示の Any を素の値の型にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:33:59.945647+00:00'
+  - page: docs/module/MOD-155-229.py.yaml
+    new: false
+    change: 公開の関数の引数の明示の Any を素の値の型にする（スキーマの参照はスキーマの定義の型へ）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:33:59.945647+00:00'
+  - page: docs/module/MOD-155-160.py.yaml
+    new: false
+    change: 文書の名前を索引の文書の型のメソッドへ移して除く
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:33:59.945647+00:00'
+  - page: docs/module/MOD-155-215.py.yaml
+    new: false
+    change: 公開のメソッドの引数の明示の Any を素の値の型にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:33:59.945647+00:00'
+  - page: docs/module/MOD-155-243.py.yaml
+    new: false
+    change: 辞書の値の文字列・配列の要素の並び・配列の辞書の要素の並び・辞書か空の辞書の関数を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:33:59.945647+00:00'
+  - page: docs/module/MOD-155-244.py.yaml
+    new: true
+    change: スキーマの定義の型を新設する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:33:59.945647+00:00'
+  - page: docs/module/MOD-155-214.py.yaml
+    new: false
+    change: 索引の文書の名前のメソッドと、書き込みの API の応答・失敗の型を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:33:59.945647+00:00'
+  - page: docs/module/MOD-155-121.py.yaml
+    new: false
+    change: 前のバージョンの配信元の行の型を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:33:59.945647+00:00'
+  - page: docs/module/MOD-155-159.py.yaml
+    new: false
+    change: 構成図の文書の名前のリンク先を索引の文書の型へ向ける
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:33:59.945647+00:00'
+scope_out:
+  - item: per-file-ignores の 7 ファイル以外の明示の Any の修正
+    reason: '#397（作業 PR #403）で修正済みで、計画で 7 ファイルだけをこの Issue へ移した'
+    plan: none
+  - item: ベースラインに残る明示の Any 以外の違反（暗黙の Any・reportPrivateUsage など）の修正
+    reason: 要望に含まれない。同じ内容の open の Issue がある（対象のファイルで修正の結果消える違反はそのまま取り除く）
+    plan: '#405'

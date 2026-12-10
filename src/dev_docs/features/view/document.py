@@ -17,7 +17,6 @@ from dev_docs.features.view.document_lists import CachedDocumentList, resolve_co
 from dev_docs.features.view.edit import DocumentEdit, build_document_edit
 from dev_docs.features.view.nav import (
     build_nav,
-    document_name,
     first_page,
     mark_nav_changes,
     row_title,
@@ -423,7 +422,7 @@ async def _get_document(
         diff=diff,
         updated_at=_updated_at(view, detail.document or document),
         edit=edit,
-        name=document_name(document),
+        name=document.name,
         kind_title=_kind_title(view, document.kind),
     )
 

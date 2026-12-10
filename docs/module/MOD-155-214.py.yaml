@@ -109,6 +109,29 @@ data_models:
         access: 公開
         default: 'False'
         description: project-index の文書の一覧の `excluded`（配信元の設定の `documents[].search_exclude` に該当するか）。文書の詳細では `False`
+    methods:
+      - name: name
+        title: 文書の名前
+        kind: メソッド
+        summary: メタデータの `name`（空か無ければ文書の ID）を返却する（`property`）
+        scope: public
+        returns:
+          type: str
+          description: メタデータの `name` の文字列、空か無ければ `id`
+        process: 1. 共通の辞書の値の文字列（`text_of(metadata, "name", id)`）を返却する。サイドバーの page の名前・文書の画面の名前・変換のリンクのタイトルがこのメソッドで求める
+        unit_tests:
+          - name: test_indexed_document_name
+            case: 正常
+            summary: メタデータの name
+            condition: '`name` が `メモ 1` の文書'
+            mock: なし
+            expected: '`メモ 1`'
+          - name: test_indexed_document_name_when_no_name
+            case: 正常
+            summary: name が無いか空の文書
+            condition: '`name` を持たない ID `l1` の文書と、`name` が空の文字列の ID `l2` の文書'
+            mock: なし
+            expected: '`l1`・`l2`'
   - name: DocumentRow
     title: 文書の行
     container: integrations/project_index/types.py
@@ -590,6 +613,274 @@ data_models:
         type: str
         access: 公開
         description: 応答の本文のバイト列の SHA-256 の 16 進数
+  - name: CommitViolation
+    title: 書き込みの違反
+    container: integrations/project_index/types.py
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    role: DTO
+    summary: 書き込みの API の応答の `errors[]`・`conflict.errors[]` の 1 件
+    description: '`pydantic.BaseModel`（`extra="ignore"`・`coerce_numbers_to_str=True`）。'
+    properties:
+      - name: path
+        title: パス
+        type: NullableText
+        access: 公開
+        default: '""'
+        description: '`writes[{添字}]`・`deletes[{添字}]` で始まるパスか文書の ID。無ければ本文全体の違反'
+      - name: reason
+        title: 理由
+        type: NullableText
+        access: 公開
+        default: '""'
+        description: 断られた理由
+  - name: CommitScriptOutput
+    title: 衝突したときのスクリプトの出力
+    container: integrations/project_index/types.py
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    role: DTO
+    summary: 書き込みの API の応答の `conflict.script`
+    description: '`pydantic.BaseModel`（`extra="ignore"`・`populate_by_name=True`）。'
+    properties:
+      - name: exit_code
+        title: 終了コード
+        type: int | None
+        access: 公開
+        default: None
+        description: '`exitCode`。制限時間で止めたときは `None`'
+      - name: timed_out
+        title: 制限時間で止めたか
+        type: NullableFlag
+        access: 公開
+        default: 'False'
+        description: '`timedOut`'
+      - name: stdout
+        title: 標準出力
+        type: NullableText
+        access: 公開
+        default: '""'
+        description: PR の URL を取り出す
+      - name: stderr
+        title: 標準エラー出力
+        type: NullableText
+        access: 公開
+        default: '""'
+        description: 末尾
+  - name: CommitConflict
+    title: 書き込みの衝突
+    container: integrations/project_index/types.py
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    role: DTO
+    summary: 書き込みの API の応答の `conflict`
+    description: '`pydantic.BaseModel`（`extra="ignore"`・`populate_by_name=True`）。'
+    properties:
+      - name: branch
+        title: 残したブランチ
+        type: str | None
+        access: 公開
+        default: None
+        description: 差分確認は `None`
+      - name: base_commit
+        title: 起点のコミット
+        type: NullableText
+        access: 公開
+        default: '""'
+        description: '`baseCommit`'
+      - name: errors
+        title: 違反
+        type: NullableList[CommitViolation]
+        access: 公開
+        default: '[]'
+        description: 今のブランチで断られた理由
+      - name: script
+        title: スクリプトの出力
+        type: CommitScriptOutput | None
+        access: 公開
+        default: None
+        description: スクリプトの指定が無い・差分確認は `None`
+  - name: CommitResultItem
+    title: 書き込みの結果の 1 件
+    container: integrations/project_index/types.py
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    role: DTO
+    summary: 書き込みの API の応答の `results[]` の 1 件
+    description: '`pydantic.BaseModel`（`extra="ignore"`）。'
+    properties:
+      - name: kind
+        title: 操作の種類
+        type: str | None
+        access: 公開
+        default: None
+        description: '`write`・`delete`'
+      - name: index
+        title: 添字
+        type: int | None
+        access: 公開
+        default: None
+        description: '`writes`・`deletes` の中の添字'
+      - name: id
+        title: 文書の ID
+        type: NullableText
+        access: 公開
+        default: '""'
+        description: 添字から変更の `key` に戻せないときに使用する
+      - name: status
+        title: 状態
+        type: Literal['created', 'updated', 'deleted', 'replaced']
+        access: 公開
+        description: '`replaced` はファイル全体の置き換え'
+      - name: version
+        title: バージョン
+        type: str | None
+        access: 公開
+        default: None
+        description: 書き込んだ後の文書のバージョン
+      - name: diff
+        title: 差分
+        type: NullableText
+        access: 公開
+        default: '""'
+        description: 書き込んだ差分
+  - name: CommitCreated
+    title: プッシュしたコミット
+    container: integrations/project_index/types.py
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    role: DTO
+    summary: 書き込みの API の応答の `commit`
+    description: '`pydantic.BaseModel`（`extra="ignore"`）。'
+    properties:
+      - name: sha
+        title: SHA
+        type: str
+        access: 公開
+        description: コミットの SHA
+      - name: branch
+        title: ブランチ
+        type: str
+        access: 公開
+        description: プッシュしたブランチ
+  - name: CommitResponse
+    title: 書き込みの応答
+    container: integrations/project_index/types.py
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    role: DTO
+    summary: 書き込みの API（`POST /sources/{source}/commits`）の 200 の応答
+    description: '`pydantic.BaseModel`（`extra="ignore"`）。project-index が配置した OpenAPI にこの API が無いため、生成したモデルではなく手で記載する。'
+    properties:
+      - name: applied
+        title: コミットしたか
+        type: NullableFlag
+        access: 公開
+        default: 'False'
+        description: 差分確認・衝突は `False`
+      - name: results
+        title: 結果
+        type: NullableList[CommitResultItem]
+        access: 公開
+        default: '[]'
+        description: 書き込みと削除ごとの結果
+      - name: commit
+        title: コミット
+        type: CommitCreated | None
+        access: 公開
+        default: None
+        description: コミットしなかったときは `None`
+      - name: conflict
+        title: 衝突
+        type: CommitConflict | None
+        access: 公開
+        default: None
+        description: 衝突して修正をブランチに残したとき
+  - name: CommitProblem
+    title: 書き込みの失敗
+    container: integrations/project_index/types.py
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    role: DTO
+    summary: 書き込みの API の 4xx・5xx の problem+json
+    description: '`pydantic.BaseModel`（`extra="ignore"`・`populate_by_name=True`・`coerce_numbers_to_str=True`）。'
+    properties:
+      - name: title
+        title: タイトル
+        type: str | None
+        access: 公開
+        default: None
+        description: '`BaseCommitUnusableError` などの失敗の種類'
+      - name: detail
+        title: 詳細
+        type: str | None
+        access: 公開
+        default: None
+        description: 失敗の説明
+      - name: reason
+        title: 理由
+        type: str | None
+        access: 公開
+        default: None
+        description: 起点に使えない理由（`not_ancestor` など）
+      - name: next_steps
+        title: 次の操作
+        type: NullableList[str]
+        access: 公開
+        default: '[]'
+        description: '`nextSteps`'
+      - name: kinds
+        title: 直コミットを許可していない種類
+        type: NullableList[str]
+        access: 公開
+        default: '[]'
+        description: 403 の種類
+      - name: errors
+        title: 違反
+        type: NullableList[CommitViolation]
+        access: 公開
+        default: '[]'
+        description: 404・409・422 の違反
+    methods:
+      - name: message
+        title: 失敗の説明
+        kind: メソッド
+        summary: '`detail`、無ければ `title`、無ければ状態コードの既定の説明を返却する'
+        scope: public
+        args:
+          - name: status
+            title: 状態コード
+            type: int
+            required: true
+            passing: positional
+            description: 応答の状態コード
+        returns:
+          type: str
+          description: 失敗の説明
+        process: |-
+          1. `detail` が空でなければ `detail`、`title` が空でなければ `title` を返却する
+          2. どちらも無ければ、状態コードを入れた既定の説明 `project-index が {status} を返却しました` を、このメソッドの中の名前付きの変数にして返却する（使用するのはこの 1 か所だけのため、判定フローチャート『設定値の置き場所』のその場の名前付き変数）
+        unit_tests:
+          - name: test_commit_problem_message
+            case: 正常
+            summary: detail・title・既定の順
+            condition: '`{detail: d, title: t}`・`{title: t}`・`{}` で状態コード 500'
+            mock: なし
+            expected: '`d`・`t`・`project-index が 500 を返却しました`'
+  - name: NullableText
+    title: null を空にする文字列
+    container: integrations/project_index/types.py
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    role: 型エイリアス
+    summary: 書き込みの API の応答の、`null` を返却しうる文字列の項目
+    description: '`type` 文の別名。`Annotated[str, BeforeValidator(...)]` で、`null` を空の文字列にしてから検証する。project-index は削除の結果の `diff` などを `null` で返却するため、置き換える前の `str(item.get(...) or "")` と同じく空の文字列として受ける。'
+  - name: NullableFlag
+    title: null を偽にする真偽値
+    container: integrations/project_index/types.py
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    role: 型エイリアス
+    summary: 書き込みの API の応答の、`null` を返却しうる真偽値の項目
+    description: '`type` 文の別名。`Annotated[bool, BeforeValidator(...)]` で、`null` を `False` にしてから検証する（置き換える前の `bool(... .get(...))` と同じ）。'
+  - name: NullableList
+    title: null を空にする配列
+    container: integrations/project_index/types.py
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    role: 型エイリアス
+    summary: 書き込みの API の応答の、`null` を返却しうる配列の項目
+    description: '`type` 文の型引数つきの別名 `NullableList[T]`。`Annotated[list[T], BeforeValidator(...)]` で、`null` を空の配列にしてから検証する（置き換える前の `... .get(...) or []`・`_list_of(...)` と同じ）。'
 functions:
   - name: parse_document
     title: 索引の文書の読み取り
@@ -711,4 +1002,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 定数 `OUTSIDE_READ_DEFAULT`（端末の設定の行の `outside_read` の既定値） | `outside_read`・`outsideRead`・既定値・作業範囲の外 | 端末の設定の `types.py` の `SourceEntry`・`SettingsSourceRow` の既定値、`route.py`・設定の移し替えの `service.py`・端末の設定の `service.py` の `True`、生成した `models.SourceEntry` の既定値 | 既存を使用する。値は生成した `models.SourceEntry` の既定値を参照し、dev-docs の 4 か所の `True` をこの定数に置き換える |
+    | 書き込みの応答の型 `CommitResponse`・`CommitProblem`・`CommitConflict`・`CommitScriptOutput`・`CommitResultItem`・`CommitCreated`・`CommitViolation` | 書き込み・`commits`・`conflict`・`problem`・`nextSteps`・`results`・応答の型 | 生成したモデル `models`（project-index の OpenAPI に書き込みの API が無く、生成されない）、メタデータの commits.py の `CommitResult`・`ConflictResult`・`ConflictScript`（画面の API の応答の型）と、`PlainMapping` の応答を `get` で参照する内部の関数 | 別に新規作成する。画面の API の応答の型は変更の `key` に戻した後の型で、project-index の応答の構造と違う。応答を `get` で参照する内部の関数の既定値をこの型に集め、#392 で OpenAPI に書き込みの API が載ったら生成したモデルに置き換える |
+    | メソッド `IndexedDocument.name`（文書の名前） | 文書の名前・`name`・`document_name` | 画面の API の nav.py の公開の関数 `document_name`、変換の service.py の `metadata.get("name") or found.id` | 既存を広げる。同じ式が画面の API と変換に別々にあり、変換から画面の API へ依存させないため、両方が参照する索引の文書の型のメソッドへ移し、`document_name` を除く |
     | 生成したモデル `models`（`integrations/project_index/models.py`） | 応答の型・`Response`・`Mapping[str, Any]`・`parse_` | このファイルの `SourceConfig.value`・`SettingsSourcesView.rows` の辞書、`parse_document`・`parse_document_list`・`parse_datetime` の手で記載した読み取り | 既存を置き換える。応答の型は project-index の OpenAPI から生成し、手で記載した読み取りと `parse_datetime` を除く。dev-docs が情報を加える型（`IndexedDocument`・`SourceView` など）は残す |

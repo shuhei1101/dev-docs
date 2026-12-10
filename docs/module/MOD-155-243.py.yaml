@@ -36,6 +36,7 @@ notes:
     | --- | --- | --- | --- |
     | 型 `PlainScalar`・`PlainValue`・`PlainMapping`・`PlainDict`（YAML・JSON の素の値） | 素の値・YAML の値・JSON の値・`JsonValue`・`YamlValue`・`type` 文・`TypeAlias` | 共通の `yaml_io.py` の `load_yaml`（戻り値が `Any`）、`Literal` の型エイリアス（`Shape`・`VersionState` など） | 別に新規作成する。同じ役割の型は無く、`load_yaml` は値を読み込む関数で、型は画面の API・MCP の応答・スクリプトからも使用するため、YAML の読み書きと分けて共通に配置する |
     | 関数 `as_mapping`・`as_sequence`（素の値を辞書・配列として扱う） | 辞書として扱う・配列として扱う・`as_`・`_as_list`・`_mappings`・`_list_of`・`isinstance` | 絞り込みの `as_datetime`（日時への変換）、`schema_check.py`・`aliases.py` の `_as_list`（文字列の並びへの変換）、`nav.py` の `_mappings`・`commits.py` の `_list_of`（配列でなければ空の並びにする） | 別に新規作成する。候補は値を変換するか、型が違う値を空の並びに置き換えるもので、型が違えばエラーにする素の値の型の確認と意味が違う。テストが応答の JSON・YAML の入れ子の値を参照する箇所で繰り返し使用するため、共通に配置する |
+    | 関数 `text_of`・`sequence_of`・`mappings_of`・`mapping_of`（無い・型が違う値を既定の値にして取り出す） | 既定値・`or ""`・`or []`・`or {}`・`_items`・`_mappings`・`_list_of`・`_as_list`・`as_sequence`・`get` | 変換の `diagrams.py`・`markdown.py` の `_items`、画面の API の `nav.py` の `_mappings`、メタデータの `commits.py` の `_list_of`（どれも内部の関数で、配列でなければ空の並びにする）、このファイルの `as_mapping`・`as_sequence`（型が違えば `TypeError`） | 既存を広げる。4 つの内部の関数は同じ受け方を別々に持つため、このファイルへ公開の関数として集めて置き換え、`.get(…) or <リテラル>` の既定値（空の文字列・空の並び・空の辞書）をこのファイルの関数の中だけに持つ。`as_mapping`・`as_sequence` は型が違う値をエラーにする意味のまま残す |
     | 型 `PlainScalar`・`PlainValue`・`PlainMapping`・`PlainDict` | 同上（型の行） | pydantic の `pydantic.JsonValue`（再帰の JSON の値の型） | 使用しない。YAML の `date`・`datetime` を持たず、`list`・`dict` で表して不変のため `dict[str, str]` などをそのまま指定できない |
 tags:
   - name: topic:ユーティリティ
@@ -44,6 +45,7 @@ tags:
   - name: topic:型ヒント
   - name: tool:yaml
   - name: topic:json
+  - name: topic:既定値
 test_files:
   - tests/unit/dev_docs/shared/test_plain_value.py
 functions:
@@ -127,3 +129,160 @@ functions:
         mock: なし
         expected: '`TypeError` で、本文に `str` が載る'
         exception: 配列でない（文字列を含む）
+  - name: text_of
+    title: 辞書の値の文字列
+    kind: 関数
+    container: shared/plain_value.py
+    usecase: 共通
+    role: 変換
+    summary: 辞書のキーの値を文字列にし、無いか偽の値なら既定を返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: mapping
+        title: 辞書
+        type: Mapping[str, PlainValue]
+        required: true
+        passing: positional
+        description: 文書の値・スキーマ・応答の JSON・環境変数（`Mapping[str, str]` もそのまま指定できる）
+      - name: key
+        title: キー
+        type: str
+        required: true
+        passing: positional
+        description: 取り出すキー
+      - name: default
+        title: 既定
+        type: str
+        required: false
+        passing: positional
+        default: '""'
+        description: キーが無い・値が偽（`None`・空の文字列・`0`・`False`・空の配列・空の辞書）のときに返却する文字列
+    returns:
+      type: str
+      description: 値の `str()`、または `default`
+    process: |-
+      1. `mapping` の `key` の値が無いか、偽（`None`・空の文字列・`0`・`False`・空の配列・空の辞書）なら `default` を返却する（置き換える前の `str(m.get(k) or default)` と同じ判定）
+      2. それ以外は値を `str()` にして返却する
+    unit_tests:
+      - name: test_text_of
+        case: 正常
+        summary: 値を文字列にする
+        condition: '`{"a": 3}` の `a`'
+        mock: なし
+        expected: '`"3"`'
+      - name: test_text_of_when_missing
+        case: 正常
+        summary: 無い・None・空の文字列は既定
+        condition: '`{"b": None, "c": ""}` の `a`・`b`・`c`（`default` は `x`）と、`default` を省いた `a`'
+        mock: なし
+        expected: '`x`・`x`・`x` と `""`'
+      - name: test_text_of_when_falsy_value
+        case: 正常
+        summary: 0 と False も既定
+        condition: '`{"a": 0, "b": False}` の `a`・`b`（`default` は `x`）'
+        mock: なし
+        expected: '`x`・`x`'
+  - name: sequence_of
+    title: 配列の要素の並び
+    kind: 関数
+    container: shared/plain_value.py
+    usecase: 共通
+    role: 変換
+    summary: 素の値が配列ならその要素の並び、配列でなければ空の並びを返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: value
+        title: 値
+        type: PlainValue
+        required: true
+        passing: positional
+        description: 配列のはずの素の値（キーが無ければ `None`）
+    returns:
+      type: list[PlainValue]
+      description: 要素の並び。配列でない（文字列・辞書・`None` を含む）ときは空
+    process: |-
+      1. 文字列でない `Sequence` ならその要素を並べた `list` を返却する
+      2. それ以外は空の `list` を返却する
+    unit_tests:
+      - name: test_sequence_of
+        case: 正常
+        summary: 配列の要素を並べる
+        condition: '`[1, "a"]`'
+        mock: なし
+        expected: '`[1, "a"]`'
+      - name: test_sequence_of_when_not_sequence
+        case: 正常
+        summary: 配列でない値は空
+        condition: '`None`・`"ab"`・`{"a": 1}`'
+        mock: なし
+        expected: どれも `[]`
+  - name: mappings_of
+    title: 配列の辞書の要素の並び
+    kind: 関数
+    container: shared/plain_value.py
+    usecase: 共通
+    role: 変換
+    summary: 素の値が配列なら辞書の要素だけの並び、配列でなければ空の並びを返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: value
+        title: 値
+        type: PlainValue
+        required: true
+        passing: positional
+        description: 辞書の配列のはずの素の値
+    returns:
+      type: list[PlainMapping]
+      description: 辞書の要素だけの並び
+    process: 1. 配列の要素の並び（`sequence_of`）のうち `Mapping` の要素だけを並べて返却する
+    unit_tests:
+      - name: test_mappings_of
+        case: 正常
+        summary: 辞書の要素だけを残す
+        condition: '`[{"a": 1}, "x", None, {"b": 2}]`'
+        mock: なし
+        expected: '`[{"a": 1}, {"b": 2}]`'
+      - name: test_mappings_of_when_not_sequence
+        case: 正常
+        summary: 配列でない値は空
+        condition: '`None`'
+        mock: なし
+        expected: '`[]`'
+  - name: mapping_of
+    title: 辞書か空の辞書
+    kind: 関数
+    container: shared/plain_value.py
+    usecase: 共通
+    role: 変換
+    summary: 素の値が辞書ならその辞書、辞書でなければ空の辞書を返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: value
+        title: 値
+        type: PlainValue
+        required: true
+        passing: positional
+        description: 辞書のはずの素の値
+    returns:
+      type: PlainMapping
+      description: 受けた辞書そのもの、または空の辞書
+    process: |-
+      1. `Mapping` ならそのまま返却する
+      2. それ以外は空の辞書を返却する
+    unit_tests:
+      - name: test_mapping_of
+        case: 正常
+        summary: 辞書はそのまま
+        condition: '`{"a": 1}`'
+        mock: なし
+        expected: 同じオブジェクト
+      - name: test_mapping_of_when_not_mapping
+        case: 正常
+        summary: 辞書でない値は空
+        condition: '`None`・`[1]`'
+        mock: なし
+        expected: どれも `{}`

@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 import posixpath
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import date, datetime
-from typing import Any
+from typing import cast
 from urllib.parse import quote
 
 from dev_docs.features.convert.decisions import DECISIONS_KEY
@@ -20,8 +20,17 @@ from dev_docs.features.convert.inline import (
     link_target,
     rewrite_text,
 )
+from dev_docs.features.convert.schema_node import SchemaNode
 from dev_docs.features.convert.types import DiagramHead, DiagramKind, ItemHeading, RenderContext
 from dev_docs.integrations.project_index.types import IndexedDocument
+from dev_docs.shared.plain_value import (
+    PlainDict,
+    PlainMapping,
+    PlainValue,
+    mapping_of,
+    mappings_of,
+    sequence_of,
+)
 
 MAX_HEADING_LEVEL = 6
 FIRST_HEADING_LEVEL = 2
@@ -50,12 +59,12 @@ FENCE = re.compile(r"^\s{0,3}(?P<mark>`{3,}|~{3,})")
 EMPTY_HEADING_ID = "heading"
 
 
-def _is_empty(value: Any) -> bool:
+def _is_empty(value: PlainValue) -> bool:
     """値が空（組み立てずに飛ばす）かを返却する。"""
     return value is None or value == "" or value == [] or value == {}
 
 
-def _scalar(value: Any) -> str:
+def _scalar(value: PlainValue) -> str:
     """スカラーを文字列にする（真偽の値は `CHECK_MARK` か空）。"""
     if isinstance(value, datetime | date):
         return value.isoformat()
@@ -64,24 +73,19 @@ def _scalar(value: Any) -> str:
     return str(value)
 
 
-def _is_scalar(value: Any) -> bool:
+def _is_scalar(value: PlainValue) -> bool:
     """辞書でも配列でもない値かを返却する。"""
     return not isinstance(value, Mapping | list)
 
 
-def _is_rows(value: Any) -> bool:
+def _is_rows(value: PlainValue) -> bool:
     """辞書だけの配列かを返却する。"""
     return isinstance(value, list) and bool(value) and all(isinstance(v, Mapping) for v in value)
 
 
-def _is_hidden(sub: Any) -> bool:
-    """スキーマが `x-hidden: true` を持つかを返却する。"""
-    return isinstance(sub, Mapping) and sub.get("x-hidden") is True
-
-
-def _items(value: Any) -> list[Mapping[str, Any]]:
-    """配列の値のうち、辞書の要素だけを取り出す（配列でなければ空）。"""
-    return [item for item in value if isinstance(item, Mapping)] if isinstance(value, list) else []
+def _is_hidden(sub: SchemaNode | None) -> bool:
+    """スキーマが `x-hidden: true` を持つかを返却する（定義が無ければ `False`）。"""
+    return sub is not None and sub.hidden
 
 
 def _escape_cell(text: str) -> str:
@@ -110,16 +114,17 @@ def _foreign_key(reference: str, context: RenderContext | None) -> str:
     return f"[{reference}](#{anchor})"
 
 
-def _object_cell(value: Mapping[str, Any], context: RenderContext | None) -> str:
+def _object_cell(value: PlainMapping, context: RenderContext | None) -> str:
     """オブジェクトのセル（外部キーは参照先のテーブルへのリンク、それ以外は `キー: 値` の並び）にする。"""
-    if isinstance(value.get("table"), str):
-        return _foreign_key(value["table"], context)
+    table = value.get("table")
+    if isinstance(table, str):
+        return _foreign_key(table, context)
     return _escape_cell(
         OBJECT_JOINER.join(f"{key}: {_scalar(item)}" for key, item in value.items())
     )
 
 
-def _cell(value: Any, context: RenderContext | None) -> str:
+def _cell(value: PlainValue, context: RenderContext | None) -> str:
     """表のセルの文字列にする。"""
     if value is None:
         return ""
@@ -137,14 +142,14 @@ def _cell(value: Any, context: RenderContext | None) -> str:
     return _escape_cell(_scalar(value))
 
 
-def _table_marker(args: Mapping[str, Any]) -> str:
+def _table_marker(args: PlainMapping) -> str:
     """mdmark の表のマーカーを、JSON の引数の 1 行で返す。"""
     return f"<!-- table: {json.dumps(args, ensure_ascii=False)} -->"
 
 
 def render_table(
-    rows: Sequence[Mapping[str, Any]],
-    item_schema: Mapping[str, Any],
+    rows: Sequence[PlainMapping],
+    item_schema: PlainMapping,
     *,
     table_key: str,
     context: RenderContext | None = None,
@@ -153,7 +158,8 @@ def render_table(
     hidden: Sequence[str] = (),
 ) -> str:
     """オブジェクトのリストを、mdmark の表のマーカーつきの Markdown の表にする。"""
-    properties: Mapping[str, Any] = item_schema.get("properties") or {}
+    node = SchemaNode.of(item_schema)
+    properties = node.properties
     keys = list(properties)
     keys.extend(key for row in rows for key in row if key not in keys)
     keys = list(dict.fromkeys(keys))
@@ -169,14 +175,13 @@ def render_table(
         columns.insert(0, first)
 
     def title(key: str) -> str:
-        sub = properties.get(key)
-        return str(sub.get("title") or key) if isinstance(sub, Mapping) else key
+        return node.child(key).title_or(key)
 
     # 表のマーカーの引数（mdmark は先頭の列を隠せないため、先頭の列は隠す列に入れない）
-    marker: dict[str, Any] = {"kind": "data"}
+    marker: PlainDict = {"kind": "data"}
     if closed:
         marker["collapse"] = {"open": False}
-    settings: dict[str, dict[str, Any]] = {}
+    settings: dict[str, PlainDict] = {}
     for key in columns:
         if key in hidden and key != columns[0]:
             settings.setdefault(title(key), {})["hidden"] = True
@@ -191,7 +196,7 @@ def render_table(
         f"| {' | '.join('---' for _ in columns)} |",
     ]
 
-    def cell(row: Mapping[str, Any], key: str) -> str:
+    def cell(row: PlainMapping, key: str) -> str:
         value = row.get(key)
         # 検討事項の列: リンク先の決まる ID を先にリンクにする
         if key == DECISIONS_KEY and isinstance(value, list) and context is not None:
@@ -204,7 +209,7 @@ def render_table(
 
 
 def render_attributes(
-    pairs: Sequence[tuple[str, Any]], context: RenderContext, head: DiagramHead
+    pairs: Sequence[tuple[str, PlainValue]], context: RenderContext, head: DiagramHead
 ) -> str:
     """名前と値の組を「項目 / 値」の 2 列の表にし、長い値は行の詳細に入れる。"""
     rows: list[str] = []
@@ -234,7 +239,7 @@ def render_attributes(
     return "\n\n".join([table, *details])
 
 
-def _date(value: Any) -> str | None:
+def _date(value: PlainValue) -> str | None:
     """文書の日時を `YYYY-MM-DD` にする。"""
     if isinstance(value, datetime):
         return value.date().isoformat()
@@ -276,7 +281,7 @@ class _Builder:
             self.heading_blocks[path] = len(self.blocks)
         self.blocks.append(f"{'#' * min(level, MAX_HEADING_LEVEL)} {text}")
 
-    def text(self, value: Any, title: str) -> str:
+    def text(self, value: PlainValue, title: str) -> str:
         """スカラーを、参照のリンクか本文の書き換えにかけた文字列にする。"""
         text = _scalar(value)
         if isinstance(value, str):
@@ -288,8 +293,8 @@ class _Builder:
 
     def object(
         self,
-        data: Mapping[str, Any],
-        schema: Mapping[str, Any],
+        data: PlainMapping,
+        schema: SchemaNode,
         path: str,
         level: int,
         skip: Sequence[str] = (),
@@ -300,7 +305,7 @@ class _Builder:
         `item_prefix` を指定すると、子ごとに項目のパス（最上位は `""` でキーのまま、
         `x-key` を持つ配列の要素は `#{配列のキー}[{x-key の値}]` に続けた `.{キー}`）の Markdown を記録する。
         """
-        properties: Mapping[str, Any] = schema.get("properties") or {}
+        properties = schema.properties
         keys = [
             key
             for key in [*properties, *(key for key in data if key not in properties)]
@@ -310,9 +315,7 @@ class _Builder:
             and not _is_hidden(properties.get(key))
         ]
 
-        def sub_of(key: str) -> Mapping[str, Any]:
-            sub = properties.get(key)
-            return sub if isinstance(sub, Mapping) else {}
+        sub_of = schema.child
 
         def is_plain_scalar(key: str) -> bool:
             sub = sub_of(key)
@@ -333,8 +336,7 @@ class _Builder:
                 run += 1
             if run >= ATTRIBUTE_MIN:
                 pairs = [
-                    (str(sub_of(name).get("title") or name), data[name])
-                    for name in keys[index : index + run]
+                    (sub_of(name).title_or(name), data[name]) for name in keys[index : index + run]
                 ]
                 self.blocks.append(render_attributes(pairs, self.context, self.head(self.scope)))
                 index += run
@@ -358,15 +360,15 @@ class _Builder:
 
     def examples(
         self,
-        data: Mapping[str, Any],
+        data: PlainMapping,
         keys: Sequence[str],
-        sub_of: Any,
+        sub_of: Callable[[str], SchemaNode],
         level: int,
     ) -> None:
         """例の値ごとに見出しと本文を配置し、`<!-- tabs -->` の範囲で囲む。"""
         self.blocks.append("<!-- tabs -->")
         for key in keys:
-            title = str(sub_of(key).get("title") or key)
+            title = sub_of(key).title_or(key)
             self.heading(title, level)
             value = data[key]
             self.blocks.append(
@@ -377,17 +379,17 @@ class _Builder:
     def value(
         self,
         key: str,
-        value: Any,
-        sub: Mapping[str, Any],
+        value: PlainValue,
+        sub: SchemaNode,
         path: str,
         level: int,
         *,
         item: str | None = None,
     ) -> None:
         """値 1 つを `x-heading`・`x-shape` に沿って組み立てる。`item` があれば、見出しを除いた範囲を記録する。"""
-        title = str(sub.get("title") or key)
-        heading = sub.get("x-heading")
-        shape = sub.get("x-shape")
+        title = sub.title_or(key)
+        heading = sub.heading
+        shape = sub.shape
         # 検討事項の並び: リンク先の決まる ID を先にリンクにしてから組み立てる
         if key == DECISIONS_KEY and isinstance(value, list):
             value = link_decisions(value, self.context)
@@ -410,13 +412,13 @@ class _Builder:
             self.bullets(value, title)
         elif shape == "table" and _is_rows(value):
             # 辞書だけの配列なので、要素はそのまま表の行になる
-            self.table(_items(value), sub, path)
+            self.table(mappings_of(value), sub, path)
         else:
             self.plain(title, value, sub, path, content_level, labeled=not heading)
         if item is not None:
             self.record(item, start)
 
-    def test_files(self, title: str, value: Any) -> None:
+    def test_files(self, title: str, value: PlainValue) -> None:
         """対応テストファイルを、引き先があればリンク、無ければ行内のコードの 1 列の閉じた表にする。"""
         paths = [str(item) for item in value] if isinstance(value, list) else [str(value)]
         cells = [link_reference(path, self.context) or f"`{path}`" for path in paths]
@@ -429,19 +431,18 @@ class _Builder:
         lines.append("<!-- /table -->")
         self.blocks.append("\n".join(lines))
 
-    def table(self, rows: Sequence[Mapping[str, Any]], sub: Mapping[str, Any], path: str) -> None:
+    def table(self, rows: Sequence[PlainMapping], sub: SchemaNode, path: str) -> None:
         """オブジェクトのリストを表にする。"""
-        items = sub.get("items")
         table = render_table(
             rows,
-            items if isinstance(items, Mapping) else {},
+            sub.element.raw,
             table_key=f"{self.kind}:{path}",
             context=self.context,
         )
         if table:
             self.blocks.append(table)
 
-    def bullets(self, values: Sequence[Any], title: str) -> None:
+    def bullets(self, values: Sequence[PlainValue], title: str) -> None:
         """リストを箇条書きにする（文字列は参照のリンクか本文の書き換えにかける）。"""
         items = [
             self.text(item, title) if _is_scalar(item) else _cell(item, self.context)
@@ -450,11 +451,9 @@ class _Builder:
         ]
         self.blocks.append("\n".join(f"- {item}" for item in items))
 
-    def diagram(
-        self, title: str, value: Mapping[str, Any], sub: Mapping[str, Any], path: str
-    ) -> None:
+    def diagram(self, title: str, value: PlainMapping, sub: SchemaNode, path: str) -> None:
         """図と、続けて同じ値の閉じた元データの表を配置する。"""
-        kind: DiagramKind = sub.get("x-diagram", "flowchart")
+        kind = cast("DiagramKind", sub.raw.get("x-diagram", "flowchart"))
         # ER 図の列を補う同じ文書のテーブル（ER 図以外は使用しない）
         tables = self.data.get(ER_TABLES_KEY) if isinstance(self.data, Mapping) else None
         self.blocks.append(
@@ -462,21 +461,19 @@ class _Builder:
                 value,
                 kind,
                 self.head(title),
-                tables=_items(tables),
+                tables=mappings_of(tables),
                 link=lambda target: link_target(target, self.context),
             )
         )
-        properties: Mapping[str, Any] = sub.get("properties") or {}
         for key, rows in value.items():
             if not _is_rows(rows):
                 continue
-            item_sub = properties.get(key, {})
-            items = item_sub.get("items") if isinstance(item_sub, Mapping) else None
-            present = {name for row in rows for name in row}
+            row_mappings = mappings_of(rows)
+            present = {name for row in row_mappings for name in row}
             self.blocks.append(
                 render_table(
-                    rows,
-                    items if isinstance(items, Mapping) else {},
+                    row_mappings,
+                    sub.child(key).element.raw,
                     table_key=f"{self.kind}:{path}.{key}",
                     context=self.context,
                     closed=True,
@@ -485,21 +482,20 @@ class _Builder:
                 )
             )
 
-    def attributes(self, value: Mapping[str, Any], sub: Mapping[str, Any]) -> None:
+    def attributes(self, value: PlainMapping, sub: SchemaNode) -> None:
         """子のスカラーを「項目 / 値」の表にする。"""
-        properties: Mapping[str, Any] = sub.get("properties") or {}
         pairs = [
-            (str((properties.get(key) or {}).get("title") or key), item)
+            (sub.child(key).title_or(key), item)
             for key, item in value.items()
-            if _is_scalar(item) and not _is_empty(item) and not _is_hidden(properties.get(key))
+            if _is_scalar(item) and not _is_empty(item) and not sub.child(key).hidden
         ]
         if pairs:
             self.blocks.append(render_attributes(pairs, self.context, self.head(self.scope)))
 
     def sections(
         self,
-        value: Any,
-        sub: Mapping[str, Any],
+        value: PlainValue,
+        sub: SchemaNode,
         path: str,
         level: int,
         *,
@@ -507,8 +503,8 @@ class _Builder:
     ) -> None:
         """要素・子を 1 つ深い見出しのセクションにする。`item` があれば `x-key` の要素の中の項目の範囲を記録する。"""
         if isinstance(value, list):
-            items = sub.get("items") if isinstance(sub.get("items"), Mapping) else {}
-            x_key = sub.get("x-key")
+            items = sub.element
+            x_key = sub.x_key
             for index, element in enumerate(value):
                 label = element.get(x_key) if isinstance(element, Mapping) and x_key else None
                 child_path = f"{path}[{index}]"
@@ -518,7 +514,7 @@ class _Builder:
                     prefix = f"#{item}[{label}]" if item is not None and label is not None else None
                     self.object(
                         element,
-                        items,  # type: ignore[arg-type]
+                        items,
                         child_path,
                         level + 1,
                         skip=[x_key] if x_key else [],
@@ -527,20 +523,18 @@ class _Builder:
                 elif not _is_empty(element):
                     self.blocks.append(self.text(element, str(index + 1)))
             return
-        properties: Mapping[str, Any] = sub.get("properties") or {}
-        for key, child in value.items():
-            if _is_empty(child) or _is_hidden(properties.get(key)):
+        for key, child in mapping_of(value).items():
+            child_sub = sub.child(key)
+            if _is_empty(child) or child_sub.hidden:
                 continue
-            child_sub = properties.get(key, {})
-            child_sub = child_sub if isinstance(child_sub, Mapping) else {}
-            self.heading(_child_heading(child_sub, key), level, f"{path}.{key}")
-            self.value(key, child, {**child_sub, "x-heading": None}, f"{path}.{key}", level + 1)
+            self.heading(child_sub.heading_or(key), level, f"{path}.{key}")
+            self.value(key, child, child_sub.without_heading(), f"{path}.{key}", level + 1)
 
     def plain(
         self,
         title: str,
-        value: Any,
-        sub: Mapping[str, Any],
+        value: PlainValue,
+        sub: SchemaNode,
         path: str,
         level: int,
         *,
@@ -564,12 +558,12 @@ class _Builder:
         if isinstance(value, Mapping):
             self.object(value, sub, path, level)
         elif _is_rows(value):
-            self.table(value, sub, path)
+            self.table(mappings_of(value), sub, path)
         else:
-            self.bullets(value, title)
+            self.bullets(sequence_of(value), title)
 
 
-def _table_paths(tables: Any) -> dict[str, str]:
+def _table_paths(tables: PlainValue) -> dict[str, str]:
     """文書の `tables` の要素の `title` と、その要素の見出しを配置する組み立てのパスの組を集める（同じ `title` は最初の要素）。"""
     paths: dict[str, str] = {}
     if not isinstance(tables, list):
@@ -626,12 +620,7 @@ def _closing_bracket(item: str, start: int) -> int | None:
     return None
 
 
-def _child_heading(child_sub: Mapping[str, Any], key: str) -> str:
-    """辞書の `sections` の子の見出し（子のスキーマの `x-heading`、無ければ `title`、無ければキー）を返却する。"""
-    return str(child_sub.get("x-heading") or child_sub.get("title") or key)
-
-
-def _select_element(elements: list[Any], x_key: str, label: str) -> Mapping[str, Any] | None:
+def _select_element(elements: Sequence[PlainValue], x_key: str, label: str) -> PlainMapping | None:
     """`x-key` が `label` の最初の要素、無ければ `{値}#{順番}` の順番目の要素を返却する。"""
     matches = [e for e in elements if isinstance(e, Mapping) and str(e.get(x_key)) == label]
     # 値がそのまま一致する要素がある: その最初の要素
@@ -646,82 +635,80 @@ def _select_element(elements: list[Any], x_key: str, label: str) -> Mapping[str,
     return same[index - 1] if 1 <= index <= len(same) else None
 
 
-def _position(elements: list[Any], element: Any) -> int:
+def _position(elements: Sequence[PlainValue], element: PlainMapping) -> int:
     """配列の中の `element` そのもの（同じオブジェクト）の位置（0 始まり）を返却する。"""
     return next(index for index, candidate in enumerate(elements) if candidate is element)
 
 
-def item_heading(
-    data: Mapping[str, Any], schema: Mapping[str, Any], item: str
-) -> ItemHeading | None:
+def item_heading(data: PlainMapping, schema: PlainMapping, item: str) -> ItemHeading | None:
     """文書の項目のパスが、スキーマ駆動の変換で見出しになる項目を指すとき、その見出しと組み立てのパスを返却する。"""
     steps = _item_steps(item)
     # 記載方法の誤った項目のパスは見出しにならない
     if steps is None:
         return None
-    value: Any = data
-    sub: Any = schema
-    heading: Any = None
+    value: PlainValue = data
+    sub: PlainValue = schema
+    heading: PlainValue = None
     path = ""
     for step, bracketed in steps:
         if not isinstance(sub, Mapping):
             return None
+        node = SchemaNode(raw=sub)
+        # 型の絞り込みを受けない今の値（辞書の子の取り出しに使用する）
+        current: PlainValue = value
         # `{キー}`: 辞書のキーへ進み、キーの `x-heading` がこのステップの見出し
         if not bracketed:
             if not isinstance(value, Mapping):
                 return None
-            properties: Mapping[str, Any] = sub.get("properties") or {}
-            sub = properties.get(step)
-            value = value.get(step)
+            sub = mapping_of(node.get("properties")).get(step)
+            value = mapping_of(current).get(step)
             # スキーマの無いキー・変換が飛ばす値（空・`x-hidden`）は見出しにならない
-            if not isinstance(sub, Mapping) or _is_empty(value) or _is_hidden(sub):
+            if not isinstance(sub, Mapping) or _is_empty(value) or SchemaNode.of(sub).hidden:
                 return None
             heading = sub.get("x-heading")
             path = f"{path}.{step}" if path else step
             continue
         # `[{値}]`: `sections` の値だけが見出しを持つ
-        if sub.get("x-shape") != "sections":
+        if node.shape != "sections":
             return None
-        x_key = sub.get("x-key")
+        x_key = node.x_key
         # 配列: `x-key` が値の要素（無ければ `{値}#{順番}` の順番目）へ進み、その `x-key` の値が見出し
-        if isinstance(value, list) and x_key:
-            element = _select_element(value, str(x_key), step)
+        if isinstance(value, Sequence) and not isinstance(value, str) and x_key:
+            element = _select_element(value, x_key, step)
             if element is None:
                 return None
             path = f"{path}[{_position(value, element)}]"
             value = element
             heading = str(value.get(x_key))
-            sub = sub.get("items")
+            sub = node.get("items")
         # 辞書: 値をキーにした子へ進み、変換が子に付ける見出しがこのステップの見出し
         elif isinstance(value, Mapping):
             if step not in value:
                 return None
-            properties = sub.get("properties") or {}
-            child_sub = properties.get(step)
+            child_sub = node.child(step)
+            child_value = mapping_of(current).get(step)
             # 変換が飛ばす子（空・`x-hidden`）は見出しにならない
-            if _is_empty(value[step]) or _is_hidden(child_sub):
+            if _is_empty(child_value) or child_sub.hidden:
                 return None
-            sub = child_sub if isinstance(child_sub, Mapping) else {}
-            value = value[step]
-            heading = _child_heading(sub, step)
+            sub = child_sub.raw
+            value = child_value
+            heading = child_sub.heading_or(step)
             path = f"{path}.{step}"
         else:
             return None
     return ItemHeading(text=str(heading), path=path) if heading else None
 
 
-def _first(data: Mapping[str, Any], keys: Sequence[str]) -> str | None:
+def _first(data: PlainMapping, keys: Sequence[str]) -> str | None:
     """`keys` のうち最初に値を持つキーを返却する。"""
     return next((key for key in keys if not _is_empty(data.get(key))), None)
 
 
-def _assemble(
-    document: IndexedDocument, schema: Mapping[str, Any], context: RenderContext
-) -> _Builder:
+def _assemble(document: IndexedDocument, schema: PlainMapping, context: RenderContext) -> _Builder:
     """文書をスキーマ駆動の変換の組み立てにかけ、塊を並べた組み立てを返却する。"""
     data = document.data
     tables = data.get(ER_TABLES_KEY) if isinstance(data, Mapping) else None
-    context = replace(context, table_titles=er_table_titles(_items(tables)))
+    context = replace(context, table_titles=er_table_titles(mappings_of(tables)))
     heading_key = _first(data, HEADING_KEYS)
     lead_key = _first(data, LEAD_KEYS)
     name = str(data[heading_key]) if heading_key else str(document.metadata["name"])
@@ -734,13 +721,11 @@ def _assemble(
         builder.blocks.append(builder.text(data[lead_key], name))
         builder.record(lead_key, start)
     used = [key for key in (heading_key, lead_key) if key]
-    builder.object(data, schema, "", FIRST_HEADING_LEVEL, skip=used, item_prefix="")
+    builder.object(data, SchemaNode.of(schema), "", FIRST_HEADING_LEVEL, skip=used, item_prefix="")
     return builder
 
 
-def _build(
-    document: IndexedDocument, schema: Mapping[str, Any], context: RenderContext
-) -> _Builder:
+def _build(document: IndexedDocument, schema: PlainMapping, context: RenderContext) -> _Builder:
     """文書を組み立て、同じ文書のテーブルがあれば、その見出しのアンカーを文脈に与えてもう一度組み立てる。"""
     data = document.data
     paths = _table_paths(data.get(ER_TABLES_KEY) if isinstance(data, Mapping) else None)
@@ -755,7 +740,7 @@ def _build(
 
 
 def schema_to_markdown(
-    document: IndexedDocument, schema: Mapping[str, Any], context: RenderContext
+    document: IndexedDocument, schema: PlainMapping, context: RenderContext
 ) -> str:
     """YAML の文書をスキーマの `x-heading`・`x-shape`・`x-key`・`x-diagram`・`x-hidden`・`title` に沿って Markdown にする。"""
     builder = _build(document, schema, context)
@@ -794,7 +779,7 @@ def _heading_ids(block: str, used: dict[str, int]) -> list[str]:
     return ids
 
 
-def heading_anchors(document: IndexedDocument, schema: Mapping[str, Any]) -> dict[str, str]:
+def heading_anchors(document: IndexedDocument, schema: PlainMapping) -> dict[str, str]:
     """文書をスキーマ駆動の変換にかけたときに見出しを配置する組み立てのパスごとに、mdmark が付ける ID を返却する。"""
     context = RenderContext(links={}, issue_url=None, path=document.path)
     return _path_anchors(_assemble(document, schema, context))

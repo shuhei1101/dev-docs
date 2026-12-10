@@ -88,7 +88,7 @@ class ConvertService:
         links: dict[str, DocumentLink] = {}
         by_id: dict[str, IndexedDocument] = {}
         for found in documents:
-            link = DocumentLink(title=str(found.metadata.get("name") or found.id), path=found.path)
+            link = DocumentLink(title=found.name, path=found.path)
             by_id.setdefault(found.id, found)
             for key in (found.id, found.path, found.body_path):
                 if key is not None:

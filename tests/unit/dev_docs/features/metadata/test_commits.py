@@ -20,6 +20,7 @@ from dev_docs.features.metadata.commits import (
     to_operations,
 )
 from dev_docs.integrations.project_index.client import ProjectIndexClient
+from dev_docs.integrations.project_index.types import CommitConflict
 from dev_docs.shared.errors import ProjectIndexTimeoutError
 from dev_docs.shared.plain_value import PlainDict
 
@@ -479,21 +480,23 @@ def test_item_expected_versions_when_not_found(
 def test_to_conflict() -> None:
     """理由を変更へ戻し、PR の URL を取り出す（正常系）。"""
     # 準備
-    conflict = {
-        "branch": "project-index/conflict/20261123-103000-0a1b2c3",
-        "commit": "1b2c3d4",
-        "baseCommit": BASE_COMMIT,
-        "errors": [
-            {"path": "writes[1].name", "reason": "name が変わっています"},
-            {"path": "", "reason": "既定のブランチが進んでいます"},
-        ],
-        "script": {
-            "exitCode": 0,
-            "timedOut": False,
-            "stdout": "pushed\nhttps://github.com/o/r/pull/9\n",
-            "stderr": "",
-        },
-    }
+    conflict = CommitConflict.model_validate(
+        {
+            "branch": "project-index/conflict/20261123-103000-0a1b2c3",
+            "commit": "1b2c3d4",
+            "baseCommit": BASE_COMMIT,
+            "errors": [
+                {"path": "writes[1].name", "reason": "name が変わっています"},
+                {"path": "", "reason": "既定のブランチが進んでいます"},
+            ],
+            "script": {
+                "exitCode": 0,
+                "timedOut": False,
+                "stdout": "pushed\nhttps://github.com/o/r/pull/9\n",
+                "stderr": "",
+            },
+        }
+    )
     indexes: list[tuple[Literal["write", "delete"], int, str]] = [
         ("write", 0, "tags:n1:update"),
         ("write", 1, "terms:kind:add"),
@@ -510,13 +513,15 @@ def test_to_conflict() -> None:
 def test_to_conflict_when_version_mismatch() -> None:
     """文書の ID の理由をその文書の変更へ戻す（正常系）。"""
     # 準備
-    conflict: PlainDict = {
-        "branch": "project-index/conflict/20261123-103000-0a1b2c3",
-        "commit": "1b2c3d4",
-        "baseCommit": BASE_COMMIT,
-        "errors": [{"path": "n1", "reason": "n1 は参照した後に変わっています"}],
-        "script": None,
-    }
+    conflict = CommitConflict.model_validate(
+        {
+            "branch": "project-index/conflict/20261123-103000-0a1b2c3",
+            "commit": "1b2c3d4",
+            "baseCommit": BASE_COMMIT,
+            "errors": [{"path": "n1", "reason": "n1 は参照した後に変わっています"}],
+            "script": None,
+        }
+    )
     edits = _edits()[:2]
     indexes: list[tuple[Literal["write", "delete"], int, str]] = [
         ("write", 0, "tags:n1:update"),
@@ -533,13 +538,15 @@ def test_to_conflict_when_version_mismatch() -> None:
 def test_to_conflict_when_script_missing() -> None:
     """スクリプトの指定が無い・差分確認（正常系）。"""
     # 準備
-    conflict: PlainDict = {
-        "branch": None,
-        "commit": None,
-        "baseCommit": BASE_COMMIT,
-        "errors": [],
-        "script": None,
-    }
+    conflict = CommitConflict.model_validate(
+        {
+            "branch": None,
+            "commit": None,
+            "baseCommit": BASE_COMMIT,
+            "errors": [],
+            "script": None,
+        }
+    )
     # 実行
     result = to_conflict(conflict, [], [])
     # 検証
@@ -550,13 +557,15 @@ def test_to_conflict_when_script_missing() -> None:
 def test_to_conflict_when_no_pr_url() -> None:
     """最後の行が URL でない（正常系）。"""
     # 準備
-    conflict = {
-        "branch": "project-index/conflict/20261123-103000-0a1b2c3",
-        "commit": "1b2c3d4",
-        "baseCommit": BASE_COMMIT,
-        "errors": [],
-        "script": {"exitCode": 1, "timedOut": False, "stdout": "done", "stderr": "boom"},
-    }
+    conflict = CommitConflict.model_validate(
+        {
+            "branch": "project-index/conflict/20261123-103000-0a1b2c3",
+            "commit": "1b2c3d4",
+            "baseCommit": BASE_COMMIT,
+            "errors": [],
+            "script": {"exitCode": 1, "timedOut": False, "stdout": "done", "stderr": "boom"},
+        }
+    )
     # 実行
     result = to_conflict(conflict, [], [])
     # 検証
@@ -839,3 +848,102 @@ def test_commit_edits_when_replaced(
     )
     # 検証
     assert [(item.key, item.status) for item in committed.results] == [("body:n1:@file", "updated")]
+
+
+def test_commit_edits_when_response_invalid(
+    fake_index: FakeIndex,
+    make_client: Callable[..., ProjectIndexClient],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """型に合わない応答（異常系）。"""
+    # 準備
+    edit = _body_edit("body:n1:@file", "@file", "id: n1\nname: 修正後\n")
+    _prepare(fake_index, 200, {"applied": True, "results": {"kind": "write"}, "commit": None})
+
+    async def _allowed(*_: object, **__: object) -> None:
+        return None
+
+    # 修正できる項目のパスの確認は test_commit_edits_when_body_path_unknown が確かめる
+    monkeypatch.setattr("dev_docs.features.metadata.commits._check_body_paths", _allowed)
+    request = _request(edits=[edit])
+    # 実行
+    with pytest.raises(EditsRejectedError) as caught:
+        asyncio.run(commit_edits(make_client(), "sample", request, convert=ConvertService()))
+    # 検証
+    assert caught.value.status_code == 502
+    assert "200" in caught.value.message
+
+
+def test_commit_edits_when_null_values(
+    fake_index: FakeIndex,
+    make_client: Callable[..., ProjectIndexClient],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """null の項目を既定値として受ける（正常系）。"""
+    # 準備
+    edit = _body_edit("body:n1:@file", "@file", "id: n1\nname: 修正後\n")
+    result = {"kind": "write", "index": 0, "id": "n1", "status": "updated", "diff": None}
+    _prepare(fake_index, 200, {"applied": None, "results": [result], "commit": None})
+
+    async def _allowed(*_: object, **__: object) -> None:
+        return None
+
+    # 修正できる項目のパスの確認は test_commit_edits_when_body_path_unknown が確かめる
+    monkeypatch.setattr("dev_docs.features.metadata.commits._check_body_paths", _allowed)
+    # 実行
+    committed = asyncio.run(
+        commit_edits(make_client(), "sample", _request(edits=[edit]), convert=ConvertService())
+    )
+    # 検証
+    assert committed.results[0].diff == ""
+    assert committed.applied is False
+
+
+def test_commit_edits_when_null_results(
+    fake_index: FakeIndex,
+    make_client: Callable[..., ProjectIndexClient],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """null の結果を空の並びとして受ける（正常系）。"""
+    # 準備
+    edit = _body_edit("body:n1:@file", "@file", "id: n1\nname: 修正後\n")
+    _prepare(fake_index, 200, {"applied": False, "results": None, "commit": None})
+
+    async def _allowed(*_: object, **__: object) -> None:
+        return None
+
+    # 修正できる項目のパスの確認は test_commit_edits_when_body_path_unknown が確かめる
+    monkeypatch.setattr("dev_docs.features.metadata.commits._check_body_paths", _allowed)
+    # 実行
+    committed = asyncio.run(
+        commit_edits(make_client(), "sample", _request(edits=[edit]), convert=ConvertService())
+    )
+    # 検証
+    assert committed.results == []
+
+
+def test_commit_edits_when_null_problem_lists(
+    fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+) -> None:
+    """失敗の null の配列を空の並びとして受ける（異常系）。"""
+    # 準備
+    _prepare(
+        fake_index,
+        422,
+        {
+            "title": "ValidationFailedError",
+            "status": 422,
+            "detail": "検査に合格しませんでした",
+            "errors": None,
+            "nextSteps": None,
+            "kinds": None,
+        },
+    )
+    request = _request()
+    # 実行
+    with pytest.raises(EditsRejectedError) as caught:
+        asyncio.run(commit_edits(make_client(), "sample", request, convert=ConvertService()))
+    # 検証
+    assert caught.value.status_code == 422
+    assert caught.value.errors == []
+    assert caught.value.next_steps == []

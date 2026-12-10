@@ -7,10 +7,11 @@ import dataclasses
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
+from typing import TYPE_CHECKING, ClassVar, Literal, cast
 
 from dev_docs.features.convert.embed import embed_paths
 from dev_docs.features.convert.markdown import HEADING_KEYS
+from dev_docs.features.convert.schema_node import SchemaNode
 from dev_docs.features.convert.service import ConvertService
 from dev_docs.features.convert.types import ConvertFailure
 from dev_docs.features.documents.fields import is_markdown_body
@@ -27,6 +28,13 @@ from dev_docs.integrations.project_index.types import (
 )
 from dev_docs.shared.api_model import ApiModel
 from dev_docs.shared.errors import DevDocsError, DocumentNotFoundError, ProjectIndexUnreachableError
+from dev_docs.shared.plain_value import (
+    PlainMapping,
+    PlainValue,
+    mapping_of,
+    mappings_of,
+    sequence_of,
+)
 from dev_docs.shared.yaml_io import YamlLoadError, dump_roundtrip, load_yaml
 
 if TYPE_CHECKING:
@@ -101,55 +109,38 @@ class PreviewNotYamlError(DevDocsError):
 DocumentResponse.model_rebuild(_types_namespace={"DocumentEdit": DocumentEdit})
 
 
-def dump_source(value: Mapping[str, Any]) -> str:
+def dump_source(value: PlainMapping) -> str:
     """文書の値を、キーの順のままブロック形式の YAML の文字列にする。"""
     return dump_roundtrip(cast("CommentedMap", value))
 
 
-def _title_of(sub: Mapping[str, Any], key: str) -> str:
-    """スキーマの `title`（無ければキー）を項目の名前にする。"""
-    return str(sub.get("title") or key)
-
-
-def _is_string_schema(sub: Any) -> bool:
-    """スキーマが文字列（`enum` を含む）の項目か。"""
-    return isinstance(sub, Mapping) and (sub.get("type") == "string" or "enum" in sub)
-
-
-def _scalar_type(sub: Mapping[str, Any]) -> EditBlockType:
+def _scalar_type(sub: SchemaNode) -> EditBlockType:
     """文字列の項目のスキーマから、編集の部品の種類を選ぶ。"""
-    if "enum" in sub:
+    if "enum" in sub.raw:
         return "enum"
     if sub.get("contentMediaType") == MARKDOWN_MEDIA_TYPE:
         return "markdown"
     return "string"
 
 
-def _scalar_block(path: str, label: str, value: str, sub: Mapping[str, Any]) -> EditBlock:
+def _scalar_block(path: str, label: str, value: str, sub: SchemaNode) -> EditBlock:
     """文字列の項目の編集の部品を作る。"""
     kind = _scalar_type(sub)
-    options = [str(option) for option in sub["enum"]] if kind == "enum" else None
+    options = [str(option) for option in sequence_of(sub.get("enum"))] if kind == "enum" else None
     return EditBlock(path=path, label=label, type=kind, markdown="", value=value, options=options)
 
 
-def _element_properties(sub: Mapping[str, Any]) -> Mapping[str, Any]:
-    """配列のスキーマの要素の `properties` を返却する（無ければ空）。"""
-    items = sub.get("items")
-    properties = items.get("properties") if isinstance(items, Mapping) else None
-    return properties if isinstance(properties, Mapping) else {}
-
-
 def _table_block(
-    key: str, label: str, rows: Sequence[Any], properties: Mapping[str, Any]
+    key: str, label: str, rows: Sequence[PlainValue], properties: Mapping[str, SchemaNode]
 ) -> EditBlock | None:
     """要素が文字列の項目だけを持つオブジェクトの配列を、編集できる表にする（該当しなければ `None`）。"""
-    if not properties or not all(_is_string_schema(sub) for sub in properties.values()):
+    if not properties or not all(sub.is_string for sub in properties.values()):
         return None
     if not all(isinstance(row, Mapping) for row in rows):
         return None
     columns = list(properties)
     values: list[dict[str, str]] = []
-    for row in rows:
+    for row in mappings_of(rows):
         # 文字列でない値を持つ行: 表では修正できないため、ファイル全体の編集に回す
         if any(not isinstance(row.get(column, ""), str) for column in columns):
             return None
@@ -159,26 +150,26 @@ def _table_block(
     )
 
 
-def _keyed_blocks(key: str, rows: Sequence[Any], sub: Mapping[str, Any]) -> list[EditBlock]:
+def _keyed_blocks(key: str, rows: Sequence[PlainValue], sub: SchemaNode) -> list[EditBlock]:
     """`x-key` を持つオブジェクトの配列の、要素の中の文字列の項目を並べる。"""
-    x_key = sub.get("x-key")
-    properties = _element_properties(sub)
+    x_key = sub.x_key
+    properties = sub.element.properties
     blocks: list[EditBlock] = []
     for element in rows:
-        if not isinstance(element, Mapping) or element.get(x_key) is None:
+        if not isinstance(element, Mapping) or x_key is None or element.get(x_key) is None:
             continue
         label_key = element[x_key]
         for name, child_sub in properties.items():
             child = element.get(name)
             # 内部向けの項目・文字列でない値・値の無い項目は、表示した場所では修正しない
-            if not isinstance(child_sub, Mapping) or child_sub.get("x-hidden"):
+            if child_sub.hidden:
                 continue
-            if not isinstance(child, str) or not _is_string_schema(child_sub):
+            if not isinstance(child, str) or not child_sub.is_string:
                 continue
             blocks.append(
                 _scalar_block(
                     f"#{key}[{label_key}].{name}",
-                    f"{label_key} の {_title_of(child_sub, name)}",
+                    f"{label_key} の {child_sub.title_or(name)}",
                     child,
                     child_sub,
                 )
@@ -186,42 +177,43 @@ def _keyed_blocks(key: str, rows: Sequence[Any], sub: Mapping[str, Any]) -> list
     return blocks
 
 
-def _blocks_of(key: str, value: Any, sub: Mapping[str, Any]) -> list[EditBlock]:
+def _blocks_of(key: str, value: PlainValue, sub: SchemaNode) -> list[EditBlock]:
     """最上位の項目 1 つを、表示した場所で修正できる項目にする（該当しなければ空）。"""
-    label = _title_of(sub, key)
+    label = sub.title_or(key)
     # 文字列: スキーマの型で入力欄・選択肢・Markdown のエディタを選ぶ
     if isinstance(value, str):
-        return [_scalar_block(key, label, value, sub)] if _is_string_schema(sub) else []
+        return [_scalar_block(key, label, value, sub)] if sub.is_string else []
     # オブジェクトの配列: セクションで描く `x-key` の配列は要素の中の項目、文字列の列だけなら表
     if isinstance(value, list) and value and all(isinstance(row, Mapping) for row in value):
-        if sub.get("x-key") and sub.get("x-shape") == "sections":
+        if sub.x_key and sub.shape == "sections":
             return _keyed_blocks(key, value, sub)
-        table = _table_block(key, label, value, _element_properties(sub))
+        table = _table_block(key, label, value, sub.element.properties)
         if table is not None:
             return [table]
-        if sub.get("x-key"):
+        if sub.x_key:
             return _keyed_blocks(key, value, sub)
     # 入れ子のオブジェクト・数・真偽値・それ以外の配列: ファイル全体の編集で修正する
     return []
 
 
 def collect_blocks(
-    value: Mapping[str, Any],
-    schema: Mapping[str, Any],
+    value: PlainMapping,
+    schema: PlainMapping,
     item_ranges: Sequence[tuple[str, str]] | None,
 ) -> tuple[list[EditBlock], EditBlock | None]:
     """表示した場所で修正できる項目と、文書のタイトルに描く項目を取り出す。"""
-    properties: Mapping[str, Any] = schema.get("properties") or {}
+    root = SchemaNode.of(schema)
     heading_key = next(
         (key for key in HEADING_KEYS if isinstance(value.get(key), str) and value.get(key)), None
     )
     blocks: list[EditBlock] = []
     title: EditBlock | None = None
-    for key, sub in properties.items():
-        if key not in value or not isinstance(sub, Mapping):
+    for key, raw_sub in mapping_of(schema.get("properties")).items():
+        if key not in value or not isinstance(raw_sub, Mapping):
             continue
+        sub = root.child(key)
         # 内部向けの項目・図: 表示した場所では修正しない
-        if sub.get("x-hidden") or sub.get("x-shape") == "diagram":
+        if sub.hidden or sub.shape == "diagram":
             continue
         found = _blocks_of(key, value[key], sub)
         # 共通のキー `name` に該当する最上位のキー: 文書のタイトルで修正する
@@ -384,11 +376,11 @@ def _invalid_yaml(document: IndexedDocument, error: YamlLoadError) -> Conversion
 
 async def _embedded(
     client: ProjectIndexClient, source_id: str, markdown: str
-) -> dict[str, Any | None]:
+) -> dict[str, PlainValue]:
     """埋め込みのマーカーのパスごとに、既定のブランチの文書の値を取る。"""
     paths = embed_paths(markdown)
 
-    async def fetch(path: str) -> Any | None:
+    async def fetch(path: str) -> PlainValue:
         try:
             detail = await client.document(source_id, path)
         except DocumentNotFoundError:

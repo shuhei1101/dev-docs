@@ -9,12 +9,18 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import ClassVar, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, ValidationError, model_validator
 
 from dev_docs.features.convert.service import ConvertService
 from dev_docs.features.metadata.metadata import KIND_SPECS, key_mapping
 from dev_docs.features.view.edit import WHOLE_FILE_PATH, body_item_paths
 from dev_docs.integrations.project_index.client import ProjectIndexClient
+from dev_docs.integrations.project_index.types import (
+    CommitConflict,
+    CommitProblem,
+    CommitResponse,
+    CommitViolation,
+)
 from dev_docs.shared.api_model import ApiModel
 from dev_docs.shared.errors import (
     DevDocsError,
@@ -22,7 +28,7 @@ from dev_docs.shared.errors import (
     ProjectIndexTimeoutError,
     RefNotFoundError,
 )
-from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue
+from dev_docs.shared.plain_value import PlainDict
 from dev_docs.shared.yaml_io import YamlLoadError, load_yaml
 
 __all__ = [
@@ -404,16 +410,11 @@ def _key_of(
     return next((key for op, position, key in indexes if op == target and position == index), None)
 
 
-def _list_of(value: PlainValue) -> list[PlainValue]:
-    """配列ならその要素の並び、配列でなければ空の並びを返却する。"""
-    return list(value) if isinstance(value, list) else []
-
-
 def _violation(
-    item: PlainMapping, indexes: list[tuple[OperationKind, int, str]], detail: str
+    item: CommitViolation, indexes: list[tuple[OperationKind, int, str]], detail: str
 ) -> EditError:
     """`errors[]` の 1 件の `path` の先頭（`writes[{添字}]`・`deletes[{添字}]`）を変更の `key` に戻す。"""
-    path = str(item.get("path") or "")
+    path = item.path
     matched = _OPERATION_PATH.match(path)
     # 書き込み・削除の 1 件を指す違反: 変更の `key` と、その中のパス
     if matched:
@@ -423,23 +424,21 @@ def _violation(
     # 本文全体の違反
     else:
         key, rest = None, path or None
-    return EditError(key=key, path=rest, reason=str(item.get("reason") or detail))
+    return EditError(key=key, path=rest, reason=item.reason or detail)
 
 
 def _rejected(
     status: int,
-    body: PlainMapping,
+    body: CommitProblem,
     edits: list[Edit],
     indexes: list[tuple[OperationKind, int, str]],
 ) -> EditsRejectedError:
     """project-index の 4xx・5xx を、変更ごとの理由つきの失敗にする。"""
-    detail = str(
-        body.get("detail") or body.get("title") or f"project-index が {status} を返却しました"
-    )
-    next_steps = [str(step) for step in _list_of(body.get("nextSteps"))]
+    detail = body.message(status)
+    next_steps = list(body.next_steps)
     # 直コミットを許可していない種類: その種類の文書を変える変更ごとに理由を出す
     if status == HTTP_FORBIDDEN:
-        kinds = {str(kind) for kind in _list_of(body.get("kinds"))}
+        kinds = set(body.kinds)
         return EditsRejectedError(
             message=detail,
             status_code=HTTP_FORBIDDEN,
@@ -451,8 +450,8 @@ def _rejected(
             next_steps=next_steps or [NEXT_STEP_WRITE_API_KINDS],
         )
     # 編集を始めたときのコミットが起点に使えない: 理由を detail に入れ、変更ごとの理由は持たない
-    if status == HTTP_CONFLICT and body.get("title") == BASE_COMMIT_UNUSABLE:
-        reason = body.get("reason")
+    if status == HTTP_CONFLICT and body.title == BASE_COMMIT_UNUSABLE:
+        reason = body.reason
         return EditsRejectedError(
             message=f"{detail}（{reason}）" if reason else detail,
             status_code=HTTP_CONFLICT,
@@ -461,11 +460,7 @@ def _rejected(
         )
     # 文書が無い・未コミットの変更・プッシュの拒否・検査に合格しない: 違反を変更へ戻す
     if status in (HTTP_NOT_FOUND, HTTP_CONFLICT, HTTP_UNPROCESSABLE):
-        errors = [
-            _violation(item, indexes, detail)
-            for item in _list_of(body.get("errors"))
-            if isinstance(item, Mapping)
-        ]
+        errors = [_violation(item, indexes, detail) for item in body.errors]
         return EditsRejectedError(
             message=detail, status_code=status, errors=errors, next_steps=next_steps
         )
@@ -571,7 +566,7 @@ def _pr_url(stdout: str) -> str | None:
 
 
 def _conflict_reasons(
-    item: PlainMapping, index_keys: list[tuple[OperationKind, int, str]], edits: list[Edit]
+    item: CommitViolation, index_keys: list[tuple[OperationKind, int, str]], edits: list[Edit]
 ) -> list[ConflictReason]:
     """`errors[]` の 1 件を変更の `key` と理由の組にする。"""
     violation = _violation(item, index_keys, "")
@@ -584,33 +579,29 @@ def _conflict_reasons(
 
 
 def to_conflict(
-    conflict: PlainMapping,
+    conflict: CommitConflict,
     index_keys: list[tuple[OperationKind, int, str]],
     edits: list[Edit],
 ) -> ConflictResult:
     """project-index の応答の `conflict` を、変更の `key` に戻した理由と PR の URL にする。"""
     reasons = [
-        reason
-        for item in _list_of(conflict.get("errors"))
-        if isinstance(item, Mapping)
-        for reason in _conflict_reasons(item, index_keys, edits)
+        reason for item in conflict.errors for reason in _conflict_reasons(item, index_keys, edits)
     ]
-    script = conflict.get("script")
+    script = conflict.script
     # スクリプトの指定が無い・差分確認: スクリプトの結果は無い
     result_script = (
         ConflictScript(
-            exit_code=exit_code if isinstance(exit_code := script.get("exitCode"), int) else None,
-            timed_out=bool(script.get("timedOut")),
-            pr_url=_pr_url(str(script.get("stdout") or "")),
-            stderr=str(script.get("stderr") or ""),
+            exit_code=script.exit_code,
+            timed_out=script.timed_out,
+            pr_url=_pr_url(script.stdout),
+            stderr=script.stderr,
         )
-        if isinstance(script, Mapping)
+        if script is not None
         else None
     )
-    branch = conflict.get("branch")
     return ConflictResult(
-        branch=None if branch is None else str(branch),
-        base_commit=str(conflict.get("baseCommit") or ""),
+        branch=conflict.branch,
+        base_commit=conflict.base_commit,
         reasons=reasons,
         script=result_script,
     )
@@ -656,13 +647,25 @@ async def commit_edits(
             status_code=HTTP_GATEWAY_TIMEOUT,
             next_steps=[NEXT_STEP_RELOAD],
         ) from error
-    commit = response.get("commit") if status == HTTP_OK else None
-    raw_conflict = response.get("conflict") if status == HTTP_OK else None
+    try:
+        parsed = (
+            CommitResponse.model_validate(response)
+            if status == HTTP_OK
+            else CommitProblem.model_validate(response)
+        )
+    except ValidationError as error:
+        logger.warning("直コミットの応答を読み取れない（%s・%d）", source_id, status)
+        raise EditsRejectedError(
+            message=f"project-index の {status} の応答が書き込みの応答の型に合いません。{error}",
+            status_code=HTTP_BAD_GATEWAY,
+            next_steps=[NEXT_STEP_RELOAD],
+        ) from error
     # 衝突したときは残したブランチ、コミットしたときはその SHA を記録する
-    if isinstance(raw_conflict, Mapping):
-        outcome = f"衝突・{raw_conflict.get('branch') or '-'}"
-    else:
-        outcome = (commit or {}).get("sha", "-") if isinstance(commit, Mapping) else "-"
+    outcome = "-"
+    if isinstance(parsed, CommitResponse) and parsed.conflict is not None:
+        outcome = f"衝突・{parsed.conflict.branch or '-'}"
+    elif isinstance(parsed, CommitResponse) and parsed.commit is not None:
+        outcome = parsed.commit.sha
     logger.info(
         "直コミットを送信した（%s・dryRun=%s・%d 件・%d・%s）",
         source_id,
@@ -671,26 +674,26 @@ async def commit_edits(
         status,
         outcome,
     )
-    if status != HTTP_OK:
-        raise _rejected(status, response, request.edits, indexes)
+    if isinstance(parsed, CommitProblem):
+        raise _rejected(status, parsed, request.edits, indexes)
     # 5. project-index の結果を変更の `key` に戻す
     results = [
         EditResult(
-            key=_key_of(indexes, item.get("kind"), item.get("index")) or str(item.get("id", "")),
+            key=_key_of(indexes, item.kind, item.index) or item.id,
             # ファイル全体の置き換えの結果は修正として返却する
-            status="updated" if item["status"] == REPLACED_STATUS else item["status"],
-            version=item.get("version"),
-            diff=str(item.get("diff") or ""),
+            status="updated" if item.status == REPLACED_STATUS else item.status,
+            version=item.version,
+            diff=item.diff,
         )
-        for item in response.get("results") or []
+        for item in parsed.results
     ]
     return CommitResult(
-        applied=bool(response.get("applied")),
+        applied=parsed.applied,
         results=results,
-        commit=CommitInfo(sha=str(commit["sha"]), branch=str(commit["branch"]))
-        if isinstance(commit, Mapping)
+        commit=CommitInfo(sha=parsed.commit.sha, branch=parsed.commit.branch)
+        if parsed.commit is not None
         else None,
-        conflict=to_conflict(raw_conflict, indexes, request.edits)
-        if isinstance(raw_conflict, Mapping)
+        conflict=to_conflict(parsed.conflict, indexes, request.edits)
+        if parsed.conflict is not None
         else None,
     )

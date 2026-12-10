@@ -278,8 +278,8 @@ functions:
       1. `port.fetch()` で project-index の端末の設定を取得する。取得した行の `id` が `sources[{n}]` の書式のときは、`id` を省いた行として扱う（project-index は、配信していない `id` 省略の行の `id` に状態の ID の `sources[{n}]` を返却し、再読み込みの途中の行では `null` を返却する）。取得した行ごとの配信元の ID は、手順 2 と同じく行の `id`、無ければ `config` の設定を重ねた `name` にする（状態の `id` は使用しない。再取得も同じ求め方）
          - `ProjectIndexUnreachableError` の場合、`ProjectIndexUnreachableMigrationError`（`unconfirmed` は `False`）を送出する
          - `ProjectIndexResponseError` の場合、ステータスと要約で `MigrationFailedError` を送出する
-      2. `sources` の行ごとに、`config` を配列にした素の辞書にし、配信元の ID を求める。ID は `id`、無ければ `config` の各ファイルを YAML として読み込み、読めた辞書を上から順に重ねた `name`（参照できないファイルは飛ばす）
-         - ID を求められない行は `sources` に残し、`config` を `, ` でつないだ文字列を `unresolved` に加える
+      2. `sources` の行ごとに、前のバージョンの配信元の行（`LegacySourceRow`。取得した行も同じ型にする）にし、配信元の ID を求める。ID は `id`、無ければ `config` の各ファイルを YAML として読み込み、読めた辞書を上から順に重ねた `name`（参照できないファイルは飛ばす）
+         - ID を求められない行は `sources` に残し、`config` を `, ` でつないだ文字列を `unresolved` に加える。`LegacySourceRow` の検証に合格しない行（`ValidationError`）も同じく残し、元の行の `config` が配列なら要素を文字列にして `, ` でつないだ文字列、文字列ならその文字列（どちらでもなければ空の文字列）を `unresolved` に加える
          - 取得した行に同じ ID があり、内容が同じ行は移した行にする。内容は、既定値（`enabled` が `true`・`outside_read` が `OUTSIDE_READ_DEFAULT`・`scope` が空・`storage` が無い）と同じキーを除いた `config`・`enabled`・`scope`・`outside_read`・`storage` で比べる
          - 同じ ID で内容が違う行は `sources` に残し、ID を `kept` に加える
          - それ以外の行は加える行にする
@@ -379,3 +379,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 保存する行の値（内部の関数。端末の設定の取得の行のモデルから、保存の要求が持つキーだけを辞書にする） | `model_dump`・`SettingsSourceRow`・保存する行 | 端末の設定の画面の行の変換（MOD-155-148 の `_row`） | 別に新規作成する。画面の行は状態を加えた画面の型を作り、移し替えは保存の要求にそのまま指定する辞書を作る |
+    | 取得した行の前のバージョンの行への変換（内部の関数 `_view_row`。取得の行のモデルの保存の要求が持つキーだけを `LegacySourceRow` にする） | `_row_value`・`model_dump`・`LegacySourceRow` | このファイルの内部の関数 `_row_value`（同じキーを辞書にする） | 既存を広げる。`_row_value` を改名し、戻り値を辞書から `LegacySourceRow` にする |
+    | `config` の表示の文字列（内部の関数 `_config_label`。`LegacySourceRow` の検証に合格しない行の元の `config` を `unresolved` に加える文字列にする） | `config`・`unresolved`・`join`・`sequence_of`・`_config_list` | 共通の `sequence_of`（配列の要素の並び）、migrate/types.py の `LegacySourceRow._config_list`（検証の前に `config` を配列にする） | 別に新規作成する。`sequence_of` は文字列を空の並びにし、`_config_list` は検証の中でだけ動くため、検証に合格しない行の文字列の `config` をそのまま表示できない |
