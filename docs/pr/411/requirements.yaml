@@ -7,7 +7,7 @@ use_cases:
 docs:
   - page: docs/interface/IF-155-26.yaml
     new: false
-    change: 依存とブラウザのキャッシュの step、復元できたときに入れる step を飛ばす条件、develop への push と定期の起動でキャッシュを作るジョブ、concurrency、追加するフロー（キャッシュの復元・キャッシュを作るジョブ）を記載する
+    change: 依存とブラウザと mdmark の CLI のキャッシュの step、復元できたときに入れる step を飛ばす条件、develop への push と定期の起動でキャッシュを作るジョブ、concurrency、追加するフロー（キャッシュの復元・キャッシュを作るジョブ）を記載する
     status: done
     updated_by: planner
     updated_at: '2026-12-10T19:54:28.468356+00:00'
@@ -19,13 +19,27 @@ docs:
     new: false
     change: .github/workflows/test.yml の行の概要文に、依存とブラウザのキャッシュとキャッシュを作るジョブを受け持つことを追加する
     status: todo
+  - page: docs/library/LIB-155-39.yaml
+    new: true
+    change: actions/cache（v6）の外部ライブラリの設計書を新規に作る（動作確認は未確認。実装の工程で更新する）
+    status: todo
+  - page: docs/library/LIB-155-40.yaml
+    new: true
+    change: astral-sh/setup-uv（v10.3.3）の外部ライブラリの設計書を新規に作る（動作確認は未確認。実装の工程で更新する）
+    status: todo
+  - page: docs/library/index.yaml
+    new: false
+    change: LIB-155-39・LIB-155-40 の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T20:10:18.088591+00:00'
+  - page: docs/library/README.md
+    new: false
+    change: LIB-155-39・LIB-155-40 の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T20:10:18.088591+00:00'
 scope_out:
-  - item: actions/cache の外部ライブラリの設計書を dev-docs に作る
-    reason: dev-docs は workflow が使用する Action（actions/checkout・actions/setup-node・astral-sh/setup-uv・actions/upload-artifact）の外部ライブラリの設計書を持たず、actions/cache と astral-sh/setup-uv の利用方法は knowledge の外部ライブラリの設計書（LIB-658-1・LIB-658-2）にある。作るかはレビューで確定する
-    plan: none
   - item: GitHub Pages の workflow（.github/workflows/pages.yml）の依存のキャッシュ
     reason: 要望はテストの全件実行の workflow で、規約のキャッシュの決まりは実行場所を runner にした層を回す workflow が対象
-    plan: none
-  - item: 結合テスト（バック）が npx で取得する mdmark の CLI のキャッシュ
-    reason: MDMARK_REF はブランチ名（develop）でバージョンを固定しておらず、規約の「バージョンを固定したファイルのハッシュ」をキーにできない。キャッシュすると develop が進んだ後も更新前のバージョンで点検する（IF-155-26 の補足『キャッシュしない依存』）
     plan: none

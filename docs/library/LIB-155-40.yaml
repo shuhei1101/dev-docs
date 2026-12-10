@@ -1,0 +1,54 @@
+id: LIB-155-40
+title: astral-sh/setup-uv
+kind: ライブラリ
+lead: GitHub Actions のランナーに uv を入れる Action。`enable-cache` で uv のキャッシュのフォルダを Actions のキャッシュに保存・復元する。
+version:
+  current: v10.3.3
+  latest: v10.4.2
+  checked_on: '2026-12-11'
+  source: '`.github/workflows/test.yml`・`.github/workflows/pages.yml` の `uses`'
+  pinning: パッチまでのタグで指定する（今の `uses` のまま）
+catalogs:
+  - name: 設定
+    version: v10.3.3
+    entries:
+      - name: enable-cache
+        kind: 入力
+        purpose: uv のキャッシュのフォルダを Actions のキャッシュに保存・復元する（既定 `auto`）
+      - name: prune-cache
+        kind: 入力
+        purpose: 保存の前に uv のキャッシュから再作成できるものを削除するか（既定 `false`）
+      - name: ignore-nothing-to-cache
+        kind: 入力
+        purpose: 保存するとき uv のキャッシュのフォルダが無くても失敗にしない（既定 `false`。`false` だと post の step が失敗する）
+      - name: cache-python
+        kind: 入力
+        purpose: uv が入れた Python（`uv python dir`）も Actions のキャッシュに保存する（既定 `false`）
+      - name: cache-dependency-glob
+        kind: 入力
+        purpose: キャッシュのキーに含めるハッシュを取るファイルの glob（既定は `**/uv.lock` などを含む）
+purl: pkg:githubactions/astral-sh/setup-uv@v10.3.3
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - .github/workflows/test.yml
+  - .github/workflows/pages.yml
+upstream: astral-sh/setup-uv
+verification:
+  state: 未確認
+  detail: 'v10.3.3 のキャッシュの入力をランナーで動かしていない。実装の工程で、2 回目の起動で uv のキャッシュを復元し、`ignore-nothing-to-cache: true` で post の step が失敗しないことを確認する'
+license: MIT（CI で動かすだけで配布しない）
+official_url: https://github.com/astral-sh/setup-uv
+docs_url: https://github.com/astral-sh/setup-uv/blob/v10.3.3/docs/caching.md
+selection:
+  candidates: astral-sh/setup-uv
+  decision: uv の公式の Action で、uv のキャッシュの保存・復元を持つ
+  consequences: uv が入れた Python は `cache-python` を使用せず、`.venv` と同じキーで `actions/cache` に保存する（規約『Git フックと CI で動かすもの』が `actions/cache` でのキャッシュを定めるため）。フォルダは `uv python dir` で実行時に取得する
+install: 'workflow の step に `uses: astral-sh/setup-uv@v10.3.3` と、`with` の入力を記載する。'
+tags:
+  - name: tool:uv
+    main: true
+  - name: tool:github-actions
+  - name: topic:ライブラリ
+  - name: topic:ci
+  - name: topic:キャッシュ

@@ -1,0 +1,50 @@
+id: LIB-155-39
+title: actions/cache
+kind: ライブラリ
+lead: GitHub Actions のジョブの中でフォルダをキーで保存・復元する Action。キーに完全に一致したキャッシュを復元できたかを出力 `cache-hit` で示し、保存はジョブの終わりに行う。
+version:
+  current: v6
+  latest: v6.1.0
+  checked_on: '2026-12-11'
+  source: '`.github/workflows/test.yml` の `uses`'
+  pinning: メジャーのタグで指定する（同じ workflow のほかの Action と同じ）
+catalogs:
+  - name: 設定
+    version: v6
+    entries:
+      - name: path
+        kind: 入力
+        purpose: 保存・復元するファイル・フォルダ（複数行で並べられ、`~` を展開する）
+      - name: key
+        kind: 入力
+        purpose: 保存・復元のキー。一致したキャッシュが無ければ、ジョブの終わりにこのキーで保存する
+      - name: restore-keys
+        kind: 入力
+        purpose: '`key` に一致しないときに前方一致で復元するキーの並び。前方一致で復元したときの `cache-hit` は `false`'
+      - name: cache-hit
+        kind: 出力
+        purpose: "`key` に完全に一致したキャッシュを復元できたら `'true'`"
+purl: pkg:githubactions/actions/cache@v6
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - .github/workflows/test.yml
+upstream: actions/cache
+verification:
+  state: 未確認
+  detail: v6 を作業ブランチのランナーで動かしていない。実装の工程で、同じ層を 2 回起動して 2 回目に `cache-hit` が `true` になることを確認する
+license: MIT（CI で動かすだけで配布しない）
+official_url: https://github.com/actions/cache
+docs_url: https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching
+selection:
+  candidates: actions/cache
+  decision: GitHub Actions の公式の Action で、作ったブランチと既定のブランチのキャッシュを復元できる
+install: 'workflow の step に `uses: actions/cache@v6` と、`with` の `path`・`key` を記載する。'
+tags:
+  - name: tool:github-actions
+    main: true
+  - name: topic:ライブラリ
+  - name: topic:ci
+  - name: topic:キャッシュ
+  - name: action:保存
+  - name: action:復元
