@@ -372,7 +372,7 @@ notes:
     | uv の Python のフォルダを取得する | `uv python dir` で uv が Python を入れるフォルダを取得し、step の出力にする |
     | Python と依存のキャッシュを復元する | `actions/cache` で `.venv` と、「uv の Python のフォルダを取得する」が出力したフォルダを保存・復元する |
     | Python の依存を入れる | 復元できなかったとき、`uv sync --frozen` で、`.python-version` の Python と依存を入れる |
-    | mdmark の参照先の commit を取得する | `tests/integration/server/test_get_document.py` の `MDMARK_REF` を参照し、`git ls-remote` でその参照先が今指す mdmark の commit の SHA を取得して、`MDMARK_REF` と SHA を step の出力にする。参照先が無いか、ブランチとタグの両方に一致して commit が 1 つに決定しないときは失敗で終える |
+    | mdmark の参照先の commit を取得する | `tests/integration/server/test_get_document.py` の `MDMARK_REF` を参照し、`git ls-remote` でその参照先が今指す mdmark の commit の SHA を取得して、`MDMARK_REF` と SHA を step の出力にする。`MDMARK_REF` が 40 桁の commit の SHA のときは `git ls-remote` を呼ばず、その値を SHA にする。参照先が無いか、ブランチとタグの両方に一致して commit が 1 つに決定しないときは失敗で終える |
     | mdmark のキャッシュを復元する | `actions/cache` で `~/.npm/_npx` を保存・復元する。`restore-keys` は指定しない |
     | mdmark を取得する | ジョブ `cache` で復元できなかったとき、`npx -y github:shuhei1101/mdmark#{MDMARK_REF} --version` で mdmark の CLI を取得する（結合テスト（バック）と同じ指定の文字列にする） |
     | npm の依存のキャッシュを復元する | `actions/cache` で `node_modules` を保存・復元する |
