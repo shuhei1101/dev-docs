@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
@@ -20,12 +21,52 @@ STEPS = (
     "ブランチを取得する",
     "Node.js を入れる",
     "uv を入れる",
+    "uv の Python のフォルダを取得する",
+    "Python と依存のキャッシュを復元する",
     "Python の依存を入れる",
+    "mdmark の参照先の commit を取得する",
+    "mdmark のキャッシュを復元する",
+    "mdmark を取得する",
+    "npm の依存のキャッシュを復元する",
     "npm の依存を入れる",
+    "Chromium のキャッシュを復元する",
     "Chromium を入れる",
+    "Chromium の OS の依存を入れる",
     "層の全件を回す",
     "ログを成果物に上げる",
 )
+
+# backend- の層のキャッシュが無いときに通る step
+BACKEND_STEPS = {
+    "uv を入れる": "success",
+    "uv の Python のフォルダを取得する": "success",
+    "Python と依存のキャッシュを復元する": "success",
+    "Python の依存を入れる": "success",
+}
+
+# backend-integration の層だけが通る mdmark の step
+MDMARK_STEPS = {
+    "mdmark の参照先の commit を取得する": "success",
+    "mdmark のキャッシュを復元する": "success",
+}
+
+# frontend- の層のキャッシュが無いときに通る step
+FRONTEND_STEPS = {
+    "npm の依存のキャッシュを復元する": "success",
+    "npm の依存を入れる": "success",
+}
+
+# frontend-integration の層のキャッシュが無いときに通る Chromium の step
+CHROMIUM_STEPS = {
+    "Chromium のキャッシュを復元する": "success",
+    "Chromium を入れる": "success",
+}
+
+# ジョブ cache が保存するキャッシュのキーの接頭辞（astral-sh/setup-uv の uv のキャッシュを含む）
+CACHE_KEY_PREFIXES = ("python-deps-", "mdmark-npx-", "npm-deps-", "chromium-", "setup-uv-")
+
+# 検証用のブランチの名前の接頭辞（conftest の branch_factory と同じ）
+TEST_BRANCH_GLOB = "test-workflow/**"
 
 # pytest の最終行の集計
 PYTEST_SUMMARY = re.compile(r"^=+ .*\d+ (passed|failed).* in [\d.]+s.*=+$", re.MULTILINE)
@@ -51,6 +92,15 @@ type WorkflowRunner = Callable[[str, str, Mapping[str, str]], tuple[str, str, di
 # 成果物の中のファイルの本文を返却する関数（artifact_reader の fixture）
 type ArtifactReader = Callable[[str, str, str], str]
 
+# push で起動した実行を待ち、実行の ID・結論・step ごとの結論・ジョブごとの結論を返却する関数（push_run_waiter の fixture）
+type PushRunWaiter = Callable[[str, str], tuple[str, str, dict[str, str], dict[str, str]]]
+
+# 実行の全てのジョブのログを返却する関数（job_log_reader の fixture）
+type JobLogReader = Callable[[str], str]
+
+# ブランチが作ったキャッシュのキーを返却する関数（cache_key_lister の fixture）
+type CacheKeyLister = Callable[[str], list[str]]
+
 
 def _read_log(artifact_reader: ArtifactReader, run_id: str) -> str:
     """成果物のログを取得し、色の制御文字を除いた本文を返却する。"""
@@ -61,6 +111,52 @@ def _assert_steps(steps: Mapping[str, str], expected: Mapping[str, str]) -> None
     """図の step が期待した結論で通り、図に無い step が skipped かを確認する。"""
     for name in STEPS:
         assert steps.get(name) == expected.get(name, "skipped"), name
+
+
+def _drop_caches(worktree: Path) -> None:
+    """uv.lock と package-lock.json の末尾に空行を 1 つ追加し、依存の中身を変えずにキャッシュのキーを変える（補足『キャッシュの無いブランチ』）。"""
+    for name in ("uv.lock", "package-lock.json"):
+        path = worktree / name
+        path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+
+
+def _compose(*mutations: Mutation) -> Mutation:
+    """複数の変更を順に適用する変更を返却する。"""
+
+    def _apply(worktree: Path) -> None:
+        for mutation in mutations:
+            mutation(worktree)
+
+    return _apply
+
+
+def _pin_mdmark_ref(worktree: Path) -> None:
+    """MDMARK_REF を mdmark の develop がその時点で指す commit の SHA に書き換え、mdmark のキャッシュのキーを変える。"""
+    result = subprocess.run(
+        ["git", "ls-remote", "https://github.com/shuhei1101/mdmark", "refs/heads/develop"],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=True,
+    )
+    sha = result.stdout.split()[0]
+    path = worktree / "tests/integration/server/test_get_document.py"
+    text = path.read_text(encoding="utf-8")
+    assert 'MDMARK_REF = "develop"' in text
+    path.write_text(
+        text.replace('MDMARK_REF = "develop"', f'MDMARK_REF = "{sha}"'), encoding="utf-8"
+    )
+
+
+def _push_to_test_branches(worktree: Path) -> None:
+    """test.yml の on.push.branches に検証用のブランチを追加し、push でジョブ cache を起動させる。"""
+    path = worktree / ".github/workflows/test.yml"
+    text = path.read_text(encoding="utf-8")
+    before = "  push:\n    branches:\n      - develop\n"
+    assert before in text
+    path.write_text(
+        text.replace(before, f"{before}      - '{TEST_BRANCH_GLOB}'\n"), encoding="utf-8"
+    )
 
 
 def _add_failing_test(worktree: Path) -> None:
@@ -96,7 +192,7 @@ def test_normal(
 ) -> None:
     """単体テスト（バック）の層の全件が pass して成功で終わる（正常系）。"""
     # 準備
-    branch = branch_factory(None)
+    branch = branch_factory(_drop_caches)
 
     # 実行
     run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "backend-unit"})
@@ -108,8 +204,7 @@ def test_normal(
         {
             "ブランチを取得する": "success",
             "Node.js を入れる": "success",
-            "uv を入れる": "success",
-            "Python の依存を入れる": "success",
+            **BACKEND_STEPS,
             "層の全件を回す": "success",
             "ログを成果物に上げる": "success",
         },
@@ -126,7 +221,7 @@ def test_normal_when_backend_integration(
 ) -> None:
     """結合テスト（バック）の層の全件が pass して成功で終わる（正常系）。"""
     # 準備
-    branch = branch_factory(None)
+    branch = branch_factory(_drop_caches)
 
     # 実行
     run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "backend-integration"})
@@ -138,8 +233,8 @@ def test_normal_when_backend_integration(
         {
             "ブランチを取得する": "success",
             "Node.js を入れる": "success",
-            "uv を入れる": "success",
-            "Python の依存を入れる": "success",
+            **BACKEND_STEPS,
+            **MDMARK_STEPS,
             "層の全件を回す": "success",
             "ログを成果物に上げる": "success",
         },
@@ -156,7 +251,7 @@ def test_normal_when_frontend_unit(
 ) -> None:
     """単体テスト（フロント）の層の全件が pass して成功で終わる（正常系）。"""
     # 準備
-    branch = branch_factory(None)
+    branch = branch_factory(_drop_caches)
 
     # 実行
     run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "frontend-unit"})
@@ -168,7 +263,7 @@ def test_normal_when_frontend_unit(
         {
             "ブランチを取得する": "success",
             "Node.js を入れる": "success",
-            "npm の依存を入れる": "success",
+            **FRONTEND_STEPS,
             "層の全件を回す": "success",
             "ログを成果物に上げる": "success",
         },
@@ -185,7 +280,7 @@ def test_normal_when_frontend_integration(
 ) -> None:
     """結合テスト（フロント）の層の全件が pass して成功で終わる（正常系）。"""
     # 準備
-    branch = branch_factory(None)
+    branch = branch_factory(_drop_caches)
 
     # 実行
     run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "frontend-integration"})
@@ -197,8 +292,8 @@ def test_normal_when_frontend_integration(
         {
             "ブランチを取得する": "success",
             "Node.js を入れる": "success",
-            "npm の依存を入れる": "success",
-            "Chromium を入れる": "success",
+            **FRONTEND_STEPS,
+            **CHROMIUM_STEPS,
             "層の全件を回す": "success",
             "ログを成果物に上げる": "success",
         },
@@ -214,7 +309,7 @@ def test_normal_when_paths_given(
 ) -> None:
     """指定した結合テストだけを回し、成功で終わる（正常系）。"""
     # 準備
-    branch = branch_factory(None)
+    branch = branch_factory(_drop_caches)
 
     # 実行
     run_id, conclusion, steps = workflow_runner(
@@ -228,8 +323,8 @@ def test_normal_when_paths_given(
         {
             "ブランチを取得する": "success",
             "Node.js を入れる": "success",
-            "uv を入れる": "success",
-            "Python の依存を入れる": "success",
+            **BACKEND_STEPS,
+            **MDMARK_STEPS,
             "層の全件を回す": "success",
             "ログを成果物に上げる": "success",
         },
@@ -239,12 +334,87 @@ def test_normal_when_paths_given(
     assert "tests/integration/server/" not in log
 
 
+def test_normal_when_cache_restored(
+    branch_factory: BranchFactory,
+    workflow_runner: WorkflowRunner,
+    artifact_reader: ArtifactReader,
+    job_log_reader: JobLogReader,
+) -> None:
+    """同じブランチの 2 回目の実行で依存とブラウザのキャッシュを復元し、入れる step を飛ばして成功で終わる（正常系）。"""
+    # 準備（同じ層を 1 回成功させ、ブランチのキャッシュを作る）
+    branch = branch_factory(_drop_caches)
+    _, first, _ = workflow_runner(WORKFLOW, branch, {"layer": "frontend-integration"})
+    assert first == "success"
+    _, first_backend, _ = workflow_runner(WORKFLOW, branch, {"layer": "backend-unit"})
+    assert first_backend == "success"
+
+    # 実行
+    run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "frontend-integration"})
+    backend_id, backend_conclusion, backend_steps = workflow_runner(
+        WORKFLOW, branch, {"layer": "backend-unit"}
+    )
+
+    # 検証
+    assert conclusion == "success"
+    _assert_steps(
+        steps,
+        {
+            "ブランチを取得する": "success",
+            "Node.js を入れる": "success",
+            "npm の依存のキャッシュを復元する": "success",
+            "Chromium のキャッシュを復元する": "success",
+            "Chromium の OS の依存を入れる": "success",
+            "層の全件を回す": "success",
+            "ログを成果物に上げる": "success",
+        },
+    )
+    log = _read_log(artifact_reader, run_id)
+    assert PLAYWRIGHT_SUMMARY.search(log) is not None
+    # 手元の全件実行の skip は 0 件（2026-11-17 の計測）
+    assert re.search(r"^\s*\d+ skipped$", log, re.MULTILINE) is None
+    # 同じ結論になる例: backend-unit の 2 回目は Python の依存を入れず、uv が Python を取得しない
+    assert backend_conclusion == "success"
+    assert backend_steps["Python の依存を入れる"] == "skipped"
+    assert "Downloading cpython" not in job_log_reader(backend_id)
+
+
+def test_normal_when_cache_job_runs(
+    branch_factory: BranchFactory, push_run_waiter: PushRunWaiter, cache_key_lister: CacheKeyLister
+) -> None:
+    """push で起動し、テストを回さずに依存とブラウザを入れてキャッシュを保存し、成功で終わる（正常系）。"""
+    # 準備（push で起動する変更と、キャッシュのキーを変える変更を適用して push する）
+    branch = branch_factory(_compose(_push_to_test_branches, _pin_mdmark_ref, _drop_caches))
+
+    # 実行
+    _, conclusion, steps, jobs = push_run_waiter(WORKFLOW, branch)
+
+    # 検証
+    assert conclusion == "success"
+    assert jobs["test"] == "skipped"
+    assert jobs["cache"] == "success"
+    _assert_steps(
+        steps,
+        {
+            "ブランチを取得する": "success",
+            "Node.js を入れる": "success",
+            **BACKEND_STEPS,
+            **MDMARK_STEPS,
+            "mdmark を取得する": "success",
+            **FRONTEND_STEPS,
+            **CHROMIUM_STEPS,
+        },
+    )
+    keys = cache_key_lister(branch)
+    for prefix in CACHE_KEY_PREFIXES:
+        assert any(key.startswith(prefix) for key in keys), prefix
+
+
 def test_error_when_tests_fail(
     branch_factory: BranchFactory, workflow_runner: WorkflowRunner, artifact_reader: ArtifactReader
 ) -> None:
     """層の全件に fail があり、ログを上げて失敗で終わる（異常系）。"""
     # 準備
-    branch = branch_factory(_add_failing_test)
+    branch = branch_factory(_compose(_add_failing_test, _drop_caches))
 
     # 実行
     run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "backend-unit"})
@@ -256,8 +426,7 @@ def test_error_when_tests_fail(
         {
             "ブランチを取得する": "success",
             "Node.js を入れる": "success",
-            "uv を入れる": "success",
-            "Python の依存を入れる": "success",
+            **BACKEND_STEPS,
             "層の全件を回す": "failure",
             "ログを成果物に上げる": "success",
         },
@@ -274,7 +443,7 @@ def test_error_when_output_stalls(
 ) -> None:
     """出力が上限の時間を超えて変わらず、テストを止めてログを上げ、失敗で終わる（異常系）。"""
     # 準備
-    branch = branch_factory(_add_silent_test)
+    branch = branch_factory(_compose(_add_silent_test, _drop_caches))
 
     # 実行
     run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "backend-unit"})
@@ -286,8 +455,7 @@ def test_error_when_output_stalls(
         {
             "ブランチを取得する": "success",
             "Node.js を入れる": "success",
-            "uv を入れる": "success",
-            "Python の依存を入れる": "success",
+            **BACKEND_STEPS,
             "層の全件を回す": "failure",
             "ログを成果物に上げる": "success",
         },
@@ -313,6 +481,7 @@ def test_error_when_setup_fails(
         {
             "ブランチを取得する": "success",
             "Node.js を入れる": "success",
+            "npm の依存のキャッシュを復元する": "success",
             "npm の依存を入れる": "failure",
             "ログを成果物に上げる": "success",
         },
@@ -324,28 +493,25 @@ def test_error_when_setup_fails(
     [
         pytest.param(
             {"layer": "backend-integration", "paths": "tests/integration/frontend/"},
-            {"uv を入れる": "success", "Python の依存を入れる": "success"},
+            {**BACKEND_STEPS, **MDMARK_STEPS},
             "paths の値が層の結合テストのフォルダの外（tests/integration/frontend/ は frontend-integration の層）: tests/integration/frontend/",
             id="other-layer-folder",
         ),
         pytest.param(
             {"layer": "backend-unit", "paths": "tests/integration/"},
-            {"uv を入れる": "success", "Python の依存を入れる": "success"},
+            BACKEND_STEPS,
             "paths は結合テストの層でだけ指定できる: layer=backend-unit",
             id="not-integration-layer",
         ),
         pytest.param(
             {"layer": "frontend-integration", "paths": "tests/integration/frontend/../server/"},
-            {
-                "npm の依存を入れる": "success",
-                "Chromium を入れる": "success",
-            },
+            {**FRONTEND_STEPS, **CHROMIUM_STEPS},
             "paths の値が .. を含む: tests/integration/frontend/../server/",
             id="parent-directory",
         ),
         pytest.param(
             {"layer": "backend-integration", "paths": "tests/integration/plugin/;ls"},
-            {"uv を入れる": "success", "Python の依存を入れる": "success"},
+            {**BACKEND_STEPS, **MDMARK_STEPS},
             "paths に許可しない文字がある（英数字・_・.・/・-・空白だけを許可する）: tests/integration/plugin/;ls",
             id="forbidden-character",
         ),
@@ -361,7 +527,7 @@ def test_error_when_paths_outside_layer(
 ) -> None:
     """paths に層の結合テストのフォルダの外のパスを指定し、テストを回さずに失敗で終わる（異常系）。"""
     # 準備
-    branch = branch_factory(None)
+    branch = branch_factory(_drop_caches)
 
     # 実行
     run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, inputs)
