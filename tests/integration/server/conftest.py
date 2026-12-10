@@ -11,6 +11,7 @@ import time
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass, field
+from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import TextIO
@@ -117,6 +118,17 @@ def list_entry(document: PlainDict, *, values: bool, common_keys: bool = False) 
         entry["value"] = None
     entry["commonKeys"] = (document.get("_common") or {}) if common_keys else None
     return entry
+
+
+def _problem_json(status: int, keys: PlainDict) -> PlainDict:
+    """偽物の失敗の本文を、project-index と同じ problem+json（type・title・status・detail を持つ）にする。"""
+    return {
+        "type": "about:blank",
+        "title": HTTPStatus(status).phrase,
+        "status": status,
+        "detail": "",
+        **keys,
+    }
 
 
 @dataclass
@@ -229,6 +241,9 @@ class MockIndex:
                 raw = self.rfile.read(length) if length else b""
                 body = json.loads(raw) if raw else None
                 status, value = mock.answer(self.command, self.path, body)
+                # 失敗の応答か: 本物と同じく problem+json の必須のキーを補う
+                if status >= HTTPStatus.BAD_REQUEST and isinstance(value, dict):
+                    value = _problem_json(status, value)
                 payload = json.dumps(value, ensure_ascii=False).encode("utf-8")
                 try:
                     self.send_response(status)
