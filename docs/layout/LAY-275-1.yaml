@@ -188,10 +188,11 @@ entries:
             contents: プラグインのスキル（global-setup）
   - type: folder
     name: scripts
-    contents: 反映作業のスクリプトが呼ぶ共通のスクリプトと、Pages の公開ページの生成のスクリプトと、常駐サーバーを起動し直すスクリプト
+    contents: 反映作業のスクリプトが呼ぶ共通のスクリプトと、Pages の公開ページの生成のスクリプトと、常駐サーバーを起動し直すスクリプトと、project-index の書き込みが衝突したときに PR を作成するスクリプト
     used_by:
       - MOD-192-1#
       - MOD-266-1#
+      - MOD-266-2#
     children:
       - type: file
         name: build_pages.py
@@ -202,6 +203,9 @@ entries:
       - type: file
         name: dev-docs-server-wait.sh
         contents: 再起動の後にサーバーの待ち受けを待つ
+      - type: file
+        name: project-index-on-conflict.sh
+        contents: project-index の書き込みが衝突したときに、修正を残したブランチをプッシュして PR を作成する
   - type: folder
     name: src
     contents: サーバーのコード（src レイアウトのため、パッケージ 1 つだけを配置する）
@@ -355,6 +359,8 @@ gitignore:
     reason: Playwright のテストの出力
   - pattern: playwright-report/
     reason: Playwright のテストのレポート
+  - pattern: tests/integration/frontend/.jsdelivr-cache/
+    reason: 画面の結合テストの jsDelivr のキャッシュ
 refs:
   - to: ARCH-155-1
     type: references
