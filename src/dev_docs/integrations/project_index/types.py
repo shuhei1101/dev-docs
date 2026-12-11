@@ -119,6 +119,8 @@ class DocumentDetail:
     document: IndexedDocument | None
     markdown: str | None = None
     failure: IndexFailure | None = None
+    # 1 ファイル 1 文書の YAML の文書のファイルの本文（`records` の行の文書と本文のファイルを持つ文書は None）
+    content: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
