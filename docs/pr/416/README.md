@@ -1,0 +1,1 @@
+# 書き込みの API の応答を project-index の OpenAPI から生成したモデルで受け取る
