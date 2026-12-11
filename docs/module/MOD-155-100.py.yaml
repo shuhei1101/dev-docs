@@ -184,6 +184,12 @@ data_models:
         access: 公開
         default: None
         description: スキーマ駆動の変換が、組み立てた項目のパスとその項目の Markdown の組を入れるリスト。`None` は記録しない
+      - name: table_key_markers
+        title: 表のキーのマーカーの出力
+        type: bool
+        access: 公開
+        default: 'True'
+        description: '`False` なら、表の組み立てが表のキーのマーカー（`<!-- dev-docs-table: {表のキー} -->` の行）を出力しない。変換の結果を加工せずに mdmark の文書として書き出す利用者が指定する'
   - name: ItemHeading
     title: 項目の見出し
     container: features/convert/types.py
@@ -257,3 +263,8 @@ tags:
   - name: topic:図
   - name: topic:型ヒント
   - name: topic:型
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `RenderContext` の項目 `table_key_markers`（表のキーのマーカーを出力するか） | `dev-docs-table`・表のキー・マーカー・`table_key`・`TABLE_KEY` | 変換のサービス（MOD-155-99）の `TABLE_KEY_PATTERN`（変換した後にマーカーの行から表のキーを集めて取り除く） | 別に新規作成する。`TABLE_KEY_PATTERN` は画面の変換の仕上げで表のキーを集める処理で、変換そのものに出力を止めさせる指定ではない |
