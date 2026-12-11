@@ -958,6 +958,7 @@ def test_whole_file_contents_when_not_found(
 ) -> None:
     """編集を始めたときの文書が無い（異常系）。"""
     # 準備
+    fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
     request = _request(
         edits=[
             _body_edit("body:n9:@file", "@file", "id: n9\n", doc_path="notes/n9.yaml").model_copy(
@@ -980,7 +981,7 @@ def test_whole_file_contents_when_base_commit_missing(
     # 準備
     fake_index.responses[N1_PATH] = (
         404,
-        problem_json(404, missing="ref", value=BASE_COMMIT, argument="ref"),
+        problem_json(404, "RefNotFoundError", missing="ref", value=BASE_COMMIT, argument="ref"),
     )
     request = _request(edits=[_body_edit("body:n1:@file", "@file", "id: n1\n")])
     # 実行
