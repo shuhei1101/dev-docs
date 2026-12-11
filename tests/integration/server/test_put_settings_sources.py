@@ -206,7 +206,7 @@ def test_error_when_project_index_rejects(
     )
     errors = [{"path": "sources[1].id", "reason": "英小文字・数字・- だけ"}]
     mock_index.queued[("PUT", "/settings/sources")] = [
-        (422, {"detail": "検証に失敗", "errors": errors}),
+        (422, {"error": "ValidationFailedError", "detail": "検証に失敗", "errors": errors}),
         (500, {"detail": "壊れた"}),
     ]
     env = make_server(mock_index)
@@ -231,7 +231,14 @@ def test_error_when_version_conflict(
         "sample", IndexSource(docs={None: sample_docs()}), scope={"read": ["/repo/**"]}
     )
     mock_index.queued[("PUT", "/settings/sources")] = [
-        (409, {"detail": "内容のバージョンが違う", "current": "v2"}),
+        (
+            409,
+            {
+                "error": "SettingsVersionMismatchError",
+                "detail": "内容のバージョンが違う",
+                "current": "v2",
+            },
+        ),
         (200, {"sources": []}),
     ]
     env = make_server(mock_index)

@@ -121,13 +121,18 @@ def list_entry(document: PlainDict, *, values: bool, common_keys: bool = False) 
 
 
 def _problem_json(status: int, keys: PlainDict) -> PlainDict:
-    """偽物の失敗の本文を、project-index と同じ problem+json（type・title・status・detail を持つ）にする。"""
+    """偽物の失敗の本文を、project-index と同じ problem+json（type・title・status・detail を持つ）にする。
+
+    `keys` の `error` は例外の名前で、`type` を `urn:project-index:error:{例外の名前}` にする（無ければ `HttpError`）。
+    """
+    rest = dict(keys)
+    error = str(rest.pop("error", None) or "HttpError")
     return {
-        "type": "about:blank",
-        "title": HTTPStatus(status).phrase,
+        "type": f"urn:project-index:error:{error}",
+        "title": error,
         "status": status,
         "detail": "",
-        **keys,
+        **rest,
     }
 
 
@@ -323,9 +328,17 @@ class MockIndex:
             if state["status"] == "serving":
                 return self.sources[source_id], None
             if state["status"] == "not_served":
-                missing = {"missing": "not_served", "value": source_id, "errors": state["errors"]}
+                missing = {
+                    "error": "SourceNotServedError",
+                    "missing": "not_served",
+                    "value": source_id,
+                    "errors": state["errors"],
+                }
                 return None, (404, missing)
-        return None, (404, {"missing": "source", "value": source_id})
+        return None, (
+            404,
+            {"error": "UnknownSourceError", "missing": "source", "value": source_id},
+        )
 
     def answer(self, method: str, raw_path: str, body: PlainValue) -> tuple[int, PlainValue]:
         """要求 1 つに応答する。"""
@@ -433,7 +446,7 @@ class MockIndex:
             None,
         )
         if document is None and not extra and broken is None:
-            return 404, {"missing": "doc", "value": file}
+            return 404, {"error": "DocumentNotFoundError", "missing": "doc", "value": file}
         keys = ("id", "path", "kind", "name", "description", "tags", "visibility")
         return 200, {
             "source": "",
@@ -463,7 +476,7 @@ class MockIndex:
             return 200, source.config(schemas=query.get("schemas") == "true")
         if rest[0] == "docs":
             if ref is not None and ref not in source.docs:
-                return 404, {"missing": "ref", "value": ref}
+                return 404, {"error": "RefNotFoundError", "missing": "ref", "value": ref}
             listed = source.docs.get(ref, [])
             if len(rest) == 1:
                 values = query.get("values") == "true"
@@ -484,11 +497,11 @@ class MockIndex:
         if rest[0] == "decisions":
             text = source.decision_texts.get(rest[1])
             if text is None:
-                return 404, {"missing": "doc", "value": rest[1]}
+                return 404, {"error": "DecisionNotFoundError", "value": rest[1]}
             return 200, {"id": rest[1], "folder": "/talks", "body": text}
         if rest == ["search"]:
             if ref is not None and ref not in source.docs:
-                return 404, {"missing": "ref", "value": ref}
+                return 404, {"error": "RefNotFoundError", "missing": "ref", "value": ref}
             return 200, source.search
         refs = source.refs or {
             "git": source.git,
@@ -863,10 +876,10 @@ def wait_for_restart(started_count: Callable[[Path], int]) -> Callable[..., None
     return _wait
 
 
-# 結合テストの相手にする本物の project-index（shuhei1101/project-index の develop の 2588d67）。パッケージとして入れるとクローンの
+# 結合テストの相手にする本物の project-index（shuhei1101/project-index の develop の 9c4e5e9）。パッケージとして入れるとクローンの
 # `templates/`・`content/` が見つからないため、クローンを用意してそこから起動する
 PROJECT_INDEX_REPOSITORY = "https://github.com/shuhei1101/project-index"
-PROJECT_INDEX_COMMIT = "2588d67cf5b95cb1a593cca4cf5189440a502ae1"
+PROJECT_INDEX_COMMIT = "9c4e5e988bc0270b2c67b3890526a102922c7c2b"
 # 起動の待ち受けを待つ上限。2026-11-13 の実測で 1 回 4〜6 秒。負荷の高いときの dev-docs の起動
 # （SERVE_WAIT_SEC）と同じ 60 秒にする
 REAL_INDEX_WAIT_SEC = 60
