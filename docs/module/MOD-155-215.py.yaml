@@ -161,9 +161,9 @@ classes:
           - name: test_request_when_not_found_other_problem
             case: 異常
             summary: 404 で value を宣言しない例外ごとのモデルと知らない type
-            condition: '404 の problem+json の `type` が `DecisionNotFoundError`（`reason: ambiguous`）と、`urn:project-index:error:Unknown`'
+            condition: '404 の problem+json の `type` が `HttpError`（ルートの無いパス）と、`urn:project-index:error:Unknown`'
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
-            expected: どちらも `DocumentNotFoundError` で、前者は `missing` が応答の `[value]`、後者は `missing` が `[""]`
+            expected: どちらも `DocumentNotFoundError` で、`missing` が `[""]`
             exception: 404 で本文がそれ以外
       - name: list_sources
         title: 配信元の状態の一覧
