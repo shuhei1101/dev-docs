@@ -1,0 +1,1 @@
+# 書き込みの API の失敗の kinds・reason を、生成した ProblemDetail の宣言したキーで受け取る
