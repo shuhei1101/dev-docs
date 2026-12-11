@@ -290,11 +290,31 @@ def check_edits(edits: list[Edit]) -> None:
         try:
             _YAML_OBJECT.validate_python(data)
         except ValidationError as error:
-            errors.append(EditError(key=edit.key, path=WHOLE_FILE_PATH, reason=str(error)))
+            errors.append(
+                EditError(key=edit.key, path=WHOLE_FILE_PATH, reason=_json_value_reason(error))
+            )
     if errors:
         raise EditsRejectedError(
             message="修正できない変更があります", status_code=HTTP_BAD_REQUEST, errors=errors
         )
+
+
+def _json_value_reason(error: ValidationError) -> str:
+    """`YamlObject` の検証の誤りを、利用者が直すキーのパスと理由の文にする。"""
+    reasons: list[str] = []
+    for detail in error.errors():
+        loc = detail["loc"]
+        # 最上位: 空のファイル・リストなど、辞書でない
+        if not loc:
+            reasons.append("ファイル全体が辞書ではありません")
+            continue
+        # 2 段目から先は、JSON の値の型の名前（list・dict）と添字・キーが交互に並ぶ
+        path = str(loc[0])
+        for step in loc[2::2]:
+            path += f"[{step}]" if isinstance(step, int) else f".{step}"
+        value_type = type(detail["input"]).__name__
+        reasons.append(f"{path}: JSON の値にできない値です（{value_type}）")
+    return "、".join(reasons)
 
 
 def to_operations(
