@@ -1,0 +1,1 @@
+# 書き込みの API の要求の本文を project-index の OpenAPI から生成したモデルで組み立てる
