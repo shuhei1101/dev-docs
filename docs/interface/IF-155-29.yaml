@@ -849,6 +849,35 @@ flows:
       - 400 で、`errors` に n2 の変更の `key` と、`path` の `@file` がある
       - モックが要求を受けていない
     test: test_error_when_whole_file_not_json_value
+  - name: 異常系（SQLite の表の行の種類・403）
+    summary: project-index が SQLite の表の行の種類への書き込みを断ったら、断られた変更の `key` と理由を返却する
+    setup:
+      - name: Mock
+        description: なし（テストの中で起動した project-index）
+      - name: 配信元
+        description: sample に、SQLite の表の行を読み取り専用で配信する種類 `row`（`documents[].sqlite`）と、その行 r1 がある
+      - name: 入力
+        description: 種類 `row` の文書 r2 を加える `add`
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as POST /_api/sources/{source}/commits
+        participant PI as project-index
+
+        C->>E: edits（r2 の add）, message
+        E->>PI: POST /sources/sample/commits
+        PI-->>E: 403 ReadOnlyKindError（errors: writes[0]）
+        E-->>C: 403（key と理由）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 403 で、`errors` に r2 の変更の `key` と、`row` が読み取り専用である理由がある
+      - リモートとワークツリーが変わらない
+    test: test_error_when_read_only_kind
 refs:
   - to: API-155-1
     type: requires

@@ -15,7 +15,7 @@ from dev_docs.features.convert.service import ConvertService
 from dev_docs.features.metadata.metadata import KIND_SPECS, key_mapping
 from dev_docs.features.view.edit import WHOLE_FILE_PATH, body_item_paths
 from dev_docs.integrations.project_index import models
-from dev_docs.integrations.project_index.client import ProjectIndexClient
+from dev_docs.integrations.project_index.client import ProjectIndexClient, problem_errors
 from dev_docs.shared.api_model import ApiModel
 from dev_docs.shared.errors import (
     DevDocsError,
@@ -76,9 +76,6 @@ _TOP_KEY = re.compile(r"^#?([^.\[]+)")
 OperationKind = Literal["write", "delete"]
 # 違反の `path` の先頭の、書き込み・削除の 1 件を指す部分
 _OPERATION_PATH = re.compile(r"^(writes|deletes)\[(\d+)\]\.?(.*)$")
-# problem+json の追加のキー（403 の `kinds`・409 の `reason`）の型
-_KINDS = TypeAdapter(list[str])
-_REASON = TypeAdapter(Literal["not_found", "not_ancestor"])
 # 変更ごとの結果の status（OpenAPI は文字列とだけ宣言している）
 _RESULT_STATUS = TypeAdapter(Literal["created", "updated", "deleted"])
 # 書き込みの操作の `set`・`data` に入れる値（JSON の値だけの辞書）
@@ -473,26 +470,6 @@ def _violation(
     return EditError(key=key, path=rest, reason=item.reason or detail)
 
 
-def _extra_kinds(body: models.ProblemDetail | None) -> set[str]:
-    """403 の `kinds`（OpenAPI に宣言の無い追加のキー）を返却する。無い・型が違う・本文が無いときは空にする。"""
-    # shuhei1101/project-index#357 で宣言されたら、生成したモデルのフィールドを参照する（#417）
-    if body is None:
-        return set()
-    try:
-        return set(_KINDS.validate_python((body.model_extra or {}).get("kinds")))
-    except ValidationError:
-        return set()
-
-
-def _extra_reason(body: models.ProblemDetail) -> str:
-    """409 の `reason`（OpenAPI に宣言の無い追加のキー）を返却する。無い・型が違うときは空にする。"""
-    # shuhei1101/project-index#357 で宣言されたら、生成したモデルのフィールドを参照する（#417）
-    try:
-        return _REASON.validate_python((body.model_extra or {}).get("reason"))
-    except ValidationError:
-        return ""
-
-
 def _rejected(
     status: int,
     body: models.ProblemDetail | None,
@@ -501,12 +478,12 @@ def _rejected(
 ) -> EditsRejectedError:
     """project-index の 4xx・5xx を、変更ごとの理由つきの失敗にする。"""
     detail = (
-        body.detail if body is not None else ""
+        body.detail if body is not None else None
     ) or f"project-index が {status} を返却しました"
     next_steps = list(body.next_steps) if body is not None else []
     # 直コミットを許可していない種類: その種類の文書を変える変更ごとに理由を出す
-    if status == HTTP_FORBIDDEN:
-        kinds = _extra_kinds(body)
+    if status == HTTP_FORBIDDEN and not isinstance(body, models.ReadOnlyKindErrorProblem):
+        kinds = body.kinds if isinstance(body, models.DirectCommitNotPermittedErrorProblem) else []
         return EditsRejectedError(
             message=detail,
             status_code=HTTP_FORBIDDEN,
@@ -518,18 +495,16 @@ def _rejected(
             next_steps=next_steps or [NEXT_STEP_WRITE_API_KINDS],
         )
     # 編集を始めたときのコミットが起点に使えない: 理由を detail に入れ、変更ごとの理由は持たない
-    if status == HTTP_CONFLICT and body is not None and body.title == BASE_COMMIT_UNUSABLE:
-        reason = _extra_reason(body)
+    if status == HTTP_CONFLICT and isinstance(body, models.BaseCommitUnusableErrorProblem):
         return EditsRejectedError(
-            message=f"{detail}（{reason}）" if reason else detail,
+            message=f"{detail}（{body.reason}）",
             status_code=HTTP_CONFLICT,
             problem_title=BASE_COMMIT_UNUSABLE,
             next_steps=next_steps,
         )
-    # 文書が無い・未コミットの変更・プッシュの拒否・検査に合格しない: 違反を変更へ戻す
-    if status in (HTTP_NOT_FOUND, HTTP_CONFLICT, HTTP_UNPROCESSABLE):
-        violations = (body.errors if body is not None else None) or []
-        errors = [_violation(item, indexes, detail) for item in violations]
+    # 読み取り専用の種類・文書が無い・未コミットの変更・プッシュの拒否・検査に合格しない: 違反を変更へ戻す
+    if status in (HTTP_FORBIDDEN, HTTP_NOT_FOUND, HTTP_CONFLICT, HTTP_UNPROCESSABLE):
+        errors = [_violation(item, indexes, detail) for item in problem_errors(body)]
         return EditsRejectedError(
             message=detail, status_code=status, errors=errors, next_steps=next_steps
         )

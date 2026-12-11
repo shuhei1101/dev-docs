@@ -12,7 +12,7 @@ from typing import Literal
 from urllib.parse import quote
 
 import httpx
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.types import (
@@ -61,6 +61,8 @@ HTTP_NOT_FOUND = 404
 HTTP_UNPROCESSABLE = 422
 SUCCESS_MIN = 200
 SUCCESS_MAX = 299
+# 失敗の本文の検証の型（例外ごとのモデルを `type` で判別する）
+PROBLEM_ADAPTER: TypeAdapter[models.ProblemDetail] = TypeAdapter(models.ProblemDetail)
 
 
 def _seg(value: str) -> str:
@@ -76,9 +78,9 @@ def _violations(
 
 
 def _problem(response: httpx.Response) -> models.ProblemDetail | None:
-    """2xx 以外の応答の本文を problem+json のモデルにする（参照できなければ `None`）。"""
+    """2xx 以外の応答の本文を例外ごとのモデルにする（参照できなければ `None`）。"""
     try:
-        return models.ProblemDetail.model_validate_json(response.content)
+        return PROBLEM_ADAPTER.validate_json(response.content)
     except ValidationError:
         return None
 
@@ -86,7 +88,15 @@ def _problem(response: httpx.Response) -> models.ProblemDetail | None:
 def _conflict_current(response: httpx.Response) -> str:
     """409 の本文の今の内容のバージョンを返却する（参照できない・null なら空の文字列）。"""
     problem = _problem(response)
-    return (problem.current if problem is not None else None) or ""
+    if isinstance(problem, models.SettingsVersionMismatchErrorProblem):
+        return problem.current
+    return ""
+
+
+def problem_errors(problem: models.ProblemDetail | None) -> list[models.ProblemFieldError]:
+    """例外ごとのモデルが宣言した `errors[]`（宣言しない・null なら空）。"""
+    errors: list[models.ProblemFieldError] | None = getattr(problem, "errors", None)
+    return errors or []
 
 
 def _failure(value: models.ConversionError | None) -> IndexFailure | None:
@@ -141,17 +151,23 @@ class ProjectIndexClient:
         try:
             return model.model_validate_json(response.content)
         except ValidationError as error:
-            summary = response.text[:SUMMARY_CHARS]
-            first = error.errors()[0]
-            location = ".".join(str(part) for part in first["loc"])
-            reason = f"{location}: {first['msg']}"
-            raise ProjectIndexResponseError(
-                message=f"project-index の応答が契約と違います: {reason}",
-                status_code=response.status_code,
-                summary=summary,
-                address=self.address,
-                reason=reason,
-            ) from error
+            raise self._contract_error(response, error) from error
+
+    def _contract_error(
+        self, response: httpx.Response, error: ValidationError
+    ) -> ProjectIndexResponseError:
+        """契約と違う応答の本文を `ProjectIndexResponseError` にする。"""
+        summary = response.text[:SUMMARY_CHARS]
+        first = error.errors()[0]
+        location = ".".join(str(part) for part in first["loc"])
+        reason = f"{location}: {first['msg']}"
+        return ProjectIndexResponseError(
+            message=f"project-index の応答が契約と違います: {reason}",
+            status_code=response.status_code,
+            summary=summary,
+            address=self.address,
+            reason=reason,
+        )
 
     def _unreachable(
         self, reason: str, *, kind: Literal["unreachable", "timeout"] = "unreachable"
@@ -183,29 +199,34 @@ class ProjectIndexClient:
         if SUCCESS_MIN <= status <= SUCCESS_MAX or status == HTTP_CONFLICT:
             return response
         problem = _problem(response)
-        # 本文を参照できない・キーが null のときは、文字列を空・`missing` を `None`・`errors[]` を空として扱う
-        detail = problem.detail if problem is not None else ""
-        errors = problem.errors if problem is not None else None
+        # 本文を参照できない・キーを宣言しない・null のときは、文字列を空・`errors[]` を空として扱う
+        detail = (problem.detail if problem is not None else None) or ""
+        errors = problem_errors(problem)
         if status == HTTP_NOT_FOUND:
-            missing = problem.missing if problem is not None else None
-            value = (problem.value if problem is not None else None) or ""
-            # 404 は見つからないものの種類で分ける
-            if missing == "source":
-                raise UnknownSourceError(
-                    message=detail or f"配信元がありません: {value}", source_id=value
-                )
-            if missing == "not_served":
-                raise SourceNotServedError(
-                    message=detail or f"{value} は配信していません",
-                    violations=_violations(errors),
-                    disabled=bool(problem.disabled) if problem is not None else False,
-                )
-            if missing == "ref":
-                raise RefNotFoundError(
-                    message=detail or f"ref を解決できません: {value}",
-                    argument=(problem.argument if problem is not None else None) or "ref",
-                    value=value,
-                )
+            # 404 は例外ごとのモデルで分ける
+            match problem:
+                case models.UnknownSourceErrorProblem():
+                    value = problem.value or ""
+                    raise UnknownSourceError(
+                        message=detail or f"配信元がありません: {value}", source_id=value
+                    )
+                case models.SourceNotServedErrorProblem():
+                    value = problem.value or ""
+                    raise SourceNotServedError(
+                        message=detail or f"{value} は配信していません",
+                        violations=_violations(errors),
+                        disabled=problem.disabled,
+                    )
+                case models.RefNotFoundErrorProblem():
+                    raise RefNotFoundError(
+                        message=detail or f"ref を解決できません: {problem.value}",
+                        argument=problem.argument or "ref",
+                        value=problem.value,
+                    )
+                case models.DocumentNotFoundErrorProblem() | models.DecisionNotFoundErrorProblem():
+                    value = problem.value or ""
+                case _:
+                    value = ""
             raise DocumentNotFoundError(
                 message=detail or f"文書がありません: {value}", missing=[value]
             )
@@ -483,7 +504,10 @@ class ProjectIndexClient:
         except ValueError:
             # 手前のプロキシの HTML など、JSON でない本文は状態コードだけで返却する
             return response.status_code, None
-        return response.status_code, self._validate(models.ProblemDetail, response)
+        try:
+            return response.status_code, PROBLEM_ADAPTER.validate_json(response.content)
+        except ValidationError as error:
+            raise self._contract_error(response, error) from error
 
 
 def build_source_view(source: str, config: SourceConfig, refs: RefList) -> SourceView:

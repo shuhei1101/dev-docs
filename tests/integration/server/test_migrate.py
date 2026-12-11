@@ -269,6 +269,7 @@ def test_error_when_project_index_rejects_save(
         (
             400,
             {
+                "error": "InvalidArgumentError",
                 "detail": "引数が正しくありません: 1 件",
                 "errors": [{"path": "sources[2].enabled", "reason": "bool ではない"}],
             },
