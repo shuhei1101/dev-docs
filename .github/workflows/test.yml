@@ -59,14 +59,15 @@ jobs:
         if: ${{ startsWith(inputs.layer, 'backend-') }}
         uses: astral-sh/setup-uv@v10.3.3
         with:
-          enable-cache: true
-          prune-cache: false
-          ignore-nothing-to-cache: true
+          # uv のキャッシュは .venv と同じ actions/cache で持つ。setup-uv が保存すると、uv sync を飛ばしたジョブが wheel の無いキャッシュを保存する
+          enable-cache: false
 
-      - name: uv の Python のフォルダを取得する
-        id: uv-python
+      - name: uv のフォルダを取得する
+        id: uv-dirs
         if: ${{ startsWith(inputs.layer, 'backend-') }}
-        run: echo "dir=$(uv python dir)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "cache=$(uv cache dir)" >> "$GITHUB_OUTPUT"
+          echo "python=$(uv python dir)" >> "$GITHUB_OUTPUT"
 
       - name: Python と依存のキャッシュを復元する
         id: python-cache
@@ -75,8 +76,9 @@ jobs:
         with:
           path: |
             .venv
-            ${{ steps.uv-python.outputs.dir }}
-          key: python-deps-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version') }}
+            ${{ steps.uv-dirs.outputs.cache }}
+            ${{ steps.uv-dirs.outputs.python }}
+          key: python-uv-deps-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version') }}
 
       - name: Python の依存を入れる
         if: ${{ startsWith(inputs.layer, 'backend-') && steps.python-cache.outputs.cache-hit != 'true' }}
@@ -252,13 +254,14 @@ jobs:
       - name: uv を入れる
         uses: astral-sh/setup-uv@v10.3.3
         with:
-          enable-cache: true
-          prune-cache: false
-          ignore-nothing-to-cache: true
+          # uv のキャッシュは .venv と同じ actions/cache で持つ。setup-uv が保存すると、uv sync を飛ばしたジョブが wheel の無いキャッシュを保存する
+          enable-cache: false
 
-      - name: uv の Python のフォルダを取得する
-        id: uv-python
-        run: echo "dir=$(uv python dir)" >> "$GITHUB_OUTPUT"
+      - name: uv のフォルダを取得する
+        id: uv-dirs
+        run: |
+          echo "cache=$(uv cache dir)" >> "$GITHUB_OUTPUT"
+          echo "python=$(uv python dir)" >> "$GITHUB_OUTPUT"
 
       - name: Python と依存のキャッシュを復元する
         id: python-cache
@@ -266,8 +269,9 @@ jobs:
         with:
           path: |
             .venv
-            ${{ steps.uv-python.outputs.dir }}
-          key: python-deps-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version') }}
+            ${{ steps.uv-dirs.outputs.cache }}
+            ${{ steps.uv-dirs.outputs.python }}
+          key: python-uv-deps-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version') }}
 
       - name: Python の依存を入れる
         if: ${{ steps.python-cache.outputs.cache-hit != 'true' }}
