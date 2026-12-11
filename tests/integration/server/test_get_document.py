@@ -1676,7 +1676,7 @@ def test_normal_when_edit_returned(
         "id: n1\n"
         "title: 'メモ n1'\n"
         "status: draft\n"
-        "summary: \"概要\"\n"
+        'summary: "概要"\n'
         "items:\n"
         "  - id: i1\n"
         "    body: '**本文**'\n"
