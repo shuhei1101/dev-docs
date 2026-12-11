@@ -1,0 +1,23 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: テストを回す準備のキャッシュの修正で、利用者が画面で文書を参照する流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/interface/IF-155-26.yaml
+    new: false
+    change: constraints のキャッシュ・復元できたとき、overall_flow と関係するフローを、setup-uv の enable-cache を除外して uv のキャッシュのフォルダを python-deps の actions/cache の path に加える構成に修正する
+    status: todo
+  - page: docs/library/LIB-155-40.yaml
+    new: false
+    change: enable-cache を使用しない使用方法・選定の結果と、確認の記録を修正する
+    status: todo
+  - page: docs/library/LIB-155-39.yaml
+    new: false
+    change: path に uv のキャッシュのフォルダを加えた保存・復元の確認の記録を追加する
+    status: todo
+scope_out:
+  - item: GitHub Pages の workflow（.github/workflows/pages.yml）の setup-uv の設定
+    reason: 要望はテストの全件実行の workflow の結合テストの失敗で、pages.yml は UV_OFFLINE で依存をインストールするテストを回さない
+    plan: none

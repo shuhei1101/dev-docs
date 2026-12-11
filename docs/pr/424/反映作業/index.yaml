@@ -1,0 +1,14 @@
+develop のキャッシュの作成:
+  説明: マージの squash commit が test.yml を変えるため develop への push で起動する test.yml のジョブ cache の成功を待ち、作業ブランチの実行が復元できる、uv のキャッシュを持つ develop の python-deps のキャッシュを作る
+  タグ: [キャッシュ, ci]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 実行の結論が failure なら同じ起動を 1 回やり直し、2 回連続で失敗したら依頼元へ返却する
+  確認方法: gh cache list --ref refs/heads/develop に、修正の後の python-deps のキーのキャッシュが並ぶ
+  状態: skipped
