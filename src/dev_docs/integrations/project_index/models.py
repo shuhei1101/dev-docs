@@ -10,6 +10,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue
 class CommitDeleteTarget(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     id: Annotated[str, Field(title="Id")]
     expected_version: Annotated[str, Field(alias="expectedVersion", title="Expectedversion")]
@@ -29,6 +30,9 @@ class Kind(StrEnum):
 
 
 class CommitDocumentsItem(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     kind: Annotated[Kind, Field(title="Kind")]
     index: Annotated[int, Field(title="Index")]
     id: Annotated[str | None, Field(title="Id")]
@@ -38,12 +42,18 @@ class CommitDocumentsItem(BaseModel):
 
 
 class CommitItem(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     commit: Annotated[str, Field(title="Commit")]
     date: Annotated[str, Field(title="Date")]
     subject: Annotated[str, Field(title="Subject")]
 
 
 class CommitSummary(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     sha: Annotated[str, Field(title="Sha")]
     branch: Annotated[str, Field(title="Branch")]
     retried: Annotated[bool, Field(title="Retried")]
@@ -74,6 +84,7 @@ class Match(StrEnum):
 class Condition(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     field: Annotated[str, Field(title="Field")]
     op: Annotated[
@@ -95,6 +106,9 @@ class Condition(BaseModel):
 
 
 class ConflictError(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     path: Annotated[str, Field(title="Path")]
     reason: Annotated[str, Field(title="Reason")]
     fix: Annotated[str | None, Field(title="Fix")] = None
@@ -108,6 +122,9 @@ class Reason(StrEnum):
 
 
 class ConversionError(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     reason: Annotated[Reason, Field(title="Reason")]
     kind: Annotated[str, Field(title="Kind")]
     script: Annotated[str | None, Field(title="Script")] = None
@@ -118,21 +135,33 @@ class ConversionError(BaseModel):
 
 
 class DecisionItem(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     id: Annotated[str, Field(title="Id")]
     folders: Annotated[int, Field(title="Folders")]
 
 
 class DecisionListResponse(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     decisions: Annotated[list[DecisionItem], Field(title="Decisions")]
 
 
 class DecisionResponse(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     id: Annotated[str, Field(title="Id")]
     folder: Annotated[str, Field(title="Folder")]
     body: Annotated[str, Field(title="Body")]
 
 
 class GitHubTarget(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     repository: Annotated[str, Field(title="Repository")]
     issue_labels: Annotated[list[str], Field(alias="issueLabels", title="Issuelabels")]
 
@@ -140,6 +169,7 @@ class GitHubTarget(BaseModel):
 class Group(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     and_: Annotated[list[Condition | Group] | None, Field(alias="and", title="And")] = None
     or_: Annotated[list[Condition | Group] | None, Field(alias="or", title="Or")] = None
@@ -162,6 +192,7 @@ type CommandItem = Annotated[str, Field(min_length=1)]
 class OnConflictScript(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     command: Annotated[list[CommandItem], Field(min_length=1, title="Command")]
 
@@ -174,17 +205,26 @@ class Missing(StrEnum):
 
 
 class ProblemFieldError(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     path: Annotated[str, Field(title="Path")]
     reason: Annotated[str, Field(title="Reason")]
     fix: Annotated[str | None, Field(title="Fix")] = None
 
 
 class RefItem(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     name: Annotated[str, Field(title="Name")]
     commit: Annotated[str, Field(title="Commit")]
 
 
 class RefsResponse(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     git: Annotated[bool, Field(title="Git")]
     default_ref: Annotated[str, Field(alias="defaultRef", title="Defaultref")]
     branches: Annotated[list[RefItem], Field(title="Branches", validate_default=True)] = []
@@ -195,6 +235,7 @@ class RefsResponse(BaseModel):
 class RenameOp(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     op: Annotated[Literal["rename"], Field(title="Op")]
     id: Annotated[str | None, Field(title="Id")] = None
@@ -206,6 +247,7 @@ class RenameOp(BaseModel):
 class ReplaceTextOp(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     op: Annotated[Literal["replace_text"], Field(title="Op")]
     filter: Annotated[Condition | Group | None, Field(title="Filter")] = None
@@ -217,6 +259,7 @@ class ReplaceTextOp(BaseModel):
 class SchemaRef(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     source: Annotated[str, Field(title="Source")]
     path: Annotated[str, Field(title="Path")]
@@ -224,6 +267,9 @@ class SchemaRef(BaseModel):
 
 
 class ScriptSummary(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     exit_code: Annotated[int | None, Field(alias="exitCode", title="Exitcode")]
     timed_out: Annotated[bool, Field(alias="timedOut", title="Timedout")]
     stdout: Annotated[str, Field(title="Stdout")]
@@ -231,6 +277,9 @@ class ScriptSummary(BaseModel):
 
 
 class SearchItem(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     path: Annotated[str, Field(title="Path")]
     id: Annotated[str, Field(title="Id")]
     file_path: Annotated[str, Field(alias="filePath", title="Filepath")]
@@ -241,6 +290,9 @@ class SearchItem(BaseModel):
 
 
 class SearchResult(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     total_count: Annotated[int, Field(alias="totalCount", title="Totalcount")]
     items: Annotated[list[SearchItem], Field(title="Items")]
     excluded_count: Annotated[int, Field(alias="excludedCount", title="Excludedcount")] = 0
@@ -252,6 +304,9 @@ class Result(StrEnum):
 
 
 class SettingsSourceDirectCommit(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     scope: Annotated[list[str], Field(title="Scope")]
     kinds: Annotated[dict[str, list[str]], Field(title="Kinds")]
     write_api_kinds: Annotated[list[str], Field(alias="writeApiKinds", title="Writeapikinds")]
@@ -273,17 +328,26 @@ class Status1(StrEnum):
 
 
 class SettingsWarning(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     path: Annotated[str, Field(title="Path")]
     reason: Annotated[str, Field(title="Reason")]
 
 
 class SourceConfigDirectCommit(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     metadata_only_kinds: Annotated[
         list[str], Field(alias="metadataOnlyKinds", title="Metadataonlykinds")
     ] = []
 
 
 class SourceConfigFileResponse(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     content: Annotated[str, Field(title="Content")]
     version: Annotated[str, Field(title="Version")]
     branch: Annotated[str, Field(title="Branch")]
@@ -291,12 +355,18 @@ class SourceConfigFileResponse(BaseModel):
 
 
 class SourceConfigSummary(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     version: Annotated[str, Field(title="Version")]
     diff: Annotated[str, Field(title="Diff")]
     reloaded: Annotated[bool, Field(title="Reloaded")]
 
 
 class SourceConfigVersion(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     config: Annotated[str, Field(title="Config")]
     server: Annotated[str, Field(title="Server")]
 
@@ -304,22 +374,30 @@ class SourceConfigVersion(BaseModel):
 class SourceConfigWrite(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     content: Annotated[str, Field(min_length=1, title="Content")]
     expected_version: Annotated[str, Field(alias="expectedVersion", title="Expectedversion")]
 
 
 class SourceDecisions(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     folders: Annotated[list[str], Field(title="Folders")] = []
 
 
 class SourceDiff(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     ignore_keys: Annotated[list[str], Field(title="Ignore Keys")] = ["updated"]
 
 
 class SourceDirectCommit(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     scope: Annotated[list[str], Field(title="Scope")] = []
     kinds: Annotated[dict[str, list[str]], Field(title="Kinds")] = {}
@@ -329,6 +407,9 @@ class SourceDirectCommit(BaseModel):
 
 
 class SourceNavAuto(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     document: Annotated[str | None, Field(title="Document")] = None
     group_by: Annotated[str | None, Field(title="Group By")] = None
     filter: Annotated[Condition | Group | None, Field(title="Filter")] = None
@@ -337,6 +418,7 @@ class SourceNavAuto(BaseModel):
 class SourceNavItem(BaseModel):
     model_config = ConfigDict(
         extra="allow",
+        populate_by_name=True,
     )
     items: Annotated[list[SourceNavItem] | None, Field(title="Items")] = None
     auto: SourceNavAuto | None = None
@@ -345,6 +427,7 @@ class SourceNavItem(BaseModel):
 class SourceNavTab(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     title: Annotated[str, Field(title="Title")]
     items: Annotated[list[SourceNavItem], Field(title="Items")]
@@ -353,12 +436,16 @@ class SourceNavTab(BaseModel):
 class SourceScope(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     read: Annotated[list[str], Field(title="Read")] = []
     write: Annotated[list[str] | None, Field(title="Write")] = None
 
 
 class SourceViolation(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     path: Annotated[str, Field(title="Path")]
     reason: Annotated[str, Field(title="Reason")]
 
@@ -371,12 +458,18 @@ class Type(StrEnum):
 
 
 class SqliteColumn(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     name: Annotated[str, Field(title="Name")]
     type: Annotated[Type, Field(title="Type")] = Type.text
     description: Annotated[str, Field(title="Description")]
 
 
 class SqliteTable(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     file: Annotated[str, Field(title="File")]
     table: Annotated[str, Field(title="Table")]
     where: Annotated[str | None, Field(title="Where")] = None
@@ -393,6 +486,7 @@ class StorageType(StrEnum):
 class TextEdit(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     field: Annotated[str, Field(title="Field")]
     old: Annotated[str, Field(title="Old")]
@@ -401,11 +495,17 @@ class TextEdit(BaseModel):
 
 
 class UnlinkedDocument(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     id: Annotated[str, Field(title="Id")]
     version: Annotated[str, Field(title="Version")]
 
 
 class ConflictSummary(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     branch: Annotated[str | None, Field(title="Branch")]
     commit: Annotated[str | None, Field(title="Commit")]
     base_commit: Annotated[str, Field(alias="baseCommit", title="Basecommit")]
@@ -414,6 +514,9 @@ class ConflictSummary(BaseModel):
 
 
 class DocumentCommonKeys(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     id: Annotated[str | None, Field(title="Id")] = None
     name: Annotated[str | None, Field(title="Name")] = None
     description: Annotated[str | None, Field(title="Description")] = None
@@ -436,6 +539,9 @@ class DocumentCommonKeys(BaseModel):
 
 
 class DocumentListItem(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     id: Annotated[str, Field(title="Id")]
     path: Annotated[str, Field(title="Path")]
     kind: Annotated[str, Field(title="Kind")]
@@ -450,6 +556,7 @@ class DocumentListItem(BaseModel):
 class ProblemDetail(BaseModel):
     model_config = ConfigDict(
         extra="allow",
+        populate_by_name=True,
     )
     type: Annotated[str, Field(title="Type")]
     title: Annotated[str, Field(title="Title")]
@@ -465,6 +572,9 @@ class ProblemDetail(BaseModel):
 
 
 class SettingsSourceStatus(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     id: Annotated[str, Field(title="Id")]
     status: Annotated[Status1, Field(title="Status")]
     errors: Annotated[list[SourceViolation], Field(title="Errors", validate_default=True)] = []
@@ -472,11 +582,17 @@ class SettingsSourceStatus(BaseModel):
 
 
 class SettingsSourcesResponse(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     sources: Annotated[list[SettingsSourceStatus], Field(title="Sources")]
     warnings: Annotated[list[SettingsWarning], Field(title="Warnings", validate_default=True)] = []
 
 
 class SettingsSourcesWriteResponse(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     sources: Annotated[list[SettingsSourceStatus], Field(title="Sources")]
     warnings: Annotated[list[SettingsWarning], Field(title="Warnings", validate_default=True)] = []
     version: Annotated[str, Field(title="Version")]
@@ -485,6 +601,7 @@ class SettingsSourcesWriteResponse(BaseModel):
 class SourceNav(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     tabs: Annotated[list[SourceNavTab], Field(title="Tabs", validate_default=True)] = []
 
@@ -492,6 +609,7 @@ class SourceNav(BaseModel):
 class SourceStorage(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     type: StorageType
 
@@ -500,6 +618,9 @@ type YamlObject = dict[str, JsonValue]
 
 
 class CommitDocumentsResponse(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     applied: Annotated[bool, Field(title="Applied")]
     results: Annotated[list[CommitDocumentsItem], Field(title="Results")]
     unlinked: Annotated[list[UnlinkedDocument], Field(title="Unlinked")]
@@ -511,6 +632,7 @@ class CommitDocumentsResponse(BaseModel):
 class CreateOp(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     op: Annotated[Literal["create"], Field(title="Op")]
     kind: Annotated[str | None, Field(title="Kind")] = None
@@ -520,6 +642,9 @@ class CreateOp(BaseModel):
 
 
 class DocumentListEntry(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     id: Annotated[str, Field(title="Id")]
     path: Annotated[str, Field(title="Path")]
     kind: Annotated[str, Field(title="Kind")]
@@ -535,11 +660,17 @@ class DocumentListEntry(BaseModel):
 
 
 class DocumentListResponse(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     ref: Annotated[str, Field(title="Ref")]
     documents: Annotated[list[DocumentListEntry], Field(title="Documents")]
 
 
 class DocumentValueResponse(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     source: Annotated[str, Field(title="Source")]
     ref: Annotated[str, Field(title="Ref")]
     path: Annotated[str, Field(title="Path")]
@@ -557,6 +688,7 @@ class DocumentValueResponse(BaseModel):
 class ReplaceOp(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     op: Annotated[Literal["replace"], Field(title="Op")]
     id: Annotated[str | None, Field(title="Id")] = None
@@ -565,6 +697,9 @@ class ReplaceOp(BaseModel):
 
 
 class SettingsSourceAddResponse(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     result: Annotated[Result, Field(title="Result")]
     same: Annotated[bool | None, Field(title="Same")] = None
     sources: Annotated[
@@ -575,6 +710,9 @@ class SettingsSourceAddResponse(BaseModel):
 
 
 class SettingsSourceRow(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     id: Annotated[str | None, Field(title="Id")]
     config: Annotated[list[str], Field(title="Config")]
     enabled: Annotated[bool, Field(title="Enabled")]
@@ -588,6 +726,9 @@ class SettingsSourceRow(BaseModel):
 
 
 class SettingsSourcesView(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     settings_path: Annotated[str, Field(alias="settingsPath", title="Settingspath")]
     sources: Annotated[list[SettingsSourceRow], Field(title="Sources")]
     version: Annotated[str, Field(title="Version")]
@@ -595,6 +736,9 @@ class SettingsSourcesView(BaseModel):
 
 
 class SourceDocumentRow(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     id: Annotated[str, Field(title="Id")]
     paths: Annotated[list[str], Field(title="Paths")] = []
     schema_: Annotated[str | SchemaRef | None, Field(alias="schema", title="Schema")] = None
@@ -618,6 +762,7 @@ class SourceDocumentRow(BaseModel):
 class SourceEntry(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     config: Annotated[list[str], Field(title="Config")]
     id: Annotated[str | None, Field(title="Id")] = None
@@ -642,6 +787,7 @@ class SourceEntry(BaseModel):
 class SourcePatch(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     config: Annotated[list[str] | None, Field(title="Config")] = None
     enabled: Annotated[bool | None, Field(title="Enabled")] = None
@@ -654,6 +800,7 @@ class SourcePatch(BaseModel):
 class UpdateOp(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     op: Annotated[Literal["update"], Field(title="Op")]
     id: Annotated[str | None, Field(title="Id")] = None
@@ -673,6 +820,7 @@ type Operation = Annotated[
 class SettingsSourceAddRequest(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     source: SourceEntry
     expected_version: Annotated[str, Field(alias="expectedVersion", title="Expectedversion")]
@@ -681,6 +829,7 @@ class SettingsSourceAddRequest(BaseModel):
 class SettingsSourcePatchRequest(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     expected_version: Annotated[str, Field(alias="expectedVersion", title="Expectedversion")]
     source: SourcePatch
@@ -689,12 +838,16 @@ class SettingsSourcePatchRequest(BaseModel):
 class SettingsSourcesRequest(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     sources: Annotated[list[SourceEntry], Field(title="Sources")]
     expected_version: Annotated[str, Field(alias="expectedVersion", title="Expectedversion")]
 
 
 class SourceConfigResponse(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
     nav: SourceNav | None
     documents: Annotated[list[SourceDocumentRow], Field(title="Documents")]
     decisions: SourceDecisions
@@ -707,6 +860,7 @@ class SourceConfigResponse(BaseModel):
 class CommitDocumentsBody(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
+        populate_by_name=True,
     )
     writes: Annotated[list[Operation], Field(title="Writes", validate_default=True)] = []
     deletes: Annotated[list[CommitDeleteTarget], Field(title="Deletes", validate_default=True)] = []

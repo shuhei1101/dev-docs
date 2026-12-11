@@ -81,6 +81,8 @@ _KINDS = TypeAdapter(list[str])
 _REASON = TypeAdapter(Literal["not_found", "not_ancestor"])
 # 変更ごとの結果の status（OpenAPI は文字列とだけ宣言している）
 _RESULT_STATUS = TypeAdapter(Literal["created", "updated", "deleted"])
+# 書き込みの操作の `set`・`data` に入れる値（JSON の値だけの辞書）
+_YAML_OBJECT = TypeAdapter(models.YamlObject)
 
 
 class Edit(ApiModel):
@@ -250,7 +252,7 @@ _EDITABLE_COLUMNS: dict[str, frozenset[str]] = {
 
 
 def check_edits(edits: list[Edit]) -> None:
-    """project-index へ問い合わせる前に、種類の列・ファイル全体の変更の並び・`@file` の YAML を確認する。"""
+    """project-index へ問い合わせる前に、種類の列・ファイル全体の変更の並び・`@file` の YAML と JSON の値を確認する。"""
     errors: list[EditError] = []
     for edit in edits:
         if edit.kind == BODY_KIND:
@@ -280,8 +282,14 @@ def check_edits(edits: list[Edit]) -> None:
         if whole_value is None or str(edit.doc_path or "").lower().endswith(MARKDOWN_SUFFIX):
             continue
         try:
-            load_yaml(str(whole_value), file=edit.doc_path)
+            data = load_yaml(str(whole_value), file=edit.doc_path)
         except YamlLoadError as error:
+            errors.append(EditError(key=edit.key, path=WHOLE_FILE_PATH, reason=str(error)))
+            continue
+        # 引用符の無い日付などは YAML として読み込めても、書き込みの API へ送信する JSON の値にできない
+        try:
+            _YAML_OBJECT.validate_python(data)
+        except ValidationError as error:
             errors.append(EditError(key=edit.key, path=WHOLE_FILE_PATH, reason=str(error)))
     if errors:
         raise EditsRejectedError(
@@ -293,60 +301,70 @@ def to_operations(
     edits: list[Edit],
     mappings: Mapping[str, Mapping[str, str]],
     expected_versions: Mapping[str, Mapping[str, str] | str],
-) -> tuple[list[PlainDict], list[PlainDict], list[tuple[OperationKind, int, str]]]:
+) -> tuple[
+    list[models.CreateOp | models.UpdateOp | models.ReplaceOp],
+    list[models.CommitDeleteTarget],
+    list[tuple[OperationKind, int, str]],
+]:
     """編集中の変更を、共通のキーのままの `writes`・`deletes` と、添字と変更の `key` の対応にする。"""
-    writes: list[PlainDict] = []
-    deletes: list[PlainDict] = []
+    writes: list[models.CreateOp | models.UpdateOp | models.ReplaceOp] = []
+    deletes: list[models.CommitDeleteTarget] = []
     indexes: list[tuple[OperationKind, int, str]] = []
     for edit in edits:
         if edit.op == "delete":
             indexes.append(("delete", len(deletes), edit.key))
-            deletes.append({"id": edit.doc_id, "expectedVersion": edit.expected_version})
+            deletes.append(
+                models.CommitDeleteTarget(
+                    id=edit.doc_id, expected_version=edit.expected_version or ""
+                )
+            )
             continue
         # 文書の本文の変更: 項目のパスへの set か、ファイル全体の置き換え
         if edit.kind == BODY_KIND:
             indexes.append(("write", len(writes), edit.key))
             writes.append(_body_operation(edit, expected_versions.get(edit.key)))
             continue
-        values = _checked_values(edit, mappings.get(edit.doc_kind))
+        values = _YAML_OBJECT.validate_python(_checked_values(edit, mappings.get(edit.doc_kind)))
         indexes.append(("write", len(writes), edit.key))
         if edit.op == "update":
             writes.append(
-                {
-                    "op": "update",
-                    "id": edit.doc_id,
+                models.UpdateOp(
+                    op="update",
+                    id=edit.doc_id,
                     # 修正した最上位のキーだけの項目ごとのバージョン（同じ文書の別の項目の変更とは衝突しない）か文書の全体のバージョン
-                    "expected_version": _expected_version(expected_versions.get(edit.key)),
-                    "set": values,
-                }
+                    expected_version=_expected_version(expected_versions.get(edit.key)),
+                    set=values,
+                )
             )
         else:
             writes.append(
-                {"op": "create", "id": edit.doc_id, "kind": edit.doc_kind, "data": values}
+                models.CreateOp(op="create", id=edit.doc_id, kind=edit.doc_kind, data=values)
             )
     return writes, deletes, indexes
 
 
-def _body_operation(edit: Edit, expected: Mapping[str, str] | str | None) -> PlainDict:
+def _body_operation(
+    edit: Edit, expected: Mapping[str, str] | str | None
+) -> models.UpdateOp | models.ReplaceOp:
     """文書の本文の変更を、書き込みの API の 1 件の操作にする。"""
     version = _expected_version(expected)
     whole = edit.values.get(WHOLE_FILE_PATH)
     # 項目のパスの変更: 項目のパスのキーのまま set に入れる
     if whole is None:
-        return {
-            "op": "update",
-            "id": edit.doc_id,
-            "expected_version": version,
-            "set": dict(edit.values),
-        }
+        return models.UpdateOp(
+            op="update",
+            id=edit.doc_id,
+            expected_version=version,
+            set=_YAML_OBJECT.validate_python(edit.values),
+        )
     # Markdown の本文のファイルの文書: 本文を置き換える
     if str(edit.doc_path or "").lower().endswith(MARKDOWN_SUFFIX):
-        return {
-            "op": "update",
-            "id": edit.doc_id,
-            "expected_version": version,
-            "set": {BODY_SET_KEY: whole},
-        }
+        return models.UpdateOp(
+            op="update",
+            id=edit.doc_id,
+            expected_version=version,
+            set=_YAML_OBJECT.validate_python({BODY_SET_KEY: whole}),
+        )
     # YAML の文書: 書き換えた YAML を読み込んだ値で文書を置き換える
     try:
         data = load_yaml(str(whole), file=edit.doc_path)
@@ -356,7 +374,12 @@ def _body_operation(edit: Edit, expected: Mapping[str, str] | str | None) -> Pla
             status_code=HTTP_BAD_REQUEST,
             errors=[EditError(key=edit.key, path=WHOLE_FILE_PATH, reason=str(error))],
         ) from error
-    return {"op": "replace", "id": edit.doc_id, "expected_version": version, "data": data}
+    return models.ReplaceOp(
+        op="replace",
+        id=edit.doc_id,
+        expected_version=version,
+        data=_YAML_OBJECT.validate_python(data),
+    )
 
 
 def _expected_version(value: Mapping[str, str] | str | None) -> dict[str, str] | str:
@@ -654,13 +677,13 @@ async def commit_edits(
     # 4. 書き込みと削除にして送信する
     writes, deletes, indexes = to_operations(request.edits, mappings, expected_versions)
     # project-index の書き込みの API は説明を必須にしているため、差分確認は固定の説明を送信する
-    body: PlainDict = {
-        "writes": writes,
-        "deletes": deletes,
-        "message": DRY_RUN_MESSAGE if request.dry_run else request.message,
-        "dryRun": request.dry_run,
-        "baseCommit": request.base_commit,
-    }
+    body = models.CommitDocumentsBody(
+        writes=list(writes),
+        deletes=deletes,
+        message=DRY_RUN_MESSAGE if request.dry_run else request.message or "",
+        dry_run=request.dry_run,
+        base_commit=request.base_commit,
+    )
     try:
         status, response = await client.commit_documents(source_id, body)
     except ProjectIndexTimeoutError as error:
