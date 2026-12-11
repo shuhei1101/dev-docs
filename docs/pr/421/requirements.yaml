@@ -12,11 +12,19 @@ use_cases:
 docs:
   - page: docs/interface/IF-155-29.yaml
     new: false
-    change: 400 の条件から JSON の値にできない値（引用符の無い日付など）を持つ @file を除き、その @file を書き込める変換と異常系のフローに修正する
+    change: 400 の条件から JSON の値にできない値（引用符の無い日付など）を持つ @file を除き、YAML の @file を本文の文字列のまま replace の content で送信する変換に修正する
     status: todo
   - page: docs/module/MOD-155-218.py.yaml
     new: false
-    change: check_edits の JSON の値の確認を除き、_body_operation が JSON の値にできない値を持つ @file も送信できる記述と単体テストに修正する
+    change: check_edits の JSON の値の確認を除き、_body_operation が YAML の @file を content の ReplaceOp にする記述と単体テストに修正する
+    status: todo
+  - page: docs/interface/IF-155-10.yaml
+    new: false
+    change: 制約「編集の元の内容」で、YAML の文書の元の内容を project-index の文書の取得が返却するファイルの本文にする
+    status: todo
+  - page: docs/module/MOD-155-229.py.yaml
+    new: false
+    change: 編集の元の内容を文書の値から書き出さず、ファイルの本文にする記述と単体テストに修正する
     status: todo
 scope_out:
   - item: 403 の kinds と 409 の reason を、project-index の OpenAPI に宣言されたキーで読み取る（失敗の応答側）
