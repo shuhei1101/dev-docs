@@ -165,7 +165,7 @@ functions:
         type: RenderContext
         required: true
         passing: positional
-        description: 参照のリンクの参照先と Issue の URL
+        description: 参照のリンクの参照先と Issue の URL、表のキーのマーカーを出力するか
     returns:
       type: str
       description: Markdown
@@ -263,6 +263,12 @@ functions:
         condition: '`title`・`summary`・`items`（`x-key: id`・要素に `body`）を持つ文書と、`item_ranges` が空のリストの文脈'
         mock: なし
         expected: '`item_ranges` のパスが `title`・`summary`・`#items[i1].id`・`#items[i1].body` の順で、どの Markdown も返却した Markdown に含まれる'
+      - name: test_schema_to_markdown_when_no_table_key_markers
+        case: 正常
+        summary: 表のキーのマーカーを出力しない文書
+        condition: '`x-shape: table` の項目と `x-shape: diagram` の項目を持つ文書を、`table_key_markers` が `False` の文脈と既定の文脈で変換する'
+        mock: なし
+        expected: '`False` の出力に `<!-- dev-docs-table:` の行が無く、既定の出力にはあり、既定の出力からその行を除いたものと `False` の出力が一致する'
   - name: item_heading
     title: 項目の見出し
     kind: 関数
@@ -406,7 +412,7 @@ functions:
         required: false
         default: None
         passing: keyword
-        description: 参照のリンクの参照先。`None`（埋め込みの展開）なら参照のリンクを張らない
+        description: 参照のリンクの参照先と、表のキーのマーカーを出力するか。`None`（埋め込みの展開）なら参照のリンクを張らず、表のキーのマーカーを出力する
       - name: closed
         title: 閉じる
         type: bool
@@ -430,12 +436,12 @@ functions:
         description: 表のマーカーの `columns.{列名}.hidden` を `true` にする列のキー。表に無いキーと先頭の列は除く
     returns:
       type: str
-      description: '表のキーのマーカーと、`<!-- table: {"kind": "data", …} -->` で囲んだ表'
+      description: '表のキーのマーカー（文脈の `table_key_markers` が `False` なら無し）と、`<!-- table: {"kind": "data", …} -->` で囲んだ表'
     process: |-
       1. 列をスキーマの `properties` の順に決める（要素のどれも値を持たない列と、スキーマに `x-hidden: true` を持つ列は除く）。`first` が列にあれば先頭へ移す
       2. セルは、真偽の値は `CHECK_MARK` か空、参照のリンクに該当する文字列はリンク、それ以外のスカラーはそのまま（`|` はエスケープ、改行は `<br>`）、文字列のリストは `・` で繋ぐ（列のキーが `DECISIONS_KEY` のリストは、先に検討事項のリンクにかける）。`table` を持つオブジェクト（外部キー）は、`table` の値を最後の `.` でテーブルとカラムに分け、テーブルが `{分類}/{テーブル}` なら同じフォルダの `{分類}.yaml` の文書へのリンク、そうでなければ、テーブル名を `table_titles` で論理名にし（該当しなければテーブル名のまま）、`anchors` でその論理名から取得したアンカーへのリンク（どちらも取得できなければ値の文字のまま）、それ以外のオブジェクトは `{キー}: {値}` を `、` で繋ぎ、オブジェクトのリストは要素ごとのセルを `<br>` で繋ぐ
       3. 表のマーカーの引数は、`{"kind": "data"}` に、`closed` なら `"collapse": {"open": false}`、隠す列と `WIDE_KEYS` の列があれば `"columns"` に列名ごとの `{"hidden": true}`・`{"width": {"mode": "nowrap"}}`（同じ列は 1 つのオブジェクトにまとめる）を加えた JSON を、`json.dumps(..., ensure_ascii=False)` の 1 行で記載する
-      4. `<!-- dev-docs-table: {table_key} -->`・表のマーカー・見出しの行・区切りの行・データの行・`<!-- /table -->` の順に配置して返却する
+      4. `<!-- dev-docs-table: {table_key} -->`・表のマーカー・見出しの行・区切りの行・データの行・`<!-- /table -->` の順に配置して返却する。文脈の `table_key_markers` が `False` なら、`<!-- dev-docs-table: {table_key} -->` の行を配置しない
     unit_tests:
       - name: test_schema_to_markdown_when_foreign_key
         case: 正常
@@ -491,6 +497,12 @@ functions:
         condition: '`test_schema_to_markdown_when_foreign_key` と同じ `tables` の前に、`x-heading: tasks` の項目を持つ文書'
         mock: なし
         expected: カラムの表に `[タスク.ID](#tasks-1)` のセルがある
+      - name: test_render_table_when_no_table_key_markers
+        case: 正常
+        summary: 表のキーのマーカーを出力しない
+        condition: '`table_key_markers` が `False` の文脈で、`test_render_table` と同じ 2 行'
+        mock: なし
+        expected: '`<!-- dev-docs-table:` の行が無く、`table_key_markers` が `True` の文脈の出力からその行を除いたものと一致する'
   - name: render_attributes
     title: 属性の表の組み立て
     kind: 関数

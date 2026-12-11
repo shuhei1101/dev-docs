@@ -745,6 +745,24 @@ def test_render_table() -> None:
     assert "| ✓ |" in result
 
 
+def test_render_table_when_no_table_key_markers() -> None:
+    """表のキーのマーカーを出力しない（正常系）。"""
+    # 準備
+    rows = [
+        {"a": "x|y\nz", "b": ["a", "b"], "c": True},
+        {"a": "p", "b": ["c"], "c": False},
+    ]
+    context = RenderContext(
+        links={}, issue_url=None, path="rules/doc-1.yaml", table_key_markers=False
+    )
+    # 実行
+    result = render_table(rows, {}, table_key="rules:items", context=context)
+    # 検証
+    default = render_table(rows, {}, table_key="rules:items", context=CONTEXT)
+    assert "<!-- dev-docs-table:" not in result
+    assert result == default.replace("<!-- dev-docs-table: rules:items -->\n", "")
+
+
 def test_render_table_when_objects() -> None:
     """オブジェクトのリストのセル（正常系）。"""
     # 準備
@@ -933,3 +951,59 @@ def test_schema_to_markdown_when_item_ranges(make_document: Callable[..., Docume
     assert [path for path, _ in ranges] == ["title", "summary", "#items[i1].body"]
     assert ranges[0][1] == "# n1"
     assert all(markdown in result for _, markdown in ranges)
+
+
+def test_schema_to_markdown_when_no_table_key_markers(
+    make_document: Callable[..., Document],
+) -> None:
+    """表のキーのマーカーを出力しない文書（正常系）。"""
+    # 準備
+    schema = {
+        "properties": {
+            "name": {"type": "string"},
+            "items": {
+                "type": "array",
+                "title": "一覧",
+                "x-heading": "一覧",
+                "x-shape": "table",
+                "items": {
+                    "type": "object",
+                    "properties": {"id": {"title": "ID"}, "name": {"title": "名前"}},
+                },
+            },
+            "flow": {
+                "title": "流れ",
+                "x-shape": "diagram",
+                "x-diagram": "flowchart",
+                "properties": {
+                    "nodes": {
+                        "items": {"properties": {"id": {"title": "ID"}, "label": {"title": "表示"}}}
+                    },
+                    "edges": {
+                        "items": {"properties": {"from": {"title": "元"}, "to": {"title": "先"}}}
+                    },
+                },
+            },
+        }
+    }
+    document = make_document(
+        data={
+            "name": "N",
+            "items": [{"id": "a", "name": "A"}],
+            "flow": {
+                "nodes": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
+                "edges": [{"from": "a", "to": "b"}],
+            },
+        },
+        updated=datetime(2026, 11, 3, 9, 0, 0, tzinfo=UTC),
+    )
+    context = RenderContext(
+        links={}, issue_url=None, path="rules/doc-1.yaml", table_key_markers=False
+    )
+    # 実行
+    result = schema_to_markdown(document, schema, context)
+    # 検証
+    default = schema_to_markdown(document, schema, CONTEXT)
+    assert "<!-- dev-docs-table:" not in result
+    assert "<!-- dev-docs-table:" in default
+    assert result == re.sub(r"^<!-- dev-docs-table: [^\n]* -->\n", "", default, flags=re.MULTILINE)

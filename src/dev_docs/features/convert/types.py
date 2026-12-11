@@ -60,7 +60,7 @@ class DocumentLink:
 
 @dataclass(frozen=True)
 class RenderContext:
-    """スキーマ駆動の変換が、文書の外から受け取るリンクの引き先と Issue の URL。"""
+    """スキーマ駆動の変換が、文書の外から受け取るリンクの引き先・Issue の URL と、表のキーのマーカーを出力するか。"""
 
     links: Mapping[str, DocumentLink]
     issue_url: str | None
@@ -75,3 +75,5 @@ class RenderContext:
     decisions: frozenset[str] = field(default_factory=frozenset)
     # スキーマ駆動の変換が、組み立てた項目のパスとその項目の Markdown の組を入れるリスト。`None` は記録しない
     item_ranges: list[tuple[str, str]] | None = None
+    # 表の前に表のキーのマーカー `<!-- dev-docs-table: {表のキー} -->` の行を出力するか。画面の外へ出す Markdown は `False` にする
+    table_key_markers: bool = True
