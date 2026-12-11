@@ -2,15 +2,51 @@
 #   filename:  project-index.openapi.json
 
 from enum import StrEnum
-from typing import Annotated, cast
+from typing import Annotated, Literal, cast
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue
+
+
+class CommitDeleteTarget(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    id: Annotated[str, Field(title="Id")]
+    expected_version: Annotated[str, Field(alias="expectedVersion", title="Expectedversion")]
+
+
+class OnReferenced(StrEnum):
+    fail = "fail"
+    unlink = "unlink"
+
+
+type BaseCommit = Annotated[str, Field(pattern="^[0-9a-fA-F]{7,40}$", title="Basecommit")]
+
+
+class Kind(StrEnum):
+    write = "write"
+    delete = "delete"
+
+
+class CommitDocumentsItem(BaseModel):
+    kind: Annotated[Kind, Field(title="Kind")]
+    index: Annotated[int, Field(title="Index")]
+    id: Annotated[str | None, Field(title="Id")]
+    status: Annotated[str, Field(title="Status")]
+    version: Annotated[str | None, Field(title="Version")] = None
+    diff: Annotated[str | None, Field(title="Diff")] = None
 
 
 class CommitItem(BaseModel):
     commit: Annotated[str, Field(title="Commit")]
     date: Annotated[str, Field(title="Date")]
     subject: Annotated[str, Field(title="Subject")]
+
+
+class CommitSummary(BaseModel):
+    sha: Annotated[str, Field(title="Sha")]
+    branch: Annotated[str, Field(title="Branch")]
+    retried: Annotated[bool, Field(title="Retried")]
 
 
 class Op(StrEnum):
@@ -56,6 +92,12 @@ class Condition(BaseModel):
             title="Case Sensitive",
         ),
     ] = False
+
+
+class ConflictError(BaseModel):
+    path: Annotated[str, Field(title="Path")]
+    reason: Annotated[str, Field(title="Reason")]
+    fix: Annotated[str | None, Field(title="Fix")] = None
 
 
 class Reason(StrEnum):
@@ -150,6 +192,28 @@ class RefsResponse(BaseModel):
     commits: Annotated[list[CommitItem], Field(title="Commits", validate_default=True)] = []
 
 
+class RenameOp(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    op: Annotated[Literal["rename"], Field(title="Op")]
+    id: Annotated[str | None, Field(title="Id")] = None
+    expected_version: Annotated[str | dict[str, str] | None, Field(title="Expected Version")] = None
+    new_id: Annotated[str | None, Field(title="New Id")] = None
+    new_path: Annotated[str | None, Field(title="New Path")] = None
+
+
+class ReplaceTextOp(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    op: Annotated[Literal["replace_text"], Field(title="Op")]
+    filter: Annotated[Condition | Group | None, Field(title="Filter")] = None
+    old: Annotated[str | None, Field(title="Old")] = None
+    new: Annotated[str | None, Field(title="New")] = None
+    fields: Annotated[list[str] | None, Field(title="Fields")] = None
+
+
 class SchemaRef(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -157,6 +221,13 @@ class SchemaRef(BaseModel):
     source: Annotated[str, Field(title="Source")]
     path: Annotated[str, Field(title="Path")]
     ref: Annotated[str, Field(title="Ref")]
+
+
+class ScriptSummary(BaseModel):
+    exit_code: Annotated[int | None, Field(alias="exitCode", title="Exitcode")]
+    timed_out: Annotated[bool, Field(alias="timedOut", title="Timedout")]
+    stdout: Annotated[str, Field(title="Stdout")]
+    stderr: Annotated[str, Field(title="Stderr")]
 
 
 class SearchItem(BaseModel):
@@ -219,9 +290,23 @@ class SourceConfigFileResponse(BaseModel):
     protected_keys: Annotated[list[str], Field(alias="protectedKeys", title="Protectedkeys")]
 
 
+class SourceConfigSummary(BaseModel):
+    version: Annotated[str, Field(title="Version")]
+    diff: Annotated[str, Field(title="Diff")]
+    reloaded: Annotated[bool, Field(title="Reloaded")]
+
+
 class SourceConfigVersion(BaseModel):
     config: Annotated[str, Field(title="Config")]
     server: Annotated[str, Field(title="Server")]
+
+
+class SourceConfigWrite(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    content: Annotated[str, Field(min_length=1, title="Content")]
+    expected_version: Annotated[str, Field(alias="expectedVersion", title="Expectedversion")]
 
 
 class SourceDecisions(BaseModel):
@@ -303,6 +388,29 @@ class SqliteTable(BaseModel):
 class StorageType(StrEnum):
     git = "git"
     disk = "disk"
+
+
+class TextEdit(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    field: Annotated[str, Field(title="Field")]
+    old: Annotated[str, Field(title="Old")]
+    new: Annotated[str, Field(title="New")]
+    replace_all: Annotated[bool, Field(title="Replace All")] = False
+
+
+class UnlinkedDocument(BaseModel):
+    id: Annotated[str, Field(title="Id")]
+    version: Annotated[str, Field(title="Version")]
+
+
+class ConflictSummary(BaseModel):
+    branch: Annotated[str | None, Field(title="Branch")]
+    commit: Annotated[str | None, Field(title="Commit")]
+    base_commit: Annotated[str, Field(alias="baseCommit", title="Basecommit")]
+    errors: Annotated[list[ConflictError], Field(title="Errors")]
+    script: ScriptSummary | None
 
 
 class DocumentCommonKeys(BaseModel):
@@ -391,6 +499,26 @@ class SourceStorage(BaseModel):
 type YamlObject = dict[str, JsonValue]
 
 
+class CommitDocumentsResponse(BaseModel):
+    applied: Annotated[bool, Field(title="Applied")]
+    results: Annotated[list[CommitDocumentsItem], Field(title="Results")]
+    unlinked: Annotated[list[UnlinkedDocument], Field(title="Unlinked")]
+    commit: CommitSummary | None
+    conflict: ConflictSummary | None = None
+    source_config: Annotated[SourceConfigSummary | None, Field(alias="sourceConfig")] = None
+
+
+class CreateOp(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    op: Annotated[Literal["create"], Field(title="Op")]
+    kind: Annotated[str | None, Field(title="Kind")] = None
+    id: Annotated[str | None, Field(title="Id")] = None
+    data: YamlObject | None = None
+    new_path: Annotated[str | None, Field(title="New Path")] = None
+
+
 class DocumentListEntry(BaseModel):
     id: Annotated[str, Field(title="Id")]
     path: Annotated[str, Field(title="Path")]
@@ -424,6 +552,16 @@ class DocumentValueResponse(BaseModel):
     conversion_error: Annotated[ConversionError | None, Field(alias="conversionError")] = None
     updated_at: Annotated[AwareDatetime, Field(alias="updatedAt", title="Updatedat")]
     item_versions: Annotated[dict[str, str], Field(alias="itemVersions", title="Itemversions")] = {}
+
+
+class ReplaceOp(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    op: Annotated[Literal["replace"], Field(title="Op")]
+    id: Annotated[str | None, Field(title="Id")] = None
+    expected_version: Annotated[str | dict[str, str] | None, Field(title="Expected Version")] = None
+    data: YamlObject | None = None
 
 
 class SettingsSourceAddResponse(BaseModel):
@@ -513,6 +651,25 @@ class SourcePatch(BaseModel):
     direct_commit: SourceDirectCommit | None = None
 
 
+class UpdateOp(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    op: Annotated[Literal["update"], Field(title="Op")]
+    id: Annotated[str | None, Field(title="Id")] = None
+    expected_version: Annotated[str | dict[str, str] | None, Field(title="Expected Version")] = None
+    set: YamlObject = {}
+    unset: Annotated[list[str], Field(title="Unset")] = []
+    add_to: Annotated[dict[str, list[JsonValue]], Field(title="Add To")] = {}
+    remove_from: Annotated[dict[str, list[JsonValue]], Field(title="Remove From")] = {}
+    text_edits: Annotated[list[TextEdit], Field(title="Text Edits", validate_default=True)] = []
+
+
+type Operation = Annotated[
+    CreateOp | UpdateOp | ReplaceOp | RenameOp | ReplaceTextOp, Field(discriminator="op")
+]
+
+
 class SettingsSourceAddRequest(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -545,6 +702,22 @@ class SourceConfigResponse(BaseModel):
     diff: SourceDiff
     direct_commit: Annotated[SourceConfigDirectCommit, Field(alias="directCommit")]
     schemas: Annotated[dict[str, YamlObject] | None, Field(title="Schemas")] = None
+
+
+class CommitDocumentsBody(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    writes: Annotated[list[Operation], Field(title="Writes", validate_default=True)] = []
+    deletes: Annotated[list[CommitDeleteTarget], Field(title="Deletes", validate_default=True)] = []
+    on_referenced: Annotated[OnReferenced, Field(alias="onReferenced", title="Onreferenced")] = (
+        OnReferenced.fail
+    )
+    message: Annotated[str, Field(title="Message")]
+    branch: Annotated[str | None, Field(title="Branch")] = None
+    dry_run: Annotated[bool, Field(alias="dryRun", title="Dryrun")] = False
+    base_commit: Annotated[BaseCommit | None, Field(alias="baseCommit", title="Basecommit")] = None
+    source_config: Annotated[SourceConfigWrite | None, Field(alias="sourceConfig")] = None
 
 
 Group.model_rebuild()

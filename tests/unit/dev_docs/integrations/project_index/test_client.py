@@ -678,15 +678,22 @@ def test_list_sources_when_loading(
 
 
 def test_commit_documents() -> None:
-    """状態コードと本文を返却する（正常系）。"""
+    """状態コードと検証した本文を返却する（正常系）。"""
     # 準備
     requests: list[httpx.Request] = []
     replies = iter(
         [
-            httpx.Response(200, json={"applied": True, "results": [], "commit": None}),
+            httpx.Response(
+                200, json={"applied": True, "results": [], "unlinked": [], "commit": None}
+            ),
             httpx.Response(
                 422,
-                json={"title": "ValidationFailedError", "errors": [{"kind": "writes"}]},
+                json=problem_json(
+                    422,
+                    "検査に合格しませんでした",
+                    title="ValidationFailedError",
+                    errors=[{"path": "writes[0].name", "reason": "必須のキーが無い"}],
+                ),
                 headers={"Content-Type": "application/problem+json"},
             ),
         ]
@@ -702,9 +709,15 @@ def test_commit_documents() -> None:
     first = asyncio.run(client.commit_documents("sample", body))
     second = asyncio.run(client.commit_documents("sample", body))
     # 検証
-    assert first == (200, {"applied": True, "results": [], "commit": None})
+    assert first == (
+        200,
+        models.CommitDocumentsResponse(applied=True, results=[], unlinked=[], commit=None),
+    )
     assert second[0] == 422
-    assert second[1]["errors"] == [{"kind": "writes"}]
+    assert isinstance(second[1], models.ProblemDetail)
+    assert second[1].errors == [
+        models.ProblemFieldError(path="writes[0].name", reason="必須のキーが無い")
+    ]
     assert requests[0].method == "POST"
     assert requests[0].url.path == "/sources/sample/commits"
     assert json.loads(requests[0].content) == body
@@ -730,7 +743,7 @@ def test_commit_documents_when_timed_out(monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 def test_commit_documents_when_conflict() -> None:
-    """衝突の応答をそのまま返却する（正常系）。"""
+    """衝突の応答を検証して返却する（正常系）。"""
     # 準備
     requests: list[httpx.Request] = []
     conflict = {
@@ -740,7 +753,13 @@ def test_commit_documents_when_conflict() -> None:
         "errors": [{"path": "writes[0]", "reason": "tags が変わっています"}],
         "script": None,
     }
-    reply: PlainDict = {"applied": False, "results": [], "commit": None, "conflict": conflict}
+    reply: PlainDict = {
+        "applied": False,
+        "results": [],
+        "unlinked": [],
+        "commit": None,
+        "conflict": conflict,
+    }
 
     def record(request: httpx.Request) -> httpx.Response:
         requests.append(request)
@@ -758,7 +777,56 @@ def test_commit_documents_when_conflict() -> None:
     result = asyncio.run(client.commit_documents("sample", body))
     # 検証
     assert json.loads(requests[0].content)["baseCommit"] == "0a1b2c3"
-    assert result == (200, reply)
+    assert result[0] == 200
+    assert isinstance(result[1], models.CommitDocumentsResponse)
+    assert isinstance(result[1].conflict, models.ConflictSummary)
+    assert result[1].conflict.branch == "project-index/conflict/20261123-103000-0a1b2c3"
+
+
+def test_commit_documents_when_response_invalid() -> None:
+    """契約と違う 200 の応答（異常系）。"""
+    # 準備
+    reply: PlainDict = {
+        "applied": True,
+        "results": {"kind": "write"},
+        "unlinked": [],
+        "commit": None,
+    }
+    client = _client(lambda request: httpx.Response(200, json=reply))
+    # 実行
+    with pytest.raises(ProjectIndexResponseError) as caught:
+        asyncio.run(client.commit_documents("sample", {"writes": [], "deletes": []}))
+    # 検証
+    assert caught.value.status_code == 200
+
+
+def test_commit_documents_when_problem_unparsable() -> None:
+    """problem+json でない失敗の本文（異常系）。"""
+    # 準備
+    html = "<html><body>502 Bad Gateway</body></html>"
+    client = _client(lambda request: httpx.Response(502, text=html))
+    # 実行
+    result = asyncio.run(client.commit_documents("sample", {"writes": [], "deletes": []}))
+    # 検証
+    assert result == (502, None)
+
+
+def test_commit_documents_when_problem_invalid() -> None:
+    """契約と違う失敗の本文（異常系）。"""
+    # 準備
+    reply: PlainDict = {
+        "title": "ValidationFailedError",
+        "status": 422,
+        "detail": "検査に合格しませんでした",
+        "nextSteps": None,
+        "errors": [{"path": "writes[0].name", "reason": "必須のキーが無い"}],
+    }
+    client = _client(lambda request: httpx.Response(422, json=reply))
+    # 実行
+    with pytest.raises(ProjectIndexResponseError) as caught:
+        asyncio.run(client.commit_documents("sample", {"writes": [], "deletes": []}))
+    # 検証
+    assert caught.value.status_code == 422
 
 
 def test_item_versions(

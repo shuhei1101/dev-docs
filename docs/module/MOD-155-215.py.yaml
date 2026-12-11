@@ -1,6 +1,6 @@
 id: MOD-155-215
 title: 開発ドキュメントサーバー / project-indexの呼び出し / client.py
-lead: project-index の読み取り API と端末の設定の API を制限時間つきで呼び、応答を型にする処理を受け持ち、project-indexの呼び出しの client.py を修正するときに参照する。
+lead: project-index の読み取り API・書き込みの API・端末の設定の API を制限時間つきで呼び、応答を生成したモデルで検証する処理を受け持ち、project-indexの呼び出しの client.py を修正するときに参照する。
 test_files:
   - tests/unit/dev_docs/integrations/project_index/test_client.py
 diagrams:
@@ -698,7 +698,7 @@ classes:
       - name: commit_documents
         title: 直コミットの書き込み
         kind: メソッド
-        summary: project-index の書き込みの API へ `writes`・`deletes`・`message`・`dryRun`・`baseCommit` を 1 回送信し、状態コードと本文を返却する
+        summary: project-index の書き込みの API へ `writes`・`deletes`・`message`・`dryRun`・`baseCommit` を 1 回送信し、状態コードと、生成したモデルで検証した本文を返却する
         scope: public
         is_async: true
         thread_safe: true
@@ -714,19 +714,20 @@ classes:
             passing: positional
             description: '`writes`・`deletes`・`message`・`dryRun`・`baseCommit`'
         returns:
-          type: tuple[int, dict]
-          description: 状態コードと本文（200 の応答（衝突したときは `conflict` を持つ）か problem+json）
+          type: tuple[int, models.CommitDocumentsResponse | models.ProblemDetail | None]
+          description: 状態コードと、200 の応答（衝突したときは `conflict` を持つ）か problem+json（本文が JSON でなければ `None`）
         process: |-
           1. `Origin` を付けずに POST `/sources/{source}/commits` を呼ぶ。待ちの上限は読み取りの `timeout` ではなく `PROJECT_INDEX_WRITE_TIMEOUT_SEC` にする
-          2. 4xx・5xx も例外にせず、状態コードと本文を返却する（変更ごとの理由への戻しは呼び出し元が行う）
-          3. 接続できないときは `ProjectIndexUnreachableError`、待ちの上限を超えたときは `ProjectIndexTimeoutError` を送出する
+          2. 200 は応答の検証で `models.CommitDocumentsResponse` にする。契約と違う本文は `ProjectIndexResponseError` を送出する
+          3. 4xx・5xx も例外にせず、本文を `models.ProblemDetail` で検証して状態コードと組で返却する（変更ごとの理由への戻しは呼び出し元が行う）。本文が JSON でない（手前のプロキシの HTML など）ときは `None` にし、JSON だが `models.ProblemDetail` に合わないときは、`status_code` をその状態コードにした `ProjectIndexResponseError` を送出する（読み取り API の失敗の本文の読み取りは使用しない）
+          4. 接続できないときは `ProjectIndexUnreachableError`、待ちの上限を超えたときは `ProjectIndexTimeoutError` を送出する
         unit_tests:
           - name: test_commit_documents
             case: 正常
-            summary: 状態コードと本文を返却する
+            summary: 状態コードと検証した本文を返却する
             condition: 200 と 422 を返却する project-index
             mock: '`httpx.MockTransport`（要求を記録する）'
-            expected: '`(200, 本文)`・`(422, problem+json)` を返却し、要求に `Origin` が無い'
+            expected: '`(200, models.CommitDocumentsResponse)`・`(422, models.ProblemDetail)` を返却し、要求に `Origin` が無い'
           - name: test_commit_documents_when_timed_out
             case: 異常
             summary: 待ちの上限
@@ -736,10 +737,30 @@ classes:
             exception: 待ちの上限
           - name: test_commit_documents_when_conflict
             case: 正常
-            summary: 衝突の応答をそのまま返却する
+            summary: 衝突の応答を検証して返却する
             condition: 本文に `baseCommit` を持ち、project-index が `conflict` を持つ 200 を返却する
             mock: '`httpx.MockTransport`（要求を記録する）'
-            expected: 要求の本文に `baseCommit` があり、戻り値が `(200, conflict を持つ本文)`
+            expected: 要求の本文に `baseCommit` があり、戻り値の本文の `conflict` が `models.ConflictSummary`
+          - name: test_commit_documents_when_response_invalid
+            case: 異常
+            summary: 契約と違う 200 の応答
+            condition: '`results` を辞書にした 200 を返却する project-index'
+            mock: '`httpx.MockTransport`'
+            expected: '`ProjectIndexResponseError` で、`status_code` が 200'
+            exception: 契約と違う応答
+          - name: test_commit_documents_when_problem_unparsable
+            case: 異常
+            summary: problem+json でない失敗の本文
+            condition: HTML の本文の 502 を返却する project-index
+            mock: '`httpx.MockTransport`'
+            expected: '`(502, None)` を返却する'
+          - name: test_commit_documents_when_problem_invalid
+            case: 異常
+            summary: 契約と違う失敗の本文
+            condition: '`type` が無く `nextSteps: null`・`errors[]` を持つ JSON の 422 を返却する project-index'
+            mock: '`httpx.MockTransport`'
+            expected: '`ProjectIndexResponseError` で、`status_code` が 422'
+            exception: 契約と違う応答
       - name: item_versions
         title: 項目ごとのバージョンの取得
         kind: メソッド
@@ -821,6 +842,9 @@ tags:
   - name: tool:project-index
     main: true
   - name: topic:api
+  - name: topic:直コミット
+  - name: topic:モデル
+  - name: action:検証
 functions:
   - name: build_source_view
     title: 配信元の表示の設定の組み立て

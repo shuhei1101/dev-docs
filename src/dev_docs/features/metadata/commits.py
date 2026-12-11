@@ -9,22 +9,18 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import ClassVar, Literal
 
-from pydantic import Field, ValidationError, model_validator
+from pydantic import Field, TypeAdapter, ValidationError, model_validator
 
 from dev_docs.features.convert.service import ConvertService
 from dev_docs.features.metadata.metadata import KIND_SPECS, key_mapping
 from dev_docs.features.view.edit import WHOLE_FILE_PATH, body_item_paths
+from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.client import ProjectIndexClient
-from dev_docs.integrations.project_index.types import (
-    CommitConflict,
-    CommitProblem,
-    CommitResponse,
-    CommitViolation,
-)
 from dev_docs.shared.api_model import ApiModel
 from dev_docs.shared.errors import (
     DevDocsError,
     DocumentNotFoundError,
+    ProjectIndexResponseError,
     ProjectIndexTimeoutError,
     RefNotFoundError,
 )
@@ -80,6 +76,11 @@ _TOP_KEY = re.compile(r"^#?([^.\[]+)")
 OperationKind = Literal["write", "delete"]
 # 違反の `path` の先頭の、書き込み・削除の 1 件を指す部分
 _OPERATION_PATH = re.compile(r"^(writes|deletes)\[(\d+)\]\.?(.*)$")
+# problem+json の追加のキー（403 の `kinds`・409 の `reason`）の型
+_KINDS = TypeAdapter(list[str])
+_REASON = TypeAdapter(Literal["not_found", "not_ancestor"])
+# 変更ごとの結果の status（OpenAPI は文字列とだけ宣言している）
+_RESULT_STATUS = TypeAdapter(Literal["created", "updated", "deleted"])
 
 
 class Edit(ApiModel):
@@ -411,7 +412,9 @@ def _key_of(
 
 
 def _violation(
-    item: CommitViolation, indexes: list[tuple[OperationKind, int, str]], detail: str
+    item: models.ProblemFieldError | models.ConflictError,
+    indexes: list[tuple[OperationKind, int, str]],
+    detail: str,
 ) -> EditError:
     """`errors[]` の 1 件の `path` の先頭（`writes[{添字}]`・`deletes[{添字}]`）を変更の `key` に戻す。"""
     path = item.path
@@ -427,18 +430,40 @@ def _violation(
     return EditError(key=key, path=rest, reason=item.reason or detail)
 
 
+def _extra_kinds(body: models.ProblemDetail | None) -> set[str]:
+    """403 の `kinds`（OpenAPI に宣言の無い追加のキー）を返却する。無い・型が違う・本文が無いときは空にする。"""
+    # shuhei1101/project-index#357 で宣言されたら、生成したモデルのフィールドを参照する（#417）
+    if body is None:
+        return set()
+    try:
+        return set(_KINDS.validate_python((body.model_extra or {}).get("kinds")))
+    except ValidationError:
+        return set()
+
+
+def _extra_reason(body: models.ProblemDetail) -> str:
+    """409 の `reason`（OpenAPI に宣言の無い追加のキー）を返却する。無い・型が違うときは空にする。"""
+    # shuhei1101/project-index#357 で宣言されたら、生成したモデルのフィールドを参照する（#417）
+    try:
+        return _REASON.validate_python((body.model_extra or {}).get("reason"))
+    except ValidationError:
+        return ""
+
+
 def _rejected(
     status: int,
-    body: CommitProblem,
+    body: models.ProblemDetail | None,
     edits: list[Edit],
     indexes: list[tuple[OperationKind, int, str]],
 ) -> EditsRejectedError:
     """project-index の 4xx・5xx を、変更ごとの理由つきの失敗にする。"""
-    detail = body.message(status)
-    next_steps = list(body.next_steps)
+    detail = (
+        body.detail if body is not None else ""
+    ) or f"project-index が {status} を返却しました"
+    next_steps = list(body.next_steps) if body is not None else []
     # 直コミットを許可していない種類: その種類の文書を変える変更ごとに理由を出す
     if status == HTTP_FORBIDDEN:
-        kinds = set(body.kinds)
+        kinds = _extra_kinds(body)
         return EditsRejectedError(
             message=detail,
             status_code=HTTP_FORBIDDEN,
@@ -450,8 +475,8 @@ def _rejected(
             next_steps=next_steps or [NEXT_STEP_WRITE_API_KINDS],
         )
     # 編集を始めたときのコミットが起点に使えない: 理由を detail に入れ、変更ごとの理由は持たない
-    if status == HTTP_CONFLICT and body.title == BASE_COMMIT_UNUSABLE:
-        reason = body.reason
+    if status == HTTP_CONFLICT and body is not None and body.title == BASE_COMMIT_UNUSABLE:
+        reason = _extra_reason(body)
         return EditsRejectedError(
             message=f"{detail}（{reason}）" if reason else detail,
             status_code=HTTP_CONFLICT,
@@ -460,7 +485,8 @@ def _rejected(
         )
     # 文書が無い・未コミットの変更・プッシュの拒否・検査に合格しない: 違反を変更へ戻す
     if status in (HTTP_NOT_FOUND, HTTP_CONFLICT, HTTP_UNPROCESSABLE):
-        errors = [_violation(item, indexes, detail) for item in body.errors]
+        violations = (body.errors if body is not None else None) or []
+        errors = [_violation(item, indexes, detail) for item in violations]
         return EditsRejectedError(
             message=detail, status_code=status, errors=errors, next_steps=next_steps
         )
@@ -473,7 +499,9 @@ def _rejected(
         )
     # リモート・生成の失敗と想定しない応答
     return EditsRejectedError(
-        message=f"project-index が {status} を返却しました。{detail}",
+        message=f"project-index が {status} を返却しました。{body.detail}"
+        if body is not None and body.detail
+        else detail,
         status_code=HTTP_BAD_GATEWAY,
         next_steps=next_steps,
     )
@@ -566,7 +594,7 @@ def _pr_url(stdout: str) -> str | None:
 
 
 def _conflict_reasons(
-    item: CommitViolation, index_keys: list[tuple[OperationKind, int, str]], edits: list[Edit]
+    item: models.ConflictError, index_keys: list[tuple[OperationKind, int, str]], edits: list[Edit]
 ) -> list[ConflictReason]:
     """`errors[]` の 1 件を変更の `key` と理由の組にする。"""
     violation = _violation(item, index_keys, "")
@@ -579,7 +607,7 @@ def _conflict_reasons(
 
 
 def to_conflict(
-    conflict: CommitConflict,
+    conflict: models.ConflictSummary,
     index_keys: list[tuple[OperationKind, int, str]],
     edits: list[Edit],
 ) -> ConflictResult:
@@ -647,25 +675,22 @@ async def commit_edits(
             status_code=HTTP_GATEWAY_TIMEOUT,
             next_steps=[NEXT_STEP_RELOAD],
         ) from error
-    try:
-        parsed = (
-            CommitResponse.model_validate(response)
-            if status == HTTP_OK
-            else CommitProblem.model_validate(response)
-        )
-    except ValidationError as error:
-        logger.warning("直コミットの応答を読み取れない（%s・%d）", source_id, status)
+    except ProjectIndexResponseError as error:
+        logger.warning("直コミットの応答が契約と違う（%s・%d）", source_id, error.status_code)
         raise EditsRejectedError(
-            message=f"project-index の {status} の応答が書き込みの応答の型に合いません。{error}",
+            message=(
+                f"project-index の {error.status_code} の応答が書き込みの応答の型に合いません。"
+                f"{error.reason}"
+            ),
             status_code=HTTP_BAD_GATEWAY,
             next_steps=[NEXT_STEP_RELOAD],
         ) from error
     # 衝突したときは残したブランチ、コミットしたときはその SHA を記録する
     outcome = "-"
-    if isinstance(parsed, CommitResponse) and parsed.conflict is not None:
-        outcome = f"衝突・{parsed.conflict.branch or '-'}"
-    elif isinstance(parsed, CommitResponse) and parsed.commit is not None:
-        outcome = parsed.commit.sha
+    if isinstance(response, models.CommitDocumentsResponse) and response.conflict is not None:
+        outcome = f"衝突・{response.conflict.branch or '-'}"
+    elif isinstance(response, models.CommitDocumentsResponse) and response.commit is not None:
+        outcome = response.commit.sha
     logger.info(
         "直コミットを送信した（%s・dryRun=%s・%d 件・%d・%s）",
         source_id,
@@ -674,19 +699,30 @@ async def commit_edits(
         status,
         outcome,
     )
-    if isinstance(parsed, CommitProblem):
-        raise _rejected(status, parsed, request.edits, indexes)
+    if not isinstance(response, models.CommitDocumentsResponse):
+        raise _rejected(status, response, request.edits, indexes)
+    parsed = response
     # 5. project-index の結果を変更の `key` に戻す
-    results = [
-        EditResult(
-            key=_key_of(indexes, item.kind, item.index) or item.id,
-            # ファイル全体の置き換えの結果は修正として返却する
-            status="updated" if item.status == REPLACED_STATUS else item.status,
-            version=item.version,
-            diff=item.diff,
-        )
-        for item in parsed.results
-    ]
+    try:
+        results = [
+            EditResult(
+                key=_key_of(indexes, item.kind, item.index) or item.id or "",
+                # ファイル全体の置き換えの結果は修正として返却する
+                status=_RESULT_STATUS.validate_python(
+                    "updated" if item.status == REPLACED_STATUS else item.status
+                ),
+                version=item.version,
+                # 削除の結果などの null の差分は空の文字列として受ける
+                diff=item.diff or "",
+            )
+            for item in parsed.results
+        ]
+    except ValidationError as error:
+        raise EditsRejectedError(
+            message=f"project-index の 200 の応答が書き込みの応答の型に合いません。{error}",
+            status_code=HTTP_BAD_GATEWAY,
+            next_steps=[NEXT_STEP_RELOAD],
+        ) from error
     return CommitResult(
         applied=parsed.applied,
         results=results,

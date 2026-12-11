@@ -1,11 +1,13 @@
-"""project-index の読み取り API と端末の設定の API の呼び出し。"""
+"""project-index の読み取り API・書き込みの API・端末の設定の API の呼び出し。"""
 
 from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
+from http import HTTPStatus
 from typing import Literal
 from urllib.parse import quote
 
@@ -450,8 +452,8 @@ class ProjectIndexClient:
 
     async def commit_documents(
         self, source_id: str, body: Mapping[str, object]
-    ) -> tuple[int, PlainDict]:
-        """書き込みの API へ 1 回送信し、状態コードと本文（200 の応答か problem+json）を返却する。"""
+    ) -> tuple[int, models.CommitDocumentsResponse | models.ProblemDetail | None]:
+        """書き込みの API へ 1 回送信し、状態コードと、生成したモデルで検証した本文を返却する。"""
         # 書き込みは検査・コミット・プッシュまで待つため、読み取りの制限時間ではなく書き込みの上限で打ち切る
         limit = PROJECT_INDEX_WRITE_TIMEOUT_SEC
         try:
@@ -470,12 +472,15 @@ class ProjectIndexClient:
             ) from error
         except httpx.TransportError as error:
             raise self._unreachable(str(error)) from error
+        if response.status_code == HTTPStatus.OK:
+            return response.status_code, self._validate(models.CommitDocumentsResponse, response)
         # 4xx・5xx も例外にせず、変更ごとの理由への戻しは呼び出し元に任せる
         try:
-            parsed: PlainValue = response.json()
+            json.loads(response.content)
         except ValueError:
-            parsed = {"detail": response.text[:SUMMARY_CHARS]}
-        return response.status_code, dict(mapping_of(parsed))
+            # 手前のプロキシの HTML など、JSON でない本文は状態コードだけで返却する
+            return response.status_code, None
+        return response.status_code, self._validate(models.ProblemDetail, response)
 
 
 def build_source_view(source: str, config: SourceConfig, refs: RefList) -> SourceView:

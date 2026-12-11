@@ -1,0 +1,55 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: 画面の利用の全体の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 直コミットの結果と失敗の理由の受け取りが変わるため、編集中の変更を直コミットできることと、衝突・失敗の理由が戻ることを確認する
+    depends_on: []
+docs:
+  - page: docs/external-api/API-155-1.yaml
+    new: false
+    change: OpenAPI の複製の取り込み元を書き込みの API を含む commit へ修正し、書き込みの API の応答も生成したモデルで検証する記述にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T02:45:10.915890+00:00'
+  - page: docs/module/MOD-155-214.py.yaml
+    new: false
+    change: 書き込みの API の応答を手で記載したモデルと Nullable* の記述を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T02:35:28.656627+00:00'
+  - page: docs/module/MOD-155-215.py.yaml
+    new: false
+    change: commit_documents の応答の扱いを、生成したモデルで検証する記述に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T02:35:28.656627+00:00'
+  - page: docs/module/MOD-155-218.py.yaml
+    new: false
+    change: 直コミットの応答の検証と理由・衝突の戻しを、生成したモデルを参照する記述に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T02:35:28.656627+00:00'
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: project-index.openapi.json の source を、書き込みの API を含む取り込み元の commit に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T02:45:10.915890+00:00'
+  - page: docs/dev-command/CMD-155-1.yaml
+    new: false
+    change: モデルの生成の確認した記録を、書き込みの API を含む取り込み元の commit で再生成した記録に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T02:52:15.439626+00:00'
+scope_out:
+  - item: 書き込みの API の要求の本文（writes・deletes などの CommitDocumentsBody）を生成したモデルで組み立てる
+    reason: 要望は応答の受け取りが対象。要求の本文は commits.py が辞書で組み立てていて、生成したモデルに合わせるかは判断が分かれるため、レビューで確定する
+    plan: 418
+  - item: 403 の kinds と 409 の reason を、project-index の OpenAPI に宣言されたキーで読み取る
+    reason: 'project-index の ProblemDetail が宣言していないため、宣言を shuhei1101/project-index#357 で依頼し、付け替えを #417 で起票した。この PR では追加のキーから型を検証して読み取る'
+    plan: filed
