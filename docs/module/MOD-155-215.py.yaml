@@ -698,7 +698,7 @@ classes:
       - name: commit_documents
         title: 直コミットの書き込み
         kind: メソッド
-        summary: project-index の書き込みの API へ `writes`・`deletes`・`message`・`dryRun`・`baseCommit` を 1 回送信し、状態コードと、生成したモデルで検証した本文を返却する
+        summary: project-index の書き込みの API へ要求の本文（`models.CommitDocumentsBody`）を 1 回送信し、状態コードと、生成したモデルで検証した本文を返却する
         scope: public
         is_async: true
         thread_safe: true
@@ -709,15 +709,15 @@ classes:
             passing: positional
             description: 配信元の ID
           - name: body
-            type: Mapping[str, object]
+            type: models.CommitDocumentsBody
             required: true
             passing: positional
-            description: '`writes`・`deletes`・`message`・`dryRun`・`baseCommit`'
+            description: '生成したモデルで組み立てた要求の本文'
         returns:
           type: tuple[int, models.CommitDocumentsResponse | models.ProblemDetail | None]
           description: 状態コードと、200 の応答（衝突したときは `conflict` を持つ）か problem+json（本文が JSON でなければ `None`）
         process: |-
-          1. `Origin` を付けずに POST `/sources/{source}/commits` を呼ぶ。待ちの上限は読み取りの `timeout` ではなく `PROJECT_INDEX_WRITE_TIMEOUT_SEC` にする
+          1. 本文を別名のキーで、設定したフィールドだけの JSON の値にし（`onReferenced`・`branch`・`sourceConfig` など設定していないフィールドは送信しない）、`Origin` を付けずに POST `/sources/{source}/commits` を呼ぶ。待ちの上限は読み取りの `timeout` ではなく `PROJECT_INDEX_WRITE_TIMEOUT_SEC` にする
           2. 200 は応答の検証で `models.CommitDocumentsResponse` にする。契約と違う本文は `ProjectIndexResponseError` を送出する
           3. 4xx・5xx も例外にせず、本文を `models.ProblemDetail` で検証して状態コードと組で返却する（変更ごとの理由への戻しは呼び出し元が行う）。本文が JSON でない（手前のプロキシの HTML など）ときは `None` にし、JSON だが `models.ProblemDetail` に合わないときは、`status_code` をその状態コードにした `ProjectIndexResponseError` を送出する（読み取り API の失敗の本文の読み取りは使用しない）
           4. 接続できないときは `ProjectIndexUnreachableError`、待ちの上限を超えたときは `ProjectIndexTimeoutError` を送出する
@@ -727,7 +727,7 @@ classes:
             summary: 状態コードと検証した本文を返却する
             condition: 200 と 422 を返却する project-index
             mock: '`httpx.MockTransport`（要求を記録する）'
-            expected: '`(200, models.CommitDocumentsResponse)`・`(422, models.ProblemDetail)` を返却し、要求に `Origin` が無い'
+            expected: '`(200, models.CommitDocumentsResponse)`・`(422, models.ProblemDetail)` を返却し、要求に `Origin` が無い。要求の本文が `dryRun` など別名のキーで、設定していない `onReferenced`・`branch`・`sourceConfig` を持たない'
           - name: test_commit_documents_when_timed_out
             case: 異常
             summary: 待ちの上限

@@ -709,6 +709,38 @@ def test_error_when_whole_file_unparsable(
     assert not [item for item in mock_index.received if item[1].endswith("/commits")]
 
 
+def test_error_when_whole_file_not_json_value(
+    mock_index: MockIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """JSON の値にできない値を持つ @file を、project-index へ送信せずに断る（異常系）。"""
+    # 準備
+    mock_index.serve("sample", IndexSource())
+    env = make_server(mock_index)
+    edit = {
+        "key": "body:n2:@file",
+        "kind": "body",
+        "op": "update",
+        "docId": "n2",
+        "docKind": "note",
+        "expectedVersion": "v1",
+        "docPath": "notes/n2.yaml",
+        "values": {"@file": "id: n2\ntitle: メモ\nlast_reviewed: 2026-11-03\n"},
+    }
+    # 実行
+    response = env.client.post(
+        URL,
+        json={"edits": [edit], "message": MESSAGE, "baseCommit": "0a1b2c3"},
+        headers=SAME_ORIGIN,
+    )
+    # 検証
+    data = response.json()
+    assert response.status_code == 400, data
+    [error] = data["errors"]
+    assert (error["key"], error["path"]) == ("body:n2:@file", "@file")
+    assert "last_reviewed" in error["reason"]
+    assert not [item for item in mock_index.received if item[1].endswith("/commits")]
+
+
 def test_error_when_document_body_invalid(
     write_index: RealIndex, make_server: Callable[..., ServerEnv]
 ) -> None:

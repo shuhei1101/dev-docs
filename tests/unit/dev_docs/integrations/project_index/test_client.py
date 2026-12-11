@@ -704,7 +704,7 @@ def test_commit_documents() -> None:
         return next(replies)
 
     client = _client(record)
-    body: PlainDict = {"writes": [], "deletes": [], "message": "m", "dryRun": False}
+    body = models.CommitDocumentsBody(writes=[], deletes=[], message="m", dry_run=False)
     # 実行
     first = asyncio.run(client.commit_documents("sample", body))
     second = asyncio.run(client.commit_documents("sample", body))
@@ -720,7 +720,13 @@ def test_commit_documents() -> None:
     ]
     assert requests[0].method == "POST"
     assert requests[0].url.path == "/sources/sample/commits"
-    assert json.loads(requests[0].content) == body
+    # 別名のキーで、設定していない onReferenced・branch・sourceConfig を持たない
+    assert json.loads(requests[0].content) == {
+        "writes": [],
+        "deletes": [],
+        "message": "m",
+        "dryRun": False,
+    }
     assert "origin" not in requests[0].headers
 
 
@@ -739,7 +745,7 @@ def test_commit_documents_when_timed_out(monkeypatch: pytest.MonkeyPatch) -> Non
     client = _client(slow)
     # 実行
     with pytest.raises(ProjectIndexTimeoutError):
-        asyncio.run(client.commit_documents("sample", {"writes": [], "deletes": []}))
+        asyncio.run(client.commit_documents("sample", models.CommitDocumentsBody(message="m")))
 
 
 def test_commit_documents_when_conflict() -> None:
@@ -766,13 +772,7 @@ def test_commit_documents_when_conflict() -> None:
         return httpx.Response(200, json=reply)
 
     client = _client(record)
-    body: PlainDict = {
-        "writes": [],
-        "deletes": [],
-        "message": "m",
-        "dryRun": False,
-        "baseCommit": "0a1b2c3",
-    }
+    body = models.CommitDocumentsBody(message="m", dry_run=False, base_commit="0a1b2c3")
     # 実行
     result = asyncio.run(client.commit_documents("sample", body))
     # 検証
@@ -795,7 +795,7 @@ def test_commit_documents_when_response_invalid() -> None:
     client = _client(lambda request: httpx.Response(200, json=reply))
     # 実行
     with pytest.raises(ProjectIndexResponseError) as caught:
-        asyncio.run(client.commit_documents("sample", {"writes": [], "deletes": []}))
+        asyncio.run(client.commit_documents("sample", models.CommitDocumentsBody(message="m")))
     # 検証
     assert caught.value.status_code == 200
 
@@ -806,7 +806,7 @@ def test_commit_documents_when_problem_unparsable() -> None:
     html = "<html><body>502 Bad Gateway</body></html>"
     client = _client(lambda request: httpx.Response(502, text=html))
     # 実行
-    result = asyncio.run(client.commit_documents("sample", {"writes": [], "deletes": []}))
+    result = asyncio.run(client.commit_documents("sample", models.CommitDocumentsBody(message="m")))
     # 検証
     assert result == (502, None)
 
@@ -824,7 +824,7 @@ def test_commit_documents_when_problem_invalid() -> None:
     client = _client(lambda request: httpx.Response(422, json=reply))
     # 実行
     with pytest.raises(ProjectIndexResponseError) as caught:
-        asyncio.run(client.commit_documents("sample", {"writes": [], "deletes": []}))
+        asyncio.run(client.commit_documents("sample", models.CommitDocumentsBody(message="m")))
     # 検証
     assert caught.value.status_code == 422
 

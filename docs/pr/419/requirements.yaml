@@ -1,0 +1,47 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: 画面の利用の全体の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 直コミットで送信する内容の組み立てが変わるため、編集中の変更を直コミットできることと、衝突・失敗の理由が戻ることを確認する
+    depends_on: []
+docs:
+  - page: docs/external-api/API-155-1.yaml
+    new: false
+    change: 書き込みの API の要求の本文も生成したモデル（CommitDocumentsBody）で組み立てる記述にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T03:25:15.757378+00:00'
+  - page: docs/module/MOD-155-218.py.yaml
+    new: false
+    change: to_operations・_body_operation・commit_edits が生成したモデルで書き込みの操作と要求の本文を組み立てる記述に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T03:25:15.757378+00:00'
+  - page: docs/module/MOD-155-215.py.yaml
+    new: false
+    change: commit_documents が CommitDocumentsBody を受け取り、別名で JSON にして送信する記述に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T03:25:15.757378+00:00'
+  - page: docs/interface/IF-155-29.yaml
+    change: JSON の値にできない値（引用符の無い日付など）を持つ @file を 400 で断る条件と異常系のフローを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T03:25:15.757378+00:00'
+  - page: docs/library/LIB-155-34.yaml
+    change: 要求のモデルをフィールド名で組み立てる設定 allow-population-by-field-name を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T03:37:58.092304+00:00'
+scope_out:
+  - item: 403 の kinds と 409 の reason を、project-index の OpenAPI に宣言されたキーで読み取る（失敗の応答側）
+    reason: 要望は要求の本文の組み立てが対象。失敗の応答の読み取りは別の Issue で扱う
+    plan: '#417'
+  - item: 引用符の無い日付など JSON の値にできない値を持つ YAML の @file を書き込めるようにする
+    reason: 要望は要求の本文を生成したモデルで組み立てること。この PR では送信する前に 400 で断るまでにし、書き込めるようにする方法は project-index の API と合わせて決める
+    plan: '#420'

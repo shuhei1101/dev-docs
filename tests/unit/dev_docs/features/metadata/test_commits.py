@@ -93,20 +93,20 @@ def test_to_operations() -> None:
     writes, deletes, indexes = to_operations(edits, {}, {"tags:n1:update": {"tags": "t1"}})
     # 検証
     assert writes == [
-        {
-            "op": "update",
-            "id": "n1",
-            "expected_version": {"tags": "t1"},
-            "set": {"tags": ["topic:a", "topic:b"]},
-        },
-        {
-            "op": "create",
-            "id": "kind",
-            "kind": "terms",
-            "data": {"name": "種類", "description": "文書の行の ID"},
-        },
+        models.UpdateOp(
+            op="update",
+            id="n1",
+            expected_version={"tags": "t1"},
+            set={"tags": ["topic:a", "topic:b"]},
+        ),
+        models.CreateOp(
+            op="create",
+            id="kind",
+            kind="terms",
+            data={"name": "種類", "description": "文書の行の ID"},
+        ),
     ]
-    assert deletes == [{"id": "old-name", "expectedVersion": "b2c3d4"}]
+    assert deletes == [models.CommitDeleteTarget(id="old-name", expected_version="b2c3d4")]
     assert indexes == [
         ("write", 0, "tags:n1:update"),
         ("write", 1, "terms:kind:add"),
@@ -130,7 +130,11 @@ def test_to_operations_when_mapped_tags() -> None:
     # 実行
     writes, _, _ = to_operations([edit], mappings, {})
     # 検証
-    assert writes[0]["set"] == {"tags": ["topic:a", "topic:b"]}
+    assert writes == [
+        models.UpdateOp(
+            op="update", id="n1", expected_version={}, set={"tags": ["topic:a", "topic:b"]}
+        )
+    ]
 
 
 def test_to_operations_when_unmappable() -> None:
@@ -170,7 +174,9 @@ def test_to_operations_when_mapped_name() -> None:
     # 実行
     writes, _, _ = to_operations([edit], mappings, {})
     # 検証
-    assert writes[0]["set"] == {"name": "スキル"}
+    assert writes == [
+        models.UpdateOp(op="update", id="s1", expected_version={}, set={"name": "スキル"})
+    ]
 
 
 def test_commit_edits(
@@ -321,6 +327,7 @@ def test_commit_edits_when_dry_run(
     body = json.loads(sent.content)
     assert body["message"] == "差分確認"
     assert body["dryRun"] is True
+    assert {"onReferenced", "branch", "sourceConfig"}.isdisjoint(body)
 
 
 def test_commit_edits_when_mapped_tags(
@@ -648,24 +655,21 @@ def test_to_operations_when_body() -> None:
     writes, _, _ = to_operations(edits, {}, versions)
     # 検証
     assert writes == [
-        {
-            "op": "update",
-            "id": "n1",
-            "expected_version": {"items": "t1"},
-            "set": {"#items[i1].body": "修正後の本文"},
-        },
-        {
-            "op": "replace",
-            "id": "n1",
-            "expected_version": "c3d4e5",
-            "data": {"id": "n1", "name": "修正後"},
-        },
-        {
-            "op": "update",
-            "id": "n1",
-            "expected_version": "c3d4e5",
-            "set": {"@body": "# 修正後\n"},
-        },
+        models.UpdateOp(
+            op="update",
+            id="n1",
+            expected_version={"items": "t1"},
+            set={"#items[i1].body": "修正後の本文"},
+        ),
+        models.ReplaceOp(
+            op="replace",
+            id="n1",
+            expected_version="c3d4e5",
+            data={"id": "n1", "name": "修正後"},
+        ),
+        models.UpdateOp(
+            op="update", id="n1", expected_version="c3d4e5", set={"@body": "# 修正後\n"}
+        ),
     ]
 
 
@@ -826,6 +830,33 @@ def test_check_edits_when_whole_file_unparsable() -> None:
     [error] = caught.value.errors
     assert error.path == "@file"
     assert "3" in error.reason
+
+
+def test_check_edits_when_whole_file_not_json_value() -> None:
+    """JSON の値でないファイル全体（異常系）。"""
+    # 準備
+    edits = [
+        _body_edit("body:n1:@file", "@file", "id: n1\nlast_reviewed: 2026-11-03\n"),
+        _body_edit(
+            "body:n2:@file",
+            "@file",
+            "id: n2\nlast_reviewed: 2026-11-03\n",
+            doc_path="notes/n2.yaml",
+        ).model_copy(update={"doc_id": "n2"}),
+    ]
+    # 実行
+    with pytest.raises(EditsRejectedError) as caught:
+        check_edits(edits)
+    # 検証
+    assert caught.value.status_code == 400
+    assert [(item.key, item.path) for item in caught.value.errors] == [
+        ("body:n1:@file", "@file"),
+        ("body:n2:@file", "@file"),
+    ]
+    assert all(
+        item.reason == "last_reviewed: JSON の値にできない値です（date）"
+        for item in caught.value.errors
+    )
 
 
 def test_commit_edits_when_replaced(
