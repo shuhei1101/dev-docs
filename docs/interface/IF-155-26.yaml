@@ -236,7 +236,7 @@ flows:
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
         description: develop と同じ中身で、キャッシュのキーに一致するキャッシュが無いブランチ（補足『キャッシュの無いブランチ』）で、同じ層を 1 回成功させた後
-        notes: '`layer: frontend-integration` を 2 回起動し、2 回目を確認する。同じ結論になる例として、`layer: backend-unit` も 2 回起動し、2 回目に step「Python の依存を入れる」の結論が `skipped` になり、ジョブのログに uv の Python の取得（`Downloading cpython`）が無いことを確認する。続けて `layer: backend-integration` を起動し、step「Python の依存を入れる」の結論が `skipped` で、復元した uv のキャッシュで `tests/integration/server/test_update.py` が pass することを確認する'
+        notes: '`layer: frontend-integration` を 2 回起動し、2 回目を確認する。同じ結論になる例として、`layer: backend-unit` も 2 回起動し、2 回目に step「Python の依存を入れる」の結論が `skipped` になり、ジョブのログに uv の Python の取得（`Downloading cpython`）が無いことを確認する。続けて `layer: backend-integration` を起動する'
     flow: |-
       <!-- map -->
 
@@ -252,6 +252,7 @@ flows:
       - step「npm の依存を入れる」「Chromium を入れる」の結論が `skipped`
       - step「Chromium の OS の依存を入れる」の結論が `success`
       - 成果物 `test-log` があり、Playwright の集計の行を持ち、skip の件数が手元の全件実行と同じ
+      - '`layer: backend-unit` の後に起動した `layer: backend-integration` の実行で、step「Python の依存を入れる」の結論が `skipped` で、成果物 `test-log` の `tests/integration/server/test_update.py` が error なしで pass する'
     test: test_normal_when_cache_restored
   - name: 正常系（キャッシュを作成）
     summary: push で起動し、テストを回さずに依存とブラウザを入れてキャッシュを保存し、成功で終わる
@@ -439,5 +440,4 @@ tags:
   - name: topic:ブランチ
   - name: topic:周期
   - name: topic:ブラウザ
-  - name: tool:uv
 test_file: tests/e2e/workflow/test_test_yml.py
