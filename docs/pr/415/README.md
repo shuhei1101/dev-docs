@@ -1,0 +1,1 @@
+# フォルダ構成の設計書 LAY-275-1 に scripts/project-index-on-conflict.sh のエントリと .gitignore の .jsdelivr-cache の行を追加する
