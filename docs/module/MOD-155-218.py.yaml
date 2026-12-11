@@ -244,8 +244,8 @@ functions:
       2. project-indexの呼び出し.配信元の設定の取得で `metadata` を取得する
       3. 編集を始めたときの項目ごとのバージョンで、`update` の変更ごとの `expected_version` の辞書を求める
       4. 書き込みと削除への変換をし、project-indexの呼び出し.直コミットの書き込みを呼ぶ（`message` は要求の説明、`dry_run` のときは固定の説明 `差分確認`。project-index の書き込みの API は `message` を必須にしている。`baseCommit` は要求の `base_commit`）
-      5. project-indexの呼び出しが検証した 200 の本文は生成したモデルの `models.CommitDocumentsResponse`、それ以外は `models.ProblemDetail`（本文が JSON でなければ `None`）で受ける。200 でも失敗でも、契約と違う本文の `ProjectIndexResponseError` は、状態コードと検証の理由を `detail` に入れた `EditsRejectedError`（502）を送出する。200 は `results[]` の `kind`（`write`・`delete`）・`index` を変更の `key` に戻し（`status` の `replaced` は `updated` にする）、`conflict` があれば衝突の結果への変換をして `CommitResult` を返却する
-      6. 失敗の `detail` は、`models.ProblemDetail` の `detail`、無ければ状態コードを入れた既定の説明 `project-index が {status} を返却しました` にする。403 の `kinds` と 409 の `reason` は、project-index の OpenAPI に宣言が無いため、`models.ProblemDetail` の追加のキー（`model_extra`）から型を検証して読み取る（`kinds` は `list[str]`、`reason` は `not_found`・`not_ancestor`。無い・型が違うときは空とみなす）。409 の `BaseCommitUnusableError` は `title` を `BaseCommitUnusableError`、`detail` を project-index の理由にした `EditsRejectedError`（409、`errors[]` なし）を送出する。403・404・409・422 は `errors[]`（`path` の先頭の `writes[{添字}]`・`deletes[{添字}]`）と `kinds`（変更の `doc_kind` と照合する）・`docId` を変更の `key` へ戻した `EditsRejectedError` を送出する。500・502 は 502、504 と待ちの上限の打ち切りは 504 にする
+      5. project-indexの呼び出しが検証した 200 の本文は生成したモデルの `models.CommitDocumentsResponse`、それ以外は `models.ProblemDetail`（本文が JSON でなければ `None`）で受ける。200 でも失敗でも、契約と違う本文の `ProjectIndexResponseError` は、状態コードと検証の理由を `detail` に入れた `EditsRejectedError`（502）を送出する。200 は `results[]` の `kind`（`write`・`delete`）・`index` を変更の `key` に戻し（`status` は `replaced` を `updated` にしたうえで `created`・`updated`・`deleted` に限り、それ以外は 200 の契約と違う応答として `EditsRejectedError`（502）を送出する。OpenAPI は文字列とだけ宣言している）、`conflict` があれば衝突の結果への変換をして `CommitResult` を返却する
+      6. 失敗の `detail` は、`models.ProblemDetail` の `detail`、無ければ状態コードを入れた既定の説明 `project-index が {status} を返却しました` にする。403 の `kinds` と 409 の `reason` は、project-index の OpenAPI に宣言が無いため、`models.ProblemDetail` の追加のキー（`model_extra`）から型を検証して読み取る（`kinds` は `list[str]`、`reason` は `not_found`・`not_ancestor`。無い・型が違うときと、本文が `None` のときは空とみなす）。409 の `BaseCommitUnusableError` は `title` を `BaseCommitUnusableError`、`detail` を project-index の理由にした `EditsRejectedError`（409、`errors[]` なし）を送出する。403・404・409・422 は `errors[]`（`path` の先頭の `writes[{添字}]`・`deletes[{添字}]`）と `kinds`（変更の `doc_kind` と照合する）・`docId` を変更の `key` へ戻した `EditsRejectedError` を送出する。500・502 は 502、504 と待ちの上限の打ち切りは 504 にする
       7. 送信ごとに、配信元の ID・`dryRun`・変更の件数・状態コード・コミットの SHA（衝突したときは残したブランチ、打ち切ったときはその旨）を 1 行のログに出力する
     unit_tests:
       - name: test_commit_edits
@@ -346,6 +346,20 @@ functions:
         condition: 偽物が状態コード 422 の `ProjectIndexResponseError` を送出する
         mock: project-indexの呼び出し（偽物）
         expected: '`EditsRejectedError`（502）で、`detail` に 422'
+        exception: project-index の応答が書き込みの応答の型に合わない
+      - name: test_commit_edits_when_forbidden_problem_missing
+        case: 異常
+        summary: JSON でない 403 の本文
+        condition: 偽物が `(403, None)` を返却する
+        mock: project-indexの呼び出し（偽物）
+        expected: '`EditsRejectedError`（403）で、`errors[]` が空、`nextSteps` が書き込みの API から直コミットできる種類への追加の案内'
+        exception: 直コミットを許可していない種類
+      - name: test_commit_edits_when_result_status_unknown
+        case: 異常
+        summary: 知らない結果の status
+        condition: '偽物が `results[0].status: moved` の 200 を返却する'
+        mock: project-indexの呼び出し（偽物）
+        expected: '`EditsRejectedError`（502）で、`detail` に 200'
         exception: project-index の応答が書き込みの応答の型に合わない
     exceptions:
       - name: EditsRejectedError
