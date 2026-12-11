@@ -522,7 +522,7 @@ functions:
     process: |-
       1. メタデータの変更の `values` のキーが、種類ごとの列（metadata.py の `KIND_SPECS` の `kind` の行）のうち `editable` が真の列かを確認し、無い列は `errors[]` に `{key, path: 列, reason: この列は修正できません}` を入れる
       2. 同じ `doc_id` に `@file` の `body` の変更とほかの `body` の変更があれば、その文書の全ての `body` の変更を `errors[]` に `{key, path: キー, reason: 同じ文書のファイル全体の変更と並べられません}` で入れる
-      3. YAML の文書（`doc_path` が `.md` で終わらない）の `@file` を共通の YAML の読み込み（`load_yaml`、`file` は `doc_path`）で読み込み、`YamlLoadError` は `errors[]` に `{key, path: @file, reason: YamlLoadError の文字列}` を入れる。読み込めた値は生成したモデルの `YamlObject` で検証し、合格しない値（引用符の無い日付など、JSON の値でない値）は `errors[]` に `{key, path: @file, reason: 検証の理由}` を入れる
+      3. YAML の文書（`doc_path` が `.md` で終わらない）の `@file` を共通の YAML の読み込み（`load_yaml`、`file` は `doc_path`）で読み込み、`YamlLoadError` は `errors[]` に `{key, path: @file, reason: YamlLoadError の文字列}` を入れる。読み込めた値は生成したモデルの `YamlObject` で検証し、合格しない値（引用符の無い日付など JSON の値でない値と、空・リストなど最上位が辞書でない値）は `errors[]` に `{key, path: @file, reason}` を入れる。`reason` は、JSON の値でない値は `{キーのパス}: JSON の値にできない値です（{型の名前}）`（キーのパスは `items[0].at` の形式）、最上位が辞書でない値は `ファイル全体が辞書ではありません` にし、複数あるときは `、` でつなぐ
       4. `errors[]` があれば `EditsRejectedError`（400）を送出する
     unit_tests:
       - name: test_check_edits
@@ -557,7 +557,7 @@ functions:
         summary: JSON の値でないファイル全体
         condition: '引用符の無い日付（`last_reviewed: 2026-11-03`）を持つ YAML の `@file` が n1・n2 の 2 件'
         mock: なし
-        expected: '`EditsRejectedError`（400）で、`errors[].key` が 2 件の変更の `key`、`errors[].path` がどちらも `@file`'
+        expected: '`EditsRejectedError`（400）で、`errors[].key` が 2 件の変更の `key`、`errors[].path` がどちらも `@file`、`errors[].reason` が `last_reviewed: JSON の値にできない値です（date）`'
         exception: JSON の値でない値を持つ `@file`
     exceptions:
       - name: EditsRejectedError
