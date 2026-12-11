@@ -24,6 +24,7 @@ from dev_docs.features.settings.query import load_terminal_config
 from dev_docs.main import Handlers, build_handlers
 from dev_docs.server.app import build_app
 from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_mapping, as_sequence
+from dev_docs.shared.yaml_io import dump_yaml
 
 LOCAL_BASE_URL = "http://127.0.0.1:8781"
 MCP_HEADERS = {
@@ -315,6 +316,15 @@ class MockIndex:
                     "status": state["status"],
                     "errors": state["errors"],
                     "configVersion": state.get("configVersion"),
+                    # 行の `write_api_kinds`: 書き込みの API から直コミットできる種類（無ければ直コミットの設定なし）
+                    "directCommit": {
+                        "scope": [],
+                        "kinds": {},
+                        "writeApiKinds": values["write_api_kinds"],
+                        "writeApiConfig": False,
+                    }
+                    if "write_api_kinds" in values
+                    else None,
                 }
             )
         return {"settingsPath": SETTINGS_PATH, "sources": sources, "version": str(self.version)}
@@ -463,6 +473,7 @@ class MockIndex:
             "body": None if document is None else document["_body"] or None,
             "bodyPath": None if document is None else document["bodyPath"],
             "markdown": extra.get("markdown"),
+            "content": extra.get("content"),
             "conversionError": extra.get("failure") or broken,
             "updatedAt": (document or {}).get("_updated") or "2026-11-01T10:00:00+09:00",
         }
@@ -1533,8 +1544,9 @@ def body_source(
         "schemas/note.schema.yaml": json.dumps(NOTE_BODY_SCHEMA, ensure_ascii=False),
         "schemas/guide.schema.yaml": _schema(["path"], path=text, description=text),
         "schemas/terms.schema.yaml": _schema(["id", "name"], id=text, name=text),
-        "notes/n1.yaml": json.dumps(note_value("n1"), ensure_ascii=False),
-        "notes/n2.yaml": json.dumps(note_value("n2"), ensure_ascii=False),
+        # 文書の取得の `edit.source` はファイルの本文のため、利用者が記載する YAML のブロックの書式で配置する
+        "notes/n1.yaml": dump_yaml(note_value("n1")),
+        "notes/n2.yaml": dump_yaml(note_value("n2")),
         # 本文を書き込むと project-index が末尾に改行を付けて書き出すため、元から改行で終える
         "files.yaml": json.dumps(
             {"files": [{"path": "guide.md", "description": "案内"}]}, ensure_ascii=False

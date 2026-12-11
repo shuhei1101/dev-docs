@@ -1671,7 +1671,22 @@ def test_normal_when_edit_returned(
 ) -> None:
     """直コミットできる YAML と Markdown の文書に、本文の編集の情報を返却する（正常系）。"""
     # 準備
-    body_source(write_index)
+    n1_text = (
+        "# メモ n1 の原本\n"
+        "id: n1\n"
+        "title: 'メモ n1'\n"
+        "status: draft\n"
+        "summary: \"概要\"\n"
+        "items:\n"
+        "  - id: i1\n"
+        "    body: '**本文**'\n"
+        "rows:\n"
+        "  - word: a\n"
+        "    replacement: b\n"
+        "  - word: c\n"
+        "    replacement: d\n"
+    )
+    body_source(write_index, extra_files={"notes/n1.yaml": n1_text})
     env = make_server(write_index)
     refs = env.client.get("/_api/sources/sample/refs").json()
     head = next(item["commit"] for item in refs["branches"] if item["name"] == refs["defaultRef"])
@@ -1685,6 +1700,7 @@ def test_normal_when_edit_returned(
     body = note.json()
     edit = body["edit"]
     assert edit["language"] == "yaml"
+    assert edit["source"] == n1_text
     assert load_yaml(edit["source"]) == note_value("n1")
     assert head.startswith(edit["baseCommit"]) or edit["baseCommit"].startswith(head)
     assert (edit["version"], edit["kind"]) == (version, "note")
