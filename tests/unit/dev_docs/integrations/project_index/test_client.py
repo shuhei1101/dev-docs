@@ -415,6 +415,21 @@ def test_document_when_record(
     assert detail.document.metadata["aliases"] == ["作業場所"]
 
 
+def test_document_when_content(
+    fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+) -> None:
+    """ファイルの本文（正常系）。"""
+    # 準備
+    content = "# 確認した日\nid: a\nlast_reviewed: 2026-11-03\n"
+    fake_index.configs["sample"] = config_json()
+    fake_index.docs["sample"] = {None: [doc_json("a", "docs/a.yaml")]}
+    fake_index.details[("sample", "docs/a.yaml")] = {"content": content}
+    # 実行
+    detail = asyncio.run(make_client().document("sample", "docs/a.yaml"))
+    # 検証
+    assert detail.content == content
+
+
 def test_document_when_yaml_unreadable(
     fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
 ) -> None:
