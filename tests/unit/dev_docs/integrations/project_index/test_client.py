@@ -155,7 +155,7 @@ def test_request_when_not_found(
 ) -> None:
     """404 の例外ごとのモデルごとの例外（異常系）。"""
     # 準備
-    body = problem_json(404, error, **keys)
+    body = problem_json(404, error, "", **keys)
     client = _client(lambda request: httpx.Response(404, json=body))
     # 実行
     with pytest.raises(expected) as caught:
