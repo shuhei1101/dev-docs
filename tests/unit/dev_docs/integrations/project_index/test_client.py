@@ -112,31 +112,74 @@ def _missing(error: Exception) -> object:
 
 
 @pytest.mark.parametrize(
-    ("missing", "expected", "field", "value"),
+    ("error", "keys", "expected", "field", "value"),
     [
-        pytest.param("source", UnknownSourceError, _source_id, "x", id="source"),
-        pytest.param("not_served", SourceNotServedError, _violation_count, 1, id="not_served"),
-        pytest.param("ref", RefNotFoundError, _ref_argument, ("ref", "x"), id="ref"),
-        pytest.param("doc", DocumentNotFoundError, _missing, ["x"], id="doc"),
+        pytest.param(
+            "UnknownSourceError", {"value": "x"}, UnknownSourceError, _source_id, "x", id="source"
+        ),
+        pytest.param(
+            "SourceNotServedError",
+            {
+                "value": "x",
+                "errors": [{"path": "documents[0].paths", "reason": "必須のキーが無い"}],
+            },
+            SourceNotServedError,
+            _violation_count,
+            1,
+            id="not_served",
+        ),
+        pytest.param(
+            "RefNotFoundError",
+            {"value": "x"},
+            RefNotFoundError,
+            _ref_argument,
+            ("ref", "x"),
+            id="ref",
+        ),
+        pytest.param(
+            "DocumentNotFoundError",
+            {"value": "x"},
+            DocumentNotFoundError,
+            _missing,
+            ["x"],
+            id="doc",
+        ),
     ],
 )
 def test_request_when_not_found(
-    missing: str, expected: type[Exception], field: Callable[[Exception], object], value: object
+    error: str,
+    keys: PlainDict,
+    expected: type[Exception],
+    field: Callable[[Exception], object],
+    value: object,
 ) -> None:
-    """404 の missing ごとの例外と、例外に入れる値（異常系）。"""
+    """404 の例外ごとのモデルごとの例外（異常系）。"""
     # 準備
-    body = problem_json(
-        404,
-        missing=missing,
-        value="x",
-        errors=[{"path": "documents[0].paths", "reason": "必須のキーが無い"}],
-    )
+    body = problem_json(404, error, **keys)
     client = _client(lambda request: httpx.Response(404, json=body))
     # 実行
     with pytest.raises(expected) as caught:
         asyncio.run(client.request("GET", "/sources/x/docs"))
     # 検証
     assert field(caught.value) == value
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(problem_json(404, "HttpError", "Not Found"), id="http_error"),
+        pytest.param(problem_json(404, "Unknown", "見つかりません", value="x"), id="unknown_type"),
+    ],
+)
+def test_request_when_not_found_other_problem(body: PlainDict) -> None:
+    """404 で value を宣言しない例外ごとのモデルと知らない type（異常系）。"""
+    # 準備
+    client = _client(lambda request: httpx.Response(404, json=body))
+    # 実行
+    with pytest.raises(DocumentNotFoundError) as caught:
+        asyncio.run(client.request("GET", "/sources/x/docs"))
+    # 検証
+    assert caught.value.missing == [""]
 
 
 def test_request_when_unexpected_status() -> None:
@@ -568,7 +611,11 @@ def test_put_settings_sources_when_rejected(
     # 準備
     fake_index.responses[("PUT", "/settings/sources")] = (
         422,
-        problem_json(422, errors=[{"path": "sources[0].config", "reason": "必須"}]),
+        problem_json(
+            422,
+            "ValidationFailedError",
+            errors=[{"path": "sources[0].config", "reason": "必須"}],
+        ),
     )
     # 実行
     with pytest.raises(ProjectIndexRejectedError) as caught:
@@ -597,7 +644,10 @@ def test_put_settings_sources_when_conflict(
 ) -> None:
     """内容のバージョンが古い（異常系）。"""
     # 準備
-    fake_index.responses[("PUT", "/settings/sources")] = (409, problem_json(409, current="v2"))
+    fake_index.responses[("PUT", "/settings/sources")] = (
+        409,
+        problem_json(409, "SettingsVersionMismatchError", current="v2"),
+    )
     # 実行
     with pytest.raises(SettingsVersionConflictError) as caught:
         asyncio.run(make_client().put_settings_sources([{"id": "a"}], expected_version="v1"))
@@ -630,7 +680,10 @@ def test_save_settings_sources_when_conflict(
 ) -> None:
     """内容のバージョンが古い（異常系）。"""
     # 準備
-    fake_index.responses[("PUT", "/settings/sources")] = (409, problem_json(409, current="v2"))
+    fake_index.responses[("PUT", "/settings/sources")] = (
+        409,
+        problem_json(409, "SettingsVersionMismatchError", current="v2"),
+    )
     # 実行
     with pytest.raises(ProjectIndexResponseError) as caught:
         asyncio.run(make_client().save_settings_sources([{"id": "a"}], expected_version="v1"))
@@ -647,6 +700,7 @@ def test_save_settings_sources_when_invalid(
         400,
         problem_json(
             400,
+            "InvalidArgumentError",
             "引数が正しくありません: 1 件",
             errors=[{"path": "sources[1].enabled", "reason": "bool ではない"}],
         ),
@@ -690,8 +744,8 @@ def test_commit_documents() -> None:
                 422,
                 json=problem_json(
                     422,
+                    "ValidationFailedError",
                     "検査に合格しませんでした",
-                    title="ValidationFailedError",
                     errors=[{"path": "writes[0].name", "reason": "必須のキーが無い"}],
                 ),
                 headers={"Content-Type": "application/problem+json"},
@@ -714,7 +768,7 @@ def test_commit_documents() -> None:
         models.CommitDocumentsResponse(applied=True, results=[], unlinked=[], commit=None),
     )
     assert second[0] == 422
-    assert isinstance(second[1], models.ProblemDetail)
+    assert isinstance(second[1], models.ValidationFailedErrorProblem)
     assert second[1].errors == [
         models.ProblemFieldError(path="writes[0].name", reason="必須のキーが無い")
     ]
@@ -827,6 +881,18 @@ def test_commit_documents_when_problem_invalid() -> None:
         asyncio.run(client.commit_documents("sample", models.CommitDocumentsBody(message="m")))
     # 検証
     assert caught.value.status_code == 422
+
+
+def test_commit_documents_when_problem_unknown_type() -> None:
+    """知らない type の失敗の本文（異常系）。"""
+    # 準備
+    reply = problem_json(409, "Unknown", "知らない失敗です")
+    client = _client(lambda request: httpx.Response(409, json=reply))
+    # 実行
+    with pytest.raises(ProjectIndexResponseError) as caught:
+        asyncio.run(client.commit_documents("sample", models.CommitDocumentsBody(message="m")))
+    # 検証
+    assert caught.value.status_code == 409
 
 
 def test_item_versions(

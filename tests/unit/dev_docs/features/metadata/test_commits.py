@@ -247,8 +247,8 @@ def test_commit_edits_when_validation_failed(
         422,
         problem_json(
             422,
+            "ValidationFailedError",
             "検査に合格しませんでした",
-            title="ValidationFailedError",
             errors=[{"path": "writes[1].name", "reason": "必須のキーが無い"}],
         ),
     )
@@ -273,8 +273,8 @@ def test_commit_edits_when_not_permitted(
         403,
         problem_json(
             403,
+            "DirectCommitNotPermittedError",
             "直コミットを許可していない種類があります",
-            title="DirectCommitNotPermittedError",
             kinds=["note"],
             nextSteps=["sources[].direct_commit.write_api_kinds に種類を追加してください"],
         ),
@@ -287,6 +287,33 @@ def test_commit_edits_when_not_permitted(
     assert caught.value.status_code == 403
     assert [error.key for error in caught.value.errors] == ["tags:n1:update"]
     assert any("write_api_kinds" in step for step in caught.value.next_steps)
+
+
+def test_commit_edits_when_forbidden_other_problem(
+    fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+) -> None:
+    """SQLite の表の行の種類への書き込みを断った 403 の本文（異常系）。"""
+    # 準備
+    _prepare(
+        fake_index,
+        403,
+        problem_json(
+            403,
+            "ReadOnlyKindError",
+            "読み取り専用の種類には書き込めません",
+            kind="note",
+            positions=["writes[0]"],
+            errors=[{"path": "writes[0]", "reason": "note は読み取り専用の種類です"}],
+        ),
+    )
+    request = _request()
+    # 実行
+    with pytest.raises(EditsRejectedError) as caught:
+        asyncio.run(commit_edits(make_client(), "sample", request, convert=ConvertService()))
+    # 検証
+    assert caught.value.status_code == 403
+    assert caught.value.errors[0].key == "tags:n1:update"
+    assert caught.value.message == "読み取り専用の種類には書き込めません"
 
 
 def test_commit_edits_when_timed_out(
@@ -382,8 +409,8 @@ def test_commit_edits_when_base_commit_unusable(
         409,
         problem_json(
             409,
+            "BaseCommitUnusableError",
             "編集を始めたときのコミットが既定のブランチの祖先ではありません",
-            title="BaseCommitUnusableError",
             reason="not_ancestor",
         ),
     )
@@ -607,7 +634,7 @@ def test_item_expected_versions_when_base_commit_missing(
     fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
     fake_index.responses[N1_PATH] = (
         404,
-        problem_json(404, missing="ref", value=BASE_COMMIT, argument="ref"),
+        problem_json(404, "RefNotFoundError", missing="ref", value=BASE_COMMIT, argument="ref"),
     )
     # 実行
     with pytest.raises(EditsRejectedError) as caught:
@@ -939,17 +966,16 @@ def test_commit_edits_when_null_values(
 def test_commit_edits_when_null_problem_lists(
     fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
 ) -> None:
-    """失敗の null の違反と種類を空の並びとして受ける（異常系）。"""
+    """失敗の null の違反を空の並びとして受ける（異常系）。"""
     # 準備
     _prepare(
         fake_index,
         422,
         problem_json(
             422,
+            "ValidationFailedError",
             "検査に合格しませんでした",
-            title="ValidationFailedError",
             errors=None,
-            kinds=None,
         ),
     )
     request = _request()
