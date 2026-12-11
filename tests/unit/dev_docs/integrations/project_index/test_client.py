@@ -9,7 +9,12 @@ import httpx
 import pytest
 
 from dev_docs.integrations.project_index import models
-from dev_docs.integrations.project_index.client import ProjectIndexClient, build_source_view
+from dev_docs.integrations.project_index.client import (
+    PROBLEM_ADAPTER,
+    ProjectIndexClient,
+    build_source_view,
+    problem_errors,
+)
 from dev_docs.integrations.project_index.types import RefList, SourceConfig
 from dev_docs.shared.errors import (
     DocumentNotFoundError,
@@ -315,6 +320,31 @@ def test_build_source_view_when_not_git() -> None:
     view = build_source_view("notes", config, refs)
     # 検証
     assert (view.git, view.default_ref, view.config_hash) == (False, None, "abc")
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        (
+            problem_json(
+                422, "ValidationFailedError", errors=[{"path": "writes[0]", "reason": "違反"}]
+            ),
+            [("writes[0]", "違反")],
+        ),
+        (problem_json(422, "ValidationFailedError", errors=None), []),
+        (problem_json(404, "HttpError", "Not Found"), []),
+        (None, []),
+    ],
+    ids=["declared", "null", "not_declared", "no_body"],
+)
+def test_problem_errors(body: PlainDict | None, expected: list[tuple[str, str]]) -> None:
+    """errors を宣言するモデル・宣言しないモデル・本文なし（正常系）。"""
+    # 準備
+    problem = PROBLEM_ADAPTER.validate_python(body) if body is not None else None
+    # 実行
+    errors = problem_errors(problem)
+    # 検証
+    assert [(item.path, item.reason) for item in errors] == expected
 
 
 def test_list_documents(
