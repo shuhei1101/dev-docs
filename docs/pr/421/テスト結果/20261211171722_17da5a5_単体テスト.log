@@ -1,0 +1,245 @@
+# 単体テスト（TL-1）の Red の確認（テストコードの commit 17da5a5）
+
+## 1. ランナーでの全件実行（run_runner）
+実行: https://github.com/shuhei1101/dev-docs/actions/runs/48743386942
+結果: tests/unit/dev_docs/features/metadata/test_commits.py の収集で ImportError（check_whole_file_values・whole_file_contents が commits.py に無い）。実装が無いことによる失敗で、収集の失敗で層の全件が打ち切られた
+
+﻿2026-12-11T08:16:53.5810160Z ##[group]Run : > test.log
+2026-12-11T08:16:53.5810492Z ^[[36;1m: > test.log^[[0m
+2026-12-11T08:16:53.5810735Z ^[[36;1m# 結果の行を test.log と step の標準出力の両方に出す^[[0m
+2026-12-11T08:16:53.5811024Z ^[[36;1msay() { echo "$1" | tee -a test.log; }^[[0m
+2026-12-11T08:16:53.5811296Z ^[[36;1mcase "$LAYER" in^[[0m
+2026-12-11T08:16:53.5811537Z ^[[36;1m  backend-unit) limit=7 ;;^[[0m
+2026-12-11T08:16:53.5811865Z ^[[36;1m  backend-integration) limit=62; dir=tests/integration/ ;;^[[0m
+2026-12-11T08:16:53.5812175Z ^[[36;1m  frontend-unit) limit=19 ;;^[[0m
+2026-12-11T08:16:53.5812498Z ^[[36;1m  frontend-integration) limit=75; dir=tests/integration/frontend/ ;;^[[0m
+2026-12-11T08:16:53.5812835Z ^[[36;1mesac^[[0m
+2026-12-11T08:16:53.5813063Z ^[[36;1m# paths は結合テストの層の、層の結合テストのフォルダの下のパスだけを受け付ける^[[0m
+2026-12-11T08:16:53.5813331Z ^[[36;1mif [ -n "$PATHS" ]; then^[[0m
+2026-12-11T08:16:53.5813573Z ^[[36;1m  if [ -z "${dir:-}" ]; then^[[0m
+2026-12-11T08:16:53.5813844Z ^[[36;1m    say "paths は結合テストの層でだけ指定できる: layer=$LAYER"^[[0m
+2026-12-11T08:16:53.5814114Z ^[[36;1m    exit 1^[[0m
+2026-12-11T08:16:53.5814346Z ^[[36;1m  fi^[[0m
+2026-12-11T08:16:53.5814596Z ^[[36;1m  if ! printf '%s' "$PATHS" | grep -Eq '^[A-Za-z0-9_./ -]+$'; then^[[0m
+2026-12-11T08:16:53.5814962Z ^[[36;1m    say "paths に許可しない文字がある（英数字・_・.・/・-・空白だけを許可する）: $PATHS"^[[0m
+2026-12-11T08:16:53.5815253Z ^[[36;1m    exit 1^[[0m
+2026-12-11T08:16:53.5815451Z ^[[36;1m  fi^[[0m
+2026-12-11T08:16:53.5815814Z ^[[36;1m  for p in $PATHS; do^[[0m
+2026-12-11T08:16:53.5816048Z ^[[36;1m    case "$p" in^[[0m
+2026-12-11T08:16:53.5816296Z ^[[36;1m      *..*) say "paths の値が .. を含む: $p"; exit 1 ;;^[[0m
+2026-12-11T08:16:53.5816565Z ^[[36;1m    esac^[[0m
+2026-12-11T08:16:53.5816773Z ^[[36;1m    case "$p" in^[[0m
+2026-12-11T08:16:53.5816976Z ^[[36;1m      "$dir"*) ;;^[[0m
+2026-12-11T08:16:53.5817236Z ^[[36;1m      *) say "paths の値が層の結合テストのフォルダ（$dir）の外: $p"; exit 1 ;;^[[0m
+2026-12-11T08:16:53.5817529Z ^[[36;1m    esac^[[0m
+2026-12-11T08:16:53.5817755Z ^[[36;1m    if [ "$LAYER" = backend-integration ]; then^[[0m
+2026-12-11T08:16:53.5818015Z ^[[36;1m      case "$p" in^[[0m
+2026-12-11T08:16:53.5818478Z ^[[36;1m        tests/integration/frontend/*) say "paths の値が層の結合テストのフォルダの外（tests/integration/frontend/ は frontend-integration の層）: $p"; exit 1 ;;^[[0m
+2026-12-11T08:16:53.5818956Z ^[[36;1m      esac^[[0m
+2026-12-11T08:16:53.5819147Z ^[[36;1m    fi^[[0m
+2026-12-11T08:16:53.5819324Z ^[[36;1m  done^[[0m
+2026-12-11T08:16:53.5819498Z ^[[36;1mfi^[[0m
+2026-12-11T08:16:53.5819686Z ^[[36;1mcase "$LAYER" in^[[0m
+2026-12-11T08:16:53.5819952Z ^[[36;1m  backend-unit) cmd="uv run pytest tests/unit/ -v" ;;^[[0m
+2026-12-11T08:16:53.5820312Z ^[[36;1m  backend-integration) cmd="uv run pytest ${PATHS:-$dir} -v" ;;^[[0m
+2026-12-11T08:16:53.5820781Z ^[[36;1m  frontend-unit) cmd="npx vitest run --config frontend/vitest.config.ts --reporter=verbose" ;;^[[0m
+2026-12-11T08:16:53.5821377Z ^[[36;1m  frontend-integration) cmd="npx playwright test --config tests/integration/frontend/playwright.config.ts $PATHS" ;;^[[0m
+2026-12-11T08:16:53.5821811Z ^[[36;1mesac^[[0m
+2026-12-11T08:16:53.5822023Z ^[[36;1m# テストを裏で起動し、出力を test.log と step の標準出力の両方に出す^[[0m
+2026-12-11T08:16:53.5822374Z ^[[36;1msetsid -w bash -c "set -o pipefail; $cmd 2>&1 | tee -a test.log" &^[[0m
+2026-12-11T08:16:53.5822681Z ^[[36;1mpid=$!^[[0m
+2026-12-11T08:16:53.5822867Z ^[[36;1mlast=-1^[[0m
+2026-12-11T08:16:53.5823051Z ^[[36;1midle=0^[[0m
+2026-12-11T08:16:53.5823270Z ^[[36;1m# test.log の大きさを 1 秒ごとに確認し、無出力の時間が上限を超えたらテストを止める^[[0m
+2026-12-11T08:16:53.5823555Z ^[[36;1mwhile kill -0 "$pid" 2> /dev/null; do^[[0m
+2026-12-11T08:16:53.5823801Z ^[[36;1m  sleep 1^[[0m
+2026-12-11T08:16:53.5824001Z ^[[36;1m  size=$(stat -c %s test.log)^[[0m
+2026-12-11T08:16:53.5824253Z ^[[36;1m  if [ "$size" = "$last" ]; then^[[0m
+2026-12-11T08:16:53.5824637Z ^[[36;1m    idle=$((idle + 1))^[[0m
+2026-12-11T08:16:53.5824855Z ^[[36;1m  else^[[0m
+2026-12-11T08:16:53.5825035Z ^[[36;1m    idle=0^[[0m
+2026-12-11T08:16:53.5825226Z ^[[36;1m    last=$size^[[0m
+2026-12-11T08:16:53.5825431Z ^[[36;1m  fi^[[0m
+2026-12-11T08:16:53.5825974Z ^[[36;1m  if [ "$idle" -gt "$limit" ]; then^[[0m
+2026-12-11T08:16:53.5826239Z ^[[36;1m    kill -- "-$pid"^[[0m
+2026-12-11T08:16:53.5826630Z ^[[36;1m    say "出力が ${limit} 秒変わらなかったため、テストを止めた"^[[0m
+2026-12-11T08:16:53.5826884Z ^[[36;1m    exit 1^[[0m
+2026-12-11T08:16:53.5827068Z ^[[36;1m  fi^[[0m
+2026-12-11T08:16:53.5827241Z ^[[36;1mdone^[[0m
+2026-12-11T08:16:53.5827419Z ^[[36;1mwait "$pid"^[[0m
+2026-12-11T08:16:53.5856954Z shell: /usr/bin/bash -e {0}
+2026-12-11T08:16:53.5857214Z env:
+2026-12-11T08:16:53.5857421Z   UV_PYTHON_PREFERENCE: only-managed
+2026-12-11T08:16:53.5857730Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-12-11T08:16:53.5858052Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-11T08:16:53.5858326Z   LAYER: backend-unit
+2026-12-11T08:16:53.5858535Z   PATHS: 
+2026-12-11T08:16:53.5858718Z   PYTHONUNBUFFERED: 1
+2026-12-11T08:16:53.5858913Z ##[endgroup]
+2026-12-11T08:16:53.6503112Z    Building dev-docs @ file:///home/runner/work/dev-docs/dev-docs
+2026-12-11T08:16:53.9709384Z       Built dev-docs @ file:///home/runner/work/dev-docs/dev-docs
+2026-12-11T08:16:53.9722612Z Uninstalled 1 package in 0.26ms
+2026-12-11T08:16:53.9728838Z Installed 1 package in 0.61ms
+2026-12-11T08:16:54.6943192Z ============================= test session starts ==============================
+2026-12-11T08:16:54.6948372Z platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0 -- /home/runner/work/dev-docs/dev-docs/.venv/bin/python
+2026-12-11T08:16:54.6956245Z cachedir: .pytest_cache
+2026-12-11T08:16:54.6956709Z rootdir: /home/runner/work/dev-docs/dev-docs
+2026-12-11T08:16:54.6957024Z configfile: pyproject.toml
+2026-12-11T08:16:54.6957367Z plugins: anyio-4.15.1, typeguard-4.7.0, platformdirs-4.14.9
+2026-12-11T08:16:56.8980952Z collecting ... collected 680 items / 1 error
+2026-12-11T08:16:56.9523321Z 
+2026-12-11T08:16:56.9524121Z ==================================== ERRORS ====================================
+2026-12-11T08:16:56.9524971Z ____ ERROR collecting tests/unit/dev_docs/features/metadata/test_commits.py ____
+2026-12-11T08:16:56.9526362Z ImportError while importing test module '/home/runner/work/dev-docs/dev-docs/tests/unit/dev_docs/features/metadata/test_commits.py'.
+2026-12-11T08:16:56.9527329Z Hint: make sure your test modules/packages have valid Python names.
+2026-12-11T08:16:56.9527886Z Traceback:
+2026-12-11T08:16:56.9528401Z tests/unit/dev_docs/features/metadata/test_commits.py:12: in <module>
+2026-12-11T08:16:56.9528995Z     from dev_docs.features.metadata.commits import (
+2026-12-11T08:16:56.9530252Z E   ImportError: cannot import name 'check_whole_file_values' from 'dev_docs.features.metadata.commits' (/home/runner/work/dev-docs/dev-docs/src/dev_docs/features/metadata/commits.py)
+2026-12-11T08:16:56.9536514Z =========================== short test summary info ============================
+2026-12-11T08:16:56.9537218Z ERROR tests/unit/dev_docs/features/metadata/test_commits.py
+2026-12-11T08:16:56.9537874Z !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+2026-12-11T08:16:56.9538321Z =============================== 1 error in 2.26s ===============================
+2026-12-11T08:16:57.6148406Z ##[error]Process completed with exit code 2.
+
+## 2. 収集の失敗で回らなかったファイルを手元の個別実行（run_one）で回した出力
+$ uv run pytest tests/unit/dev_docs/integrations/project_index/test_client.py tests/unit/dev_docs/features/view/test_edit.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-metadata-commit-unquoted-date-yaml-file/.venv/bin/python
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-metadata-commit-unquoted-date-yaml-file
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 71 items
+
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_refused PASSED [  1%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_timeout PASSED [  2%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_total_timeout PASSED [  4%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[source] PASSED [  5%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[not_served] PASSED [  7%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[ref] PASSED [  8%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[doc] PASSED [  9%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_unexpected_status PASSED [ 11%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_sources PASSED [ 12%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view PASSED [ 14%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view_when_not_git PASSED [ 15%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view_when_source_unknown PASSED [ 16%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_config PASSED [ 18%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_build_source_view_when_not_git PASSED [ 19%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_documents PASSED [ 21%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_fetch_document_list PASSED [ 22%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_fetch_document_list_when_contract_violated PASSED [ 23%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_documents_when_records PASSED [ 25%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_failure PASSED [ 26%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_record PASSED [ 28%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_content FAILED [ 29%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_yaml_unreadable PASSED [ 30%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_decisions PASSED [ 32%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_decision_when_ambiguous PASSED [ 33%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_search PASSED [ 35%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_refs_when_not_git PASSED [ 36%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_settings_sources PASSED [ 38%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources PASSED [ 39%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_rejected PASSED [ 40%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_expected_version PASSED [ 42%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_conflict PASSED [ 43%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources PASSED [ 45%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources_when_conflict PASSED [ 46%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources_when_invalid PASSED [ 47%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_sources_when_loading PASSED [ 49%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents PASSED [ 50%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_timed_out PASSED [ 52%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_conflict PASSED [ 53%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_response_invalid PASSED [ 54%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_problem_unparsable PASSED [ 56%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_problem_invalid PASSED [ 57%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_item_versions PASSED [ 59%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_item_versions_when_missing PASSED [ 60%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_search_when_excluded PASSED [ 61%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_search_when_match_count PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit FAILED [ 64%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_record FAILED [ 66%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_markdown PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[not-write-api-kind] PASSED [ 69%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[sqlite] PASSED [ 70%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[metadata-only] PASSED [ 71%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[not-markdown-body] PASSED [ 73%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_converter PASSED [ 74%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_failure PASSED [ 76%]
+tests/unit/dev_docs/features/view/test_edit.py::test_dump_source PASSED  [ 77%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks PASSED [ 78%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_keyed_array PASSED [ 80%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_sections PASSED [ 81%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_hidden PASSED [ 83%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_ranges_missing PASSED [ 84%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths PASSED [ 85%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_markdown PASSED [ 87%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[not-markdown-body] PASSED [ 88%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[metadata-only] PASSED [ 90%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[not-write-api-kind] PASSED [ 91%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_rendered PASSED [ 92%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document PASSED [ 94%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_yaml_invalid PASSED [ 95%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_converter PASSED [ 97%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_markdown PASSED [ 98%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_missing PASSED [100%]
+
+=================================== FAILURES ===================================
+__________________________ test_document_when_content __________________________
+
+fake_index = FakeIndex(configs={'sample': {'_source': 'sample', '_git': True, 'nav': None, 'documents': [{'id': 'rules', 'paths': [...s'}, responses={}, refused=False, requests=[<Request('GET', 'http://127.0.0.1:8786/sources/sample/docs/docs/a.yaml')>])
+make_client = <function make_client.<locals>._make at 0x7164e455c9e0>
+
+    def test_document_when_content(
+        fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+    ) -> None:
+        """ファイルの本文（正常系）。"""
+        # 準備
+        content = "# 確認した日\nid: a\nlast_reviewed: 2026-11-03\n"
+        fake_index.configs["sample"] = config_json()
+        fake_index.docs["sample"] = {None: [doc_json("a", "docs/a.yaml")]}
+        fake_index.details[("sample", "docs/a.yaml")] = {"content": content}
+        # 実行
+        detail = asyncio.run(make_client().document("sample", "docs/a.yaml"))
+        # 検証
+>       assert detail.content == content
+               ^^^^^^^^^^^^^^
+E       AttributeError: 'DocumentDetail' object has no attribute 'content'
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:430: AttributeError
+___________________________ test_build_document_edit ___________________________
+
+make_document = <function make_document.<locals>._make at 0x7164e4627ed0>
+
+    def test_build_document_edit(make_document: Callable[..., IndexedDocument]) -> None:
+        """YAML の文書（正常系）。"""
+        # 準備
+        content = "# n1 の文書\nid: n1\ntitle: n1\nstatus: 'draft'\n"
+>       detail = DocumentDetail(document=_n1(make_document), content=content)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DocumentDetail.__init__() got an unexpected keyword argument 'content'
+
+tests/unit/dev_docs/features/view/test_edit.py:174: TypeError
+_____________________ test_build_document_edit_when_record _____________________
+
+make_document = <function make_document.<locals>._make at 0x7164e45e8ca0>
+
+    def test_build_document_edit_when_record(make_document: Callable[..., IndexedDocument]) -> None:
+        """records の行の YAML の文書（正常系）。"""
+        # 準備
+        document = _n1(make_document)
+>       detail = DocumentDetail(document=document, content=None)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DocumentDetail.__init__() got an unexpected keyword argument 'content'
+
+tests/unit/dev_docs/features/view/test_edit.py:198: TypeError
+=========================== short test summary info ============================
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_content
+FAILED tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit
+FAILED tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_record
+========================= 3 failed, 68 passed in 1.21s =========================
+
+## 判定
+- test_commits.py: 収集の ImportError（追加する check_whole_file_values・whole_file_contents が無い）
+- test_document_when_content: DocumentDetail が content を持たない（AttributeError）
+- test_build_document_edit・test_build_document_edit_when_record: DocumentDetail が content を受けない（TypeError）
+- 実装の前から pass したテストのうち、この作業で追加・改修したテストは無い
