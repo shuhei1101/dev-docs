@@ -106,7 +106,7 @@ def test_to_operations() -> None:
             data={"name": "種類", "description": "文書の行の ID"},
         ),
     ]
-    assert deletes == [models.CommitDeleteTarget(id="old-name", expectedVersion="b2c3d4")]
+    assert deletes == [models.CommitDeleteTarget(id="old-name", expected_version="b2c3d4")]
     assert indexes == [
         ("write", 0, "tags:n1:update"),
         ("write", 1, "terms:kind:add"),

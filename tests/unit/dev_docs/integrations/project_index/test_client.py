@@ -704,7 +704,7 @@ def test_commit_documents() -> None:
         return next(replies)
 
     client = _client(record)
-    body = models.CommitDocumentsBody(writes=[], deletes=[], message="m", dryRun=False)
+    body = models.CommitDocumentsBody(writes=[], deletes=[], message="m", dry_run=False)
     # 実行
     first = asyncio.run(client.commit_documents("sample", body))
     second = asyncio.run(client.commit_documents("sample", body))
@@ -772,7 +772,7 @@ def test_commit_documents_when_conflict() -> None:
         return httpx.Response(200, json=reply)
 
     client = _client(record)
-    body = models.CommitDocumentsBody(message="m", dryRun=False, baseCommit="0a1b2c3")
+    body = models.CommitDocumentsBody(message="m", dry_run=False, base_commit="0a1b2c3")
     # 実行
     result = asyncio.run(client.commit_documents("sample", body))
     # 検証
