@@ -93,7 +93,7 @@ def _conflict_current(response: httpx.Response) -> str:
     return ""
 
 
-def _problem_errors(problem: models.ProblemDetail | None) -> list[models.ProblemFieldError]:
+def problem_errors(problem: models.ProblemDetail | None) -> list[models.ProblemFieldError]:
     """例外ごとのモデルが宣言した `errors[]`（宣言しない・null なら空）。"""
     errors: list[models.ProblemFieldError] | None = getattr(problem, "errors", None)
     return errors or []
@@ -201,7 +201,7 @@ class ProjectIndexClient:
         problem = _problem(response)
         # 本文を参照できない・キーを宣言しない・null のときは、文字列を空・`errors[]` を空として扱う
         detail = (problem.detail if problem is not None else None) or ""
-        errors = _problem_errors(problem)
+        errors = problem_errors(problem)
         if status == HTTP_NOT_FOUND:
             # 404 は例外ごとのモデルで分ける
             match problem:

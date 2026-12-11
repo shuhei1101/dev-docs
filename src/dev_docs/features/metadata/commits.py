@@ -15,7 +15,7 @@ from dev_docs.features.convert.service import ConvertService
 from dev_docs.features.metadata.metadata import KIND_SPECS, key_mapping
 from dev_docs.features.view.edit import WHOLE_FILE_PATH, body_item_paths
 from dev_docs.integrations.project_index import models
-from dev_docs.integrations.project_index.client import ProjectIndexClient
+from dev_docs.integrations.project_index.client import ProjectIndexClient, problem_errors
 from dev_docs.shared.api_model import ApiModel
 from dev_docs.shared.errors import (
     DevDocsError,
@@ -470,12 +470,6 @@ def _violation(
     return EditError(key=key, path=rest, reason=item.reason or detail)
 
 
-def _problem_errors(body: models.ProblemDetail | None) -> list[models.ProblemFieldError]:
-    """例外ごとのモデルが宣言した `errors[]`（本文が無い・宣言しない・null なら空）。"""
-    errors: list[models.ProblemFieldError] | None = getattr(body, "errors", None)
-    return errors or []
-
-
 def _rejected(
     status: int,
     body: models.ProblemDetail | None,
@@ -510,7 +504,7 @@ def _rejected(
         )
     # 読み取り専用の種類・文書が無い・未コミットの変更・プッシュの拒否・検査に合格しない: 違反を変更へ戻す
     if status in (HTTP_FORBIDDEN, HTTP_NOT_FOUND, HTTP_CONFLICT, HTTP_UNPROCESSABLE):
-        errors = [_violation(item, indexes, detail) for item in _problem_errors(body)]
+        errors = [_violation(item, indexes, detail) for item in problem_errors(body)]
         return EditsRejectedError(
             message=detail, status_code=status, errors=errors, next_steps=next_steps
         )
