@@ -320,7 +320,7 @@ classes:
           1. 呼び出しの共通の手順で `GET /sources/{source}/docs/{path}` を呼ぶ。クエリは `ref` と、`document_id` があれば `id`
           2. 応答の検証で `models.DocumentValueResponse` にする
           3. `value` が `None` なら `document` を `None` にする。それ以外は、`metadata` の `id`・`kind` を `id`・`kind` に、`metadata` の `id`・`kind`・`name`・`description`・`tags`・`visibility` に `metadata.common_keys` の値を持つキー（`None` でないときだけ。`model_dump(mode="json", exclude_none=True)`）を重ねたものを `metadata` にして、`path`・`value`・`body`・`body_path`、`updated_at` を `updated` にして `IndexedDocument` を作る（`version` は空、`record_index` は `None`）
-          4. `markdown` と、`conversion_error` を `IndexFailure` にした `failure` を入れて返却する
+          4. `markdown`・`content` と、`conversion_error` を `IndexFailure` にした `failure` を入れて返却する
         unit_tests:
           - name: test_document_when_failure
             case: 正常
@@ -334,6 +334,12 @@ classes:
             condition: '`path="notes/files.yaml"`・`document_id="n-1"`、応答が `body`・`bodyPath`・`updatedAt` と `metadata.commonKeys: {aliases: [作業場所]}` を持つ'
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
             expected: 要求のクエリに `id=n-1` があり、`document` の `id` が `n-1`、`body`・`body_path` が応答の値、`updated` がタイムゾーン付きの日時、`metadata` の `aliases` が `[作業場所]`
+          - name: test_document_when_content
+            case: 正常
+            summary: ファイルの本文
+            condition: '`content` にコメントの行と引用符の無い日付を持つ YAML の文字列を持つ応答'
+            mock: '`httpx.MockTransport` で project-index の応答を返却する'
+            expected: '`content` が応答の文字列のまま'
           - name: test_document_when_yaml_unreadable
             case: 正常
             summary: YAML を読み込めない
