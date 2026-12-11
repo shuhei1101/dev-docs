@@ -216,7 +216,7 @@ functions:
   process: |-
     1. 文書の種類が `write_api_kinds` に無い、`config` の文書の行が `sqlite` を持つ、`detail.failure` がある、のどれかなら `None` を返却する
     2. 本文のファイルを持つ文書（`body_path` がある）は、`body_path` が `.md` で終わり、種類が `config` の `direct_commit.metadata_only_kinds` に無いときだけ、`language` を `markdown`、`source` を文書の `body`、`blocks` を空、`title_block` を `None` にする。それ以外の本文のファイルを持つ文書は `None` を返却する
-    3. YAML の文書は、`language` を `yaml`、`source` を編集の元の内容の書き出し（文書の値）にする。`converters[]` を指す行（`detail.markdown` がある）は `blocks` を空、`title_block` を `None` にし、それ以外は表示した場所で修正できる項目の取り出し（文書の値・行の `schema`・`item_ranges`）の結果にする
+    3. YAML の文書は、`language` を `yaml`、`source` を `detail.content`（ファイルの本文）にする。`detail.content` が `None`（`records` の行の文書）のときは編集の元の内容の書き出し（文書の値）にする。`converters[]` を指す行（`detail.markdown` がある）は `blocks` を空、`title_block` を `None` にし、それ以外は表示した場所で修正できる項目の取り出し（文書の値・行の `schema`・`item_ranges`）の結果にする
     4. `doc_id`・`kind` は文書の `id`・`kind`、`file_path` は `body_path`（無ければ `path`）にし、`version`・`base_commit` と合わせて返却する
   unit_tests:
   - name: test_build_document_edit
@@ -224,7 +224,13 @@ functions:
     summary: YAML の文書
     condition: '`write_api_kinds` に `note` があり、`status`（`enum`）・`summary`・`items`（`x-key: id` で要素に `body`（`contentMediaType: text/markdown`））・`rows`（`word`・`replacement`）を持つ n1 と、その `item_ranges`'
     mock: なし
-    expected: '`language` が `yaml`、`blocks[].path` が `status`・`summary`・`#items[i1].body`・`rows`、`type` が `enum`・`string`・`markdown`・`table`、`title_block.path` が `title`'
+    expected: '`language` が `yaml`、`source` が `detail.content`、`blocks[].path` が `status`・`summary`・`#items[i1].body`・`rows`、`type` が `enum`・`string`・`markdown`・`table`、`title_block.path` が `title`'
+  - name: test_build_document_edit_when_record
+    case: 正常
+    summary: records の行の YAML の文書
+    condition: '`detail.content` が `None` の YAML の文書'
+    mock: なし
+    expected: '`language` が `yaml`、`source` が編集の元の内容の書き出し（文書の値）の結果'
   - name: test_build_document_edit_when_markdown
     case: 正常
     summary: Markdown の本文

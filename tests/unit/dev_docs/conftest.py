@@ -80,12 +80,14 @@ def value_json(
     path: str,
     *,
     item_versions: dict[str, str] | None,
+    content: str | None = None,
     source: str = "sample",
     ref: str = "develop",
 ) -> PlainDict:
-    """文書の取得（IF-25）の応答のうち、項目ごとのバージョンだけを使用する本文を作る。
+    """文書の取得（IF-25）の応答のうち、項目ごとのバージョンとファイルの本文だけを使用する本文を作る。
 
     `item_versions` が `None` のときは `itemVersions` を持たない応答にする。
+    `content` は 1 ファイル 1 文書の YAML の文書のファイルの本文（`records` の行の文書は `None`）。
     """
     body: PlainDict = {
         "source": source,
@@ -95,6 +97,7 @@ def value_json(
         "schema": None,
         "metadata": None,
         "updatedAt": "2026-11-01T10:00:00+09:00",
+        "content": content,
     }
     if item_versions is not None:
         body["itemVersions"] = item_versions
@@ -169,7 +172,7 @@ class FakeIndex:
     入出力は shuhei1101/project-index の develop の `2588d67` の IF-22〜IF-32 に沿う。
 
     `docs` は配信元 → リビジョン（`None` は既定）→ 文書の並び、
-    `details` は（配信元・パス）→ 文書の取得に追加する値（`markdown`・`failure`・`document`）、
+    `details` は（配信元・パス）→ 文書の取得に追加する値（`markdown`・`content`・`failure`・`document`）、
     `unreadable` は配信元 → YAML として読み込めないファイル（文書の取得の `conversionError`）、
     `responses` は（メソッド・パス）→（ステータス・本文）の上書き。
     """
@@ -251,6 +254,7 @@ class FakeIndex:
                 "body": None if document is None else document["_body"] or None,
                 "bodyPath": None if document is None else document["bodyPath"],
                 "markdown": extra.get("markdown"),
+                "content": extra.get("content"),
                 "conversionError": failure,
                 "updatedAt": (document or {}).get("_updated") or "2026-11-01T10:00:00+09:00",
             },

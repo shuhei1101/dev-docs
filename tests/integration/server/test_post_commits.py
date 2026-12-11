@@ -19,8 +19,10 @@ from .conftest import (
     RealIndex,
     ServerEnv,
     body_source,
+    doc,
     metadata_source,
     note_value,
+    row,
 )
 
 URL = "/_api/sources/sample/commits"
@@ -726,6 +728,37 @@ def test_normal_when_whole_file_edit_conflicted(
     assert _git(source.bare, "rev-parse", "develop") == pushed
 
 
+def test_normal_when_whole_file_has_non_json_value(
+    write_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """引用符の無い日付とコメントを持つ YAML の @file を、書き換えた文字列のまま書き込む（正常系）。"""
+    # 準備
+    source = body_source(write_index)
+    env = make_server(write_index)
+    n2 = _doc_edit(env, "notes/n2")
+    written = (
+        "# 見直した日を残す\n"
+        + _replaced(n2, "summary: 概要", "summary: 修正後")
+        + "last_reviewed: 2026-11-03\n"
+    )
+    edit = _body_edit(n2, "@file", written)
+    # 実行
+    response = env.client.post(
+        URL,
+        json={"edits": [edit], "message": MESSAGE, "baseCommit": n2["baseCommit"]},
+        headers=SAME_ORIGIN,
+    )
+    # 検証
+    data = response.json()
+    assert response.status_code == 200, data
+    assert data["applied"] is True
+    assert [(item["key"], item["status"]) for item in data["results"]] == [(edit["key"], "updated")]
+    remote = _git(source.bare, "show", "develop:notes/n2.yaml")
+    assert remote == written.rstrip("\n")
+    assert "# 見直した日を残す" in remote
+    assert "last_reviewed: 2026-11-03" in remote
+
+
 def test_error_when_whole_file_unparsable(
     mock_index: MockIndex, make_server: Callable[..., ServerEnv]
 ) -> None:
@@ -761,19 +794,25 @@ def test_error_when_whole_file_unparsable(
 def test_error_when_whole_file_not_json_value(
     mock_index: MockIndex, make_server: Callable[..., ServerEnv]
 ) -> None:
-    """JSON の値にできない値を持つ @file を、project-index へ送信せずに断る（異常系）。"""
+    """JSON の値にできない値を持つ records の行の文書の @file を、project-index へ送信せずに断る（異常系）。"""
     # 準備
-    mock_index.serve("sample", IndexSource())
+    term = doc("t1", "glossary.yaml", kind="terms", data={"id": "t1", "name": "用語"})
+    terms = row("terms", ["glossary.yaml"], records="terms")
+    mock_index.serve(
+        "sample",
+        IndexSource(documents=[terms], docs={"0a1b2c3": [term]}),
+        write_api_kinds=["terms"],
+    )
     env = make_server(mock_index)
     edit = {
-        "key": "body:n2:@file",
+        "key": "body:t1:@file",
         "kind": "body",
         "op": "update",
-        "docId": "n2",
-        "docKind": "note",
-        "expectedVersion": "v1",
-        "docPath": "notes/n2.yaml",
-        "values": {"@file": "id: n2\ntitle: メモ\nlast_reviewed: 2026-11-03\n"},
+        "docId": "t1",
+        "docKind": "terms",
+        "expectedVersion": "v-t1",
+        "docPath": "glossary.yaml",
+        "values": {"@file": "id: t1\nname: 用語\nlast_reviewed: 2026-11-03\n"},
     }
     # 実行
     response = env.client.post(
@@ -785,7 +824,7 @@ def test_error_when_whole_file_not_json_value(
     data = response.json()
     assert response.status_code == 400, data
     [error] = data["errors"]
-    assert (error["key"], error["path"]) == ("body:n2:@file", "@file")
+    assert (error["key"], error["path"]) == ("body:t1:@file", "@file")
     assert "last_reviewed" in error["reason"]
     assert not [item for item in mock_index.received if item[1].endswith("/commits")]
 

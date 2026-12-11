@@ -14,10 +14,12 @@ from dev_docs.features.metadata.commits import (
     Edit,
     EditsRejectedError,
     check_edits,
+    check_whole_file_values,
     commit_edits,
     item_expected_versions,
     to_conflict,
     to_operations,
+    whole_file_contents,
 )
 from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.client import ProjectIndexClient
@@ -28,6 +30,7 @@ from ...conftest import FakeIndex, config_json, doc_json, problem_json, value_js
 
 COMMITS_PATH = ("POST", "/sources/sample/commits")
 N1_PATH = ("GET", "/sources/sample/docs/notes/n1.yaml")
+GLOSSARY_PATH = ("GET", "/sources/sample/docs/glossary.yaml")
 BASE_COMMIT = "0a1b2c3"
 N1_VERSIONS = {"id": "i1", "name": "m1", "tags": "t1"}
 CONFIG_ROWS = [
@@ -90,7 +93,7 @@ def test_to_operations() -> None:
     # 準備
     edits = _edits()
     # 実行
-    writes, deletes, indexes = to_operations(edits, {}, {"tags:n1:update": {"tags": "t1"}})
+    writes, deletes, indexes = to_operations(edits, {}, {"tags:n1:update": {"tags": "t1"}}, {})
     # 検証
     assert writes == [
         models.UpdateOp(
@@ -128,7 +131,7 @@ def test_to_operations_when_mapped_tags() -> None:
     )
     mappings = {"note": {"tags": "tags[].name"}}
     # 実行
-    writes, _, _ = to_operations([edit], mappings, {})
+    writes, _, _ = to_operations([edit], mappings, {}, {})
     # 検証
     assert writes == [
         models.UpdateOp(
@@ -152,7 +155,7 @@ def test_to_operations_when_unmappable() -> None:
     mappings = {"skill": {"name": "skill.path"}}
     # 実行
     with pytest.raises(EditsRejectedError) as caught:
-        to_operations([edit], mappings, {})
+        to_operations([edit], mappings, {}, {})
     # 検証
     assert caught.value.status_code == 400
     assert [error.key for error in caught.value.errors] == ["aliases:s1:update"]
@@ -172,7 +175,7 @@ def test_to_operations_when_mapped_name() -> None:
     )
     mappings = {"skill": {"name": "title"}}
     # 実行
-    writes, _, _ = to_operations([edit], mappings, {})
+    writes, _, _ = to_operations([edit], mappings, {}, {})
     # 検証
     assert writes == [
         models.UpdateOp(op="update", id="s1", expected_version={}, set={"name": "スキル"})
@@ -668,18 +671,25 @@ def _body_edit(
 def test_to_operations_when_body() -> None:
     """本文の変更を変換する（正常系）。"""
     # 準備
+    whole = "# 確認した日\nid: n1\nlast_reviewed: 2026-11-03\n"
     edits = [
         _body_edit("body:n1:#items[i1].body", "#items[i1].body", "修正後の本文"),
-        _body_edit("body:n1:@file", "@file", "id: n1\nname: 修正後\n"),
+        _body_edit("body:n1:@file", "@file", whole),
+        _body_edit(
+            "body:t1:@file", "@file", "id: t1\nname: 修正後\n", doc_path="glossary.yaml"
+        ).model_copy(update={"doc_id": "t1"}),
         _body_edit("body:guide:@file", "@file", "# 修正後\n", doc_path="guide.md"),
     ]
     versions: dict[str, dict[str, str] | str] = {
         "body:n1:#items[i1].body": {"items": "t1"},
         "body:n1:@file": "c3d4e5",
+        "body:t1:@file": "c3d4e5",
         "body:guide:@file": "c3d4e5",
     }
+    # n1 はファイルの本文を持つ文書、t1 は records の行の文書
+    contents = {"body:n1:@file": "id: n1\n", "body:t1:@file": None}
     # 実行
-    writes, _, _ = to_operations(edits, {}, versions)
+    writes, _, _ = to_operations(edits, {}, versions, contents)
     # 検証
     assert writes == [
         models.UpdateOp(
@@ -688,16 +698,21 @@ def test_to_operations_when_body() -> None:
             expected_version={"items": "t1"},
             set={"#items[i1].body": "修正後の本文"},
         ),
+        models.ReplaceOp(op="replace", id="n1", expected_version="c3d4e5", content=whole),
         models.ReplaceOp(
             op="replace",
-            id="n1",
+            id="t1",
             expected_version="c3d4e5",
-            data={"id": "n1", "name": "修正後"},
+            data={"id": "t1", "name": "修正後"},
         ),
         models.UpdateOp(
             op="update", id="n1", expected_version="c3d4e5", set={"@body": "# 修正後\n"}
         ),
     ]
+    # content で送信する操作は data を持たず、data で送信する操作は content を持たない
+    assert writes[1].model_dump(exclude_none=True).keys() >= {"content"}
+    assert "data" not in writes[1].model_dump(exclude_none=True)
+    assert "content" not in writes[2].model_dump(exclude_none=True)
 
 
 def test_to_operations_when_whole_file_unparsable() -> None:
@@ -706,7 +721,7 @@ def test_to_operations_when_whole_file_unparsable() -> None:
     edit = _body_edit("body:n1:@file", "@file", "id: n1\nname: a\n\tsummary: b\n")
     # 実行
     with pytest.raises(EditsRejectedError) as caught:
-        to_operations([edit], {}, {"body:n1:@file": "c3d4e5"})
+        to_operations([edit], {}, {"body:n1:@file": "c3d4e5"}, {"body:n1:@file": None})
     # 検証
     assert caught.value.status_code == 400
     assert caught.value.errors[0].path == "@file"
@@ -859,31 +874,123 @@ def test_check_edits_when_whole_file_unparsable() -> None:
     assert "3" in error.reason
 
 
-def test_check_edits_when_whole_file_not_json_value() -> None:
-    """JSON の値でないファイル全体（異常系）。"""
+def test_check_whole_file_values() -> None:
+    """content で送信するファイル全体（正常系）。"""
+    # 準備
+    edit = _body_edit("body:n1:@file", "@file", "id: n1\nlast_reviewed: 2026-11-03\n")
+    # 実行・検証（例外を送出しない）
+    check_whole_file_values([edit], {"body:n1:@file": "id: n1\n"})
+
+
+def test_check_whole_file_values_when_not_json_value() -> None:
+    """JSON の値でない records の行の文書のファイル全体（異常系）。"""
     # 準備
     edits = [
-        _body_edit("body:n1:@file", "@file", "id: n1\nlast_reviewed: 2026-11-03\n"),
         _body_edit(
-            "body:n2:@file",
+            "body:t1:@file",
             "@file",
-            "id: n2\nlast_reviewed: 2026-11-03\n",
-            doc_path="notes/n2.yaml",
-        ).model_copy(update={"doc_id": "n2"}),
+            "id: t1\nlast_reviewed: 2026-11-03\n",
+            doc_path="glossary.yaml",
+        ).model_copy(update={"doc_id": "t1"}),
+        _body_edit(
+            "body:t2:@file",
+            "@file",
+            "id: t2\nlast_reviewed: 2026-11-03\n",
+            doc_path="glossary.yaml",
+        ).model_copy(update={"doc_id": "t2"}),
     ]
+    contents: dict[str, str | None] = {"body:t1:@file": None, "body:t2:@file": None}
     # 実行
     with pytest.raises(EditsRejectedError) as caught:
-        check_edits(edits)
+        check_whole_file_values(edits, contents)
     # 検証
     assert caught.value.status_code == 400
     assert [(item.key, item.path) for item in caught.value.errors] == [
-        ("body:n1:@file", "@file"),
-        ("body:n2:@file", "@file"),
+        ("body:t1:@file", "@file"),
+        ("body:t2:@file", "@file"),
     ]
     assert all(
         item.reason == "last_reviewed: JSON の値にできない値です（date）"
         for item in caught.value.errors
     )
+
+
+def test_whole_file_contents(
+    fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+) -> None:
+    """ファイル全体の変更だけを取得する（正常系）。"""
+    # 準備
+    fake_index.responses[N1_PATH] = (
+        200,
+        value_json("notes/n1.yaml", item_versions=N1_VERSIONS, content="id: n1\n"),
+    )
+    fake_index.responses[GLOSSARY_PATH] = (
+        200,
+        value_json("glossary.yaml", item_versions={"id": "i1"}, content=None),
+    )
+    request = _request(
+        edits=[
+            _body_edit("body:n1:@file", "@file", "id: n1\nname: 修正後\n"),
+            _body_edit("body:t1:@file", "@file", "id: t1\n", doc_path="glossary.yaml").model_copy(
+                update={"doc_id": "t1"}
+            ),
+            _body_edit("body:n2:summary", "summary", "修正後", doc_path="notes/n2.yaml").model_copy(
+                update={"doc_id": "n2"}
+            ),
+            _body_edit("body:guide:@file", "@file", "# 修正後\n", doc_path="guide.md"),
+        ]
+    )
+    # 実行
+    contents = asyncio.run(whole_file_contents(make_client(), "sample", request))
+    # 検証
+    assert contents == {"body:n1:@file": "id: n1\n", "body:t1:@file": None}
+    fetched = [item for item in fake_index.requests if item.method == "GET"]
+    assert sorted(
+        (item.url.path, item.url.params.get("ref"), item.url.params.get("id")) for item in fetched
+    ) == [
+        ("/sources/sample/docs/glossary.yaml", BASE_COMMIT, "t1"),
+        ("/sources/sample/docs/notes/n1.yaml", BASE_COMMIT, "n1"),
+    ]
+
+
+def test_whole_file_contents_when_not_found(
+    fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+) -> None:
+    """編集を始めたときの文書が無い（異常系）。"""
+    # 準備
+    fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
+    request = _request(
+        edits=[
+            _body_edit("body:n9:@file", "@file", "id: n9\n", doc_path="notes/n9.yaml").model_copy(
+                update={"doc_id": "n9"}
+            )
+        ]
+    )
+    # 実行
+    with pytest.raises(EditsRejectedError) as caught:
+        asyncio.run(whole_file_contents(make_client(), "sample", request))
+    # 検証
+    assert caught.value.status_code == 404
+    assert [error.key for error in caught.value.errors] == ["body:n9:@file"]
+
+
+def test_whole_file_contents_when_base_commit_missing(
+    fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+) -> None:
+    """編集を始めたときのコミットがクローンに無い（異常系）。"""
+    # 準備
+    fake_index.responses[N1_PATH] = (
+        404,
+        problem_json(404, "RefNotFoundError", missing="ref", value=BASE_COMMIT, argument="ref"),
+    )
+    request = _request(edits=[_body_edit("body:n1:@file", "@file", "id: n1\n")])
+    # 実行
+    with pytest.raises(EditsRejectedError) as caught:
+        asyncio.run(whole_file_contents(make_client(), "sample", request))
+    # 検証
+    assert caught.value.status_code == 409
+    assert caught.value.name == "BaseCommitUnusableError"
+    assert caught.value.errors == []
 
 
 def test_commit_edits_when_replaced(
@@ -893,10 +1000,15 @@ def test_commit_edits_when_replaced(
 ) -> None:
     """ファイル全体の置き換えの結果（正常系）。"""
     # 準備
-    edit = _body_edit("body:n1:@file", "@file", "id: n1\nname: 修正後\n")
+    whole = "# 確認した日\nid: n1\nlast_reviewed: 2026-11-03\n"
+    edit = _body_edit("body:n1:@file", "@file", whole)
     result = {"kind": "write", "index": 0, "id": "n1", "status": "replaced", "version": "v2"}
     _prepare(
         fake_index, 200, {"applied": True, "results": [result], "unlinked": [], "commit": None}
+    )
+    fake_index.responses[N1_PATH] = (
+        200,
+        value_json("notes/n1.yaml", item_versions=N1_VERSIONS, content="id: n1\n"),
     )
 
     async def _allowed(*_: object, **__: object) -> None:
@@ -910,6 +1022,13 @@ def test_commit_edits_when_replaced(
     )
     # 検証
     assert [(item.key, item.status) for item in committed.results] == [("body:n1:@file", "updated")]
+    sent = next(item for item in fake_index.requests if item.method == "POST")
+    [write] = json.loads(sent.content)["writes"]
+    assert write["op"] == "replace"
+    assert write["content"] == whole
+    assert "data" not in write
+    detail = next(item for item in fake_index.requests if item.url.path.endswith("n1.yaml"))
+    assert detail.url.params.get("ref") == BASE_COMMIT
 
 
 def test_commit_edits_when_response_invalid(

@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from typing import ClassVar, Literal
 
@@ -249,7 +249,7 @@ _EDITABLE_COLUMNS: dict[str, frozenset[str]] = {
 
 
 def check_edits(edits: list[Edit]) -> None:
-    """project-index へ問い合わせる前に、種類の列・ファイル全体の変更の並び・`@file` の YAML と JSON の値を確認する。"""
+    """project-index へ問い合わせる前に、種類の列・ファイル全体の変更の並び・`@file` を YAML として読み込めるかを確認する。"""
     errors: list[EditError] = []
     for edit in edits:
         if edit.kind == BODY_KIND:
@@ -279,7 +279,33 @@ def check_edits(edits: list[Edit]) -> None:
         if whole_value is None or str(edit.doc_path or "").lower().endswith(MARKDOWN_SUFFIX):
             continue
         try:
-            data = load_yaml(str(whole_value), file=edit.doc_path)
+            load_yaml(str(whole_value), file=edit.doc_path)
+        except YamlLoadError as error:
+            errors.append(EditError(key=edit.key, path=WHOLE_FILE_PATH, reason=str(error)))
+    if errors:
+        raise EditsRejectedError(
+            message="修正できない変更があります", status_code=HTTP_BAD_REQUEST, errors=errors
+        )
+
+
+def _is_yaml_whole_file(edit: Edit) -> bool:
+    """YAML の文書（本文が Markdown のファイルでない）のファイル全体の変更か。"""
+    return (
+        edit.kind == BODY_KIND
+        and WHOLE_FILE_PATH in edit.values
+        and not str(edit.doc_path or "").lower().endswith(MARKDOWN_SUFFIX)
+    )
+
+
+def check_whole_file_values(edits: list[Edit], contents: Mapping[str, str | None]) -> None:
+    """`content` で送信できない records の行の文書の `@file` が、書き込みの API へ送信できる JSON の値かを確認する。"""
+    errors: list[EditError] = []
+    for edit in edits:
+        # ファイルの本文を持つ文書は文字列のまま送信するため、JSON の値にできない値を持ってよい
+        if not _is_yaml_whole_file(edit) or contents.get(edit.key) is not None:
+            continue
+        try:
+            data = load_yaml(str(edit.values[WHOLE_FILE_PATH]), file=edit.doc_path)
         except YamlLoadError as error:
             errors.append(EditError(key=edit.key, path=WHOLE_FILE_PATH, reason=str(error)))
             continue
@@ -318,6 +344,7 @@ def to_operations(
     edits: list[Edit],
     mappings: Mapping[str, Mapping[str, str]],
     expected_versions: Mapping[str, Mapping[str, str] | str],
+    contents: Mapping[str, str | None],
 ) -> tuple[
     list[models.CreateOp | models.UpdateOp | models.ReplaceOp],
     list[models.CommitDeleteTarget],
@@ -339,7 +366,9 @@ def to_operations(
         # 文書の本文の変更: 項目のパスへの set か、ファイル全体の置き換え
         if edit.kind == BODY_KIND:
             indexes.append(("write", len(writes), edit.key))
-            writes.append(_body_operation(edit, expected_versions.get(edit.key)))
+            writes.append(
+                _body_operation(edit, expected_versions.get(edit.key), contents.get(edit.key))
+            )
             continue
         values = _YAML_OBJECT.validate_python(_checked_values(edit, mappings.get(edit.doc_kind)))
         indexes.append(("write", len(writes), edit.key))
@@ -361,7 +390,7 @@ def to_operations(
 
 
 def _body_operation(
-    edit: Edit, expected: Mapping[str, str] | str | None
+    edit: Edit, expected: Mapping[str, str] | str | None, content: str | None
 ) -> models.UpdateOp | models.ReplaceOp:
     """文書の本文の変更を、書き込みの API の 1 件の操作にする。"""
     version = _expected_version(expected)
@@ -382,7 +411,12 @@ def _body_operation(
             expected_version=version,
             set=_YAML_OBJECT.validate_python({BODY_SET_KEY: whole}),
         )
-    # YAML の文書: 書き換えた YAML を読み込んだ値で文書を置き換える
+    # ファイルの本文を持つ YAML の文書: 書き換えた YAML の文字列のままファイルを置き換える
+    if content is not None:
+        return models.ReplaceOp(
+            op="replace", id=edit.doc_id, expected_version=version, content=str(whole)
+        )
+    # records の行の文書: 書き換えた YAML を読み込んだ値で文書を置き換える
     try:
         data = load_yaml(str(whole), file=edit.doc_path)
     except YamlLoadError as error:
@@ -543,18 +577,63 @@ async def item_expected_versions(
         if edit.op == "update" and not (edit.kind == BODY_KIND and WHOLE_FILE_PATH in edit.values)
     ]
 
-    async def fetch(edit: Edit) -> dict[str, str] | None:
-        """編集を始めたときの文書の `itemVersions`。文書が無ければ None。"""
+    fetched = await _fetch_at_base_commit(
+        request,
+        updates,
+        lambda edit: client.item_versions(
+            source_id, str(edit.doc_path), ref=request.base_commit, document_id=edit.doc_id
+        ),
+    )
+    result: dict[str, dict[str, str] | str] = {
+        edit.key: str(edit.expected_version)
+        for edit in request.edits
+        if edit.kind == BODY_KIND and WHOLE_FILE_PATH in edit.values
+    }
+    for edit, versions in zip(updates, fetched, strict=True):
+        keys = _top_keys(edit, mappings.get(edit.doc_kind))
+        # 編集を始めたときの文書に無い項目を加える: 文書の全体のバージョンで照合する
+        if not keys <= versions.keys():
+            result[edit.key] = str(edit.expected_version)
+            continue
+        result[edit.key] = {key: versions[key] for key in keys}
+    return result
+
+
+async def whole_file_contents(
+    client: ProjectIndexClient, source_id: str, request: CommitRequest
+) -> dict[str, str | None]:
+    """YAML の文書の `@file` の変更ごとに、編集を始めたときの文書のファイルの本文（records の行の文書は None）を求める。"""
+    targets = [edit for edit in request.edits if _is_yaml_whole_file(edit)]
+    details = await _fetch_at_base_commit(
+        request,
+        targets,
+        lambda edit: client.document(
+            source_id, str(edit.doc_path), ref=request.base_commit, document_id=edit.doc_id
+        ),
+    )
+    return {edit.key: detail.content for edit, detail in zip(targets, details, strict=True)}
+
+
+async def _fetch_at_base_commit[T](
+    request: CommitRequest, edits: list[Edit], fetch: Callable[[Edit], Awaitable[T]]
+) -> list[T]:
+    """変更ごとに編集を始めたときのコミットの文書を並行して取得し、変更の並び順で返却する。
+
+    編集を始めたときのコミットがクローンに無いときは 409、文書が無い変更があるときは 404 で断る。
+    """
+    found: dict[str, T] = {}
+
+    async def fetch_one(edit: Edit) -> None:
+        """1 件を取得する。文書が無ければ記録しない。"""
         try:
-            return await client.item_versions(
-                source_id, str(edit.doc_path), ref=request.base_commit, document_id=edit.doc_id
-            )
+            found[edit.key] = await fetch(edit)
         except DocumentNotFoundError:
-            return None
+            return
 
     try:
         async with asyncio.TaskGroup() as group:
-            tasks = [group.create_task(fetch(edit)) for edit in updates]
+            for edit in edits:
+                group.create_task(fetch_one(edit))
     except ExceptionGroup as group_error:
         first = group_error.exceptions[0]
         # 編集を始めたときのコミットがクローンに無い: 書き込みの API と同じく起点に使えないとして断る
@@ -565,31 +644,19 @@ async def item_expected_versions(
                 problem_title=BASE_COMMIT_UNUSABLE,
             ) from first
         raise first from None
-    result: dict[str, dict[str, str] | str] = {
-        edit.key: str(edit.expected_version)
-        for edit in request.edits
-        if edit.kind == BODY_KIND and WHOLE_FILE_PATH in edit.values
-    }
-    missing: list[EditError] = []
-    for edit, task in zip(updates, tasks, strict=True):
-        versions = task.result()
-        # 編集を始めたときの文書が無い: project-index へ送信せずに 404 で断る
-        if versions is None:
-            missing.append(EditError(key=edit.key, reason="編集を始めたときの文書がありません"))
-            continue
-        keys = _top_keys(edit, mappings.get(edit.doc_kind))
-        # 編集を始めたときの文書に無い項目を加える: 文書の全体のバージョンで照合する
-        if not keys <= versions.keys():
-            result[edit.key] = str(edit.expected_version)
-            continue
-        result[edit.key] = {key: versions[key] for key in keys}
+    # 編集を始めたときの文書が無い: project-index へ送信せずに 404 で断る
+    missing = [
+        EditError(key=edit.key, reason="編集を始めたときの文書がありません")
+        for edit in edits
+        if edit.key not in found
+    ]
     if missing:
         raise EditsRejectedError(
             message="編集を始めたときの文書が見つかりません",
             status_code=HTTP_NOT_FOUND,
             errors=missing,
         )
-    return result
+    return [found[edit.key] for edit in edits]
 
 
 def _top_keys(edit: Edit, metadata: Mapping[str, str] | None) -> set[str]:
@@ -667,10 +734,12 @@ async def commit_edits(
     # 2. 列と文書のキーの対応（元のキーへ戻せる列かの確認に使用する）
     config = await client.source_config(source_id)
     mappings = {row.id: dict(row.metadata) for row in config.value.documents}
-    # 3. 編集を始めたときの項目ごとのバージョン
+    # 3. 編集を始めたときの項目ごとのバージョンと、YAML の文書のファイル全体の変更の送信の仕方を決めるファイルの本文
     expected_versions = await item_expected_versions(client, source_id, request, mappings)
+    contents = await whole_file_contents(client, source_id, request)
+    check_whole_file_values(request.edits, contents)
     # 4. 書き込みと削除にして送信する
-    writes, deletes, indexes = to_operations(request.edits, mappings, expected_versions)
+    writes, deletes, indexes = to_operations(request.edits, mappings, expected_versions, contents)
     # project-index の書き込みの API は説明を必須にしているため、差分確認は固定の説明を送信する
     body = models.CommitDocumentsBody(
         writes=list(writes),
