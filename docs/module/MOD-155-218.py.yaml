@@ -163,7 +163,7 @@ functions:
     process: |-
       1. 変更ごとに、`doc_kind` の `metadata`（`mappings[doc_kind]`）で列のキーを列と文書のキーの対応の解決にかけ、戻せない列は `EditsRejectedError`（400）を送出する。列のキーと値はそのまま入れ、文書の実際のキーへは project-index の書き込みの API が戻す
       2. `body` の変更は、項目のパスのキーをそのまま `models.UpdateOp` の `set` に入れる。`@file` は、YAML の文書（`doc_path` が `.md` で終わらない）なら 共通の YAML の読み込み（`load_yaml`、`file` は `doc_path`）で読み込んだ値を `data` にした `models.ReplaceOp`、Markdown の文書なら `set` を `{"@body": 値}` にした `models.UpdateOp` にする。`YamlLoadError` は `EditsRejectedError`（400、`path` が `@file`、`reason` が `YamlLoadError` の文字列（ファイル・行・列と理由））を送出する
-      3. `update` は `models.UpdateOp`（`id`・`expected_version`・`set`。`expected_version` は `expected_versions[変更の key]` の辞書）、`add` は `models.CreateOp`（`id`・`kind`・`data`）、`delete` は `deletes` の `models.CommitDeleteTarget`（`id`・`expectedVersion`）にし、変更の並び順で入れる
+      3. `update` は `models.UpdateOp`（`id`・`expected_version`・`set`。`expected_version` は `expected_versions[変更の key]` の辞書）、`add` は `models.CreateOp`（`id`・`kind`・`data`）、`delete` は `deletes` の `models.CommitDeleteTarget`（`id`・`expected_version`）にし、変更の並び順で入れる
     unit_tests:
       - name: test_to_operations
         case: 正常
@@ -243,7 +243,7 @@ functions:
       1. 送信の前の変更の確認を呼ぶ。続けて `body` の変更は、文書ごとに修正できる項目のパスの取得（`doc_path`・`doc_id`・`base_commit`・`convert`）にキーがあるかを確認し、無ければ `EditsRejectedError`（400）を送出する。メタデータの変更の列は、書き込みと削除への変換で元のキーへ戻せるかを確認する
       2. project-indexの呼び出し.配信元の設定の取得で `metadata` を取得する
       3. 編集を始めたときの項目ごとのバージョンで、`update` の変更ごとの `expected_version` の辞書を求める
-      4. 書き込みと削除への変換をし、`writes`・`deletes`・`message`・`dryRun`・`baseCommit` を `models.CommitDocumentsBody` に組み立てて project-indexの呼び出し.直コミットの書き込みを呼ぶ（`message` は要求の説明、`dry_run` のときは固定の説明 `差分確認`。project-index の書き込みの API は `message` を必須にしている。`baseCommit` は要求の `base_commit`）
+      4. 書き込みと削除への変換をし、`writes`・`deletes`・`message`・`dry_run`・`base_commit` を `models.CommitDocumentsBody` に組み立てて project-indexの呼び出し.直コミットの書き込みを呼ぶ（`message` は要求の説明、`dry_run` のときは固定の説明 `差分確認`。project-index の書き込みの API は `message` を必須にしている。`baseCommit` は要求の `base_commit`）
       5. project-indexの呼び出しが検証した 200 の本文は生成したモデルの `models.CommitDocumentsResponse`、それ以外は `models.ProblemDetail`（本文が JSON でなければ `None`）で受ける。200 でも失敗でも、契約と違う本文の `ProjectIndexResponseError` は、状態コードと検証の理由を `detail` に入れた `EditsRejectedError`（502）を送出する。200 は `results[]` の `kind`（`write`・`delete`）・`index` を変更の `key` に戻し（`status` は `replaced` を `updated` にしたうえで `created`・`updated`・`deleted` に限り、それ以外は 200 の契約と違う応答として `EditsRejectedError`（502）を送出する。OpenAPI は文字列とだけ宣言している）、`conflict` があれば衝突の結果への変換をして `CommitResult` を返却する
       6. 失敗の `detail` は、`models.ProblemDetail` の `detail`、無ければ状態コードを入れた既定の説明 `project-index が {status} を返却しました` にする。403 の `kinds` と 409 の `reason` は、project-index の OpenAPI に宣言が無いため、`models.ProblemDetail` の追加のキー（`model_extra`）から型を検証して読み取る（`kinds` は `list[str]`、`reason` は `not_found`・`not_ancestor`。無い・型が違うときと、本文が `None` のときは空とみなす）。409 の `BaseCommitUnusableError` は `title` を `BaseCommitUnusableError`、`detail` を project-index の理由にした `EditsRejectedError`（409、`errors[]` なし）を送出する。403・404・409・422 は `errors[]`（`path` の先頭の `writes[{添字}]`・`deletes[{添字}]`）と `kinds`（変更の `doc_kind` と照合する）・`docId` を変更の `key` へ戻した `EditsRejectedError` を送出する。500・502 は 502、504 と待ちの上限の打ち切りは 504 にする
       7. 送信ごとに、配信元の ID・`dryRun`・変更の件数・状態コード・コミットの SHA（衝突したときは残したブランチ、打ち切ったときはその旨）を 1 行のログに出力する

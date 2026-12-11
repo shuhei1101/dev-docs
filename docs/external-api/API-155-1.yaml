@@ -168,7 +168,7 @@ notes:
     | `GET /settings/sources` の `sources[].directCommit` | `SettingsSourceDirectCommit`（`scope`・`kinds`・`writeApiKinds`・`writeApiConfig` が必須） | `writeApiKinds` で書き込みの API から直コミットできる種類を決める |
     | `POST /sources/{source}/commits` の 200 | `CommitDocumentsResponse`（`applied`・`results`・`unlinked`・`commit` が必須。`results[]` は `CommitDocumentsItem` で `diff` は `null` 可、`conflict` は `ConflictSummary`） | `results[].diff` の `null` は空の文字列として受ける |
     | `POST /sources/{source}/commits` の 4xx・5xx | `ProblemDetail`。403 の `kinds` と 409 の `reason` は OpenAPI に宣言が無い追加のキー | 追加のキーから型を検証して読み取る。JSON だが `ProblemDetail` に合わない本文は、200 と同じく `ProjectIndexResponseError` にする |
-    | `POST /sources/{source}/commits` の要求の本文 | `CommitDocumentsBody`（`writes[]` は `op` で分ける `CreateOp`・`UpdateOp`・`ReplaceOp`、`deletes[]` は `CommitDeleteTarget`。`dryRun`・`baseCommit`・`expectedVersion` は別名、`writes[]` の `expected_version` は snake_case） | 生成したモデルで組み立て、別名のキーで設定したキーだけを送信する。JSON の値でない値（YAML の日付など）は送信する前に断る |
+    | `POST /sources/{source}/commits` の要求の本文 | `CommitDocumentsBody`（`writes[]` は `op` で分ける `CreateOp`・`UpdateOp`・`ReplaceOp`、`deletes[]` は `CommitDeleteTarget`。`dryRun`・`baseCommit`・`expectedVersion` は別名、`writes[]` の `expected_version` は snake_case） | 生成したモデルを snake_case のフィールド名で組み立て、別名のキーで設定したキーだけを送信する。JSON の値でない値（YAML の日付など）は送信する前に断る |
     | `PUT /settings/sources` の本文の行 | `SourceEntry`（`direct_commit` は snake_case の `SourceDirectCommit`、`outside_read` は既定 `true`） | `outside_read` の既定値は `SourceEntry` のフィールドの既定値から参照する |
 tags:
   - name: tool:project-index
