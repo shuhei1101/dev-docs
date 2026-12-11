@@ -44,7 +44,6 @@
 | [basedpyright](./LIB-155-35.yaml) | 明示の Any の検知とベースラインを持つ Python の型検査 |
 | [import-linter](./LIB-155-36.yaml) | Python の import の向きの契約の検査 |
 | [ruff](./LIB-155-37.yaml) | Python の linter と formatter |
-| [ty](./LIB-155-38.yaml) | basedpyright と並行して試験的に実行する Python の型検査 |
 | [actions/cache](./LIB-155-39.yaml) | GitHub Actions のジョブでフォルダをキーで保存・復元する Action |
 | [astral-sh/setup-uv](./LIB-155-40.yaml) | GitHub Actions のランナーに uv を入れ、uv のキャッシュを保存・復元する Action |
 

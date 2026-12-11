@@ -2,15 +2,60 @@
 #   filename:  project-index.openapi.json
 
 from enum import StrEnum
-from typing import Annotated, Any, cast
+from typing import Annotated, cast
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue
 
 
 class CommitItem(BaseModel):
     commit: Annotated[str, Field(title="Commit")]
     date: Annotated[str, Field(title="Date")]
     subject: Annotated[str, Field(title="Subject")]
+
+
+class Op(StrEnum):
+    eq = "eq"
+    ne = "ne"
+    prefix = "prefix"
+    suffix = "suffix"
+    contains = "contains"
+    not_contains = "not_contains"
+    regex = "regex"
+    glob = "glob"
+    gt = "gt"
+    gte = "gte"
+    lt = "lt"
+    lte = "lte"
+    exists = "exists"
+    not_exists = "not_exists"
+
+
+class Match(StrEnum):
+    any = "any"
+    all = "all"
+
+
+class Condition(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    field: Annotated[str, Field(title="Field")]
+    op: Annotated[
+        Op,
+        Field(
+            description="比べ方。regex は値の各行に適用する（^・$ は各行の先頭・末尾。値全体の先頭・末尾は \\A・\\Z）。glob は値全体に適用し、** は / をまたぎ、*・? は / をまたがない",
+            title="Op",
+        ),
+    ]
+    values: Annotated[list[str], Field(title="Values")] = []
+    match: Annotated[Match, Field(title="Match")] = Match.any
+    case_sensitive: Annotated[
+        bool,
+        Field(
+            description="False は NFKC と casefold をした後に比べる（regex はパターンに正規化をかけず、re.IGNORECASE と NFKC にした値で比べる）",
+            title="Case Sensitive",
+        ),
+    ] = False
 
 
 class Reason(StrEnum):
@@ -45,64 +90,31 @@ class DecisionResponse(BaseModel):
     body: Annotated[str, Field(title="Body")]
 
 
-class DocumentListEntry(BaseModel):
-    id: Annotated[str, Field(title="Id")]
-    path: Annotated[str, Field(title="Path")]
-    kind: Annotated[str, Field(title="Kind")]
-    name: Annotated[str, Field(title="Name")]
-    description: Annotated[str | None, Field(title="Description")] = None
-    tags: Annotated[list[str], Field(title="Tags")] = []
-    visibility: Annotated[str | None, Field(title="Visibility")] = None
-    body_path: Annotated[str | None, Field(alias="bodyPath", title="Bodypath")] = None
-    common_keys: Annotated[dict[str, Any] | None, Field(alias="commonKeys", title="Commonkeys")] = (
-        None
-    )
-    version: Annotated[str, Field(title="Version")]
-    value: Annotated[dict[str, Any] | None, Field(title="Value")] = None
-    excluded: Annotated[bool, Field(title="Excluded")] = False
-
-
-class DocumentListItem(BaseModel):
-    id: Annotated[str, Field(title="Id")]
-    path: Annotated[str, Field(title="Path")]
-    kind: Annotated[str, Field(title="Kind")]
-    name: Annotated[str, Field(title="Name")]
-    description: Annotated[str | None, Field(title="Description")] = None
-    tags: Annotated[list[str], Field(title="Tags")] = []
-    visibility: Annotated[str | None, Field(title="Visibility")] = None
-    body_path: Annotated[str | None, Field(alias="bodyPath", title="Bodypath")] = None
-    common_keys: Annotated[dict[str, Any] | None, Field(alias="commonKeys", title="Commonkeys")] = (
-        None
-    )
-
-
-class DocumentListResponse(BaseModel):
-    ref: Annotated[str, Field(title="Ref")]
-    documents: Annotated[list[DocumentListEntry], Field(title="Documents")]
-
-
-class DocumentValueResponse(BaseModel):
-    source: Annotated[str, Field(title="Source")]
-    ref: Annotated[str, Field(title="Ref")]
-    path: Annotated[str, Field(title="Path")]
-    value: Annotated[dict[str, Any] | None, Field(title="Value")]
-    schema_: Annotated[dict[str, Any] | None, Field(alias="schema", title="Schema")]
-    metadata: DocumentListItem | None
-    body: Annotated[str | None, Field(title="Body")] = None
-    body_path: Annotated[str | None, Field(alias="bodyPath", title="Bodypath")] = None
-    markdown: Annotated[str | None, Field(title="Markdown")] = None
-    conversion_error: Annotated[ConversionError | None, Field(alias="conversionError")] = None
-    updated_at: Annotated[AwareDatetime, Field(alias="updatedAt", title="Updatedat")]
-    item_versions: Annotated[dict[str, str], Field(alias="itemVersions", title="Itemversions")] = {}
-
-
 class GitHubTarget(BaseModel):
     repository: Annotated[str, Field(title="Repository")]
     issue_labels: Annotated[list[str], Field(alias="issueLabels", title="Issuelabels")]
 
 
-class CommandItem(RootModel[str]):
-    root: Annotated[str, Field(min_length=1)]
+class Group(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    and_: Annotated[list[Condition | Group] | None, Field(alias="and", title="And")] = None
+    or_: Annotated[list[Condition | Group] | None, Field(alias="or", title="Or")] = None
+    not_: Annotated[
+        Condition | Group | None,
+        Field(
+            alias="not",
+            description="中の条件か束に該当しない文書に該当する。and・or の中にも配置できる",
+            title="Not",
+        ),
+    ] = None
+
+
+type JsonValueModel = JsonValue
+
+
+type CommandItem = Annotated[str, Field(min_length=1)]
 
 
 class OnConflictScript(BaseModel):
@@ -112,9 +124,17 @@ class OnConflictScript(BaseModel):
     command: Annotated[list[CommandItem], Field(min_length=1, title="Command")]
 
 
-class ProblemViolation(BaseModel):
-    path: Annotated[str, Field(title="Path")] = ""
-    reason: Annotated[str, Field(title="Reason")] = ""
+class Missing(StrEnum):
+    source = "source"
+    not_served = "not_served"
+    ref = "ref"
+    doc = "doc"
+
+
+class ProblemFieldError(BaseModel):
+    path: Annotated[str, Field(title="Path")]
+    reason: Annotated[str, Field(title="Reason")]
+    fix: Annotated[str | None, Field(title="Fix")] = None
 
 
 class RefItem(BaseModel):
@@ -128,6 +148,15 @@ class RefsResponse(BaseModel):
     branches: Annotated[list[RefItem], Field(title="Branches", validate_default=True)] = []
     tags: Annotated[list[RefItem], Field(title="Tags", validate_default=True)] = []
     commits: Annotated[list[CommitItem], Field(title="Commits", validate_default=True)] = []
+
+
+class SchemaRef(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    source: Annotated[str, Field(title="Source")]
+    path: Annotated[str, Field(title="Path")]
+    ref: Annotated[str, Field(title="Ref")]
 
 
 class SearchItem(BaseModel):
@@ -151,6 +180,13 @@ class Result(StrEnum):
     exists = "exists"
 
 
+class SettingsSourceDirectCommit(BaseModel):
+    scope: Annotated[list[str], Field(title="Scope")]
+    kinds: Annotated[dict[str, list[str]], Field(title="Kinds")]
+    write_api_kinds: Annotated[list[str], Field(alias="writeApiKinds", title="Writeapikinds")]
+    write_api_config: Annotated[bool, Field(alias="writeApiConfig", title="Writeapiconfig")]
+
+
 class Status(StrEnum):
     serving = "serving"
     not_served = "not_served"
@@ -170,48 +206,17 @@ class SettingsWarning(BaseModel):
     reason: Annotated[str, Field(title="Reason")]
 
 
-class SourceConfigDecisions(BaseModel):
-    folders: Annotated[list[str], Field(title="Folders")] = []
-
-
-class SourceConfigDiff(BaseModel):
-    ignore_keys: Annotated[list[str], Field(title="Ignore Keys")] = ["updated"]
-
-
 class SourceConfigDirectCommit(BaseModel):
     metadata_only_kinds: Annotated[
         list[str], Field(alias="metadataOnlyKinds", title="Metadataonlykinds")
     ] = []
 
 
-class SourceConfigDocument(BaseModel):
-    model_config = ConfigDict(
-        extra="allow",
-    )
-    id: Annotated[str, Field(title="Id")]
-    title: Annotated[str | None, Field(title="Title")] = None
-    paths: Annotated[list[str], Field(title="Paths")] = []
-    records: Annotated[str | None, Field(title="Records")] = None
-    search: Annotated[bool, Field(title="Search")] = True
-    converter: Annotated[str | None, Field(title="Converter")] = None
-    alias_type: Annotated[str | None, Field(title="Alias Type")] = None
-    metadata: Annotated[dict[str, str], Field(title="Metadata")] = {}
-    body_file: Annotated[str | None, Field(title="Body File")] = None
-    sqlite: Annotated[dict[str, Any] | None, Field(title="Sqlite")] = None
-
-
-class SourceConfigResponse(BaseModel):
-    nav: Annotated[dict[str, Any] | None, Field(title="Nav")]
-    documents: Annotated[list[SourceConfigDocument], Field(title="Documents")]
-    decisions: Annotated[SourceConfigDecisions, Field(validate_default=True)] = cast(
-        "SourceConfigDecisions", {"folders": []}
-    )
-    github: GitHubTarget | None
-    diff: Annotated[SourceConfigDiff, Field(validate_default=True)] = cast(
-        "SourceConfigDiff", {"ignore_keys": ["updated"]}
-    )
-    direct_commit: Annotated[SourceConfigDirectCommit, Field(alias="directCommit")]
-    schemas: Annotated[dict[str, dict[str, Any]] | None, Field(title="Schemas")] = None
+class SourceConfigFileResponse(BaseModel):
+    content: Annotated[str, Field(title="Content")]
+    version: Annotated[str, Field(title="Version")]
+    branch: Annotated[str, Field(title="Branch")]
+    protected_keys: Annotated[list[str], Field(alias="protectedKeys", title="Protectedkeys")]
 
 
 class SourceConfigVersion(BaseModel):
@@ -219,7 +224,15 @@ class SourceConfigVersion(BaseModel):
     server: Annotated[str, Field(title="Server")]
 
 
-class SourceDirectCommitInput(BaseModel):
+class SourceDecisions(BaseModel):
+    folders: Annotated[list[str], Field(title="Folders")] = []
+
+
+class SourceDiff(BaseModel):
+    ignore_keys: Annotated[list[str], Field(title="Ignore Keys")] = ["updated"]
+
+
+class SourceDirectCommit(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
@@ -230,14 +243,26 @@ class SourceDirectCommitInput(BaseModel):
     on_conflict: OnConflictScript | None = None
 
 
-class SourceDirectCommitOutput(BaseModel):
+class SourceNavAuto(BaseModel):
+    document: Annotated[str | None, Field(title="Document")] = None
+    group_by: Annotated[str | None, Field(title="Group By")] = None
+    filter: Annotated[Condition | Group | None, Field(title="Filter")] = None
+
+
+class SourceNavItem(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+    )
+    items: Annotated[list[SourceNavItem] | None, Field(title="Items")] = None
+    auto: SourceNavAuto | None = None
+
+
+class SourceNavTab(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    scope: Annotated[list[str], Field(title="Scope")] = []
-    kinds: Annotated[dict[str, list[str]], Field(title="Kinds")] = {}
-    write_api_kinds: Annotated[list[str], Field(alias="writeApiKinds", title="Writeapikinds")] = []
-    write_api_config: Annotated[bool, Field(alias="writeApiConfig", title="Writeapiconfig")] = False
+    title: Annotated[str, Field(title="Title")]
+    items: Annotated[list[SourceNavItem], Field(title="Items")]
 
 
 class SourceScope(BaseModel):
@@ -253,34 +278,82 @@ class SourceViolation(BaseModel):
     reason: Annotated[str, Field(title="Reason")]
 
 
+class Type(StrEnum):
+    text = "text"
+    integer = "integer"
+    real = "real"
+    json = "json"
+
+
+class SqliteColumn(BaseModel):
+    name: Annotated[str, Field(title="Name")]
+    type: Annotated[Type, Field(title="Type")] = Type.text
+    description: Annotated[str, Field(title="Description")]
+
+
+class SqliteTable(BaseModel):
+    file: Annotated[str, Field(title="File")]
+    table: Annotated[str, Field(title="Table")]
+    where: Annotated[str | None, Field(title="Where")] = None
+    order_by: Annotated[str | None, Field(title="Order By")] = None
+    limit: Annotated[int, Field(title="Limit")] = 1000
+    columns: Annotated[list[SqliteColumn], Field(title="Columns")]
+
+
 class StorageType(StrEnum):
     git = "git"
     disk = "disk"
 
 
-class ValidationError(BaseModel):
-    loc: Annotated[list[str | int], Field(title="Location")]
-    msg: Annotated[str, Field(title="Message")]
-    type: Annotated[str, Field(title="Error Type")]
-    input: Annotated[Any | None, Field(title="Input")] = None
-    ctx: Annotated[dict[str, Any], Field(title="Context")] = {}
+class DocumentCommonKeys(BaseModel):
+    id: Annotated[str | None, Field(title="Id")] = None
+    name: Annotated[str | None, Field(title="Name")] = None
+    description: Annotated[str | None, Field(title="Description")] = None
+    tags: Annotated[list[JsonValueModel] | None, Field(title="Tags")] = None
+    main_tags: Annotated[list[JsonValueModel] | None, Field(title="Main Tags")] = None
+    related: Annotated[list[JsonValueModel] | None, Field(title="Related")] = None
+    status: Annotated[str | None, Field(title="Status")] = None
+    alias_type: Annotated[str | None, Field(title="Alias Type")] = None
+    aliases: Annotated[list[JsonValueModel] | None, Field(title="Aliases")] = None
+    command: Annotated[str | None, Field(title="Command")] = None
+    cwd: Annotated[str | None, Field(title="Cwd")] = None
+    url: Annotated[str | None, Field(title="Url")] = None
+    avoid: Annotated[list[JsonValueModel] | None, Field(title="Avoid")] = None
+    skill: Annotated[str | None, Field(title="Skill")] = None
+    tool: Annotated[str | None, Field(title="Tool")] = None
+    path: Annotated[str | None, Field(title="Path")] = None
+    port: Annotated[int | None, Field(title="Port")] = None
+    replacement: Annotated[str | None, Field(title="Replacement")] = None
+    visibility: Annotated[str | None, Field(title="Visibility")] = None
 
 
-class HTTPValidationError(BaseModel):
-    detail: Annotated[list[ValidationError], Field(title="Detail", validate_default=True)] = []
+class DocumentListItem(BaseModel):
+    id: Annotated[str, Field(title="Id")]
+    path: Annotated[str, Field(title="Path")]
+    kind: Annotated[str, Field(title="Kind")]
+    name: Annotated[str, Field(title="Name")]
+    description: Annotated[str | None, Field(title="Description")] = None
+    tags: Annotated[list[str], Field(title="Tags")] = []
+    visibility: Annotated[str | None, Field(title="Visibility")] = None
+    body_path: Annotated[str | None, Field(alias="bodyPath", title="Bodypath")] = None
+    common_keys: Annotated[DocumentCommonKeys | None, Field(alias="commonKeys")] = None
 
 
-class Problem(BaseModel):
+class ProblemDetail(BaseModel):
     model_config = ConfigDict(
         extra="allow",
     )
-    detail: Annotated[str, Field(title="Detail")] = ""
-    missing: Annotated[str | None, Field(title="Missing")] = None
-    value: Annotated[str, Field(title="Value")] = ""
+    type: Annotated[str, Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    errors: Annotated[list[ProblemFieldError] | None, Field(title="Errors")] = None
+    missing: Annotated[Missing | None, Field(title="Missing")] = None
+    value: Annotated[str | None, Field(title="Value")] = None
     argument: Annotated[str | None, Field(title="Argument")] = None
-    disabled: Annotated[bool, Field(title="Disabled")] = False
-    errors: Annotated[list[ProblemViolation], Field(title="Errors", validate_default=True)] = []
-    current: Annotated[str, Field(title="Current")] = ""
+    disabled: Annotated[bool | None, Field(title="Disabled")] = None
+    current: Annotated[str | None, Field(title="Current")] = None
 
 
 class SettingsSourceStatus(BaseModel):
@@ -301,11 +374,56 @@ class SettingsSourcesWriteResponse(BaseModel):
     version: Annotated[str, Field(title="Version")]
 
 
+class SourceNav(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    tabs: Annotated[list[SourceNavTab], Field(title="Tabs", validate_default=True)] = []
+
+
 class SourceStorage(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
     type: StorageType
+
+
+type YamlObject = dict[str, JsonValue]
+
+
+class DocumentListEntry(BaseModel):
+    id: Annotated[str, Field(title="Id")]
+    path: Annotated[str, Field(title="Path")]
+    kind: Annotated[str, Field(title="Kind")]
+    name: Annotated[str, Field(title="Name")]
+    description: Annotated[str | None, Field(title="Description")] = None
+    tags: Annotated[list[str], Field(title="Tags")] = []
+    visibility: Annotated[str | None, Field(title="Visibility")] = None
+    body_path: Annotated[str | None, Field(alias="bodyPath", title="Bodypath")] = None
+    common_keys: Annotated[DocumentCommonKeys | None, Field(alias="commonKeys")] = None
+    version: Annotated[str, Field(title="Version")]
+    value: YamlObject | None = None
+    excluded: Annotated[bool, Field(title="Excluded")] = False
+
+
+class DocumentListResponse(BaseModel):
+    ref: Annotated[str, Field(title="Ref")]
+    documents: Annotated[list[DocumentListEntry], Field(title="Documents")]
+
+
+class DocumentValueResponse(BaseModel):
+    source: Annotated[str, Field(title="Source")]
+    ref: Annotated[str, Field(title="Ref")]
+    path: Annotated[str, Field(title="Path")]
+    value: YamlObject | None
+    schema_: Annotated[YamlObject | None, Field(alias="schema")]
+    metadata: DocumentListItem | None
+    body: Annotated[str | None, Field(title="Body")] = None
+    body_path: Annotated[str | None, Field(alias="bodyPath", title="Bodypath")] = None
+    markdown: Annotated[str | None, Field(title="Markdown")] = None
+    conversion_error: Annotated[ConversionError | None, Field(alias="conversionError")] = None
+    updated_at: Annotated[AwareDatetime, Field(alias="updatedAt", title="Updatedat")]
+    item_versions: Annotated[dict[str, str], Field(alias="itemVersions", title="Itemversions")] = {}
 
 
 class SettingsSourceAddResponse(BaseModel):
@@ -328,7 +446,7 @@ class SettingsSourceRow(BaseModel):
     config_version: Annotated[SourceConfigVersion | None, Field(alias="configVersion")] = None
     outside_read: Annotated[bool, Field(alias="outsideRead", title="Outsideread")]
     storage: SourceStorage | None = None
-    direct_commit: Annotated[SourceDirectCommitOutput | None, Field(alias="directCommit")] = None
+    direct_commit: Annotated[SettingsSourceDirectCommit | None, Field(alias="directCommit")] = None
 
 
 class SettingsSourcesView(BaseModel):
@@ -338,6 +456,27 @@ class SettingsSourcesView(BaseModel):
     warnings: Annotated[list[SettingsWarning], Field(title="Warnings", validate_default=True)] = []
 
 
+class SourceDocumentRow(BaseModel):
+    id: Annotated[str, Field(title="Id")]
+    paths: Annotated[list[str], Field(title="Paths")] = []
+    schema_: Annotated[str | SchemaRef | None, Field(alias="schema", title="Schema")] = None
+    title: Annotated[str | None, Field(title="Title")] = None
+    enabled: Annotated[bool, Field(title="Enabled")] = True
+    validators: Annotated[list[str], Field(title="Validators")] = []
+    converter: Annotated[str | None, Field(title="Converter")] = None
+    writable: Annotated[bool | None, Field(title="Writable")] = None
+    after_write: Annotated[list[str], Field(title="After Write")] = []
+    search: Annotated[bool, Field(title="Search")] = True
+    records: Annotated[str | None, Field(title="Records")] = None
+    body_file: Annotated[str | None, Field(title="Body File")] = None
+    write_dates: Annotated[bool, Field(title="Write Dates")] = True
+    metadata: Annotated[dict[str, str], Field(title="Metadata")] = {}
+    exclude: Annotated[list[str], Field(title="Exclude")] = []
+    alias_type: Annotated[str | None, Field(title="Alias Type")] = None
+    search_exclude: YamlObject | None = None
+    sqlite: SqliteTable | None = None
+
+
 class SourceEntry(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -345,13 +484,33 @@ class SourceEntry(BaseModel):
     config: Annotated[list[str], Field(title="Config")]
     id: Annotated[str | None, Field(title="Id")] = None
     enabled: Annotated[bool, Field(title="Enabled")] = True
-    scope: Annotated[SourceScope, Field(validate_default=True)] = cast("SourceScope", {"read": []})
+    scope: Annotated[SourceScope, Field(validate_default=True)] = cast(
+        "SourceScope", {"read": [], "write": None}
+    )
     outside_read: Annotated[bool, Field(title="Outside Read")] = True
     storage: SourceStorage | None = None
-    direct_commit: Annotated[SourceDirectCommitInput, Field(validate_default=True)] = cast(
-        "SourceDirectCommitInput",
-        {"scope": [], "kinds": {}, "writeApiKinds": [], "writeApiConfig": False},
+    direct_commit: Annotated[SourceDirectCommit, Field(validate_default=True)] = cast(
+        "SourceDirectCommit",
+        {
+            "scope": [],
+            "kinds": {},
+            "write_api_kinds": [],
+            "write_api_config": False,
+            "on_conflict": None,
+        },
     )
+
+
+class SourcePatch(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    config: Annotated[list[str] | None, Field(title="Config")] = None
+    enabled: Annotated[bool | None, Field(title="Enabled")] = None
+    scope: SourceScope | None = None
+    outside_read: Annotated[bool | None, Field(title="Outside Read")] = None
+    storage: SourceStorage | None = None
+    direct_commit: SourceDirectCommit | None = None
 
 
 class SettingsSourceAddRequest(BaseModel):
@@ -362,9 +521,31 @@ class SettingsSourceAddRequest(BaseModel):
     expected_version: Annotated[str, Field(alias="expectedVersion", title="Expectedversion")]
 
 
+class SettingsSourcePatchRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    expected_version: Annotated[str, Field(alias="expectedVersion", title="Expectedversion")]
+    source: SourcePatch
+
+
 class SettingsSourcesRequest(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
     sources: Annotated[list[SourceEntry], Field(title="Sources")]
     expected_version: Annotated[str, Field(alias="expectedVersion", title="Expectedversion")]
+
+
+class SourceConfigResponse(BaseModel):
+    nav: SourceNav | None
+    documents: Annotated[list[SourceDocumentRow], Field(title="Documents")]
+    decisions: SourceDecisions
+    github: GitHubTarget | None
+    diff: SourceDiff
+    direct_commit: Annotated[SourceConfigDirectCommit, Field(alias="directCommit")]
+    schemas: Annotated[dict[str, YamlObject] | None, Field(title="Schemas")] = None
+
+
+Group.model_rebuild()
+SourceNavItem.model_rebuild()

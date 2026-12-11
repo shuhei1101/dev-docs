@@ -11,7 +11,7 @@ from dev_docs.features.settings.route import build_settings_router
 from dev_docs.server.error_handlers import register_error_handlers
 from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue
 
-from ...conftest import FakeIndex
+from ...conftest import FakeIndex, problem_json
 
 if TYPE_CHECKING:
     from dev_docs.main import Handlers
@@ -123,7 +123,7 @@ def test_build_settings_router_when_rejected(
     # 準備
     fake_index.responses[("PUT", "/settings/sources")] = (
         422,
-        {"detail": "検証に失敗", "errors": [{"path": "sources[0].config", "reason": "無い"}]},
+        problem_json(422, "検証に失敗", errors=[{"path": "sources[0].config", "reason": "無い"}]),
     )
     # 実行
     response = _client(make_handlers).put(
@@ -175,7 +175,7 @@ def test_build_settings_router_when_version_conflict(
 ) -> None:
     """project-index の 409 を current つきで返す（異常系）。"""
     # 準備
-    fake_index.responses[("PUT", "/settings/sources")] = (409, {"current": "v2", "detail": ""})
+    fake_index.responses[("PUT", "/settings/sources")] = (409, problem_json(409, current="v2"))
     # 実行
     response = _client(make_handlers).put(
         "/_api/settings/sources", json={**PUT_BODY, "expectedVersion": "v1"}, headers=SAME_ORIGIN

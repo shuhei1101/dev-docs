@@ -24,7 +24,7 @@ from dev_docs.shared.errors import (
 )
 from dev_docs.shared.plain_value import PlainDict, PlainValue
 
-from ...conftest import FakeIndex, config_json, doc_json, value_json
+from ...conftest import FakeIndex, config_json, doc_json, problem_json, value_json
 
 
 def _client(
@@ -125,11 +125,12 @@ def test_request_when_not_found(
 ) -> None:
     """404 の missing ごとの例外と、例外に入れる値（異常系）。"""
     # 準備
-    body = {
-        "missing": missing,
-        "value": "x",
-        "errors": [{"path": "documents[0].paths", "reason": "必須のキーが無い"}],
-    }
+    body = problem_json(
+        404,
+        missing=missing,
+        value="x",
+        errors=[{"path": "documents[0].paths", "reason": "必須のキーが無い"}],
+    )
     client = _client(lambda request: httpx.Response(404, json=body))
     # 実行
     with pytest.raises(expected) as caught:
@@ -148,6 +149,7 @@ def test_request_when_unexpected_status() -> None:
     # 検証
     assert caught.value.status_code == 500
     assert caught.value.summary == "e" * 200
+    assert caught.value.reason == "e" * 200
 
 
 def test_list_sources(
@@ -246,14 +248,23 @@ def test_source_config(
     assert [item["schemas"] for item in params] == ["true", "true", "true"]
     assert first.config_hash == second.config_hash
     assert changed.config_hash != first.config_hash
-    assert changed.value.nav == {"tabs": [{"title": "新しいタブ", "items": []}]}
+    assert changed.value.nav == models.SourceNav.model_validate(
+        {"tabs": [{"title": "新しいタブ", "items": []}]}
+    )
 
 
 def test_build_source_view_when_not_git() -> None:
     """Git 管理外の配信元と内容のハッシュ（正常系）。"""
     # 準備
     value = models.SourceConfigResponse.model_validate(
-        {"nav": None, "documents": [], "github": None, "directCommit": {}}
+        {
+            "nav": None,
+            "documents": [],
+            "decisions": {"folders": []},
+            "github": None,
+            "diff": {"ignore_keys": ["updated"]},
+            "directCommit": {},
+        }
     )
     config = SourceConfig(value=value, config_hash="abc")
     refs = RefList(git=False, default_ref="main")
@@ -557,7 +568,7 @@ def test_put_settings_sources_when_rejected(
     # 準備
     fake_index.responses[("PUT", "/settings/sources")] = (
         422,
-        {"errors": [{"path": "sources[0].config", "reason": "必須"}]},
+        problem_json(422, errors=[{"path": "sources[0].config", "reason": "必須"}]),
     )
     # 実行
     with pytest.raises(ProjectIndexRejectedError) as caught:
@@ -586,7 +597,7 @@ def test_put_settings_sources_when_conflict(
 ) -> None:
     """内容のバージョンが古い（異常系）。"""
     # 準備
-    fake_index.responses[("PUT", "/settings/sources")] = (409, {"current": "v2", "detail": ""})
+    fake_index.responses[("PUT", "/settings/sources")] = (409, problem_json(409, current="v2"))
     # 実行
     with pytest.raises(SettingsVersionConflictError) as caught:
         asyncio.run(make_client().put_settings_sources([{"id": "a"}], expected_version="v1"))
@@ -619,7 +630,7 @@ def test_save_settings_sources_when_conflict(
 ) -> None:
     """内容のバージョンが古い（異常系）。"""
     # 準備
-    fake_index.responses[("PUT", "/settings/sources")] = (409, {"current": "v2"})
+    fake_index.responses[("PUT", "/settings/sources")] = (409, problem_json(409, current="v2"))
     # 実行
     with pytest.raises(ProjectIndexResponseError) as caught:
         asyncio.run(make_client().save_settings_sources([{"id": "a"}], expected_version="v1"))
@@ -634,10 +645,11 @@ def test_save_settings_sources_when_invalid(
     # 準備
     fake_index.responses[("PUT", "/settings/sources")] = (
         400,
-        {
-            "detail": "引数が正しくありません: 1 件",
-            "errors": [{"path": "sources[1].enabled", "reason": "bool ではない"}],
-        },
+        problem_json(
+            400,
+            "引数が正しくありません: 1 件",
+            errors=[{"path": "sources[1].enabled", "reason": "bool ではない"}],
+        ),
     )
     # 実行
     with pytest.raises(InvalidArgumentError) as caught:

@@ -915,7 +915,7 @@ functions:
       type: IndexedDocument
       description: 読み取った文書
     process: |-
-      1. `id`・`kind`・`path`・`version` をそのまま、`value` を `data`（`None` なら空）、`id`・`kind`・`name`・`description`・`tags`・`visibility` に `common_keys`（`None` でないときだけ）を重ねたものを `metadata`、`body_path` を `body_path` にする
+      1. `id`・`kind`・`path`・`version` をそのまま、`value` を `data`（`None` なら空）、`id`・`kind`・`name`・`description`・`tags`・`visibility` に `common_keys` の値を持つキー（`None` でないときだけ。`model_dump(mode="json", exclude_none=True)`）を重ねたものを `metadata`、`body_path` を `body_path` にする
       2. `record_index` は引数の `record_index`、`body` は空、`updated` は `None`、`excluded` は応答の `excluded` にする
     unit_tests:
       - name: test_parse_document

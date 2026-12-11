@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from http import HTTPStatus
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 from urllib.parse import unquote
@@ -101,6 +102,17 @@ def value_json(
     return body
 
 
+def problem_json(status: int, detail: str = "", **keys: PlainValue) -> PlainDict:
+    """project-index の失敗の応答の本文（problem+json）を作る。"""
+    return {
+        "type": "about:blank",
+        "title": HTTPStatus(status).phrase,
+        "status": status,
+        "detail": detail,
+        **keys,
+    }
+
+
 def config_json(
     source: str = "sample",
     *,
@@ -175,7 +187,7 @@ class FakeIndex:
     requests: list[httpx.Request] = field(default_factory=list)
 
     def _not_found(self, missing: str, value: str) -> httpx.Response:
-        return httpx.Response(404, json={"missing": missing, "value": value, "detail": ""})
+        return httpx.Response(404, json=problem_json(404, missing=missing, value=value))
 
     def _default_ref(self, source: str) -> str:
         return "develop" if self.configs[source]["_git"] else ""

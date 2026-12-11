@@ -240,9 +240,7 @@ def collect_blocks(
     return blocks, title
 
 
-def _row_config(
-    config: models.SourceConfigResponse, kind: str
-) -> models.SourceConfigDocument | None:
+def _row_config(config: models.SourceConfigResponse, kind: str) -> models.SourceDocumentRow | None:
     """配信元の設定の `documents[]` から、種類の行を返却する（無ければ `None`）。"""
     return next((row for row in config.documents if row.id == kind), None)
 
