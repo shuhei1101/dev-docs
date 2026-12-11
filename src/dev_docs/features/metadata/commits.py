@@ -430,9 +430,11 @@ def _violation(
     return EditError(key=key, path=rest, reason=item.reason or detail)
 
 
-def _extra_kinds(body: models.ProblemDetail) -> set[str]:
-    """403 の `kinds`（OpenAPI に宣言の無い追加のキー）を返却する。無い・型が違うときは空にする。"""
+def _extra_kinds(body: models.ProblemDetail | None) -> set[str]:
+    """403 の `kinds`（OpenAPI に宣言の無い追加のキー）を返却する。無い・型が違う・本文が無いときは空にする。"""
     # shuhei1101/project-index#357 で宣言されたら、生成したモデルのフィールドを参照する（#417）
+    if body is None:
+        return set()
     try:
         return set(_KINDS.validate_python((body.model_extra or {}).get("kinds")))
     except ValidationError:
@@ -460,7 +462,7 @@ def _rejected(
     ) or f"project-index が {status} を返却しました"
     next_steps = list(body.next_steps) if body is not None else []
     # 直コミットを許可していない種類: その種類の文書を変える変更ごとに理由を出す
-    if status == HTTP_FORBIDDEN and body is not None:
+    if status == HTTP_FORBIDDEN:
         kinds = _extra_kinds(body)
         return EditsRejectedError(
             message=detail,
