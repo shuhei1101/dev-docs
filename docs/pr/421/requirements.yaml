@@ -1,0 +1,24 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: 画面の利用の全体の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: ファイル全体の編集で送信する内容が変わるため、文書の画面で本文を編集して直コミットできることと、検査に合格しない本文の理由が戻ることを確認する
+    depends_on: []
+docs:
+  - page: docs/interface/IF-155-29.yaml
+    new: false
+    change: 400 の条件から JSON の値にできない値（引用符の無い日付など）を持つ @file を除き、その @file を書き込める変換と異常系のフローに修正する
+    status: todo
+  - page: docs/module/MOD-155-218.py.yaml
+    new: false
+    change: check_edits の JSON の値の確認を除き、_body_operation が JSON の値にできない値を持つ @file も送信できる記述と単体テストに修正する
+    status: todo
+scope_out:
+  - item: 403 の kinds と 409 の reason を、project-index の OpenAPI に宣言されたキーで読み取る（失敗の応答側）
+    reason: 要望は @file の値の送信が対象。失敗の応答の読み取りは別の Issue で扱う
+    plan: '#417'
