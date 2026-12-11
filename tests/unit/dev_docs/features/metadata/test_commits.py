@@ -853,6 +853,10 @@ def test_check_edits_when_whole_file_not_json_value() -> None:
         ("body:n1:@file", "@file"),
         ("body:n2:@file", "@file"),
     ]
+    assert all(
+        item.reason == "last_reviewed: JSON の値にできない値です（date）"
+        for item in caught.value.errors
+    )
 
 
 def test_commit_edits_when_replaced(
