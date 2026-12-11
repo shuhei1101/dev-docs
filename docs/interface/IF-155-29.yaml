@@ -108,7 +108,7 @@ request:
     location: body
     default: なし（`add`・`delete` は使用しない）
     description: 対象の文書のパス（メタデータの取得の `rows[].docPath`。`body` は文書の取得の `edit.filePath`）
-    notes: '`update` のときは必須。編集を始めたときの項目ごとのバージョンを取得する文書の取得に使用する'
+    notes: '`update` のときは必須。編集を始めたときの項目ごとのバージョンと、YAML の文書の `@file` の `content` を取得する文書の取得に使用する'
 request_example: |-
   ```json
   {"edits": [{"key": "tags:n1:update", "kind": "tags", "op": "update", "docId": "n1", "docKind": "note", "expectedVersion": "c3d4e5", "values": {"tags": ["topic:a", "topic:b"]}}, {"key": "terms:kind:add", "kind": "terms", "op": "add", "docId": "kind", "docKind": "terms", "values": {"name": "種類", "description": "文書の行の ID"}}, {"key": "terms:old-name:delete", "kind": "terms", "op": "delete", "docId": "old-name", "docKind": "terms", "expectedVersion": "b2c3d4"}], "message": "用語とタグを追加する"}
@@ -732,7 +732,9 @@ flows:
         participant PI as project-index
 
         C->>E: edits（n1 の @file）, message, baseCommit
-        E->>PI: POST /sources/sample/commits（replace、文書の全体のバージョン、baseCommit）
+        E->>PI: 編集を始めたときの n1（ref: baseCommit）
+        PI-->>E: content
+        E->>PI: POST /sources/sample/commits（replace の content、文書の全体のバージョン、baseCommit）
         PI->>PI: 今のブランチでは n1 のバージョンが合わず、修正をブランチに残す
         PI-->>E: 200 conflict
         E-->>C: 200（conflict つき）
