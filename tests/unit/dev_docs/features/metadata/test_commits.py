@@ -978,3 +978,44 @@ def test_commit_edits_when_problem_invalid(
     # 検証
     assert caught.value.status_code == 502
     assert "422" in caught.value.message
+
+
+def test_commit_edits_when_forbidden_problem_missing(
+    fake_index: FakeIndex,
+    make_client: Callable[..., ProjectIndexClient],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """JSON でない 403 の本文（異常系）。"""
+
+    # 準備
+    async def missing(*_: object, **__: object) -> tuple[int, None]:
+        return 403, None
+
+    fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
+    fake_index.responses[N1_PATH] = (200, value_json("notes/n1.yaml", item_versions=N1_VERSIONS))
+    client = make_client()
+    monkeypatch.setattr(client, "commit_documents", missing)
+    # 実行
+    with pytest.raises(EditsRejectedError) as caught:
+        asyncio.run(commit_edits(client, "sample", _request(), convert=ConvertService()))
+    # 検証
+    assert caught.value.status_code == 403
+    assert caught.value.errors == []
+    assert any("write_api_kinds" in step for step in caught.value.next_steps)
+
+
+def test_commit_edits_when_result_status_unknown(
+    fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+) -> None:
+    """知らない結果の status（異常系）。"""
+    # 準備
+    result = {"kind": "write", "index": 0, "id": "n1", "status": "moved", "version": "v2"}
+    _prepare(
+        fake_index, 200, {"applied": True, "results": [result], "unlinked": [], "commit": None}
+    )
+    # 実行
+    with pytest.raises(EditsRejectedError) as caught:
+        asyncio.run(commit_edits(make_client(), "sample", _request(), convert=ConvertService()))
+    # 検証
+    assert caught.value.status_code == 502
+    assert "200" in caught.value.message
