@@ -190,11 +190,13 @@ def render_table(
     if settings:
         marker["columns"] = settings
     lines = [
-        f"<!-- dev-docs-table: {table_key} -->",
         _table_marker(marker),
         f"| {' | '.join(title(key) for key in columns)} |",
         f"| {' | '.join('---' for _ in columns)} |",
     ]
+    # 文脈が無いか、表のキーのマーカーを出力する文脈: 画面が表と文書の取得の表のキーを対にするための行を先頭に配置する
+    if context is None or context.table_key_markers:
+        lines.insert(0, f"<!-- dev-docs-table: {table_key} -->")
 
     def cell(row: PlainMapping, key: str) -> str:
         value = row.get(key)
