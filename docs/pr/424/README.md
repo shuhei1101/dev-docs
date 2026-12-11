@@ -1,0 +1,1 @@
+# ランナーの結合テストで、wheel の無い uv のキャッシュを復元しても test_update.py の fixture の uv sync が失敗しないようにする
