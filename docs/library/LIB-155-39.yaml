@@ -32,7 +32,7 @@ used_in:
 upstream: actions/cache
 verification:
   state: 済
-  detail: 作業ブランチで 4 つの層を 2 回ずつ起動し、1 回目は `Cache not found for input keys` の後に post の step が `Cache saved with key` で保存し、2 回目は `Cache hit for` で復元して `cache-hit` が `true` になり、入れる step が `skipped` になった（actions/runs/48639845581 など → 48641103896 など）。一致したときは post の step が保存しなかった。複数行の `path`（`.venv` と `uv python dir` のフォルダ）も失敗せずに保存した
+  detail: 作業ブランチで 4 つの層を 2 回ずつ起動し、1 回目は `Cache not found for input keys` の後に post の step が `Cache saved with key` で保存し、2 回目は `Cache hit for` で復元して `cache-hit` が `true` になり、入れる step が `skipped` になった（actions/runs/48639845581 など → 48641103896 など）。一致したときは post の step が保存しなかった。複数行の `path`（`.venv`・`uv cache dir`・`uv python dir` の 3 つ）をキー `python-uv-deps-` で保存し、別の層の実行が復元した uv のキャッシュが wheel を持ち、ネットワークを使用せずに依存をインストールできた（actions/runs/48756048843 → 48756171546）
   date: '2026-12-11'
 license: MIT（CI で動かすだけで配布しない）
 official_url: https://github.com/actions/cache

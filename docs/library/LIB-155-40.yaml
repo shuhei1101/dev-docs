@@ -36,7 +36,7 @@ used_in:
 upstream: astral-sh/setup-uv
 verification:
   state: 済
-  detail: '作業ブランチで `layer: backend-unit` を 2 回起動し、2 回目に `setup-uv-2-...` のキーで `Cache hit` し、`.venv` を復元して `uv sync` を飛ばした実行でも post の step が失敗しなかった（actions/runs/48641103896）。`ubuntu-latest`（Ubuntu 26.04）は `/usr/bin/python3.14` を持ち、uv はシステムの Python を使用して Python を取得しなかった（`Using CPython 3.14.4 interpreter at: /usr/bin/python3.14`）。`uv python dir` のフォルダは、uv が管理する Python を入れたときだけ中身を持つ'
+  detail: '作業ブランチで `enable-cache: false` を指定し、`layer: backend-unit` の後に `layer: backend-integration` を起動した。setup-uv は uv のキャッシュを保存・復元せず、`actions/cache` で復元した uv のキャッシュから `UV_OFFLINE=1` の `uv sync` が通り、`tests/integration/server/test_update.py` の 5 件が pass した（actions/runs/48756048843 → 48756171546）。`ubuntu-latest`（Ubuntu 26.04）は `/usr/bin/python3.14` を持ち、`UV_PYTHON_PREFERENCE` が無いと uv はシステムの Python を使用する（actions/runs/48641103896）。`uv python dir` のフォルダは、uv が管理する Python を入れたときだけ中身を持つ'
   date: '2026-12-11'
 license: MIT（CI で動かすだけで配布しない）
 official_url: https://github.com/astral-sh/setup-uv
