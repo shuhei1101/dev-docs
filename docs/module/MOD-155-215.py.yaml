@@ -902,10 +902,37 @@ functions:
         condition: '`git` が `False`・`default_ref` が `main` のリビジョンの一覧と、`config_hash` が `abc` の配信元の設定'
         mock: なし
         expected: '`git` が `False`、`default_ref` が `None`、`config_hash` が `abc`'
+  - name: problem_errors
+    title: 失敗の本文の違反の取り出し
+    kind: 関数
+    container: integrations/project_index/client.py
+    usecase: project-index の呼び出し
+    role: マッパー
+    summary: 例外ごとのモデルが宣言した `errors[]` を返却する
+    scope: public
+    args:
+      - name: problem
+        title: 失敗の本文
+        type: models.ProblemDetail | None
+        required: true
+        passing: positional
+        description: 失敗の本文の読み取りか直コミットの書き込みが返却した例外ごとのモデル（本文が無ければ `None`）
+    returns:
+      type: list[models.ProblemFieldError]
+      description: '`errors[]` の `{path, reason}` の並び'
+    process: 1. `problem` が `errors` を宣言するモデルならその値を返却する。`None`・`errors` を宣言しないモデル・`errors` が `null` のときは空の並びを返却する
+    unit_tests:
+      - name: test_problem_errors
+        case: 正常
+        summary: errors を宣言するモデル・宣言しないモデル・本文なし
+        condition: '`errors[]` に 1 件を持つ `models.ValidationFailedErrorProblem`、`errors` が `null` の `models.ValidationFailedErrorProblem`、`models.HttpErrorProblem`、`None`'
+        mock: なし
+        expected: 1 件目はその 1 件、ほかは空の並び
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 応答の検証（内部の関数。生成したモデルで応答の本文を検証し、違反を `ProjectIndexResponseError` にする） | `model_validate_json`・`ValidationError`・`ProjectIndexResponseError`・応答の検証 | 呼び出しの共通の手順（ステータスを例外にする）、プロンプトの実行時の `ValidationError` の処理 | 別に新規作成する。呼び出しの共通の手順はステータス、応答の検証は本文の契約を検査し、返却するモデルの型も呼び出しごとに違う |
     | 失敗の本文の読み取り（内部の関数。成功でない応答の本文を `ProblemDetail` にし、解釈できなければ `None` を返却する） | `Problem`・`problem+json`・`response.json`・失敗の本文 | 呼び出しの共通の手順と書き込みの API のそれぞれの `response.json()` の読み取り | 既存を置き換える。各所の辞書の読み取りを、生成したモデルで検証する 1 つの関数にまとめる |
+    | 失敗の本文の違反の取り出し（公開の関数 `problem_errors`。例外ごとのモデルが宣言した `errors[]` を返却する） | `errors`・`ProblemFieldError`・`_violations` | 呼び出しの共通の手順の `errors[]` の読み取り、`commits.py` の `_rejected` の `errors[]` の読み取り | 新規作成し、2 か所から呼ぶ。`errors` を宣言する例外ごとのモデルが多く、型の別名の `ProblemDetail` からは属性で参照できないため、取り出し方を 1 か所にまとめる |
     | 失敗の本文の検証の型（モジュールの `pydantic.TypeAdapter(models.ProblemDetail)`。例外ごとのモデルを `type` で判別して検証する） | `TypeAdapter`・`ProblemDetail`・`validate_json`・判別 | `commits.py` の `_KINDS`・`_REASON`（追加のキーの `TypeAdapter`。この変更で削除する）、応答の検証（モデルのクラスの `model_validate_json` を呼ぶ） | 別に新規作成する。`models.ProblemDetail` は型の別名で応答の検証に指定できず、失敗の本文の読み取りと直コミットの書き込みの 2 か所で同じ型を使用する |
