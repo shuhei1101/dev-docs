@@ -23,10 +23,10 @@ diagrams:
         class 往復編集の読み込み {
           <<function>>
         }
-        click 開発ドキュメントサーバーのエラー href "./MOD-155-184.py.yaml#開発ドキュメントサーバーのエラー"
-        click YAMLの読み込み href "./MOD-155-190.py.yaml#YAMLの読み込み"
-        click YAMLを読めない href "./MOD-155-190.py.yaml#YAMLを読めない"
-        click 往復編集の読み込み href "./MOD-155-190.py.yaml#往復編集の読み込み"
+        click 開発ドキュメントサーバーのエラー href "id:MOD-155-184#classes[DevDocsError]"
+        click YAMLの読み込み href "id:MOD-155-190#functions[load_yaml]"
+        click YAMLを読めない href "id:MOD-155-190#classes[YamlLoadError]"
+        click 往復編集の読み込み href "id:MOD-155-190#functions[load_roundtrip]"
 notes:
   例外の配置先: どの分類の関数も、呼び出し側へ返却する失敗は `shared/errors.py` の子クラスで送信する。YAML を読み込めないことは YAML の読み書きの例外で送信し、呼び出し側が `Violation` に変える。
   素の値の型: YAML・JSON の値を受け渡す引数・戻り値・フィールドは `Any` を使用せず、`shared/plain_value.py` の素の値の型で表す。キーが決定している値は `TypedDict` か pydantic のモデルにする。

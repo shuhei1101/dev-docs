@@ -79,23 +79,23 @@ diagrams:
         class アプリの寿命 {
           <<function>>
         }
-        click 待ち受けの開始 href "./MOD-155-174.py.yaml#待ち受けの開始"
-        click 端末の設定の読み込み href "./MOD-155-146.py.yaml#端末の設定の読み込み"
-        click ポートの確認 href "./MOD-155-174.py.yaml#ポートの確認"
-        click 部品の配線 href "./MOD-155-174.py.yaml#部品の配線"
-        click アプリの組み立て href "./MOD-155-175.py.yaml#アプリの組み立て"
-        click 配信元の通知 href "./MOD-155-174.py.yaml#配信元の通知"
-        click project-indexの呼び出し href "./MOD-155-215.py.yaml#project-indexの呼び出し"
-        click 再起動の制御 href "./MOD-155-116.py.yaml#再起動の制御"
-        click 配線済みの関数 href "./MOD-155-174.py.yaml#配線済みの関数"
-        click 管理の MCP の組み立て href "./MOD-155-178.py.yaml#管理の MCP の組み立て"
-        click 端末の設定のエントリーポイント href "./MOD-155-147.py.yaml#端末の設定のエントリーポイント"
-        click 画面のエントリーポイント href "./MOD-155-162.py.yaml#画面のエントリーポイント"
-        click 例外の変換の登録 href "./MOD-155-176.py.yaml#例外の変換の登録"
-        click 画面の配信 href "./MOD-155-182.py.yaml#画面の配信"
-        click 操作の識別子 href "./MOD-155-175.py.yaml#操作の識別子"
-        click アプリの寿命 href "./MOD-155-177.py.yaml#アプリの寿命"
-        click MCPのパスの補い href "./MOD-155-175.py.yaml#MCPのパスの補い"
+        click 待ち受けの開始 href "id:MOD-155-174#functions[run_serve]"
+        click 端末の設定の読み込み href "id:MOD-155-146#functions[load_terminal_config]"
+        click ポートの確認 href "id:MOD-155-174#functions[check_port]"
+        click 部品の配線 href "id:MOD-155-174#functions[build_handlers]"
+        click アプリの組み立て href "id:MOD-155-175#functions[build_app]"
+        click 配信元の通知 href "id:MOD-155-174#functions[announce_sources]"
+        click project-indexの呼び出し href "id:MOD-155-215#classes[ProjectIndexClient]"
+        click 再起動の制御 href "id:MOD-155-116#classes[RestartControl]"
+        click 配線済みの関数 href "id:MOD-155-174#data_models[Handlers]"
+        click 管理の MCP の組み立て href "id:MOD-155-178#functions[build_admin_mcp]"
+        click 端末の設定のエントリーポイント href "id:MOD-155-147#functions[build_settings_router]"
+        click 画面のエントリーポイント href "id:MOD-155-162#functions[build_view_router]"
+        click 例外の変換の登録 href "id:MOD-155-176#functions[register_error_handlers]"
+        click 画面の配信 href "id:MOD-155-182#functions[build_screen_router]"
+        click 操作の識別子 href "id:MOD-155-175#functions[route_operation_id]"
+        click アプリの寿命 href "id:MOD-155-177#functions[build_lifespan]"
+        click MCPのパスの補い href "id:MOD-155-175#classes[SlashlessMcpPathMiddleware]"
   - name: 設定の移し替え
     diagram: |-
       classDiagram
@@ -115,10 +115,10 @@ diagrams:
         class 移し替えの適用 {
           <<function>>
         }
-        click 設定の移し替えの実行 href "./MOD-155-174.py.yaml#設定の移し替えの実行"
-        click 対象の決定 href "./MOD-155-119.py.yaml#対象の決定"
-        click 適用する手順の一覧 href "./MOD-155-119.py.yaml#適用する手順の一覧"
-        click 移し替えの適用 href "./MOD-155-119.py.yaml#移し替えの適用"
+        click 設定の移し替えの実行 href "id:MOD-155-174#functions[run_migrate]"
+        click 対象の決定 href "id:MOD-155-119#functions[resolve_target]"
+        click 適用する手順の一覧 href "id:MOD-155-119#functions[plan_migration]"
+        click 移し替えの適用 href "id:MOD-155-119#functions[apply_migration]"
 notes:
   補足: 端末の設定を読み込み、部品を配線して、画面の API・管理の MCP・画面の配信を 1 つのアプリとして待ち受ける。配信元の文書は project-index に要求ごとに問い合わせ、dev-docs は配信元を参照しない。再起動を要求されて止まったときは、同じプロセスを `serve` で置き換える。例外から problem+json への変換もここで登録する。
 tags:
