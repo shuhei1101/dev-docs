@@ -6,7 +6,6 @@ import pytest
 
 from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.types import (
-    CommitProblem,
     IndexedDocument,
     parse_document,
     parse_document_list,
@@ -163,21 +162,3 @@ def test_indexed_document_name_when_no_name(
     name = document.name
     # 検証
     assert name == doc_id
-
-
-@pytest.mark.parametrize(
-    ("body", "expected"),
-    [
-        pytest.param({"detail": "d", "title": "t"}, "d", id="detail"),
-        pytest.param({"title": "t"}, "t", id="title"),
-        pytest.param({}, "project-index が 500 を返却しました", id="default"),
-    ],
-)
-def test_commit_problem_message(body: dict[str, str], expected: str) -> None:
-    """detail・title・既定の順（正常系）。"""
-    # 準備
-    problem = CommitProblem.model_validate(body)
-    # 実行
-    message = problem.message(500)
-    # 検証
-    assert message == expected
