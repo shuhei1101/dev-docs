@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import subprocess
 import time
 from collections.abc import Callable
@@ -300,6 +301,54 @@ def test_error_when_direct_commit_not_permitted(
     assert [item["key"] for item in data["errors"]] == ["tags:n1:update"]
     assert "note" in data["errors"][0]["reason"]
     assert "sources[].direct_commit.write_api_kinds" in " ".join(data["nextSteps"])
+    assert _state(source) == before
+
+
+# SQLite の表の 1 行を 1 件の文書にして読み取り専用で配信する種類 row（`documents[].sqlite`）
+ROW_DOCUMENT: PlainDict = {
+    "id": "row",
+    "sqlite": {
+        "file": "rows.db",
+        "table": "rows",
+        "columns": [
+            {"name": "id", "description": "行の ID"},
+            {"name": "name", "description": "名前"},
+        ],
+    },
+}
+
+
+def test_error_when_read_only_kind(
+    write_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """SQLite の表の行の種類への変更は、project-index が断った理由を変更の key に戻して 403 で返却する（異常系）。"""
+    # 準備
+    source = body_source(write_index, extra_documents=[ROW_DOCUMENT])
+    with sqlite3.connect(source.repo / "rows.db") as connection:
+        connection.execute("CREATE TABLE rows (id TEXT PRIMARY KEY, name TEXT)")
+        connection.execute("INSERT INTO rows VALUES ('r1', '行 1')")
+    connection.close()
+    env = make_server(write_index)
+    edit = {
+        "key": "terms:r2:add",
+        "kind": "terms",
+        "op": "add",
+        "docId": "r2",
+        "docKind": "row",
+        "values": {"name": "行 2"},
+    }
+    before = _state(source)
+    # 実行
+    response = env.client.post(
+        URL,
+        json={"edits": [edit], "message": MESSAGE, "baseCommit": _base(env)},
+        headers=SAME_ORIGIN,
+    )
+    # 検証
+    data = response.json()
+    assert response.status_code == 403, data
+    assert [item["key"] for item in data["errors"]] == ["terms:r2:add"]
+    assert "row は SQLite の表の行の種類で、読み取り専用です" in data["errors"][0]["reason"]
     assert _state(source) == before
 
 

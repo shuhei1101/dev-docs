@@ -149,7 +149,10 @@ def test_save_sources_when_version_conflict(
 ) -> None:
     """内容のバージョンが違う（異常系）。"""
     # 準備
-    fake_index.responses[("PUT", "/settings/sources")] = (409, problem_json(409, current="v2"))
+    fake_index.responses[("PUT", "/settings/sources")] = (
+        409,
+        problem_json(409, "SettingsVersionMismatchError", current="v2"),
+    )
     entry = SourceEntry.model_validate({"id": "a", "config": ["/a"]})
     # 実行・検証
     with pytest.raises(

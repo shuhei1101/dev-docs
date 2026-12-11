@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from http import HTTPStatus
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 from urllib.parse import unquote
@@ -105,15 +104,24 @@ def value_json(
     return body
 
 
-def problem_json(status: int, detail: str = "", **keys: PlainValue) -> PlainDict:
-    """project-index の失敗の応答の本文（problem+json）を作る。"""
+def problem_json(status: int, error: str, detail: str = "", **keys: PlainValue) -> PlainDict:
+    """project-index の失敗の応答の本文（`error` の例外ごとのモデルの problem+json）を作る。"""
     return {
-        "type": "about:blank",
-        "title": HTTPStatus(status).phrase,
+        "type": f"urn:project-index:error:{error}",
+        "title": error,
         "status": status,
         "detail": detail,
         **keys,
     }
+
+
+# 偽物の project-index が 404 で返却する例外の名前（見つからないものごと）
+NOT_FOUND_ERRORS: dict[str, str] = {
+    "source": "UnknownSourceError",
+    "not_served": "SourceNotServedError",
+    "ref": "RefNotFoundError",
+    "doc": "DocumentNotFoundError",
+}
 
 
 def config_json(
@@ -190,7 +198,8 @@ class FakeIndex:
     requests: list[httpx.Request] = field(default_factory=list)
 
     def _not_found(self, missing: str, value: str) -> httpx.Response:
-        return httpx.Response(404, json=problem_json(404, missing=missing, value=value))
+        error = NOT_FOUND_ERRORS[missing]
+        return httpx.Response(404, json=problem_json(404, error, missing=missing, value=value))
 
     def _default_ref(self, source: str) -> str:
         return "develop" if self.configs[source]["_git"] else ""

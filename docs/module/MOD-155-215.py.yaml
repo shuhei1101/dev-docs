@@ -34,6 +34,7 @@ classes:
     description: |-
       起動の『部品の配線』が端末の設定の `project_index` と非機能要件の `project_index_timeout` で 1 つ作り、アプリの停止で `aclose` する。`dev-docs migrate` は `asyncio.run` の中で同じ型を作る。
       応答の本文は応答の検証で受ける。応答の検証は、project-index の OpenAPI から生成したモデル（`integrations/project_index/models.py` の `models`）の `model_validate_json` で本文を検証し、`pydantic.ValidationError` を `ProjectIndexResponseError`（`address` は `self.address`、`status_code` は応答のステータス、`summary` は本文の先頭 200 文字、`reason` は最初の違反の場所と理由）にして送出する（原因を連鎖する）。
+      失敗の本文の `models.ProblemDetail` は例外ごとのモデル（`models.{例外名}Problem`）を `type` で判別する型の別名で `model_validate_json` を持たないため、モジュールで 1 つ作った `pydantic.TypeAdapter(models.ProblemDetail)` の `validate_json` で検証し、判別した例外ごとのモデルを得る。
     properties:
       - name: address
         title: 接続先
@@ -93,9 +94,9 @@ classes:
              - 接続を断られた（`httpx.ConnectError`）: `reason` を `接続を拒否されました（Connection refused）`
              - 制限時間を超えた（`TimeoutError`・`httpx.TimeoutException`）: `reason` を `{timeout} 秒以内に応答がありませんでした`、`kind` を `timeout`（他は `unreachable`）
              - そのほかの `httpx.TransportError`: `reason` を例外の文字列
-          2. 応答のステータスで分ける。2xx・409 以外は、本文を problem+json のモデル（`models` の problem+json）で検証して参照する（JSON として参照できない・検証に通らない本文は、`detail`・`value`・`argument`・`current` を空の文字列、`missing` を `None`、`disabled` を `False`、`errors[]` を空として扱う。検証に通った本文の `null` のキーも同じ値として扱う）
+          2. 応答のステータスで分ける。2xx・409 以外は、本文を失敗の本文の読み取りで例外ごとのモデルにする。参照するキーは例外ごとのモデルが宣言したものだけで、JSON として参照できない・検証に通らない本文と、そのキーを宣言しないモデルは、`detail`・`value`・`argument`・`current` を空の文字列、`disabled` を `False`、`errors[]` を空として扱う。検証に通った本文の `null` のキーも同じ値として扱う
              - 2xx・409: 応答を返却する
-             - 404: problem+json の `missing` で分ける。`source` なら `UnknownSourceError`（`source_id` は `value`）、`not_served` なら `SourceNotServedError`（`violations` は `errors[]` の `{path, reason}` を `Violation(path, rule=reason)` にしたもの、`disabled` は応答の `disabled`）、`ref` なら `RefNotFoundError`（`argument` は応答の `argument`、無ければ `ref`。`value` は応答の `value`）、それ以外は `DocumentNotFoundError`（`missing` は `[value]`、`candidates` は空）
+             - 404: 例外ごとのモデルで分ける。`models.UnknownSourceErrorProblem` なら `UnknownSourceError`（`source_id` は `value`）、`models.SourceNotServedErrorProblem` なら `SourceNotServedError`（`violations` は `errors[]` の `{path, reason}` を `Violation(path, rule=reason)` にしたもの、`disabled` は応答の `disabled`）、`models.RefNotFoundErrorProblem` なら `RefNotFoundError`（`argument` は応答の `argument`、無ければ `ref`。`value` は応答の `value`）、それ以外（`models.DocumentNotFoundErrorProblem`・`models.DecisionNotFoundErrorProblem`・検証に通らない本文）は `DocumentNotFoundError`（`missing` は `[value]`、`candidates` は空）
              - 400: `InvalidArgumentError`（`message` は `detail`、`violations` は `errors[]` を `Violation` にしたもの）を送信する
              - 422: `ProjectIndexRejectedError`（`violations` は `errors[]` を `Violation` にしたもの）を送信する
              - それ以外: `ProjectIndexResponseError`（`address` は `self.address`、`status_code` は応答のステータス、`summary` は本文の先頭 200 文字、`reason` は problem+json の `detail`（`detail` が空の文字列なら `summary`））を送信する
@@ -104,16 +105,16 @@ classes:
             condition: 接続できない・制限時間を超えた
             message: '`project-index（{address}）に接続できませんでした。{reason}`'
           - name: UnknownSourceError
-            condition: 404 で `missing` が `source`
+            condition: 404 で本文が `models.UnknownSourceErrorProblem`
             message: '`配信元がありません: {id}`'
           - name: SourceNotServedError
-            condition: 404 で `missing` が `not_served`
+            condition: 404 で本文が `models.SourceNotServedErrorProblem`
             message: '`{id} は配信していません`'
           - name: RefNotFoundError
-            condition: 404 で `missing` が `ref`
+            condition: 404 で本文が `models.RefNotFoundErrorProblem`
             message: '`ref を解決できません: {value}`'
           - name: DocumentNotFoundError
-            condition: 404 で `missing` が `doc`
+            condition: 404 で本文がそれ以外
             message: '`文書がありません: {path}`'
           - name: ProjectIndexRejectedError
             condition: '422'
@@ -138,11 +139,11 @@ classes:
             exception: 接続できない・制限時間を超えた
           - name: test_request_when_not_found
             case: 異常
-            summary: 404 の missing ごとの例外
-            condition: 404 の problem+json の `missing` が `source`・`not_served`（`errors[]` 1 件）・`ref`・`doc`
+            summary: 404 の例外ごとのモデルごとの例外
+            condition: 404 の problem+json の `type` が `UnknownSourceError`・`SourceNotServedError`（`errors[]` 1 件）・`RefNotFoundError`・`DocumentNotFoundError`
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
             expected: 順に `UnknownSourceError`・`SourceNotServedError`（`violations` 1 件）・`RefNotFoundError`（`argument` が `ref`）・`DocumentNotFoundError`（`missing` が `[value]`）
-            exception: 404 で `missing` が `source`
+            exception: 404 で本文が `models.UnknownSourceErrorProblem`
           - name: test_request_when_unexpected_status
             case: 異常
             summary: 想定しないステータス
@@ -157,6 +158,13 @@ classes:
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
             expected: '`ProjectIndexUnreachableError` で、`reason` が `0.2 秒以内に応答がありませんでした`'
             exception: 接続できない・制限時間を超えた
+          - name: test_request_when_not_found_other_problem
+            case: 異常
+            summary: 404 で value を宣言しない例外ごとのモデルと知らない type
+            condition: '404 の problem+json の `type` が `HttpError`（ルートの無いパス）と、`urn:project-index:error:Unknown`'
+            mock: '`httpx.MockTransport` で project-index の応答を返却する'
+            expected: どちらも `DocumentNotFoundError` で、`missing` が `[""]`
+            exception: 404 で本文がそれ以外
       - name: list_sources
         title: 配信元の状態の一覧
         kind: メソッド
@@ -526,7 +534,7 @@ classes:
           description: 再読み込みした後の行と状態
         process: |-
           1. 呼び出しの共通の手順で `PUT /settings/sources`（本文 `{sources: rows}`。`expected_version` が `None` でなければ `expectedVersion` も添える）を呼ぶ。422 は呼び出しの共通の手順が `ProjectIndexRejectedError` を送信する
-          2. 応答が 409 の場合、失敗の本文の読み取りで参照した `current` を持つ `SettingsVersionConflictError` を送出する（GET を呼ばない）
+          2. 応答が 409 の場合、失敗の本文の読み取りで参照した本文が `models.SettingsVersionMismatchErrorProblem` ならその `current`、それ以外は空の文字列を持つ `SettingsVersionConflictError` を送出する（GET を呼ばない）
           3. 応答は行（`config`・`scope`）を持たないため、端末の設定の取得（`GET /settings/sources`）を呼んでその結果（保存した後の `version` を含む）を返却する
         unit_tests:
           - name: test_put_settings_sources
@@ -551,7 +559,7 @@ classes:
           - name: test_put_settings_sources_when_conflict
             case: 異常
             summary: 内容のバージョンが古い
-            condition: 'PUT が 409（`current: v2`）を返却する'
+            condition: 'PUT が `SettingsVersionMismatchError` の 409（`current: v2`）を返却する'
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
             expected: '`SettingsVersionConflictError` で `current` が `v2`。GET を呼ばない'
             exception: '409'
@@ -725,7 +733,7 @@ classes:
         process: |-
           1. 本文を別名のキーで、設定したフィールドだけの JSON の値にし（`onReferenced`・`branch`・`sourceConfig` など設定していないフィールドは送信しない）、`Origin` を付けずに POST `/sources/{source}/commits` を呼ぶ。待ちの上限は読み取りの `timeout` ではなく `PROJECT_INDEX_WRITE_TIMEOUT_SEC` にする
           2. 200 は応答の検証で `models.CommitDocumentsResponse` にする。契約と違う本文は `ProjectIndexResponseError` を送出する
-          3. 4xx・5xx も例外にせず、本文を `models.ProblemDetail` で検証して状態コードと組で返却する（変更ごとの理由への戻しは呼び出し元が行う）。本文が JSON でない（手前のプロキシの HTML など）ときは `None` にし、JSON だが `models.ProblemDetail` に合わないときは、`status_code` をその状態コードにした `ProjectIndexResponseError` を送出する（読み取り API の失敗の本文の読み取りは使用しない）
+          3. 4xx・5xx も例外にせず、本文を `models.ProblemDetail` で検証して判別した例外ごとのモデルを状態コードと組で返却する（変更ごとの理由への戻しは呼び出し元が行う）。本文が JSON でない（手前のプロキシの HTML など）ときは `None` にし、JSON だが `models.ProblemDetail` に合わない（知らない `type` を含む）ときは、`status_code` をその状態コードにした `ProjectIndexResponseError` を送出する（読み取り API の失敗の本文の読み取りは使用しない）
           4. 接続できないときは `ProjectIndexUnreachableError`、待ちの上限を超えたときは `ProjectIndexTimeoutError` を送出する
         unit_tests:
           - name: test_commit_documents
@@ -733,7 +741,7 @@ classes:
             summary: 状態コードと検証した本文を返却する
             condition: 200 と 422 を返却する project-index
             mock: '`httpx.MockTransport`（要求を記録する）'
-            expected: '`(200, models.CommitDocumentsResponse)`・`(422, models.ProblemDetail)` を返却し、要求に `Origin` が無い。要求の本文が `dryRun` など別名のキーで、設定していない `onReferenced`・`branch`・`sourceConfig` を持たない'
+            expected: '`(200, models.CommitDocumentsResponse)`・`(422, models.ValidationFailedErrorProblem)` を返却し、要求に `Origin` が無い。要求の本文が `dryRun` など別名のキーで、設定していない `onReferenced`・`branch`・`sourceConfig` を持たない'
           - name: test_commit_documents_when_timed_out
             case: 異常
             summary: 待ちの上限
@@ -766,6 +774,13 @@ classes:
             condition: '`type` が無く `nextSteps: null`・`errors[]` を持つ JSON の 422 を返却する project-index'
             mock: '`httpx.MockTransport`'
             expected: '`ProjectIndexResponseError` で、`status_code` が 422'
+            exception: 契約と違う応答
+          - name: test_commit_documents_when_problem_unknown_type
+            case: 異常
+            summary: 知らない type の失敗の本文
+            condition: '`type` が `urn:project-index:error:Unknown` の JSON の 409 を返却する project-index'
+            mock: '`httpx.MockTransport`'
+            expected: '`ProjectIndexResponseError` で、`status_code` が 409'
             exception: 契約と違う応答
       - name: item_versions
         title: 項目ごとのバージョンの取得
@@ -893,9 +908,37 @@ functions:
         condition: '`git` が `False`・`default_ref` が `main` のリビジョンの一覧と、`config_hash` が `abc` の配信元の設定'
         mock: なし
         expected: '`git` が `False`、`default_ref` が `None`、`config_hash` が `abc`'
+  - name: problem_errors
+    title: 失敗の本文の違反の取り出し
+    kind: 関数
+    container: integrations/project_index/client.py
+    usecase: project-index の呼び出し
+    role: マッパー
+    summary: 例外ごとのモデルが宣言した `errors[]` を返却する
+    scope: public
+    args:
+      - name: problem
+        title: 失敗の本文
+        type: models.ProblemDetail | None
+        required: true
+        passing: positional
+        description: 失敗の本文の読み取りか直コミットの書き込みが返却した例外ごとのモデル（本文が無ければ `None`）
+    returns:
+      type: list[models.ProblemFieldError]
+      description: '`errors[]` の `{path, reason}` の並び'
+    process: 1. `problem` が `errors` を宣言するモデルならその値を返却する。`None`・`errors` を宣言しないモデル・`errors` が `null` のときは空の並びを返却する
+    unit_tests:
+      - name: test_problem_errors
+        case: 正常
+        summary: errors を宣言するモデル・宣言しないモデル・本文なし
+        condition: '`errors[]` に 1 件を持つ `models.ValidationFailedErrorProblem`、`errors` が `null` の `models.ValidationFailedErrorProblem`、`models.HttpErrorProblem`、`None`'
+        mock: なし
+        expected: 1 件目はその 1 件、ほかは空の並び
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 応答の検証（内部の関数。生成したモデルで応答の本文を検証し、違反を `ProjectIndexResponseError` にする） | `model_validate_json`・`ValidationError`・`ProjectIndexResponseError`・応答の検証 | 呼び出しの共通の手順（ステータスを例外にする）、プロンプトの実行時の `ValidationError` の処理 | 別に新規作成する。呼び出しの共通の手順はステータス、応答の検証は本文の契約を検査し、返却するモデルの型も呼び出しごとに違う |
     | 失敗の本文の読み取り（内部の関数。成功でない応答の本文を `ProblemDetail` にし、解釈できなければ `None` を返却する） | `Problem`・`problem+json`・`response.json`・失敗の本文 | 呼び出しの共通の手順と書き込みの API のそれぞれの `response.json()` の読み取り | 既存を置き換える。各所の辞書の読み取りを、生成したモデルで検証する 1 つの関数にまとめる |
+    | 失敗の本文の違反の取り出し（公開の関数 `problem_errors`。例外ごとのモデルが宣言した `errors[]` を返却する） | `errors`・`ProblemFieldError`・`_violations` | 呼び出しの共通の手順の `errors[]` の読み取り、`commits.py` の `_rejected` の `errors[]` の読み取り | 新規作成し、2 か所から呼ぶ。`errors` を宣言する例外ごとのモデルが多く、型の別名の `ProblemDetail` からは属性で参照できないため、取り出し方を 1 か所にまとめる |
+    | 失敗の本文の検証の型（モジュールの `pydantic.TypeAdapter(models.ProblemDetail)`。例外ごとのモデルを `type` で判別して検証する） | `TypeAdapter`・`ProblemDetail`・`validate_json`・判別 | `commits.py` の `_KINDS`・`_REASON`（追加のキーの `TypeAdapter`。この変更で削除する）、応答の検証（モデルのクラスの `model_validate_json` を呼ぶ） | 別に新規作成する。`models.ProblemDetail` は型の別名で応答の検証に指定できず、失敗の本文の読み取りと直コミットの書き込みの 2 か所で同じ型を使用する |

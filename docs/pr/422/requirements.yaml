@@ -1,0 +1,50 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: 画面の利用の全体の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 直コミットの失敗の理由の受け取りが変わるため、直コミットを許可していない種類と起点のコミットを使用できないときの理由が今までどおり戻ることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 読み取りの失敗の受け取りが変わるため、配信していない配信元・無いリビジョン・無い文書を開いたときの表示が今までどおりであることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: 配信元の行の保存の衝突の受け取りが変わるため、別の場所で設定が変わったときの衝突が今までどおり戻ることを確認する
+    depends_on: []
+docs:
+  - page: docs/external-api/API-155-1.yaml
+    new: false
+    change: OpenAPI の複製の取り込み元を commit 9c4e5e9 にし、失敗の本文を例外ごとのモデルで判別して 403 の kinds と 409 の reason を宣言したキーで受け取る記述に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T07:53:42.737775+00:00'
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: project-index.openapi.json の source を commit 9c4e5e9 に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T07:53:42.737775+00:00'
+  - page: docs/dev-command/CMD-155-1.yaml
+    new: false
+    change: モデルの再生成を実行した確認の記録を、commit 9c4e5e9 の複製で生成した記録に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T08:08:58.806566+00:00'
+scope_out:
+  - item: 書き込みの API の replace の content（YAML の本文の文字列）を使用した書き込み
+    reason: commit 8f5c82a で ReplaceOp に追加されたが、要望は失敗の本文の受け取りで、直コミットの要求の組み立ては変えない。生成したモデルにキーが増えるだけにとどめる
+    plan: none
+  - item: kinds・reason 以外に例外ごとのモデルで新たに宣言されたキー（branch・allowed・paths など）の画面への表示
+    reason: 要望に含まれない。今の画面が表示している理由・次の手順は変えない
+    plan: none
+  - item: ランナーで中身の無い uv のキャッシュを復元すると test_update.py の 5 件が setup で error になる件（`.github/workflows/test.yml` の setup-uv のキャッシュ）
+    reason: ランナーのキャッシュの不具合で、要望の失敗の本文の受け取りに含まれない。この PR の変更が原因ではない（手元では pass する）
+    plan: '#423'
