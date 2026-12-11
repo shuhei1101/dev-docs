@@ -164,7 +164,6 @@ functions:
       1. 変更ごとに、`doc_kind` の `metadata`（`mappings[doc_kind]`）で列のキーを列と文書のキーの対応の解決にかけ、戻せない列は `EditsRejectedError`（400）を送出する。列のキーと値はそのまま入れ、文書の実際のキーへは project-index の書き込みの API が戻す
       2. `body` の変更は、項目のパスのキーをそのまま `models.UpdateOp` の `set` に入れる。`@file` は、YAML の文書（`doc_path` が `.md` で終わらない）なら 共通の YAML の読み込み（`load_yaml`、`file` は `doc_path`）で読み込んだ値を `data` にした `models.ReplaceOp`、Markdown の文書なら `set` を `{"@body": 値}` にした `models.UpdateOp` にする。`YamlLoadError` は `EditsRejectedError`（400、`path` が `@file`、`reason` が `YamlLoadError` の文字列（ファイル・行・列と理由））を送出する
       3. `update` は `models.UpdateOp`（`id`・`expected_version`・`set`。`expected_version` は `expected_versions[変更の key]` の辞書）、`add` は `models.CreateOp`（`id`・`kind`・`data`）、`delete` は `deletes` の `models.CommitDeleteTarget`（`id`・`expectedVersion`）にし、変更の並び順で入れる
-      4. 生成したモデルの検証に合格しない値（YAML の文書の `@file` を読み込んだ値の日付など、JSON の値でない値）は、`EditsRejectedError`（400、`errors[]` にその変更の `key`、`path` は `@file` か `set`・`data` の最上位のキー、`reason` は検証の理由）を送出する
     unit_tests:
       - name: test_to_operations
         case: 正常
@@ -204,13 +203,6 @@ functions:
         mock: なし
         expected: '`EditsRejectedError`（400）で、`errors[0].path` が `@file`、`reason` に 3 行目'
         exception: 読み込めない `@file`
-      - name: test_to_operations_when_not_json_value
-        case: 異常
-        summary: JSON の値でないファイル全体
-        condition: '引用符の無い日付（`last_reviewed: 2026-11-03`）を持つ YAML の `@file`'
-        mock: なし
-        expected: '`EditsRejectedError`（400）で、`errors[0].key` がその変更、`errors[0].path` が `@file`'
-        exception: JSON の値でない値
   - name: commit_edits
     title: 編集中の変更の直コミット
     kind: 関数
@@ -516,7 +508,7 @@ functions:
     container: features/metadata/commits.py
     usecase: 画面で編集中の変更をまとめて直コミットする
     role: 検証
-    summary: project-index へ問い合わせる前に、種類の列・同じ文書の `@file` とほかの本文の変更の並び・`@file` の YAML を確認する
+    summary: project-index へ問い合わせる前に、種類の列・同じ文書の `@file` とほかの本文の変更の並び・`@file` の YAML と JSON の値を確認する
     scope: public
     args:
       - name: edits
@@ -530,7 +522,7 @@ functions:
     process: |-
       1. メタデータの変更の `values` のキーが、種類ごとの列（metadata.py の `KIND_SPECS` の `kind` の行）のうち `editable` が真の列かを確認し、無い列は `errors[]` に `{key, path: 列, reason: この列は修正できません}` を入れる
       2. 同じ `doc_id` に `@file` の `body` の変更とほかの `body` の変更があれば、その文書の全ての `body` の変更を `errors[]` に `{key, path: キー, reason: 同じ文書のファイル全体の変更と並べられません}` で入れる
-      3. YAML の文書（`doc_path` が `.md` で終わらない）の `@file` を共通の YAML の読み込み（`load_yaml`、`file` は `doc_path`）で読み込み、`YamlLoadError` は `errors[]` に `{key, path: @file, reason: YamlLoadError の文字列}` を入れる
+      3. YAML の文書（`doc_path` が `.md` で終わらない）の `@file` を共通の YAML の読み込み（`load_yaml`、`file` は `doc_path`）で読み込み、`YamlLoadError` は `errors[]` に `{key, path: @file, reason: YamlLoadError の文字列}` を入れる。読み込めた値は生成したモデルの `YamlObject` で検証し、合格しない値（引用符の無い日付など、JSON の値でない値）は `errors[]` に `{key, path: @file, reason: 検証の理由}` を入れる
       4. `errors[]` があれば `EditsRejectedError`（400）を送出する
     unit_tests:
       - name: test_check_edits
@@ -560,9 +552,16 @@ functions:
         mock: なし
         expected: '`EditsRejectedError`（400）で、`errors[0].path` が `@file`、`reason` に 3 行目'
         exception: 読み込めない `@file`
+      - name: test_check_edits_when_whole_file_not_json_value
+        case: 異常
+        summary: JSON の値でないファイル全体
+        condition: '引用符の無い日付（`last_reviewed: 2026-11-03`）を持つ YAML の `@file` が n1・n2 の 2 件'
+        mock: なし
+        expected: '`EditsRejectedError`（400）で、`errors[].key` が 2 件の変更の `key`、`errors[].path` がどちらも `@file`'
+        exception: JSON の値でない値を持つ `@file`
     exceptions:
       - name: EditsRejectedError
-        condition: 修正できない列・同じ文書のファイル全体とほかの本文の変更・読み込めない `@file`
+        condition: 修正できない列・同じ文書のファイル全体とほかの本文の変更・読み込めない `@file`・JSON の値でない値を持つ `@file`
         message: IF-155-29 の 400 の `title`・`detail`
 refs:
   - to: IF-155-29
