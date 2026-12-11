@@ -7,6 +7,39 @@ from typing import Annotated, Literal, cast
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue
 
 
+class Reason(StrEnum):
+    not_found = "not_found"
+    not_ancestor = "not_ancestor"
+
+
+class BaseCommitUnusableErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:BaseCommitUnusableError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    base_commit: Annotated[str, Field(alias="baseCommit", title="Basecommit")] = ""
+    reason: Annotated[Reason, Field(title="Reason")] = Reason.not_found
+
+
+class BranchNotAllowedErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:BranchNotAllowedError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    branch: Annotated[str, Field(title="Branch")] = ""
+    allowed: Annotated[list[str], Field(title="Allowed")] = []
+
+
 class CommitDeleteTarget(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -59,6 +92,21 @@ class CommitSummary(BaseModel):
     retried: Annotated[bool, Field(title="Retried")]
 
 
+class CommitWorktreeNotFoundErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[
+        Literal["urn:project-index:error:CommitWorktreeNotFoundError"], Field(title="Type")
+    ]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    branch: Annotated[str, Field(title="Branch")] = ""
+
+
 class Op(StrEnum):
     eq = "eq"
     ne = "ne"
@@ -105,6 +153,33 @@ class Condition(BaseModel):
     ] = False
 
 
+class ConfigNotFoundErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:ConfigNotFoundError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    path: Annotated[str, Field(title="Path")] = ""
+
+
+class ConfigParseErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:ConfigParseError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    line: Annotated[int | None, Field(title="Line")] = None
+    column: Annotated[int | None, Field(title="Column")] = None
+
+
 class ConflictError(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
@@ -114,7 +189,7 @@ class ConflictError(BaseModel):
     fix: Annotated[str | None, Field(title="Fix")] = None
 
 
-class Reason(StrEnum):
+class Reason1(StrEnum):
     timeout = "timeout"
     exit = "exit"
     not_runnable = "not_runnable"
@@ -125,13 +200,53 @@ class ConversionError(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
     )
-    reason: Annotated[Reason, Field(title="Reason")]
+    reason: Annotated[Reason1, Field(title="Reason")]
     kind: Annotated[str, Field(title="Kind")]
     script: Annotated[str | None, Field(title="Script")] = None
     detail: Annotated[str, Field(title="Detail")]
     file: Annotated[str | None, Field(title="File")] = None
     line: Annotated[int | None, Field(title="Line")] = None
     column: Annotated[int | None, Field(title="Column")] = None
+
+
+class ConvertScriptErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:ConvertScriptError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    script: Annotated[str, Field(title="Script")] = ""
+
+
+class ConverterNotDefinedErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[
+        Literal["urn:project-index:error:ConverterNotDefinedError"], Field(title="Type")
+    ]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    kind: Annotated[str, Field(title="Kind")] = ""
+
+
+class CrossOriginErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:CrossOriginError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
 
 
 class DecisionItem(BaseModel):
@@ -149,6 +264,34 @@ class DecisionListResponse(BaseModel):
     decisions: Annotated[list[DecisionItem], Field(title="Decisions")]
 
 
+class Reason2(StrEnum):
+    not_found = "not_found"
+    ambiguous = "ambiguous"
+
+
+class MissingEnum(StrEnum):
+    doc = "doc"
+
+
+type Missing = Annotated[MissingEnum | None, Field(title="Missing")]
+
+
+class DecisionNotFoundErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:DecisionNotFoundError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    reason: Annotated[Reason2, Field(title="Reason")] = Reason2.not_found
+    folders: Annotated[list[str], Field(title="Folders")] = []
+    missing: Annotated[Missing, Field(title="Missing")] = None
+    value: Annotated[str | None, Field(title="Value")] = None
+
+
 class DecisionResponse(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
@@ -156,6 +299,109 @@ class DecisionResponse(BaseModel):
     id: Annotated[str, Field(title="Id")]
     folder: Annotated[str, Field(title="Folder")]
     body: Annotated[str, Field(title="Body")]
+
+
+class DeleteNotAllowedErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:DeleteNotAllowedError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    kind: Annotated[str, Field(title="Kind")] = ""
+
+
+class DirectCommitGeneratorErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[
+        Literal["urn:project-index:error:DirectCommitGeneratorError"], Field(title="Type")
+    ]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    script: Annotated[str, Field(title="Script")] = ""
+    reason: Annotated[str, Field(title="Reason")] = ""
+
+
+class DirectCommitNotConfiguredErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[
+        Literal["urn:project-index:error:DirectCommitNotConfiguredError"], Field(title="Type")
+    ]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    source_id: Annotated[str, Field(alias="sourceId", title="Sourceid")] = ""
+    reason: Annotated[str, Field(title="Reason")] = ""
+
+
+class DirectCommitNotPermittedErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[
+        Literal["urn:project-index:error:DirectCommitNotPermittedError"], Field(title="Type")
+    ]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    source_id: Annotated[str, Field(alias="sourceId", title="Sourceid")] = ""
+    kinds: Annotated[list[str], Field(title="Kinds")] = []
+
+
+class DocumentNotFoundErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:DocumentNotFoundError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    missing: Annotated[list[str] | Literal["doc"], Field(title="Missing")] = []
+    candidates: Annotated[dict[str, list[str]], Field(title="Candidates")] = {}
+    value: Annotated[str | None, Field(title="Value")] = None
+
+
+class DocumentReferencedErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:DocumentReferencedError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    doc_id: Annotated[str, Field(alias="docId", title="Docid")] = ""
+    referrers: Annotated[list[str], Field(title="Referrers")] = []
+
+
+class FetchFailedErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:FetchFailedError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    stderr: Annotated[str, Field(title="Stderr")] = ""
 
 
 class GitHubTarget(BaseModel):
@@ -183,7 +429,31 @@ class Group(BaseModel):
     ] = None
 
 
+class HttpErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:HttpError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+
+
 type JsonValueModel = JsonValue
+
+
+class LastReadNotFoundErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:LastReadNotFoundError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
 
 
 type CommandItem = Annotated[str, Field(min_length=1)]
@@ -197,13 +467,6 @@ class OnConflictScript(BaseModel):
     command: Annotated[list[CommandItem], Field(min_length=1, title="Command")]
 
 
-class Missing(StrEnum):
-    source = "source"
-    not_served = "not_served"
-    ref = "ref"
-    doc = "doc"
-
-
 class ProblemFieldError(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
@@ -213,12 +476,108 @@ class ProblemFieldError(BaseModel):
     fix: Annotated[str | None, Field(title="Fix")] = None
 
 
+class Access(StrEnum):
+    read = "read"
+    write = "write"
+    commit = "commit"
+
+
+class ProblemSourceAccess(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
+    source_id: Annotated[str, Field(alias="sourceId", title="Sourceid")]
+    access: Annotated[Access, Field(title="Access")]
+    current: Annotated[bool, Field(title="Current")]
+    description: Annotated[str, Field(title="Description")]
+    when: Annotated[list[str], Field(title="When")] = []
+    direct_commit_kinds: Annotated[
+        list[str], Field(alias="directCommitKinds", title="Directcommitkinds")
+    ] = []
+
+
+class ProblemViolation(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
+    path: Annotated[str, Field(title="Path")]
+    rule: Annotated[str, Field(title="Rule")]
+    fix: Annotated[str, Field(title="Fix")] = ""
+    index: Annotated[int | None, Field(title="Index")] = None
+    doc: Annotated[str | None, Field(title="Doc")] = None
+
+
+class PushFailedErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:PushFailedError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    stderr: Annotated[str, Field(title="Stderr")] = ""
+    unknown: Annotated[bool, Field(title="Unknown")] = False
+    commit: Annotated[str, Field(title="Commit")] = ""
+
+
+class PushRejectedErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:PushRejectedError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    reason: Annotated[str, Field(title="Reason")] = ""
+
+
+class ReadOnlyKindErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:ReadOnlyKindError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    kind: Annotated[str, Field(title="Kind")] = ""
+    positions: Annotated[list[str], Field(title="Positions")] = []
+    errors: Annotated[list[ProblemFieldError] | None, Field(title="Errors")] = None
+
+
 class RefItem(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
     )
     name: Annotated[str, Field(title="Name")]
     commit: Annotated[str, Field(title="Commit")]
+
+
+class Missing1Enum(StrEnum):
+    ref = "ref"
+
+
+type Missing1 = Annotated[Missing1Enum | None, Field(title="Missing")]
+
+
+class RefNotFoundErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:RefNotFoundError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    argument: Annotated[str, Field(title="Argument")] = ""
+    value: Annotated[str, Field(title="Value")] = ""
+    missing: Annotated[Missing1, Field(title="Missing")] = None
 
 
 class RefsResponse(BaseModel):
@@ -254,6 +613,35 @@ class ReplaceTextOp(BaseModel):
     old: Annotated[str | None, Field(title="Old")] = None
     new: Annotated[str | None, Field(title="New")] = None
     fields: Annotated[list[str] | None, Field(title="Fields")] = None
+
+
+class RestartInProgressErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:RestartInProgressError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+
+
+class RevisionExportTimeoutErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[
+        Literal["urn:project-index:error:RevisionExportTimeoutError"], Field(title="Type")
+    ]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    operation: Annotated[str, Field(title="Operation")] = "revision_export"
+    commit: Annotated[str, Field(title="Commit")] = ""
+    limit_sec: Annotated[float, Field(alias="limitSec", title="Limitsec")] = 0
 
 
 class SchemaRef(BaseModel):
@@ -298,6 +686,22 @@ class SearchResult(BaseModel):
     excluded_count: Annotated[int, Field(alias="excludedCount", title="Excludedcount")] = 0
 
 
+class SettingsEnvInvalidErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:SettingsEnvInvalidError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    violations: Annotated[
+        list[ProblemViolation], Field(title="Violations", validate_default=True)
+    ] = []
+    errors: Annotated[list[ProblemFieldError] | None, Field(title="Errors")] = None
+
+
 class Result(StrEnum):
     added = "added"
     exists = "exists"
@@ -327,6 +731,21 @@ class Status1(StrEnum):
     loading = "loading"
 
 
+class SettingsVersionMismatchErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[
+        Literal["urn:project-index:error:SettingsVersionMismatchError"], Field(title="Type")
+    ]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    current: Annotated[str, Field(title="Current")] = ""
+
+
 class SettingsWarning(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
@@ -352,6 +771,41 @@ class SourceConfigFileResponse(BaseModel):
     version: Annotated[str, Field(title="Version")]
     branch: Annotated[str, Field(title="Branch")]
     protected_keys: Annotated[list[str], Field(alias="protectedKeys", title="Protectedkeys")]
+
+
+class MissingEnum1(StrEnum):
+    write_api_config = "write_api_config"
+    direct_commit_config = "direct_commit.config"
+
+
+class SourceConfigNotPermittedErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[
+        Literal["urn:project-index:error:SourceConfigNotPermittedError"], Field(title="Type")
+    ]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    source_id: Annotated[str, Field(alias="sourceId", title="Sourceid")] = ""
+    missing: Annotated[list[MissingEnum1], Field(title="Missing")] = []
+
+
+class SourceConfigSplitErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:SourceConfigSplitError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    source_id: Annotated[str, Field(alias="sourceId", title="Sourceid")] = ""
+    files: Annotated[list[str], Field(title="Files")] = []
 
 
 class SourceConfigSummary(BaseModel):
@@ -433,6 +887,75 @@ class SourceNavTab(BaseModel):
     items: Annotated[list[SourceNavItem], Field(title="Items")]
 
 
+class SourceNotReadableErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:SourceNotReadableError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    available: Annotated[
+        list[ProblemSourceAccess], Field(title="Available", validate_default=True)
+    ] = []
+
+
+class Missing2Enum(StrEnum):
+    not_served = "not_served"
+
+
+type Missing2 = Annotated[Missing2Enum | None, Field(title="Missing")]
+
+
+class SourceNotServedErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:SourceNotServedError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    violations: Annotated[
+        list[ProblemViolation], Field(title="Violations", validate_default=True)
+    ] = []
+    disabled: Annotated[bool, Field(title="Disabled")] = False
+    errors: Annotated[list[ProblemFieldError] | None, Field(title="Errors")] = None
+    missing: Annotated[Missing2, Field(title="Missing")] = None
+    value: Annotated[str | None, Field(title="Value")] = None
+
+
+class SourceNotWritableErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:SourceNotWritableError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    available: Annotated[
+        list[ProblemSourceAccess], Field(title="Available", validate_default=True)
+    ] = []
+
+
+class SourceRowNotFoundErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:SourceRowNotFoundError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    source_id: Annotated[str, Field(alias="sourceId", title="Sourceid")] = ""
+
+
 class SourceScope(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -483,6 +1006,38 @@ class StorageType(StrEnum):
     disk = "disk"
 
 
+class TargetIsCloneErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:TargetIsCloneError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    clone: Annotated[str, Field(title="Clone")] = ""
+
+
+class TerminalConfigInvalidErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[
+        Literal["urn:project-index:error:TerminalConfigInvalidError"], Field(title="Type")
+    ]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    file: Annotated[str, Field(title="File")] = "."
+    violations: Annotated[
+        list[ProblemViolation], Field(title="Violations", validate_default=True)
+    ] = []
+    errors: Annotated[list[ProblemFieldError] | None, Field(title="Errors")] = None
+
+
 class TextEdit(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -494,12 +1049,167 @@ class TextEdit(BaseModel):
     replace_all: Annotated[bool, Field(title="Replace All")] = False
 
 
+class UncommittedChangesErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:UncommittedChangesError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    paths: Annotated[list[str], Field(title="Paths")] = []
+
+
+class UnknownKindErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:UnknownKindError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    kinds: Annotated[list[str], Field(title="Kinds")] = []
+
+
+class Missing3Enum(StrEnum):
+    source = "source"
+
+
+type Missing3 = Annotated[Missing3Enum | None, Field(title="Missing")]
+
+
+class UnknownSourceErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:UnknownSourceError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    source_id: Annotated[str, Field(alias="sourceId", title="Sourceid")] = ""
+    missing: Annotated[Missing3, Field(title="Missing")] = None
+    value: Annotated[str | None, Field(title="Value")] = None
+
+
 class UnlinkedDocument(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
     )
     id: Annotated[str, Field(title="Id")]
     version: Annotated[str, Field(title="Version")]
+
+
+class UnpushedCommitsErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:UnpushedCommitsError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    worktree: Annotated[str, Field(title="Worktree")] = ""
+    ahead: Annotated[int, Field(title="Ahead")] = 0
+    behind: Annotated[int, Field(title="Behind")] = 0
+
+
+class UpdateFailedErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:UpdateFailedError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    command: Annotated[list[str], Field(title="Command")] = []
+    stderr: Annotated[str, Field(title="Stderr")] = ""
+
+
+class ValidationFailedErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:ValidationFailedError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    violations: Annotated[
+        list[ProblemViolation], Field(title="Violations", validate_default=True)
+    ] = []
+    errors: Annotated[list[ProblemFieldError] | None, Field(title="Errors")] = None
+
+
+class VersionMismatchErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:VersionMismatchError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    doc_id: Annotated[str, Field(alias="docId", title="Docid")] = ""
+    current: Annotated[str, Field(title="Current")] = ""
+    diff: Annotated[str, Field(title="Diff")] = ""
+    violations: Annotated[
+        list[ProblemViolation], Field(title="Violations", validate_default=True)
+    ] = []
+    errors: Annotated[list[ProblemFieldError] | None, Field(title="Errors")] = None
+
+
+class WorktreeLoadingErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:WorktreeLoadingError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    worktree: Annotated[str, Field(title="Worktree")] = ""
+
+
+class WorktreeNotMatchedErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:WorktreeNotMatchedError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    given: Annotated[str, Field(title="Given")] = ""
+    patterns: Annotated[list[str], Field(title="Patterns")] = []
+
+
+class WriteDeadlineExceededErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[
+        Literal["urn:project-index:error:WriteDeadlineExceededError"], Field(title="Type")
+    ]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    deadline_sec: Annotated[float, Field(alias="deadlineSec", title="Deadlinesec")] = 0
+    elapsed_sec: Annotated[float, Field(alias="elapsedSec", title="Elapsedsec")] = 0
 
 
 class ConflictSummary(BaseModel):
@@ -553,22 +1263,109 @@ class DocumentListItem(BaseModel):
     common_keys: Annotated[DocumentCommonKeys | None, Field(alias="commonKeys")] = None
 
 
-class ProblemDetail(BaseModel):
+class InvalidArgumentErrorProblem(BaseModel):
     model_config = ConfigDict(
-        extra="allow",
+        extra="forbid",
         populate_by_name=True,
     )
-    type: Annotated[str, Field(title="Type")]
+    type: Annotated[Literal["urn:project-index:error:InvalidArgumentError"], Field(title="Type")]
     title: Annotated[str, Field(title="Title")]
     status: Annotated[int, Field(title="Status")]
     detail: Annotated[str, Field(title="Detail")]
     next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    violations: Annotated[
+        list[ProblemViolation], Field(title="Violations", validate_default=True)
+    ] = []
     errors: Annotated[list[ProblemFieldError] | None, Field(title="Errors")] = None
-    missing: Annotated[Missing | None, Field(title="Missing")] = None
-    value: Annotated[str | None, Field(title="Value")] = None
-    argument: Annotated[str | None, Field(title="Argument")] = None
-    disabled: Annotated[bool | None, Field(title="Disabled")] = None
-    current: Annotated[str | None, Field(title="Current")] = None
+
+
+class KindNotServedErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:KindNotServedError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    kind: Annotated[str, Field(title="Kind")]
+    violations: Annotated[
+        list[ProblemViolation], Field(title="Violations", validate_default=True)
+    ] = []
+    errors: Annotated[list[ProblemFieldError] | None, Field(title="Errors")] = None
+
+
+class NavInvalidErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:NavInvalidError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    violations: Annotated[
+        list[ProblemViolation], Field(title="Violations", validate_default=True)
+    ] = []
+    errors: Annotated[list[ProblemFieldError] | None, Field(title="Errors")] = None
+
+
+type ProblemDetail = Annotated[
+    BaseCommitUnusableErrorProblem
+    | BranchNotAllowedErrorProblem
+    | CommitWorktreeNotFoundErrorProblem
+    | ConfigNotFoundErrorProblem
+    | ConfigParseErrorProblem
+    | ConvertScriptErrorProblem
+    | ConverterNotDefinedErrorProblem
+    | CrossOriginErrorProblem
+    | DecisionNotFoundErrorProblem
+    | DeleteNotAllowedErrorProblem
+    | DirectCommitGeneratorErrorProblem
+    | DirectCommitNotConfiguredErrorProblem
+    | DirectCommitNotPermittedErrorProblem
+    | DocumentNotFoundErrorProblem
+    | DocumentReferencedErrorProblem
+    | FetchFailedErrorProblem
+    | InvalidArgumentErrorProblem
+    | KindNotServedErrorProblem
+    | LastReadNotFoundErrorProblem
+    | NavInvalidErrorProblem
+    | PushFailedErrorProblem
+    | PushRejectedErrorProblem
+    | ReadOnlyKindErrorProblem
+    | RefNotFoundErrorProblem
+    | RestartInProgressErrorProblem
+    | RevisionExportTimeoutErrorProblem
+    | SettingsEnvInvalidErrorProblem
+    | SettingsVersionMismatchErrorProblem
+    | SourceConfigNotPermittedErrorProblem
+    | SourceConfigSplitErrorProblem
+    | SourceNotReadableErrorProblem
+    | SourceNotServedErrorProblem
+    | SourceNotWritableErrorProblem
+    | SourceRowNotFoundErrorProblem
+    | TargetIsCloneErrorProblem
+    | TerminalConfigInvalidErrorProblem
+    | UncommittedChangesErrorProblem
+    | UnknownKindErrorProblem
+    | UnknownSourceErrorProblem
+    | UnpushedCommitsErrorProblem
+    | UpdateFailedErrorProblem
+    | ValidationFailedErrorProblem
+    | VersionMismatchErrorProblem
+    | WorktreeLoadingErrorProblem
+    | WorktreeNotMatchedErrorProblem
+    | WriteDeadlineExceededErrorProblem
+    | HttpErrorProblem,
+    Field(
+        description="problem+json の本文（例外ごとのモデルを `type` で判別する）。",
+        discriminator="type",
+        title="ProblemDetail",
+    ),
+]
 
 
 class SettingsSourceStatus(BaseModel):
@@ -679,6 +1476,7 @@ class DocumentValueResponse(BaseModel):
     metadata: DocumentListItem | None
     body: Annotated[str | None, Field(title="Body")] = None
     body_path: Annotated[str | None, Field(alias="bodyPath", title="Bodypath")] = None
+    content: Annotated[str | None, Field(title="Content")] = None
     markdown: Annotated[str | None, Field(title="Markdown")] = None
     conversion_error: Annotated[ConversionError | None, Field(alias="conversionError")] = None
     updated_at: Annotated[AwareDatetime, Field(alias="updatedAt", title="Updatedat")]
@@ -694,6 +1492,7 @@ class ReplaceOp(BaseModel):
     id: Annotated[str | None, Field(title="Id")] = None
     expected_version: Annotated[str | dict[str, str] | None, Field(title="Expected Version")] = None
     data: YamlObject | None = None
+    content: Annotated[str | None, Field(title="Content")] = None
 
 
 class SettingsSourceAddResponse(BaseModel):
