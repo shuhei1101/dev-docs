@@ -21,7 +21,7 @@ STEPS = (
     "ブランチを取得する",
     "Node.js を入れる",
     "uv を入れる",
-    "uv の Python のフォルダを取得する",
+    "uv のフォルダを取得する",
     "Python と依存のキャッシュを復元する",
     "Python の依存を入れる",
     "mdmark の参照先の commit を取得する",
@@ -40,7 +40,7 @@ CACHE_JOB_STEPS = (
     "ブランチを取得する",
     "Node.js を入れる",
     "uv を入れる",
-    "uv の Python のフォルダを取得する",
+    "uv のフォルダを取得する",
     "Python と依存のキャッシュを復元する",
     "Python の依存を入れる",
     "mdmark の参照先の commit を取得する",
@@ -55,7 +55,7 @@ CACHE_JOB_STEPS = (
 # backend- の層のキャッシュが無いときに通る step
 BACKEND_STEPS = {
     "uv を入れる": "success",
-    "uv の Python のフォルダを取得する": "success",
+    "uv のフォルダを取得する": "success",
     "Python と依存のキャッシュを復元する": "success",
     "Python の依存を入れる": "success",
 }
@@ -78,8 +78,14 @@ CHROMIUM_STEPS = {
     "Chromium を入れる": "success",
 }
 
-# ジョブ cache が保存するキャッシュのキーの接頭辞（astral-sh/setup-uv の uv のキャッシュを含む）
-CACHE_KEY_PREFIXES = ("python-deps-", "mdmark-npx-", "npm-deps-", "chromium-", "setup-uv-")
+# ジョブ cache が保存するキャッシュのキーの接頭辞（uv のキャッシュは python-uv-deps- に含む）
+CACHE_KEY_PREFIXES = ("python-uv-deps-", "mdmark-npx-", "npm-deps-", "chromium-")
+
+# astral-sh/setup-uv が uv のキャッシュを保存するときのキーの接頭辞（enable-cache: false のため並ばない）
+SETUP_UV_KEY_PREFIX = "setup-uv-"
+
+# 復元した uv のキャッシュから UV_OFFLINE=1 で依存をインストールする結合テスト（fixture dev_docs_clone）
+OFFLINE_SYNC_TEST = "tests/integration/server/test_update.py"
 
 # 検証用のブランチの名前の接頭辞（conftest の branch_factory と同じ）
 TEST_BRANCH_GLOB = "test-workflow/**"
@@ -394,6 +400,18 @@ def test_normal_when_cache_restored(
     assert backend_conclusion == "success"
     assert backend_steps["Python の依存を入れる"] == "skipped"
     assert "Downloading cpython" not in job_log_reader(backend_id)
+    # backend-integration も Python の依存を入れず、復元した uv のキャッシュで dev_docs_clone の uv sync が通る
+    integration_id, integration_conclusion, integration_steps = workflow_runner(
+        WORKFLOW, branch, {"layer": "backend-integration", "paths": OFFLINE_SYNC_TEST}
+    )
+    assert integration_conclusion == "success"
+    assert integration_steps["Python の依存を入れる"] == "skipped"
+    integration_log = _read_log(artifact_reader, integration_id)
+    integration_summary = PYTEST_SUMMARY.search(integration_log)
+    assert integration_summary is not None
+    assert "error" not in integration_summary[0]
+    assert "failed" not in integration_summary[0]
+    assert f"{OFFLINE_SYNC_TEST}::" in integration_log
 
 
 def test_normal_when_cache_job_runs(
@@ -426,6 +444,7 @@ def test_normal_when_cache_job_runs(
     keys = cache_key_lister(branch)
     for prefix in CACHE_KEY_PREFIXES:
         assert any(key.startswith(prefix) for key in keys), prefix
+    assert not any(key.startswith(SETUP_UV_KEY_PREFIX) for key in keys)
 
 
 def test_error_when_tests_fail(
