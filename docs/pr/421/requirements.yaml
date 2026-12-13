@@ -1,0 +1,64 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: 画面の利用の全体の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: ファイル全体の編集で送信する内容が変わるため、文書の画面で本文を編集して直コミットできることと、検査に合格しない本文の理由が戻ることを確認する
+    depends_on: []
+docs:
+  - page: docs/interface/IF-155-29.yaml
+    new: false
+    change: JSON の値にできない値を持つ @file の 400 を records の行の文書だけにし、YAML の @file を本文の文字列のまま replace の content で送信する変換と、その正常系のフローに修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T07:55:11.397515+00:00'
+  - page: docs/module/MOD-155-218.py.yaml
+    new: false
+    change: check_edits から JSON の値の確認を除外し、編集を始めたときのファイルの本文の取得（whole_file_contents）と records の行の文書だけを確認するファイル全体の値の確認（check_whole_file_values）を加え、to_operations が content の有無で ReplaceOp の content か data にする記述と単体テストに修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T08:07:49.491708+00:00'
+  - page: docs/interface/IF-155-10.yaml
+    new: false
+    change: 制約「編集の元の内容」で、YAML の文書の元の内容を project-index の文書の取得が返却するファイルの本文にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T07:55:11.397515+00:00'
+  - page: docs/module/MOD-155-229.py.yaml
+    new: false
+    change: 編集の元の内容を文書の値から書き出さず、ファイルの本文にする記述と単体テストに修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T08:07:49.491708+00:00'
+  - page: docs/external-api/API-155-1.yaml
+    new: false
+    change: 文書の取得の content と、書き込みの API の replace の content を、契約の出所（project-index#358・#366）と合わせて記載する。version.api_version・verification・応答の型の複製した commit は、実装の工程で project-index の schemas/openapi.json を複製し直してモデルを生成し直すときに照合して更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T08:45:38.526095+00:00'
+  - page: docs/module/MOD-155-214.py.yaml
+    new: false
+    change: 文書の詳細（DocumentDetail）に、文書の取得の content を持つファイルの本文のプロパティを加える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T08:07:54.539906+00:00'
+  - page: docs/module/MOD-155-215.py.yaml
+    new: false
+    change: 文書の取得（document）が応答の content を文書の詳細に入れる記述と単体テストを加える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T08:07:54.539906+00:00'
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: project-index.openapi.json の source を、実装の工程で project-index の schemas/openapi.json（9c4e5e9 以降）を複製し直した commit に更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T08:45:38.526095+00:00'
+scope_out:
+  - item: 403 の kinds と 409 の reason を、project-index の OpenAPI に宣言されたキーで読み取る（失敗の応答側）
+    reason: 要望は @file の値の送信が対象。失敗の応答の読み取りは別の Issue で扱う
+    plan: '#417'

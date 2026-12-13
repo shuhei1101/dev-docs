@@ -294,10 +294,13 @@ def build_document_edit(
         blocks, title = collect_blocks(
             document.data, row.schema if row is not None else {}, item_ranges
         )
+    # 編集の元の内容はファイルの本文（コメント・引用符・キーの順を残す）。
+    # ファイルの本文を持たない records の行の文書は、文書の値を書き出す
+    source = detail.content if detail.content is not None else dump_source(document.data)
     return DocumentEdit(
         **common,
         language="yaml",
-        source=dump_source(document.data),
+        source=source,
         blocks=blocks,
         title_block=title,
     )

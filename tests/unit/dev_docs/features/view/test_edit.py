@@ -170,12 +170,14 @@ def _build(
 def test_build_document_edit(make_document: Callable[..., IndexedDocument]) -> None:
     """YAML の文書（正常系）。"""
     # 準備
-    detail = DocumentDetail(document=_n1(make_document))
+    content = "# n1 の文書\nid: n1\ntitle: n1\nstatus: 'draft'\n"
+    detail = DocumentDetail(document=_n1(make_document), content=content)
     # 実行
     edit = _build(_note_view(), detail)
     # 検証
     assert edit is not None
     assert edit.language == "yaml"
+    assert edit.source == content
     assert [block.path for block in edit.blocks] == [
         "status",
         "summary",
@@ -187,6 +189,19 @@ def test_build_document_edit(make_document: Callable[..., IndexedDocument]) -> N
     assert edit.title_block.path == "title"
     assert (edit.doc_id, edit.kind, edit.file_path) == ("n1", "note", "notes/n1.yaml")
     assert (edit.version, edit.base_commit) == ("v-n1", BASE_COMMIT)
+
+
+def test_build_document_edit_when_record(make_document: Callable[..., IndexedDocument]) -> None:
+    """records の行の YAML の文書（正常系）。"""
+    # 準備
+    document = _n1(make_document)
+    detail = DocumentDetail(document=document, content=None)
+    # 実行
+    edit = _build(_note_view(), detail)
+    # 検証
+    assert edit is not None
+    assert edit.language == "yaml"
+    assert edit.source == dump_source(document.data)
 
 
 def test_build_document_edit_when_markdown(make_document: Callable[..., IndexedDocument]) -> None:

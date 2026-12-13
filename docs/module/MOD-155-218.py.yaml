@@ -157,12 +157,18 @@ functions:
         required: true
         passing: positional
         description: '`update` の変更の `key` ごとの項目ごとのバージョンの辞書か文書の全体のバージョン'
+      - name: contents
+        title: 編集を始めたときのファイルの本文
+        type: Mapping[str, str | None]
+        required: true
+        passing: positional
+        description: YAML の文書の `@file` の変更の `key` ごとの、編集を始めたときの文書の `content`（`records` の行の文書は `None`）
     returns:
       type: tuple[list[models.CreateOp | models.UpdateOp | models.ReplaceOp], list[models.CommitDeleteTarget], list[tuple[Literal['write', 'delete'], int, str]]]
       description: '`writes`・`deletes` と、それぞれの添字と変更の `key` の対応'
     process: |-
       1. 変更ごとに、`doc_kind` の `metadata`（`mappings[doc_kind]`）で列のキーを列と文書のキーの対応の解決にかけ、戻せない列は `EditsRejectedError`（400）を送出する。列のキーと値はそのまま入れ、文書の実際のキーへは project-index の書き込みの API が戻す
-      2. `body` の変更は、項目のパスのキーをそのまま `models.UpdateOp` の `set` に入れる。`@file` は、YAML の文書（`doc_path` が `.md` で終わらない）なら 共通の YAML の読み込み（`load_yaml`、`file` は `doc_path`）で読み込んだ値を `data` にした `models.ReplaceOp`、Markdown の文書なら `set` を `{"@body": 値}` にした `models.UpdateOp` にする。`YamlLoadError` は `EditsRejectedError`（400、`path` が `@file`、`reason` が `YamlLoadError` の文字列（ファイル・行・列と理由））を送出する
+      2. `body` の変更は、項目のパスのキーをそのまま `models.UpdateOp` の `set` に入れる。`@file` は、YAML の文書（`doc_path` が `.md` で終わらない）なら、`contents[変更の key]` が文字列のとき `@file` の文字列をそのまま `content` にした `models.ReplaceOp`、`None` のとき 共通の YAML の読み込み（`load_yaml`、`file` は `doc_path`）で読み込んだ値を `data` にした `models.ReplaceOp`、Markdown の文書なら `set` を `{"@body": 値}` にした `models.UpdateOp` にする。`YamlLoadError` は `EditsRejectedError`（400、`path` が `@file`、`reason` が `YamlLoadError` の文字列（ファイル・行・列と理由））を送出する
       3. `update` は `models.UpdateOp`（`id`・`expected_version`・`set`。`expected_version` は `expected_versions[変更の key]` の辞書）、`add` は `models.CreateOp`（`id`・`kind`・`data`）、`delete` は `deletes` の `models.CommitDeleteTarget`（`id`・`expected_version`）にし、変更の並び順で入れる
     unit_tests:
       - name: test_to_operations
@@ -193,9 +199,9 @@ functions:
       - name: test_to_operations_when_body
         case: 正常
         summary: 本文の変更を変換する
-        condition: '`#items[i1].body` の `body` の変更、YAML の文書の `@file`、`guide.md` の `@file`'
+        condition: '`#items[i1].body` の `body` の変更、`contents` が文字列の YAML の文書の `@file`、`contents` が `None` の `records` の行の文書の `@file`、`guide.md` の `@file`'
         mock: なし
-        expected: '`set` が `{"#items[i1].body": 値}` の `models.UpdateOp`、読み込んだ値を `data` にした `models.ReplaceOp`、`set` が `{"@body": 値}` の `models.UpdateOp`'
+        expected: '`set` が `{"#items[i1].body": 値}` の `models.UpdateOp`、`@file` の文字列を `content` にして `data` を持たない `models.ReplaceOp`、読み込んだ値を `data` にして `content` を持たない `models.ReplaceOp`、`set` が `{"@body": 値}` の `models.UpdateOp`'
       - name: test_to_operations_when_whole_file_unparsable
         case: 異常
         summary: 読み込めないファイル全体
@@ -242,8 +248,8 @@ functions:
     process: |-
       1. 送信の前の変更の確認を呼ぶ。続けて `body` の変更は、文書ごとに修正できる項目のパスの取得（`doc_path`・`doc_id`・`base_commit`・`convert`）にキーがあるかを確認し、無ければ `EditsRejectedError`（400）を送出する。メタデータの変更の列は、書き込みと削除への変換で元のキーへ戻せるかを確認する
       2. project-indexの呼び出し.配信元の設定の取得で `metadata` を取得する
-      3. 編集を始めたときの項目ごとのバージョンで、`update` の変更ごとの `expected_version` の辞書を求める
-      4. 書き込みと削除への変換をし、`writes`・`deletes`・`message`・`dry_run`・`base_commit` を `models.CommitDocumentsBody` に組み立てて project-indexの呼び出し.直コミットの書き込みを呼ぶ（`message` は要求の説明、`dry_run` のときは固定の説明 `差分確認`。project-index の書き込みの API は `message` を必須にしている。`baseCommit` は要求の `base_commit`）
+      3. 編集を始めたときの項目ごとのバージョンで、`update` の変更ごとの `expected_version` の辞書を求める。続けて編集を始めたときのファイルの本文の取得で YAML の文書の `@file` の `content` を求め、ファイル全体の値の確認にかける
+      4. 書き込みと削除への変換（`contents` は 3 の `content`）をし、`writes`・`deletes`・`message`・`dry_run`・`base_commit` を `models.CommitDocumentsBody` に組み立てて project-indexの呼び出し.直コミットの書き込みを呼ぶ（`message` は要求の説明、`dry_run` のときは固定の説明 `差分確認`。project-index の書き込みの API は `message` を必須にしている。`baseCommit` は要求の `base_commit`）
       5. project-indexの呼び出しが検証した 200 の本文は生成したモデルの `models.CommitDocumentsResponse`、それ以外は `models.ProblemDetail` が `type` で判別した例外ごとのモデル（`models.{例外名}Problem`。本文が JSON でなければ `None`）で受ける。200 でも失敗でも、契約と違う本文の `ProjectIndexResponseError` は、状態コードと検証の理由を `detail` に入れた `EditsRejectedError`（502）を送出する。200 は `results[]` の `kind`（`write`・`delete`）・`index` を変更の `key` に戻し（`status` は `replaced` を `updated` にしたうえで `created`・`updated`・`deleted` に限り、それ以外は 200 の契約と違う応答として `EditsRejectedError`（502）を送出する。OpenAPI は文字列とだけ宣言している）、`conflict` があれば衝突の結果への変換をして `CommitResult` を返却する
       6. 失敗の `detail` は、例外ごとのモデルの `detail`、無ければ状態コードを入れた既定の説明 `project-index が {status} を返却しました` にする。そのほかのキーは例外ごとのモデルが宣言したものだけを参照し、本文が `None` のとき・そのキーを宣言しないモデルのとき・`null` のときは空とみなす。403 の本文が `models.DirectCommitNotPermittedErrorProblem` のときは、その `kinds` を変更の `doc_kind` と照合して、その種類の文書を変える変更ごとの理由を戻す。409 の本文が `models.BaseCommitUnusableErrorProblem` のときは、`title` を `BaseCommitUnusableError`、`detail` を project-index の理由にその `reason`（`not_found`・`not_ancestor`）を添えたものにした `EditsRejectedError`（409、`errors[]` なし）を送出する。403・404・409・422 は `errors[]`（`path` の先頭の `writes[{添字}]`・`deletes[{添字}]`）・`docId` を変更の `key` へ戻した `EditsRejectedError` を送出する。500・502 は 502、504 と待ちの上限の打ち切りは 504 にする
       7. 送信ごとに、配信元の ID・`dryRun`・変更の件数・状態コード・コミットの SHA（衝突したときは残したブランチ、打ち切ったときはその旨）を 1 行のログに出力する
@@ -310,9 +316,9 @@ functions:
       - name: test_commit_edits_when_replaced
         case: 正常
         summary: ファイル全体の置き換えの結果
-        condition: YAML の文書の `@file` の変更と、`results[0].status` が `replaced` の 200 を返却する偽物
-        mock: project-indexの呼び出し（偽物）
-        expected: '`results[0].status` が `updated`'
+        condition: '引用符の無い日付（`last_reviewed: 2026-11-03`）とコメントの行を持つ YAML の文書の `@file` の変更と、文書の取得で文字列の `content` を返却し、`results[0].status` が `replaced` の 200 を返却する偽物'
+        mock: project-indexの呼び出し（要求を記録する偽物）
+        expected: '`results[0].status` が `updated`、送信した `writes[0]` が `@file` の文字列のままの `content` を持つ `replace`、文書の取得の `ref` が `base_commit`'
       - name: test_commit_edits_when_response_invalid
         case: 異常
         summary: 型に合わない応答
@@ -453,6 +459,64 @@ functions:
       - name: EditsRejectedError
         condition: 編集を始めたときの文書が無い
         message: IF-155-29 の 404 の `title`・`detail`
+  - name: whole_file_contents
+    title: 編集を始めたときのファイルの本文の取得
+    kind: 関数
+    container: features/metadata/commits.py
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    role: サービス
+    summary: YAML の文書の `@file` の変更ごとに、編集を始めたときの文書の `content`（ファイルの本文。`records` の行の文書は `None`）を求める
+    scope: public
+    is_async: true
+    thread_safe: true
+    args:
+      - name: client
+        title: project-indexの呼び出し
+        type: ProjectIndexClient
+        required: true
+        passing: positional
+        description: 問い合わせる
+      - name: source_id
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の ID
+      - name: request
+        type: CommitRequest
+        required: true
+        passing: positional
+        description: 検証済みの本文
+    returns:
+      type: dict[str, str | None]
+      description: YAML の文書の `@file` の変更の `key` ごとの `content`
+    process: |-
+      1. YAML の文書（`doc_path` が `.md` で終わらない）の `@file` の変更ごとに、`asyncio.TaskGroup` で project-indexの呼び出し.文書の取得（`doc_path`・`ref` は `base_commit`・`document_id` は `doc_id`）を呼び、文書の詳細の `content` を変更の `key` に対応づける
+      2. `RefNotFoundError` と `DocumentNotFoundError` は、編集を始めたときの項目ごとのバージョンと同じく、409（`BaseCommitUnusableError`）と 404（`errors[]` にその変更の `key`）の `EditsRejectedError` を送出する
+    unit_tests:
+      - name: test_whole_file_contents
+        case: 正常
+        summary: ファイル全体の変更だけを取得する
+        condition: 文字列の `content` の n1 の `@file`、`content` が `null` の t1 の `@file`、n2 の `summary` の変更、`guide.md` の `@file`
+        mock: project-indexの呼び出し（要求を記録する偽物）
+        expected: 'n1 の `key` が偽物の文字列、t1 の `key` が `None` の 2 件だけで、文書の取得の `ref` が `base_commit`、`document_id` が `doc_id`'
+      - name: test_whole_file_contents_when_not_found
+        case: 異常
+        summary: 編集を始めたときの文書が無い
+        condition: 偽物が `@file` の文書で `DocumentNotFoundError` を送出する
+        mock: project-indexの呼び出し（偽物）
+        expected: '`EditsRejectedError`（404）で、`errors[0].key` がその変更'
+        exception: 編集を始めたときの文書が無い
+      - name: test_whole_file_contents_when_base_commit_missing
+        case: 異常
+        summary: 編集を始めたときのコミットがクローンに無い
+        condition: 偽物が `RefNotFoundError` を送出する
+        mock: project-indexの呼び出し（偽物）
+        expected: '`EditsRejectedError`（409）で、`name` が `BaseCommitUnusableError`、`errors[]` が空'
+        exception: 編集を始めたときのコミットが使用できない
+    exceptions:
+      - name: EditsRejectedError
+        condition: 編集を始めたときの文書が無い・編集を始めたときのコミットが使用できない
+        message: IF-155-29 の 404・409 の `title`・`detail`
   - name: to_conflict
     title: 衝突の結果への変換
     kind: 関数
@@ -515,7 +579,7 @@ functions:
     container: features/metadata/commits.py
     usecase: 画面で編集中の変更をまとめて直コミットする
     role: 検証
-    summary: project-index へ問い合わせる前に、種類の列・同じ文書の `@file` とほかの本文の変更の並び・`@file` の YAML と JSON の値を確認する
+    summary: project-index へ問い合わせる前に、種類の列・同じ文書の `@file` とほかの本文の変更の並び・`@file` を YAML として読み込めるかを確認する
     scope: public
     args:
       - name: edits
@@ -529,7 +593,7 @@ functions:
     process: |-
       1. メタデータの変更の `values` のキーが、種類ごとの列（metadata.py の `KIND_SPECS` の `kind` の行）のうち `editable` が真の列かを確認し、無い列は `errors[]` に `{key, path: 列, reason: この列は修正できません}` を入れる
       2. 同じ `doc_id` に `@file` の `body` の変更とほかの `body` の変更があれば、その文書の全ての `body` の変更を `errors[]` に `{key, path: キー, reason: 同じ文書のファイル全体の変更と並べられません}` で入れる
-      3. YAML の文書（`doc_path` が `.md` で終わらない）の `@file` を共通の YAML の読み込み（`load_yaml`、`file` は `doc_path`）で読み込み、`YamlLoadError` は `errors[]` に `{key, path: @file, reason: YamlLoadError の文字列}` を入れる。読み込めた値は生成したモデルの `YamlObject` で検証し、合格しない値（引用符の無い日付など JSON の値でない値と、空・リストなど最上位が辞書でない値）は `errors[]` に `{key, path: @file, reason}` を入れる。`reason` は、JSON の値でない値は `{キーのパス}: JSON の値にできない値です（{型の名前}）`（キーのパスは `items[0].at` の形式）、最上位が辞書でない値は `ファイル全体が辞書ではありません` にし、複数あるときは `、` でつなぐ
+      3. YAML の文書（`doc_path` が `.md` で終わらない）の `@file` を共通の YAML の読み込み（`load_yaml`、`file` は `doc_path`）で読み込み、`YamlLoadError` は `errors[]` に `{key, path: @file, reason: YamlLoadError の文字列}` を入れる
       4. `errors[]` があれば `EditsRejectedError`（400）を送出する
     unit_tests:
       - name: test_check_edits
@@ -559,16 +623,54 @@ functions:
         mock: なし
         expected: '`EditsRejectedError`（400）で、`errors[0].path` が `@file`、`reason` に 3 行目'
         exception: 読み込めない `@file`
-      - name: test_check_edits_when_whole_file_not_json_value
-        case: 異常
-        summary: JSON の値でないファイル全体
-        condition: '引用符の無い日付（`last_reviewed: 2026-11-03`）を持つ YAML の `@file` が n1・n2 の 2 件'
-        mock: なし
-        expected: '`EditsRejectedError`（400）で、`errors[].key` が 2 件の変更の `key`、`errors[].path` がどちらも `@file`、`errors[].reason` が `last_reviewed: JSON の値にできない値です（date）`'
-        exception: JSON の値でない値を持つ `@file`
     exceptions:
       - name: EditsRejectedError
-        condition: 修正できない列・同じ文書のファイル全体とほかの本文の変更・読み込めない `@file`・JSON の値でない値を持つ `@file`
+        condition: 修正できない列・同じ文書のファイル全体とほかの本文の変更・読み込めない `@file`
+        message: IF-155-29 の 400 の `title`・`detail`
+  - name: check_whole_file_values
+    title: ファイル全体の値の確認
+    kind: 関数
+    container: features/metadata/commits.py
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    role: 検証
+    summary: '`content` で送信できない `records` の行の文書の `@file` が、書き込みの API へ送信できる JSON の値かを確認する'
+    scope: public
+    args:
+      - name: edits
+        type: list[Edit]
+        required: true
+        passing: positional
+        description: 編集中の変更
+      - name: contents
+        title: 編集を始めたときのファイルの本文
+        type: Mapping[str, str | None]
+        required: true
+        passing: positional
+        description: 編集を始めたときのファイルの本文の取得の結果
+    returns:
+      type: None
+      description: 確認に合格した
+    process: |-
+      1. YAML の文書の `@file` の変更のうち、`contents[変更の key]` が `None` のものだけを対象にする（文字列のものは `content` で送信するため、JSON の値にできない値を持ってよい）
+      2. 対象の `@file` を共通の YAML の読み込み（`load_yaml`、`file` は `doc_path`）で読み込み、生成したモデルの `YamlObject` で検証し、合格しない値（引用符の無い日付など JSON の値でない値と、空・リストなど最上位が辞書でない値）は `errors[]` に `{key, path: @file, reason}` を入れる。`reason` は、JSON の値でない値は `{キーのパス}: JSON の値にできない値です（{型の名前}）`（キーのパスは `items[0].at` の形式）、最上位が辞書でない値は `ファイル全体が辞書ではありません` にし、複数あるときは `、` でつなぐ
+      3. `errors[]` があれば `EditsRejectedError`（400）を送出する
+    unit_tests:
+      - name: test_check_whole_file_values
+        case: 正常
+        summary: content で送信するファイル全体
+        condition: '引用符の無い日付（`last_reviewed: 2026-11-03`）を持つ YAML の `@file` で、`contents` が文字列'
+        mock: なし
+        expected: 例外を送出しない
+      - name: test_check_whole_file_values_when_not_json_value
+        case: 異常
+        summary: JSON の値でない records の行の文書のファイル全体
+        condition: '引用符の無い日付（`last_reviewed: 2026-11-03`）を持つ YAML の `@file` が t1・t2 の 2 件で、`contents` がどちらも `None`'
+        mock: なし
+        expected: '`EditsRejectedError`（400）で、`errors[].key` が 2 件の変更の `key`、`errors[].path` がどちらも `@file`、`errors[].reason` が `last_reviewed: JSON の値にできない値です（date）`'
+        exception: JSON の値でない値を持つ `records` の行の文書の `@file`
+    exceptions:
+      - name: EditsRejectedError
+        condition: JSON の値でない値を持つ `records` の行の文書の `@file`
         message: IF-155-29 の 400 の `title`・`detail`
 refs:
   - to: IF-155-29
@@ -579,5 +681,15 @@ tags:
   - name: topic:メタデータ
   - name: action:送信
   - name: tool:project-index
+  - name: topic:ファイル
+  - name: topic:本文
+  - name: action:取得
+  - name: action:検証
 test_files:
   - tests/unit/dev_docs/features/metadata/test_commits.py
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 『編集を始めたときのファイルの本文の取得』（`whole_file_contents`） | 編集を始めたとき・`base_commit`・文書の取得・`content`・`item_versions` | 『編集を始めたときの項目ごとのバージョン』（`itemVersions` だけを求め、`@file` の変更は取得しない）、project-indexの呼び出し.文書の取得（`content` を持つ文書の詳細を返却する） | 別に新規作成する（取得は既存の文書の取得を使用する。`RefNotFoundError`・`DocumentNotFoundError` の 409・404 への変換は『編集を始めたときの項目ごとのバージョン』と同じ規則のため、実装で 1 つの内部の関数にまとめる） |
+    | 『ファイル全体の値の確認』（`check_whole_file_values`） | JSON の値・`YamlObject`・`_json_value_reason`・`check_edits` | 『送信の前の変更の確認』（文書の取得の前に呼ぶため、`records` の行の文書かを知らない） | 別に新規作成する（『送信の前の変更の確認』から JSON の値の確認を移し、理由の文は既存の `_json_value_reason` を使用する） |

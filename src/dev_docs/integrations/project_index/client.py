@@ -352,6 +352,7 @@ class ProjectIndexClient:
             document=document,
             markdown=value.markdown,
             failure=_failure(value.conversion_error),
+            content=value.content,
         )
 
     async def decisions(self, source: str) -> DecisionIndex:
