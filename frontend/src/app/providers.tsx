@@ -1,49 +1,65 @@
+import { MantineProvider, useComputedColorScheme } from "@mantine/core";
+import { Notifications } from "@mantine/notifications";
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type ReactNode, useEffect } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 
-import { ConfirmDialogProvider } from "@/shared/components/confirm-dialog";
 import { ErrorFallback } from "@/app/error-fallback";
-import { Toaster } from "@/shared/components/ui/sonner";
-import { TooltipProvider } from "@/shared/components/ui/tooltip";
-import { usePreferencesStore } from "@/shared/stores/preferences";
+import { ConfirmDialogProvider } from "@/shared/components/confirm-dialog";
+import { preferencesColorSchemeManager } from "@/shared/stores/color-scheme-manager";
+import { theme } from "@/shared/styles/theme";
 
-const DARK_QUERY = "(prefers-color-scheme: dark)";
+const colorSchemeManager = preferencesColorSchemeManager();
 
-/** 設定の明暗を `<html>` の `dark` クラスに反映する（`system` は `prefers-color-scheme` に合わせる） */
-const useColorScheme = (): void => {
-  const colorScheme = usePreferencesStore((state) => state.colorScheme);
+/** mdmark の本文と部品が明暗を選ぶクラス */
+const MDMARK_THEME_CLASS = { light: "mdmark-theme-light", dark: "mdmark-theme-dark" } as const;
+
+/** 画面の明暗（OS に従うときは OS の明暗）を、mdmark が参照する `<html>` のクラスに反映する */
+const useMdmarkColorScheme = (): void => {
+  const computed = useComputedColorScheme("light");
   useEffect(() => {
-    const media = window.matchMedia?.(DARK_QUERY);
-    const apply = () => {
-      const dark =
-        colorScheme === "dark" ||
-        (colorScheme === "system" && media?.matches === true);
-      document.documentElement.classList.toggle("dark", dark);
-    };
-    apply();
-    media?.addEventListener?.("change", apply);
-    return () => media?.removeEventListener?.("change", apply);
-  }, [colorScheme]);
+    const root = document.documentElement.classList;
+    root.remove(...Object.values(MDMARK_THEME_CLASS));
+    root.add(MDMARK_THEME_CLASS[computed]);
+  }, [computed]);
 };
+
+const MdmarkColorScheme = () => {
+  useMdmarkColorScheme();
+  return null;
+};
+
+type ThemeProps = {
+  /** 利用者の選択によらず使う明暗（Storybook のツールバーで切り替える明暗） */
+  forceColorScheme?: "light" | "dark";
+  children: ReactNode;
+};
+
+/** Mantine のテーマ・明暗・通知を与える Provider（画面と Storybook で共通） */
+export const AppThemeProvider = ({ forceColorScheme, children }: ThemeProps) => (
+  <MantineProvider
+    theme={theme}
+    defaultColorScheme="auto"
+    colorSchemeManager={colorSchemeManager}
+    forceColorScheme={forceColorScheme}
+  >
+    <MdmarkColorScheme />
+    <Notifications position="bottom-right" />
+    {children}
+  </MantineProvider>
+);
 
 type Props = { queryClient: QueryClient; children: ReactNode };
 
 /** 画面全体の Provider */
-export const AppProviders = ({ queryClient, children }: Props) => {
-  useColorScheme();
-  return (
+export const AppProviders = ({ queryClient, children }: Props) => (
+  <AppThemeProvider>
     <ErrorBoundary
       FallbackComponent={({ error }) => <ErrorFallback error={error} />}
     >
       <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <ConfirmDialogProvider>
-            {children}
-            <Toaster />
-          </ConfirmDialogProvider>
-        </TooltipProvider>
+        <ConfirmDialogProvider>{children}</ConfirmDialogProvider>
       </QueryClientProvider>
     </ErrorBoundary>
-  );
-};
+  </AppThemeProvider>
+);

@@ -1,7 +1,9 @@
+import { Button, Container, Group, Stack, Switch, Text, Title } from "@mantine/core";
 import { useRouter } from "@tanstack/react-router";
 import { ArrowLeft, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import classes from "@/features/settings/settings/settings-screen.module.css";
 import { SourceDeleteDialog } from "@/features/settings/settings/components/source-delete-dialog";
 import { SourceEditDialog } from "@/features/settings/settings/components/source-edit-dialog";
 import { SourceSkeleton } from "@/features/settings/settings/components/source-skeleton";
@@ -15,13 +17,10 @@ import {
 import { ShortcutDialog } from "@/shared/components/shortcut-dialog/shortcut-dialog";
 import { SkipLink } from "@/shared/components/skip-link";
 import { Topbar } from "@/shared/components/topbar/topbar";
-import { Button, buttonVariants } from "@/shared/components/ui/button";
-import { Label } from "@/shared/components/ui/label";
-import { Switch } from "@/shared/components/ui/switch";
 import { useDelayedFlag } from "@/shared/hooks/use-delayed-flag";
 import { useShortcut } from "@/shared/hooks/use-shortcut";
-import { cn } from "@/shared/lib/utils";
 import { useLastDocStore } from "@/shared/stores/last-doc";
+import { useColorSchemeToggle } from "@/shared/hooks/use-color-scheme-toggle";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 
 const LOADING_DELAY_MS = 1000;
@@ -31,8 +30,6 @@ type Dialog =
   | { kind: "edit"; index: number | null }
   | { kind: "remove"; index: number }
   | null;
-
-const NEXT_SCHEME = { system: "dark", dark: "light", light: "dark" } as const;
 
 type SourceListProps = {
   sources: SettingsSourceRow[] | undefined;
@@ -51,7 +48,9 @@ const SourceList = ({
   if (sources === undefined) return loading ? <SourceSkeleton /> : null;
   if (sources.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">配信元はありません。</p>
+      <Text size="sm" c="dimmed">
+        配信元はありません。
+      </Text>
     );
   }
   return <SourceTable sources={sources} onEdit={onEdit} onRemove={onRemove} />;
@@ -106,11 +105,10 @@ export const SettingsScreen = () => {
   const lastDoc = useLastDocStore((state) => state.href);
   const backTo = lastDoc ?? "/";
   const {
-    colorScheme,
     singleKeyShortcuts,
-    setColorScheme,
     setSingleKeyShortcuts,
   } = usePreferencesStore();
+  const { colorScheme, toggle: toggleColorScheme } = useColorSchemeToggle();
   const [dialog, setDialog] = useState<Dialog>(null);
   const handleEdit = (index: number) => setDialog({ kind: "edit", index });
   const handleRemove = (index: number) => setDialog({ kind: "remove", index });
@@ -127,85 +125,77 @@ export const SettingsScreen = () => {
   }, []);
 
   return (
-    <div className="min-h-screen">
+    <div className={classes.screen}>
       <SkipLink />
       <Topbar
         screen="settings"
         colorScheme={colorScheme}
-        onColorSchemeToggle={() => setColorScheme(NEXT_SCHEME[colorScheme])}
+        onColorSchemeToggle={toggleColorScheme}
       />
-      <main id="main" tabIndex={-1} className="mx-auto max-w-4xl space-y-8 p-6">
-        {serving && (
-          <a
-            href={backTo}
-            onClick={(event) => {
-              event.preventDefault();
-              router.history.push(backTo);
-            }}
-            className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
-          >
-            <ArrowLeft />
-            文書の画面に戻る
-          </a>
-        )}
-        <h1 className="text-2xl font-semibold">設定</h1>
-        <section aria-labelledby="sources-heading" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 id="sources-heading" className="text-lg font-semibold">
-              配信元
-            </h2>
+      <Container component="main" id="main" tabIndex={-1} size="md" py="lg" className={classes.main}>
+        <Stack gap="xl">
+          {serving && (
             <Button
-              size="sm"
-              disabled={unreachable !== null}
-              aria-describedby={unreachable ? UNREACHABLE_TITLE_ID : undefined}
-              onClick={() => setDialog({ kind: "edit", index: null })}
+              component="a"
+              href={backTo}
+              variant="subtle"
+              leftSection={<ArrowLeft size={16} />}
+              className={classes.back}
+              onClick={(event) => {
+                event.preventDefault();
+                router.history.push(backTo);
+              }}
             >
-              <Plus />
-              配信元を追加
+              文書の画面に戻る
             </Button>
-          </div>
-          {unreachable ? (
-            <ProjectIndexUnreachableAlert
-              address={unreachable.address}
-              reason={unreachable.reason}
-              kind={unreachable.kind}
-              titleId={UNREACHABLE_TITLE_ID}
-              onReload={() => void query.refetch()}
-            />
-          ) : (
-            <SourceList
-              sources={sources}
-              loading={loading}
-              onEdit={handleEdit}
-              onRemove={handleRemove}
-            />
           )}
-        </section>
-        <section aria-labelledby="keyboard-heading" className="space-y-3">
-          <h2 id="keyboard-heading" className="text-lg font-semibold">
-            キーボード
-          </h2>
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <Label htmlFor="single-key">
-                1 文字のショートカットを使用する
-              </Label>
-              <p className="text-xs text-muted-foreground">
-                / で検索、?
-                でショートカットの一覧を開きます。この端末のブラウザに保存します。
-              </p>
-            </div>
+          <Title order={1} size="h2">
+            設定
+          </Title>
+          <Stack component="section" aria-labelledby="sources-heading" gap="sm">
+            <Group justify="space-between">
+              <Title id="sources-heading" order={2} size="h4">
+                配信元
+              </Title>
+              <Button
+                variant="filled"
+                leftSection={<Plus size={16} />}
+                disabled={unreachable !== null}
+                aria-describedby={unreachable ? UNREACHABLE_TITLE_ID : undefined}
+                onClick={() => setDialog({ kind: "edit", index: null })}
+              >
+                配信元を追加
+              </Button>
+            </Group>
+            {unreachable ? (
+              <ProjectIndexUnreachableAlert
+                address={unreachable.address}
+                reason={unreachable.reason}
+                kind={unreachable.kind}
+                titleId={UNREACHABLE_TITLE_ID}
+                onReload={() => void query.refetch()}
+              />
+            ) : (
+              <SourceList sources={sources} loading={loading} onEdit={handleEdit} onRemove={handleRemove} />
+            )}
+          </Stack>
+          <Stack component="section" aria-labelledby="keyboard-heading" gap="sm" align="flex-start">
+            <Title id="keyboard-heading" order={2} size="h4">
+              キーボード
+            </Title>
             <Switch
               id="single-key"
+              label="1 文字のショートカットを使用する"
+              description="/ で検索、? でショートカットの一覧を開きます。この端末のブラウザに保存します。"
+              labelPosition="left"
               checked={singleKeyShortcuts}
-              onCheckedChange={setSingleKeyShortcuts}
+              classNames={{ root: classes.switchRoot, body: classes.switchBody }}
+              onChange={(event) => setSingleKeyShortcuts(event.currentTarget.checked)}
             />
-          </div>
-          <Button variant="outline" size="sm" onClick={() => setHelpOpen(true)}>
-            ショートカットの一覧を開く
-          </Button>
-        </section>
-      </main>
+            <Button onClick={() => setHelpOpen(true)}>ショートカットの一覧を開く</Button>
+          </Stack>
+        </Stack>
+      </Container>
       <SourceDialogs
         dialog={dialog}
         sources={sources}

@@ -1,0 +1,65 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group {
+  margin-top: var(--mantine-spacing-sm);
+  padding-block: rem(4px);
+  color: var(--mantine-color-dimmed);
+}
+
+.groupLabel {
+  overflow: hidden;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page {
+  padding-block: rem(4px);
+  border-radius: var(--mantine-radius-sm);
+
+  &[data-active] {
+    font-weight: 500;
+  }
+
+  &[data-excluded] {
+    color: var(--mantine-color-dimmed);
+  }
+}
+
+.pageLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  .page[data-change="deleted"] & {
+    text-decoration: line-through;
+  }
+}
+
+.marks {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+}
+
+.marker {
+  flex-shrink: 0;
+
+  &[data-change="added"] {
+    color: var(--mantine-color-green-filled);
+  }
+
+  &[data-change="modified"] {
+    color: var(--mantine-color-yellow-filled);
+    fill: currentcolor;
+  }
+
+  &[data-change="deleted"] {
+    color: var(--mantine-color-error);
+  }
+}

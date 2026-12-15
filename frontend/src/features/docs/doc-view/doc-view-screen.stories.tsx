@@ -829,3 +829,86 @@ export const LongBody: Story = {
     ),
   },
 };
+
+/** 画面設計に最大の長さを持つ要素が無いため、長さの上限が無い値（コメントの本文・選んだ文字列・文書の名前）は 300 文字にする */
+const LONG_TEXT_LENGTH = 300;
+
+/** サイドバーの文書とコメントは件数の上限が無いため、多い場面は行 500 件 */
+const MANY_COUNT = 500;
+
+/** 長さが `length` の名前の group と page を持つタブ */
+const longTabsOf = (length: number) => [
+  {
+    ...tabs[0],
+    items: [
+      {
+        ...tabs[0].items[0],
+        title: "画".repeat(length),
+        items: [page("文".repeat(length), "docs/a"), page("p".repeat(length), "docs/b")],
+      },
+    ],
+  },
+  { ...tabs[1], title: "規".repeat(length) },
+];
+
+/** `count` 件の page を持つタブ */
+const manyTabsOf = (count: number) => [
+  {
+    ...tabs[0],
+    items: [
+      {
+        ...tabs[0].items[0],
+        items: Array.from({ length: count }, (_, index) => page(`文書 ${index + 1}`, index === 0 ? "docs/a" : `docs/p${index + 1}`)),
+      },
+    ],
+  },
+  tabs[1],
+];
+
+/** 長さが `length` の文書の名前・選んだ文字列・本文を持つコメント */
+const longComments = (length: number) =>
+  commentsOf(1).map((comment) => ({
+    ...comment,
+    docTitle: "文".repeat(length),
+    quote: "引".repeat(length),
+    body: `${"本".repeat(length / 2)}${"x".repeat(length / 2)}`,
+  }));
+
+const openComments = (count: number) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  const canvas = within(canvasElement);
+  await userEvent.click(await canvas.findByRole("button", { name: `コメント ${count} 件` }));
+};
+
+/** 長さの上限が無い値に 300 文字を入れる（サイドバーの名前・文書のタイトル・コメントの選んだ文字列と本文） */
+export const LongText: Story = {
+  beforeEach: withComments(longComments(LONG_TEXT_LENGTH)),
+  parameters: { msw: handlers(documentResponse({ tabs: longTabsOf(LONG_TEXT_LENGTH), path: `docs/${"p".repeat(LONG_TEXT_LENGTH)}` })) },
+  play: openComments(1),
+};
+
+/** サイドバーの文書とコメントが 500 件 */
+export const Many: Story = {
+  beforeEach: withComments(commentsOf(MANY_COUNT)),
+  parameters: { msw: handlers(documentResponse({ tabs: manyTabsOf(MANY_COUNT) })) },
+  play: openComments(MANY_COUNT),
+};
+
+/** 長い値と件数を多いの場面より多くする（値は 2 倍の 600 文字、サイドバーの文書とコメントは 600 件） */
+export const OverLimit: Story = {
+  beforeEach: withComments([...longComments(LONG_TEXT_LENGTH * 2), ...commentsOf(MANY_COUNT + 100)]),
+  parameters: {
+    msw: handlers(
+      documentResponse({
+        tabs: [{ ...manyTabsOf(MANY_COUNT + 100)[0], title: "設".repeat(LONG_TEXT_LENGTH * 2) }, tabs[1]],
+        path: `docs/${"p".repeat(LONG_TEXT_LENGTH * 2)}`,
+      }),
+    ),
+  },
+  play: openComments(MANY_COUNT + 101),
+};
+
+/** コメントが 0 件のときのコメントのパネル */
+export const Empty: Story = {
+  parameters: { msw: handlers(documentResponse()) },
+  play: openComments(0),
+};

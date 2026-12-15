@@ -1,0 +1,31 @@
+.resizer {
+  display: flex;
+  flex-shrink: 0;
+  align-self: stretch;
+  justify-content: center;
+  width: rem(12px);
+  outline: none;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.line {
+  width: rem(1px);
+  height: 100%;
+  background-color: var(--mantine-color-default-border);
+  transition: background-color 150ms;
+
+  .resizer:hover &,
+  .resizer:active & {
+    background-color: var(--mantine-primary-color-filled);
+  }
+
+  .resizer:focus-visible & {
+    width: rem(2px);
+    background-color: var(--mantine-primary-color-filled);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

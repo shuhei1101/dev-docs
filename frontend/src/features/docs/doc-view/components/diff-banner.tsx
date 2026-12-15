@@ -1,12 +1,7 @@
+import { Button, Paper, Select, Text } from "@mantine/core";
+
+import classes from "@/features/docs/doc-view/components/diff-banner.module.css";
 import type { RefsResponse } from "@/shared/api/generated/model";
-import { Button } from "@/shared/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/components/ui/select";
 
 type Props = {
   base: string;
@@ -37,29 +32,22 @@ type PickerProps = {
 
 const Picker = ({ label, value, options, onValueChange }: PickerProps) => (
   <Select
+    aria-label={label}
     value={value}
-    onValueChange={(next) => next !== null && onValueChange(next)}
-  >
-    <SelectTrigger aria-label={label} className="w-44 font-mono text-xs">
-      <SelectValue />
-    </SelectTrigger>
-    <SelectContent>
-      {options.map((option) => (
-        <SelectItem key={option} value={option} className="font-mono text-xs">
-          {option}
-        </SelectItem>
-      ))}
-    </SelectContent>
-  </Select>
+    data={options}
+    allowDeselect={false}
+    searchable
+    size="xs"
+    classNames={{ root: classes.picker, input: classes.mono, option: classes.mono }}
+    comboboxProps={{ withinPortal: true }}
+    onChange={(next) => next !== null && onValueChange(next)}
+  />
 );
 
 /** 差分を強調していることと、比べている 2 つのリビジョンの案内 */
 export const DiffBanner = ({ base, head, refs, onChange, onClear }: Props) => (
-  <section
-    aria-label="差分"
-    className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2 text-sm"
-  >
-    <span className="text-foreground">比較元</span>
+  <Paper component="section" aria-label="差分" withBorder px="sm" py="xs" className={classes.banner}>
+    <Text size="sm">比較元</Text>
     <Picker
       label="比較元"
       value={base}
@@ -67,15 +55,15 @@ export const DiffBanner = ({ base, head, refs, onChange, onClear }: Props) => (
       onValueChange={(next) => onChange({ base: next, rev: head })}
     />
     <span aria-hidden="true">→</span>
-    <span className="text-foreground">比較先</span>
+    <Text size="sm">比較先</Text>
     <Picker
       label="比較先"
       value={head}
       options={choices(refs, head)}
       onValueChange={(next) => onChange({ base, rev: next })}
     />
-    <Button variant="outline" size="sm" className="ml-auto" onClick={onClear}>
+    <Button className={classes.clear} onClick={onClear}>
       差分の強調を解除
     </Button>
-  </section>
+  </Paper>
 );

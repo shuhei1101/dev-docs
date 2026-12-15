@@ -1,9 +1,7 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/shared/components/ui/alert";
-import { Button } from "@/shared/components/ui/button";
+import { Alert, Button, Stack, Text } from "@mantine/core";
+import { Fragment } from "react";
+
+import classes from "@/features/docs/doc-view/components/conversion-error-alert.module.css";
 import type { ConversionError } from "@/shared/api/generated/model";
 
 type Props = {
@@ -36,22 +34,19 @@ export const ConversionErrorAlert = ({ error, onRetry }: Props) => {
           ["原因", error.detail],
         ];
   return (
-    <Alert variant="destructive" role="alert">
-      <AlertTitle>本文を変換できませんでした</AlertTitle>
-      <AlertDescription className="space-y-3">
-        <p>{EXPLANATIONS[error.reason]}</p>
-        <dl className="space-y-1">
+    <Alert color="red" role="alert" title="本文を変換できませんでした">
+      <Stack gap="sm" align="flex-start">
+        <Text size="sm">{EXPLANATIONS[error.reason]}</Text>
+        <dl className={classes.fields}>
           {rows.map(([label, value]) => (
-            <div key={label} className="flex gap-4">
-              <dt className="w-24 shrink-0 font-medium">{label}</dt>
-              <dd className="font-mono text-xs break-all">{value}</dd>
-            </div>
+            <Fragment key={label}>
+              <dt className={classes.term}>{label}</dt>
+              <dd className={classes.value}>{value}</dd>
+            </Fragment>
           ))}
         </dl>
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          再読み込み
-        </Button>
-      </AlertDescription>
+        <Button onClick={onRetry}>再読み込み</Button>
+      </Stack>
     </Alert>
   );
 };

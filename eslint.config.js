@@ -1,6 +1,4 @@
 import js from "@eslint/js";
-import betterTailwindcss from "eslint-plugin-better-tailwindcss";
-import { getDefaultSelectors } from "eslint-plugin-better-tailwindcss/defaults";
 import boundaries from "eslint-plugin-boundaries";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import reactHooks from "eslint-plugin-react-hooks";
@@ -8,6 +6,33 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 const SRC = "frontend/src";
+
+/** 余白の style props（Mantine の `m`・`p` の系統と `gap`） */
+const SPACING_PROPS = "/^([mp][tbrlxy]?|[mp][se]|gap|rowGap|columnGap)$/";
+
+/** 値の直書きを止める Mantine のスタイルの規則（余白はテーマのキー、色・大きさは CSS Modules） */
+const MANTINE_STYLE_RESTRICTIONS = [
+  {
+    selector: `JSXAttribute[name.name=${SPACING_PROPS}] > JSXExpressionContainer > Literal`,
+    message: "余白の style props はテーマのキー（xxs〜xl）で指定する",
+  },
+  {
+    selector: `JSXAttribute[name.name=${SPACING_PROPS}] > Literal:not([value=/^(xxs|xs|sm|md|lg|xl)$/])`,
+    message: "余白の style props はテーマのキー（xxs〜xl）で指定する",
+  },
+  {
+    selector: "JSXAttribute[name.name=/^(fw|ff|fz|lh|ta|tt|td|fs|w|h|miw|maw|mih|mah|bg|bd|pos|top|left|right|bottom|inset|display|opacity)$/]",
+    message: "余白と c 以外の style props は使用せず、CSS Modules に記載する",
+  },
+  {
+    selector: "JSXAttribute[name.name='c'] Literal:not([value=/^(dimmed|bright|red|green|yellow|blue|gray)$/])",
+    message: "文字の色はテーマの色の名前（dimmed など）で指定する",
+  },
+  {
+    selector: "JSXAttribute[name.name='style'] Literal[value=/(-?\\d+(\\.\\d+)?px|#[0-9a-fA-F]{3,8}\\b)/]",
+    message: "style に px・16 進の色を直書きしない。rem() と CSS 変数を使用する",
+  },
+];
 
 export default tseslint.config(
   {
@@ -35,17 +60,8 @@ export default tseslint.config(
       "react-hooks": reactHooks,
       "jsx-a11y": jsxA11y,
       boundaries,
-      "better-tailwindcss": betterTailwindcss,
     },
     settings: {
-      "better-tailwindcss": {
-        entryPoint: `${SRC}/shared/styles/index.css`,
-        // 既定の対象に加え、名前が大文字の定数に記載したクラスの文字列も検査する
-        selectors: [
-          ...getDefaultSelectors(),
-          { kind: "variable", name: "^[A-Z][A-Z0-9_]*$", match: [{ type: "strings" }] },
-        ],
-      },
       "boundaries/elements": [
         { type: "app", pattern: `${SRC}/app/**` },
         { type: "routes", pattern: `${SRC}/routes/**` },
@@ -97,8 +113,6 @@ export default tseslint.config(
           ],
         },
       ],
-      "better-tailwindcss/no-unregistered-classes": "off",
-      "better-tailwindcss/enforce-consistent-variable-syntax": "off",
       complexity: ["error", 15],
       "func-style": ["error", "expression"],
       "@typescript-eslint/consistent-type-definitions": ["error", "type"],
@@ -106,28 +120,8 @@ export default tseslint.config(
       "no-restricted-syntax": [
         "error",
         { selector: "TSEnumDeclaration", message: "enum は使用しない" },
+        ...MANTINE_STYLE_RESTRICTIONS,
       ],
-    },
-  },
-  {
-    // shadcn/ui のコピーは任意値を含むため検査から除外する
-    files: [`${SRC}/**/*.{ts,tsx}`],
-    ignores: [`${SRC}/shared/components/ui/**`],
-    rules: {
-      "better-tailwindcss/no-restricted-classes": [
-        "error",
-        { restrict: [{ pattern: "\\[.+\\]" }] },
-      ],
-    },
-  },
-  {
-    files: [`${SRC}/shared/components/ui/**`],
-    rules: {
-      "func-style": "off",
-      "react-hooks/refs": "off",
-      "jsx-a11y/label-has-associated-control": "off",
-      "jsx-a11y/click-events-have-key-events": "off",
-      "jsx-a11y/no-static-element-interactions": "off",
     },
   },
   {

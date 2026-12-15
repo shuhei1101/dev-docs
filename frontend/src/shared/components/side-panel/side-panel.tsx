@@ -1,0 +1,78 @@
+import { Drawer } from "@mantine/core";
+import type { ReactNode, RefObject } from "react";
+
+import classes from "@/shared/components/side-panel/side-panel.module.css";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
+
+/** 骨格を切り替える幅（Mantine の `sm` の 48em）未満 */
+const NARROW_QUERY = "(max-width: 47.99em)";
+
+/** 狭い幅で下から出すときの高さの上限（`tall` は画面の 75%、`short` は 25%） */
+export type SidePanelHeight = "tall" | "short";
+
+type Props = {
+  opened: boolean;
+  onClose: () => void;
+  title: ReactNode;
+  /** 見出しの下の説明 */
+  description?: ReactNode;
+  /** 広い幅の幅（Mantine の Drawer の `size`） */
+  size: "xs" | "sm" | "md" | "lg";
+  narrowHeight: SidePanelHeight;
+  /** 本文の領域に足すクラス（低い画面でパネル全体をスクロールする指定など） */
+  bodyClassName?: string;
+  /** 狭い幅でパネルの下に残すボタンの行（広い幅は本文の末尾に並べる） */
+  footer?: ReactNode;
+  /** 開いたときにフォーカスを移す要素 */
+  initialFocus?: RefObject<HTMLElement | null>;
+  children: ReactNode;
+};
+
+/**
+ * 画面を操作したまま開いておく横のパネル（モーダルにしない）。
+ * 広い幅は右に、狭い幅は下から出す。見出しと狭い幅のボタンの行を残して、間を縦にスクロールする
+ */
+export const SidePanel = ({
+  opened,
+  onClose,
+  title,
+  description,
+  size,
+  narrowHeight,
+  bodyClassName,
+  footer,
+  initialFocus,
+  children,
+}: Props) => {
+  const narrow = useMediaQuery(NARROW_QUERY);
+  const position = narrow ? "bottom" : "right";
+  return (
+    <Drawer.Root
+      opened={opened}
+      onClose={onClose}
+      position={position}
+      size={narrow ? "auto" : size}
+      trapFocus={false}
+      lockScroll={false}
+      closeOnClickOutside={false}
+      returnFocus
+      onEnterTransitionEnd={() => initialFocus?.current?.focus()}
+      classNames={{ inner: narrow ? undefined : classes.innerBelowTopbar, content: classes.content }}
+    >
+      <Drawer.Content data-position={position} data-height={narrowHeight}>
+        <Drawer.Header className={classes.header}>
+          <div>
+            <Drawer.Title className={classes.title}>{title}</Drawer.Title>
+            {description !== undefined && <div className={classes.description}>{description}</div>}
+          </div>
+          <Drawer.CloseButton aria-label="閉じる" />
+        </Drawer.Header>
+        <Drawer.Body className={`${classes.body} ${bodyClassName ?? ""}`}>
+          {children}
+          {!narrow && footer}
+        </Drawer.Body>
+        {narrow && footer !== undefined && <div className={classes.footer}>{footer}</div>}
+      </Drawer.Content>
+    </Drawer.Root>
+  );
+};

@@ -1,8 +1,9 @@
-import { Link } from "@tanstack/react-router";
+import { ActionIcon, Alert, Code, Group, Paper, Stack, Text, Tooltip } from "@mantine/core";
 import { Info, Trash2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 
+import classes from "@/features/metadata/metadata/metadata-table.module.css";
 import type {
   MdmarkCellEditDetail,
   MdmarkRowAddDetail,
@@ -13,13 +14,6 @@ import type {
   MdmarkTableState,
 } from "@/shared/adapters/mdmark";
 import type { MetadataColumn, MetadataKind, MetadataRow } from "@/shared/api/generated/model";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
-import { Button } from "@/shared/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/components/ui/tooltip";
 import { useCellContainers, useMdmarkElement } from "@/shared/hooks/use-mdmark-element";
 import {
   type PendingEdit,
@@ -27,6 +21,7 @@ import {
   usePendingEditsStore,
 } from "@/shared/stores/pending-edits-store";
 import { createTableStateStore } from "@/shared/stores/table-state-store";
+import { AnchorLink } from "@/shared/components/router-link/router-link";
 
 type CellValue = string | string[];
 type EditKind = PendingEdit["kind"];
@@ -72,15 +67,13 @@ export const rowLabel = (kind: MetadataKind, row: MetadataRow): string => {
 
 /** 配信していない種類の案内 */
 const KindNotServed = ({ kind }: { kind: MetadataKind }) => (
-  <Alert>
-    <Info />
-    <AlertTitle>{kind.title}を配信していません</AlertTitle>
-    <AlertDescription>
-      <p>
-        配信元の設定（<code>project-index.yaml</code>）に次の行を追加すると、一覧に表示されます。
-      </p>
-      <pre className="mt-2 overflow-x-auto rounded bg-muted p-2 font-mono text-xs">{kind.hint}</pre>
-    </AlertDescription>
+  <Alert icon={<Info aria-hidden="true" />} title={`${kind.title}を配信していません`}>
+    <Stack gap="xs">
+      <Text size="sm">
+        配信元の設定（<Code>project-index.yaml</Code>）に次の行を追加すると、一覧に表示されます。
+      </Text>
+      <Code block>{kind.hint}</Code>
+    </Stack>
   </Alert>
 );
 
@@ -306,21 +299,23 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
   if (error !== null) return <TableLoadFailed error={error} />;
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <Stack gap="xs" className={classes.root}>
       {kind.id === "config" && (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xs" c="dimmed">
           配信元の設定はこの画面では参照のみです。修正するときは project-index.yaml を編集してください。
-        </p>
+        </Text>
       )}
       {kind.id !== "config" && kind.rows.length > 0 && !anyEditable && (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xs" c="dimmed">
           この種類は直コミットを許可していないため、参照のみです。
-        </p>
+        </Text>
       )}
       {total === 0 && (
-        <p className="rounded-md border p-4 text-sm text-muted-foreground">
-          {kind.title}はありません。{kind.canAdd && "「行追加」で追加できます。"}
-        </p>
+        <Paper withBorder p="md">
+          <Text size="sm" c="dimmed">
+            {kind.title}はありません。{kind.canAdd && "「行追加」で追加できます。"}
+          </Text>
+        </Paper>
       )}
       {(total > 0 || kind.canAdd) && (
         <>
@@ -329,7 +324,7 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
             noMatch={words !== "" && matched.length === 0 && kind.rows.length > 0}
             count={words === "" ? `${total} 件` : `${rows.length} / ${total} 件`}
           />
-          <div className="min-w-0">
+          <div className={classes.root}>
             <mdmark-table ref={tableRef} aria-label={`${kind.title}の表`} />
           </div>
         </>
@@ -353,26 +348,27 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
           />
         );
       })}
-    </div>
+    </Stack>
   );
 };
 
 /** 表の部品を読み込めなかったことの表示 */
 const TableLoadFailed = ({ error }: { error: unknown }) => (
-  <Alert variant="destructive">
-    <AlertTitle>表の部品を読み込めませんでした</AlertTitle>
-    <AlertDescription>{error instanceof Error ? error.message : String(error)}</AlertDescription>
+  <Alert color="red" title="表の部品を読み込めませんでした">
+    {error instanceof Error ? error.message : String(error)}
   </Alert>
 );
 
 /** 表の上の、絞り込みで行が無いことの表示と件数の表示 */
 const TableStatus = ({ query, noMatch, count }: { query: string; noMatch: boolean; count: string }) => (
-  <div className="flex items-center justify-between gap-2">
-    <p className="text-xs text-muted-foreground">{noMatch && `「${query}」に一致する行はありません。`}</p>
-    <p role="status" className="text-xs text-muted-foreground">
+  <Group justify="space-between" gap="xs">
+    <Text size="xs" c="dimmed">
+      {noMatch && `「${query}」に一致する行はありません。`}
+    </Text>
+    <Text role="status" size="xs" c="dimmed">
       {count}
-    </p>
-  </div>
+    </Text>
+  </Group>
 );
 
 type RowPortalsProps = {
@@ -407,28 +403,21 @@ const RowPortals = ({
       {hasPath &&
         createPortal(
           row.docPath ? (
-            <Link
-              to="/$source/$"
-              params={{ source, _splat: row.docPath }}
-              className="font-mono text-xs underline-offset-2 hover:underline"
-            >
+            <AnchorLink to="/$source/$" params={{ source, _splat: row.docPath }} className={classes.path}>
               {pathText}
-            </Link>
+            </AnchorLink>
           ) : (
-            <span className="font-mono text-xs">{pathText}</span>
+            <span className={classes.path}>{pathText}</span>
           ),
           containerOf(row.id, "path"),
         )}
       {showActions &&
         canDelete &&
         createPortal(
-          <Tooltip>
-            <TooltipTrigger
-              render={<Button variant="ghost" size="icon-sm" aria-label={name} onClick={onToggleDelete} />}
-            >
-              {deleted ? <Undo2 /> : <Trash2 />}
-            </TooltipTrigger>
-            <TooltipContent>{name}</TooltipContent>
+          <Tooltip label={name}>
+            <ActionIcon aria-label={name} onClick={onToggleDelete}>
+              {deleted ? <Undo2 size={16} /> : <Trash2 size={16} />}
+            </ActionIcon>
           </Tooltip>,
           containerOf(row.id, ACTIONS_COLUMN),
         )}

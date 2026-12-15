@@ -1,0 +1,69 @@
+/* タイトルとボタンの行（約 90px）だけで画面の 25% に収まらない低い画面では、パネル全体を縦にスクロールする */
+.body {
+  @media (height <= 24rem) {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  min-width: 0;
+}
+
+.locate {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+  text-underline-offset: rem(2px);
+
+  @mixin hover {
+    text-decoration: underline;
+  }
+}
+
+.value {
+  display: block;
+  margin-top: rem(4px);
+}
+
+.heading {
+  font-weight: 500;
+}
+
+.diff,
+.stderr {
+  margin: rem(4px) 0 0;
+  padding: var(--mantine-spacing-xs);
+  overflow-x: auto;
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-default-hover);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.stderr {
+  white-space: pre-wrap;
+}
+
+.diffLine {
+  display: block;
+
+  &[data-sign="add"] {
+    color: light-dark(var(--mantine-color-green-8), var(--mantine-color-green-4));
+  }
+
+  &[data-sign="delete"] {
+    color: light-dark(var(--mantine-color-red-8), var(--mantine-color-red-4));
+  }
+}
+
+.mono {
+  font-family: var(--mantine-font-family-monospace);
+}

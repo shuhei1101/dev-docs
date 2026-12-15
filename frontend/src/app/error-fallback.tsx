@@ -1,10 +1,10 @@
+import { Button, Container, Stack, Title } from "@mantine/core";
 import { useEffect } from "react";
 
 import {
   ProjectIndexUnreachableAlert,
   toProjectIndexUnreachable,
 } from "@/shared/components/project-index-unreachable";
-import { Button } from "@/shared/components/ui/button";
 import { logger } from "@/shared/lib/logger";
 
 type Props = {
@@ -24,20 +24,19 @@ export const ErrorFallback = ({ error, reset }: Props) => {
 
   if (unreachable) {
     return (
-      <div className="mx-auto max-w-xl p-8">
+      <Container size="sm" py="xl">
         <ProjectIndexUnreachableAlert {...unreachable} onReload={reload} />
-      </div>
+      </Container>
     );
   }
   return (
-    <div
-      role="alert"
-      className="mx-auto flex max-w-xl flex-col items-start gap-4 p-8"
-    >
-      <h1 className="text-lg font-semibold">画面を表示できませんでした。</h1>
-      <Button variant="outline" onClick={reload}>
-        再読み込み
-      </Button>
-    </div>
+    <Container size="sm" py="xl">
+      <Stack role="alert" gap="md" align="flex-start">
+        <Title order={1} size="h4">
+          画面を表示できませんでした。
+        </Title>
+        <Button onClick={reload}>再読み込み</Button>
+      </Stack>
+    </Container>
   );
 };

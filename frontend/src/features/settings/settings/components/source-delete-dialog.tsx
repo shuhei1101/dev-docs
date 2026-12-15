@@ -1,6 +1,6 @@
+import { Alert, Button, Group, Modal, Stack, Text } from "@mantine/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { useSaveSources } from "@/features/settings/settings/queries";
 import {
@@ -9,21 +9,6 @@ import {
   sourceKey,
 } from "@/features/settings/settings/form";
 import type { SettingsSourceRow } from "@/shared/api/generated/model";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/components/ui/alert-dialog";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/shared/components/ui/alert";
 import { AppError, VersionConflictError } from "@/shared/core/app-error";
 import { handleAppError } from "@/shared/core/handle-app-error";
 
@@ -51,7 +36,6 @@ export const SourceDeleteDialog = ({
   const queryClient = useQueryClient();
   const [failure, setFailure] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
-  const cancelRef = useRef<HTMLButtonElement>(null);
   // 一覧を取得し直して行の位置がずれても同じ配信元を指すよう、開いたときの行を値で持つ
   const [target] = useState(() => {
     const source = sources[index];
@@ -89,48 +73,40 @@ export const SourceDeleteDialog = ({
   };
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent initialFocus={cancelRef}>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{target.name} を削除しますか?</AlertDialogTitle>
-          <AlertDialogDescription>
-            端末の設定から {target.name}{" "}
-            の行を削除し、配信から除外します。フォルダ {target.folder}{" "}
-            と文書は削除しません。
-          </AlertDialogDescription>
-        </AlertDialogHeader>
+    <Modal
+      opened={open}
+      onClose={() => onOpenChange(false)}
+      title={`${target.name} を削除しますか?`}
+      closeOnClickOutside={false}
+      withCloseButton={false}
+      role="alertdialog"
+      aria-describedby="source-delete-description"
+    >
+      <Stack gap="md">
+        <Text id="source-delete-description" size="sm" c="dimmed">
+          端末の設定から {target.name} の行を削除し、配信から除外します。フォルダ {target.folder} と文書は削除しません。
+        </Text>
         {gone && (
-          <Alert role="alert">
-            <AlertTitle>配信元が削除されたため削除できませんでした</AlertTitle>
-            <AlertDescription>
-              この画面を開いた後に、他のプロセスがこの配信元を端末の設定から削除しました。一覧を確認してください。
-            </AlertDescription>
+          <Alert role="alert" title="配信元が削除されたため削除できませんでした">
+            この画面を開いた後に、他のプロセスがこの配信元を端末の設定から削除しました。一覧を確認してください。
           </Alert>
         )}
         {conflict && !gone && (
-          <Alert role="alert">
-            <AlertTitle>他の変更があったため削除できませんでした</AlertTitle>
-            <AlertDescription>
-              この画面を開いた後に、他のプロセスが端末の設定を変更しました。一覧を最新の内容にしました。内容を確認し、もう一度削除してください。
-            </AlertDescription>
+          <Alert role="alert" title="他の変更があったため削除できませんでした">
+            この画面を開いた後に、他のプロセスが端末の設定を変更しました。一覧を最新の内容にしました。内容を確認し、もう一度削除してください。
           </Alert>
         )}
-        {failure !== null && <Alert variant="destructive">{failure}</Alert>}
-        <AlertDialogFooter>
-          <AlertDialogCancel ref={cancelRef}>キャンセル</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={save.isPending || gone}
-            onClick={(event) => {
-              event.preventDefault();
-              void remove();
-            }}
-          >
-            {save.isPending && <Loader2 aria-hidden="true" className="animate-spin" />}
+        {failure !== null && <Alert color="red">{failure}</Alert>}
+        <Group justify="flex-end" gap="xs">
+          {/* 取り消せない操作なので、開いたときはキャンセルへフォーカスを置く */}
+          <Button data-autofocus onClick={() => onOpenChange(false)}>
+            キャンセル
+          </Button>
+          <Button variant="filled" color="red" loading={save.isPending} disabled={gone} onClick={() => void remove()}>
             削除
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
   );
 };
