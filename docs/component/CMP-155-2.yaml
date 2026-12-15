@@ -68,7 +68,7 @@ states:
       - name: screen
         value: not-found
   - name: DarkScheme
-    description: 明暗を暗に固定した状態。明暗のボタンが押した状態になる
+    description: '明暗をダークに固定した状態。明暗のボタンの読み上げ名は `明暗: ダーク（押すと OS に従う）`'
     args:
       - name: screen
         value: doc-view
@@ -143,6 +143,24 @@ states:
         value: '2'
       - name: pendingEditCount
         value: '3'
+  - name: AutoScheme
+    description: '明暗が OS に従う状態。明暗のボタンの読み上げ名は `明暗: OS に従う（押すとライト）`'
+    args:
+      - name: screen
+        value: doc-view
+      - name: currentSource
+        value: sample
+      - name: colorScheme
+        value: auto
+  - name: LightScheme
+    description: '明暗をライトに固定した状態。明暗のボタンの読み上げ名は `明暗: ライト（押すとダーク）`'
+    args:
+      - name: screen
+        value: doc-view
+      - name: currentSource
+        value: sample
+      - name: colorScheme
+        value: light
 lead: 3 画面に共通の画面上部のバー（配信元・リビジョンの切り替え・検索・コメント・設定・明暗）の引数と状態を定め、トップバーを修正するときに参照する。
 args:
   - name: screen
@@ -209,9 +227,9 @@ args:
   - name: colorScheme
     type: enum
     required: false
-    default: '`system`'
-    choices: '`system` / `light` / `dark`'
-    description: 今の明暗。`system` 以外のとき、明暗のボタンを押した状態（`aria-pressed`）にする
+    default: '`auto`'
+    choices: '`auto` / `light` / `dark`'
+    description: 今の明暗（`auto` は OS に従う）。明暗のボタンのアイコンと読み上げ名を決める
   - name: pendingEditCount
     type: integer
     required: false
@@ -258,15 +276,19 @@ events:
   - name: colorSchemeToggle
     when: 明暗のボタンを押した
     value: 次の `colorScheme`
-    description: 明暗を切り替えて保つ
+    description: 明暗を `auto` → `light` → `dark` → `auto` の順で切り替えて保つ
   - name: pendingPanelToggle
     when: レビュー中のボタンを押した
     description: 開いている画面（文書の画面・メタデータの画面）でレビュー中のパネルを開閉する
 notes:
-  モック: '[docs/mock/components/topbar/index.html](../mock/components/topbar/index.html)'
+  モック: 'Storybook の `Layout/Topbar` のストーリー（明暗は `AutoScheme`・`LightScheme`・`DarkScheme`、長い名前は `LongItems`・`LongItemsNarrow`）'
   メニューの幅: |-
     配信元・リビジョンのメニューは、開いたボタンの幅に合わせず、項目の中身の幅で開く。項目は折り返さず 1 行で出し、幅の下限は開いたボタンの幅、上限はメニューを開いた位置から使用できる画面の幅にする。上限を超える項目は末尾を省略し、全文を `title` に持たせる。
-    幅の指定はトップバーの 2 つのメニューで `DropdownMenuContent` に指定し、shadcn から追加したドロップダウンメニューの部品の既定は変えない
+    幅の指定はトップバーの 2 つのメニューで Mantine の `Menu.Dropdown` に指定する。項目の名前の要素を `Menu` の `classNames.itemLabel` で縮められるようにして省略記号を出す。
+    2 つのメニューは高さの上限を `rem(384px)` にし、超える項目はメニューの中でスクロールする
+  トップバーの幅: |-
+    検索・メタデータ・レビュー中のボタンの文言と、配信元・リビジョンのボタンの開閉のマーカーは、Mantine の `md`（62em）以上の幅だけに出し、`md` 未満はアイコンと件数だけにする。
+    幅が足りないときは配信元・リビジョンのボタンだけが縮み、名前をボタンの中の要素で省略記号つきで省略する（全文はメニューとボタンの読み上げ名に出る）。ほかのボタンは縮めない
 status: planned
 test_file: tests/integration/frontend/topbar.spec.ts
 tags:
@@ -280,8 +302,8 @@ tags:
 accessibility:
   keyboard: ボタンを Tab で移り、Enter と Space で押す。メニューはキーボードだけで開閉・選択でき、↑・↓ で項目を移り、Enter で選び、Esc で閉じてボタンへフォーカスを戻す
   rules:
-    - アイコンだけのボタンは `aria-label` を持つ（文書の一覧を開く・設定・明暗を固定する・`コメント {件数} 件`）
+    - アイコンだけのボタンは `aria-label` を持つ（文書の一覧を開く・設定・明暗・`コメント {件数} 件`）
     - 配信元・リビジョンのボタンの読み上げ名に今の値を含める（`配信元を切り替える。今は {ID}`・`リビジョンを切り替える。今は {ref}`）。見える値に全角の括弧を隣接させると axe の `label-content-name-mismatch` に該当する。メニューの今の項目は `aria-current`
     - 検索のボタンは `aria-keyshortcuts="Control+K /"` を持ち、キーを表示する（読み上げ名は `検索 Ctrl K`）
-    - 明暗のボタンは `aria-pressed` で固定しているかを示す
+    - '明暗のボタンの読み上げ名は今の明暗と押した後の明暗を示す（`明暗: OS に従う（押すとライト）`・`明暗: ライト（押すとダーク）`・`明暗: ダーク（押すと OS に従う）`）。ツールチップにも同じ文言を出す'
     - メタデータのボタンはメタデータの画面へのリンク（読み上げ名 `メタデータ`。メタデータの画面では `aria-current="page"`）。レビュー中のボタンの読み上げ名は `レビュー中 {件数} 件`（0 件のときは `レビュー中`）

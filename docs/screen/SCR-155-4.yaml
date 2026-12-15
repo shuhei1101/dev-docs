@@ -24,12 +24,16 @@ elements:
       - name: pendingEditCount
         value: 開いている配信元の編集中の変更の件数
       - name: colorScheme
-        value: ブラウザに保存した明暗（無ければ `system`）
+        value: ブラウザに保存した明暗（無ければ `auto`）
     position: 画面の上
-    description: 配信元の切り替え・検索・設定・明暗の切り替えと、メタデータ・レビュー中のボタン
+    description: 配信元の切り替え・検索・設定・明暗の切り替えと、メタデータ・レビュー中のボタン。配信元の ID が収まらないときは省略し、全文をメニューとボタンの読み上げ名に出す
     visible_when: 常時
     action: '`sourceSelect` でその配信元のメタデータの画面を開く。`pendingPanelToggle` でレビュー中のパネルを開閉する。画面名のクリックで、その配信元の文書の画面のトップを開く'
     action_ref: SCR-155-1#
+    fixed_area: true
+    overflow:
+      type: truncate
+      unbounded: true
   - name: 見出し
     kind: heading
     position: 本文
