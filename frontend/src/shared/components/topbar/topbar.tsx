@@ -60,7 +60,7 @@ const SourceMenu = ({
   currentSource,
   onSourceSelect,
 }: SourceMenuProps) => (
-  <Menu>
+  <Menu classNames={{ itemLabel: classes.itemLabel }}>
     <Menu.Target>
       <Button
         aria-label={`配信元を切り替える${currentSource ? `。今は ${currentSource}` : ""}`}
@@ -111,7 +111,7 @@ const RefMenu = ({
   const tags = refs.tags ?? [];
   const commits = refs.commits ?? [];
   return (
-    <Menu>
+    <Menu classNames={{ itemLabel: classes.itemLabel }}>
       <Menu.Target>
         <Button
           aria-label={`リビジョンを切り替える。今は ${current}`}
