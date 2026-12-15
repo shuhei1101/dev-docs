@@ -7,12 +7,13 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 
 import { type ConfirmRequest, ConfirmDialogProvider } from "@/shared/components/confirm-dialog";
 import { useLeaveGuard } from "@/shared/hooks/use-leave-guard";
+import { renderWithTheme } from "@tests/helpers/render";
 
 const NAVIGATION: ConfirmRequest = {
   title: "入力した内容を破棄して移動しますか?",
@@ -34,7 +35,7 @@ const renderGuard = (active: boolean, navigation?: ConfirmRequest) => {
   // タブを閉じる・再読み込みの警告（beforeunload）はブラウザの履歴だけが受ける
   window.history.replaceState({}, "", "/");
   const router = createRouter({ routeTree, history: createBrowserHistory() });
-  render(
+  renderWithTheme(
     <ConfirmDialogProvider>
       <RouterProvider router={router} />
     </ConfirmDialogProvider>,

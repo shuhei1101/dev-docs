@@ -5,6 +5,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
+import screenClasses from "@/features/docs/doc-view/doc-view-screen.module.css";
 import { docEdit, documentResponse, group, page, refsResponse, settingsSource, settingsView } from "@tests/helpers/fixtures";
 import { server } from "@tests/helpers/msw-server";
 import { renderApp } from "@tests/helpers/render-app";
@@ -95,6 +96,9 @@ test("test_doc_view_screen_when_sidebar_closed", async () => {
   useHandlers(documentResponse());
   renderApp("/s/a.md");
   await screen.findByRole("heading", { level: 1, name: "A" });
+  const sidebarWidth = () => document.getElementById("doc-sidebar")?.style.getPropertyValue("--doc-sidebar-width");
+  const width = sidebarWidth();
+  expect(width).toBeTruthy();
 
   await userEvent.click(screen.getByRole("button", { name: "サイドバーを閉じる" }));
 
@@ -105,7 +109,7 @@ test("test_doc_view_screen_when_sidebar_closed", async () => {
   await userEvent.click(screen.getByRole("button", { name: "サイドバーを開く" }));
 
   expect(screen.getByRole("navigation", { name: "文書の一覧" })).toBeInTheDocument();
-  expect(document.getElementById("doc-sidebar")).toHaveStyle({ width: "240px" });
+  expect(sidebarWidth()).toBe(width);
 });
 
 test("test_doc_view_screen_when_edit_fields", async () => {
@@ -113,7 +117,7 @@ test("test_doc_view_screen_when_edit_fields", async () => {
 
   renderApp("/s/notes/n1?edit=fields");
 
-  expect(await screen.findByRole("button", { name: "表示した場所で修正" })).toHaveAttribute("aria-pressed", "true");
+  expect(await screen.findByRole("radio", { name: "表示した場所で修正" })).toBeChecked();
   expect(screen.getByRole("button", { name: "概要 を編集" })).toBeInTheDocument();
 });
 
@@ -168,7 +172,8 @@ test("test_doc_view_screen_when_layout", async () => {
   const scroll = document.getElementById("doc-scroll");
   expect(scroll).not.toBeNull();
   expect(scroll).toContainElement(heading);
-  expect(scroll?.closest(".h-dvh")).toHaveClass("overflow-hidden");
+  expect(scroll).toHaveClass(screenClasses.scroll);
+  expect(scroll?.closest(`.${screenClasses.screen}`)).not.toBeNull();
   expect(document.getElementById("doc-sidebar")?.className ?? "").not.toMatch(/\bsticky\b/);
 });
 

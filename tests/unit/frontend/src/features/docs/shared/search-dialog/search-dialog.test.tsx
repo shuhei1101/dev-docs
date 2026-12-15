@@ -1,10 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, delay, http } from "msw";
 import { expect, test, vi } from "vitest";
 
 import { SearchDialog } from "@/features/docs/shared/search-dialog/search-dialog";
-import { createTestQueryClient } from "@tests/helpers/render";
+import { createTestQueryClient, renderWithTheme } from "@tests/helpers/render";
 import { server } from "@tests/helpers/msw-server";
 import { QueryClientProvider } from "@tanstack/react-query";
 
@@ -22,7 +22,7 @@ const renderDialog = (
   onResultSelect = vi.fn(),
   { sources, unavailable }: DialogOptions = {},
 ) => {
-  render(
+  renderWithTheme(
     <QueryClientProvider client={createTestQueryClient()}>
       <SearchDialog
         open

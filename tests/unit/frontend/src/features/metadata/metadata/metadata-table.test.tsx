@@ -2,7 +2,6 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { MetadataTable } from "@/features/metadata/metadata/metadata-table";
-import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import { metadataColumn, metadataKind, metadataResponse, metadataRow } from "@tests/helpers/fixtures";
 import { installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
@@ -40,9 +39,7 @@ const termRow = (id: string, name: string, overrides: Record<string, unknown> = 
 
 const renderTable = (kind: never, query = "", locate: { docId: string; count: number } | null = null) =>
   renderInRouter(
-    <TooltipProvider>
-      <MetadataTable source="sample" kind={kind} query={query} baseCommit="aaa1111" locate={locate} />
-    </TooltipProvider>,
+    <MetadataTable source="sample" kind={kind} query={query} baseCommit="aaa1111" locate={locate} />,
   );
 
 /** 要素の `rows` が代入されるまで待ってから要素を返却する */
@@ -195,8 +192,7 @@ test("test_metadata_table_when_tooltip", async () => {
 
   act(() => button.focus());
 
-  // Base UI の Tooltip の中身は role を持たないので、shadcn/ui の data-slot で探す
-  await waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveTextContent("配信元 を削除"));
+  expect(await screen.findByRole("tooltip")).toHaveTextContent("配信元 を削除");
 });
 
 test("test_metadata_table_when_doc_link", async () => {

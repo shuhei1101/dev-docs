@@ -1,10 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
 import { ConversionErrorAlert } from "@/features/docs/doc-view/components/conversion-error-alert";
+import { renderWithTheme } from "@tests/helpers/render";
 
 test("test_conversion_error_alert", () => {
-  render(
+  renderWithTheme(
     <ConversionErrorAlert
       error={
         { reason: "timeout", kind: "rules", script: "scripts/convert.py", detail: "10 秒を超えました" } as never
@@ -26,7 +27,7 @@ test("test_conversion_error_alert", () => {
 });
 
 test("test_conversion_error_alert_when_yaml", () => {
-  render(
+  renderWithTheme(
     <ConversionErrorAlert
       error={
         { reason: "invalid_yaml", kind: "rules", file: "docs/a.yaml", line: 12, column: 3, detail: "x" } as never

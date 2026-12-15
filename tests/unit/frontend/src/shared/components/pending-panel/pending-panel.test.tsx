@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -8,7 +8,7 @@ import { PendingPanel } from "@/shared/components/pending-panel/pending-panel";
 import { type PendingEdit, usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import { PROBLEM_HEADERS, metadataResponse, problem } from "@tests/helpers/fixtures";
 import { server } from "@tests/helpers/msw-server";
-import { createTestQueryClient } from "@tests/helpers/render";
+import { createTestQueryClient, renderWithTheme } from "@tests/helpers/render";
 
 const edit = (docId: string): PendingEdit => ({
   key: `tags:${docId}:update`,
@@ -24,7 +24,7 @@ const edit = (docId: string): PendingEdit => ({
 });
 
 const renderPanel = () =>
-  render(
+  renderWithTheme(
     <QueryClientProvider client={createTestQueryClient()}>
       <PendingPanel source="sample" branch="develop" open onOpenChange={() => {}} onLocate={() => {}} />
     </QueryClientProvider>,
@@ -257,7 +257,7 @@ test("test_pending_panel_when_body", async () => {
     bySource: { sample: [edit("n1"), body("summary", "概要", "修正後の概要"), body("@file", "title: n1\n", "title: n2\n")] },
     baseCommitBySource: { sample: "aaa1111" },
   });
-  render(
+  renderWithTheme(
     <QueryClientProvider client={createTestQueryClient()}>
       <PendingPanel source="sample" branch="develop" open onOpenChange={() => {}} onLocate={onLocate} />
     </QueryClientProvider>,

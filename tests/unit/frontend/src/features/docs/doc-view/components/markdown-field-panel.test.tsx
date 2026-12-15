@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 
@@ -6,6 +6,7 @@ import { MarkdownFieldPanel } from "@/features/docs/doc-view/components/markdown
 import type { DocumentEdit, EditBlock } from "@/shared/api/generated/model";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import { docEdit } from "@tests/helpers/fixtures";
+import { renderWithTheme } from "@tests/helpers/render";
 
 const mount = vi.hoisted(() => vi.fn());
 
@@ -32,7 +33,7 @@ const edit = docEdit() as unknown as DocumentEdit;
 const block = edit.blocks[2] as EditBlock;
 
 const renderPanel = (onClose = vi.fn()) =>
-  render(
+  renderWithTheme(
     <MarkdownFieldPanel
       source="s"
       docId="s@main:notes/n1"

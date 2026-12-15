@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 
 import { ConfirmDialogProvider, useConfirmDialog } from "@/shared/components/confirm-dialog";
+import { renderWithTheme } from "@tests/helpers/render";
 
 let result: boolean | null = null;
 
@@ -27,7 +28,7 @@ function Opener() {
 
 const open = async () => {
   result = null;
-  render(
+  renderWithTheme(
     <ConfirmDialogProvider>
       <Opener />
     </ConfirmDialogProvider>,

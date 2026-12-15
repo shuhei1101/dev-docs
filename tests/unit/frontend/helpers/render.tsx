@@ -1,3 +1,5 @@
+import { MantineProvider } from "@mantine/core";
+import { Notifications } from "@mantine/notifications";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   RouterProvider,
@@ -7,9 +9,31 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
-import { render } from "@testing-library/react";
+import { type RenderHookOptions, type RenderOptions, render, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 
+import { cssVariablesResolver, theme } from "@/shared/styles/theme";
+
+/**
+ * 画面と同じ Mantine のテーマと通知を与える。
+ * `env="test"` で動きとポータルを止め、ダイアログ・選択肢を描いた直後から参照できるようにする
+ */
+const ThemeWrapper = ({ children }: { children: ReactNode }) => (
+  <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} env="test">
+    <Notifications />
+    {children}
+  </MantineProvider>
+);
+
+/** Mantine の部品を使用する部品を、画面と同じテーマで描く */
+export const renderWithTheme = (ui: ReactNode, options?: Omit<RenderOptions, "wrapper">) =>
+  render(ui, { wrapper: ThemeWrapper, ...options });
+
+/** Mantine のフックを使用するフックを、画面と同じテーマで描く */
+export const renderHookWithTheme = <Result, Props>(
+  hook: (props: Props) => Result,
+  options?: Omit<RenderHookOptions<Props>, "wrapper">,
+) => renderHook(hook, { wrapper: ThemeWrapper, ...options });
 
 export const createTestQueryClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -33,7 +57,7 @@ export function renderInRouter(
     routeTree: rootRoute.addChildren([sourceRoute, docRoute, settingsRoute]),
     history: browser ? createBrowserHistory() : createMemoryHistory({ initialEntries: [path] }),
   });
-  const view = render(
+  const view = renderWithTheme(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,

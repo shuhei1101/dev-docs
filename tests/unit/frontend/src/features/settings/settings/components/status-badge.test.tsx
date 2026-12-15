@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 
 import { StatusBadge } from "@/features/settings/settings/components/status-badge";
 import { settingsSource } from "@tests/helpers/fixtures";
+import { renderWithTheme } from "@tests/helpers/render";
 
 test("test_status_badge", () => {
   const source = settingsSource("a", {
@@ -10,7 +11,7 @@ test("test_status_badge", () => {
     errors: [{ path: "documents[0]", reason: "paths が必要です" }],
   });
 
-  render(<StatusBadge source={source as never} />);
+  renderWithTheme(<StatusBadge source={source as never} />);
 
   expect(screen.getByText("配信停止")).toBeInTheDocument();
   expect(screen.getByText(/起動時の検証で除外しました。/)).toBeInTheDocument();
@@ -20,7 +21,7 @@ test("test_status_badge", () => {
 test("test_status_badge_when_old_config_version", () => {
   const source = settingsSource("a", { configVersion: { config: "1", server: "2" } });
 
-  render(<StatusBadge source={source as never} />);
+  renderWithTheme(<StatusBadge source={source as never} />);
 
   expect(screen.getByText("設定のバージョン 1（project-index が読み込めるのは 2）")).toBeInTheDocument();
 });

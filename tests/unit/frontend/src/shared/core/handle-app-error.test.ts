@@ -1,11 +1,11 @@
-import { toast } from "sonner";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { AppError } from "@/shared/core/app-error";
 import { handleAppError } from "@/shared/core/handle-app-error";
 import { logger } from "@/shared/lib/logger";
+import { toast } from "@/shared/lib/toast";
 
-vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock("@/shared/lib/toast", () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 vi.mock("@/shared/lib/logger", () => ({
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));

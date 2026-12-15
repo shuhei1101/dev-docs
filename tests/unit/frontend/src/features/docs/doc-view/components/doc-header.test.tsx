@@ -1,10 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 
 import { DocHeader } from "@/features/docs/doc-view/components/doc-header";
+import { renderWithTheme } from "@tests/helpers/render";
 
 test("test_doc_header", () => {
-  const { container } = render(
+  const { container } = renderWithTheme(
     <DocHeader title="A" kind="設計書" path="docs/a" updatedAt="2026-10-26T14:40:00Z" />,
   );
 
@@ -14,7 +15,7 @@ test("test_doc_header", () => {
 });
 
 test("test_doc_header_when_no_kind", () => {
-  const { container } = render(
+  const { container } = renderWithTheme(
     <DocHeader title="D-1" path="_decisions/D-1" updatedAt="2026-10-26T14:40:00Z" />,
   );
 
@@ -25,7 +26,7 @@ test("test_doc_header_when_no_kind", () => {
 });
 
 test("test_doc_header_when_title_only", () => {
-  const { container } = render(<DocHeader title="空" />);
+  const { container } = renderWithTheme(<DocHeader title="空" />);
 
   expect(screen.getByRole("heading", { level: 1, name: "空" })).toBeInTheDocument();
   expect(container.querySelector("code")).toBeNull();

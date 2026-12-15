@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 
@@ -10,6 +10,7 @@ import type { DocumentEdit, EditBlock } from "@/shared/api/generated/model";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import { docEdit, editBlock } from "@tests/helpers/fixtures";
 import { installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
+import { renderWithTheme } from "@tests/helpers/render";
 
 installFakeMdmarkElements();
 
@@ -37,7 +38,7 @@ beforeEach(() => {
 const edit = docEdit() as unknown as DocumentEdit;
 
 const renderEditor = (target: DocumentEdit = edit, onMarkdownOpen = vi.fn()) =>
-  render(
+  renderWithTheme(
     <DocFieldEditor
       source="s"
       docId="s@main:notes/n1"
@@ -198,7 +199,7 @@ test("test_doc_field_editor_when_value_has_dollar", async () => {
 });
 
 test("test_editable_title", async () => {
-  render(
+  renderWithTheme(
     <EditableTitle
       source="s"
       edit={edit}

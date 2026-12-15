@@ -1,7 +1,8 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
 import { DocMain } from "@/features/docs/doc-view/components/doc-main";
+import breadcrumbClasses from "@/features/docs/doc-view/components/doc-breadcrumb.module.css";
 import { documentResponse, page, refsResponse } from "@tests/helpers/fixtures";
 import { renderInRouter } from "@tests/helpers/render";
 
@@ -57,9 +58,10 @@ test("test_doc_main_when_empty_tab", async () => {
   expect(await screen.findByRole("heading", { level: 1, name: "規約" })).toBeInTheDocument();
   expect(screen.getByText("規約の文書はありません")).toBeInTheDocument();
   expect(screen.queryByTestId("doc-body")).toBeNull();
-  const crumbs = within(screen.getByRole("navigation", { name: "パンくず" }))
-    .getAllByRole("listitem")
-    .map((item) => item.textContent);
+  const crumbs = Array.from(
+    screen.getByRole("navigation", { name: "パンくず" }).querySelectorAll(`.${breadcrumbClasses.item}`),
+    (item) => item.textContent,
+  );
   expect(crumbs).toEqual(["s", "規約"]);
 });
 
@@ -88,9 +90,10 @@ test("test_doc_main_when_unlisted", async () => {
   expect(await screen.findByRole("heading", { level: 1, name: "メモ 1" })).toBeInTheDocument();
   // 種類のバッジとパンくずの 2 か所に文書の行の title が出る
   expect(screen.getAllByText("メモ")).toHaveLength(2);
-  const crumbs = within(screen.getByRole("navigation", { name: "パンくず" }))
-    .getAllByRole("listitem")
-    .map((item) => item.textContent);
+  const crumbs = Array.from(
+    screen.getByRole("navigation", { name: "パンくず" }).querySelectorAll(`.${breadcrumbClasses.item}`),
+    (item) => item.textContent,
+  );
   expect(crumbs).toEqual(["s", "メモ", "メモ 1"]);
   expect(screen.queryByRole("heading", { level: 1, name: "memo/m1" })).toBeNull();
   expect(screen.queryByText("設計書")).toBeNull();

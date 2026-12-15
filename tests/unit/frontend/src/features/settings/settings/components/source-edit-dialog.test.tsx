@@ -112,7 +112,7 @@ test("test_source_edit_dialog_when_storage", async () => {
   await renderDialog(0);
   const storage = screen.getByRole("combobox", { name: /読み書きの方法/ });
 
-  expect(storage).toHaveTextContent("自動");
+  expect(storage).toHaveValue("自動");
   await userEvent.click(storage);
   await userEvent.click(await screen.findByRole("option", { name: "ディスク" }));
   await userEvent.click(screen.getByRole("button", { name: "保存" }));
@@ -125,7 +125,7 @@ test("test_storage_field", async () => {
   await renderDialog(0, vi.fn(), stored);
   const storage = screen.getByRole("combobox", { name: /読み書きの方法/ });
 
-  expect(storage).toHaveTextContent("ディスク");
+  expect(storage).toHaveValue("ディスク");
   expect(
     screen.getByText(
       "Git はコミットから読み、ディスクはフォルダのファイルをそのまま読みます。保存済みの読み書きの方法は自動に戻せません。",
@@ -186,7 +186,7 @@ test("test_source_edit_dialog_when_saving", async () => {
 
   const button = await screen.findByRole("button", { name: "追加" });
   await waitFor(() => expect(button).toBeDisabled());
-  expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+  expect(button.querySelector('[aria-hidden="true"]')).not.toBeNull();
 });
 
 test("test_source_edit_dialog_when_leave_guard", async () => {
