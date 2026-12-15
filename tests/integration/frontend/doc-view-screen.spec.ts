@@ -259,14 +259,23 @@ test.describe("トップバー", () => {
     await expect(page.getByRole("dialog", { name: "文書の一覧" })).toBeVisible();
   });
 
-  // `colorSchemeToggle` で明暗を切り替え、ブラウザに保存する（正常系）
+  // `colorSchemeToggle` で明暗を OS に従う → ライト → ダーク → OS に従うの順で切り替え、ブラウザに保存する（正常系）
   test("topbar_color_scheme_toggle", async ({ page }) => {
     await openDoc(page);
-    const toggle = page.getByRole("button", { name: "明暗を固定する" });
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
-    const stored = await page.evaluate(() => localStorage.getItem("dev-docs:v1:shared:preferences"));
-    expect(stored).toContain('"colorScheme":"dark"');
+    const banner = page.getByRole("banner");
+    const html = page.locator("html");
+    const stored = () =>
+      page.evaluate(() => localStorage.getItem("dev-docs:v1:shared:preferences"));
+    // 実行・検証
+    await banner.getByRole("button", { name: "明暗: OS に従う（押すとライト）" }).click();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "light");
+    expect(await stored()).toContain('"colorScheme":"light"');
+    await banner.getByRole("button", { name: "明暗: ライト（押すとダーク）" }).click();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
+    expect(await stored()).toContain('"colorScheme":"dark"');
+    await banner.getByRole("button", { name: "明暗: ダーク（押すと OS に従う）" }).click();
+    await expect(banner.getByRole("button", { name: "明暗: OS に従う（押すとライト）" })).toBeVisible();
+    expect(await stored()).toContain('"colorScheme":"auto"');
   });
 
   // 配信中の配信元だけをメニューに並べ、書き込み権限を添える（正常系）
@@ -385,7 +394,7 @@ test.describe("文書の変化のマーカー", () => {
     await expect(list.getByRole("img", { name: "変更" })).toHaveCount(1);
     await expect(list.getByRole("img", { name: "追加" })).toHaveCount(1);
     await expect(list.getByRole("img", { name: "削除" })).toHaveCount(1);
-    await expect(list.getByText("文書 3")).toHaveClass(/line-through/);
+    await expect(list.getByText("文書 3")).toHaveCSS("text-decoration-line", "line-through");
   });
 
   // base が無いときは出さない（正常系）
@@ -801,7 +810,7 @@ test.describe("文書の情報", () => {
     const main = page.getByRole("main");
     await expect(main.locator("header").getByText("規約", { exact: true })).toBeVisible();
     await expect(main.locator("header code")).toHaveText("docs/doc-1");
-    await expect(main.locator("header code")).toHaveClass(/font-mono/);
+    await expect(main.locator("header code")).toHaveCSS("font-family", /monospace/);
     const time = main.locator("time");
     await expect(time).toHaveText("更新 10/26 14:40 JST");
     await expect(time).toHaveAttribute("datetime", "2026-10-26T05:40:00Z");
@@ -2634,10 +2643,10 @@ test.describe("編集の方式の切り替え", () => {
   // YAML の文書は 2 つの方式を出し、今の方式を押した状態にして、押すと方式を切り替える（正常系）
   test("edit_mode_toggle", async ({ page }) => {
     await openEditable(page, `${RULE_URL}?edit=fields`);
-    const group = page.getByRole("group", { name: "編集の方式" });
-    await expect(group.getByRole("button", { name: "表示した場所で修正" })).toHaveAttribute("aria-pressed", "true");
-    await expect(group.getByRole("button", { name: "ファイル全体" })).toHaveAttribute("aria-pressed", "false");
-    await group.getByRole("button", { name: "ファイル全体" }).click();
+    const group = page.getByRole("radiogroup", { name: "編集の方式" });
+    await expect(group.getByRole("radio", { name: "表示した場所で修正" })).toBeChecked();
+    await expect(group.getByRole("radio", { name: "ファイル全体" })).not.toBeChecked();
+    await group.getByText("ファイル全体", { exact: true }).click();
     await expect(page).toHaveURL(/edit=file/);
     await expect(page.getByRole("textbox", { name: "docs/rule/rule-sample.yaml" })).toBeVisible();
   });
@@ -2646,15 +2655,15 @@ test.describe("編集の方式の切り替え", () => {
   test("edit_mode_toggle_disabled", async ({ page }) => {
     await openEditable(page, `${RULE_URL}?edit=fields`);
     await editInline(page, "説明", "修正後の説明");
-    const group = page.getByRole("group", { name: "編集の方式" });
-    await expect(group.getByRole("button", { name: "ファイル全体" })).toBeDisabled();
+    const group = page.getByRole("radiogroup", { name: "編集の方式" });
+    await expect(group.getByRole("radio", { name: "ファイル全体" })).toBeDisabled();
     await expect(page.getByText("表示した場所で修正の変更をコミットするか元に戻すと切り替えられます。")).toBeVisible();
   });
 
   // Markdown の文書には方式の切り替えを出さない（正常系）
   test("edit_mode_toggle_markdown", async ({ page }) => {
     await openEditable(page, `${GUIDE_URL}?edit=file`);
-    await expect(page.getByRole("group", { name: "編集の方式" })).toHaveCount(0);
+    await expect(page.getByRole("radiogroup", { name: "編集の方式" })).toHaveCount(0);
   });
 });
 
