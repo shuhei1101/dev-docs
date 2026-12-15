@@ -79,8 +79,6 @@ export const SourceDeleteDialog = ({
       title={`${target.name} を削除しますか?`}
       closeOnClickOutside={false}
       withCloseButton={false}
-      role="alertdialog"
-      aria-describedby="source-delete-description"
     >
       <Stack gap="md">
         <Text id="source-delete-description" size="sm" c="dimmed">

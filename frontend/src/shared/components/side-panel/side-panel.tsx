@@ -60,14 +60,14 @@ export const SidePanel = ({
       classNames={{ inner: narrow ? undefined : classes.innerBelowTopbar, content: classes.content }}
     >
       <Drawer.Content data-position={position} data-height={narrowHeight}>
-        <Drawer.Header className={classes.header}>
+        <Drawer.Header component="div" className={classes.header}>
           <div>
             <Drawer.Title className={classes.title}>{title}</Drawer.Title>
             {description !== undefined && <div className={classes.description}>{description}</div>}
           </div>
           <Drawer.CloseButton aria-label="閉じる" />
         </Drawer.Header>
-        <Drawer.Body className={`${classes.body} ${bodyClassName ?? ""}`}>
+        <Drawer.Body tabIndex={0} className={`${classes.body} ${bodyClassName ?? ""}`}>
           {children}
           {!narrow && footer}
         </Drawer.Body>

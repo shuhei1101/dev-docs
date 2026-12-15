@@ -42,7 +42,6 @@ export const ConfirmDialogProvider = ({
         title={pending?.request.title}
         closeOnClickOutside={false}
         withCloseButton={false}
-        role="alertdialog"
       >
         <Text size="sm" c="dimmed" component="div">
           {pending?.request.description}

@@ -16,9 +16,28 @@
   }
 }
 
+/* 狭い幅は配信元の名前だけを縮め、ほかの操作は大きさを保つ */
+.topbar > *,
+.actions > * {
+  flex-shrink: 0;
+}
+
+.topbar > .sourceButton {
+  flex-shrink: 1;
+  min-width: rem(44px);
+}
+
+/* 狭い幅のアイコンだけのボタンは左右の余白を詰める */
+.compact {
+  @mixin smaller-than $mantine-breakpoint-sm {
+    padding-inline: rem(6px);
+  }
+}
+
 .home {
   display: flex;
-  flex-shrink: 0;
+  min-width: rem(24px);
+  min-height: rem(24px);
   align-items: center;
   gap: rem(6px);
   font-weight: 600;

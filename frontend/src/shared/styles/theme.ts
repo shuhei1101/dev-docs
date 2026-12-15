@@ -1,5 +1,6 @@
 import {
   ActionIcon,
+  type CSSVariablesResolver,
   Button,
   DEFAULT_THEME,
   type DefaultMantineSize,
@@ -29,6 +30,8 @@ const NO_TRANSITION = { duration: 0 } as const;
 /** 画面全体のテーマ（デザイン方針の「開発者ツール」） */
 export const theme = createTheme({
   primaryColor: "blue",
+  // 白い文字を載せる塗りとリンクの文字が背景と 4.5:1 の差を持つ濃さ
+  primaryShade: 8,
   defaultRadius: "sm",
   cursorType: "pointer",
   fontFamily:
@@ -47,6 +50,15 @@ export const theme = createTheme({
     Modal: Modal.extend({ defaultProps: { transitionProps: NO_TRANSITION } }),
     Drawer: Drawer.extend({ defaultProps: { transitionProps: NO_TRANSITION } }),
     Popover: Popover.extend({ defaultProps: { transitionProps: NO_TRANSITION, shadow: "md" } }),
-    Tooltip: Tooltip.extend({ defaultProps: { withArrow: true, openDelay: 300 } }),
+    Tooltip: Tooltip.extend({
+      defaultProps: { withArrow: true, openDelay: 300, transitionProps: NO_TRANSITION },
+    }),
   },
+});
+
+/** 補足の文字（dimmed）を、背景と 4.5:1 の差を持つ濃さにする（Mantine の既定は足りない） */
+export const cssVariablesResolver: CSSVariablesResolver = () => ({
+  variables: {},
+  light: { "--mantine-color-dimmed": "var(--mantine-color-gray-7)" },
+  dark: { "--mantine-color-dimmed": "var(--mantine-color-dark-1)" },
 });

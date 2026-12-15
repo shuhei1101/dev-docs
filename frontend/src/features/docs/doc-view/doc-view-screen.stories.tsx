@@ -844,7 +844,7 @@ const longTabsOf = (length: number) => [
       {
         ...tabs[0].items[0],
         title: "画".repeat(length),
-        items: [page("文".repeat(length), "docs/a"), page("p".repeat(length), "docs/b")],
+        items: [page("文".repeat(length), `docs/${"p".repeat(length)}`), page("p".repeat(length), "docs/b")],
       },
     ],
   },
@@ -899,7 +899,23 @@ export const OverLimit: Story = {
   parameters: {
     msw: handlers(
       documentResponse({
-        tabs: [{ ...manyTabsOf(MANY_COUNT + 100)[0], title: "設".repeat(LONG_TEXT_LENGTH * 2) }, tabs[1]],
+        tabs: [
+          {
+            ...tabs[0],
+            title: "設".repeat(LONG_TEXT_LENGTH * 2),
+            items: [
+              {
+                ...tabs[0].items[0],
+                title: "画".repeat(LONG_TEXT_LENGTH * 2),
+                items: [
+                  page("文".repeat(LONG_TEXT_LENGTH * 2), `docs/${"p".repeat(LONG_TEXT_LENGTH * 2)}`),
+                  ...manyTabsOf(MANY_COUNT + 100)[0].items[0].items.slice(1),
+                ],
+              },
+            ],
+          },
+          tabs[1],
+        ],
         path: `docs/${"p".repeat(LONG_TEXT_LENGTH * 2)}`,
       }),
     ),

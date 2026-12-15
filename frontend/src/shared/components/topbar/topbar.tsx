@@ -64,6 +64,7 @@ const SourceMenu = ({
     <Menu.Target>
       <Button
         aria-label={`配信元を切り替える${currentSource ? `。今は ${currentSource}` : ""}`}
+        className={`${classes.sourceButton} ${classes.compact}`}
         rightSection={<ChevronDown size={ICON_SIZE} className={classes.wideOnly} />}
         classNames={{ label: classes.sourceLabel }}
       >
@@ -114,6 +115,7 @@ const RefMenu = ({
       <Menu.Target>
         <Button
           aria-label={`リビジョンを切り替える。今は ${current}`}
+          className={classes.compact}
           leftSection={<GitBranch size={ICON_SIZE} />}
           rightSection={<ChevronDown size={ICON_SIZE} className={classes.wideOnly} />}
           classNames={{ label: classes.refLabel }}
@@ -207,6 +209,7 @@ const MetadataButtons = ({
           variant="subtle"
           color="gray"
           aria-label="メタデータ"
+          className={classes.compact}
           aria-current={screen === "metadata" ? "page" : undefined}
           to="/$source/_metadata"
           params={{ source: currentSource }}
@@ -221,6 +224,7 @@ const MetadataButtons = ({
           variant="subtle"
           color="gray"
           aria-label={pendingEditCount > 0 ? `レビュー中 ${pendingEditCount} 件` : "レビュー中"}
+          className={classes.compact}
           leftSection={<FilePen size={ICON_SIZE} />}
           rightSection={pendingEditCount > 0 ? <Text size="xs">{pendingEditCount}</Text> : undefined}
           classNames={{ section: classes.iconSection, label: classes.wideOnly }}
@@ -282,6 +286,7 @@ export const Topbar = (props: Props) => {
           <Button
             aria-label="検索 Ctrl K"
             aria-keyshortcuts="Control+K /"
+            className={classes.compact}
             leftSection={<Search size={ICON_SIZE} />}
             rightSection={<Kbd size="xs">Ctrl K</Kbd>}
             classNames={{ label: classes.wideOnly, section: classes.searchSection }}
@@ -298,6 +303,7 @@ export const Topbar = (props: Props) => {
               variant="subtle"
               color="gray"
               aria-label={`コメント ${commentCount} 件`}
+              className={classes.compact}
               leftSection={<MessageSquare size={ICON_SIZE} />}
               classNames={{ section: classes.iconSection }}
               onClick={props.onCommentPanelToggle}

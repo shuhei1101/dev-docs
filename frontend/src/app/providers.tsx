@@ -7,7 +7,7 @@ import { ErrorBoundary } from "react-error-boundary";
 import { ErrorFallback } from "@/app/error-fallback";
 import { ConfirmDialogProvider } from "@/shared/components/confirm-dialog";
 import { preferencesColorSchemeManager } from "@/shared/stores/color-scheme-manager";
-import { theme } from "@/shared/styles/theme";
+import { cssVariablesResolver, theme } from "@/shared/styles/theme";
 
 const colorSchemeManager = preferencesColorSchemeManager();
 
@@ -39,6 +39,7 @@ type ThemeProps = {
 export const AppThemeProvider = ({ forceColorScheme, children }: ThemeProps) => (
   <MantineProvider
     theme={theme}
+    cssVariablesResolver={cssVariablesResolver}
     defaultColorScheme="auto"
     colorSchemeManager={colorSchemeManager}
     forceColorScheme={forceColorScheme}

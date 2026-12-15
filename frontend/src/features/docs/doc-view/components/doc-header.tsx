@@ -25,7 +25,7 @@ export const DocHeader = ({ title, kind, path, updatedAt, actions, titleNode }: 
     {(kind !== undefined || path !== undefined) && (
       <Group gap="sm">
         {kind !== undefined && (
-          <Badge variant="light" color="gray" radius="xl">
+          <Badge variant="light" color="gray" radius="xl" title={kind} className={classes.kind}>
             {kind}
           </Badge>
         )}
