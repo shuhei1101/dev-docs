@@ -71,7 +71,7 @@ const SourceMenu = ({
         <span className={classes.truncate}>{currentSource ?? "配信元"}</span>
       </Button>
     </Menu.Target>
-    <Menu.Dropdown className={classes.menu}>
+    <Menu.Dropdown className={`${classes.menu} ${classes.scrollMenu}`}>
       <Menu.Label>配信元</Menu.Label>
       {sources.map((source) => (
         <Menu.Item
