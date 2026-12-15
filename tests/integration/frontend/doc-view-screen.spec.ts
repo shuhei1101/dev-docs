@@ -261,11 +261,14 @@ test.describe("トップバー", () => {
 
   // `colorSchemeToggle` で明暗を OS に従う → ライト → ダーク → OS に従うの順で切り替え、ブラウザに保存する（正常系）
   test("topbar_color_scheme_toggle", async ({ page }) => {
+    // 準備（OS の明暗をダークにして、OS に従う状態とライト・ダークに固定した状態を区別する）
+    await page.emulateMedia({ colorScheme: "dark" });
     await openDoc(page);
     const banner = page.getByRole("banner");
     const html = page.locator("html");
     const stored = () =>
       page.evaluate(() => localStorage.getItem("dev-docs:v1:shared:preferences"));
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
     // 実行・検証
     await banner.getByRole("button", { name: "明暗: OS に従う（押すとライト）" }).click();
     await expect(html).toHaveAttribute("data-mantine-color-scheme", "light");
@@ -275,6 +278,7 @@ test.describe("トップバー", () => {
     expect(await stored()).toContain('"colorScheme":"dark"');
     await banner.getByRole("button", { name: "明暗: ダーク（押すと OS に従う）" }).click();
     await expect(banner.getByRole("button", { name: "明暗: OS に従う（押すとライト）" })).toBeVisible();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
     expect(await stored()).toContain('"colorScheme":"auto"');
   });
 
