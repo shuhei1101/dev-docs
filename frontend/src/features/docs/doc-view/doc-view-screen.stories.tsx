@@ -869,6 +869,8 @@ const manyTabsOf = (count: number) => [
 const longComments = (length: number) =>
   commentsOf(1).map((comment) => ({
     ...comment,
+    // 件数の場面のコメント（c1〜）と並べても ID が重ならないようにする
+    id: "long-1",
     docTitle: "文".repeat(length),
     quote: "引".repeat(length),
     body: `${"本".repeat(length / 2)}${"x".repeat(length / 2)}`,
@@ -895,7 +897,7 @@ export const Many: Story = {
 
 /** 長い値と件数を多いの場面より多くする（値は 2 倍の 600 文字、サイドバーの文書とコメントは 600 件） */
 export const OverLimit: Story = {
-  beforeEach: withComments([...longComments(LONG_TEXT_LENGTH * 2), ...commentsOf(MANY_COUNT + 100)]),
+  beforeEach: withComments([...longComments(LONG_TEXT_LENGTH * 2), ...commentsOf(MANY_COUNT + 99)]),
   parameters: {
     msw: handlers(
       documentResponse({
@@ -920,7 +922,7 @@ export const OverLimit: Story = {
       }),
     ),
   },
-  play: openComments(MANY_COUNT + 101),
+  play: openComments(MANY_COUNT + 100),
 };
 
 /** コメントが 0 件のときのコメントのパネル */

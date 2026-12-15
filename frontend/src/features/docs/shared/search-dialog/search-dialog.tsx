@@ -1,5 +1,6 @@
 import {
   Badge,
+  Box,
   Combobox,
   Group,
   Mark,
@@ -257,8 +258,14 @@ export const SearchDialog = ({
   // 結果が変わったら 1 件目を選び、矢印キーで結果を移る
   const combobox = useCombobox();
   const resultKey = rows.map((row) => `${row.source}:${row.path}`).join("\n");
+  // 一覧は常に出すため、結果がある間は開いた状態にして、入力に一覧の選んだ結果を読み上げさせる
   useEffect(() => {
-    if (resultKey !== "") combobox.selectFirstOption();
+    if (resultKey === "") {
+      combobox.closeDropdown();
+      return;
+    }
+    combobox.openDropdown();
+    combobox.selectFirstOption();
   }, [resultKey, combobox]);
 
   return (
@@ -280,7 +287,7 @@ export const SearchDialog = ({
           onOpenChange(false);
         }}
       >
-        <Combobox.EventsTarget>
+        <Combobox.EventsTarget withExpandedAttribute>
           <TextInput
             aria-label="文書を検索"
             aria-describedby="search-dialog-description"
@@ -289,6 +296,10 @@ export const SearchDialog = ({
             value={query}
             data-autofocus
             onChange={(event) => setQuery(event.currentTarget.value)}
+            // 一覧が開いた状態でも、Escape の 1 回でダイアログを閉じる
+            onKeyDown={(event) => {
+              if (event.key === "Escape") onOpenChange(false);
+            }}
           />
         </Combobox.EventsTarget>
         <VisuallyHidden id="search-dialog-description">単語を入力して文書を探します</VisuallyHidden>
@@ -339,7 +350,8 @@ export const SearchDialog = ({
             ))}
           </ul>
         )}
-        <div className={classes.results}>
+        {/* 結果が多いときにキーボードでもスクロールできるよう、スクロールする領域にフォーカスを置ける */}
+        <Box className={classes.results} tabIndex={0}>
           <Combobox.Options aria-label="検索の結果">
             {rows.map((row) => (
               <Combobox.Option
@@ -386,7 +398,7 @@ export const SearchDialog = ({
               </Combobox.Option>
             ))}
           </Combobox.Options>
-        </div>
+        </Box>
       </Combobox>
     </Modal>
   );
