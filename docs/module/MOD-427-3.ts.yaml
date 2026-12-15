@@ -1,0 +1,57 @@
+id: MOD-427-3
+title: 画面 / 共通 / color-scheme-manager.ts
+lead: Mantine の明暗を画面の設定のストアに保存する colorSchemeManager を受け持ち、共通の color-scheme-manager.ts を修正するときに参照する。
+functions:
+  - name: preferencesColorSchemeManager
+    title: 明暗の保存先
+    kind: 関数
+    container: shared/stores/color-scheme-manager.ts
+    usecase: 共通
+    role: アダプター
+    summary: Mantine の明暗の取得と保存を、設定のストア（`usePreferencesStore` の `colorScheme`）へ向ける `MantineColorSchemeManager` を返却する
+    scope: public
+    returns:
+      type: MantineColorSchemeManager
+      description: '`get`・`set`・`subscribe`・`unsubscribe`・`clear` を持つ'
+    process: |-
+      1. `get(defaultValue)` はストアの `colorScheme`（無ければ `defaultValue`）を返却する
+      2. `set(value)` はストアの `setColorScheme(value)` を呼ぶ
+      3. `subscribe(onUpdate)` はストアを購読し、`colorScheme` が前の値と違うときだけ `onUpdate(colorScheme)` を呼ぶ（ほかのタブの保存も `persist` の再読み込みで届く）
+      4. `unsubscribe()` は購読を解除する
+      5. `clear()` は `setColorScheme("auto")` を呼ぶ
+    unit_tests:
+      - name: test_preferences_color_scheme_manager
+        case: 正常
+        summary: 取得と保存
+        condition: '`set("dark")` を呼んでから `get("auto")` を呼ぶ'
+        mock: なし（ストアを `auto` に戻してから始める）
+        expected: ストアの `colorScheme` が `dark` で、`get` が `dark`
+      - name: test_preferences_color_scheme_manager_when_subscribed
+        case: 正常
+        summary: ストアの変化を伝える
+        condition: '`subscribe(onUpdate)` の後にストアの `setColorScheme("light")` を呼び、続けて `singleKeyShortcuts` だけを変える'
+        mock: '`onUpdate`（`vi.fn`）'
+        expected: '`onUpdate` が `light` で 1 回だけ呼ばれる'
+      - name: test_preferences_color_scheme_manager_when_cleared
+        case: 正常
+        summary: 初期に戻す
+        condition: '`set("dark")` の後に `clear()` を呼ぶ'
+        mock: なし
+        expected: ストアの `colorScheme` が `auto`
+refs:
+  - to: MOD-155-72
+    type: requires
+    when: 明暗の保存のキー・移し替えを確認するとき。
+  - to: MOD-155-5
+    type: references
+    when: '`MantineProvider` に指定する箇所を確認するとき。'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `preferencesColorSchemeManager` | `colorScheme`・明暗・保存・`localStorageColorSchemeManager` | 設定のストア（`usePreferencesStore`、MOD-155-72）の `colorScheme`。Mantine の `localStorageColorSchemeManager` | 保存先は既存のストアを使用する。Mantine の `localStorageColorSchemeManager` は別のキーに保存して設定のストアと二重になるため使用せず、ストアへ取得と保存をする manager を新規作成する |
+tags:
+  - name: tool:mantine
+  - name: topic:ストア
+  - name: topic:テーマ
+  - name: action:保存

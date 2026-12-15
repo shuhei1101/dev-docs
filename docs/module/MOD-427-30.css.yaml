@@ -1,0 +1,54 @@
+id: MOD-427-30
+title: 画面 / 共通 / pending-panel.module.css
+lead: レビュー中のパネル（pending-panel.tsx）のスタイルを受け持ち、pending-panel.module.css を修正するときに参照する。
+styles:
+  - name: pendingPanel
+    title: レビュー中のパネルのスタイル
+    container: shared/components/pending-panel/pending-panel.module.css
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    role: スタイル
+    summary: '`PendingPanel` の部品に付ける CSS Modules のクラス'
+    values:
+      - class_name: body
+        target: '`SidePanel` の `bodyClassName`（本文の領域）'
+        value: 宣言なし（条件の中だけで指定する）
+        notes: 'タイトルとボタンの行（約 90px）だけで画面の 25% に収まらない低い画面では、パネル全体を縦にスクロールする。`@media (height <= 24rem)` の中は `flex: none; overflow: visible`'
+      - class_name: list
+        target: '`Stack`'
+        value: '`margin: 0; padding: 0; list-style: none`'
+      - class_name: item
+        target: '`Paper`'
+        value: '`min-width: 0`'
+      - class_name: locate
+        target: '`UnstyledButton`'
+        value: '`flex: 1; min-width: 0; font-size: var(--mantine-font-size-sm); overflow-wrap: anywhere; text-underline-offset: rem(2px)`'
+        notes: '`@mixin hover` の中は `text-decoration: underline`'
+      - class_name: value
+        target: '`Text`'
+        value: '`display: block; margin-top: rem(4px)`'
+      - class_name: heading
+        target: '`Text`'
+        value: '`font-weight: 500`'
+      - class_name: diff, stderr
+        target: '`pre`'
+        value: '`margin: rem(4px) 0 0; padding: var(--mantine-spacing-xs); overflow-x: auto; border-radius: var(--mantine-radius-sm); background-color: var(--mantine-color-default-hover); font-family: var(--mantine-font-family-monospace); font-size: var(--mantine-font-size-xs)`'
+      - class_name: stderr
+        target: '`pre`'
+        value: '`white-space: pre-wrap`'
+      - class_name: diffLine
+        target: '`span`'
+        value: '`display: block`'
+        notes: '追加・削除の行は背景の色で示し、文字は本文の色のまま背景と 4.5:1 の差を保つ。`&[data-sign="add"]` の中は `background-color: var(--mantine-color-green-light)`。`&[data-sign="delete"]` の中は `background-color: var(--mantine-color-red-light)`'
+      - class_name: mono
+        target: '`Text`'
+        value: '`font-family: var(--mantine-font-family-monospace)`'
+refs:
+  - to: MOD-155-224
+    type: change_together
+    when: クラスを追加する・名前を変えるときに、pending-panel.tsx の `classes` の参照と突き合わせる。
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:メタデータ
+  - name: topic:画面

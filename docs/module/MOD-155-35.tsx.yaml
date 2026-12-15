@@ -10,7 +10,7 @@ components:
     container: features/docs/shared/comments/comment-panel.tsx
     usecase: コメントを溜める
     role: 部品
-    summary: コメントのストアの一覧を mdmark のコメントの一覧のカスタム要素（`<mdmark-comment-list>`）で描き、選択・修正・削除・コピー・起票をする（狭い幅では shadcn/ui の `Sheet` を画面の高さの 75% 以内で下から出す。幅はメディアクエリの判定）
+    summary: コメントのストアの一覧を mdmark のコメントの一覧のカスタム要素（`<mdmark-comment-list>`）で描き、選択・修正・削除・コピー・起票をする（共通の横のパネル `SidePanel` で開き、狭い幅では画面の高さの 75% 以内で下から出す）
     props:
       - name: open
         type: boolean
@@ -49,15 +49,15 @@ components:
       | `mdmark-comment-edit-request` | `detail.id` のコメントを修正中にし、修正欄に今の本文を入れる（ほかのコメントの修正は取り消す） |
       | `mdmark-comment-delete` | 修正中のコメントなら修正を取り消してから、コメントの配置先の `remove`（削除の取り消しは補足） |
 
-      修正欄は shadcn/ui の `Textarea`（読み上げ名 `コメント`、初期フォーカス）と `キャンセル`・`保存`（プライマリ）のボタン。`保存` は空白を除いて空なら修正欄の下に `コメントを入力してください。` を出して修正を続け、空でなければコメントの配置先の `update` を呼んで修正を終える。`キャンセル` と修正欄の Esc は本文を戻して修正を終え、Esc はパネルの `Sheet` へ伝えない（パネルを閉じない）。
+      修正欄は Mantine の `Textarea`（読み上げ名 `コメント`、初期フォーカス）と `キャンセル`・`保存`（プライマリ）のボタン。`保存` は空白を除いて空なら修正欄の下に `コメントを入力してください。` を出して修正を続け、空でなければコメントの配置先の `update` を呼んで修正を終える。`キャンセル` と修正欄の Esc は本文を戻して修正を終え、Esc はパネル（`SidePanel` の `Drawer`）へ伝えない（パネルを閉じない）。
 
-      本文のマーカーは `DocBody` が配置先の変化を受けて再描画する。結果は sonner の通知で出す（文言は画面設計の通知）
+      本文のマーカーは `DocBody` が配置先の変化を受けて再描画する。結果は `@/shared/lib/toast` の通知で出す（文言は画面設計の通知）
     unit_tests:
       - name: test_comment_panel
         case: 正常
         summary: 選んだコメントをコピーする
         condition: 3 件のうち 2 件を選んだ状態で、要素から `mdmark-comments-action`（`copy`）を送信する
-        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`navigator.clipboard`（偽物）・sonner の `toast`（`vi.mock`）
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`navigator.clipboard`（偽物）・`@/shared/lib/toast` の `toast`（`vi.mock`）
         expected: '`writeText` に 2 件分の本文、通知が `選択 2 件をクリップボードにコピーしました。`'
       - name: test_comment_panel_when_props
         case: 正常
@@ -75,13 +75,13 @@ components:
         case: 異常
         summary: コピーの失敗
         condition: '`writeText` が失敗する'
-        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`navigator.clipboard`（例外を送信する偽物）・sonner の `toast`
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`navigator.clipboard`（例外を送信する偽物）・`@/shared/lib/toast` の `toast`
         expected: 通知が `クリップボードにコピーできませんでした。`
       - name: test_comment_panel_when_deleted
         case: 正常
         summary: 削除を取り消す
         condition: 3 件のうち 2 件目の `mdmark-comment-delete` を送信し、通知の `元に戻す` を押す
-        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・sonner の `toast`（`vi.mock`、操作を記録する偽物）
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`@/shared/lib/toast` の `toast`（`vi.mock`、操作を記録する偽物）
         expected: 送信した後は要素の `comments` が 2 件で通知が `コメントを削除しました。`、`元に戻す` の後は 3 件が削除する前と同じ並び
       - name: test_comment_panel_when_edited
         case: 正常
@@ -102,13 +102,13 @@ components:
         mock: mdmark の読み込み（`vi.mock`、解決する偽物）
         expected: 修正欄が消えて元の本文が出て、`onOpenChange` は呼ばれない
     notes:
-      削除の取り消し: '`mdmark-comment-delete` で `useCommentStore` の `remove` を呼び、戻り値があれば sonner の `toast` で `コメントを削除しました。` と操作 `元に戻す` を出す。`元に戻す` で `restore` を呼び、mdmark の `reloadComments` で本文のマーカーを描き直す'
-      狭い幅の高さ: 狭い幅の `SheetContent` は `max-h-sheet`（`index.css` に登録する画面の高さの 75%）で、`SheetHeader`（見出し・件数・閉じるボタン）を上に残し、その下のコメントの一覧の要素の入れ物を縦にスクロールさせる。入れ物はどの幅でもクラス `comment-panel-list` を持ち、操作のバーは `index.css` の『コメントの一覧の操作のバーの位置』で入れ物の上端に留める。見出しと操作のバーを残すとコメント 1 件分の場所・引用の行を残せない高さ（`index.css` に登録するバリアント `short-comment-sheet:`）では、`SheetContent` 全体を縦にスクロールさせ、操作のバーも留めない。任意値のクラスは使用しない。クラスはファイルの中の定数（`NARROW_CONTENT`・`NARROW_LIST`）に持つ
+      削除の取り消し: '`mdmark-comment-delete` で `useCommentStore` の `remove` を呼び、戻り値があれば `@/shared/lib/toast` の `toast.info` で `コメントを削除しました。` と操作 `元に戻す` を出す。`元に戻す` で `restore` を呼び、mdmark の `reloadComments` で本文のマーカーを描き直す'
+      狭い幅の高さ: 狭い幅のパネルの高さは `SidePanel` の `narrowHeight="tall"`（画面の高さの 75%）で、見出し（見出し・件数・閉じるボタン）を上に残し、その下のコメントの一覧の要素の入れ物（`SidePanel` の `bodyClassName`）を縦にスクロールさせる。入れ物はどの幅でもクラス `comment-panel-list` と CSS Modules の `list` を持ち、操作のバーは `index.css` の『コメントの一覧の操作のバーの位置』で入れ物の上端に留める。見出しと操作のバーを残すとコメント 1 件分の場所・引用の行を残せない高さ（`comment-panel.module.css` の `list` の `@media (height <= 19.1rem)`）では、パネル全体を縦にスクロールさせ、操作のバーも留めない
       再利用と新規作成の判定: |-
         | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
         | --- | --- | --- | --- |
-        | 定数 `NARROW_CONTENT`・`NARROW_LIST`（狭い幅のパネルと一覧のクラス） | `NARROW`・`dvh`・`max-h-`・狭い幅の高さ | `pending-panel.tsx` の `NARROW_CONTENT`・`NARROW_BODY`（レビュー中のパネル。切り替えの境界は 24rem） | 別に新規作成する。役割は似ているが、残す行の高さと切り替えの境界がパネルごとに違い、共通化すると境界を切り替える引数が増える |
-        | 高さの上限と低い画面のバリアント | `@utility`・`@custom-variant`・`dvh` | `index.css`（`MOD-155-50`）の `bottom-sheet-height` | 既存を使用する（この PR で `index.css` に登録する `max-h-sheet`・`short-comment-sheet`） |
+        | 狭い幅のパネルと一覧の高さの上限 | `dvh`・`max-height`・狭い幅の高さ・パネル | 共通の横のパネル（`SidePanel`、MOD-427-6）の `narrowHeight` | 既存を使用する（`narrowHeight="tall"`） |
+        | 低い画面のパネル全体のスクロール | `@media (height`・低い画面 | `pending-panel.module.css`・`markdown-field-panel.module.css` の `body` | 別に新規作成する。境界はパネルごとに残す行の高さで違うため、パネルごとの CSS Modules に記載する |
     refs:
       - to: MOD-155-240
         item: functions[useMdmarkElement]
@@ -125,3 +125,7 @@ tags:
   - name: topic:ストア
   - name: action:コピー
   - name: action:起票
+refs:
+  - to: MOD-427-23
+    type: change_together
+    when: '`classes` のクラスの参照を変えるときに、comment-panel.module.css のクラスと突き合わせる。'

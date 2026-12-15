@@ -38,7 +38,7 @@ components:
         initial: 文書の取得の `markdown`
         description: 最後に変換できたプレビューの Markdown（変換できない間はこれを出す）
         notes: '`useState`'
-    description: 'エディタは shadcn/ui の `Textarea`（ラベルは `edit.filePath`、等幅・16px 以上）で、初期値は `@file` の編集中の値（無ければ `edit.source`）、入力のたびに本文の変更の追加（`path` は `@file`、`before` は `edit.source`）を呼ぶ。エディタとプレビューは CSS のコンテナクエリで、区画の幅が 48rem 以上なら左右、未満なら上下に並べる。YAML の文書は、入力が `PREVIEW_DELAY_MS` 止まった後の値で本文のプレビューの問い合わせを呼び、`markdown` を描いて `lastMarkdown` に入れ、`fallback` が `true` なら標準の変換の注意を、`conversionError` があれば解析できない書き換えの表示（shadcn/ui の `Alert`、`role="alert"`、見出し `YAML として解析できません`、`{行} 行 {列} 列: {理由}。このままでは差分確認とコミットでエラーが発生します。`）を出してエディタに `aria-invalid` を付ける。Markdown の文書はエディタの値をそのまま描く。編集中の変更がある間は、見出しに変更ありのバッジと `元に戻す` を出す'
+    description: 'エディタは Mantine の `Textarea`（ラベルは `edit.filePath`、等幅・16px 以上）で、初期値は `@file` の編集中の値（無ければ `edit.source`）、入力のたびに本文の変更の追加（`path` は `@file`、`before` は `edit.source`）を呼ぶ。エディタとプレビューは CSS のコンテナクエリで、区画の幅が 48rem 以上なら左右、未満なら上下に並べる。YAML の文書は、入力が `PREVIEW_DELAY_MS` 止まった後の値で本文のプレビューの問い合わせを呼び、`markdown` を描いて `lastMarkdown` に入れ、`fallback` が `true` なら標準の変換の注意を、`conversionError` があれば解析できない書き換えの表示（Mantine の `Alert`、`color="red"`・`role="alert"`、見出し `YAML として解析できません`、`{行} 行 {列} 列: {理由}。このままでは差分確認とコミットでエラーが発生します。`）を出してエディタに `aria-invalid` を付ける。Markdown の文書はエディタの値をそのまま描く。編集中の変更がある間は、見出しに変更ありのバッジと `元に戻す` を出す'
     unit_tests:
       - name: test_whole_file_editor
         case: 正常
@@ -84,6 +84,9 @@ refs:
   - to: IF-155-31
     type: requires
     when: ファイル全体のプレビューの問い合わせを変えるときに、本文のプレビューの入出力と突き合わせる。
+  - to: MOD-427-19
+    type: change_together
+    when: '`classes` のクラスの参照を変えるときに、whole-file-editor.module.css のクラスと突き合わせる。'
 tags:
   - name: topic:文書
     main: true

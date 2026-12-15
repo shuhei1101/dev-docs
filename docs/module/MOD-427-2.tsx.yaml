@@ -1,0 +1,92 @@
+id: MOD-427-2
+title: 画面 / 共通 / toast.tsx
+lead: 画面の右下に出す通知（成功・失敗・案内と、通知に添える操作）を受け持ち、共通の toast.tsx を修正するときに参照する。
+constants:
+  - name: toast
+    title: 通知
+    container: shared/lib/toast.tsx
+    usecase: 共通
+    role: ユーティリティ
+    summary: '`success`（`green`）・`error`（`red`）・`info`（テーマの既定の色）で `@mantine/notifications` の `notifications.show` を呼ぶ'
+    description: '各関数は `(message: string, options?: {action?: ToastAction}) => void`。通知は `AUTO_CLOSE_MS` で自動で閉じる。`Notifications` は `AppThemeProvider`（MOD-155-5）が `position="bottom-right"` で配置する'
+    value: '{ success, error, info }'
+  - name: AUTO_CLOSE_MS
+    title: 通知を閉じるまでの時間
+    container: shared/lib/toast.tsx
+    usecase: 共通
+    summary: 通知を自動で閉じるまでのミリ秒
+    value: '4000'
+data_models:
+  - name: ToastAction
+    title: 通知に添える操作
+    container: shared/lib/toast.tsx
+    usecase: 共通
+    summary: 通知に添えるボタンの文言と押したときの処理（押すと通知を閉じる）
+    properties:
+      - name: label
+        type: string
+        description: ボタンの文言（`元に戻す` 等）
+      - name: onClick
+        type: () => void
+        description: 押したときの処理
+functions:
+  - name: show
+    title: 通知を出す
+    kind: 関数
+    container: shared/lib/toast.tsx
+    usecase: 共通
+    role: ユーティリティ
+    summary: 色・文言・操作で通知を 1 件出す
+    scope: internal
+    side_effects: '`notifications.show` で通知を出す'
+    args:
+      - name: color
+        type: string | undefined
+        required: true
+        passing: positional
+        description: 通知の色（`undefined` はテーマの既定）
+      - name: message
+        type: string
+        required: true
+        passing: positional
+        description: 通知の文言
+      - name: options
+        type: '{action?: ToastAction}'
+        required: false
+        passing: positional
+        default: '{}'
+        description: 通知に添える操作
+    returns:
+      type: void
+      description: 何も返却しない
+    process: |-
+      1. `crypto.randomUUID()` で通知の ID を作る
+      2. `action` が無ければ文言をそのまま、あれば文言（`Text`）と操作（`Anchor` の `button`。押すと `action.onClick()` を呼んでから `notifications.hide(ID)` で閉じる）を `Group` に並べたものを `message` にする
+      3. `notifications.show({id, color, message, autoClose: AUTO_CLOSE_MS})` を呼ぶ
+    unit_tests:
+      - name: test_toast_success
+        case: 正常
+        summary: 成功の通知
+        condition: '`Notifications` を描いて `toast.success("保存しました。")` を呼ぶ'
+        mock: なし（`AppThemeProvider` で描く）
+        expected: '`保存しました。` の通知が出る'
+      - name: test_toast_when_action
+        case: 正常
+        summary: 操作を押す
+        condition: '`toast.info("コメントを削除しました。", {action: {label: "元に戻す", onClick}})` の `元に戻す` を押す'
+        mock: '`onClick`（`vi.fn`）'
+        expected: '`onClick` が 1 回呼ばれ、通知が閉じる'
+refs:
+  - to: MOD-155-62
+    type: references
+    when: 失敗の通知の呼び出し元を確認するとき。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `toast`・`show`・`ToastAction` | `toast`・通知・`notifications`・`Toaster` | sonner の `toast` と `Toaster`（この PR で除く）。`handleAppError`（MOD-155-62）は通知を呼ぶ側 | 別に新規作成する。規約『コンポーネントカタログ』の Toast のとおり `@mantine/notifications` を包み、呼び出し元の `toast.success`・`toast.error`・`toast.info` の呼び出し方を保つ |
+  拡張子: 通知に添える操作を JSX で描くため `.tsx` にする
+tags:
+  - name: tool:mantine
+  - name: topic:通知
+  - name: topic:ユーティリティ

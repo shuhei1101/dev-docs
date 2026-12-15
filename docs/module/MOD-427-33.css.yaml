@@ -1,0 +1,50 @@
+id: MOD-427-33
+title: 画面 / 共通 / side-panel.module.css
+lead: 横のパネル（side-panel.tsx）のスタイルを受け持ち、side-panel.module.css を修正するときに参照する。
+styles:
+  - name: sidePanel
+    title: 横のパネルのスタイル
+    container: shared/components/side-panel/side-panel.module.css
+    usecase: 共通
+    role: スタイル
+    summary: '`SidePanel` の部品に付ける CSS Modules のクラス'
+    values:
+      - class_name: innerBelowTopbar
+        target: '`Drawer.Root` の `inner`（広い幅のとき）'
+        value: '`top: rem(48px)`'
+        notes: 広い幅は右に、トップバー（高さ 48px）の下から出す
+      - class_name: content
+        target: '`Drawer.Root` の `content`'
+        value: '`display: flex; flex-direction: column`'
+      - class_name: header
+        target: '`Drawer.Header`'
+        value: '`flex-shrink: 0; align-items: flex-start; gap: var(--mantine-spacing-xs)`'
+      - class_name: title
+        target: '`Drawer.Title`'
+        value: '`min-width: 0; font-weight: 600; overflow-wrap: anywhere`'
+      - class_name: description
+        target: '`div`'
+        value: '`margin-top: rem(4px); color: var(--mantine-color-dimmed); font-size: var(--mantine-font-size-sm); overflow-wrap: anywhere`'
+      - class_name: body
+        target: '`Drawer.Body`'
+        value: '`display: flex; flex: 1; flex-direction: column; gap: var(--mantine-spacing-sm); min-height: 0; overflow-y: auto`'
+      - class_name: footer
+        target: '`div`'
+        value: '`display: flex; flex-shrink: 0; gap: var(--mantine-spacing-xs); padding: var(--mantine-spacing-xs) var(--mantine-spacing-md); border-top: rem(1px) solid var(--mantine-color-default-border)`'
+      - class_name: content[data-position="bottom"][data-height="tall"]
+        target: '`Drawer.Root` の `content`'
+        value: '`max-height: 75dvh`'
+        notes: 狭い幅は下から出し、画面の高さに対する割合を上限にする
+      - class_name: content[data-position="bottom"][data-height="short"]
+        target: '`Drawer.Root` の `content`'
+        value: '`max-height: 25dvh`'
+refs:
+  - to: MOD-427-6
+    type: change_together
+    when: クラスを追加する・名前を変えるときに、side-panel.tsx の `classes` の参照と突き合わせる。
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:パネル
+  - name: topic:画面

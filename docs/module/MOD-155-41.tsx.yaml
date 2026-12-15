@@ -10,7 +10,7 @@ components:
     container: features/settings/settings/components/source-edit-dialog.tsx
     usecase: 配信元を設定する
     role: 部品
-    summary: shadcn/ui の `Dialog` と `Form` で、`useSourceForm` の入力欄・保存の失敗のまとめ・フッターを出す
+    summary: Mantine の `Modal`（`size="lg"`）と React Hook Form で、`useSourceForm` の入力欄・保存の失敗のまとめ・フッターを出す
     props:
       - name: open
         type: boolean
@@ -95,17 +95,17 @@ components:
         mock: ブラウザの履歴のルーター（戻る・進むを止めるのはブラウザの履歴だけ）
         expected: 確認のダイアログが出て、キャンセルの後も設定画面のままで入力が残る
     notes:
-      閉じ方: 'Base UI の `Dialog` の `disablePointerDismissal` で、外側のクリックで閉じない（Esc・キャンセルは閉じる）'
+      閉じ方: 'Mantine の `Modal` の `closeOnClickOutside={false}` で、外側のクリックで閉じない（Esc・キャンセルは閉じる）'
       保存を待つ間: 追加・保存のボタンは応答を待つ間、文字の前に `Loader2` の回る表示を出して押せなくする（ボタンの幅は変えない）
       離脱の警告: '`useLeaveGuard` に、ダイアログを開いていてフォームが `isDirty` かを指定し、`navigation` に画面設計の『移動の確認のダイアログ』の文面（`destructive: true`）を指定する。入力はどこにも残らないので、画面の中の移動も止める'
-      再利用と新規作成の判定: 「ダイアログのフッター」「保存を待つ間のボタン」で `frontend/src` を探した。候補は shadcn/ui の `DialogFooter`（並べるだけ）だけで、回る表示を持つボタンは無い。複雑さの上限（ESLint の `complexity` 15）に収めるため、同じファイルに `EditDialogFooter`（`DialogFooter` にキャンセルと追加・保存のボタンを並べる）を新規作成する。ほかの画面からは使用しないので `shared/` には配置しない
+      再利用と新規作成の判定: 「ダイアログのフッター」「保存を待つ間のボタン」で `frontend/src` を探した。候補は Mantine の `Group`（並べるだけ）と `Button` の `loading`（保存を待つ間の回る表示）。複雑さの上限（ESLint の `complexity` 15）に収めるため、同じファイルに `EditDialogFooter`（`Group` にキャンセルと追加・保存のボタン（`loading`）を右端に並べる）を新規作成する。ほかの画面からは使用しないので `shared/` には配置しない
   - name: StorageField
     title: 読み書きの方法のセレクト
     kind: コンポーネント
     container: features/settings/settings/components/source-edit-dialog.tsx
     usecase: 配信元を設定する
     role: 部品
-    summary: shadcn/ui の `Select` を React Hook Form の `Controller` で入力の `storage` につなぐ
+    summary: Mantine の `Select` を React Hook Form の `Controller` で入力の `storage` につなぐ
     props:
       - name: control
         type: Control<SourceFormValues>
@@ -137,3 +137,7 @@ tags:
   - name: action:追加
   - name: topic:設定
   - name: topic:画面
+refs:
+  - to: MOD-427-27
+    type: change_together
+    when: '`classes` のクラスの参照を変えるときに、source-edit-dialog.module.css のクラスと突き合わせる。'

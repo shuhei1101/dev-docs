@@ -1,0 +1,97 @@
+id: MOD-427-35
+title: 画面 / 共通 / topbar.module.css
+lead: トップバー（topbar.tsx）のスタイルを受け持ち、topbar.module.css を修正するときに参照する。
+styles:
+  - name: topbar
+    title: トップバーのスタイル
+    container: shared/components/topbar/topbar.module.css
+    usecase: 共通
+    role: スタイル
+    summary: '`Topbar` の部品に付ける CSS Modules のクラス'
+    description: 操作の文言・開閉のアイコンは md（62em）以上だけに出し、md 未満はアイコンだけにして 1 行に収める
+    values:
+      - class_name: topbar
+        target: '`header`（トップバー）'
+        value: '`position: sticky; top: 0; z-index: 100; display: flex; align-items: center; gap: rem(4px); height: rem(48px); padding: 0 var(--mantine-spacing-xs); border-bottom: rem(1px) solid var(--mantine-color-default-border); background-color: var(--mantine-color-body)`'
+        notes: '`@media (min-width: $mantine-breakpoint-md)` の中は `gap: var(--mantine-spacing-xs); padding: 0 var(--mantine-spacing-sm)`'
+      - class_name: topbar > *, actions > *
+        target: トップバーと操作のまとまりの子
+        value: '`flex-shrink: 0`'
+        notes: 操作は縮めず、配信元・リビジョンのボタンだけを縮めて名前を省略記号で省略する（全文はメニューと読み上げの名前に出る）
+      - class_name: topbar > shrinkable
+        target: 配信元・リビジョンのボタン
+        value: '`flex-shrink: 1; min-width: rem(44px)`'
+      - class_name: inner
+        target: 配信元・リビジョンの `Button` の `inner`
+        value: '`min-width: 0`'
+      - class_name: compact
+        target: 配信元・リビジョン・メタデータ・レビュー中・検索・コメントの `Button`
+        value: 宣言なし（条件の中だけで指定する）
+        notes: '狭い幅のアイコンだけのボタンは左右の余白を詰める。`@mixin smaller-than $mantine-breakpoint-md` の中は `padding-inline: rem(6px)`'
+      - class_name: home
+        target: ホームのリンク（`UnstyledLink`）
+        value: '`display: flex; min-width: rem(24px); min-height: rem(24px); align-items: center; gap: rem(6px); font-weight: 600; white-space: nowrap`'
+      - class_name: homeName
+        target: ホームのリンクの名前の `span`
+        value: 宣言なし（条件の中だけで指定する）
+        notes: '狭い幅はアイコンだけにし、名前は読み上げにだけ残す。`@mixin smaller-than $mantine-breakpoint-md` の中は `position: absolute; width: rem(1px); height: rem(1px); overflow: hidden; clip-path: inset(50%); white-space: nowrap`'
+      - class_name: wideOnly
+        target: 開閉のアイコン（`ChevronDown`）と、メタデータ・レビュー中・検索の `Button` の `label`
+        value: 宣言なし（条件の中だけで指定する）
+        notes: '狭い幅ではアイコンだけを出し、文字と開閉のアイコンを隠す。`@mixin smaller-than $mantine-breakpoint-md` の中は `display: none`'
+      - class_name: iconSection
+        target: メタデータ・レビュー中・コメントの `Button` の `section`
+        value: '`margin: 0`'
+        notes: '`@media (min-width: $mantine-breakpoint-md)` の中は `margin-inline-end: rem(6px)`'
+      - class_name: collapsibleSection
+        target: 配信元・リビジョン・検索の `Button` の `section`
+        value: 宣言なし（条件の中だけで指定する）
+        notes: '`@mixin smaller-than $mantine-breakpoint-md &[data-position="right"]` の中は `display: none`。`@mixin smaller-than $mantine-breakpoint-md &[data-position="left"]` の中は `margin: 0`'
+      - class_name: sourceLabel
+        target: 配信元の `Button` の `label`
+        value: '`min-width: 0; max-width: rem(64px); font-family: var(--mantine-font-family-monospace); font-size: var(--mantine-font-size-xs)`'
+        notes: '`@media (min-width: $mantine-breakpoint-md)` の中は `max-width: rem(120px)`'
+      - class_name: refLabel
+        target: リビジョンの `Button` の `label`
+        value: '`min-width: 0; max-width: rem(160px); font-family: var(--mantine-font-family-monospace); font-size: var(--mantine-font-size-xs)`'
+        notes: '`@mixin smaller-than $mantine-breakpoint-md` の中は `display: none`'
+      - class_name: truncate
+        target: 配信元・リビジョンのボタンの名前の `span`
+        value: '`min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap`'
+        notes: Button のラベルは flex のため、省略記号は中の要素で出す
+      - class_name: menu
+        target: 配信元・リビジョンの `Menu.Dropdown`
+        value: '`max-width: calc(100% - var(--mantine-spacing-md))`'
+      - class_name: itemLabel
+        target: 配信元・リビジョンの `Menu` の `itemLabel`
+        value: '`min-width: 0`'
+        notes: 長い名前の行は、メニューの幅の中で省略記号つきで省略する（全文は title に出る）
+      - class_name: scrollMenu
+        target: 配信元・リビジョンの `Menu.Dropdown`
+        value: '`max-height: rem(384px); overflow-y: auto`'
+      - class_name: mono
+        target: メニューの項目の配信元の ID・ブランチ・タグ・commit の `span`
+        value: '`display: block; overflow: hidden; font-family: var(--mantine-font-family-monospace); font-size: var(--mantine-font-size-xs); text-overflow: ellipsis; white-space: nowrap`'
+      - class_name: nowrap
+        target: 配信元のメニューの項目の補足の `Text`
+        value: '`white-space: nowrap`'
+      - class_name: commit
+        target: 最近の commit の項目の `span`
+        value: '`display: flex; gap: var(--mantine-spacing-xs); min-width: 0`'
+      - class_name: subject
+        target: 最近の commit の件名の `Text`
+        value: '`overflow: hidden; text-overflow: ellipsis; white-space: nowrap`'
+      - class_name: actions
+        target: 右側の操作の `Group`
+        value: '`margin-left: auto`'
+        notes: '右側の操作のまとまりを右端に配置する。`@mixin smaller-than $mantine-breakpoint-md` の中は `gap: 0`'
+refs:
+  - to: MOD-155-60
+    type: change_together
+    when: クラスを追加する・名前を変えるときに、topbar.tsx の `classes` の参照と突き合わせる。
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:ユーティリティ
+  - name: topic:トップバー

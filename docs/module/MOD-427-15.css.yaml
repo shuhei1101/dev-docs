@@ -1,0 +1,29 @@
+id: MOD-427-15
+title: 画面 / 文書の画面 / doc-tabs.module.css
+lead: 種類のタブ（doc-tabs.tsx）のスタイルを受け持ち、doc-tabs.module.css を修正するときに参照する。
+styles:
+  - name: docTabs
+    title: 種類のタブのスタイル
+    container: features/docs/doc-view/components/doc-tabs.module.css
+    usecase: 文書を参照する
+    role: スタイル
+    summary: '`DocTabs` の部品に付ける CSS Modules のクラス'
+    values:
+      - class_name: tabs
+        target: '`nav`'
+        value: '`display: flex; flex-wrap: nowrap; overflow: auto hidden; box-shadow: inset 0 rem(-1px) 0 var(--mantine-color-default-border)`'
+        notes: 文書の種類のタブ（画面の移動なのでリンクで並べ、Mantine の Tabs の見た目にそろえる）。多いときは横にスクロールする。 下の線は内側の影で引き、選んだタブの下線を線の上に重ねる（はみ出しで縦のスクロールバーを出さない）
+      - class_name: tab
+        target: '`button`・`Link`'
+        value: '`flex-shrink: 0; padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm); border: 0; border-bottom: rem(2px) solid transparent; background: none; color: var(--mantine-color-dimmed); font-size: var(--mantine-font-size-sm); text-decoration: none; white-space: nowrap`'
+        notes: '`@mixin hover` の中は `color: var(--mantine-color-text)`。`&[aria-current="page"]` の中は `border-bottom-color: var(--mantine-primary-color-filled); color: var(--mantine-color-text); font-weight: 500`'
+refs:
+  - to: MOD-155-16
+    type: change_together
+    when: クラスを追加する・名前を変えるときに、doc-tabs.tsx の `classes` の参照と突き合わせる。
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:文書
+  - name: topic:画面

@@ -1,0 +1,50 @@
+id: MOD-427-4
+title: 画面 / 共通 / use-color-scheme-toggle.ts
+lead: 明暗を OS に従う → ライト → ダーク → OS に従う の順に切り替えるフックを受け持ち、共通の use-color-scheme-toggle.ts を修正するときに参照する。
+constants:
+  - name: NEXT_SCHEME
+    title: 次の明暗
+    container: shared/hooks/use-color-scheme-toggle.ts
+    usecase: 共通
+    summary: 今の明暗から、明暗のボタンを押したときの次の明暗
+    value: '{ auto: "light", light: "dark", dark: "auto" } as const satisfies Record<ColorScheme, ColorScheme>'
+functions:
+  - name: useColorSchemeToggle
+    title: 明暗の切り替え
+    kind: フック
+    container: shared/hooks/use-color-scheme-toggle.ts
+    usecase: 共通
+    role: フック
+    summary: 今の明暗と、次の明暗へ切り替える関数を返却する（文書・メタデータ・設定・見つからない画面がトップバーへ指定する）
+    scope: public
+    returns:
+      type: '{colorScheme: ColorScheme; toggle: () => void}'
+      description: '`colorScheme` は Mantine の `useMantineColorScheme` の今の明暗、`toggle` は `NEXT_SCHEME` の次の明暗へ切り替える関数'
+    process: |-
+      1. `useMantineColorScheme()` で今の明暗と `setColorScheme` を取得する
+      2. `toggle` は `setColorScheme(NEXT_SCHEME[colorScheme])` を呼ぶ（保存は `colorSchemeManager` が受け持つ）
+    unit_tests:
+      - name: test_use_color_scheme_toggle
+        case: 正常
+        summary: 切り替えの順
+        condition: '`auto` から `toggle` を 3 回呼ぶ'
+        mock: なし（`AppThemeProvider` で描く）
+        expected: '`colorScheme` が `light` → `dark` → `auto` の順に変わり、設定のストアの `colorScheme` も同じ値'
+refs:
+  - to: CMP-155-2
+    item: events[colorSchemeToggle]
+    type: requires
+    when: 切り替えの順を変えるときに、トップバーの明暗の切り替えのイベントと突き合わせる。
+  - to: MOD-427-3
+    type: references
+    when: 切り替えた明暗の保存先を確認するとき。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `useColorSchemeToggle`・`NEXT_SCHEME` | `toggle`・明暗の切り替え・`setColorScheme` | `providers.tsx` の `useColorScheme`（`<html>` の `dark` クラスの付与と解除。この PR で除く）。文書・メタデータ・設定・見つからない画面のトップバーへの明暗の指定 | 既存を広げる（共通の配置先へ移す）。4 画面で同じ切り替えの順を持つため、`shared/hooks/` の 1 つのフックにする。分岐用の引数は増えない |
+tags:
+  - name: tool:mantine
+  - name: topic:テーマ
+  - name: action:切り替え
+  - name: topic:フック

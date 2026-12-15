@@ -1,0 +1,28 @@
+id: MOD-427-18
+title: 画面 / 文書の画面 / sidebar-resizer.module.css
+lead: サイドバーの境目（sidebar-resizer.tsx）のスタイルを受け持ち、sidebar-resizer.module.css を修正するときに参照する。
+styles:
+  - name: sidebarResizer
+    title: サイドバーの境目のスタイル
+    container: features/docs/doc-view/components/sidebar-resizer.module.css
+    usecase: 文書を参照する
+    role: スタイル
+    summary: '`SidebarResizer` の部品に付ける CSS Modules のクラス'
+    values:
+      - class_name: resizer
+        target: '`div`'
+        value: '`display: flex; flex-shrink: 0; align-self: stretch; justify-content: center; width: rem(12px); outline: none; cursor: col-resize; touch-action: none`'
+      - class_name: line
+        target: '`span`'
+        value: '`width: rem(1px); height: 100%; background-color: var(--mantine-color-default-border); transition: background-color 150ms`'
+        notes: '`.resizer:hover &, .resizer:active &` の中は `background-color: var(--mantine-primary-color-filled)`。`.resizer:focus-visible &` の中は `width: rem(2px); background-color: var(--mantine-primary-color-filled)`。`@media (prefers-reduced-motion: reduce)` の中は `transition: none`'
+refs:
+  - to: MOD-155-227
+    type: change_together
+    when: クラスを追加する・名前を変えるときに、sidebar-resizer.tsx の `classes` の参照と突き合わせる。
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:サイドバー
+  - name: topic:文書

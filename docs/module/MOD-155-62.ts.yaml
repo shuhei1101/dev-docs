@@ -12,7 +12,7 @@ functions:
     role: 例外の扱い
     summary: 例外の種類に合う通知を出し、ログを書き込む
     scope: public
-    side_effects: 通知（sonner の `toast.error`）を出し、ロガーへ記載する
+    side_effects: 通知（`@/shared/lib/toast` の `toast.error`）を出し、ロガーへ記載する
     args:
       - name: error
         type: unknown
@@ -36,19 +36,19 @@ functions:
         case: 正常
         summary: problem の説明で通知する
         condition: '`detail` が `x` の 500 の AppError'
-        mock: sonner の `toast`・ロガー（`vi.mock`）
+        mock: '`@/shared/lib/toast` の `toast`・ロガー（`vi.mock`）'
         expected: '`toast.error("x")` が 1 回、ロガーの `error` が `app_error` で 1 回'
       - name: test_handle_app_error_when_message
         case: 正常
         summary: 指定した文言を優先する
         condition: '`message` に `列の表示を保存できませんでした。`'
-        mock: sonner の `toast`・ロガー（`vi.mock`）
+        mock: '`@/shared/lib/toast` の `toast`・ロガー（`vi.mock`）'
         expected: '`toast.error` が指定した文言で呼ばれる'
       - name: test_handle_app_error_when_unknown
         case: 正常
         summary: AppError でない例外
         condition: '`new TypeError("y")`'
-        mock: sonner の `toast`・ロガー（`vi.mock`）
+        mock: '`@/shared/lib/toast` の `toast`・ロガー（`vi.mock`）'
         expected: '`toast.error("予期しないエラーが起きました。")`'
 tags:
   - name: topic:ユーティリティ

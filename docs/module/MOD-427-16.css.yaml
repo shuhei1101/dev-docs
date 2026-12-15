@@ -1,0 +1,32 @@
+id: MOD-427-16
+title: 画面 / 文書の画面 / markdown-field-panel.module.css
+lead: Markdown の項目のパネル（markdown-field-panel.tsx）のスタイルを受け持ち、markdown-field-panel.module.css を修正するときに参照する。
+styles:
+  - name: markdownFieldPanel
+    title: Markdown の項目のパネルのスタイル
+    container: features/docs/doc-view/components/markdown-field-panel.module.css
+    usecase: 文書の本文を編集する
+    role: スタイル
+    summary: '`MarkdownFieldPanel` の部品に付ける CSS Modules のクラス'
+    values:
+      - class_name: body
+        target: '`SidePanel` の `bodyClassName`（本文の領域）'
+        value: 宣言なし（条件の中だけで指定する）
+        notes: '見出しだけで画面の 75% に収まらない低い画面では、パネル全体を縦にスクロールする。`@media (height <= 6.49rem)` の中は `flex: none; overflow: visible`'
+      - class_name: editor
+        target: '`Textarea` の `input`'
+        value: '`font-family: var(--mantine-font-family-monospace)`'
+      - class_name: revert
+        target: '`Button`'
+        value: '`margin-left: auto`'
+        notes: 「元に戻す」を行の右端に配置する
+refs:
+  - to: MOD-155-233
+    type: change_together
+    when: クラスを追加する・名前を変えるときに、markdown-field-panel.tsx の `classes` の参照と突き合わせる。
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:文書
+  - name: topic:画面
