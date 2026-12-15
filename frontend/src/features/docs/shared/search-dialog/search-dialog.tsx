@@ -8,6 +8,7 @@ import {
   Switch,
   Text,
   TextInput,
+  VisuallyHidden,
   useCombobox,
 } from "@mantine/core";
 import { useQueries } from "@tanstack/react-query";
@@ -290,9 +291,7 @@ export const SearchDialog = ({
             onChange={(event) => setQuery(event.currentTarget.value)}
           />
         </Combobox.EventsTarget>
-        <Text id="search-dialog-description" className={classes.visuallyHidden}>
-          単語を入力して文書を探します
-        </Text>
+        <VisuallyHidden id="search-dialog-description">単語を入力して文書を探します</VisuallyHidden>
         <div className={classes.filters}>
           <Segment
             label="検索の範囲"

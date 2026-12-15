@@ -27,6 +27,15 @@ declare module "@mantine/core" {
 /** メニュー・ダイアログ・パネルは動きを付けずに出す */
 const NO_TRANSITION = { duration: 0 } as const;
 
+/** ダイアログ・パネルの閉じるボタンの読み上げの名前 */
+const CLOSE_BUTTON_PROPS = { "aria-label": "閉じる" } as const;
+
+/**
+ * ダイアログ・パネルの見出しの行（header 要素）を landmark にしない。
+ * 中身の section が role="dialog" を持つため、header がトップバーと並ぶ 2 つ目の banner になる
+ */
+const HEADER_NOT_LANDMARK = { header: { role: "none" } } as const;
+
 /** 画面全体のテーマ（デザイン方針の「開発者ツール」） */
 export const theme = createTheme({
   primaryColor: "blue",
@@ -47,8 +56,20 @@ export const theme = createTheme({
     Menu: Menu.extend({
       defaultProps: { transitionProps: NO_TRANSITION, shadow: "md", position: "bottom-start" },
     }),
-    Modal: Modal.extend({ defaultProps: { transitionProps: NO_TRANSITION } }),
-    Drawer: Drawer.extend({ defaultProps: { transitionProps: NO_TRANSITION } }),
+    Modal: Modal.extend({
+      defaultProps: {
+        transitionProps: NO_TRANSITION,
+        closeButtonProps: CLOSE_BUTTON_PROPS,
+        attributes: HEADER_NOT_LANDMARK,
+      },
+    }),
+    Drawer: Drawer.extend({
+      defaultProps: {
+        transitionProps: NO_TRANSITION,
+        closeButtonProps: CLOSE_BUTTON_PROPS,
+        attributes: HEADER_NOT_LANDMARK,
+      },
+    }),
     Popover: Popover.extend({ defaultProps: { transitionProps: NO_TRANSITION, shadow: "md" } }),
     Tooltip: Tooltip.extend({
       defaultProps: { withArrow: true, openDelay: 300, transitionProps: NO_TRANSITION },

@@ -245,7 +245,6 @@ export const SourceEditDialog = ({
       opened={open}
       onClose={() => onOpenChange(false)}
       title={editing ? "配信元を編集" : "配信元を追加"}
-      closeButtonProps={{ "aria-label": "閉じる" }}
       closeOnClickOutside={false}
       size="lg"
       onEnterTransitionEnd={() => (editing ? configRef : idRef).current?.focus()}
