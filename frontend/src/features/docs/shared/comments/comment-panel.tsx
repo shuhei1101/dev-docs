@@ -103,10 +103,10 @@ const CommentEditForm = ({ initial, onSave, onCancel }: EditFormProps) => {
         // eslint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
         onChange={(event) => setDraft(event.target.value)}
+        // 修正欄の Esc でパネル（Drawer）を閉じない
+        data-mantine-stop-propagation
         onKeyDown={(event) => {
           if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
-          // パネルの Sheet を閉じない
-          event.stopPropagation();
           event.preventDefault();
           onCancel();
         }}

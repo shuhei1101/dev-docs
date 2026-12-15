@@ -77,7 +77,7 @@ const Group = ({ group, ...rest }: GroupProps) => {
         component="button"
         type="button"
         label={group.title}
-        title={group.title}
+        attributes={{ label: { title: group.title } }}
         opened={open}
         onChange={setOpen}
         childrenOffset="sm"
@@ -123,7 +123,7 @@ const Items = ({
             aria-current={item.path === currentPath ? "page" : undefined}
             onClick={onNavigate}
             label={item.title}
-            title={item.title}
+            attributes={{ label: { title: item.title } }}
             data-excluded={item.excluded || undefined}
             data-change={item.change ?? undefined}
             classNames={{ root: classes.page, label: classes.pageLabel }}

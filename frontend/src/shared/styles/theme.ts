@@ -3,6 +3,7 @@ import {
   type CSSVariablesResolver,
   Button,
   Drawer,
+  Input,
   Menu,
   Modal,
   Popover,
@@ -56,9 +57,17 @@ export const theme = createTheme({
       },
     }),
     Popover: Popover.extend({ defaultProps: { transitionProps: NO_TRANSITION, shadow: "md" } }),
+    // アイコンだけのボタンのツールチップはホバーとフォーカスで出す
     Tooltip: Tooltip.extend({
-      defaultProps: { withArrow: true, openDelay: 300, transitionProps: NO_TRANSITION },
+      defaultProps: {
+        withArrow: true,
+        openDelay: 300,
+        transitionProps: NO_TRANSITION,
+        events: { hover: true, focus: true, touch: false },
+      },
     }),
+    // 入力欄の文字は、スマホで入力時に拡大されない 16px（md）にする
+    Input: Input.extend({ styles: { input: { fontSize: "var(--mantine-font-size-md)" } } }),
   },
 });
 

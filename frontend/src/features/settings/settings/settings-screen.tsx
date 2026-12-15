@@ -186,6 +186,9 @@ export const SettingsScreen = () => {
             <Switch
               id="single-key"
               label="1 文字のショートカットを使用する"
+              // 読み上げ名を見出しだけにする（label 要素が補足の文も囲む）
+              aria-labelledby="single-key-label"
+              attributes={{ label: { id: "single-key-label" } }}
               description="/ で検索、? でショートカットの一覧を開きます。この端末のブラウザに保存します。"
               labelPosition="left"
               checked={singleKeyShortcuts}
