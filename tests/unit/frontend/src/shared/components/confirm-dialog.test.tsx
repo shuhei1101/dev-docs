@@ -34,7 +34,7 @@ const open = async () => {
     </ConfirmDialogProvider>,
   );
   await userEvent.click(screen.getByRole("button", { name: "開く" }));
-  await screen.findByRole("alertdialog");
+  await screen.findByRole("dialog");
 };
 
 test("test_use_confirm_dialog", async () => {
@@ -43,7 +43,7 @@ test("test_use_confirm_dialog", async () => {
   await userEvent.click(screen.getByRole("button", { name: "削除" }));
 
   await waitFor(() => expect(result).toBe(true));
-  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
 test("test_use_confirm_dialog_when_cancel", async () => {

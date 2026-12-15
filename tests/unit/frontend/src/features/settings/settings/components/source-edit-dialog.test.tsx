@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { expect, test, vi } from "vitest";
@@ -214,11 +214,12 @@ test("test_source_edit_dialog_when_navigation_blocked", async () => {
 
   act(() => router.history.back());
 
-  const confirm = await screen.findByRole("alertdialog");
-  expect(confirm).toHaveTextContent("入力した内容を破棄して移動しますか?");
-  await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+  // 配信元のダイアログの上に確認のダイアログが開く
+  const confirmName = "入力した内容を破棄して移動しますか?";
+  const confirm = await screen.findByRole("dialog", { name: confirmName });
+  await userEvent.click(within(confirm).getByRole("button", { name: "キャンセル" }));
 
-  await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: confirmName })).not.toBeInTheDocument());
   expect(router.state.location.pathname).toBe("/_settings");
   expect(screen.getByLabelText(/配信元の ID/)).toHaveValue("extra");
 });

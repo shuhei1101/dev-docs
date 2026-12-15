@@ -66,19 +66,19 @@ test("test_use_leave_guard_when_inactive", async () => {
   await userEvent.click(screen.getByRole("link", { name: "別の画面" }));
 
   await waitFor(() => expect(router.state.location.pathname).toBe("/_settings"));
-  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
 test("test_use_leave_guard_when_navigation_cancelled", async () => {
   const router = renderGuard(true, NAVIGATION);
   await userEvent.click(await screen.findByRole("link", { name: "別の画面" }));
 
-  const dialog = await screen.findByRole("alertdialog");
+  const dialog = await screen.findByRole("dialog");
   expect(dialog).toHaveTextContent(NAVIGATION.title);
   expect(dialog).toHaveTextContent(String(NAVIGATION.description));
   await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
 
-  await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(router.state.location.pathname).toBe("/");
 });
 

@@ -56,7 +56,7 @@ test("test_source_delete_dialog_when_failed", async () => {
     expect(toast.error).toHaveBeenCalledWith("端末の設定を保存できませんでした。"),
   );
   expect(onOpenChange).not.toHaveBeenCalledWith(false);
-  expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
 });
 
 test("test_source_delete_dialog_when_conflict", async () => {
