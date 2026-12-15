@@ -94,7 +94,7 @@ type EditItemProps = {
 const EditItem = ({ edit, diff, reasons, busy, onLocate, onDiscard }: EditItemProps) => (
   <Paper component="li" withBorder p="xs" className={classes.item}>
     <Group align="flex-start" gap="xs" wrap="nowrap">
-      <Badge variant="outline" size="sm">
+      <Badge variant="outline">
         {OP_LABEL[edit.op]}
       </Badge>
       <UnstyledButton
@@ -178,7 +178,7 @@ const FailureSummary = ({ outcome }: { outcome: Extract<Outcome, { kind: "failed
   const unusable = outcome.problem?.title === BASE_COMMIT_UNUSABLE;
   return (
     <Alert color="red" role="alert" title={outcome.problem?.title ?? "コミットできませんでした"}>
-      <Stack gap="xxs">
+      <Stack gap="xs">
         <Text size="sm">
           {hasReasons
             ? "コミットできませんでした。変更ごとの理由を確認してください。"

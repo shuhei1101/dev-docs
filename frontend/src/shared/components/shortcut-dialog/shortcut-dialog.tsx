@@ -43,7 +43,7 @@ export const ShortcutDialog = ({
           <Text size="sm">{def.label}</Text>
           <Group gap="xs" wrap="nowrap">
             {hotkeys.map((hotkey) => (
-              <Group key={hotkey} gap="xxs" wrap="nowrap">
+              <Group key={hotkey} gap="xs" wrap="nowrap">
                 {display(hotkey).map((key) => (
                   <Kbd key={key}>{key}</Kbd>
                 ))}

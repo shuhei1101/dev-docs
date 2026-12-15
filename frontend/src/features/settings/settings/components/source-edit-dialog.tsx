@@ -175,7 +175,7 @@ type SwitchGroupProps = {
 
 /** 見出しと、オン・オフのスイッチと補足のまとまり */
 const SwitchGroup = ({ id, control, name, heading, label, hint }: SwitchGroupProps) => (
-  <Stack role="group" aria-labelledby={`${id}-heading`} gap="xxs">
+  <Stack role="group" aria-labelledby={`${id}-heading`} gap="xs">
     <Text id={`${id}-heading`} size="sm" className={classes.heading}>
       {heading}
     </Text>

@@ -76,7 +76,7 @@ const KindTabs = ({ source, data, tab, query, locate, onTabChange }: KindTabsPro
           key={kind.id}
           value={kind.id}
           rightSection={
-            <Badge variant="light" color="gray" size="sm">
+            <Badge variant="light" color="gray">
               {kind.served ? kind.rows.length : "-"}
             </Badge>
           }

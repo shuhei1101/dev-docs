@@ -109,7 +109,7 @@ const SourceCells = ({ source, index, containerOf, onEdit, onRemove }: SourceCel
   return (
     <>
       {createPortal(
-        <Stack gap="xxs">
+        <Stack gap="xs">
           {source.status === "serving" && source.id ? (
             <AnchorLink to="/$source" params={{ source: source.id }} className={classes.mono}>
               {source.id}
@@ -126,7 +126,7 @@ const SourceCells = ({ source, index, containerOf, onEdit, onRemove }: SourceCel
         containerOf(key, "id"),
       )}
       {createPortal(
-        <Stack gap="xxs">
+        <Stack gap="xs">
           {source.config.map((file) => (
             <Text key={file} size="xs" className={classes.file}>
               {file}
@@ -137,7 +137,7 @@ const SourceCells = ({ source, index, containerOf, onEdit, onRemove }: SourceCel
       )}
       {createPortal(<StatusBadge source={source} />, containerOf(key, "status"))}
       {createPortal(
-        <Group gap="xxs" wrap="nowrap">
+        <Group gap="xs" wrap="nowrap">
           <Tooltip label={`${name} を編集`}>
             <ActionIcon aria-label={`${name} を編集`} onClick={() => onEdit(index)}>
               <Pencil size={16} />

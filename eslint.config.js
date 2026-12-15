@@ -14,11 +14,11 @@ const SPACING_PROPS = "/^([mp][tbrlxy]?|[mp][se]|gap|rowGap|columnGap)$/";
 const MANTINE_STYLE_RESTRICTIONS = [
   {
     selector: `JSXAttribute[name.name=${SPACING_PROPS}] > JSXExpressionContainer > Literal`,
-    message: "余白の style props はテーマのキー（xxs〜xl）で指定する",
+    message: "余白の style props はテーマのキー（xs〜xl）で指定する",
   },
   {
-    selector: `JSXAttribute[name.name=${SPACING_PROPS}] > Literal:not([value=/^(xxs|xs|sm|md|lg|xl)$/])`,
-    message: "余白の style props はテーマのキー（xxs〜xl）で指定する",
+    selector: `JSXAttribute[name.name=${SPACING_PROPS}] > Literal:not([value=/^(xs|sm|md|lg|xl)$/])`,
+    message: "余白の style props はテーマのキー（xs〜xl）で指定する",
   },
   {
     selector: "JSXAttribute[name.name=/^(fw|ff|fz|lh|ta|tt|td|fs|w|h|miw|maw|mih|mah|bg|bd|pos|top|left|right|bottom|inset|display|opacity)$/]",

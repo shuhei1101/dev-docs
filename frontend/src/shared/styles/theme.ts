@@ -2,27 +2,13 @@ import {
   ActionIcon,
   type CSSVariablesResolver,
   Button,
-  DEFAULT_THEME,
-  type DefaultMantineSize,
   Drawer,
   Menu,
   Modal,
   Popover,
   Tooltip,
   createTheme,
-  rem,
 } from "@mantine/core";
-
-/** 余白の大きさ。Mantine の既定（xs〜xl）に、アイコンと文言・補足の行の間に使う xxs を加える */
-type Spacing = "xxs" | DefaultMantineSize;
-
-declare module "@mantine/core" {
-  // 型の拡張は interface の宣言のマージでだけ記載できる
-  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
-  export interface MantineThemeSizesOverride {
-    spacing: Record<Spacing, string>;
-  }
-}
 
 /** メニュー・ダイアログ・パネルは動きを付けずに出す */
 const NO_TRANSITION = { duration: 0 } as const;
@@ -47,7 +33,6 @@ export const theme = createTheme({
     'ui-sans-serif, system-ui, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif',
   fontFamilyMonospace: 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace',
   headings: { fontWeight: "600" },
-  spacing: { ...DEFAULT_THEME.spacing, xxs: rem(4) },
   components: {
     Button: Button.extend({ defaultProps: { size: "xs", variant: "default" } }),
     ActionIcon: ActionIcon.extend({

@@ -44,7 +44,7 @@ export const StatusBadge = ({ source }: Props) => {
     );
   }
   return (
-    <Stack gap="xxs" align="flex-start">
+    <Stack gap="xs" align="flex-start">
       <Badge variant="light" color={color} leftSection={<Icon aria-hidden="true" size={12} />}>
         {text}
       </Badge>

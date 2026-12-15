@@ -41,7 +41,6 @@
 | [画面 / 共通 / project-index-unreachable.tsx](./MOD-230-1.tsx.yaml) | project-index から受け取れなかった理由の種類ごとの警告 |
 | [画面 / 共通 / topbar.tsx](./MOD-155-60.tsx.yaml) | 3 画面に共通のトップバー |
 | [画面 / 共通 / use-delayed-flag.ts](./MOD-155-66.ts.yaml) | 待ちが続いたときだけ true にするフック |
-| [画面 / 共通 / use-media-query.ts](./MOD-155-67.ts.yaml) | メディアクエリに今当たっているかを返却するフック |
 | [画面 / 共通 / use-shortcut.ts](./MOD-155-68.ts.yaml) | ショートカットの定義の ID でキーを受けるフック |
 | [画面 / 文書の画面](./MOD-155-77.yaml) | 文書の画面・見つからない画面と、両方が使用する検索・コメントの構成 |
 | [画面 / 文書の画面 / comment-format.ts](./MOD-155-34.ts.yaml) | 選んだコメントのコピーの本文と、Issue の作成画面の URL |

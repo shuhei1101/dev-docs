@@ -28,12 +28,12 @@ const MarkdownFieldForm = ({ source, docId, edit, block, editorRef }: FormProps)
   const revert = () => usePendingEditsStore.getState().remove(source, bodyEditKey(edit, block.path));
   return (
     <Stack gap="sm">
-      <Stack gap="xxs">
+      <Stack gap="xs">
         <Group gap="xs">
           <Input.Label htmlFor="markdown-field">本文</Input.Label>
           {pending !== undefined && (
             <>
-              <Badge variant="outline" size="sm">
+              <Badge variant="outline">
                 変更あり
               </Badge>
               <Button variant="subtle" className={classes.revert} onClick={revert}>

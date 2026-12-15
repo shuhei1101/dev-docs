@@ -1,11 +1,8 @@
-import { Drawer } from "@mantine/core";
+import { Drawer, useMantineTheme } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import type { ReactNode, RefObject } from "react";
 
 import classes from "@/shared/components/side-panel/side-panel.module.css";
-import { useMediaQuery } from "@/shared/hooks/use-media-query";
-
-/** 骨格を切り替える幅（Mantine の `sm` の 48em）未満 */
-const NARROW_QUERY = "(max-width: 47.99em)";
 
 /** 狭い幅で下から出すときの高さの上限（`tall` は画面の 75%、`short` は 25%） */
 export type SidePanelHeight = "tall" | "short";
@@ -44,7 +41,11 @@ export const SidePanel = ({
   initialFocus,
   children,
 }: Props) => {
-  const narrow = useMediaQuery(NARROW_QUERY);
+  // 骨格を切り替える幅（テーマの sm）未満かを、初めの描画から判定する
+  const { breakpoints } = useMantineTheme();
+  const narrow = !useMediaQuery(`(min-width: ${breakpoints.sm})`, true, {
+    getInitialValueInEffect: false,
+  });
   const position = narrow ? "bottom" : "right";
   return (
     <Drawer.Root

@@ -11,7 +11,9 @@ import {
   TextInput,
   VisuallyHidden,
   useCombobox,
+  useMantineTheme,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { useQueries } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -21,12 +23,8 @@ import { splitHighlight } from "@/features/docs/shared/search-dialog/highlight";
 import { AppError } from "@/shared/core/app-error";
 import { getViewSearchPageQueryOptions } from "@/shared/api/generated/view/view";
 import type { ScreenSearchItem } from "@/shared/api/generated/model";
-import { useMediaQuery } from "@/shared/hooks/use-media-query";
 
 const DEBOUNCE_MS = 200;
-
-/** 骨格を切り替える幅（Mantine の `sm` の 48em）未満は画面いっぱいに開く */
-const NARROW_QUERY = "(max-width: 47.99em)";
 
 /** 画面の検索の `limit` の上限 */
 const SEARCH_LIMIT = 100;
@@ -254,7 +252,11 @@ export const SearchDialog = ({
   const error =
     scope === "current" && failures[0] ? failures[0].reason : undefined;
 
-  const narrow = useMediaQuery(NARROW_QUERY);
+  // 骨格を切り替える幅（テーマの sm）未満かを、初めの描画から判定する
+  const { breakpoints } = useMantineTheme();
+  const narrow = !useMediaQuery(`(min-width: ${breakpoints.sm})`, true, {
+    getInitialValueInEffect: false,
+  });
   // 結果が変わったら 1 件目を選び、矢印キーで結果を移る
   const combobox = useCombobox();
   const resultKey = rows.map((row) => `${row.source}:${row.path}`).join("\n");
@@ -364,7 +366,7 @@ export const SearchDialog = ({
                     {row.name}
                   </span>
                   {row.excluded && (
-                    <Badge variant="outline" size="sm" className={classes.noShrink}>
+                    <Badge variant="outline" className={classes.noShrink}>
                       検索から除外
                     </Badge>
                   )}
@@ -374,7 +376,7 @@ export const SearchDialog = ({
                 </span>
                 <span className={classes.line}>
                   {scope === "all" && (
-                    <Badge variant="light" color="gray" size="sm" className={`${classes.noShrink} ${classes.mono}`}>
+                    <Badge variant="light" color="gray" className={`${classes.noShrink} ${classes.mono}`}>
                       {row.source}
                     </Badge>
                   )}

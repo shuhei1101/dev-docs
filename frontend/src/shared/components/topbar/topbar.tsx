@@ -64,11 +64,11 @@ const SourceMenu = ({
     <Menu.Target>
       <Button
         aria-label={`配信元を切り替える${currentSource ? `。今は ${currentSource}` : ""}`}
-        className={`${classes.sourceButton} ${classes.compact}`}
+        className={`${classes.compact} ${classes.shrinkable}`}
         rightSection={<ChevronDown size={ICON_SIZE} className={classes.wideOnly} />}
-        classNames={{ label: classes.sourceLabel }}
+        classNames={{ inner: classes.inner, label: classes.sourceLabel, section: classes.collapsibleSection }}
       >
-        {currentSource ?? "配信元"}
+        <span className={classes.truncate}>{currentSource ?? "配信元"}</span>
       </Button>
     </Menu.Target>
     <Menu.Dropdown className={classes.menu}>
@@ -115,12 +115,12 @@ const RefMenu = ({
       <Menu.Target>
         <Button
           aria-label={`リビジョンを切り替える。今は ${current}`}
-          className={classes.compact}
+          className={`${classes.compact} ${classes.shrinkable}`}
           leftSection={<GitBranch size={ICON_SIZE} />}
           rightSection={<ChevronDown size={ICON_SIZE} className={classes.wideOnly} />}
-          classNames={{ label: classes.refLabel }}
+          classNames={{ inner: classes.inner, label: classes.refLabel, section: classes.collapsibleSection }}
         >
-          {current}
+          <span className={classes.truncate}>{current}</span>
         </Button>
       </Menu.Target>
       <Menu.Dropdown className={`${classes.menu} ${classes.scrollMenu}`}>
@@ -204,7 +204,7 @@ const MetadataButtons = ({
   if (currentSource === undefined) return null;
   return (
     <>
-      <Tooltip label="メタデータ" hiddenFrom="sm">
+      <Tooltip label="メタデータ" hiddenFrom="md">
         <ButtonLink
           variant="subtle"
           color="gray"
@@ -219,7 +219,7 @@ const MetadataButtons = ({
           メタデータ
         </ButtonLink>
       </Tooltip>
-      <Tooltip label="レビュー中" hiddenFrom="sm">
+      <Tooltip label="レビュー中" hiddenFrom="md">
         <Button
           variant="subtle"
           color="gray"
@@ -281,7 +281,7 @@ export const Topbar = (props: Props) => {
       )}
       {!settings && <SourceMenu {...props} />}
       {showRefs && refs && <RefMenu {...props} refs={refs} />}
-      <Group gap="xxs" wrap="nowrap" className={classes.actions}>
+      <Group gap="xs" wrap="nowrap" className={classes.actions}>
         {!settings && (
           <Button
             aria-label="検索 Ctrl K"
@@ -289,7 +289,7 @@ export const Topbar = (props: Props) => {
             className={classes.compact}
             leftSection={<Search size={ICON_SIZE} />}
             rightSection={<Kbd size="xs">Ctrl K</Kbd>}
-            classNames={{ label: classes.wideOnly, section: classes.searchSection }}
+            classNames={{ label: classes.wideOnly, section: classes.collapsibleSection }}
             onClick={props.onSearchOpen}
           >
             <Text component="span" size="xs" c="dimmed">

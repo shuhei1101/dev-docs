@@ -145,9 +145,9 @@ type BlockActionsProps = {
 
 /** ブロックの横の「変更あり」と、編集・編集を終了のボタン */
 const BlockActions = ({ label, changed, editing, onEdit, onDone }: BlockActionsProps) => (
-  <Group gap="xxs" wrap="nowrap" className={classes.actions}>
+  <Group gap="xs" wrap="nowrap" className={classes.actions}>
     {changed && (
-      <Badge variant="outline" size="sm">
+      <Badge variant="outline">
         変更あり
       </Badge>
     )}

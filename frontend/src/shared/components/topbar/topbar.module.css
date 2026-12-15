@@ -1,3 +1,5 @@
+/* 操作の文言・開閉の印は md（62em）以上だけに出し、md 未満はアイコンだけにして 1 行に収める */
+
 .topbar {
   position: sticky;
   top: 0;
@@ -10,26 +12,30 @@
   border-bottom: rem(1px) solid var(--mantine-color-default-border);
   background-color: var(--mantine-color-body);
 
-  @media (min-width: $mantine-breakpoint-sm) {
+  @media (min-width: $mantine-breakpoint-md) {
     gap: var(--mantine-spacing-xs);
     padding: 0 var(--mantine-spacing-sm);
   }
 }
 
-/* 狭い幅は配信元の名前だけを縮め、ほかの操作は大きさを保つ */
+/* 操作は縮めず、配信元・リビジョンのボタンだけを縮めて名前を省略記号で省略する（全文はメニューと読み上げの名前に出る） */
 .topbar > *,
 .actions > * {
   flex-shrink: 0;
 }
 
-.topbar > .sourceButton {
+.topbar > .shrinkable {
   flex-shrink: 1;
   min-width: rem(44px);
 }
 
+.inner {
+  min-width: 0;
+}
+
 /* 狭い幅のアイコンだけのボタンは左右の余白を詰める */
 .compact {
-  @mixin smaller-than $mantine-breakpoint-sm {
+  @mixin smaller-than $mantine-breakpoint-md {
     padding-inline: rem(6px);
   }
 }
@@ -46,7 +52,7 @@
 
 /* 狭い幅はアイコンだけにし、名前は読み上げにだけ残す */
 .homeName {
-  @mixin smaller-than $mantine-breakpoint-sm {
+  @mixin smaller-than $mantine-breakpoint-md {
     position: absolute;
     width: rem(1px);
     height: rem(1px);
@@ -58,7 +64,7 @@
 
 /* 狭い幅ではアイコンだけを出し、文字と開閉の印を隠す */
 .wideOnly {
-  @mixin smaller-than $mantine-breakpoint-sm {
+  @mixin smaller-than $mantine-breakpoint-md {
     display: none;
   }
 }
@@ -66,13 +72,13 @@
 .iconSection {
   margin: 0;
 
-  @media (min-width: $mantine-breakpoint-sm) {
+  @media (min-width: $mantine-breakpoint-md) {
     margin-inline-end: rem(6px);
   }
 }
 
-.searchSection {
-  @mixin smaller-than $mantine-breakpoint-sm {
+.collapsibleSection {
+  @mixin smaller-than $mantine-breakpoint-md {
     &[data-position="right"] {
       display: none;
     }
@@ -84,24 +90,33 @@
 }
 
 .sourceLabel {
+  min-width: 0;
   max-width: rem(64px);
-  overflow: hidden;
   font-family: var(--mantine-font-family-monospace);
   font-size: var(--mantine-font-size-xs);
-  text-overflow: ellipsis;
 
-  @media (min-width: $mantine-breakpoint-sm) {
-    max-width: rem(96px);
+  @media (min-width: $mantine-breakpoint-md) {
+    max-width: rem(120px);
   }
 }
 
 .refLabel {
+  min-width: 0;
+  max-width: rem(160px);
   font-family: var(--mantine-font-family-monospace);
   font-size: var(--mantine-font-size-xs);
 
-  @mixin smaller-than $mantine-breakpoint-sm {
+  @mixin smaller-than $mantine-breakpoint-md {
     display: none;
   }
+}
+
+/* Button のラベルは flex のため、省略記号は中の要素で出す */
+.truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .menu {
@@ -142,7 +157,7 @@
   margin-left: auto;
 
   /* 狭い幅はコメントの件数の桁が増えても収まるよう、操作の間を詰める */
-  @mixin smaller-than $mantine-breakpoint-sm {
+  @mixin smaller-than $mantine-breakpoint-md {
     gap: 0;
   }
 }

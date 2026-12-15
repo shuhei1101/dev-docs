@@ -88,14 +88,14 @@ export const WholeFileEditor = ({ source, path, docId, markdown, edit }: Props) 
         </Alert>
       )}
       <div className={classes.columns}>
-        <Stack gap="xxs" className={classes.editorColumn}>
+        <Stack gap="xs" className={classes.editorColumn}>
           <Group gap="xs" wrap="nowrap">
             <Input.Label htmlFor="whole-file" className={classes.fileLabel}>
               {edit.filePath}
             </Input.Label>
             {pending !== undefined && (
               <>
-                <Badge variant="outline" size="sm" className={classes.noShrink}>
+                <Badge variant="outline" className={classes.noShrink}>
                   変更あり
                 </Badge>
                 <Button variant="subtle" className={classes.revert} onClick={revert}>

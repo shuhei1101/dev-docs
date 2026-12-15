@@ -33,7 +33,7 @@ export const DocEditBar = ({ source, edit, mode, onModeChange }: Props) => {
   const blocked: DocEditMode | null =
     mode === "fields" && pending.fields ? "file" : mode === "file" && pending.file ? "fields" : null;
   return (
-    <Stack gap="xxs" align="flex-end">
+    <Stack gap="xs" align="flex-end">
       <Group gap="xs">
         {edit.language === "yaml" && (
           <SegmentedControl
