@@ -16,20 +16,20 @@
 | [jsonschema](./LIB-155-5.yaml) | 文書と設定を検証する JSON Schema のライブラリ |
 | [lefthook](./LIB-155-6.yaml) | Git のフックを実行するツール |
 | [lucide-react](./LIB-155-7.yaml) | SVG のアイコンのコンポーネント |
+| [mantine](./LIB-155-41.yaml) | 部品・テーマ・明暗・通知を持つ React の UI ライブラリ |
 | [mcp](./LIB-155-8.yaml) | 管理の MCP の Python SDK |
 | [mdmark](./LIB-155-9.yaml) | Markdown を描いてコメントを付けるブラウザの JS |
 | [msw](./LIB-155-10.yaml) | ネットワークの層で HTTP を差し替える API のモック |
 | [orval](./LIB-155-11.yaml) | OpenAPI から API の関数・型・MSW のハンドラを生成する CLI |
 | [playwright](./LIB-155-12.yaml) | 実際のブラウザで画面を操作する結合テスト（フロント）のランナー |
+| [postcss-preset-mantine](./LIB-155-43.yaml) | Mantine の CSS Modules の記法を変換する PostCSS のプリセット |
 | [pydantic](./LIB-155-13.yaml) | 要求のモデルを型ヒントで検証するデータ検証ライブラリ |
 | [react](./LIB-155-14.yaml) | コンポーネントで UI を組むライブラリと React Compiler |
 | [react-error-boundary](./LIB-155-15.yaml) | 描画中の例外の代わりの表示 |
 | [react-hook-form](./LIB-155-16.yaml) | フォームの状態と検証 |
 | [ruamel.yaml](./LIB-155-17.yaml) | コメントと順序を保って読み書きする YAML のライブラリ |
-| [shadcn](./LIB-155-18.yaml) | Base UI と Tailwind CSS で組んだ部品とその CLI |
-| [sonner](./LIB-155-19.yaml) | 画面の隅に積む通知 |
 | [storybook](./LIB-155-20.yaml) | UI の部品を状態ごとのストーリーとして描く開発ツール |
-| [tailwindcss](./LIB-155-21.yaml) | ユーティリティのクラスの CSS のフレームワーク |
+| [stylelint](./LIB-155-42.yaml) | CSS の静的検査 |
 | [tanstack-hotkeys](./LIB-155-22.yaml) | キーボードのショートカットのフック |
 | [tanstack-query](./LIB-155-23.yaml) | サーバーの状態の取得・キャッシュ・更新 |
 | [tanstack-router](./LIB-155-24.yaml) | 型の付いたルート・search・loader を持つルーター |

@@ -1,0 +1,153 @@
+id: LIB-155-41
+title: mantine
+kind: ライブラリ
+lead: 部品・テーマ・明暗の切り替え・通知を持つ React の UI ライブラリ。部品のスタイルを CSS 変数とカスケードレイヤーで配る。
+purl: pkg:npm/@mantine/core
+dependency_scope: 必須
+adoption: 採用
+used_in:
+  - frontend/src/main.tsx
+  - frontend/src/app/providers.tsx
+  - frontend/src/shared/styles/theme.ts
+  - frontend/src/shared/lib/toast.tsx
+  - frontend/.storybook/preview.tsx
+  - frontend/src/
+upstream: mantinedev/mantine
+verification:
+  state: 済
+  date: '2026-12-16'
+  detail: '`npm run build` で画面をビルドし、`@layer mantine` の部品のスタイルと CSS Modules のクラスが書き出されることを確認した。`npm run build-storybook` が終了コード 0 で終わることを確認した。明暗の切り替え・部品の見た目は、モック作成の工程で画面を撮影して確認した'
+version:
+  current: 9.9.1
+  latest: 9.9.1
+  checked_on: '2026-12-16'
+  source: package.json
+  pinning: 完全一致で固定する。`@mantine/core`・`@mantine/hooks`・`@mantine/notifications` は同じバージョンにそろえる
+license: MIT（商用利用可）
+official_url: https://mantine.dev/
+docs_url: https://mantine.dev/getting-started/
+selection:
+  candidates: knowledge の規約『Mantine のスタイル』が、React の画面の部品とスタイルを Mantine で記載すると定めているため、比べる候補は無い
+  decision: 部品・テーマ・明暗・通知を 1 つのライブラリで受け持ち、`--mantine-*` の CSS 変数を mdmark の部品にも指定して見た目を統一できるため
+  consequences: Tailwind CSS・shadcn/ui・Base UI・sonner・cmdk は使用しない。部品の見た目は CSS Modules とテーマで記載する
+catalogs:
+  - name: パッケージ
+    version: 9.9.1
+    entries:
+      - name: '@mantine/core'
+        kind: パッケージ
+        purpose: 部品・テーマ・明暗の切り替え
+      - name: '@mantine/hooks'
+        kind: パッケージ
+        purpose: 画面幅で出し方を変える `useMediaQuery`
+      - name: '@mantine/notifications'
+        kind: パッケージ
+        purpose: 画面の右下に表示する通知
+  - name: テーマ
+    version: 9.9.1
+    entries:
+      - name: createTheme
+        kind: 関数
+        purpose: 色・角丸・文字と部品の既定の props を持つテーマを作る
+        description: '`primaryColor`・`primaryShade`・`defaultRadius`・`cursorType`・`fontFamily`・`fontFamilyMonospace`・`headings` を指定し、`components` に `{部品}.extend({ defaultProps })` で部品の既定を指定する'
+      - name: CSSVariablesResolver
+        kind: 型
+        purpose: テーマに無い値・既定から変える値の CSS 変数を、明暗ごとに追加する
+        description: '`variables`・`light`・`dark` のオブジェクトを返却する関数。変数の名前は `--mantine-` から始める'
+      - name: MantineProvider
+        kind: コンポーネント
+        purpose: テーマ・CSS 変数・明暗を配下の部品へ与える
+        params:
+          - name: theme
+            type: MantineThemeOverride
+            required: false
+            description: '`createTheme` で作ったテーマ'
+          - name: cssVariablesResolver
+            type: CSSVariablesResolver
+            required: false
+            description: 追加する CSS 変数
+          - name: defaultColorScheme
+            type: '"light" | "dark" | "auto"'
+            required: false
+            default: '"light"'
+            description: 保存した明暗が無いときの明暗。`auto` は OS の設定に従う
+          - name: colorSchemeManager
+            type: MantineColorSchemeManager
+            required: false
+            default: localStorage の `mantine-color-scheme-value` に保存する
+            description: 明暗の保存先。`get`・`set`・`subscribe`・`unsubscribe`・`clear` を持つオブジェクト
+          - name: forceColorScheme
+            type: '"light" | "dark"'
+            required: false
+            description: 利用者の選択によらず使用する明暗
+      - name: rem
+        kind: 関数
+        purpose: px の数を `calc({rem} * var(--mantine-scale))` に変換する
+  - name: 明暗
+    version: 9.9.1
+    entries:
+      - name: useMantineColorScheme
+        kind: フック
+        purpose: 保存した明暗（`light`・`dark`・`auto`）の取得と変更
+        returns:
+          - name: colorScheme
+            type: '"light" | "dark" | "auto"'
+            description: 保存した明暗
+          - name: setColorScheme
+            type: (value) => void
+            description: 明暗を変えて保存先へ保存する
+      - name: useComputedColorScheme
+        kind: フック
+        purpose: '`auto` のときに OS の設定で決定する、実際に使用している明暗（`light`・`dark`）を返却する'
+  - name: 部品
+    version: 9.9.1
+    entries:
+      - name: Button / ActionIcon / UnstyledButton / Anchor / NavLink
+        kind: コンポーネント
+        purpose: ボタン・アイコンのボタン・リンク・ナビゲーションの項目
+        description: '`component` に TanStack Router の `Link` を指定するとルーターのリンクになる'
+      - name: Modal / Drawer / Popover / Menu / Tooltip
+        kind: コンポーネント
+        purpose: ダイアログ・横のパネル・ポップオーバー・メニュー・ツールチップ
+      - name: Combobox / useCombobox
+        kind: コンポーネント
+        purpose: 検索のダイアログの入力欄と結果の一覧
+      - name: TextInput / Textarea / Select / Switch / SegmentedControl / Input
+        kind: コンポーネント
+        purpose: 入力欄・選択・切り替え
+      - name: Tabs / Breadcrumbs / Alert / Badge / Skeleton / Paper / Kbd / Code / Mark / List
+        kind: コンポーネント
+        purpose: タブ・パンくず・警告・バッジ・読み込み中・面・キー・コード・一致の強調・箇条書き
+      - name: Stack / Group / Container / Box / Text / Title / VisuallyHidden
+        kind: コンポーネント
+        purpose: 並べ方・文字・読み上げだけの文字
+      - name: Notifications / notifications.show
+        kind: コンポーネント
+        purpose: 通知の配置先と、通知を出す関数（`@mantine/notifications`）
+  - name: スタイル
+    version: 9.9.1
+    entries:
+      - name: '@mantine/core/styles.layer.css'
+        kind: ファイル
+        purpose: 部品のスタイルを `@layer mantine` で読み込み、CSS Modules を優先させる
+        description: '`@mantine/notifications/styles.layer.css` も読み込む。画面は `main.tsx`、Storybook は `preview.tsx` で読み込む'
+      - name: classNames / className
+        kind: props
+        purpose: 部品と部品の内側の要素に CSS Modules のクラスを付ける
+limitations:
+  - item: 補足の文字の色
+    content: 既定の `--mantine-color-dimmed` は、明暗とも背景と 4.5:1 の差を持たない
+    notes: '`cssVariablesResolver` で、ライトは `--mantine-color-gray-7`、ダークは `--mantine-color-dark-1` に上書きする'
+  - item: Modal・Drawer の見出しの行
+    content: 見出しの行の `header` 要素が `banner` の landmark になり、画面のトップバーと並ぶ 2 つ目の `banner` になる
+    notes: 'テーマの部品の既定で `attributes: { header: { role: "none" } }` を指定する'
+tags:
+  - name: tool:mantine
+    main: true
+  - name: tool:react
+  - name: topic:ライブラリ
+  - name: topic:部品
+  - name: topic:スタイル
+  - name: topic:テーマ
+  - name: topic:明暗
+  - name: topic:通知

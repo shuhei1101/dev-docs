@@ -1,0 +1,66 @@
+id: LIB-155-42
+title: stylelint
+kind: CLI
+lead: CSS の静的検査ツール。規則ごとに記載方法の誤り・禁止した値を検出する。
+purl: pkg:npm/stylelint
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - stylelint.config.mjs
+  - package.json
+upstream: stylelint/stylelint
+verification:
+  state: 済
+  date: '2026-12-16'
+  detail: '`npm run lint` で画面の CSS が通ることを確認した。一時の CSS Modules に 16 進の色・px・フォントの直書き・テーマに無い CSS 変数（`--mantine-color-nothing`）の参照を記載すると、それぞれ `color-no-hex`・`unit-disallowed-list`・`declaration-property-value-allowed-list`・`no-unknown-custom-properties` で検出され、`rem(10px)` は検出されないことを確認した'
+version:
+  current: 18.2.0
+  latest: 18.2.0
+  checked_on: '2026-12-16'
+  source: package.json
+  pinning: 完全一致で固定する
+license: MIT（商用利用可）
+official_url: https://stylelint.io/
+docs_url: https://stylelint.io/user-guide/rules
+catalogs:
+  - name: パッケージ
+    version: 18.2.0
+    entries:
+      - name: stylelint
+        kind: コマンド
+        purpose: '`frontend/src/**/*.css` の静的検査（`npm run lint` から呼ぶ）'
+      - name: stylelint-config-standard
+        kind: 設定
+        purpose: 標準の規則の一式
+  - name: 設定
+    version: 18.2.0
+    entries:
+      - name: color-no-hex / color-named / function-disallowed-list
+        kind: 規則
+        purpose: 16 進・名前・色の関数（`rgb`・`hsl`・`oklch` など）の色の直書きを止める
+      - name: unit-disallowed-list
+        kind: 規則
+        purpose: '`rem()`・`em()` の中を除く px を止める'
+      - name: declaration-property-value-allowed-list
+        kind: 規則
+        purpose: '`font-family` を `--mantine-font-family` で始まる CSS 変数と `inherit` に限る'
+      - name: no-unknown-custom-properties / referenceFiles
+        kind: 規則
+        purpose: テーマにも Mantine の部品のスタイルにも無い CSS 変数の参照を止める
+        description: '`referenceFiles` に、テーマを `convertCssVariables` で書き出した CSS（設定ファイルを読み込んだ時点で `tmp/stylelint/theme-variables.css` に書き出す）と `@mantine/core/styles.css` を指定する'
+      - name: at-rule-no-unknown / at-rule-prelude-no-invalid / media-query-no-invalid
+        kind: 規則
+        purpose: '`postcss-preset-mantine` の `@mixin` と、`postcss-simple-vars` のブレークポイントの変数を許可する'
+      - name: selector-class-pattern
+        kind: 規則
+        purpose: クラスを camelCase（CSS Modules）か kebab-case（mdmark の部品）に限る
+limitations:
+  - item: '@mixin の引数と代わりの値'
+    content: '`@mixin` の引数の px と、`var(--x, 4px)` の代わりの値は検査されない'
+    notes: レビューで確認する
+tags:
+  - name: tool:stylelint
+    main: true
+  - name: topic:ライブラリ
+  - name: topic:lint
+  - name: topic:css
