@@ -27,7 +27,7 @@ styles:
         value: '`margin-top: rem(4px); color: var(--mantine-color-dimmed); font-size: var(--mantine-font-size-sm); overflow-wrap: anywhere`'
       - class_name: body
         target: '`Drawer.Body`'
-        value: '`display: flex; flex: 1; flex-direction: column; gap: var(--mantine-spacing-sm); min-height: 0; overflow-y: auto`'
+        value: '`display: flex; flex: 1; flex-direction: column; gap: var(--mantine-spacing-sm); min-height: 0; overflow-y: auto; padding-bottom: 0`'
       - class_name: footer
         target: '`div`'
         value: '`display: flex; flex-shrink: 0; gap: var(--mantine-spacing-xs); padding: var(--mantine-spacing-xs) var(--mantine-spacing-md); border-top: rem(1px) solid var(--mantine-color-default-border)`'
@@ -38,6 +38,10 @@ styles:
       - class_name: content[data-position="bottom"][data-height="short"]
         target: '`Drawer.Root` の `content`'
         value: '`max-height: 25dvh`'
+      - class_name: body
+        target: '`Drawer.Body` の最後の子（`> :last-child`）'
+        value: '`margin-bottom: var(--mantine-spacing-md)`'
+        notes: 下の余白を内側の余白でなく最後の子の外側の余白にし、低い画面で本文の領域の高さを 0 まで縮めて見出しとボタンの行をパネルの中に残す
 refs:
   - to: MOD-427-6
     type: change_together
