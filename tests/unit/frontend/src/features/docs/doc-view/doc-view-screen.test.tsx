@@ -40,7 +40,7 @@ test("test_doc_view_screen", async () => {
   expect(screen.getByRole("link", { name: "A" })).toHaveAttribute("aria-current", "page");
   await waitFor(() => expect(document.title).toBe("A | s | dev-docs"));
   await waitFor(() => expect(mount).toHaveBeenCalled());
-  expect((mount.mock.calls[0][1] as { markdown: string }).markdown).not.toContain("# A");
+  expect((mount.mock.calls[0][0] as { markdown: string }).markdown).not.toContain("# A");
 });
 
 test("test_doc_view_screen_when_empty_tab", async () => {

@@ -26,8 +26,8 @@ test("test_markdown_preview", async () => {
 
   rerender(<MarkdownPreview markdown="# B" docId="s@main:a" />);
 
-  await waitFor(() => expect(update).toHaveBeenLastCalledWith("# B", expect.anything()));
-  const options = mount.mock.calls[0]?.[1] as {
+  await waitFor(() => expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ markdown: "# B" })));
+  const options = mount.mock.calls[0]?.[0] as {
     commentStore: { load: () => Promise<unknown[]> };
   };
   await expect(options.commentStore.load()).resolves.toEqual([]);

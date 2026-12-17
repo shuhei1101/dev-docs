@@ -23,7 +23,7 @@ type TableRow = {
   className?: string;
   cellClassNames?: Record<string, string>;
 };
-type AddFeature = { validateKey: (key: string) => string | null | undefined };
+type AddFeature = { validateKey: (args: { key: string; values: Record<string, string> }) => string | null | undefined };
 
 const kindOf = (id: string) => {
   const kind = metadataResponse().kinds.find((item) => item.id === id);
@@ -114,8 +114,8 @@ test("test_metadata_table_when_add_duplicate", async () => {
 
   const { validateKey } = (table.valueOf("features") as { add: AddFeature }).add;
 
-  expect(validateKey("source")).toBe("この ID は使用されています。別の ID を入力してください");
-  expect(validateKey("new-term")).toBe("この ID は使用されています。別の ID を入力してください");
+  expect(validateKey({ key: "source", values: {} })).toBe("この ID は使用されています。別の ID を入力してください");
+  expect(validateKey({ key: "new-term", values: {} })).toBe("この ID は使用されています。別の ID を入力してください");
 });
 
 test("test_metadata_table_when_add_invalid", async () => {
@@ -124,7 +124,7 @@ test("test_metadata_table_when_add_invalid", async () => {
 
   const { validateKey } = (table.valueOf("features") as { add: AddFeature }).add;
 
-  expect(validateKey("Foo_1")).toBe("ID は英小文字・数字・ハイフンで入力してください");
+  expect(validateKey({ key: "Foo_1", values: {} })).toBe("ID は英小文字・数字・ハイフンで入力してください");
 });
 
 test("test_metadata_table_when_added", async () => {

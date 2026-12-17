@@ -105,7 +105,7 @@ test("test_use_mdmark_when_aliases", async () => {
   renderHook(() => useMdmark(ref, { ...(options("# A") as object), aliases } as never));
 
   await waitFor(() => expect(mount).toHaveBeenCalledTimes(1));
-  const opts = (mount.mock.calls[0] as unknown[])[1] as { index: { terms: unknown[] } };
+  const opts = (mount.mock.calls[0] as unknown[])[0] as { index: { terms: unknown[] } };
   expect(opts.index.terms).toHaveLength(1);
 });
 
@@ -127,8 +127,8 @@ test("test_use_mdmark_when_base_changes", async () => {
   await waitFor(() => expect(handle.update).toHaveBeenCalledTimes(2));
 
   expect(handle.update.mock.calls).toEqual([
-    ["# A", { baseMarkdown: "# Z" }],
-    ["# A", { baseMarkdown: null }],
+    [{ markdown: "# A", baseMarkdown: "# Z" }],
+    [{ markdown: "# A", baseMarkdown: null }],
   ]);
 });
 
@@ -151,7 +151,7 @@ test("test_use_mdmark_when_callbacks_change", async () => {
   });
   await waitFor(() => expect(mount).toHaveBeenCalledTimes(1));
   view.rerender({ fns: second });
-  const opts = (mount.mock.calls[0] as unknown[])[1] as {
+  const opts = (mount.mock.calls[0] as unknown[])[0] as {
     onColumnsChange: (event: unknown) => void;
     commentStore: { update: (target: unknown) => Promise<void> };
   };
@@ -216,7 +216,7 @@ test("test_use_mdmark_when_map_config", async () => {
   renderHook(() => useMdmark(ref, options("# A")));
 
   await waitFor(() => expect(mount).toHaveBeenCalledTimes(1));
-  const opts = (mount.mock.calls[0] as unknown[])[1] as {
+  const opts = (mount.mock.calls[0] as unknown[])[0] as {
     config: { map: { kinds: Record<string, unknown>; lines: Record<string, unknown> } };
   };
   expect(opts.config.map.kinds).toHaveProperty("question");

@@ -61,14 +61,14 @@ test("test_doc_body", async () => {
   );
 
   await waitFor(() => expect(mount).toHaveBeenCalled());
-  const options = mount.mock.calls[0][1] as { markdown: string };
+  const options = mount.mock.calls[0][0] as { markdown: string };
   expect(options.markdown).not.toContain("# A");
   expect(options.markdown).toContain('"columns":{"備考":{"hidden":true}}');
 });
 
 test("test_doc_body_when_internal_link", async () => {
-  mount.mockImplementation((element: HTMLElement) => {
-    element.innerHTML = '<a href="./b.md">B</a>';
+  mount.mockImplementation(({ el }: { el: HTMLElement }) => {
+    el.innerHTML = '<a href="./b.md">B</a>';
     return { update: vi.fn(), destroy: vi.fn() };
   });
   const { router } = renderInRouter(
@@ -85,8 +85,8 @@ test("test_doc_body_when_internal_link", async () => {
 });
 
 test("test_doc_body_when_body_path", async () => {
-  mount.mockImplementation((element: HTMLElement) => {
-    element.innerHTML = '<a href="./b.md">B</a>';
+  mount.mockImplementation(({ el }: { el: HTMLElement }) => {
+    el.innerHTML = '<a href="./b.md">B</a>';
     return { update: vi.fn(), destroy: vi.fn() };
   });
   const document = documentResponse({ path: "notes/files/a", bodyPath: "notes/a.md" });
@@ -116,7 +116,7 @@ test("test_doc_body_when_base", async () => {
   );
 
   await waitFor(() => expect(mount).toHaveBeenCalled());
-  const options = mount.mock.calls[0][1] as { baseMarkdown: string };
+  const options = mount.mock.calls[0][0] as { baseMarkdown: string };
   expect(options.baseMarkdown).not.toContain("# A");
   expect(options.baseMarkdown).toContain('"columns":{"備考":{"hidden":true}}');
 });

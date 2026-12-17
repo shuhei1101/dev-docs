@@ -25,9 +25,9 @@ const lastMarkdown = () => rendered.at(-1) ?? "";
 beforeEach(() => {
   mount.mockReset();
   rendered.length = 0;
-  mount.mockImplementation((_element: unknown, options: { markdown: string }) => {
+  mount.mockImplementation((options: { markdown: string }) => {
     rendered.push(options.markdown);
-    return { update: vi.fn((markdown: string) => rendered.push(markdown)), destroy: vi.fn() };
+    return { update: vi.fn(({ markdown }: { markdown: string }) => rendered.push(markdown)), destroy: vi.fn() };
   });
   usePendingEditsStore.setState({ bySource: {}, baseCommitBySource: {} });
 });
