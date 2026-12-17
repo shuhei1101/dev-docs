@@ -1,6 +1,6 @@
 import { Alert, Button, Group, Modal, Stack, Text } from "@mantine/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useSaveSources } from "@/features/settings/settings/queries";
 import {
@@ -35,6 +35,14 @@ export const SourceDeleteDialog = ({
   const save = useSaveSources();
   const queryClient = useQueryClient();
   const [failure, setFailure] = useState<string | null>(null);
+  // 設定画面は閉じると描画から除くため、描いたときにフォーカスがあった要素へ、除くときに戻す
+  const [returnTo] = useState(() => document.activeElement);
+  useEffect(
+    () => () => {
+      if (returnTo instanceof HTMLElement) window.setTimeout(() => returnTo.focus());
+    },
+    [returnTo],
+  );
   const [conflict, setConflict] = useState(false);
   // 一覧を取得し直して行の位置がずれても同じ配信元を指すよう、開いたときの行を値で持つ
   const [target] = useState(() => {

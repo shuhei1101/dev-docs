@@ -77,7 +77,7 @@ const Group = ({ group, ...rest }: GroupProps) => {
         component="button"
         type="button"
         label={group.title}
-        attributes={{ label: { title: group.title } }}
+        attributes={{ label: { title: group.title }, chevron: { "aria-hidden": true } }}
         opened={open}
         onChange={setOpen}
         childrenOffset="sm"

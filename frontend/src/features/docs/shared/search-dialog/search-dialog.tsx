@@ -10,13 +10,14 @@ import {
   Text,
   TextInput,
   VisuallyHidden,
+  type ComboboxStore,
   useCombobox,
   useMantineTheme,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { useQueries } from "@tanstack/react-query";
 import { Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useState } from "react";
 
 import classes from "@/features/docs/shared/search-dialog/search-dialog.module.css";
 import { splitHighlight } from "@/features/docs/shared/search-dialog/highlight";
@@ -201,6 +202,34 @@ const summarize = ({
 };
 
 /** 配信元の文書を単語で検索するダイアログ（開いている配信元か、全ての配信元） */
+type Moved = { resultKey: string; id: string | null };
+
+/** 選んでいる結果の要素の ID。今の結果で矢印キーを押していなければ 1 件目 */
+const activeIdOf = ({ moved, resultKey, firstId }: { moved: Moved | null; resultKey: string; firstId: string | null }) =>
+  moved !== null && moved.resultKey === resultKey ? moved.id : firstId;
+
+type SearchKeyArgs = {
+  event: KeyboardEvent<HTMLInputElement>;
+  combobox: ComboboxStore;
+  /** 矢印キーで選んだ結果の要素の ID を受け取る */
+  onMove: (id: string | null) => void;
+  onClose: () => void;
+};
+
+/** 入力欄の ↑↓ で結果を移り、Enter で選んでいる結果を開き、Escape でダイアログを閉じる（一覧が開いた状態でも 1 回で閉じる） */
+const handleSearchKey = ({ event, combobox, onMove, onClose }: SearchKeyArgs) => {
+  if (event.nativeEvent.isComposing) return;
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    onMove(event.key === "ArrowDown" ? combobox.selectNextOption() : combobox.selectPreviousOption());
+  }
+  if (event.key === "Enter" && combobox.getSelectedOptionIndex() !== -1) {
+    event.preventDefault();
+    combobox.clickSelectedOption();
+  }
+  if (event.key === "Escape") onClose();
+};
+
 export const SearchDialog = ({
   open,
   onOpenChange,
@@ -259,16 +288,24 @@ export const SearchDialog = ({
   });
   // 結果が変わったら 1 件目を選び、矢印キーで結果を移る
   const combobox = useCombobox();
+  const listId = useId();
+  const optionId = (index: number) => `${listId}-option-${index}`;
   const resultKey = rows.map((row) => `${row.source}:${row.path}`).join("\n");
+  // 矢印キーで選んだ結果の要素の ID。結果が変わったら 1 件目に戻す
+  const [moved, setMoved] = useState<Moved | null>(null);
+  // 入力の aria-activedescendant と結果の aria-selected が指す、選んでいる結果の要素の ID
+  const activeId = activeIdOf({ moved, resultKey, firstId: rows.length > 0 ? optionId(0) : null });
   // 一覧は常に出すため、結果がある間は開いた状態にして、入力に一覧の選んだ結果を読み上げさせる
+  // useCombobox の戻り値は描画ごとに変わるため、変わらない関数だけを依存にする
+  const { openDropdown, closeDropdown, selectFirstOption } = combobox;
   useEffect(() => {
     if (resultKey === "") {
-      combobox.closeDropdown();
+      closeDropdown();
       return;
     }
-    combobox.openDropdown();
-    combobox.selectFirstOption();
-  }, [resultKey, combobox]);
+    openDropdown();
+    selectFirstOption();
+  }, [resultKey, openDropdown, closeDropdown, selectFirstOption]);
 
   return (
     <Modal
@@ -289,19 +326,30 @@ export const SearchDialog = ({
           onOpenChange(false);
         }}
       >
-        <Combobox.EventsTarget withExpandedAttribute>
+        <Combobox.EventsTarget withAriaAttributes={false} withKeyboardNavigation={false}>
           <TextInput
+            role="combobox"
             aria-label="文書を検索"
             aria-describedby="search-dialog-description"
+            aria-autocomplete="list"
+            aria-haspopup="listbox"
+            aria-expanded={rows.length > 0}
+            aria-controls={listId}
+            aria-activedescendant={activeId ?? undefined}
+            autoComplete="off"
             placeholder="文書を検索"
             leftSection={<Search size={16} />}
             value={query}
             data-autofocus
             onChange={(event) => setQuery(event.currentTarget.value)}
-            // 一覧が開いた状態でも、Escape の 1 回でダイアログを閉じる
-            onKeyDown={(event) => {
-              if (event.key === "Escape") onOpenChange(false);
-            }}
+            onKeyDown={(event) =>
+              handleSearchKey({
+                event,
+                combobox,
+                onMove: (id) => setMoved({ resultKey, id }),
+                onClose: () => onOpenChange(false),
+              })
+            }
           />
         </Combobox.EventsTarget>
         <VisuallyHidden id="search-dialog-description">単語を入力して文書を探します</VisuallyHidden>
@@ -354,11 +402,13 @@ export const SearchDialog = ({
         )}
         {/* 結果が多いときにキーボードでもスクロールできるよう、スクロールする領域にフォーカスを置ける */}
         <Box className={classes.results} tabIndex={0}>
-          <Combobox.Options aria-label="検索の結果">
-            {rows.map((row) => (
+          <Combobox.Options id={listId} aria-label="検索の結果">
+            {rows.map((row, index) => (
               <Combobox.Option
                 key={`${row.source}:${row.path}`}
+                id={optionId(index)}
                 value={`${row.source}:${row.path}`}
+                aria-selected={optionId(index) === activeId}
                 className={classes.option}
               >
                 <span className={classes.line}>

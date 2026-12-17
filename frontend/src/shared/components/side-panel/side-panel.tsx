@@ -1,6 +1,6 @@
 import { Drawer, useMantineTheme } from "@mantine/core";
-import { useMediaQuery } from "@mantine/hooks";
-import type { ReactNode, RefObject } from "react";
+import { useFocusReturn, useMediaQuery, useWindowEvent } from "@mantine/hooks";
+import { type ReactNode, type RefObject, useRef } from "react";
 
 import classes from "@/shared/components/side-panel/side-panel.module.css";
 
@@ -47,6 +47,19 @@ export const SidePanel = ({
     getInitialValueInEffect: false,
   });
   const position = narrow ? "bottom" : "right";
+  // trapFocus={false} では Drawer の returnFocus が有効にならないため、閉じたら開く前の要素へ戻す
+  useFocusReturn({ opened });
+  // パネル以外のダイアログの中で押した Esc はそのダイアログだけが閉じるため、パネルは閉じない
+  const contentRef = useRef<HTMLDivElement>(null);
+  useWindowEvent("keydown", (event) => {
+    if (!opened || event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
+    const target = event.target instanceof Element ? event.target : null;
+    // 入力欄などが自分で Esc を扱う要素（Mantine の約束）
+    if (target?.getAttribute("data-mantine-stop-propagation") === "true") return;
+    const dialog = target?.closest('[role="dialog"]') ?? null;
+    if (dialog !== null && dialog !== contentRef.current) return;
+    onClose();
+  });
   return (
     <Drawer.Root
       opened={opened}
@@ -56,11 +69,11 @@ export const SidePanel = ({
       trapFocus={false}
       lockScroll={false}
       closeOnClickOutside={false}
-      returnFocus
+      closeOnEscape={false}
       onEnterTransitionEnd={() => initialFocus?.current?.focus()}
       classNames={{ inner: narrow ? undefined : classes.innerBelowTopbar, content: classes.content }}
     >
-      <Drawer.Content data-position={position} data-height={narrowHeight}>
+      <Drawer.Content ref={contentRef} data-position={position} data-height={narrowHeight}>
         <Drawer.Header component="div" className={classes.header}>
           <div>
             <Drawer.Title className={classes.title}>{title}</Drawer.Title>

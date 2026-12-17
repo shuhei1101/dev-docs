@@ -1,4 +1,4 @@
-import { Button, Group, Modal, Text } from "@mantine/core";
+import { Button, Group, Modal, Text, getDefaultZIndex } from "@mantine/core";
 import { type ReactNode, createContext, useContext, useState } from "react";
 
 
@@ -42,6 +42,8 @@ export const ConfirmDialogProvider = ({
         title={pending?.request.title}
         closeOnClickOutside={false}
         withCloseButton={false}
+        // ほかのダイアログの上で開く
+        zIndex={getDefaultZIndex("modal") + 1}
       >
         <Text size="sm" c="dimmed" component="div">
           {pending?.request.description}

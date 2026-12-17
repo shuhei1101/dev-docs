@@ -229,8 +229,14 @@ export const SourceEditDialog = ({
   const [name] = useState(() =>
     index === null ? "" : (sources[index].id ?? ""),
   );
-  const idRef = useRef<HTMLInputElement | null>(null);
-  const configRef = useRef<HTMLTextAreaElement | null>(null);
+  // 設定画面は閉じると描画から除くため、描いたときにフォーカスがあった要素へ、除くときに戻す
+  const [returnTo] = useState(() => document.activeElement);
+  useEffect(
+    () => () => {
+      if (returnTo instanceof HTMLElement) window.setTimeout(() => returnTo.focus());
+    },
+    [returnTo],
+  );
   const idField = form.register("id");
   const configField = form.register("config");
   const invalidCount = Object.keys(errors).length;
@@ -247,7 +253,6 @@ export const SourceEditDialog = ({
       title={editing ? "配信元を編集" : "配信元を追加"}
       closeOnClickOutside={false}
       size="lg"
-      onEnterTransitionEnd={() => (editing ? configRef : idRef).current?.focus()}
     >
       <form onSubmit={submit} noValidate>
         <Stack gap="md">
@@ -278,11 +283,8 @@ export const SourceEditDialog = ({
               inputWrapperOrder={["label", "input", "description", "error"]}
               error={errors.id?.message}
               autoComplete="off"
+              data-autofocus
               {...idField}
-              ref={(element) => {
-                idField.ref(element);
-                idRef.current = element;
-              }}
             />
           )}
           <Textarea
@@ -294,11 +296,8 @@ export const SourceEditDialog = ({
             placeholder="~/repo/sample-docs/project-index.yaml"
             autosize
             minRows={2}
+            data-autofocus={editing || undefined}
             {...configField}
-            ref={(element) => {
-              configField.ref(element);
-              configRef.current = element;
-            }}
           />
           <SwitchGroup
             id="source-enabled"
