@@ -127,6 +127,8 @@ test.describe("IncludeExcluded", () => {
   // スイッチは Tab で移り、Space で切り替える（正常系）
   test("include_excluded_keyboard", async ({ page }) => {
     await openStory(page, "docs-searchdialog--excluded-count");
+    // 開いたときに検索欄へ移るフォーカスを待ってから、スイッチへ移す
+    await expect(dialog(page).getByRole("combobox")).toBeFocused();
     const toggle = dialog(page).getByRole("switch", { name: "配信元の設定で検索から除外した文書も含める" });
     await toggle.focus();
     await page.keyboard.press("Space");
