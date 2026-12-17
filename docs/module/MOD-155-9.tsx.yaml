@@ -10,7 +10,7 @@ components:
     container: features/docs/doc-view/components/diff-banner.tsx
     usecase: 文書を参照する
     role: 部品
-    summary: 比較元・比較先の選択（shadcn/ui の `Select`）と「差分の強調を解除」を並べる
+    summary: 比較元・比較先の選択（Mantine の `Select`、`searchable`）と「差分の強調を解除」（`Button`）を `Paper` のバーに並べる
     props:
       - name: base
         type: string
@@ -45,10 +45,14 @@ components:
         condition: 「差分の強調を解除」を押す
         mock: なし
         expected: '`onClear` が 1 回'
-    description: '`比較元`・`比較先` のラベルは `text-foreground` で描き、案内の背景 `bg-muted` とのコントラストを 4.5:1 以上にする'
+    description: '`比較元`・`比較先` のラベルは本文の色（`--mantine-color-text`）で描き、案内の背景（`--mantine-color-default-hover`）とのコントラストを 4.5:1 以上にする'
 tags:
   - name: topic:文書
     main: true
   - name: topic:画面
   - name: topic:差分
   - name: topic:リビジョン
+refs:
+  - to: MOD-427-8
+    type: change_together
+    when: '`classes` のクラスの参照を変えるときに、diff-banner.module.css のクラスと突き合わせる。'

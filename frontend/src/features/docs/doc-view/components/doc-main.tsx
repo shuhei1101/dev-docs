@@ -1,3 +1,6 @@
+import { Stack } from "@mantine/core";
+
+import classes from "@/features/docs/doc-view/components/doc-main.module.css";
 import { ConversionErrorAlert } from "@/features/docs/doc-view/components/conversion-error-alert";
 import { DiffBanner } from "@/features/docs/doc-view/components/diff-banner";
 import { DocBody } from "@/features/docs/doc-view/components/doc-body";
@@ -124,10 +127,13 @@ const DocContent = ({ doc, active, refs, ...handlers }: ContentProps) => (
 
 /** 文書の画面の本文の領域（パンくず・文書のヘッダー・差分の案内・本文か変換の失敗か文書の無いタブ） */
 export const DocMain = ({ emptyTab, busy, ...content }: Props) => (
-  <main
+  <Stack
+    component="main"
     id="main"
     tabIndex={-1}
-    className="min-w-0 flex-1 space-y-4 py-6"
+    gap="md"
+    py="lg"
+    className={classes.main}
     aria-busy={busy}
   >
     <DocBreadcrumb
@@ -150,5 +156,5 @@ export const DocMain = ({ emptyTab, busy, ...content }: Props) => (
     ) : (
       <DocContent {...content} editMode={content.search.edit} />
     )}
-  </main>
+  </Stack>
 );

@@ -72,7 +72,8 @@ test("test_metadata_screen_when_locate", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "タグ: n1 の行へ移動" }));
 
   expect(screen.getByRole("tab", { name: /タグ/, selected: true })).toBeInTheDocument();
-  await waitFor(() => expect(tableElement().focusRow).toHaveBeenCalledWith("n1"));
+  // Mantine の Tabs は選んでいないタブの中身も描いたまま隠すため、選んだタブの中の表で確かめる
+  await waitFor(() => expect(tableElement(screen.getByRole("tabpanel")).focusRow).toHaveBeenCalledWith("n1"));
 });
 
 test.each([

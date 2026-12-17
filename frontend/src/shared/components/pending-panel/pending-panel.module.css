@@ -1,0 +1,70 @@
+/* タイトルとボタンの行（約 146px）だけで画面の 25% に収まらない低い画面では、パネル全体を縦にスクロールする。side-panel.module.css の body より優先させるため、同じクラスを重ねる */
+.body.body {
+  @media (height <= 36.59rem) {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  min-width: 0;
+}
+
+.locate {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+  text-underline-offset: rem(2px);
+
+  @mixin hover {
+    text-decoration: underline;
+  }
+}
+
+.value {
+  display: block;
+  margin-top: rem(4px);
+}
+
+.heading {
+  font-weight: 500;
+}
+
+.diff,
+.stderr {
+  margin: rem(4px) 0 0;
+  padding: var(--mantine-spacing-xs);
+  overflow-x: auto;
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-default-hover);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.stderr {
+  white-space: pre-wrap;
+}
+
+/* 追加・削除の行は背景の色で示し、文字は本文の色のまま背景と 4.5:1 の差を保つ */
+.diffLine {
+  display: block;
+
+  &[data-sign="add"] {
+    background-color: var(--mantine-color-green-light);
+  }
+
+  &[data-sign="delete"] {
+    background-color: var(--mantine-color-red-light);
+  }
+}
+
+.mono {
+  font-family: var(--mantine-font-family-monospace);
+}

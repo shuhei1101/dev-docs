@@ -462,3 +462,59 @@ export const EditingCell: Story = {
     await userEvent.click(await canvas.findByText("project-index.yaml を持つフォルダ 1 つ"));
   },
 };
+
+/** 画面設計の最大の長さ（コミットの説明の 200 文字）の 3 倍の 600 文字 */
+const LONG_TEXT_LENGTH = 600;
+
+const withTerms = (rows: MetadataKind["rows"]): MetadataResponse => ({
+  ...metadata,
+  kinds: metadata.kinds.map((item) => (item.id === "terms" ? { ...item, rows } : item)),
+});
+
+/** 表の行は件数の上限が無いため、多い場面は行 500 件 */
+const MANY_COUNT = 500;
+
+/** 長さが `length` の値（用語・別名・説明。別名は切れ目の無い文字）を持つ行 */
+const longTerm = (length: number): MetadataKind["rows"][number] => ({
+  id: `long-${"i".repeat(length)}`,
+  docKind: "terms",
+  docPath: "glossary.yaml",
+  version: "d4e5f6",
+  editable: true,
+  values: {
+    name: "長い用語".repeat(length / 4),
+    aliases: ["a".repeat(length)],
+    description: "説明の文".repeat(length / 4),
+  },
+});
+
+/** `count` 行の用語 */
+const manyTerms = (count: number): MetadataKind["rows"] =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `term-${index + 1}`,
+    docKind: "terms",
+    docPath: "glossary.yaml",
+    version: `v${index + 1}`,
+    editable: true,
+    values: { name: `用語 ${index + 1}`, aliases: [`term-${index + 1}`], description: `用語 ${index + 1} の説明` },
+  }));
+
+/** 長さの上限が無い値（用語・別名・説明）に 600 文字の値を入れる */
+export const LongText: Story = {
+  parameters: { msw: listed(withTerms([longTerm(LONG_TEXT_LENGTH), ...manyTerms(2)])) },
+};
+
+/** 用語集の行が 500 件 */
+export const Many: Story = {
+  parameters: { msw: listed(withTerms(manyTerms(MANY_COUNT))) },
+};
+
+/** 長い値と件数を多いの場面より多くする（値は 2 倍の 1200 文字、行は 600 件） */
+export const OverLimit: Story = {
+  parameters: { msw: listed(withTerms([longTerm(LONG_TEXT_LENGTH * 2), ...manyTerms(MANY_COUNT + 100)])) },
+};
+
+/** 選んでいる種類の行が 0 件 */
+export const Empty: Story = {
+  parameters: EmptyKind.parameters,
+};

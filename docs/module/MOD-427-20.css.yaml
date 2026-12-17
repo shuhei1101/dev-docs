@@ -1,0 +1,48 @@
+id: MOD-427-20
+title: 画面 / 文書の画面 / doc-view-screen.module.css
+lead: 文書の画面（doc-view-screen.tsx）のスタイルを受け持ち、doc-view-screen.module.css を修正するときに参照する。
+styles:
+  - name: docViewScreen
+    title: 文書の画面のスタイル
+    container: features/docs/doc-view/doc-view-screen.module.css
+    usecase: 文書を参照する
+    role: スタイル
+    summary: '`DocViewScreen` の部品に付ける CSS Modules のクラス'
+    values:
+      - class_name: screen
+        target: '`div`'
+        value: '`display: flex; flex-direction: column; height: 100dvh; overflow: hidden`'
+      - class_name: tabs
+        target: '`div`'
+        value: '`flex-shrink: 0; padding: 0 var(--mantine-spacing-sm); background-color: var(--mantine-color-body)`'
+      - class_name: columns
+        target: '`div`'
+        value: '`display: flex; flex: 1; min-height: 0; padding: 0 var(--mantine-spacing-md)`'
+      - class_name: sidebar
+        target: '`div`'
+        value: '`display: none; flex-shrink: 0; width: var(--doc-sidebar-width); padding: var(--mantine-spacing-xs) 0; overflow-y: auto`'
+        notes: 'サイドバー・スプリッター・開閉のボタンは、骨格を切り替える幅（sm）以上だけに出す。`@media (min-width: $mantine-breakpoint-sm)` の中は `display: block`'
+      - class_name: sidebarHead
+        target: '`div`'
+        value: '`display: flex; justify-content: flex-end`'
+      - class_name: resizer
+        target: '`div`'
+        value: '`display: none; margin-right: var(--mantine-spacing-sm)`'
+        notes: '`@media (min-width: $mantine-breakpoint-sm)` の中は `display: flex`'
+      - class_name: closedToggle
+        target: '`div`'
+        value: '`display: none; flex-shrink: 0; margin-right: var(--mantine-spacing-sm); padding: var(--mantine-spacing-xs) 0`'
+        notes: '`@media (min-width: $mantine-breakpoint-sm)` の中は `display: block`'
+      - class_name: scroll
+        target: '`div`'
+        value: '`flex: 1; min-width: 0; overflow-y: auto`'
+refs:
+  - to: MOD-155-20
+    type: change_together
+    when: クラスを追加する・名前を変えるときに、doc-view-screen.tsx の `classes` の参照と突き合わせる。
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:文書
+  - name: topic:画面

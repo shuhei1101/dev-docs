@@ -1,0 +1,28 @@
+id: MOD-427-23
+title: 画面 / 文書の画面 / comment-panel.module.css
+lead: コメントのパネル（comment-panel.tsx）のスタイルを受け持ち、comment-panel.module.css を修正するときに参照する。
+styles:
+  - name: commentPanel
+    title: コメントのパネルのスタイル
+    container: features/docs/shared/comments/comment-panel.module.css
+    usecase: コメントを溜める
+    role: スタイル
+    summary: '`CommentPanel` の部品に付ける CSS Modules のクラス'
+    values:
+      - class_name: list
+        target: '`SidePanel` の `bodyClassName`（コメントの一覧の入れ物）'
+        value: 宣言なし（条件の中だけで指定する）
+        notes: '見出しと操作のバーを残すと一覧にコメント 1 件分を残せない低い画面では、パネル全体を縦にスクロールする。`@media (height <= 19.1rem)` の中は `flex: none; overflow: visible`'
+      - class_name: body
+        target: コメントの本文の `Text`
+        value: '`white-space: pre-wrap; overflow-wrap: anywhere`'
+refs:
+  - to: MOD-155-35
+    type: change_together
+    when: クラスを追加する・名前を変えるときに、comment-panel.tsx の `classes` の参照と突き合わせる。
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:文書
+  - name: topic:画面

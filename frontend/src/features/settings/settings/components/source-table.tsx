@@ -1,8 +1,9 @@
-import { Link } from "@tanstack/react-router";
+import { ActionIcon, Group, Stack, Text, Tooltip } from "@mantine/core";
 import { Pencil, Trash2 } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 
+import classes from "@/features/settings/settings/components/source-table.module.css";
 import { StatusBadge } from "@/features/settings/settings/components/status-badge";
 import type {
   MdmarkTableColumn,
@@ -12,14 +13,9 @@ import type {
   MdmarkTableState,
 } from "@/shared/adapters/mdmark";
 import type { SettingsSourceRow } from "@/shared/api/generated/model";
-import { Button } from "@/shared/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/components/ui/tooltip";
 import { useCellContainers, useMdmarkElement } from "@/shared/hooks/use-mdmark-element";
 import { createTableStateStore } from "@/shared/stores/table-state-store";
+import { AnchorLink } from "@/shared/components/router-link/router-link";
 
 type Props = {
   sources: SettingsSourceRow[];
@@ -41,7 +37,7 @@ export const SourceTable = ({ sources, onEdit, onRemove }: Props) => {
   const containerOf = useCellContainers();
 
   const columns = useMemo<MdmarkTableColumn[]>(() => {
-    const portal = (key: string) => (_value: unknown, row: MdmarkTableRow) => containerOf(row.key, key);
+    const portal = (key: string) => ({ row }: { row: MdmarkTableRow }) => containerOf(row.key, key);
     return [
       { key: "id", title: "配信元", pinned: true, render: portal("id") },
       { key: "config", title: "設定ファイル", render: portal("config") },
@@ -81,7 +77,7 @@ export const SourceTable = ({ sources, onEdit, onRemove }: Props) => {
   );
 
   return (
-    <div className="min-w-0">
+    <div className={classes.root}>
       <mdmark-table ref={tableRef} aria-label="配信元の表" />
       {sources.map((source, index) => (
         <SourceCells
@@ -113,54 +109,46 @@ const SourceCells = ({ source, index, containerOf, onEdit, onRemove }: SourceCel
   return (
     <>
       {createPortal(
-        <div className="space-y-0.5">
+        <Stack gap="xs">
           {source.status === "serving" && source.id ? (
-            <Link to="/$source" params={{ source: source.id }} className="font-mono text-primary hover:underline">
+            <AnchorLink to="/$source" params={{ source: source.id }} className={classes.mono}>
               {source.id}
-            </Link>
+            </AnchorLink>
           ) : (
-            <span className="font-mono">{source.id}</span>
+            <span className={classes.mono}>{source.id}</span>
           )}
           {source.outsideRead === false && (
-            <p className="text-xs text-muted-foreground">範囲の外から参照できません</p>
+            <Text size="xs" c="dimmed">
+              範囲の外から参照できません
+            </Text>
           )}
-        </div>,
+        </Stack>,
         containerOf(key, "id"),
       )}
       {createPortal(
-        <div className="space-y-0.5">
+        <Stack gap="xs">
           {source.config.map((file) => (
-            <p key={file} className="font-mono text-xs break-all">
+            <Text key={file} size="xs" className={classes.file}>
               {file}
-            </p>
+            </Text>
           ))}
-        </div>,
+        </Stack>,
         containerOf(key, "config"),
       )}
       {createPortal(<StatusBadge source={source} />, containerOf(key, "status"))}
       {createPortal(
-        <div className="flex gap-1">
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button variant="ghost" size="icon-sm" aria-label={`${name} を編集`} onClick={() => onEdit(index)} />
-              }
-            >
-              <Pencil />
-            </TooltipTrigger>
-            <TooltipContent>{`${name} を編集`}</TooltipContent>
+        <Group gap="xs" wrap="nowrap">
+          <Tooltip label={`${name} を編集`}>
+            <ActionIcon aria-label={`${name} を編集`} onClick={() => onEdit(index)}>
+              <Pencil size={16} />
+            </ActionIcon>
           </Tooltip>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button variant="ghost" size="icon-sm" aria-label={`${name} を削除`} onClick={() => onRemove(index)} />
-              }
-            >
-              <Trash2 />
-            </TooltipTrigger>
-            <TooltipContent>{`${name} を削除`}</TooltipContent>
+          <Tooltip label={`${name} を削除`}>
+            <ActionIcon aria-label={`${name} を削除`} onClick={() => onRemove(index)}>
+              <Trash2 size={16} />
+            </ActionIcon>
           </Tooltip>
-        </div>,
+        </Group>,
         containerOf(key, "actions"),
       )}
     </>

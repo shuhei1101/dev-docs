@@ -201,7 +201,8 @@ test.describe("絞り込み", () => {
     await expect(table).toContainText("旧称");
     await expect(table).not.toContainText("配信元");
     await filter.fill("存在しない");
-    await expect(page.getByText("「存在しない」に一致する行はありません。")).toBeVisible();
+    // 選んでいない種類のタブの中身は描いたまま隠れているため、選んでいるタブの中で探す
+    await expect(page.getByRole("tabpanel").getByText("「存在しない」に一致する行はありません。")).toBeVisible();
   });
 });
 
@@ -729,6 +730,31 @@ test.describe("絞り込みの URL", () => {
 
     await expect(page).toHaveURL(/[?&]q=%E9%85%8D%E4%BF%A1%E5%85%83/);
     await expect(table).toContainText("配信元");
+  });
+});
+
+test.describe("トップバーの明暗", () => {
+  // `colorSchemeToggle` で明暗を OS に従う → ライト → ダーク → OS に従うの順で切り替え、ブラウザに保存する（正常系）
+  test("topbar_color_scheme_toggle", async ({ page }) => {
+    // 準備（OS の明暗をダークにして、OS に従う状態とライト・ダークに固定した状態を区別する）
+    await page.emulateMedia({ colorScheme: "dark" });
+    await open(page);
+    const banner = page.getByRole("banner");
+    const html = page.locator("html");
+    const stored = () =>
+      page.evaluate(() => localStorage.getItem("dev-docs:v1:shared:preferences"));
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
+    // 実行・検証
+    await banner.getByRole("button", { name: "明暗: OS に従う（押すとライト）" }).click();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "light");
+    expect(await stored()).toContain('"colorScheme":"light"');
+    await banner.getByRole("button", { name: "明暗: ライト（押すとダーク）" }).click();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
+    expect(await stored()).toContain('"colorScheme":"dark"');
+    await banner.getByRole("button", { name: "明暗: ダーク（押すと OS に従う）" }).click();
+    await expect(banner.getByRole("button", { name: "明暗: OS に従う（押すとライト）" })).toBeVisible();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
+    expect(await stored()).toContain('"colorScheme":"auto"');
   });
 });
 

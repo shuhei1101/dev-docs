@@ -3,7 +3,8 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 import { legacyKeyStorage } from "@/shared/stores/legacy-key-storage";
 
-export type ColorScheme = "light" | "dark" | "system";
+/** 明暗（`auto` は OS の設定に従う）。Mantine の color scheme の値 */
+export type ColorScheme = "auto" | "light" | "dark";
 
 /** 文書の画面のサイドバーの幅（CSS px）。既定は 15rem */
 export const SIDEBAR_WIDTH = { min: 192, max: 480, initial: 240 } as const;
@@ -27,7 +28,7 @@ type PreferencesState = {
 export const usePreferencesStore = create<PreferencesState>()(
   persist(
     (set) => ({
-      colorScheme: "system",
+      colorScheme: "auto",
       singleKeyShortcuts: true,
       sidebarOpen: true,
       sidebarWidth: SIDEBAR_WIDTH.initial,
@@ -39,7 +40,13 @@ export const usePreferencesStore = create<PreferencesState>()(
     }),
     {
       name: "dev-docs:v1:shared:preferences",
-      version: 1,
+      version: 2,
+      // 明暗の「OS に従う」を `system` で保存していた版を `auto` に移す
+      migrate: (persisted, version) => {
+        const state = persisted as Omit<Partial<PreferencesState>, "colorScheme"> & { colorScheme?: string };
+        if (version < 2 && state.colorScheme === "system") return { ...state, colorScheme: "auto" };
+        return state;
+      },
       storage: createJSONStorage(() =>
         legacyKeyStorage(() => localStorage, "dev-docs:preferences"),
       ),

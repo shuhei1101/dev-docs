@@ -15,9 +15,10 @@ functions:
       type: void
       description: 何も返却しない
     process: |-
-      1. `createQueryClient()` で QueryClient を作る（QueryClient の作成）
-      2. `createAppRouter({queryClient})` でルーターを作る（ルーターの作成）
-      3. `createRoot(document.getElementById("root")!)` に `<StrictMode><AppProviders queryClient><RouterProvider router /></AppProviders></StrictMode>` を描く
+      1. `@mantine/core/styles.layer.css`・`@mantine/notifications/styles.layer.css`・`@/shared/styles/index.css` を読み込む（Mantine の CSS を層 `mantine` に入れ、CSS Modules を優先させる）
+      2. `createQueryClient()` で QueryClient を作る（QueryClient の作成）
+      3. `createAppRouter({queryClient})` でルーターを作る（ルーターの作成）
+      4. `createRoot(document.getElementById("root")!)` に `<StrictMode><AppProviders queryClient><RouterProvider router /><InitialLoading router /></AppProviders></StrictMode>` を描く
 notes:
   補足: ルーターと Provider を組んで `#root` に描く。
 tags:

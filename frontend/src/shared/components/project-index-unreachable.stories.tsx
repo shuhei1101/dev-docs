@@ -1,3 +1,4 @@
+import { Container } from "@mantine/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 
@@ -9,9 +10,9 @@ const meta = {
   args: { address: "http://127.0.0.1:8786", onReload: fn() },
   decorators: [
     (Story) => (
-      <div className="mx-auto max-w-xl p-8">
+      <Container size="sm" py="xl">
         <Story />
-      </div>
+      </Container>
     ),
   ],
 } satisfies Meta<typeof ProjectIndexUnreachableAlert>;

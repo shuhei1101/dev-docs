@@ -1,0 +1,120 @@
+id: MOD-427-6
+title: 画面 / 共通 / side-panel.tsx
+lead: 画面を操作したまま開いておく横のパネル（広い幅は右、狭い幅は下から出す、モーダルにしないパネル）を受け持ち、共通の side-panel.tsx を修正するときに参照する。
+enums:
+  - name: SidePanelHeight
+    title: 狭い幅の高さ
+    container: shared/components/side-panel/side-panel.tsx
+    usecase: 共通
+    summary: 狭い幅で下から出すときの高さの上限
+    values:
+      - value: tall
+        title: 高い
+        description: 画面の高さの 75%（コメントのパネル・Markdown の項目のパネル）
+      - value: short
+        title: 低い
+        description: 画面の高さの 25%（レビュー中のパネル）
+components:
+  - name: SidePanel
+    title: 横のパネル
+    kind: コンポーネント
+    container: shared/components/side-panel/side-panel.tsx
+    usecase: 共通
+    role: 部品
+    summary: Mantine の `Drawer.Root` をモーダルにしない指定で開き、広い幅（テーマの `sm` 以上）は右、狭い幅は下から出す
+    props:
+      - name: opened
+        type: boolean
+        required: true
+        description: 開いているか
+      - name: onClose
+        type: () => void
+        required: true
+        description: 閉じるボタン・Esc で閉じる
+      - name: title
+        type: ReactNode
+        required: true
+        description: 見出し
+      - name: description
+        type: ReactNode
+        required: false
+        description: 見出しの下の説明
+      - name: size
+        type: '"xs" | "sm" | "md" | "lg"'
+        required: true
+        description: 広い幅の幅（`Drawer` の `size`）
+      - name: narrowHeight
+        type: SidePanelHeight
+        required: true
+        description: 狭い幅の高さの上限
+      - name: bodyClassName
+        type: string
+        required: false
+        description: 本文の領域に追加するクラス（低い画面でパネル全体をスクロールする指定など）
+      - name: footer
+        type: ReactNode
+        required: false
+        description: 狭い幅でパネルの下に残すボタンの行（広い幅は本文の末尾に並べる）
+      - name: initialFocus
+        type: RefObject<HTMLElement | null>
+        required: false
+        description: 開いたときにフォーカスを移す要素
+      - name: children
+        type: ReactNode
+        required: true
+        description: 本文
+    description: '`Drawer.Root` に `trapFocus={false}`・`lockScroll={false}`・`closeOnClickOutside={false}`・`closeOnEscape={false}` を指定し、パネルを開いたまま画面を操作できるようにする（Esc と閉じるボタンでは閉じる）。Esc は `@mantine/hooks` の `useWindowEvent` で受け、パネル以外のダイアログ（`role="dialog"`）の中で押した Esc はそのダイアログだけを閉じるため、パネルを閉じない。部品が既定の動作を取り消した（`preventDefault`）Esc と、`data-mantine-stop-propagation="true"` を持つ要素で押した Esc も、パネルを閉じない。幅はテーマの `breakpoints.sm` の `useMediaQuery`（`getInitialValueInEffect: false` で最初の描画から判定）で決め、狭い幅は `position="bottom"`・`size="auto"`、広い幅は `position="right"`・`size` にする。広い幅は `inner` にトップバーの下から出すクラスを付ける。`Drawer.Content` に `data-position`・`data-height` を付け、CSS Modules（`side-panel.module.css`、MOD-427-33）が狭い幅の高さの上限を `75dvh`・`25dvh` にする。見出しの行（`Drawer.Header`）と狭い幅のボタンの行を残して、その間の本文の領域（`Drawer.Body`、`tabIndex={0}`）を縦にスクロールさせる。開き終えたら（`onEnterTransitionEnd`）`initialFocus` へフォーカスを移す。`trapFocus={false}` では `Drawer` の `returnFocus` が有効にならないため、`@mantine/hooks` の `useFocusReturn`（`opened`）で、閉じたら開く前にフォーカスがあった要素へ戻す'
+    unit_tests:
+      - name: test_side_panel
+        case: 正常
+        summary: 広い幅
+        condition: 幅 1280px で `opened` にし、`footer` にボタンを指定する
+        mock: '`window.matchMedia`（`min-width: 48em` に該当する偽物）'
+        expected: '`role="dialog"` のパネルが見出しを名前に持ち、`data-position="right"` で、ボタンが本文の領域の中にある'
+      - name: test_side_panel_when_narrow
+        case: 正常
+        summary: 狭い幅
+        condition: 幅 390px で `narrowHeight="short"` にして開く
+        mock: '`window.matchMedia`（該当しない偽物）'
+        expected: '`data-position="bottom"`・`data-height="short"` で、ボタンが本文の領域の外（下）にある'
+      - name: test_side_panel_when_outside_click
+        case: 正常
+        summary: モーダルにしない
+        condition: 開いたままパネルの外部のボタンを押し、続けて Esc を押す
+        mock: '`onClose`（`vi.fn`）'
+        expected: 外部のボタンの押下が届き、外部の押下では `onClose` が呼ばれず、Esc で 1 回呼ばれる
+      - name: test_side_panel_when_closed
+        case: 正常
+        summary: 閉じたらフォーカスを戻す
+        condition: パネルの外部のボタンにフォーカスを移して `opened` にし、続けて閉じる
+        mock: なし
+        expected: 外部のボタンにフォーカスが戻る
+      - name: test_side_panel_when_escape_in_dialog
+        case: 正常
+        summary: ほかのダイアログの中の Esc では閉じない
+        condition: 開いたままパネル以外の `role="dialog"` の中のボタンにフォーカスを移して Esc を押す
+        mock: '`onClose`（`vi.fn`）'
+        expected: '`onClose` が呼ばれない'
+refs:
+  - to: CMP-155-4
+    type: requires
+    when: パネルの幅・高さ・閉じ方を変えるときに、レビュー中のパネルの部品の構成と突き合わせる。
+  - to: SCR-155-1
+    item: elements[コメントのパネル]
+    type: requires
+    when: 狭い幅の高さを変えるときに、補足『狭い幅の高さ』と突き合わせる。
+  - to: MOD-427-33
+    type: change_together
+    when: '`classes` のクラスの参照を変えるときに、side-panel.module.css のクラスと突き合わせる。'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `SidePanel`・`SidePanelHeight` | `Sheet`・`Drawer`・パネル・`modal={false}`・狭い幅の高さ | コメントのパネル（MOD-155-35）・Markdown の項目のパネル（MOD-155-233）・レビュー中のパネル（MOD-155-224）の shadcn/ui の `Sheet`（この PR で除く）と `index.css` の `max-h-sheet`・`max-h-review-sheet` | 既存を広げる（共通の配置先へ移す）。3 か所で同じ見た目のコード（モーダルにしない・広い幅は右・狭い幅は下・見出しとボタンの行を残す）になり、違いは幅と高さの値だけで分岐用の引数は増えない |
+tags:
+  - name: tool:mantine
+  - name: topic:パネル
+  - name: topic:部品
+  - name: topic:レスポンシブ
+test_files:
+  - tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx

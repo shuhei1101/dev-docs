@@ -1,7 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { toast } from "sonner";
 import { expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
 
@@ -9,8 +8,9 @@ import { useSaveSources } from "@/features/settings/settings/queries";
 import { settingsSource, settingsView } from "@tests/helpers/fixtures";
 import { server } from "@tests/helpers/msw-server";
 import { createTestQueryClient } from "@tests/helpers/render";
+import { toast } from "@/shared/lib/toast";
 
-vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock("@/shared/lib/toast", () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
 test("test_use_save_sources", async () => {
   const queryClient = createTestQueryClient();

@@ -1,0 +1,62 @@
+id: LIB-155-43
+title: postcss-preset-mantine
+kind: ライブラリ
+lead: Mantine の CSS Modules の記法（`rem()`・`@mixin`）を CSS に変換する PostCSS のプリセット。
+purl: pkg:npm/postcss-preset-mantine
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - frontend/postcss.config.mjs
+upstream: mantinedev/postcss-preset-mantine
+verification:
+  state: 済
+  date: '2026-12-16'
+  detail: '`npm run build` で書き出した CSS で、`rem()` が `calc({値}rem * var(--mantine-scale))`、`@mixin smaller-than $mantine-breakpoint-md` が `@media (width<=61.9938em)`、`@mixin hover` が `@media (hover:hover)` に変換されることを確認した'
+version:
+  current: 1.18.0
+  latest: 1.18.0
+  checked_on: '2026-12-16'
+  source: package.json
+  pinning: 完全一致で固定する
+license: MIT（商用利用可）
+official_url: https://mantine.dev/styles/postcss-preset/
+docs_url: https://mantine.dev/styles/postcss-preset/
+catalogs:
+  - name: パッケージ
+    version: 1.18.0
+    entries:
+      - name: postcss-preset-mantine
+        kind: PostCSS のプラグイン
+        purpose: '`rem()`・`em()`・`@mixin` を CSS に変換する'
+      - name: postcss-simple-vars
+        kind: PostCSS のプラグイン
+        purpose: '`$mantine-breakpoint-*` のブレークポイントの変数を値に置き換える'
+      - name: postcss
+        kind: ライブラリ
+        purpose: Vite が `frontend/postcss.config.mjs` を読み込んで変換する
+  - name: 記法
+    version: 1.18.0
+    entries:
+      - name: rem() / em()
+        kind: 関数
+        purpose: px の数を `--mantine-scale` を掛けた rem・em に変換する
+      - name: '@mixin light / @mixin dark'
+        kind: 記法
+        purpose: ライトとダークで値を分ける
+      - name: '@mixin hover'
+        kind: 記法
+        purpose: hover を持つ端末だけにホバーの見た目を付ける
+      - name: '@mixin smaller-than / @mixin larger-than'
+        kind: 記法
+        purpose: ブレークポイントの変数で画面幅ごとの見た目を分ける
+        description: '`@mixin smaller-than $mantine-breakpoint-md` は `width<=61.9938em` の media query になる'
+limitations:
+  - item: ブレークポイントの変数の値
+    content: '`postcss-simple-vars` の変数はテーマを参照しないため、`frontend/postcss.config.mjs` に Mantine の既定のブレークポイントと同じ値を記載する'
+tags:
+  - name: tool:postcss
+    main: true
+  - name: tool:mantine
+  - name: topic:ライブラリ
+  - name: topic:css
+  - name: action:変換

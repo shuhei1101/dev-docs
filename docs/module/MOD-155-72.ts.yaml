@@ -7,13 +7,13 @@ stores:
     container: shared/stores/preferences.ts
     usecase: 共通
     role: ストア
-    summary: Zustand の `persist`（`localStorage`、キー `dev-docs:v1:shared:preferences`、`version` 1。旧キー `dev-docs:preferences` は `legacyKeyStorage` で移し替える）で保存する画面の設定
+    summary: 'Zustand の `persist`（`localStorage`、キー `dev-docs:v1:shared:preferences`、`version` 2。旧キー `dev-docs:preferences` は `legacyKeyStorage` で移し替え、`version` 1 の `colorScheme: "system"` は `migrate` で `auto` に移す）で保存する画面の設定'
     state:
       - name: colorScheme
         title: 明暗
-        type: '"light" | "dark" | "system"'
-        initial: '"system"'
-        description: トップバーの明暗の切り替え
+        type: '"auto" | "light" | "dark"'
+        initial: '"auto"'
+        description: 明暗（`auto` は OS に従う）。Mantine の `colorSchemeManager`（MOD-427-3）が取得と保存をする
       - name: singleKeyShortcuts
         title: 1 文字のショートカット
         type: boolean
@@ -37,14 +37,14 @@ stores:
         scope: public
         args:
           - name: value
-            type: '"light" | "dark" | "system"'
+            type: '"auto" | "light" | "dark"'
             required: true
             passing: positional
             description: 新しい明暗
         returns:
           type: void
           description: 何も返却しない
-        process: 1. `colorScheme` を書き換える（`<html>` の `dark` クラスは提供元のテーマが合わせる）
+        process: 1. `colorScheme` を書き換える（Mantine の明暗は `colorSchemeManager` の `subscribe` で合わせる）
       - name: setSingleKeyShortcuts
         title: 1 文字のショートカットの設定
         kind: 関数

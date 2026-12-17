@@ -98,19 +98,27 @@ test.describe("トップバー", () => {
     await expect(page.getByRole("dialog", { name: "文書を検索" })).toBeVisible();
   });
 
-  // 明暗のボタンで明暗を切り替え、ブラウザに保存する（正常系）
+  // `colorSchemeToggle` で明暗を OS に従う → ライト → ダーク → OS に従うの順で切り替え、ブラウザに保存する（正常系）
   test("topbar_color_scheme_toggle", async ({ page }) => {
-    // 準備
+    // 準備（OS の明暗をダークにして、OS に従う状態とライト・ダークに固定した状態を区別する）
+    await page.emulateMedia({ colorScheme: "dark" });
     await open(page, "/sample/docs/no-such", missingDoc);
-    const toggle = page.getByRole("button", { name: "明暗を固定する" });
-    // 実行
-    await toggle.click();
-    // 検証
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
-    const stored = await page.evaluate(() =>
-      localStorage.getItem("dev-docs:v1:shared:preferences"),
-    );
-    expect(stored).toContain('"colorScheme":"dark"');
+    const banner = page.getByRole("banner");
+    const html = page.locator("html");
+    const stored = () =>
+      page.evaluate(() => localStorage.getItem("dev-docs:v1:shared:preferences"));
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
+    // 実行・検証
+    await banner.getByRole("button", { name: "明暗: OS に従う（押すとライト）" }).click();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "light");
+    expect(await stored()).toContain('"colorScheme":"light"');
+    await banner.getByRole("button", { name: "明暗: ライト（押すとダーク）" }).click();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
+    expect(await stored()).toContain('"colorScheme":"dark"');
+    await banner.getByRole("button", { name: "明暗: ダーク（押すと OS に従う）" }).click();
+    await expect(banner.getByRole("button", { name: "明暗: OS に従う（押すとライト）" })).toBeVisible();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
+    expect(await stored()).toContain('"colorScheme":"auto"');
   });
 
   // コメントのボタンを出さない（正常系）
@@ -192,7 +200,7 @@ test.describe("見つからなかったものの詳細", () => {
   test("details_when_doc_missing", async ({ page }) => {
     await open(page, "/sample/docs/no-such", missingDoc);
     await expect(page.getByText("開こうとしたパス")).toBeVisible();
-    await expect(page.locator("dd", { hasText: "docs/no-such" })).toHaveClass(/font-mono/);
+    await expect(page.locator("dd", { hasText: "docs/no-such" })).toHaveCSS("font-family", /monospace/);
   });
 
   // 無いリビジョンは開こうとしたリビジョンと既定のリビジョンを出す（正常系）
@@ -251,12 +259,12 @@ test.describe("設定を開く", () => {
   test("settings_link_variant", async ({ page }) => {
     // 準備・実行
     await open(page, "/sample/docs/no-such", missingDoc);
-    const outline = await page.getByRole("link", { name: "設定を開く" }).getAttribute("class");
+    const outline = await page.getByRole("link", { name: "設定を開く" }).getAttribute("data-variant");
     await open(page, "/broken/docs/a", notServed, BROKEN_VIEW);
-    const primary = await page.getByRole("link", { name: "設定を開く" }).getAttribute("class");
+    const primary = await page.getByRole("link", { name: "設定を開く" }).getAttribute("data-variant");
     // 検証
-    expect(outline).toContain("border-border");
-    expect(primary).toContain("bg-primary");
+    expect(outline).toBe("default");
+    expect(primary).toBe("filled");
   });
 
   // クリックで設定画面を開く（正常系）

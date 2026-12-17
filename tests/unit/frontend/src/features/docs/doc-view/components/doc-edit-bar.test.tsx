@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 
@@ -7,6 +7,7 @@ import { upsertBodyEdit } from "@/features/docs/doc-view/edit";
 import type { DocumentEdit } from "@/shared/api/generated/model";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import { docEdit } from "@tests/helpers/fixtures";
+import { renderWithTheme } from "@tests/helpers/render";
 
 const yamlEdit = docEdit() as unknown as DocumentEdit;
 
@@ -16,7 +17,7 @@ beforeEach(() => {
 
 test("test_doc_edit_bar", async () => {
   const onModeChange = vi.fn();
-  render(
+  renderWithTheme(
     <DocEditBar
       source="s"
       edit={yamlEdit}
@@ -37,7 +38,7 @@ test("test_doc_edit_bar_when_markdown", async () => {
     blocks: [],
     titleBlock: null,
   }) as unknown as DocumentEdit;
-  const { rerender } = render(
+  const { rerender } = renderWithTheme(
     <DocEditBar
       source="s"
       edit={markdownEdit}
@@ -73,7 +74,7 @@ test("test_doc_edit_bar_when_other_mode_pending", () => {
     value: "y",
   });
 
-  render(
+  renderWithTheme(
     <DocEditBar
       source="s"
       edit={yamlEdit}
@@ -82,10 +83,8 @@ test("test_doc_edit_bar_when_other_mode_pending", () => {
     />,
   );
 
-  expect(
-    screen.getByRole("button", { name: "表示した場所で修正" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("button", { name: "ファイル全体" })).toBeDisabled();
+  expect(screen.getByRole("radio", { name: "表示した場所で修正" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "ファイル全体" })).toBeDisabled();
   expect(
     screen.getByText(
       "表示した場所で修正の変更をコミットするか元に戻すと切り替えられます。",

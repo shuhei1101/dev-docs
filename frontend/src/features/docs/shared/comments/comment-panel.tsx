@@ -1,7 +1,7 @@
-import { X } from "lucide-react";
+import { Button, Group, Stack, Text, Textarea } from "@mantine/core";
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { toast } from "sonner";
+import { toast } from "@/shared/lib/toast";
 
 import {
   buildIssueUrl,
@@ -18,28 +18,14 @@ import type {
   MdmarkCommentListItem,
 } from "@/shared/adapters/mdmark";
 import type { GitHubTarget } from "@/shared/api/generated/model";
-import { Button } from "@/shared/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/shared/components/ui/sheet";
-import { Textarea } from "@/shared/components/ui/textarea";
+import { SidePanel } from "@/shared/components/side-panel/side-panel";
 import {
   type MdmarkEventHandlers,
   useCellContainers,
   useMdmarkElement,
 } from "@/shared/hooks/use-mdmark-element";
-import { useMediaQuery } from "@/shared/hooks/use-media-query";
-import { cn } from "@/shared/lib/utils";
 
-/**
- * 狭い幅のパネル（画面の高さの 75% 以内）。見出しを残し、その下のコメントの一覧を縦にスクロールする。
- * 見出しと操作のバーを残すと一覧にコメント 1 件分を残せない低い画面では、パネル全体を縦にスクロールする
- */
-const NARROW_CONTENT = "max-h-sheet w-full gap-0 overflow-y-auto";
-const NARROW_LIST = "min-h-0 short-comment-sheet:flex-none short-comment-sheet:overflow-visible";
+import classes from "@/features/docs/shared/comments/comment-panel.module.css";
 
 const EMPTY_TEXT = "コメントはありません。本文の文字列を選ぶと追加できます。";
 
@@ -104,40 +90,36 @@ const CommentEditForm = ({ initial, onSave, onCancel }: EditFormProps) => {
     onSave(draft);
   };
   return (
-    <div className="space-y-2">
+    <Stack gap="xs">
       <Textarea
         aria-label="コメント"
-        // mdmark の本文の中では box-sizing が border-box でなく、枠からはみ出す
-        className="box-border"
-        aria-invalid={blank || undefined}
+        autosize
+        minRows={3}
+        error={blank ? BLANK_MESSAGE : undefined}
+        errorProps={{ id: errorId }}
         aria-describedby={blank ? errorId : undefined}
         value={draft}
         // 修正を始めたコメントの修正欄へフォーカスを移す
         // eslint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
         onChange={(event) => setDraft(event.target.value)}
+        // 修正欄の Esc でパネル（Drawer）を閉じない
+        data-mantine-stop-propagation
         onKeyDown={(event) => {
           if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
-          // パネルの Sheet を閉じない
-          event.stopPropagation();
           event.preventDefault();
           onCancel();
         }}
       />
-      {blank && (
-        <p id={errorId} className="text-sm text-destructive">
-          {BLANK_MESSAGE}
-        </p>
-      )}
-      <div className="flex justify-end gap-2">
-        <Button variant="ghost" size="sm" onClick={onCancel}>
+      <Group justify="flex-end" gap="xs">
+        <Button variant="subtle" onClick={onCancel}>
           キャンセル
         </Button>
-        <Button size="sm" onClick={save}>
+        <Button variant="filled" onClick={save}>
           保存
         </Button>
-      </div>
-    </div>
+      </Group>
+    </Stack>
   );
 };
 
@@ -145,7 +127,6 @@ const CommentEditForm = ({ initial, onSave, onCancel }: EditFormProps) => {
 export const CommentPanel = ({ open, onOpenChange, github, onLocate }: Props) => {
   const comments = useCommentStore((state) => state.comments);
   const { setSelectedIds, update, remove, restore } = useCommentStore.getState();
-  const narrow = useMediaQuery("(max-width: 47.99rem)");
   // 修正中のコメントの ID
   const [editing, setEditing] = useState<string | null>(null);
   const containerOf = useCellContainers();
@@ -198,7 +179,7 @@ export const CommentPanel = ({ open, onOpenChange, github, onLocate }: Props) =>
     if (editing === id) setEditing(null);
     const removed = remove(id);
     if (removed === null) return;
-    toast("コメントを削除しました。", {
+    toast.info("コメントを削除しました。", {
       action: {
         label: "元に戻す",
         onClick: () => restore(removed.comment, removed.index),
@@ -207,23 +188,21 @@ export const CommentPanel = ({ open, onOpenChange, github, onLocate }: Props) =>
   };
 
   return (
-    <Sheet modal={false} disablePointerDismissal open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={narrow ? "bottom" : "right"}
-        showCloseButton={false}
-        overlay={false}
-        className={narrow ? NARROW_CONTENT : "top-12! bottom-0! h-auto! w-96 max-w-full"}
-      >
-        <SheetHeader className={cn("flex-row items-center justify-between", narrow && "shrink-0")}>
-          <SheetTitle>
-            コメント{" "}
-            <span className="text-sm font-normal text-muted-foreground">{comments.length} 件</span>
-          </SheetTitle>
-          <Button variant="ghost" size="icon" aria-label="閉じる" onClick={() => onOpenChange(false)}>
-            <X />
-          </Button>
-        </SheetHeader>
-        <div className={cn("comment-panel-list flex-1 overflow-y-auto px-4 pb-4", narrow && NARROW_LIST)}>
+    <SidePanel
+      opened={open}
+      onClose={() => onOpenChange(false)}
+      title={
+        <>
+          コメント{" "}
+          <Text component="span" size="sm" c="dimmed">
+            {comments.length} 件
+          </Text>
+        </>
+      }
+      size="sm"
+      narrowHeight="tall"
+      bodyClassName={`comment-panel-list ${classes.list}`}
+    >
           <CommentList
             props={{
               comments: items,
@@ -268,14 +247,14 @@ export const CommentPanel = ({ open, onOpenChange, github, onLocate }: Props) =>
                   onCancel={() => setEditing(null)}
                 />
               ) : (
-                <p className="text-sm whitespace-pre-wrap wrap-anywhere">{comment.body}</p>
+                <Text size="sm" className={classes.body}>
+                  {comment.body}
+                </Text>
               ),
               containerOf(comment.id, BODY_SLOT),
               comment.id,
             ),
           )}
-        </div>
-      </SheetContent>
-    </Sheet>
+    </SidePanel>
   );
 };

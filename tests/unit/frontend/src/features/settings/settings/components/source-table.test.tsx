@@ -4,7 +4,6 @@ import { useState } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { SourceTable } from "@/features/settings/settings/components/source-table";
-import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { settingsSource } from "@tests/helpers/fixtures";
 import { installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
 import { renderInRouter } from "@tests/helpers/render";
@@ -62,19 +61,14 @@ test("test_source_table_when_outside_read_disabled", async () => {
 
 test("test_source_table_when_tooltip", async () => {
   renderInRouter(
-    <TooltipProvider>
-      <SourceTable sources={sources as never} onEdit={vi.fn()} onRemove={vi.fn()} />
-    </TooltipProvider>,
+    <SourceTable sources={sources as never} onEdit={vi.fn()} onRemove={vi.fn()} />,
     "/_settings",
   );
   await screen.findByRole("link", { name: "a" });
 
   act(() => screen.getByRole("button", { name: "a を編集" }).focus());
 
-  // Base UI の Tooltip の中身は role を持たないので、shadcn/ui の data-slot で探す
-  await waitFor(() =>
-    expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveTextContent("a を編集"),
-  );
+  expect(await screen.findByRole("tooltip")).toHaveTextContent("a を編集");
 });
 
 test("test_source_table_when_state", async () => {

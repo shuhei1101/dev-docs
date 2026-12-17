@@ -1,10 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, delay, http } from "msw";
 import { expect, test, vi } from "vitest";
 
 import { SearchDialog } from "@/features/docs/shared/search-dialog/search-dialog";
-import { createTestQueryClient } from "@tests/helpers/render";
+import { createTestQueryClient, renderWithTheme } from "@tests/helpers/render";
 import { server } from "@tests/helpers/msw-server";
 import { QueryClientProvider } from "@tanstack/react-query";
 
@@ -22,7 +22,7 @@ const renderDialog = (
   onResultSelect = vi.fn(),
   { sources, unavailable }: DialogOptions = {},
 ) => {
-  render(
+  renderWithTheme(
     <QueryClientProvider client={createTestQueryClient()}>
       <SearchDialog
         open
@@ -286,4 +286,24 @@ test("test_search_dialog_when_over_limit", async () => {
     await screen.findByText("150 件（リビジョン main）のうち 100 件を表示"),
   ).toBeInTheDocument();
   expect(queries.at(-1)?.get("limit")).toBe("100");
+});
+
+test("test_search_dialog_when_active_option", async () => {
+  server.use(http.get("/_api/sources/s/search", () => HttpResponse.json({ totalCount: 2, items })));
+  renderDialog();
+  const input = screen.getByRole("combobox");
+
+  await userEvent.type(input, "foo");
+  await screen.findByText("文書 A");
+
+  const options = screen.getAllByRole("option");
+  await waitFor(() => expect(input).toHaveAttribute("aria-activedescendant", options[0].id));
+  expect(options[0]).toHaveAttribute("aria-selected", "true");
+  expect(input).toHaveAttribute("aria-expanded", "true");
+
+  await userEvent.keyboard("{ArrowDown}");
+
+  expect(input).toHaveAttribute("aria-activedescendant", options[1].id);
+  expect(options[1]).toHaveAttribute("aria-selected", "true");
+  expect(options[0]).toHaveAttribute("aria-selected", "false");
 });

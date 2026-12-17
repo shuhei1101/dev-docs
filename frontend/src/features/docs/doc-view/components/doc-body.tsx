@@ -5,6 +5,7 @@ import {
 } from "@tanstack/react-router";
 import { type MouseEvent, useEffect, useRef } from "react";
 
+import classes from "@/features/docs/doc-view/components/doc-body.module.css";
 import { useColumnPersistence } from "@/features/docs/doc-view/hooks/use-column-persistence";
 import { useMdmark } from "@/features/docs/doc-view/hooks/use-mdmark";
 import { findActivePage } from "@/features/docs/doc-view/nav";
@@ -221,6 +222,6 @@ export const DocBody = ({
   // 本文の中のリンクは mdmark が描く。キーボード操作は a 要素の既定の動きに任せる
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-    <div ref={ref} onClick={onClick} className="min-w-0" />
+    <div ref={ref} onClick={onClick} className={classes.body} />
   );
 };

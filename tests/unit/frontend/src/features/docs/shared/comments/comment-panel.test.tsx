@@ -1,13 +1,14 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { toast } from "sonner";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { CommentPanel } from "@/features/docs/shared/comments/comment-panel";
 import { useCommentStore } from "@/features/docs/shared/comments/comment-store";
 import { commentListElement, installFakeMdmarkElements } from "@tests/helpers/mdmark-elements";
+import { toast } from "@/shared/lib/toast";
+import { renderWithTheme } from "@tests/helpers/render";
 
-vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
+vi.mock("@/shared/lib/toast", () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
   (await import("@tests/helpers/mdmark-elements")).fakeMdmarkAdapter(importOriginal),
 );
@@ -35,7 +36,7 @@ const addComment = (body: string, headings: string[] = []) =>
 const addThree = () => ["一つ目", "二つ目", "三つ目"].map((body) => addComment(body));
 
 const renderPanel = (onOpenChange = vi.fn()) =>
-  render(<CommentPanel open onOpenChange={onOpenChange} github={null} onLocate={vi.fn()} />);
+  renderWithTheme(<CommentPanel open onOpenChange={onOpenChange} github={null} onLocate={vi.fn()} />);
 
 /** 要素の `comments` が代入されるまで待ってから要素を返却する */
 const drawnList = async () => {
@@ -118,8 +119,8 @@ test("test_comment_panel_when_deleted", async () => {
   });
 
   await waitFor(() => expect(list.valueOf("comments") as ListComment[]).toHaveLength(2));
-  expect(toast).toHaveBeenCalledTimes(1);
-  const [message, options] = vi.mocked(toast).mock.calls[0] as unknown as [
+  expect(toast.info).toHaveBeenCalledTimes(1);
+  const [message, options] = vi.mocked(toast.info).mock.calls[0] as unknown as [
     string,
     { action: { label: string; onClick: () => void } },
   ];

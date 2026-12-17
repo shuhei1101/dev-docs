@@ -1,0 +1,66 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.tabs {
+  flex-shrink: 0;
+  padding: 0 var(--mantine-spacing-sm);
+  background-color: var(--mantine-color-body);
+}
+
+.columns {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--mantine-spacing-md);
+}
+
+/* サイドバー・スプリッター・開閉のボタンは、骨格を切り替える幅（sm）以上だけに出す */
+.sidebar {
+  display: none;
+  flex-shrink: 0;
+
+  /* 幅はスプリッターで変えた値を、画面の部品が style で指定する */
+  /* stylelint-disable-next-line no-unknown-custom-properties */
+  width: var(--doc-sidebar-width);
+  padding: var(--mantine-spacing-xs) 0;
+  overflow-y: auto;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    display: block;
+  }
+}
+
+.sidebarHead {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.resizer {
+  display: none;
+  margin-right: var(--mantine-spacing-sm);
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    display: flex;
+  }
+}
+
+.closedToggle {
+  display: none;
+  flex-shrink: 0;
+  margin-right: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) 0;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    display: block;
+  }
+}
+
+.scroll {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+}

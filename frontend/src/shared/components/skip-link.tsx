@@ -1,3 +1,5 @@
+import classes from "@/shared/components/skip-link.module.css";
+
 /** キーボードでフォーカスしたときだけ見える、本文の領域へフォーカスを移すリンク */
 export const SkipLink = () => (
   <a
@@ -6,7 +8,7 @@ export const SkipLink = () => (
       event.preventDefault();
       document.getElementById("main")?.focus();
     }}
-    className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-background focus:p-2"
+    className={classes.link}
   >
     本文へスキップ
   </a>

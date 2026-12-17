@@ -1,0 +1,37 @@
+.container {
+  container-type: inline-size;
+}
+
+/* 本文の領域が広い（48rem 以上）ときだけ、エディタとプレビューを横に並べる */
+.columns {
+  display: grid;
+  gap: var(--mantine-spacing-md);
+
+  @container (min-width: 48rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.editorColumn,
+.preview {
+  min-width: 0;
+}
+
+.fileLabel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.noShrink {
+  flex-shrink: 0;
+}
+
+.editor {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+/* 「元に戻す」を行の右端に寄せる */
+.revert {
+  flex-shrink: 0;
+  margin-left: auto;
+}

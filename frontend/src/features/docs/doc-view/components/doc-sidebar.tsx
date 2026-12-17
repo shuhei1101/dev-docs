@@ -1,10 +1,12 @@
-import { Link } from "@tanstack/react-router";
-import { ChevronRight, Circle, Minus, Plus, SearchX } from "lucide-react";
+import { NavLink } from "@mantine/core";
+import { Circle, Minus, Plus, SearchX } from "lucide-react";
 import { useState } from "react";
+
+import classes from "@/features/docs/doc-view/components/doc-sidebar.module.css";
 
 import type { NavItem, NavTab } from "@/shared/api/generated/model";
 import type { DocViewSearch } from "@/features/docs/doc-view/search";
-import { cn } from "@/shared/lib/utils";
+import { NavLinkLink } from "@/shared/components/router-link/router-link";
 
 type Props = {
   tab: NavTab;
@@ -23,17 +25,7 @@ const MARKERS = {
 const Marker = ({ change }: { change: NonNullable<NavItem["change"]> }) => {
   const { Icon, label } = MARKERS[change];
   return (
-    <Icon
-      aria-label={label}
-      role="img"
-      className={cn(
-        "size-3 shrink-0",
-        change === "modified" && "fill-current",
-        change === "added" && "text-success",
-        change === "modified" && "text-warning",
-        change === "deleted" && "text-destructive",
-      )}
-    />
+    <Icon aria-label={label} role="img" size={12} className={classes.marker} data-change={change} />
   );
 };
 
@@ -81,28 +73,18 @@ const Group = ({ group, ...rest }: GroupProps) => {
   }
   return (
     <li>
-      <button
+      <NavLink
+        component="button"
         type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-        className="mt-3 mb-1 flex w-full items-center gap-1 rounded-md px-2 py-1 text-left text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-foreground"
+        label={group.title}
+        attributes={{ label: { title: group.title }, chevron: { "aria-hidden": true } }}
+        opened={open}
+        onChange={setOpen}
+        childrenOffset="sm"
+        classNames={{ root: classes.group, label: classes.groupLabel }}
       >
-        <ChevronRight
-          aria-hidden="true"
-          className={cn(
-            "size-3.5 shrink-0 transition-transform motion-reduce:transition-none",
-            open && "rotate-90",
-          )}
-        />
-        <span className="min-w-0 truncate" title={group.title}>
-          {group.title}
-        </span>
-      </button>
-      {open && (
-        <div className="pl-3">
-          <Items {...rest} items={children} />
-        </div>
-      )}
+        <Items {...rest} items={children} />
+      </NavLink>
     </li>
   );
 };
@@ -114,7 +96,7 @@ const Items = ({
   search,
   onNavigate,
 }: ItemsProps) => (
-  <ul className="space-y-0.5">
+  <ul className={classes.list}>
     {items.map((item) =>
       item.kind === "group" ? (
         <Group
@@ -127,7 +109,7 @@ const Items = ({
         />
       ) : (
         <li key={`page:${item.path}`}>
-          <Link
+          <NavLinkLink
             to="/$source/$"
             params={{ source, _splat: item.path ?? "" }}
             search={
@@ -135,36 +117,29 @@ const Items = ({
                 ? { rev: search.base, tab: search.tab }
                 : { rev: search.rev, base: search.base, tab: search.tab }
             }
+            active={item.path === currentPath}
+            variant="light"
+            color="gray"
             aria-current={item.path === currentPath ? "page" : undefined}
             onClick={onNavigate}
-            className={cn(
-              "flex min-w-0 items-center justify-between gap-2 rounded-md px-2 py-1 text-sm hover:bg-accent",
-              item.path === currentPath && "bg-accent font-medium",
-              item.excluded && "text-muted-foreground",
-            )}
-          >
-            <span
-              title={item.title}
-              className={cn(
-                "min-w-0 truncate",
-                item.change === "deleted" && "line-through",
-              )}
-            >
-              {item.title}
-            </span>
-            <span className="flex shrink-0 items-center gap-1">
-              {item.excluded && (
-                <SearchX
-                  aria-label="検索から除外"
-                  role="img"
-                  className="size-3 shrink-0"
-                >
-                  <title>検索から除外</title>
-                </SearchX>
-              )}
-              {item.change != null && <Marker change={item.change} />}
-            </span>
-          </Link>
+            label={item.title}
+            attributes={{ label: { title: item.title } }}
+            data-excluded={item.excluded || undefined}
+            data-change={item.change ?? undefined}
+            classNames={{ root: classes.page, label: classes.pageLabel }}
+            rightSection={
+              (item.excluded || item.change != null) && (
+                <span className={classes.marks}>
+                  {item.excluded && (
+                    <SearchX aria-label="検索から除外" role="img" size={12}>
+                      <title>検索から除外</title>
+                    </SearchX>
+                  )}
+                  {item.change != null && <Marker change={item.change} />}
+                </span>
+              )
+            }
+          />
         </li>
       ),
     )}

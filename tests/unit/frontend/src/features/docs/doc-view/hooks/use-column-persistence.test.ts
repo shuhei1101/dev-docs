@@ -9,7 +9,7 @@ const viewPutColumns = vi.hoisted(() => vi.fn());
 const toastError = vi.hoisted(() => vi.fn());
 
 vi.mock("@/shared/api/generated/view/view", () => ({ viewPutColumns }));
-vi.mock("sonner", () => ({ toast: { error: toastError } }));
+vi.mock("@/shared/lib/toast", () => ({ toast: { error: toastError } }));
 
 const wrapper = ({ children }: { children: ReactNode }) =>
   createElement(QueryClientProvider, { client: new QueryClient() }, children);

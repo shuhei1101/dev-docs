@@ -36,7 +36,7 @@ const meta = {
   component: Topbar,
   args: {
     screen: "doc-view",
-    colorScheme: "system",
+    colorScheme: "auto",
     onSourceSelect: fn(),
     onRefSelect: fn(),
     onCompareStart: fn(),
@@ -93,7 +93,14 @@ export const NotFoundWithoutSource: Story = {
   args: { screen: "not-found", sources },
 };
 
-export const DarkScheme: Story = { args: { ...docView, colorScheme: "dark" } };
+/** 明暗が OS に従う（ボタンは押すとライトにする） */
+export const AutoScheme: Story = { args: { ...docView, colorScheme: "auto" } };
+
+/** 明暗がライト（ボタンは押すとダークにする） */
+export const LightScheme: Story = { args: { ...docView, colorScheme: "light" } };
+
+/** 明暗がダーク（ボタンは押すと OS に従う）。ツールバーの明暗もダークにして描く */
+export const DarkScheme: Story = { args: { ...docView, colorScheme: "dark" }, globals: { theme: "dark" } };
 
 export const DocViewWithPendingEdits: Story = {
   args: { ...docView, commentCount: 2, pendingEditCount: 3 },

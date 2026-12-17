@@ -1,26 +1,31 @@
+import {
+  Badge,
+  Box,
+  Combobox,
+  Group,
+  Mark,
+  Modal,
+  SegmentedControl,
+  Switch,
+  Text,
+  TextInput,
+  VisuallyHidden,
+  type ComboboxStore,
+  useCombobox,
+  useMantineTheme,
+} from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { useQueries } from "@tanstack/react-query";
-import { Command as CommandPrimitive } from "cmdk";
-import { useEffect, useRef, useState } from "react";
+import { Search } from "lucide-react";
+import { type KeyboardEvent, useEffect, useId, useState } from "react";
 
+import classes from "@/features/docs/shared/search-dialog/search-dialog.module.css";
 import { splitHighlight } from "@/features/docs/shared/search-dialog/highlight";
 import { AppError } from "@/shared/core/app-error";
 import { getViewSearchPageQueryOptions } from "@/shared/api/generated/view/view";
 import type { ScreenSearchItem } from "@/shared/api/generated/model";
-import {
-  Command,
-  CommandDialog,
-  CommandInput,
-  CommandList,
-} from "@/shared/components/ui/command";
-import { Badge } from "@/shared/components/ui/badge";
-import { Label } from "@/shared/components/ui/label";
-import { Switch } from "@/shared/components/ui/switch";
-import { cn } from "@/shared/lib/utils";
 
 const DEBOUNCE_MS = 200;
-
-/** 結果の 1 件目が選ばれるのを待つ最大のフレーム数 */
-const SELECTION_WAIT_FRAMES = 30;
 
 /** 画面の検索の `limit` の上限 */
 const SEARCH_LIMIT = 100;
@@ -89,60 +94,33 @@ const SearchStatus = ({
     }
   }
   return (
-    <p
-      role="status"
-      className="px-3 py-2 text-xs text-muted-foreground empty:hidden"
-    >
+    <Text role="status" size="xs" c="dimmed" className={classes.status}>
       {text}
-    </p>
+    </Text>
   );
 };
 
 type SegmentProps<T extends string> = {
-  name: string;
   label: string;
   value: T;
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
 };
 
-/** 横に並べた択一のラジオ（Tab で入り、矢印キーで選ぶ） */
-const Segment = <T extends string>({
-  name,
-  label,
-  value,
-  options,
-  onChange,
-}: SegmentProps<T>) => (
-  <fieldset className="flex min-w-0 items-center gap-2">
-    <legend className="sr-only">{label}</legend>
-    <span aria-hidden="true" className="shrink-0 text-xs text-muted-foreground">
+/** 横に並べた択一の切り替え（Tab で入り、矢印キーで選ぶ） */
+const Segment = <T extends string>({ label, value, options, onChange }: SegmentProps<T>) => (
+  <Group gap="xs" wrap="nowrap" className={classes.segment}>
+    <Text size="xs" c="dimmed" aria-hidden="true" className={classes.noShrink}>
       {label}
-    </span>
-    <div className="flex shrink-0 rounded-md border border-input p-0.5">
-      {options.map((option) => (
-        <label
-          key={option.value}
-          className={cn(
-            "cursor-pointer rounded px-2 py-0.5 text-xs whitespace-nowrap has-focus-visible:ring-2 has-focus-visible:ring-ring",
-            option.value === value
-              ? "bg-primary text-primary-foreground"
-              : "text-foreground hover:bg-accent",
-          )}
-        >
-          <input
-            type="radio"
-            name={name}
-            value={option.value}
-            checked={option.value === value}
-            onChange={() => onChange(option.value)}
-            className="sr-only"
-          />
-          {option.label}
-        </label>
-      ))}
-    </div>
-  </fieldset>
+    </Text>
+    <SegmentedControl
+      aria-label={label}
+      size="xs"
+      value={value}
+      data={options}
+      onChange={(next) => onChange(next as T)}
+    />
+  </Group>
 );
 
 type SearchState = {
@@ -224,6 +202,34 @@ const summarize = ({
 };
 
 /** 配信元の文書を単語で検索するダイアログ（開いている配信元か、全ての配信元） */
+type Moved = { resultKey: string; id: string | null };
+
+/** 選んでいる結果の要素の ID。今の結果で矢印キーを押していなければ 1 件目 */
+const activeIdOf = ({ moved, resultKey, firstId }: { moved: Moved | null; resultKey: string; firstId: string | null }) =>
+  moved !== null && moved.resultKey === resultKey ? moved.id : firstId;
+
+type SearchKeyArgs = {
+  event: KeyboardEvent<HTMLInputElement>;
+  combobox: ComboboxStore;
+  /** 矢印キーで選んだ結果の要素の ID を受け取る */
+  onMove: (id: string | null) => void;
+  onClose: () => void;
+};
+
+/** 入力欄の ↑↓ で結果を移り、Enter で選んでいる結果を開き、Escape でダイアログを閉じる（一覧が開いた状態でも 1 回で閉じる） */
+const handleSearchKey = ({ event, combobox, onMove, onClose }: SearchKeyArgs) => {
+  if (event.nativeEvent.isComposing) return;
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    onMove(event.key === "ArrowDown" ? combobox.selectNextOption() : combobox.selectPreviousOption());
+  }
+  if (event.key === "Enter" && combobox.getSelectedOptionIndex() !== -1) {
+    event.preventDefault();
+    combobox.clickSelectedOption();
+  }
+  if (event.key === "Escape") onClose();
+};
+
 export const SearchDialog = ({
   open,
   onOpenChange,
@@ -275,49 +281,80 @@ export const SearchDialog = ({
   const error =
     scope === "current" && failures[0] ? failures[0].reason : undefined;
 
-  // cmdk は最初に選んだ結果を `aria-activedescendant` に反映しないため、結果が出たら選んでいる結果を指す
-  const inputRef = useRef<HTMLInputElement>(null);
+  // 骨格を切り替える幅（テーマの sm）未満かを、初めの描画から判定する
+  const { breakpoints } = useMantineTheme();
+  const narrow = !useMediaQuery(`(min-width: ${breakpoints.sm})`, true, {
+    getInitialValueInEffect: false,
+  });
+  // 結果が変わったら 1 件目を選び、矢印キーで結果を移る
+  const combobox = useCombobox();
+  const listId = useId();
+  const optionId = (index: number) => `${listId}-option-${index}`;
   const resultKey = rows.map((row) => `${row.source}:${row.path}`).join("\n");
+  // 矢印キーで選んだ結果の要素の ID。結果が変わったら 1 件目に戻す
+  const [moved, setMoved] = useState<Moved | null>(null);
+  // 入力の aria-activedescendant と結果の aria-selected が指す、選んでいる結果の要素の ID
+  const activeId = activeIdOf({ moved, resultKey, firstId: rows.length > 0 ? optionId(0) : null });
+  // 一覧は常に出すため、結果がある間は開いた状態にして、入力に一覧の選んだ結果を読み上げさせる
+  // useCombobox の戻り値は描画ごとに変わるため、変わらない関数だけを依存にする
+  const { openDropdown, closeDropdown, selectFirstOption } = combobox;
   useEffect(() => {
-    let frame = 0;
-    let attempts = 0;
-    const point = () => {
-      const selected = document.querySelector(
-        '[cmdk-item][aria-selected="true"]',
-      );
-      if (selected?.id) {
-        inputRef.current?.setAttribute("aria-activedescendant", selected.id);
-      } else if (attempts < SELECTION_WAIT_FRAMES) {
-        attempts += 1;
-        frame = requestAnimationFrame(point);
-      }
-    };
-    frame = requestAnimationFrame(point);
-    return () => cancelAnimationFrame(frame);
-  }, [resultKey]);
+    if (resultKey === "") {
+      closeDropdown();
+      return;
+    }
+    openDropdown();
+    selectFirstOption();
+  }, [resultKey, openDropdown, closeDropdown, selectFirstOption]);
 
   return (
-    <CommandDialog
-      open={open}
-      onOpenChange={onOpenChange}
+    <Modal
+      opened={open}
+      onClose={() => onOpenChange(false)}
       title="文書を検索"
-      description="単語を入力して文書を探します"
-      showCloseButton
-      className="top-12 flex max-h-5/6 w-full max-w-3xl flex-col sm:max-w-3xl max-md:inset-0 max-md:top-0 max-md:h-full max-md:max-h-none max-md:max-w-none max-md:translate-x-0 max-md:rounded-none!"
+      size="48rem"
+      yOffset="3rem"
+      fullScreen={narrow}
+      classNames={{ content: classes.content, body: classes.body }}
     >
-      <Command shouldFilter={false} className="min-h-0 flex-1">
-        {/* 右上の閉じるボタンと重ならないように、入力欄の右を空ける */}
-        <div className="pr-9">
-          <CommandInput
-            ref={inputRef}
-            value={query}
-            onValueChange={setQuery}
+      <Combobox
+        store={combobox}
+        onOptionSubmit={(value) => {
+          const row = rows.find((item) => `${item.source}:${item.path}` === value);
+          if (row === undefined) return;
+          onResultSelect(row.path, row.source);
+          onOpenChange(false);
+        }}
+      >
+        <Combobox.EventsTarget withAriaAttributes={false} withKeyboardNavigation={false}>
+          <TextInput
+            role="combobox"
+            aria-label="文書を検索"
+            aria-describedby="search-dialog-description"
+            aria-autocomplete="list"
+            aria-haspopup="listbox"
+            aria-expanded={rows.length > 0}
+            aria-controls={listId}
+            aria-activedescendant={activeId ?? undefined}
+            autoComplete="off"
             placeholder="文書を検索"
+            leftSection={<Search size={16} />}
+            value={query}
+            data-autofocus
+            onChange={(event) => setQuery(event.currentTarget.value)}
+            onKeyDown={(event) =>
+              handleSearchKey({
+                event,
+                combobox,
+                onMove: (id) => setMoved({ resultKey, id }),
+                onClose: () => onOpenChange(false),
+              })
+            }
           />
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-3 py-2">
+        </Combobox.EventsTarget>
+        <VisuallyHidden id="search-dialog-description">単語を入力して文書を探します</VisuallyHidden>
+        <div className={classes.filters}>
           <Segment
-            name="search-scope"
             label="検索の範囲"
             value={scope}
             options={[
@@ -327,7 +364,6 @@ export const SearchDialog = ({
             onChange={setScope}
           />
           <Segment
-            name="search-order"
             label="並び順"
             value={order}
             options={[
@@ -336,20 +372,13 @@ export const SearchDialog = ({
             ]}
             onChange={setOrder}
           />
-          <div className="flex items-center gap-2">
-            <Switch
-              id="search-include-excluded"
-              size="sm"
-              checked={includeExcluded}
-              onCheckedChange={setIncludeExcluded}
-            />
-            <Label
-              htmlFor="search-include-excluded"
-              className="text-xs font-normal text-muted-foreground"
-            >
-              配信元の設定で検索から除外した文書も含める
-            </Label>
-          </div>
+          <Switch
+            size="xs"
+            label="配信元の設定で検索から除外した文書も含める"
+            checked={includeExcluded}
+            classNames={{ label: classes.switchLabel }}
+            onChange={(event) => setIncludeExcluded(event.currentTarget.checked)}
+          />
         </div>
         <SearchStatus
           sent={sent}
@@ -362,85 +391,67 @@ export const SearchDialog = ({
           waiting={scope === "all" ? waiting : 0}
         />
         {scope === "all" && sent !== "" && failures.length > 0 && (
-          <ul
-            aria-label="検索できなかった配信元"
-            className="mx-3 mb-2 space-y-1 rounded-md border border-destructive px-3 py-2 text-xs"
-          >
+          <ul aria-label="検索できなかった配信元" className={classes.failures}>
             {failures.map((failure) => (
-              <li key={failure.source} className="wrap-anywhere">
-                <span className="font-mono">{failure.source}</span>
+              <li key={failure.source}>
+                <span className={classes.mono}>{failure.source}</span>
                 を検索できませんでした。{failure.reason}
               </li>
             ))}
           </ul>
         )}
-        <CommandList className="max-h-none min-h-0 flex-1">
-          {rows.length > 0 && (
-            <div role="group" className="divide-y divide-border">
-              {rows.map((row) => (
-                <CommandPrimitive.Item
-                  key={`${row.source}:${row.path}`}
-                  value={`${row.source}:${row.path}`}
-                  onSelect={() => {
-                    onResultSelect(row.path, row.source);
-                    onOpenChange(false);
-                  }}
-                  className="flex min-w-0 cursor-default flex-col gap-0.5 px-3 py-2 text-sm outline-hidden select-none aria-selected:bg-muted"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span
-                      className="min-w-0 truncate font-medium"
-                      title={row.name}
-                    >
-                      {row.name}
-                    </span>
-                    {row.excluded && (
-                      <Badge variant="outline" className="shrink-0">
-                        検索から除外
-                      </Badge>
-                    )}
-                    <span className="ml-auto shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                      一致 {row.matches} 行
-                    </span>
+        {/* 結果が多いときにキーボードでもスクロールできるよう、スクロールする領域にフォーカスを置ける */}
+        <Box className={classes.results} tabIndex={0}>
+          <Combobox.Options id={listId} aria-label="検索の結果">
+            {rows.map((row, index) => (
+              <Combobox.Option
+                key={`${row.source}:${row.path}`}
+                id={optionId(index)}
+                value={`${row.source}:${row.path}`}
+                aria-selected={optionId(index) === activeId}
+                className={classes.option}
+              >
+                <span className={classes.line}>
+                  <span className={classes.name} title={row.name}>
+                    {row.name}
                   </span>
-                  <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                    {scope === "all" && (
-                      <Badge variant="secondary" className="shrink-0 font-mono">
-                        {row.source}
-                      </Badge>
+                  {row.excluded && (
+                    <Badge variant="outline" className={classes.noShrink}>
+                      検索から除外
+                    </Badge>
+                  )}
+                  <Text component="span" size="xs" c="dimmed" className={classes.count}>
+                    一致 {row.matches} 行
+                  </Text>
+                </span>
+                <span className={classes.line}>
+                  {scope === "all" && (
+                    <Badge variant="light" color="gray" className={`${classes.noShrink} ${classes.mono}`}>
+                      {row.source}
+                    </Badge>
+                  )}
+                  <code className={classes.path} title={row.path}>
+                    {row.path}
+                  </code>
+                </span>
+                {row.snippets.slice(0, 1).map((snippet) => (
+                  <Text key={snippet} component="span" size="xs" c="dimmed" className={classes.snippet}>
+                    {splitHighlight(snippet, sent).map((part, index) =>
+                      part.match ? (
+                        <Mark key={index} color="yellow">
+                          {part.text}
+                        </Mark>
+                      ) : (
+                        <span key={index}>{part.text}</span>
+                      ),
                     )}
-                    <code
-                      className="min-w-0 truncate font-mono"
-                      title={row.path}
-                    >
-                      {row.path}
-                    </code>
-                  </span>
-                  {row.snippets.slice(0, 1).map((snippet) => (
-                    <span
-                      key={snippet}
-                      className="min-w-0 text-xs wrap-anywhere text-muted-foreground"
-                    >
-                      {splitHighlight(snippet, sent).map((part, index) =>
-                        part.match ? (
-                          <mark
-                            key={index}
-                            className="bg-warning/30 text-foreground"
-                          >
-                            {part.text}
-                          </mark>
-                        ) : (
-                          <span key={index}>{part.text}</span>
-                        ),
-                      )}
-                    </span>
-                  ))}
-                </CommandPrimitive.Item>
-              ))}
-            </div>
-          )}
-        </CommandList>
-      </Command>
-    </CommandDialog>
+                  </Text>
+                ))}
+              </Combobox.Option>
+            ))}
+          </Combobox.Options>
+        </Box>
+      </Combobox>
+    </Modal>
   );
 };

@@ -1,11 +1,7 @@
+import { Alert, Button, Stack, Text } from "@mantine/core";
 import { CircleAlert } from "lucide-react";
 
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/shared/components/ui/alert";
-import { Button } from "@/shared/components/ui/button";
+import classes from "@/shared/components/project-index-unreachable.module.css";
 import { AppError } from "@/shared/core/app-error";
 import { ProjectIndexUnreachableSchema } from "@/shared/core/schema";
 
@@ -64,26 +60,20 @@ export const ProjectIndexUnreachableAlert = ({
   onReload,
   titleId,
 }: Props) => (
-  <Alert variant="destructive">
-    <CircleAlert aria-hidden="true" />
-    <AlertTitle id={titleId}>{MESSAGES[kind].title}</AlertTitle>
-    <AlertDescription className="space-y-3">
-      <p className="text-pretty">
-        {MESSAGES[kind].description}
-      </p>
-      <dl className="space-y-1 text-sm">
-        <div className="flex gap-4">
-          <dt className="w-16 shrink-0 font-medium">接続先</dt>
-          <dd className="min-w-0 font-mono text-xs break-all">{address}</dd>
-        </div>
-        <div className="flex gap-4">
-          <dt className="w-16 shrink-0 font-medium">理由</dt>
-          <dd className="min-w-0 text-xs wrap-anywhere">{reason}</dd>
-        </div>
+  <Alert
+    color="red"
+    icon={<CircleAlert aria-hidden="true" />}
+    title={<span id={titleId}>{MESSAGES[kind].title}</span>}
+  >
+    <Stack gap="sm" align="flex-start">
+      <Text size="sm">{MESSAGES[kind].description}</Text>
+      <dl className={classes.fields}>
+        <dt className={classes.term}>接続先</dt>
+        <dd className={`${classes.value} ${classes.address}`}>{address}</dd>
+        <dt className={classes.term}>理由</dt>
+        <dd className={classes.value}>{reason}</dd>
       </dl>
-      <Button variant="outline" onClick={onReload}>
-        再読み込み
-      </Button>
-    </AlertDescription>
+      <Button onClick={onReload}>再読み込み</Button>
+    </Stack>
   </Alert>
 );

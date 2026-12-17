@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 
+import classes from "@/features/docs/doc-view/components/sidebar-resizer.module.css";
 import { SIDEBAR_WIDTH, clampSidebarWidth } from "@/shared/stores/preferences";
 
 /** 矢印キー 1 回で変える幅（CSS px） */
@@ -70,9 +71,9 @@ export const SidebarResizer = ({ width, onWidthChange }: Props) => {
       onPointerCancel={onPointerEnd}
       onDoubleClick={() => onWidthChange(SIDEBAR_WIDTH.initial)}
       onKeyDown={onKeyDown}
-      className="group flex w-3 shrink-0 cursor-col-resize touch-none justify-center self-stretch outline-none"
+      className={classes.resizer}
     >
-      <span className="h-full w-px bg-border transition-colors group-hover:bg-primary group-focus-visible:w-0.5 group-focus-visible:bg-ring group-active:bg-primary motion-reduce:transition-none" />
+      <span className={classes.line} />
     </div>
   );
 };

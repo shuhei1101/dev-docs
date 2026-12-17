@@ -39,7 +39,12 @@ const contrastViolations = async (page: Page, selector: string) => {
   return result.violations.map((violation) => violation.id);
 };
 
-const HTML_CLASS = { light: /^(?!.*\bdark\b)/, dark: /\bdark\b/ } as const;
+/** 配信元の削除の確認のダイアログ */
+const deleteConfirm = (page: Page, id = "sample") =>
+  page.getByRole("dialog", { name: `${id} を削除しますか?` });
+
+/** 移動の確認のダイアログのタイトル */
+const LEAVE_CONFIRM = "入力した内容を破棄して移動しますか?";
 
 const openAdd = async (page: Page) => {
   await page.getByRole("button", { name: "配信元を追加" }).click();
@@ -89,19 +94,27 @@ test.describe("トップバー", () => {
     await expect(page).toHaveURL(/\/sample$/);
   });
 
-  // 明暗のボタンで明暗を切り替え、ブラウザに保存する（正常系）
+  // `colorSchemeToggle` で明暗を OS に従う → ライト → ダーク → OS に従うの順で切り替え、ブラウザに保存する（正常系）
   test("topbar_color_scheme_toggle", async ({ page }) => {
-    // 準備
+    // 準備（OS の明暗をダークにして、OS に従う状態とライト・ダークに固定した状態を区別する）
+    await page.emulateMedia({ colorScheme: "dark" });
     await open(page);
-    const toggle = page.getByRole("button", { name: "明暗を固定する" });
-    // 実行
-    await toggle.click();
-    // 検証
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
-    const stored = await page.evaluate(() =>
-      localStorage.getItem("dev-docs:v1:shared:preferences"),
-    );
-    expect(stored).toContain('"colorScheme":"dark"');
+    const banner = page.getByRole("banner");
+    const html = page.locator("html");
+    const stored = () =>
+      page.evaluate(() => localStorage.getItem("dev-docs:v1:shared:preferences"));
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
+    // 実行・検証
+    await banner.getByRole("button", { name: "明暗: OS に従う（押すとライト）" }).click();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "light");
+    expect(await stored()).toContain('"colorScheme":"light"');
+    await banner.getByRole("button", { name: "明暗: ライト（押すとダーク）" }).click();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
+    expect(await stored()).toContain('"colorScheme":"dark"');
+    await banner.getByRole("button", { name: "明暗: ダーク（押すと OS に従う）" }).click();
+    await expect(banner.getByRole("button", { name: "明暗: OS に従う（押すとライト）" })).toBeVisible();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
+    expect(await stored()).toContain('"colorScheme":"auto"');
   });
 
   // 画面名と明暗のボタンだけを出す（正常系）
@@ -224,7 +237,9 @@ test.describe("配信元の ID", () => {
       settings: withSources(settingsSource("broken", { status: "not_served" })),
     });
     await expect(page.getByRole("table").getByRole("link")).toHaveCount(0);
-    await expect(page.locator("span.font-mono", { hasText: "broken" })).toBeVisible();
+    const id = page.getByRole("table").getByText("broken", { exact: true });
+    await expect(id).toBeVisible();
+    await expect(id).toHaveCSS("font-family", /monospace/);
   });
 });
 
@@ -240,8 +255,8 @@ test.describe("設定ファイル", () => {
     });
     const first = page.getByText("/home/me/a/dev-docs.yaml");
     const second = page.getByText("/home/me/b/dev-docs.local.yaml");
-    await expect(first).toHaveClass(/font-mono/);
-    await expect(second).toHaveClass(/font-mono/);
+    await expect(first).toHaveCSS("font-family", /monospace/);
+    await expect(second).toHaveCSS("font-family", /monospace/);
   });
 });
 
@@ -284,12 +299,12 @@ test.describe("状態", () => {
       await open(page, {
         settings: withSources(settingsSource("a", { status: "not_served" })),
       });
-      await expect(page.locator("html")).toHaveClass(HTML_CLASS[colorScheme]);
+      await expect(page.locator("html")).toHaveAttribute("data-mantine-color-scheme", colorScheme);
       // 実行
-      const badge = page.locator('[data-slot="badge"]', { hasText: "配信停止" });
+      const badge = page.locator(".mantine-Badge-root", { hasText: "配信停止" });
       await expect(badge).toBeVisible();
       // 検証
-      expect(await contrastViolations(page, '[data-slot="badge"]')).toEqual([]);
+      expect(await contrastViolations(page, ".mantine-Badge-root")).toEqual([]);
     });
   }
 
@@ -300,17 +315,24 @@ test.describe("状態", () => {
       settings: withSources(settingsSource("a", { status: "not_served" })),
     });
     // 実行
+    // 時間が 0 秒より長い動きの対象だけを集める（動きを指定しない要素の既定値は all・0 秒）
     const properties = await page
-      .locator('[data-slot="badge"], [data-slot="button"], [data-slot="switch"]')
+      .locator(".mantine-Badge-root, .mantine-Button-root, .mantine-ActionIcon-root, .mantine-Switch-track")
       .evaluateAll((elements) =>
-        elements.map((element) => getComputedStyle(element).transitionProperty),
+        elements.map((element) => {
+          const style = getComputedStyle(element);
+          const durations = style.transitionDuration.split(", ");
+          return style.transitionProperty
+            .split(", ")
+            .filter((_, index) => parseFloat(durations[index % durations.length]) > 0);
+        }),
       );
     // 検証
     expect(properties.length).toBeGreaterThan(0);
-    for (const property of properties) {
-      expect(property.split(", ")).not.toEqual(expect.arrayContaining(["all"]));
-      expect(property.split(", ")).not.toEqual(expect.arrayContaining(["height"]));
-      expect(property.split(", ")).not.toEqual(expect.arrayContaining(["width"]));
+    for (const animated of properties) {
+      expect(animated).not.toEqual(expect.arrayContaining(["all"]));
+      expect(animated).not.toEqual(expect.arrayContaining(["height"]));
+      expect(animated).not.toEqual(expect.arrayContaining(["width"]));
     }
   });
 });
@@ -399,7 +421,7 @@ test.describe("削除ボタン", () => {
   test("delete_button", async ({ page }) => {
     await open(page);
     await page.getByRole("button", { name: "sample を削除" }).click();
-    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await expect(deleteConfirm(page)).toBeVisible();
   });
 });
 
@@ -753,7 +775,7 @@ test.describe("保存の失敗のまとめ", () => {
     const alert = dialog(page).getByRole("alert");
     await expect(alert).toContainText("保存できませんでした（2 件）");
     await expect(alert).toContainText("設定ファイルが見つかりません");
-    await expect(alert.locator("code", { hasText: "sources[2].config" })).toHaveClass(/font-mono/);
+    await expect(alert.locator("code", { hasText: "sources[2].config" })).toHaveCSS("font-family", /monospace/);
     await expect(alert).toBeFocused();
   });
 
@@ -783,13 +805,13 @@ test.describe("削除の確認", () => {
       // 準備
       await page.emulateMedia({ colorScheme });
       await open(page);
-      await expect(page.locator("html")).toHaveClass(HTML_CLASS[colorScheme]);
+      await expect(page.locator("html")).toHaveAttribute("data-mantine-color-scheme", colorScheme);
       await page.getByRole("button", { name: "sample を削除" }).click();
       // 実行
-      const confirm = page.getByRole("alertdialog").getByRole("button", { name: "削除" });
+      const confirm = deleteConfirm(page).getByRole("button", { name: "削除" });
       await expect(confirm).toBeVisible();
       // 検証
-      expect(await contrastViolations(page, '[role="alertdialog"]')).toEqual([]);
+      expect(await contrastViolations(page, '[role="dialog"]')).toEqual([]);
     });
   }
 
@@ -797,7 +819,7 @@ test.describe("削除の確認", () => {
   test("delete_title", async ({ page }) => {
     await open(page);
     await page.getByRole("button", { name: "sample を削除" }).click();
-    await expect(page.getByRole("alertdialog").getByRole("heading", { name: "sample を削除しますか?" })).toBeVisible();
+    await expect(deleteConfirm(page).getByRole("heading", { name: "sample を削除しますか?" })).toBeVisible();
   });
 
   // 説明に削除で起きることと起きないことを出す（正常系）
@@ -805,7 +827,7 @@ test.describe("削除の確認", () => {
     await open(page);
     await page.getByRole("button", { name: "sample を削除" }).click();
     await expect(
-      page.getByRole("alertdialog").getByText(
+      deleteConfirm(page).getByText(
         "端末の設定から sample の行を削除し、配信から除外します。フォルダ /home/me/sample と文書は削除しません。",
       ),
     ).toBeVisible();
@@ -817,12 +839,12 @@ test.describe("削除の確認", () => {
     await open(page);
     const trigger = page.getByRole("button", { name: "sample を削除" });
     await trigger.click();
-    const cancel = page.getByRole("alertdialog").getByRole("button", { name: "キャンセル" });
+    const cancel = deleteConfirm(page).getByRole("button", { name: "キャンセル" });
     await expect(cancel).toBeFocused();
     // 実行
     await page.keyboard.press("Escape");
     // 検証
-    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(deleteConfirm(page)).toHaveCount(0);
     await expect(trigger).toBeFocused();
   });
 
@@ -843,9 +865,9 @@ test.describe("削除の確認", () => {
     });
     await page.getByRole("button", { name: "sample を削除" }).click();
     // 実行
-    await page.getByRole("alertdialog").getByRole("button", { name: "削除" }).click();
+    await deleteConfirm(page).getByRole("button", { name: "削除" }).click();
     // 検証
-    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(deleteConfirm(page)).toHaveCount(0);
     await expect(page.getByText(TOAST)).toBeVisible();
     await expect(page.getByRole("button", { name: "sample を削除" })).toHaveCount(0);
     const body = api.callsOf("putSettings")[0]?.request.body as {
@@ -862,9 +884,9 @@ test.describe("削除の確認", () => {
     });
     await page.getByRole("button", { name: "sample を削除" }).click();
     // 実行
-    await page.getByRole("alertdialog").getByRole("button", { name: "削除" }).click();
+    await deleteConfirm(page).getByRole("button", { name: "削除" }).click();
     // 検証
-    await expect(page.getByRole("alertdialog")).toContainText("端末の設定を書き込めませんでした");
+    await expect(deleteConfirm(page)).toContainText("端末の設定を書き込めませんでした");
   });
 
   // 保存の応答を待つ間は削除ボタンを押せなくする（正常系）
@@ -873,7 +895,7 @@ test.describe("削除の確認", () => {
       putSettings: () => ({ body: { sources: [] }, delayMs: 1500 }),
     });
     await page.getByRole("button", { name: "sample を削除" }).click();
-    const confirm = page.getByRole("alertdialog").getByRole("button", { name: "削除" });
+    const confirm = deleteConfirm(page).getByRole("button", { name: "削除" });
     await confirm.click();
     await expect(confirm).toBeDisabled();
   });
@@ -1007,7 +1029,8 @@ test.describe("project-index から受け取れないときの表示", () => {
       // 実行
       await page.goto("/_settings");
       // 検証
-      const alert = page.getByRole("alert").filter({ hasText: title });
+      // 通知（role="alert"）にも同じ文言が出るため、見出しを読み上げ名に持つ案内で探す
+      const alert = page.getByRole("alert", { name: title });
       await expect(alert).toBeVisible();
       await expect(alert).not.toContainText("project-index を起動してから");
       await expect(page.getByRole("button", { name: "配信元を追加" })).toHaveAccessibleDescription(title);
@@ -1155,9 +1178,9 @@ test.describe("削除の他の変更の表示", () => {
     await open(page, { putSettings: () => problem(409, { current: "v2" }) });
     await page.getByRole("button", { name: "sample を削除" }).click();
     // 実行
-    await page.getByRole("alertdialog").getByRole("button", { name: "削除" }).click();
+    await deleteConfirm(page).getByRole("button", { name: "削除" }).click();
     // 検証
-    await expect(page.getByRole("alertdialog").getByRole("alert")).toContainText(
+    await expect(deleteConfirm(page).getByRole("alert")).toContainText(
       "他の変更があったため削除できませんでした",
     );
   });
@@ -1181,9 +1204,9 @@ test.describe("削除する配信元が削除されたときの表示", () => {
     });
     await page.getByRole("button", { name: "sample を削除" }).click();
     // 実行
-    await page.getByRole("alertdialog").getByRole("button", { name: "削除" }).click();
+    await deleteConfirm(page).getByRole("button", { name: "削除" }).click();
     // 検証
-    const confirm = page.getByRole("alertdialog");
+    const confirm = deleteConfirm(page);
     await expect(confirm.getByRole("alert")).toContainText("配信元が削除されたため削除できませんでした");
     await expect(confirm.getByRole("button", { name: "削除" })).toBeDisabled();
     await expect(confirm.getByRole("heading", { name: "sample を削除しますか?" })).toBeVisible();
@@ -1196,7 +1219,7 @@ test.describe("読み書きの方法のセレクト", () => {
     await open(page);
     await openAdd(page);
     const storage = dialog(page).getByRole("combobox", { name: /読み書きの方法/ });
-    await expect(storage).toHaveText(/自動/);
+    await expect(storage).toHaveValue("自動");
     await expect(
       dialog(page).getByText(
         "自動は、フォルダが Git の作業ツリーの中なら Git、外ならディスクで読み書きします。コミットしないフォルダはディスクを選択します。",
@@ -1213,7 +1236,7 @@ test.describe("読み書きの方法のセレクト", () => {
     });
     await openEdit(page, "local");
     const storage = dialog(page).getByRole("combobox", { name: /読み書きの方法/ });
-    await expect(storage).toHaveText(/ディスク/);
+    await expect(storage).toHaveValue("ディスク");
     await expect(
       dialog(page).getByText(
         "Git はコミットから読み、ディスクはフォルダのファイルをそのまま読みます。保存済みの読み書きの方法は自動に戻せません。",
@@ -1276,7 +1299,8 @@ test.describe("保存を待つ間の表示", () => {
     await submit.click();
 
     await expect(submit).toBeDisabled();
-    await expect(submit.locator("svg.animate-spin")).toBeVisible();
+    await expect(submit).toHaveAttribute("data-loading", "true");
+    await expect(submit.locator(".mantine-Loader-root")).toBeVisible();
   });
 });
 
@@ -1293,8 +1317,8 @@ test.describe("移動の確認のダイアログ", () => {
 
     await page.goBack();
 
-    const confirm = page.getByRole("alertdialog");
-    await expect(confirm).toContainText("入力した内容を破棄して移動しますか?");
+    const confirm = page.getByRole("dialog", { name: LEAVE_CONFIRM });
+    await expect(confirm).toContainText(LEAVE_CONFIRM);
     await expect(confirm).toContainText("配信元のダイアログに入力した内容は保存されていません。");
     await confirm.getByRole("button", { name: "キャンセル" }).click();
     await expect(page).toHaveURL(/\/_settings$/);
@@ -1311,7 +1335,7 @@ test.describe("移動の確認のダイアログ", () => {
     await page.getByLabel("配信元の ID").fill("extra");
 
     await page.goBack();
-    await page.getByRole("alertdialog").getByRole("button", { name: "破棄して移動" }).click();
+    await page.getByRole("dialog", { name: LEAVE_CONFIRM }).getByRole("button", { name: "破棄して移動" }).click();
 
     await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
   });

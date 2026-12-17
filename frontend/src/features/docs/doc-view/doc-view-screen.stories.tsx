@@ -82,13 +82,23 @@ const documentResponse = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const handlers = (document: Record<string, unknown>) => [
-  http.get(DOCUMENT, () => HttpResponse.json(document)),
+/** トップバーに出る配信元・リビジョンの名前と件数（データの量の場面で変える） */
+type TopbarData = { source?: string; ref?: string; sourceCount?: number; branchCount?: number };
+
+const handlers = (
+  document: Record<string, unknown>,
+  { source = "sample", ref = "main", sourceCount = 1, branchCount = 1 }: TopbarData = {},
+) => [
+  // 文書の配信元とリビジョンは、トップバー・パンくずに出す値にそろえる
+  http.get(DOCUMENT, () => HttpResponse.json({ ...document, source, ref })),
   http.get(REFS, () =>
     HttpResponse.json({
       git: true,
-      defaultRef: "main",
-      branches: [{ name: "main", commit: "8b1d4e0" }],
+      defaultRef: ref,
+      branches: Array.from({ length: branchCount }, (_, index) => ({
+        name: index === 0 ? ref : `feature/b${index + 1}`,
+        commit: "8b1d4e0",
+      })),
       tags: [],
       commits: [
         {
@@ -102,15 +112,13 @@ const handlers = (document: Record<string, unknown>) => [
   http.get(SETTINGS, () =>
     HttpResponse.json({
       settingsPath: "/home/u/.config/project-index/settings.yaml",
-      sources: [
-        {
-          id: "sample",
-          config: ["/home/u/repo/sample/project-index.yaml"],
-          enabled: true,
-          scope: { read: ["/home/u/repo/sample/**"], write: null },
-          status: "serving",
-        },
-      ],
+      sources: Array.from({ length: sourceCount }, (_, index) => ({
+        id: index === 0 ? source : `s${index + 1}`,
+        config: ["/home/u/repo/sample/project-index.yaml"],
+        enabled: true,
+        scope: { read: ["/home/u/repo/sample/**"], write: null },
+        status: "serving",
+      })),
     }),
   ),
 ];
@@ -828,4 +836,151 @@ export const LongBody: Story = {
       }),
     ),
   },
+};
+
+/** 画面設計に最大の長さを持つ要素が無いため、長さの上限が無い値（コメントの本文・選んだ文字列・文書の名前）は 300 文字にする */
+const LONG_TEXT_LENGTH = 300;
+
+/** サイドバーの文書・コメント・配信元・ブランチ・レビュー中の変更は件数の上限が無いため、多い場面は 500 件 */
+const MANY_COUNT = 500;
+
+/** 長い配信元の ID（トップバーの配信元のボタン） */
+const LONG_SOURCE = "s".repeat(LONG_TEXT_LENGTH);
+const OVER_SOURCE = "s".repeat(LONG_TEXT_LENGTH * 2);
+
+/** 長さが `length` の名前の group と page を持つタブ */
+const longTabsOf = (length: number) => [
+  {
+    ...tabs[0],
+    items: [
+      {
+        ...tabs[0].items[0],
+        title: "画".repeat(length),
+        items: [page("文".repeat(length), `docs/${"p".repeat(length)}`), page("p".repeat(length), "docs/b")],
+      },
+    ],
+  },
+  { ...tabs[1], title: "規".repeat(length) },
+];
+
+/** `count` 件の page を持つタブ */
+const manyTabsOf = (count: number) => [
+  {
+    ...tabs[0],
+    items: [
+      {
+        ...tabs[0].items[0],
+        items: Array.from({ length: count }, (_, index) => page(`文書 ${index + 1}`, index === 0 ? "docs/a" : `docs/p${index + 1}`)),
+      },
+    ],
+  },
+  tabs[1],
+];
+
+/** 長さが `length` の文書の名前・選んだ文字列・本文を持つコメント */
+const longComments = (length: number) =>
+  commentsOf(1).map((comment) => ({
+    ...comment,
+    // 件数の場面のコメント（c1〜）と並べても ID が重ならないようにする
+    id: "long-1",
+    docTitle: "文".repeat(length),
+    quote: "引".repeat(length),
+    body: `${"本".repeat(length / 2)}${"x".repeat(length / 2)}`,
+  }));
+
+/** レビュー中の変更 `count` 件（変更の名前は長さ `length`、文書は `docs/{prefix}1`〜） */
+const pendingOf = (count: number, length = 10, prefix = "p"): PendingEdit[] =>
+  Array.from({ length: count }, (_, index) =>
+    bodyEdit("description", "説".repeat(length), "前", "後", `docs/${prefix}${index + 1}`),
+  );
+
+/** コメントとレビュー中の変更を同時に置く */
+const withCommentsAndEdits = (comments: DocComment[], source: string, edits: PendingEdit[]) => () => {
+  const restoreComments = withComments(comments)();
+  usePendingEditsStore.setState({ bySource: { [source]: edits }, baseCommitBySource: { [source]: "8b1d4e0" } });
+  return () => {
+    restoreComments();
+    usePendingEditsStore.setState({ bySource: {}, baseCommitBySource: {} });
+  };
+};
+
+const openComments = (count: number) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  const canvas = within(canvasElement);
+  await userEvent.click(await canvas.findByRole("button", { name: `コメント ${count} 件` }));
+};
+
+/** 長さの上限が無い値に 300 文字を入れる（サイドバーの名前・文書のタイトル・コメントの選んだ文字列と本文） */
+export const LongText: Story = {
+  beforeEach: withCommentsAndEdits(
+    longComments(LONG_TEXT_LENGTH),
+    LONG_SOURCE,
+    pendingOf(1, LONG_TEXT_LENGTH),
+  ),
+  parameters: {
+    initialPath: `/${LONG_SOURCE}/docs/a`,
+    msw: handlers(
+      documentResponse({ tabs: longTabsOf(LONG_TEXT_LENGTH), path: `docs/${"p".repeat(LONG_TEXT_LENGTH)}` }),
+      { source: LONG_SOURCE, ref: "r".repeat(LONG_TEXT_LENGTH) },
+    ),
+  },
+  play: openComments(1),
+};
+
+/** サイドバーの文書とコメントが 500 件 */
+export const Many: Story = {
+  beforeEach: withCommentsAndEdits(commentsOf(MANY_COUNT), "sample", pendingOf(MANY_COUNT)),
+  parameters: {
+    msw: handlers(documentResponse({ tabs: manyTabsOf(MANY_COUNT) }), {
+      sourceCount: MANY_COUNT,
+      branchCount: MANY_COUNT,
+    }),
+  },
+  play: openComments(MANY_COUNT),
+};
+
+/** 長い値と件数を多いの場面より多くする（値は 2 倍の 600 文字、サイドバーの文書とコメントは 600 件） */
+export const OverLimit: Story = {
+  beforeEach: withCommentsAndEdits(
+    [...longComments(LONG_TEXT_LENGTH * 2), ...commentsOf(MANY_COUNT + 99)],
+    OVER_SOURCE,
+    [...pendingOf(1, LONG_TEXT_LENGTH * 2, "long"), ...pendingOf(MANY_COUNT + 99)],
+  ),
+  parameters: {
+    initialPath: `/${OVER_SOURCE}/docs/a`,
+    msw: handlers(
+      documentResponse({
+        tabs: [
+          {
+            ...tabs[0],
+            title: "設".repeat(LONG_TEXT_LENGTH * 2),
+            items: [
+              {
+                ...tabs[0].items[0],
+                title: "画".repeat(LONG_TEXT_LENGTH * 2),
+                items: [
+                  page("文".repeat(LONG_TEXT_LENGTH * 2), `docs/${"p".repeat(LONG_TEXT_LENGTH * 2)}`),
+                  ...manyTabsOf(MANY_COUNT + 100)[0].items[0].items.slice(1),
+                ],
+              },
+            ],
+          },
+          tabs[1],
+        ],
+        path: `docs/${"p".repeat(LONG_TEXT_LENGTH * 2)}`,
+      }),
+      {
+        source: OVER_SOURCE,
+        ref: "r".repeat(LONG_TEXT_LENGTH * 2),
+        sourceCount: MANY_COUNT + 100,
+        branchCount: MANY_COUNT + 100,
+      },
+    ),
+  },
+  play: openComments(MANY_COUNT + 100),
+};
+
+/** コメントが 0 件のときのコメントのパネル */
+export const Empty: Story = {
+  parameters: { msw: handlers(documentResponse()) },
+  play: openComments(0),
 };

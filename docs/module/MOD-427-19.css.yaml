@@ -1,0 +1,44 @@
+id: MOD-427-19
+title: 画面 / 文書の画面 / whole-file-editor.module.css
+lead: ファイル全体の編集（whole-file-editor.tsx）のスタイルを受け持ち、whole-file-editor.module.css を修正するときに参照する。
+styles:
+  - name: wholeFileEditor
+    title: ファイル全体の編集のスタイル
+    container: features/docs/doc-view/components/whole-file-editor.module.css
+    usecase: 文書の本文を編集する
+    role: スタイル
+    summary: '`WholeFileEditor` の部品に付ける CSS Modules のクラス'
+    values:
+      - class_name: container
+        target: '`Stack`'
+        value: '`container-type: inline-size`'
+      - class_name: columns
+        target: '`div`'
+        value: '`display: grid; gap: var(--mantine-spacing-md)`'
+        notes: '本文の領域が広い（48rem 以上）ときだけ、エディタとプレビューを横に並べる。`@container (min-width: 48rem)` の中は `grid-template-columns: repeat(2, minmax(0, 1fr))`'
+      - class_name: editorColumn, preview
+        target: '`Stack`・`Paper`'
+        value: '`min-width: 0`'
+      - class_name: fileLabel
+        target: '`Input.Label`'
+        value: '`min-width: 0; overflow-wrap: anywhere`'
+      - class_name: noShrink
+        target: '`Badge`'
+        value: '`flex-shrink: 0`'
+      - class_name: editor
+        target: '`Textarea` の `input`'
+        value: '`font-family: var(--mantine-font-family-monospace)`'
+      - class_name: revert
+        target: '`Button`'
+        value: '`flex-shrink: 0; margin-left: auto`'
+        notes: 「元に戻す」を行の右端に配置する
+refs:
+  - to: MOD-155-235
+    type: change_together
+    when: クラスを追加する・名前を変えるときに、whole-file-editor.tsx の `classes` の参照と突き合わせる。
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:文書
+  - name: topic:画面

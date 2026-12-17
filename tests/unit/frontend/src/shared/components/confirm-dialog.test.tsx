@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 
 import { ConfirmDialogProvider, useConfirmDialog } from "@/shared/components/confirm-dialog";
+import { renderWithTheme } from "@tests/helpers/render";
 
 let result: boolean | null = null;
 
@@ -27,13 +28,13 @@ function Opener() {
 
 const open = async () => {
   result = null;
-  render(
+  renderWithTheme(
     <ConfirmDialogProvider>
       <Opener />
     </ConfirmDialogProvider>,
   );
   await userEvent.click(screen.getByRole("button", { name: "開く" }));
-  await screen.findByRole("alertdialog");
+  await screen.findByRole("dialog");
 };
 
 test("test_use_confirm_dialog", async () => {
@@ -42,7 +43,7 @@ test("test_use_confirm_dialog", async () => {
   await userEvent.click(screen.getByRole("button", { name: "削除" }));
 
   await waitFor(() => expect(result).toBe(true));
-  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
 test("test_use_confirm_dialog_when_cancel", async () => {

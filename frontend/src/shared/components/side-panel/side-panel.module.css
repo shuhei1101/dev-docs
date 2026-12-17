@@ -1,0 +1,60 @@
+/* 広い幅は右に、トップバー（高さ 48px）の下から出す */
+.innerBelowTopbar {
+  top: rem(48px);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  flex-shrink: 0;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-xs);
+}
+
+.title {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  margin-top: rem(4px);
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 0;
+
+  /* 下の余白は最後の子の外側に持たせ、低い画面で本文の領域を 0 まで縮める */
+  & > :last-child {
+    margin-bottom: var(--mantine-spacing-md);
+  }
+}
+
+.footer {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  border-top: rem(1px) solid var(--mantine-color-default-border);
+}
+
+/* 狭い幅は下から出し、画面の高さに対する割合を上限にする */
+.content[data-position="bottom"][data-height="tall"] {
+  max-height: 75dvh;
+}
+
+.content[data-position="bottom"][data-height="short"] {
+  max-height: 25dvh;
+}

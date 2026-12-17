@@ -32,13 +32,13 @@ functions:
         description: '`markdown`・`docId`・`aliases`（文書の取得の `aliases`）・`commentStore`（`load({docId})`・`save({docId, comment})`・`update({docId, id, body})`・`remove({docId, id})` を Promise で返却する）・`config`（`features.comments` を `true`。mdmark の既定はオフ。`map` は `MDMARK_MAP` を入れる）・`baseMarkdown`（比較元の本文。`null` は強調なし）・`onColumnsChange`（`{tableIndex, hidden}` を受ける）'
     returns:
       type: '{handle: MdmarkHandle | null; ready: boolean; error: unknown; docId: string | null}'
-      description: '`mount` の戻り値（`update(markdown, {baseMarkdown})`・`destroy()`・`reloadComments()`・`focusComment(id)`）と読み込みの状態。`docId` は `handle` が描いている文書で、`ready` は今の `docId` を描き終えたときだけ `true`'
+      description: '`mount` の戻り値（`update({markdown, baseMarkdown})`・`destroy()`・`reloadComments()`・`focusComment(id)`）と読み込みの状態。`docId` は `handle` が描いている文書で、`ready` は今の `docId` を描き終えたときだけ `true`'
     process: |-
       1. 初回に mdmark を読み込む（mdmark の読み込み）
          - 失敗した場合、`error` に入れる
            - `[error]` `mdmark_load_failed`（`error`）
-      2. `docId` が変わったら `destroy` して `mount(el, options)` し直す。`opts.index` には `aliases` を mdmark の索引にしたもの（`toMdmarkIndex`）を指定する。`commentStore` と `onColumnsChange` には、呼ばれたときに最新の `options` の関数を呼ぶ関数を指定する（`mount` は文書ごとに 1 回のため）。再描画する間は `ready` を `false` にし、`mount` が終わると `true` にする
-      3. 同じ `docId` で `markdown` か `baseMarkdown` が変わったら `update(markdown, {baseMarkdown})` を呼ぶ（`baseMarkdown` が無いときは `null`）
+      2. `docId` が変わったら `destroy` して `mount({el, ...options})` し直す。`opts.index` には `aliases` を mdmark の索引にしたもの（`toMdmarkIndex`）を指定する。`commentStore` と `onColumnsChange` には、呼ばれたときに最新の `options` の関数を呼ぶ関数を指定する（`mount` は文書ごとに 1 回のため）。再描画する間は `ready` を `false` にし、`mount` が終わると `true` にする
+      3. 同じ `docId` で `markdown` か `baseMarkdown` が変わったら `update({markdown, baseMarkdown})` を呼ぶ（`baseMarkdown` が無いときは `null`）
       4. 解除されるときに `destroy` を呼ぶ
     unit_tests:
       - name: test_use_mdmark
@@ -70,13 +70,13 @@ functions:
         summary: エイリアスを索引にして指定する
         condition: '`aliases` に `term` の 1 件を指定して描く'
         mock: mdmark（`vi.mock` で `mount` の引数を記録する偽物）
-        expected: '`mount` の `opts.index.terms` が 1 件'
+        expected: '`mount` の引数の `index.terms` が 1 件'
       - name: test_use_mdmark_when_base_changes
         case: 正常
         summary: 比較元が変わると update に指定する
         condition: 同じ `docId` で `baseMarkdown` を `null` から文字列にし、続けて `null` に戻す
         mock: mdmark（偽物）
-        expected: '`update` が `(markdown, {baseMarkdown: 文字列})`、`(markdown, {baseMarkdown: null})` の順に 2 回'
+        expected: '`update` が `{markdown, baseMarkdown: 文字列}`、`{markdown, baseMarkdown: null}` の順に 2 回'
       - name: test_use_mdmark_when_callbacks_change
         case: 正常
         summary: 描いた後に変わった関数を呼ぶ

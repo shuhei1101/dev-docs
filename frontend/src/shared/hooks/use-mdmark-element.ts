@@ -86,7 +86,7 @@ export const useCellContainers = (): ((rowKey: string, column: string) => HTMLEl
     let container = containers.current.get(id);
     if (container === undefined) {
       container = document.createElement("div");
-      container.className = "contents";
+      container.className = "mdmark-cell-portal";
       containers.current.set(id, container);
     }
     return container;
