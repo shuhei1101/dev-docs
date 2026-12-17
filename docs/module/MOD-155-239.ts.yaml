@@ -49,7 +49,7 @@ data_models:
         type: boolean | undefined
         description: '`false` の列は行の追加の入力行に欄を配置しない'
       - name: render
-        type: '((value: MdmarkTableValue, row: MdmarkTableRow) => Node) | undefined'
+        type: '((args: { value: MdmarkTableValue; row: MdmarkTableRow }) => Node) | undefined'
         description: セルの中身の描き方
   - name: MdmarkTableRow
     title: 表の行のデータ
@@ -84,7 +84,7 @@ data_models:
         type: '{ enabled?: boolean } | undefined'
         description: '`{}` で付け、`{ enabled: false }` で除く'
       - name: add
-        type: '{ keyTitle?: string; emptyKeyMessage?: string; duplicateKeyMessage?: string; validateKey?: (key: string, values: Record<string, string>) => string | null } | undefined'
+        type: '{ keyTitle?: string; emptyKeyMessage?: string; duplicateKeyMessage?: string; validateKey?: (args: { key: string; values: Record<string, string> }) => string | null } | undefined'
         description: '`行追加` と、行のキーを入力する入力行'
   - name: MdmarkTableElement
     title: 表のカスタム要素
@@ -227,7 +227,7 @@ functions:
     side_effects: '`document.head` に CSS の `<link rel="stylesheet">` を 1 回だけ配置する'
     returns:
       type: Promise<MdmarkModule>
-      description: mdmark のモジュール（`mount(element, options)` を持つ）
+      description: mdmark のモジュール（`mount({el, ...options})` を持つ）
     process: |-
       1. 読み込み先を求める（mdmark の読み込み先）
       2. `document.head` に同じ `href` の `<link>` が無ければ、CSS の `<link rel="stylesheet">` を配置する
