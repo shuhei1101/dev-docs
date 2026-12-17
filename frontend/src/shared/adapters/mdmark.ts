@@ -26,7 +26,7 @@ export type MdmarkTableColumn = {
   editable?: boolean;
   sortable?: boolean;
   addInput?: boolean;
-  render?: (value: MdmarkTableValue, row: MdmarkTableRow) => Node;
+  render?: (args: { value: MdmarkTableValue; row: MdmarkTableRow }) => Node;
 };
 
 type MdmarkFeatureToggle = { enabled?: boolean };
@@ -35,7 +35,7 @@ export type MdmarkTableAddFeature = MdmarkFeatureToggle & {
   keyTitle?: string;
   emptyKeyMessage?: string;
   duplicateKeyMessage?: string;
-  validateKey?: (key: string, values: Record<string, string>) => string | null;
+  validateKey?: (args: { key: string; values: Record<string, string> }) => string | null;
 };
 
 export type MdmarkTableFeatures = {

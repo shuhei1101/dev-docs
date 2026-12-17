@@ -163,7 +163,7 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
   useEffect(() => {
     takenIds.current = new Set([...kind.rows.map((row) => row.id), ...adds.map((e) => e.docId)]);
   });
-  const validateKey = useCallback((key: string): string | null => {
+  const validateKey = useCallback(({ key }: { key: string }): string | null => {
     if (!NEW_ID_PATTERN.test(key)) return INVALID_ID_MESSAGE;
     if (takenIds.current.has(key)) return DUPLICATE_ID_MESSAGE;
     return null;
@@ -178,7 +178,7 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
         editable: column.editable,
         ...(column.editable ? {} : { addInput: false }),
         ...(column.key === "path"
-          ? { render: (_value: unknown, row: MdmarkTableRow) => containerOf(row.key, column.key) }
+          ? { render: ({ row }: { row: MdmarkTableRow }) => containerOf(row.key, column.key) }
           : {}),
       })),
       ...(kind.canDelete
@@ -188,7 +188,7 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
               title: "操作",
               sortable: false,
               addInput: false,
-              render: (_value: unknown, row: MdmarkTableRow) => containerOf(row.key, ACTIONS_COLUMN),
+              render: ({ row }: { row: MdmarkTableRow }) => containerOf(row.key, ACTIONS_COLUMN),
             },
           ]
         : []),

@@ -104,7 +104,7 @@ const RowsTable = ({ block, rows, onChange }: { block: EditBlock; rows: Rows; on
       columns: keys.map<MdmarkTableColumn>((key) => ({
         key,
         title: key,
-        render: (_value, row) => containerOf(row.key, key),
+        render: ({ row }) => containerOf(row.key, key),
       })),
       rows: rows.map<MdmarkTableRow>((row, index) => ({ key: String(index), values: { ...row } })),
     };

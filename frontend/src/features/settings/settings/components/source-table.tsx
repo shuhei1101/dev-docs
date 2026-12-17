@@ -37,7 +37,7 @@ export const SourceTable = ({ sources, onEdit, onRemove }: Props) => {
   const containerOf = useCellContainers();
 
   const columns = useMemo<MdmarkTableColumn[]>(() => {
-    const portal = (key: string) => (_value: unknown, row: MdmarkTableRow) => containerOf(row.key, key);
+    const portal = (key: string) => ({ row }: { row: MdmarkTableRow }) => containerOf(row.key, key);
     return [
       { key: "id", title: "配信元", pinned: true, render: portal("id") },
       { key: "config", title: "設定ファイル", render: portal("config") },
