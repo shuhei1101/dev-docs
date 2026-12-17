@@ -33,8 +33,7 @@ export const theme = createTheme({
   cursorType: "pointer",
   fontFamily:
     'ui-sans-serif, system-ui, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif',
-  fontFamilyMonospace:
-    'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace',
+  fontFamilyMonospace: 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace',
   headings: { fontWeight: "600" },
   components: {
     Button: Button.extend({ defaultProps: { size: "xs", variant: "default" } }),
@@ -42,11 +41,7 @@ export const theme = createTheme({
       defaultProps: { size: "lg", variant: "subtle", color: "gray" },
     }),
     Menu: Menu.extend({
-      defaultProps: {
-        transitionProps: NO_TRANSITION,
-        shadow: "md",
-        position: "bottom-start",
-      },
+      defaultProps: { transitionProps: NO_TRANSITION, shadow: "md", position: "bottom-start" },
     }),
     Modal: Modal.extend({
       defaultProps: {
@@ -62,9 +57,7 @@ export const theme = createTheme({
         attributes: HEADER_NOT_LANDMARK,
       },
     }),
-    Popover: Popover.extend({
-      defaultProps: { transitionProps: NO_TRANSITION, shadow: "md" },
-    }),
+    Popover: Popover.extend({ defaultProps: { transitionProps: NO_TRANSITION, shadow: "md" } }),
     // アイコンだけのボタンのツールチップはホバーとフォーカスで出す
     Tooltip: Tooltip.extend({
       defaultProps: {
@@ -75,9 +68,7 @@ export const theme = createTheme({
       },
     }),
     // 入力欄の文字は、スマホで入力時に拡大されない 16px（md）にする
-    Input: Input.extend({
-      styles: { input: { fontSize: "var(--mantine-font-size-md)" } },
-    }),
+    Input: Input.extend({ styles: { input: { fontSize: "var(--mantine-font-size-md)" } } }),
   },
 });
 

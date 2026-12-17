@@ -1,14 +1,4 @@
-import {
-  Alert,
-  Badge,
-  Button,
-  Skeleton,
-  Stack,
-  Tabs,
-  Text,
-  TextInput,
-  Title,
-} from "@mantine/core";
+import { Alert, Badge, Button, Skeleton, Stack, Tabs, Text, TextInput, Title } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { CircleAlert } from "lucide-react";
@@ -16,23 +6,13 @@ import { useEffect, useRef, useState } from "react";
 
 import { NotFoundScreen } from "@/features/docs/not-found/not-found-screen";
 import { SearchDialog } from "@/features/docs/shared/search-dialog/search-dialog";
-import {
-  servingSources,
-  unservedSources,
-} from "@/features/docs/shared/serving-sources";
+import { servingSources, unservedSources } from "@/features/docs/shared/serving-sources";
 import classes from "@/features/metadata/metadata/metadata-screen.module.css";
 import { MetadataTable } from "@/features/metadata/metadata/metadata-table";
 import { PendingPanel } from "@/shared/components/pending-panel/pending-panel";
-import {
-  type PendingEdit,
-  useBaseCommit,
-  usePendingEdits,
-} from "@/shared/stores/pending-edits-store";
+import { type PendingEdit, useBaseCommit, usePendingEdits } from "@/shared/stores/pending-edits-store";
 import { getMetadataGetMetadataQueryOptions } from "@/shared/api/generated/metadata/metadata";
-import type {
-  MetadataResponse,
-  SettingsSourcesView,
-} from "@/shared/api/generated/model";
+import type { MetadataResponse, SettingsSourcesView } from "@/shared/api/generated/model";
 import { useSettingsGetSettingsSources } from "@/shared/api/generated/settings/settings";
 import {
   ProjectIndexUnreachableAlert,
@@ -65,23 +45,11 @@ const MetadataSkeleton = () => (
 );
 
 /** project-index から受け取れないとき以外の取得の失敗 */
-const FetchFailed = ({
-  error,
-  onReload,
-}: {
-  error: unknown;
-  onReload: () => void;
-}) => {
+const FetchFailed = ({ error, onReload }: { error: unknown; onReload: () => void }) => {
   const detail =
-    error instanceof AppError
-      ? (error.problem?.detail ?? `HTTP ${error.status}`)
-      : String(error);
+    error instanceof AppError ? (error.problem?.detail ?? `HTTP ${error.status}`) : String(error);
   return (
-    <Alert
-      color="red"
-      icon={<CircleAlert aria-hidden="true" />}
-      title="メタデータを取得できませんでした"
-    >
+    <Alert color="red" icon={<CircleAlert aria-hidden="true" />} title="メタデータを取得できませんでした">
       <Stack gap="sm" align="flex-start">
         <Text size="sm">{detail}</Text>
         <Button onClick={onReload}>再読み込み</Button>
@@ -103,22 +71,13 @@ type KindTabsProps = {
 const useActiveTabInView = (tab: string) => {
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    listRef.current
-      ?.querySelector("[data-active]")
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    listRef.current?.querySelector("[data-active]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [tab]);
   return listRef;
 };
 
 /** 種類のタブと、選んだ種類の表 */
-const KindTabs = ({
-  source,
-  data,
-  tab,
-  query,
-  locate,
-  onTabChange,
-}: KindTabsProps) => {
+const KindTabs = ({ source, data, tab, query, locate, onTabChange }: KindTabsProps) => {
   const listRef = useActiveTabInView(tab);
   return (
     <Tabs
@@ -143,12 +102,7 @@ const KindTabs = ({
         ))}
       </Tabs.List>
       {data.kinds.map((kind) => (
-        <Tabs.Panel
-          key={kind.id}
-          value={kind.id}
-          pt="sm"
-          className={classes.panel}
-        >
+        <Tabs.Panel key={kind.id} value={kind.id} pt="sm" className={classes.panel}>
           <MetadataTable
             source={source}
             kind={kind}
@@ -170,16 +124,9 @@ type DialogsProps = {
 };
 
 /** 検索のダイアログとショートカットの一覧と、それらを開くキー */
-const MetadataDialogs = ({
-  source,
-  settings,
-  searchOpen,
-  onSearchOpenChange,
-}: DialogsProps) => {
+const MetadataDialogs = ({ source, settings, searchOpen, onSearchOpenChange }: DialogsProps) => {
   const navigate = useNavigate();
-  const singleKeyShortcuts = usePreferencesStore(
-    (state) => state.singleKeyShortcuts,
-  );
+  const singleKeyShortcuts = usePreferencesStore((state) => state.singleKeyShortcuts);
   const [helpOpen, setHelpOpen] = useState(false);
   const idle = !searchOpen && !helpOpen;
   useShortcut("search", () => onSearchOpenChange(true), { enabled: idle });
@@ -193,10 +140,7 @@ const MetadataDialogs = ({
         sources={servingSources(settings).map((item) => item.id)}
         unavailable={unservedSources(settings)}
         onResultSelect={(path, resultSource) =>
-          void navigate({
-            to: "/$source/$",
-            params: { source: resultSource, _splat: path },
-          })
+          void navigate({ to: "/$source/$", params: { source: resultSource, _splat: path } })
         }
       />
       <ShortcutDialog
@@ -218,10 +162,7 @@ export const MetadataScreen = ({ source }: Props) => {
   // 編集中の変更があるときは、記録した編集を始めたときのコミットの内容を参照する
   const baseCommit = useBaseCommit(source);
   const metadata = useQuery(
-    getMetadataGetMetadataQueryOptions(
-      source,
-      baseCommit === undefined ? undefined : { ref: baseCommit },
-    ),
+    getMetadataGetMetadataQueryOptions(source, baseCommit === undefined ? undefined : { ref: baseCommit }),
   );
   const settings = useSettingsGetSettingsSources().data;
   const edits = usePendingEdits(source);
@@ -231,11 +172,7 @@ export const MetadataScreen = ({ source }: Props) => {
   // 編集中の変更は sessionStorage に残るので、タブを閉じる・再読み込みだけ警告する
   useLeaveGuard(edits.length > 0);
   // 変更の行へ移動する先（移動のたびに count を増やす）
-  const [locate, setLocate] = useState<{
-    kind: string;
-    docId: string;
-    count: number;
-  } | null>(null);
+  const [locate, setLocate] = useState<{ kind: string; docId: string; count: number } | null>(null);
 
   const tab = search.tab ?? metadata.data?.kinds[0]?.id ?? "terms";
   const query = queryOf(search);
@@ -256,9 +193,7 @@ export const MetadataScreen = ({ source }: Props) => {
   const locateEdit = (edit: PendingEdit) => {
     // 文書の本文の変更: その文書を編集の表示で開き、レビュー中のパネルを開いたままにする
     if (edit.kind === "body" && edit.docPath !== null) {
-      const mode = Object.keys(edit.values).includes("@file")
-        ? "file"
-        : "fields";
+      const mode = Object.keys(edit.values).includes("@file") ? "file" : "fields";
       void navigate({
         to: "/$source/$",
         params: { source, _splat: edit.docPath },
@@ -267,17 +202,10 @@ export const MetadataScreen = ({ source }: Props) => {
       return;
     }
     setSearch({ tab: edit.kind, q: undefined });
-    setLocate((current) => ({
-      kind: edit.kind,
-      docId: edit.docId,
-      count: (current?.count ?? 0) + 1,
-    }));
+    setLocate((current) => ({ kind: edit.kind, docId: edit.docId, count: (current?.count ?? 0) + 1 }));
   };
 
-  if (
-    metadata.error instanceof AppError &&
-    metadata.error.status === NOT_FOUND
-  ) {
+  if (metadata.error instanceof AppError && metadata.error.status === NOT_FOUND) {
     return <NotFoundScreen data={metadata.error.problem} />;
   }
   const unreachable = toProjectIndexUnreachable(metadata.error);
@@ -291,23 +219,12 @@ export const MetadataScreen = ({ source }: Props) => {
         sources={servingSources(settings)}
         pendingEditCount={edits.length}
         colorScheme={colorScheme}
-        onSourceSelect={(id) =>
-          void navigate({ to: "/$source/_metadata", params: { source: id } })
-        }
+        onSourceSelect={(id) => void navigate({ to: "/$source/_metadata", params: { source: id } })}
         onColorSchemeToggle={toggleColorScheme}
-        onPendingPanelToggle={() =>
-          setSearch({ panel: panelOpen ? undefined : "edits" })
-        }
+        onPendingPanelToggle={() => setSearch({ panel: panelOpen ? undefined : "edits" })}
         onSearchOpen={() => setSearchOpen(true)}
       />
-      <Stack
-        component="main"
-        id="main"
-        tabIndex={-1}
-        gap="md"
-        p="md"
-        className={classes.main}
-      >
+      <Stack component="main" id="main" tabIndex={-1} gap="md" p="md" className={classes.main}>
         <Title order={1} size="h2" className={classes.title}>
           {source} のメタデータ
         </Title>
@@ -318,11 +235,7 @@ export const MetadataScreen = ({ source }: Props) => {
           placeholder="用語・パス・タグ"
           value={query}
           className={classes.filter}
-          onChange={(event) =>
-            setSearch({
-              q: event.target.value === "" ? undefined : event.target.value,
-            })
-          }
+          onChange={(event) => setSearch({ q: event.target.value === "" ? undefined : event.target.value })}
         />
         {loading && <MetadataSkeleton />}
         {unreachable !== null && (
@@ -334,10 +247,7 @@ export const MetadataScreen = ({ source }: Props) => {
           />
         )}
         {metadata.isError && unreachable === null && (
-          <FetchFailed
-            error={metadata.error}
-            onReload={() => void metadata.refetch()}
-          />
+          <FetchFailed error={metadata.error} onReload={() => void metadata.refetch()} />
         )}
         {metadata.data !== undefined && (
           <KindTabs
@@ -354,9 +264,7 @@ export const MetadataScreen = ({ source }: Props) => {
         source={source}
         branch={metadata.data?.branch ?? null}
         open={panelOpen}
-        onOpenChange={(open) =>
-          setSearch({ panel: open ? "edits" : undefined })
-        }
+        onOpenChange={(open) => setSearch({ panel: open ? "edits" : undefined })}
         onLocate={locateEdit}
       />
       <MetadataDialogs
