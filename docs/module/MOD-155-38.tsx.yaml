@@ -10,7 +10,7 @@ components:
     container: features/docs/shared/search-dialog/search-dialog.tsx
     usecase: 文書を探す
     role: 部品
-    summary: Mantine の `Modal` と `Combobox`（`useCombobox`。入力欄は `Combobox.EventsTarget` の `TextInput`、結果は `Combobox.Options`）に入力欄・検索の範囲と並び順の切り替え（`SegmentedControl`）・結果の行を出し、画面の検索（orval が生成した `view-search_page` の問い合わせ）を入力の 200 ミリ秒の待ちの後に、検索する配信元ごとに `useQueries` で同時に呼ぶ
+    summary: Mantine の `Modal` と `Combobox`（`useCombobox`。入力欄は `Combobox.EventsTarget` の `TextInput`、結果は `Combobox.Options`。Mantine は矢印キーを押すまで `aria-activedescendant` を付けず、結果に `aria-selected` を付けないため、`withAriaAttributes={false}`・`withKeyboardNavigation={false}` にして、入力欄の `role`・`aria-expanded`・`aria-controls`・`aria-activedescendant` と結果の `id`・`aria-selected` を選んでいる結果の要素の ID（`useState`）で付け、↑↓・Enter を `selectNextOption`・`selectPreviousOption`・`clickSelectedOption` で扱う。狭い幅の全画面では `yOffset` を 0 にする）に入力欄・検索の範囲と並び順の切り替え（`SegmentedControl`）・結果の行を出し、画面の検索（orval が生成した `view-search_page` の問い合わせ）を入力の 200 ミリ秒の待ちの後に、検索する配信元ごとに `useQueries` で同時に呼ぶ
     props:
       - name: open
         type: boolean
@@ -122,6 +122,12 @@ components:
         condition: '画面の検索が `totalCount: 150` と 100 件を返却する'
         mock: MSW のハンドラ（要求のクエリを記録する）
         expected: 要求の `limit` が `100` で、件数の文言が `150 件（リビジョン develop）のうち 100 件を表示`
+      - name: test_search_dialog_when_active_option
+        case: 正常
+        summary: 選んでいる結果を入力欄が指す
+        condition: 2 件の結果を出し、続けて入力欄で ↓ を押す
+        mock: 画面の検索（MSW）
+        expected: 出した直後は入力欄の `aria-activedescendant` が 1 件目の結果の `id` で 1 件目が `aria-selected="true"`、↓ の後は 2 件目を指す
 refs:
   - to: CMP-155-3
     type: requires
