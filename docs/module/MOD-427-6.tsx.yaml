@@ -63,7 +63,7 @@ components:
         type: ReactNode
         required: true
         description: 本文
-    description: '`Drawer.Root` に `trapFocus={false}`・`lockScroll={false}`・`closeOnClickOutside={false}` を指定し、パネルを開いたまま画面を操作できるようにする（Esc と閉じるボタンでは閉じる）。幅はテーマの `breakpoints.sm` の `useMediaQuery`（`getInitialValueInEffect: false` で最初の描画から判定）で決め、狭い幅は `position="bottom"`・`size="auto"`、広い幅は `position="right"`・`size` にする。広い幅は `inner` にトップバーの下から出すクラスを付ける。`Drawer.Content` に `data-position`・`data-height` を付け、CSS Modules（`side-panel.module.css`、MOD-427-33）が狭い幅の高さの上限を `75dvh`・`25dvh` にする。見出しの行（`Drawer.Header`）と狭い幅のボタンの行を残して、その間の本文の領域（`Drawer.Body`、`tabIndex={0}`）を縦にスクロールさせる。開き終えたら（`onEnterTransitionEnd`）`initialFocus` へフォーカスを移す。`trapFocus={false}` では `Drawer` の `returnFocus` が有効にならないため、`@mantine/hooks` の `useFocusReturn`（`opened`）で、閉じたら開く前にフォーカスがあった要素へ戻す'
+    description: '`Drawer.Root` に `trapFocus={false}`・`lockScroll={false}`・`closeOnClickOutside={false}`・`closeOnEscape={false}` を指定し、パネルを開いたまま画面を操作できるようにする（Esc と閉じるボタンでは閉じる）。Esc は `@mantine/hooks` の `useWindowEvent` で受け、パネル以外のダイアログ（`role="dialog"`）の中で押した Esc はそのダイアログだけを閉じるため、パネルを閉じない。幅はテーマの `breakpoints.sm` の `useMediaQuery`（`getInitialValueInEffect: false` で最初の描画から判定）で決め、狭い幅は `position="bottom"`・`size="auto"`、広い幅は `position="right"`・`size` にする。広い幅は `inner` にトップバーの下から出すクラスを付ける。`Drawer.Content` に `data-position`・`data-height` を付け、CSS Modules（`side-panel.module.css`、MOD-427-33）が狭い幅の高さの上限を `75dvh`・`25dvh` にする。見出しの行（`Drawer.Header`）と狭い幅のボタンの行を残して、その間の本文の領域（`Drawer.Body`、`tabIndex={0}`）を縦にスクロールさせる。開き終えたら（`onEnterTransitionEnd`）`initialFocus` へフォーカスを移す。`trapFocus={false}` では `Drawer` の `returnFocus` が有効にならないため、`@mantine/hooks` の `useFocusReturn`（`opened`）で、閉じたら開く前にフォーカスがあった要素へ戻す'
     unit_tests:
       - name: test_side_panel
         case: 正常
@@ -89,6 +89,12 @@ components:
         condition: パネルの外部のボタンにフォーカスを移して `opened` にし、続けて閉じる
         mock: なし
         expected: 外部のボタンにフォーカスが戻る
+      - name: test_side_panel_when_escape_in_dialog
+        case: 正常
+        summary: ほかのダイアログの中の Esc では閉じない
+        condition: 開いたままパネル以外の `role="dialog"` の中のボタンにフォーカスを移して Esc を押す
+        mock: '`onClose`（`vi.fn`）'
+        expected: '`onClose` が呼ばれない'
 refs:
   - to: CMP-155-4
     type: requires
