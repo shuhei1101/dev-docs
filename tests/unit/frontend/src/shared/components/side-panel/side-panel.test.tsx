@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -89,4 +89,46 @@ test("test_side_panel_when_outside_click", async () => {
   await userEvent.keyboard("{Escape}");
 
   expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test("test_side_panel_when_closed", async () => {
+  mockWidth(true);
+  const panel = (opened: boolean) => (
+    <>
+      <button type="button">外部のボタン</button>
+      <SidePanel opened={opened} onClose={vi.fn()} title="コメント" size="md" narrowHeight="tall">
+        本文
+      </SidePanel>
+    </>
+  );
+  const view = renderWithTheme(panel(false));
+  screen.getByRole("button", { name: "外部のボタン" }).focus();
+
+  view.rerender(panel(true));
+  await screen.findByRole("dialog", { name: "コメント" });
+  screen.getByRole("dialog", { name: "コメント" }).focus();
+  view.rerender(panel(false));
+
+  await waitFor(() => expect(screen.getByRole("button", { name: "外部のボタン" })).toHaveFocus());
+});
+
+test("test_side_panel_when_escape_in_dialog", async () => {
+  mockWidth(true);
+  const onClose = vi.fn();
+  renderWithTheme(
+    <>
+      <div role="dialog" aria-label="コミットしますか？">
+        <button type="button">キャンセル</button>
+      </div>
+      <SidePanel opened onClose={onClose} title="コメント" size="md" narrowHeight="tall">
+        本文
+      </SidePanel>
+    </>,
+  );
+  await screen.findByRole("dialog", { name: "コメント" });
+  screen.getByRole("button", { name: "キャンセル" }).focus();
+
+  await userEvent.keyboard("{Escape}");
+
+  expect(onClose).not.toHaveBeenCalled();
 });

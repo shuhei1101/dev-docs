@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
+import { useState } from "react";
 import { expect, test, vi } from "vitest";
 
 import { ConfirmDialogProvider } from "@/shared/components/confirm-dialog";
@@ -222,4 +223,33 @@ test("test_source_edit_dialog_when_navigation_blocked", async () => {
   await waitFor(() => expect(screen.queryByRole("dialog", { name: confirmName })).not.toBeInTheDocument());
   expect(router.state.location.pathname).toBe("/_settings");
   expect(screen.getByLabelText(/配信元の ID/)).toHaveValue("extra");
+});
+
+/** 外部のボタンで開き、閉じると描画から除く設定画面と同じ開き方 */
+const DialogOpener = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        外部のボタン
+      </button>
+      {open && <SourceEditDialog open onOpenChange={setOpen} sources={sources as never} index={null} />}
+    </>
+  );
+};
+
+test("test_source_edit_dialog_when_closed", async () => {
+  renderInRouter(
+    <ConfirmDialogProvider>
+      <DialogOpener />
+    </ConfirmDialogProvider>,
+    "/_settings",
+  );
+
+  await userEvent.click(await screen.findByRole("button", { name: "外部のボタン" }));
+  await waitFor(() => expect(screen.getByRole("textbox", { name: /^配信元の ID/ })).toHaveFocus());
+  await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole("button", { name: "外部のボタン" })).toHaveFocus());
 });

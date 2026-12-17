@@ -201,7 +201,8 @@ test.describe("絞り込み", () => {
     await expect(table).toContainText("旧称");
     await expect(table).not.toContainText("配信元");
     await filter.fill("存在しない");
-    await expect(page.getByText("「存在しない」に一致する行はありません。")).toBeVisible();
+    // 選んでいない種類のタブの中身は描いたまま隠れているため、選んでいるタブの中で探す
+    await expect(page.getByRole("tabpanel").getByText("「存在しない」に一致する行はありません。")).toBeVisible();
   });
 });
 

@@ -167,7 +167,8 @@ test.describe("ManyResults", () => {
     const options = dialog(page).getByRole("option");
     await expect(options).toHaveCount(30);
     await expect(options.first()).toContainText("一致 42 行");
-    const list = dialog(page).locator("[cmdk-list]");
+    // 一覧の外側の、結果をスクロールする領域
+    const list = dialog(page).getByRole("listbox", { name: "検索の結果" }).locator("..");
     const scrollable = await list.evaluate(
       (element) => element.scrollHeight > element.clientHeight,
     );

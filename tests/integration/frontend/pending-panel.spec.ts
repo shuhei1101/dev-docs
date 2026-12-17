@@ -123,6 +123,17 @@ test.describe("Narrow", () => {
     return box !== null && box.y >= area.y - 1 && box.y + box.height <= area.y + area.height + 1;
   };
 
+  /**
+   * タイトルとボタンの行を上限（画面の高さの 25%）に収める最も低い画面の高さ。
+   * 高い画面で開いて、パネルの高さからスクロールする本文の領域の高さを除いた行の高さから求める
+   */
+  const switchHeight = async (page: Page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openStory(page, "layout-pendingpanel--narrow");
+    const fixed = (await boxOf(panel(page))).height - (await boxOf(panel(page).locator(".mantine-Drawer-body"))).height;
+    return Math.ceil(fixed / 0.25);
+  };
+
   /** パネルの高さが画面の高さの 25% 以内か */
   const withinQuarter = async (page: Page) => (await boxOf(panel(page))).height <= viewportOf(page).height * 0.25 + 1;
 
@@ -154,10 +165,11 @@ test.describe("Narrow", () => {
     expect(await insidePanel(page, "コミット", "button")).toBe(true);
   });
 
-  // 切り替えの境界のすぐ上（高さ 400px）では、タイトルとボタンの行を残す（境界値）
+  // 切り替えの境界のすぐ上では、タイトルとボタンの行を残す（境界値）
   test("narrow_above_switch_height", async ({ page }) => {
     // 準備
-    await page.setViewportSize({ width: 390, height: 400 });
+    const height = (await switchHeight(page)) + 1;
+    await page.setViewportSize({ width: 390, height });
     // 実行
     await openStory(page, "layout-pendingpanel--narrow");
     // 検証
@@ -166,10 +178,10 @@ test.describe("Narrow", () => {
     expect(await insidePanel(page, "コミット", "button")).toBe(true);
   });
 
-  // タイトルとボタンの行が 25% に収まらない高さ（380px）では、パネル全体のスクロールでボタンへ届く（境界値）
+  // タイトルとボタンの行が 25% に収まらない高さでは、パネル全体のスクロールでボタンへ届く（境界値）
   test("narrow_below_switch_height", async ({ page }) => {
     // 準備
-    await page.setViewportSize({ width: 390, height: 380 });
+    await page.setViewportSize({ width: 390, height: (await switchHeight(page)) - 10 });
     await openStory(page, "layout-pendingpanel--narrow");
     expect(await withinQuarter(page)).toBe(true);
     expect(await insidePanel(page, "コミット", "button")).toBe(false);

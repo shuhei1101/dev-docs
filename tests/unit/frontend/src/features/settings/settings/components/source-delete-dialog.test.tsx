@@ -102,3 +102,20 @@ test("test_source_delete_dialog_when_saving", async () => {
   await waitFor(() => expect(button).toBeDisabled());
   expect(button.querySelector('[aria-hidden="true"]')).not.toBeNull();
 });
+
+test("test_source_delete_dialog_when_closed", async () => {
+  const view = (dialog: boolean) => (
+    <QueryClientProvider client={createTestQueryClient()}>
+      <button type="button">外部のボタン</button>
+      {dialog && <SourceDeleteDialog open onOpenChange={vi.fn()} sources={sources as never} index={0} />}
+    </QueryClientProvider>
+  );
+  const rendered = renderWithTheme(view(false));
+  screen.getByRole("button", { name: "外部のボタン" }).focus();
+
+  rendered.rerender(view(true));
+  await screen.findByRole("dialog");
+  rendered.rerender(view(false));
+
+  await waitFor(() => expect(screen.getByRole("button", { name: "外部のボタン" })).toHaveFocus());
+});

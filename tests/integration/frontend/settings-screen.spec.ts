@@ -315,17 +315,24 @@ test.describe("状態", () => {
       settings: withSources(settingsSource("a", { status: "not_served" })),
     });
     // 実行
+    // 時間が 0 秒より長い動きの対象だけを集める（動きを指定しない要素の既定値は all・0 秒）
     const properties = await page
       .locator(".mantine-Badge-root, .mantine-Button-root, .mantine-ActionIcon-root, .mantine-Switch-track")
       .evaluateAll((elements) =>
-        elements.map((element) => getComputedStyle(element).transitionProperty),
+        elements.map((element) => {
+          const style = getComputedStyle(element);
+          const durations = style.transitionDuration.split(", ");
+          return style.transitionProperty
+            .split(", ")
+            .filter((_, index) => parseFloat(durations[index % durations.length]) > 0);
+        }),
       );
     // 検証
     expect(properties.length).toBeGreaterThan(0);
-    for (const property of properties) {
-      expect(property.split(", ")).not.toEqual(expect.arrayContaining(["all"]));
-      expect(property.split(", ")).not.toEqual(expect.arrayContaining(["height"]));
-      expect(property.split(", ")).not.toEqual(expect.arrayContaining(["width"]));
+    for (const animated of properties) {
+      expect(animated).not.toEqual(expect.arrayContaining(["all"]));
+      expect(animated).not.toEqual(expect.arrayContaining(["height"]));
+      expect(animated).not.toEqual(expect.arrayContaining(["width"]));
     }
   });
 });
@@ -1022,7 +1029,8 @@ test.describe("project-index から受け取れないときの表示", () => {
       // 実行
       await page.goto("/_settings");
       // 検証
-      const alert = page.getByRole("alert").filter({ hasText: title });
+      // 通知（role="alert"）にも同じ文言が出るため、見出しを読み上げ名に持つ案内で探す
+      const alert = page.getByRole("alert", { name: title });
       await expect(alert).toBeVisible();
       await expect(alert).not.toContainText("project-index を起動してから");
       await expect(page.getByRole("button", { name: "配信元を追加" })).toHaveAccessibleDescription(title);
@@ -1211,7 +1219,7 @@ test.describe("読み書きの方法のセレクト", () => {
     await open(page);
     await openAdd(page);
     const storage = dialog(page).getByRole("combobox", { name: /読み書きの方法/ });
-    await expect(storage).toHaveText(/自動/);
+    await expect(storage).toHaveValue("自動");
     await expect(
       dialog(page).getByText(
         "自動は、フォルダが Git の作業ツリーの中なら Git、外ならディスクで読み書きします。コミットしないフォルダはディスクを選択します。",
@@ -1228,7 +1236,7 @@ test.describe("読み書きの方法のセレクト", () => {
     });
     await openEdit(page, "local");
     const storage = dialog(page).getByRole("combobox", { name: /読み書きの方法/ });
-    await expect(storage).toHaveText(/ディスク/);
+    await expect(storage).toHaveValue("ディスク");
     await expect(
       dialog(page).getByText(
         "Git はコミットから読み、ディスクはフォルダのファイルをそのまま読みます。保存済みの読み書きの方法は自動に戻せません。",
@@ -1291,7 +1299,8 @@ test.describe("保存を待つ間の表示", () => {
     await submit.click();
 
     await expect(submit).toBeDisabled();
-    await expect(submit.locator("svg.animate-spin")).toBeVisible();
+    await expect(submit).toHaveAttribute("data-loading", "true");
+    await expect(submit.locator(".mantine-Loader-root")).toBeVisible();
   });
 });
 

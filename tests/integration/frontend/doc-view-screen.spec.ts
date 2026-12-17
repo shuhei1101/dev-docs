@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
 import { boxOf, viewportOf } from "./support/geometry";
@@ -710,7 +710,7 @@ test.describe("パンくず", () => {
   test("breadcrumb", async ({ page }) => {
     await openDoc(page);
     const crumb = page.getByRole("navigation", { name: "パンくず" });
-    await expect(crumb.getByRole("listitem")).toHaveText(["sample", "規約", "設計", "文書 1"]);
+    await expect(crumb.locator(".mantine-Breadcrumbs-breadcrumb")).toHaveText(["sample", "規約", "設計", "文書 1"]);
     await expect(crumb.getByRole("link")).toHaveText(["sample", "規約"]);
     await expect(crumb.getByText("文書 1")).toHaveAttribute("aria-current", "page");
   });
@@ -733,7 +733,7 @@ test.describe("パンくず", () => {
   test("breadcrumb_when_nested_group", async ({ page }) => {
     await openDoc(page, "/sample/docs/deep", { document: withGroups });
     const crumb = page.getByRole("navigation", { name: "パンくず" });
-    await expect(crumb.getByRole("listitem")).toHaveText(["sample", "規約", "L1", "L2", "L3", "L4", "深い文書"]);
+    await expect(crumb.locator(".mantine-Breadcrumbs-breadcrumb")).toHaveText(["sample", "規約", "L1", "L2", "L3", "L4", "深い文書"]);
     await expect(crumb.getByRole("link")).toHaveText(["sample", "規約"]);
     await expect(crumb.getByText("深い文書")).toHaveAttribute("aria-current", "page");
   });
@@ -745,7 +745,7 @@ test.describe("パンくず", () => {
     });
     await page.getByRole("button", { name: "空" }).click();
     const crumb = page.getByRole("navigation", { name: "パンくず" });
-    await expect(crumb.getByRole("listitem")).toHaveText(["sample", "空"]);
+    await expect(crumb.locator(".mantine-Breadcrumbs-breadcrumb")).toHaveText(["sample", "空"]);
     await expect(crumb.getByRole("link")).toHaveText(["sample"]);
     await expect(crumb.getByText("空")).toHaveAttribute("aria-current", "page");
   });
@@ -754,7 +754,7 @@ test.describe("パンくず", () => {
   test("breadcrumb_when_unlisted", async ({ page }) => {
     await openDoc(page, UNLISTED_URL, unlisted());
     const crumb = page.getByRole("navigation", { name: "パンくず" });
-    await expect(crumb.getByRole("listitem")).toHaveText(["sample", "メモ", "メモ 1"]);
+    await expect(crumb.locator(".mantine-Breadcrumbs-breadcrumb")).toHaveText(["sample", "メモ", "メモ 1"]);
     await expect(crumb.getByRole("link")).toHaveText(["sample"]);
     await expect(crumb.getByText("メモ 1")).toHaveAttribute("aria-current", "page");
   });
@@ -763,7 +763,7 @@ test.describe("パンくず", () => {
   test("breadcrumb_when_no_kind_title", async ({ page }) => {
     await openDoc(page, "/sample/_decisions/D-1", unlisted(DECISION));
     const crumb = page.getByRole("navigation", { name: "パンくず" });
-    await expect(crumb.getByRole("listitem")).toHaveText(["sample", "D-1"]);
+    await expect(crumb.locator(".mantine-Breadcrumbs-breadcrumb")).toHaveText(["sample", "D-1"]);
     await expect(crumb.getByText("D-1")).toHaveAttribute("aria-current", "page");
   });
 });
@@ -877,8 +877,8 @@ test.describe("差分の案内", () => {
   test("diff_banner_visible", async ({ page }) => {
     await openDoc(page, "/sample/docs/doc-1?base=7c0aa11", { document: withDiff });
     const banner = page.getByRole("region", { name: "差分" });
-    await expect(banner.getByRole("combobox", { name: "比較元" })).toContainText("7c0aa11");
-    await expect(banner.getByRole("combobox", { name: "比較先" })).toContainText("develop");
+    await expect(banner.getByRole("combobox", { name: "比較元" })).toHaveValue(/7c0aa11/);
+    await expect(banner.getByRole("combobox", { name: "比較先" })).toHaveValue(/develop/);
     await expect(banner.getByRole("button", { name: "差分の強調を解除" })).toBeVisible();
   });
 
@@ -927,7 +927,7 @@ test.describe("比較先の選択", () => {
   test("head_select", async ({ page }) => {
     await openDoc(page, "/sample/docs/doc-1?base=7c0aa11", { document: withDiff });
     const select = page.getByRole("combobox", { name: "比較先" });
-    await expect(select).toContainText("develop");
+    await expect(select).toHaveValue(/develop/);
     await select.click();
     await page.getByRole("option", { name: "v0.1.0" }).click();
     await expect(page).toHaveURL(/rev=v0\.1\.0/);
@@ -2746,6 +2746,30 @@ test.describe("表のセルの入力欄", () => {
   });
 });
 
+/** 下から出し終える（パネルの下端が画面の下端にそろう）まで待つ */
+const waitSlidIn = async (page: Page, sheet: Locator) =>
+  expect
+    .poll(async () => {
+      const box = await boxOf(sheet);
+      return Math.abs(box.y + box.height - viewportOf(page).height) <= 1;
+    })
+    .toBe(true);
+
+/**
+ * 狭い幅の Markdown の項目のパネルが、見出しの行を上限（画面の高さの 75%）に収める最も低い画面の高さ。
+ * 高い画面で開いて、パネルの高さからスクロールする本文の領域の高さを除いた見出しの行の高さから求める
+ */
+const fieldPanelSwitchHeight = async (page: Page) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
+  const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
+  await expect(sheet.getByRole("textbox", { name: "本文" })).toBeVisible();
+  const fixed = (await boxOf(sheet)).height - (await boxOf(sheet.locator(".mantine-Drawer-body"))).height;
+  await sheet.getByRole("button", { name: "閉じる" }).click();
+  await expect(sheet).toHaveCount(0);
+  return Math.ceil(fixed / 0.75);
+};
+
 test.describe("Markdown の項目のパネル", () => {
   // Markdown の項目はパネルのエディタで修正し、プレビューを出し、元に戻すで取り消して、Esc で閉じる（正常系）
   test("markdown_field_panel", async ({ page }) => {
@@ -2775,6 +2799,7 @@ test.describe("Markdown の項目のパネル", () => {
     await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
     const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
     await expect(sheet.getByRole("textbox", { name: "本文" })).toBeVisible();
+    await waitSlidIn(page, sheet);
     const box = await boxOf(sheet);
     expect(box.height).toBeLessThanOrEqual(844 * 0.75 + 1);
     expect(box.y + box.height).toBeGreaterThanOrEqual(843);
@@ -2786,12 +2811,14 @@ test.describe("Markdown の項目のパネル", () => {
   // 見出しが 75% に収まる最も低い高さでは、パネル全体をスクロールせずに見出しを残す（境界値）
   test("markdown_field_panel_above_switch", async ({ page }) => {
     await openEditable(page, `${RULE_URL}?edit=fields`);
-    await page.setViewportSize({ width: 390, height: 104 });
+    const height = (await fieldPanelSwitchHeight(page)) + 1;
+    await page.setViewportSize({ width: 390, height });
     await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
     const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
     await expect(sheet).toBeAttached();
+    await waitSlidIn(page, sheet);
     const box = await boxOf(sheet);
-    expect(box.height).toBeLessThanOrEqual(104 * 0.75 + 1);
+    expect(box.height).toBeLessThanOrEqual(height * 0.75 + 1);
     const title = await boxOf(sheet.getByRole("heading", { name: "overview の 本文 の編集" }));
     expect(title.y).toBeGreaterThanOrEqual(box.y - 1);
     expect(title.y + title.height).toBeLessThanOrEqual(box.y + box.height + 1);
@@ -2801,10 +2828,11 @@ test.describe("Markdown の項目のパネル", () => {
   // 見出しだけで 75% に収まらない高さでは、パネル全体をスクロールしてエディタへ届く（境界値）
   test("markdown_field_panel_below_switch", async ({ page }) => {
     await openEditable(page, `${RULE_URL}?edit=fields`);
-    await page.setViewportSize({ width: 390, height: 103 });
+    await page.setViewportSize({ width: 390, height: (await fieldPanelSwitchHeight(page)) - 2 });
     await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
     const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
     await expect(sheet).toBeAttached();
+    await waitSlidIn(page, sheet);
     expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
     const editor = sheet.getByRole("textbox", { name: "本文" });
     await editor.scrollIntoViewIfNeeded();

@@ -287,3 +287,23 @@ test("test_search_dialog_when_over_limit", async () => {
   ).toBeInTheDocument();
   expect(queries.at(-1)?.get("limit")).toBe("100");
 });
+
+test("test_search_dialog_when_active_option", async () => {
+  server.use(http.get("/_api/sources/s/search", () => HttpResponse.json({ totalCount: 2, items })));
+  renderDialog();
+  const input = screen.getByRole("combobox");
+
+  await userEvent.type(input, "foo");
+  await screen.findByText("文書 A");
+
+  const options = screen.getAllByRole("option");
+  await waitFor(() => expect(input).toHaveAttribute("aria-activedescendant", options[0].id));
+  expect(options[0]).toHaveAttribute("aria-selected", "true");
+  expect(input).toHaveAttribute("aria-expanded", "true");
+
+  await userEvent.keyboard("{ArrowDown}");
+
+  expect(input).toHaveAttribute("aria-activedescendant", options[1].id);
+  expect(options[1]).toHaveAttribute("aria-selected", "true");
+  expect(options[0]).toHaveAttribute("aria-selected", "false");
+});
