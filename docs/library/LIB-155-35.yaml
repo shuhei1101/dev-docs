@@ -21,7 +21,7 @@ docs_url: https://docs.basedpyright.com/latest/configuration/config-files/
 selection:
   candidates: mypy（`strict` と `disallow_any_explicit`）・pyright
   decision: knowledge の規約『スタイル』（`python-core-style`）が型検査を basedpyright の strict とし、型引数の中を含む明示の `Any` を `reportExplicitAny` で検知し、既存の違反をベースラインに記録して段階的に有効にする方法を定めているため。
-  consequences: 既存の違反はベースラインのファイルに記録してコミットする。lint の層は `--baselinemode=lock` で実行し、記録した違反が減った場合も失敗する。違反を修正したら `basedpyright --writebaseline` で書き出した `.basedpyright/baseline.json` を修正と同じ commit に含める。
+  consequences: 既存の違反はベースラインのファイルに記録してコミットする。lint の層はベースラインのコピーへ `--writebaseline --baselinefile` で書き出してコミットしたベースラインと比べ、記録した違反が減った場合も失敗する。違反を修正したら `basedpyright --writebaseline` で書き出した `.basedpyright/baseline.json` を修正と同じ commit に含める。
 catalogs:
   - name: コマンド
     version: 1.40.2
@@ -29,15 +29,15 @@ catalogs:
       - name: basedpyright
         kind: コマンド
         purpose: '`pyproject.toml` の `[tool.pyright]` の設定でリポジトリを型検査し、ベースラインに無い違反があれば 0 以外で終わる。記録した違反が減ったときは、減った分をベースラインから自動で削除する'
-      - name: basedpyright --baselinemode=lock
+      - name: basedpyright --writebaseline --baselinefile {コピー}
         kind: コマンド
-        purpose: ベースラインを書き換えずに型検査し、今の違反とベースラインが一致する場合のみ 0 で終わる
-        description: ベースラインに無い違反があれば終了コード 1、記録した違反が減った場合は `baselined errors changed but the baseline file cannot be updated` を出して終了コード 3 で終わる。`--help` には出ないが 1.40.2 で使用できる
+        purpose: ベースラインのコピーへ今の違反を書き出す。`cmp` でコミットしたベースラインと比べ、違えば失敗させる
+        description: コピーに無い違反があれば終了コード 1 で終わる。記録した違反が減った場合は終了コード 0 で、書き出したコピーがコミットしたベースラインと違うため `cmp` で検出する。`--baselinemode=lock` は experimental で、違反が減った場合の終了コードが `--threads` なしでは 3、`--threads 2` では 0 になり、減少を見逃すため使用しない
         verification_state: verified
-        verified_at: '2026-12-18T16:10:00+09:00'
+        verified_at: '2026-12-18T16:30:00+09:00'
       - name: basedpyright --writebaseline
         kind: コマンド
-        purpose: 今の違反を `.basedpyright/baseline.json` に書き出す。新規のルールを有効にした場合・違反を修正して減らした場合と、記録した違反が誤って再び出た場合にのみ実行する
+        purpose: 今の違反を `.basedpyright/baseline.json` に書き出す。前のベースラインに無い違反があれば終了コード 1 で終わる。新規のルールを有効にした場合・違反を修正して減らした場合と、記録した違反が誤って再び出た場合にのみ実行する
   - name: 設定
     version: 1.40.2
     entries:
