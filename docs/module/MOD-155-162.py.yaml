@@ -76,7 +76,7 @@ functions:
     process: |-
       1. GET `/_api/sources/{source}/docs` と `/_api/sources/{source}/docs/{path:path}` は、`ref`・`diff` を受け、文書の取得を `DocumentResponse` で返却する。文書の取得の例外は、例外の変換の登録と同じ problem+json に見つからなかったものを加えて 404 で返却する（`SourceNotServedError` の `errors[]` もそのまま）。`ProjectIndexUnreachableError` は例外の変換の登録に任せて 503 にする
       2. POST `/_api/sources/{source}/preview` は、本文を `PreviewRequest` で受けて本文のプレビューを返却する。`DocumentNotFoundError` は文書の取得と同じく見つからなかったものを加えた 404、`PreviewNotYamlError` は 400 にする
-      2-2. GET `/_api/sources/{source}/files/{path:path}` は、`ref` を受け、本文の画像の取得の結果を `Response`（本文は `content`、`media_type`、ヘッダーは `Cache-Control`・`X-Content-Type-Options: nosniff`・`Content-Security-Policy: sandbox`）で返却する。`DocumentNotFoundError` は文書の取得と同じく見つからなかったものを加えた 404 にし、`missing` の `doc` を `file` にする。OpenAPI の 200 の本文は `application/octet-stream` のバイナリにする
+      2-2. GET `/_api/sources/{source}/files/{path:path}` は、`ref` を受け、本文の画像の取得の結果を `Response`（本文は `content`、`media_type`、ヘッダーは `Cache-Control`・`X-Content-Type-Options: nosniff`・`Content-Security-Policy: sandbox`）で返却する。本文の画像の取得の例外（`UnknownSourceError`・`SourceNotServedError`・`RefNotFoundError`・`DocumentNotFoundError`）は、文書の取得と同じく見つからなかったもの（`not_found_fields`）を加えた 404 にし、`missing` の `doc` は `file` にする。OpenAPI の 200 の本文は `application/octet-stream` のバイナリにする
       3. GET `/_api/sources/{source}/search` は、`q`（1〜`SEARCH_QUERY_MAX` 文字）・`ref`・`limit`（1〜`SEARCH_LIMIT_MAX`）・`include_excluded`（既定 `False`）を受け、画面の検索を返却する
       4. GET `/_api/sources/{source}/refs` は、`commits`（0〜`REFS_COMMITS_MAX`）を受け、project-indexの呼び出し.リビジョンの一覧の取得 の結果を `RefsResponse` にして返却する（無い配信元は 404）
       5. PUT `/_api/sources/{source}/columns` は、同じオリジンの確認を依存に持ち、project-indexの呼び出し.配信元の表示の設定の取得 で配信元があることを確認してから、本文を `ColumnsRequest` で受けて表の列の設定.列の設定を記載する を呼び、同じ値を返却する
@@ -157,6 +157,12 @@ functions:
         condition: 本文の画像の取得が `DocumentNotFoundError` を送出する
         mock: 本文の画像の取得を差し替える
         expected: 404 の problem+json で、`missing` に `file` がある
+      - name: test_build_view_router_when_file_source_missing
+        case: 異常
+        summary: 無い配信元・無いリビジョンの画像
+        condition: 本文の画像の取得が `UnknownSourceError` を送出する組と、`RefNotFoundError` を送出する組
+        mock: 本文の画像の取得を差し替える
+        expected: どちらも 404 の problem+json で、`missing` がそれぞれ `source`・`ref`
 refs:
   - to: IF-155-10
     type: requires
