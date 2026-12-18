@@ -3391,8 +3391,9 @@ test.describe("コメントのパネル（読み上げ名の時点）", () => {
         for (const mutation of mutations) {
           for (const node of mutation.addedNodes) {
             if (!(node instanceof Element)) continue;
-            const dialog = node.matches('[role="dialog"]') ? node : node.querySelector('[role="dialog"]');
-            if (dialog !== null) recorded.push(dialog.getAttribute("aria-labelledby"));
+            // mdmark が本文の中に描くダイアログ（表の設定など）は除外する
+            const dialog = node.matches('[role="dialog"]') ? node : node.querySelector('[role="dialog"]:not(.mdmark [role="dialog"])');
+            if (dialog !== null && dialog.closest(".mdmark") === null) recorded.push(dialog.getAttribute("aria-labelledby"));
           }
         }
       }).observe(document, { childList: true, subtree: true });
