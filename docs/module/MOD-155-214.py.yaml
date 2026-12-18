@@ -613,6 +613,24 @@ data_models:
         type: str
         access: 公開
         description: 応答の本文のバイト列の SHA-256 の 16 進数
+  - name: FileContent
+    title: ファイルの中身
+    container: integrations/project_index/types.py
+    usecase: 本文の画像の取得
+    role: DTO
+    summary: project-index のファイルの中身の取得が返却したバイト列と種類
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: content
+        title: 中身
+        type: bytes
+        access: 公開
+        description: ファイルのバイト列
+      - name: media_type
+        title: 種類
+        type: str
+        access: 公開
+        description: 応答の `Content-Type`（無ければ `application/octet-stream`）
 functions:
   - name: parse_document
     title: 索引の文書の読み取り
@@ -736,3 +754,4 @@ notes:
     | 定数 `OUTSIDE_READ_DEFAULT`（端末の設定の行の `outside_read` の既定値） | `outside_read`・`outsideRead`・既定値・作業範囲の外 | 端末の設定の `types.py` の `SourceEntry`・`SettingsSourceRow` の既定値、`route.py`・設定の移し替えの `service.py`・端末の設定の `service.py` の `True`、生成した `models.SourceEntry` の既定値 | 既存を使用する。値は生成した `models.SourceEntry` の既定値を参照し、dev-docs の 4 か所の `True` をこの定数に置き換える |
     | メソッド `IndexedDocument.name`（文書の名前） | 文書の名前・`name`・`document_name` | 画面の API の nav.py の公開の関数 `document_name`、変換の service.py の `metadata.get("name") or found.id` | 既存を広げる。同じ式が画面の API と変換に別々にあり、変換から画面の API へ依存させないため、両方が参照する索引の文書の型のメソッドへ移し、`document_name` を除く |
     | 生成したモデル `models`（`integrations/project_index/models.py`） | 応答の型・`Response`・`Mapping[str, Any]`・`parse_` | このファイルの `SourceConfig.value`・`SettingsSourcesView.rows` の辞書、`parse_document`・`parse_document_list`・`parse_datetime` の手で記載した読み取り | 既存を置き換える。応答の型は project-index の OpenAPI から生成し、手で記載した読み取りと `parse_datetime` を除く。dev-docs が情報を加える型（`IndexedDocument`・`SourceView` など）は残す |
+    | `FileContent` | ファイル・中身・バイト列 | `DocumentDetail` | 別途新規作成。`DocumentDetail` は YAML の値と変換の結果を持ち、バイト列を持たない |

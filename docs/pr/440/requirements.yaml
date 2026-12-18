@@ -1,0 +1,38 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: changed
+    detail: 本文の別の配信元の文書へのリンクから、その文書の画面へ移って参照できる。本文の横に配置した画像を、表示中のリビジョンのまま本文の中で参照できる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: 文書を画面で参照する全体の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-10.yaml
+    impact: none
+    detail: 起動の流れは変わらない。公開ドメインを指定しない端末でも今のまま起動する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: none
+    detail: 設定画面で配信元を追加する流れは変わらない。状態の表示の見た目のみを修正する
+    depends_on: []
+docs:
+  - page: docs/guide/画面で参照する.md
+    new: false
+    change: 別の配信元の文書へのリンク（`id:{配信元の ID}/{文書の ID}`）から移る操作と、本文の画像の表示を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:58:21.010175+00:00'
+scope_out:
+  - item: 手順書のテンプレート・スキーマの作成と、各リポジトリの手順書の機能ごとのフォルダへの移行
+    reason: knowledge の作業で、dev-docs の要望に含まれない
+    plan: shuhei1101/knowledge#681
+  - item: project-index の読み取り API（ファイルの中身の返却）の実装
+    reason: project-index の作業で、develop へ入っている
+    plan: none
+  - item: ランナーのバックの結合テストが private の project-index を clone できない
+    reason: テスト実行方法（TP-155-1）の TL-2 の前提をランナーで満たせない不具合で、今回の要望に含まれない
+    plan: '#441'

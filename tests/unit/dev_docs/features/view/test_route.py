@@ -235,3 +235,77 @@ def test_build_view_router_when_preview_not_yaml(
     # 検証
     assert response.status_code == 400
     assert response.headers["content-type"].startswith("application/problem+json")
+
+
+IMAGE_COMMIT = "0123456789abcdef0123456789abcdef01234567"
+
+
+def test_build_view_router_when_file(
+    sample_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """本文の画像（正常系）。"""
+    # 準備
+    sample_index.files[("sample", "docs/a.png", IMAGE_COMMIT)] = (b"png", "image/png")
+    sample_index.refs_results = {
+        "git": True,
+        "defaultRef": "main",
+        "branches": [{"name": "main", "commit": IMAGE_COMMIT}],
+        "tags": [],
+        "commits": [],
+    }
+    client = _client(make_handlers())
+    # 実行
+    response = client.get(f"/_api/sources/sample/files/docs/a.png?ref={IMAGE_COMMIT}")
+    # 検証
+    assert response.status_code == 200
+    assert response.content == b"png"
+    assert response.headers["content-type"] == "image/png"
+    assert response.headers["cache-control"] == "public, max-age=31536000, immutable"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["content-security-policy"] == "sandbox"
+
+
+def test_build_view_router_when_file_missing(
+    sample_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """無い画像（異常系）。"""
+    # 準備
+    client = _client(make_handlers())
+    # 実行
+    response = client.get("/_api/sources/sample/files/docs/no-such.png")
+    # 検証
+    body = response.json()
+    assert response.status_code == 404
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert (body["missing"], body["value"]) == ("file", "docs/no-such.png")
+
+
+@pytest.mark.parametrize(
+    ("url", "missing"),
+    [
+        pytest.param("/_api/sources/unknown/files/a.png", "source", id="source"),
+        pytest.param("/_api/sources/sample/files/docs/a.png?ref=no-such-branch", "ref", id="ref"),
+    ],
+)
+def test_build_view_router_when_file_source_missing(
+    sample_index: FakeIndex, make_handlers: Callable[..., Handlers], url: str, missing: str
+) -> None:
+    """無い配信元・無いリビジョンの画像（異常系）。"""
+    # 準備
+    sample_index.responses[("GET", "/sources/sample/files/docs/a.png")] = (
+        404,
+        {
+            "type": "urn:project-index:error:RefNotFoundError",
+            "title": "RefNotFoundError",
+            "status": 404,
+            "detail": "ref を解決できません: no-such-branch",
+            "missing": "ref",
+            "value": "no-such-branch",
+        },
+    )
+    client = _client(make_handlers())
+    # 実行
+    response = client.get(url)
+    # 検証
+    assert response.status_code == 404
+    assert response.json()["missing"] == missing

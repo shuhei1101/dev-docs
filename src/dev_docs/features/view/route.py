@@ -10,6 +10,7 @@ from fastapi.responses import Response
 
 from dev_docs.features.view.document import get_document, not_found_fields
 from dev_docs.features.view.edit import PreviewRequest, PreviewResponse, preview_document
+from dev_docs.features.view.files import get_file
 from dev_docs.features.view.search import (
     SEARCH_LIMIT_DEFAULT,
     SEARCH_LIMIT_MAX,
@@ -89,6 +90,42 @@ def build_view_router(handlers: Handlers) -> APIRouter:
             if fields is None:
                 raise
             return problem_of(error, fields)
+
+    @router.get(
+        "/_api/sources/{source}/files/{path:path}",
+        name="get_file",
+        response_class=Response,
+        responses={
+            200: {
+                "content": {
+                    "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+                },
+                "description": "ファイルのバイト列（`Content-Type` は project-index の応答のもの）",
+            }
+        },
+    )
+    async def file(source: str, path: str, ref: str | None = None) -> Response:
+        """本文の画像を返却し、見つからなかったときは何が無いかを追加した 404 にする。"""
+        try:
+            found = await get_file(handlers, source, path, ref=ref)
+        except ProjectIndexUnreachableError:
+            raise
+        except DevDocsError as error:
+            fields = not_found_fields(error, path, source_id=source)
+            if fields is None:
+                raise
+            if fields["missing"] == "doc":
+                fields = {**fields, "missing": "file"}
+            return problem_of(error, fields)
+        return Response(
+            content=found.content,
+            media_type=found.media_type,
+            headers={
+                "Cache-Control": found.cache_control,
+                "X-Content-Type-Options": "nosniff",
+                "Content-Security-Policy": "sandbox",
+            },
+        )
 
     @router.get("/_api/sources/{source}/search", name="search_page")
     async def search(

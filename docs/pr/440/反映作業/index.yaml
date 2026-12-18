@@ -1,0 +1,15 @@
+project-indexの再起動:
+  説明: 端末の project-index（127.0.0.1:8786）を develop の worktree のコードで再起動し、本文の画像の表示に使用するファイルの中身の取得（project-index#385）を有効にする。develop の worktree は #385 を含むが、稼働中のプロセスは #385 より前に起動したままで、project-index は AI Monitor の常駐サーバーの自動の再起動の対象に無い
+  タグ: [再起動, project-index]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  起動し直す対象: project-index serve（127.0.0.1:8786）
+  可逆: true
+  疎通確認: project-indexの再起動/疎通確認.sh
+  実行: project-indexの再起動/実行.sh
+  確認: project-indexの再起動/確認.sh
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: "`GET http://127.0.0.1:8786/sources/dev-docs/files/README.md` が HTTP 200 で、dev-docs の README.md の中身を返却する"
+  状態: skipped

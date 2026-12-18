@@ -220,6 +220,21 @@ export const ViewPostPreviewResponse = zod.object({
 }).describe('POST `/_api/sources/{source}/preview` の 200 の応答。')
 
 /**
+ * 本文の画像を返却し、見つからなかったときは何が無いかを追加した 404 にする。
+ * @summary Get File
+ */
+export const ViewGetFileParams = zod.object({
+  "source": zod.string(),
+  "path": zod.string()
+})
+
+export const ViewGetFileQueryParams = zod.object({
+  "ref": zod.union([zod.string(),zod.null()]).optional()
+})
+
+export const ViewGetFileResponse = zod.unknown()
+
+/**
  * @summary Search Page
  */
 export const ViewSearchPageParams = zod.object({

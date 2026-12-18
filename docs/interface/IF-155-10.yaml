@@ -1002,6 +1002,96 @@ flows:
     expected:
       - タブ `PR` の `items` が group `1`（文書 1・文書 2）・group `2`（文書 2）・group `その他`（文書 3）
     test: test_normal_when_nav_grouped_by_tag_prefix
+  - name: 正常系（配信元をまたぐ id のリンクを解決する）
+    summary: 本文と図の `id:{配信元の ID}/{文書の ID}` を、リンク先の配信元の `default_ref` の文書の画面のパスへのリンクにする
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 配信元をまたぐリンクを持つ文書
+        description: sample の文書 1 の Markdown の文字列の値に、`[plain の文書](id:plain/{plain の文書の ID})`・`[plain の項目](id:plain/{plain の文書の ID}#{見出しの項目のパス})`・`[無い配信元](id:no-such-source/{plain の文書の ID})`・`[無い文書](id:plain/no-such-doc)` と、`click A href "id:plain/{plain の文書の ID}"` を持つ `flowchart` の Mermaid を配置する
+        notes: plain は正常系（nav が無い）の配信元
+      - name: 古い commit
+        description: 正常系（リビジョンを指す）の古い commit と同じ sample の commit
+        notes: 古い commit の文書 1 も、配信元をまたぐリンクを持つ文書のリンクと Mermaid を持つ
+      - name: 配信元をまたぐデータの図
+        description: 'sample の文書 9（文書 6 と同じスキーマ）の `x-diagram: flowchart` の項目に、`q` へ `href` が `id:plain/{plain の文書の ID}` の `clicks` の要素を配置する'
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/sample/docs/{文書 1 のパス}?ref={古い commit}
+        E->>PI: plain のリビジョンの一覧と文書の一覧（default_ref）を問い合わせる
+        PI-->>E: plain の文書の一覧
+        E->>E: 配信元をまたぐ id のリンクを、plain の文書の画面のパスに書き換える
+        E-->>C: 200（文書 1）
+        C->>E: GET /_api/sources/sample/docs/{文書 9 のパス}
+        E-->>C: 200（文書 9）
+      ```
+    expected:
+      - '`markdown` に、`/plain/{plain の文書のパス}` を指す `[plain の文書](…)` があり、リンク先に `ref`（古い commit）を含まない'
+      - '`markdown` に、`/plain/{plain の文書のパス}#{見出し}` を指す `[plain の項目](…)` がある'
+      - 文書 1 の map の範囲の Mermaid に `click A href "/plain/{plain の文書のパス}"` の行がある
+      - 文書 9 の flowchart の map の範囲の Mermaid に `click q "/plain/{plain の文書のパス}"` の行がある
+      - '`[無い配信元](id:no-such-source/…)` と `[無い文書](id:plain/no-such-doc)` は書き換わらず、`conversionError` が `null`'
+      - 同じ配信元の `id:` のリンクは、正常系（本文の id のリンクを解決する）と同じ相対パスのまま
+    test: test_normal_when_cross_source_id_link_resolved
+  - name: 正常系（本文の画像のパスを解決する）
+    summary: 本文の画像の相対パスを、文書のファイル（本文のファイル）を基準に配信元の直下からのパスへ解決し、本文の画像の取得の URL にする
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 画像を指す文書
+        description: sample の文書 1（`docs/doc-1.yaml`）の Markdown の文字列の値に、`![構成図](./assets/doc-1/wide.png)`・`![外の画像](https://example.com/a.png)`・`![配信元の外](../../outside.png)` と、行内のコード `` `![コード](./assets/doc-1/wide.png)` `` を配置する。管理用の YAML の行の文書 a の本文のファイル `notes/a.md` に `![図](./assets/a/fig.png)` を配置する
+        notes: 文書 a は正常系（本文のファイルのパスで引く）の文書
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+
+        C->>E: GET /_api/sources/sample/docs/{文書 1 のパス}?ref=main
+        E->>E: 本文の画像の相対パスを、main を解決した commit の本文の画像の取得の URL に書き換える
+        E-->>C: 200（文書 1）
+        C->>E: GET /_api/sources/sample/docs/notes/a.md
+        E-->>C: 200（文書 a）
+      ```
+    expected:
+      - 文書 1 の `markdown` に `![構成図](/_api/sources/sample/files/docs/assets/doc-1/wide.png?ref={main を解決した commit（リビジョンの一覧の `main` の `commit`）})` がある
+      - '`https://` で始まる画像、配信元のフォルダの外を指す画像、行内のコードの中の画像は書き換わらない'
+      - 文書 a の `markdown` に `![図](/_api/sources/sample/files/notes/assets/a/fig.png?ref={commit})` がある
+      - '`conversionError` が `null`'
+    test: test_normal_when_image_path_resolved
+  - name: 正常系（Git 管理外の配信元の本文の画像）
+    summary: リビジョンの一覧の `git` が `false` の配信元は、本文の画像の URL に `ref` を付けない
+    setup:
+      - name: Mock
+        description: '正常系（commit に解決できない配信元）と同じ、`git: false` を返却する配信元 `notes` の project-index の読み取り API のモック'
+        notes: '-'
+      - name: 画像を指す文書
+        description: notes の文書 n1（`docs/n1.yaml`）の Markdown の文字列の値に `![図](./assets/n1/fig.png)` を配置する
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/notes/docs/docs/n1
+        E->>PI: リビジョンの一覧・文書の一覧・文書
+        PI-->>E: git: false・n1
+        E->>E: 本文の画像の相対パスを、ref を付けない本文の画像の取得の URL に書き換える
+        E-->>C: 200（n1）
+      ```
+    expected:
+      - '`markdown` に `![図](/_api/sources/notes/files/docs/assets/n1/fig.png)` があり、URL に `ref` が無い'
+    test: test_normal_when_image_path_resolved_without_git
 lead: '配信元の文書を変換した Markdown とタブ・サイドバー・差分の項目・画面の状態を返却する文書の取得の入出力を定め、文書の取得を修正するときに参照する。'
 identifier: get_document
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
@@ -1285,6 +1375,12 @@ constraints:
   - item: 編集の情報の問い合わせ
     constraint: '`edit` を返却する要求では、端末の設定（`GET /settings/sources`）を、配信元の設定・リビジョン・文書の一覧と同時に問い合わせる。`edit.baseCommit` はリビジョンの一覧の `defaultRef` の行の `commit`、`edit.version` は文書の一覧の同じ文書の `version` にし、文書はそのコミットをリビジョンにして取得する'
     notes: '`edit.source`・`blocks[].value` と `edit.baseCommit` を同じコミットの内容にする'
+  - item: 配信元をまたぐ id のリンク
+    constraint: 本文の id のリンクと図の `id:` のうち、`id:` の後ろが `{配信元の ID}/{文書の ID}` で、`/` より前が配信中の配信元の ID に該当するものを、その配信元の `default_ref` の文書の一覧から文書のパスを検索し、`/{配信元の ID}/{文書のパス}`（項目のパスは同じ配信元と同じ規則のアンカーを付ける）のリンクにする。リンク先にリビジョンを付けない。文書の一覧は文書の一覧の保持を使用する
+    notes: 配信中でない配信元・無い文書を指すリンクは書き換えず、警告も出さない。`/` より前が配信元の ID に該当しない `id:` は同じ配信元の文書の ID として今のまま解決する。リンク先の配信元への問い合わせは、本文に配信元をまたぐ `id:` がある場合のみ送信し、文書の取得の制限時間に含める。その問い合わせが失敗しても、リンクを書き換えずに 200 を返却する
+  - item: 本文の画像
+    constraint: スキーマ駆動の変換の Markdown の文字列の値と、Markdown の本文の文書の、コードブロック・行内のコードの外の `![{代替テキスト}]({相対パス})` を、文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダを基準に配信元の直下からのパスへ解決し、`/_api/sources/{source}/files/{パス}?ref={commit}` にする。`{commit}` はリビジョンを解決した commit（リビジョンの一覧の `commit` の値。解決できない場合は指したリビジョン）。リビジョンの一覧の `git` が `false` の配信元（Git 管理外・読み書きの方法が `disk`）は `?ref=` を付けない
+    notes: スキーム（`https:` など）を持つパス・`/` で始まるパス・配信元のフォルダの外へ出るパスは書き換えない。`converters[]` の出力は書き換えない。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit にする
 refs:
   - to: SC-155-10
     item: scenarios[異常シナリオ（project-index につながらない）]

@@ -6,6 +6,7 @@ import {
   CircleDashed,
 } from "lucide-react";
 
+import classes from "@/features/settings/settings/components/status-badge.module.css";
 import type { SettingsSourceRow } from "@/shared/api/generated/model";
 
 type Props = { source: SettingsSourceRow };
@@ -45,7 +46,15 @@ export const StatusBadge = ({ source }: Props) => {
   }
   return (
     <Stack gap="xs" align="flex-start">
-      <Badge variant="light" color={color} leftSection={<Icon aria-hidden="true" size={12} />}>
+      <Badge
+        variant="light"
+        color={color}
+        leftSection={<Icon aria-hidden="true" size={12} />}
+        classNames={{
+          root: source.status === "serving" ? `${classes.root} ${classes.serving}` : classes.root,
+          label: classes.label,
+        }}
+      >
         {text}
       </Badge>
       {notes.map((note) => (

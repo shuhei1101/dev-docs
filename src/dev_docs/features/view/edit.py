@@ -437,13 +437,19 @@ async def _preview(
         return PreviewResponse(
             markdown=None, conversion_error=_invalid_yaml(document, problem), fallback=fallback
         )
+    # 文書の取得（document.py）がこのモジュールを読み込むため、呼ぶときに読み込む
+    from dev_docs.features.view.document import collect_foreign_sources
+
     rewritten = dataclasses.replace(detail.document or document, data=dict(value))
+    foreign = await collect_foreign_sources(handlers, view.id, rewritten.data)
     rendered = await asyncio.to_thread(
         handlers.converter.render,
         view,
         DocumentDetail(document=rewritten),
         listed.documents,
         linkable=(),
+        foreign=foreign,
+        image_ref=None,
     )
     if isinstance(rendered, ConvertFailure):
         return PreviewResponse(

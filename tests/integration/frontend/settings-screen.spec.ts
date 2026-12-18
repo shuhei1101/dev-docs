@@ -321,21 +321,53 @@ test.describe("状態", () => {
   });
 
   for (const colorScheme of ["light", "dark"] as const) {
-    // 配信停止のバッジの文字と背景が axe の color-contrast を満たす（正常系）
-    test(`status_not_served_contrast_${colorScheme}`, async ({ page }) => {
+    // 全ての状態のバッジの文字と背景が axe の color-contrast を満たす（正常系）
+    test(`status_contrast_${colorScheme}`, async ({ page }) => {
       // 準備
       await page.emulateMedia({ colorScheme });
       await open(page, {
-        settings: withSources(settingsSource("a", { status: "not_served" })),
+        settings: withSources(
+          settingsSource("serving"),
+          settingsSource("stopped", { status: "not_served" }),
+          settingsSource("off", { status: "disabled", enabled: false }),
+          settingsSource("fresh", { id: null, status: "pending_reload" }),
+        ),
       });
       await expect(page.locator("html")).toHaveAttribute("data-mantine-color-scheme", colorScheme);
       // 実行
-      const badge = page.locator(".mantine-Badge-root", { hasText: "配信停止" });
-      await expect(badge).toBeVisible();
+      const badges = page.locator(".mantine-Badge-root");
+      await expect(badges).toHaveText(["配信中", "配信停止", "無効", "再読み込み待ち"]);
       // 検証
       expect(await contrastViolations(page, ".mantine-Badge-root")).toEqual([]);
     });
   }
+
+  // 幅 768px でも、状態のバッジの文言を省略せずに折り返して全て出す（正常系）
+  test("status_wrapped_at_768", async ({ page }) => {
+    // 準備
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await open(page, {
+      settings: withSources(
+        settingsSource("serving"),
+        settingsSource("stopped", { status: "not_served" }),
+        settingsSource("off", { status: "disabled", enabled: false }),
+        settingsSource("fresh", { id: null, status: "pending_reload" }),
+      ),
+    });
+    // 実行
+    const labels = page.locator(".mantine-Badge-label");
+    await expect(labels).toHaveText(["配信中", "配信停止", "無効", "再読み込み待ち"]);
+    const clipped = await labels.evaluateAll((elements) =>
+      elements
+        .filter((element) => {
+          const style = getComputedStyle(element);
+          return style.textOverflow === "ellipsis" || element.scrollWidth > element.clientWidth;
+        })
+        .map((element) => element.textContent),
+    );
+    // 検証
+    expect(clipped).toEqual([]);
+  });
 
   // 状態のバッジと操作のボタンが高さ・幅を transition の対象にしない（正常系）
   test("no_layout_transition", async ({ page }) => {

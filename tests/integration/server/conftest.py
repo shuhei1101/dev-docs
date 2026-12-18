@@ -138,7 +138,11 @@ def _problem_json(status: int, keys: PlainDict) -> PlainDict:
 
 @dataclass
 class IndexSource:
-    """モックが配信する配信元 1 つ。`docs` はリビジョン（`None` は既定）→ 文書の並び。"""
+    """モックが配信する配信元 1 つ。`docs` はリビジョン（`None` は既定）→ 文書の並び。
+
+    `files` はリビジョン（`None` は既定）→ 配信元の直下からのパス → 中身のバイト列で、本物の project-index へ
+    配置するときに、そのリビジョンの文書と同じ commit に書き込む（画像などの文書でないファイル）。
+    """
 
     documents: list[PlainDict] = field(default_factory=lambda: [row("sample", ["docs/*.yaml"])])
     docs: dict[str | None, list[PlainDict]] = field(default_factory=dict)
@@ -154,6 +158,7 @@ class IndexSource:
     refs: PlainMapping | None = None
     errors: list[dict[str, str]] = field(default_factory=list)
     config_version: dict[str, str] | None = None
+    files: dict[str | None, dict[str, bytes]] = field(default_factory=dict)
 
     def config(self, *, schemas: bool) -> PlainDict:
         """`GET /sources/{source}/config` の応答（IF-23）。"""
@@ -879,7 +884,7 @@ def wait_for_restart(started_count: Callable[[Path], int]) -> Callable[..., None
 # 結合テストの相手にする本物の project-index（shuhei1101/project-index の develop の 9c4e5e9）。パッケージとして入れるとクローンの
 # `templates/`・`content/` が見つからないため、クローンを用意してそこから起動する
 PROJECT_INDEX_REPOSITORY = "https://github.com/shuhei1101/project-index"
-PROJECT_INDEX_COMMIT = "9c4e5e988bc0270b2c67b3890526a102922c7c2b"
+PROJECT_INDEX_COMMIT = "831fb947fa3cf2c86507ba1dfa97a0624a340fd1"
 # 起動の待ち受けを待つ上限。2026-11-13 の実測で 1 回 4〜6 秒。負荷の高いときの dev-docs の起動
 # （SERVE_WAIT_SEC）と同じ 60 秒にする
 REAL_INDEX_WAIT_SEC = 60
@@ -1027,7 +1032,14 @@ def materialize(root: Path, source_id: str, source: IndexSource) -> Path:
         _write(repo, "scripts/convert.py", CONVERTER_ECHO)
         _write(repo, "scripts/convert_fail.py", CONVERTER_FAIL)
 
-    def write_files(documents: Sequence[PlainMapping], *, commit: bool) -> None:
+    def write_files(
+        documents: Sequence[PlainMapping], *, commit: bool, ref: str | None = None
+    ) -> None:
+        # 文書でないファイル: 最初の commit に入るよう、文書より先に書き込む
+        for path, content in source.files.get(ref, {}).items():
+            target = repo / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
         files = _files(source, documents)
         for when in sorted({updated for _, updated in files.values()}):
             for path, (text, updated) in files.items():
@@ -1050,7 +1062,7 @@ def materialize(root: Path, source_id: str, source: IndexSource) -> Path:
             if ref is None:
                 continue
             _git(repo, "checkout", "-q", "-b", ref, base)
-            write_files(documents, commit=True)
+            write_files(documents, commit=True, ref=ref)
         _git(repo, "checkout", "-q", source.default_ref)
         write_files(default_docs, commit=True)
     for decision_id, count in source.decisions.items():

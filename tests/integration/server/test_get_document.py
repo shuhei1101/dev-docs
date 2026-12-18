@@ -1786,3 +1786,122 @@ def test_normal_when_not_editable(
         assert responses[name].json()["edit"] is None, name
         assert responses[name].json()["markdown"], name
     assert responses["latest"].json()["edit"] is not None
+
+
+FOREIGN_CHART = 'flowchart TD\n  A[受付] --> B[保存]\n  click A href "id:plain/doc-6"'
+FOREIGN_LINKED_DOC = (
+    "id: doc-1\nname: 文書 1\ndescription: |-\n"
+    "  [plain の文書](id:plain/doc-6) と [plain の項目](id:plain/doc-6#flow)\n"
+    "  と [無い配信元](id:no-such-source/doc-6) と [無い文書](id:plain/no-such-doc)\n"
+    "  と [文書 2](id:doc-2)\n\n"
+    "  ```mermaid\n" + "".join(f"  {line}\n" for line in FOREIGN_CHART.splitlines()) + "  ```\n"
+)
+FOREIGN_CLICKED_DOC = DRAWN_DOC.replace(
+    "id: doc-6\ntitle: 図の文書 6", "id: doc-9\ntitle: 図の文書 9"
+).replace(
+    "  frame: {label: 判定, nodes: [q, r]}\n",
+    "  frame: {label: 判定, nodes: [q, r]}\n  clicks:\n    - {id: q, href: 'id:plain/doc-6'}\n",
+)
+IMAGED_DOC = (
+    "id: doc-1\nname: 文書 1\ndescription: |-\n"
+    "  ![構成図](./assets/doc-1/wide.png) と ![外の画像](https://example.com/a.png)\n"
+    "  と ![配信元の外](../../outside.png) と `![コード](./assets/doc-1/wide.png)`\n"
+)
+
+
+def test_normal_when_cross_source_id_link_resolved(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """本文と図の配信元をまたぐ `id:` を、リンク先の配信元の文書の画面のパスへのリンクにする（正常系）。"""
+    # 準備
+    real_index.serve("plain", _drawn_source())
+    source = _drawn_source()
+    linked = doc("doc-1", "docs/doc-1.yaml", data=as_mapping(load_yaml(FOREIGN_LINKED_DOC)))
+    clicked = doc(
+        "doc-9", "drawn/doc-9.yaml", kind="drawn", data=as_mapping(load_yaml(FOREIGN_CLICKED_DOC))
+    )
+    source.docs[None] = [linked, *source.docs[None][1:], clicked]
+    source.docs["old"] = [linked, *source.docs[None][1:]]
+    real_index.serve("sample", source)
+    env = make_server(real_index)
+    # 実行
+    at_old = env.client.get("/_api/sources/sample/docs/docs/doc-1", params={"ref": "old"})
+    drawn = env.client.get("/_api/sources/sample/docs/drawn/doc-9")
+    # 検証
+    markdown = at_old.json()["markdown"]
+    assert at_old.status_code == 200
+    assert "[plain の文書](/plain/drawn/doc-6.yaml)" in markdown
+    assert "[plain の項目](/plain/drawn/doc-6.yaml#処理の流れ)" in markdown
+    assert 'click A href "/plain/drawn/doc-6.yaml"' in _maps(markdown)[0][0]
+    assert "[無い配信元](id:no-such-source/doc-6)" in markdown
+    assert "[無い文書](id:plain/no-such-doc)" in markdown
+    assert "[文書 2](doc-2.yaml)" in markdown
+    assert "old" not in re.findall(r"\]\((/plain/[^)]*)\)", markdown)[0]
+    assert at_old.json()["conversionError"] is None
+    assert drawn.status_code == 200
+    flow = next(lines for lines, _ in _maps(drawn.json()["markdown"]) if lines[0] == "flowchart TD")
+    assert 'click q "/plain/drawn/doc-6.yaml"' in flow
+
+
+def test_normal_when_image_path_resolved(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """本文の画像の相対パスを、本文の画像の取得の URL（解決した commit つき）にする（正常系）。"""
+    # 準備
+    rows = [row("sample", ["docs/*.yaml"]), row("notes", ["notes/files.yaml"], records="files")]
+    imaged = doc("doc-1", "docs/doc-1.yaml", data=as_mapping(load_yaml(IMAGED_DOC)))
+    note = doc(
+        "notes/a.md",
+        "notes/files.yaml",
+        kind="notes",
+        record_index=0,
+        body_path="notes/a.md",
+        body="# A の本文\n\n![図](./assets/a/fig.png)\n",
+        data={"path": "a.md"},
+    )
+    source = IndexSource(
+        documents=rows, default_ref="main", docs={None: [imaged, *_sample()[1:], note]}
+    )
+    real_index.serve("sample", source)
+    env = make_server(real_index)
+    refs = env.client.get("/_api/sources/sample/refs", params={"commits": 0}).json()
+    commit = next(branch["commit"] for branch in refs["branches"] if branch["name"] == "main")
+    # 実行
+    response = env.client.get("/_api/sources/sample/docs/docs/doc-1", params={"ref": "main"})
+    body_doc = env.client.get("/_api/sources/sample/docs/notes/a.md")
+    # 検証
+    markdown = response.json()["markdown"]
+    assert response.status_code == 200
+    assert (
+        f"![構成図](/_api/sources/sample/files/docs/assets/doc-1/wide.png?ref={commit})" in markdown
+    )
+    assert "![外の画像](https://example.com/a.png)" in markdown
+    assert "![配信元の外](../../outside.png)" in markdown
+    assert "`![コード](./assets/doc-1/wide.png)`" in markdown
+    assert response.json()["conversionError"] is None
+    assert body_doc.status_code == 200
+    assert (
+        f"![図](/_api/sources/sample/files/notes/assets/a/fig.png?ref={commit})"
+        in body_doc.json()["markdown"]
+    )
+    assert body_doc.json()["conversionError"] is None
+
+
+def test_normal_when_image_path_resolved_without_git(
+    mock_index: MockIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """Git 管理外の配信元は、本文の画像の URL に ref を付けない（正常系）。"""
+    # 準備
+    n1 = doc(
+        "n1",
+        "docs/n1.yaml",
+        data={"id": "n1", "name": "N1", "description": "![図](./assets/n1/fig.png)"},
+    )
+    mock_index.serve("notes", IndexSource(docs={None: [n1]}, git=False))
+    env = make_server(mock_index)
+    # 実行
+    response = env.client.get("/_api/sources/notes/docs/docs/n1")
+    # 検証
+    assert response.status_code == 200
+    assert "![図](/_api/sources/notes/files/docs/assets/n1/fig.png)" in response.json()["markdown"]
+    assert "?ref=" not in response.json()["markdown"]

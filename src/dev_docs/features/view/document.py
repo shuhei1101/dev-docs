@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Sequence
+import re
+from collections.abc import Awaitable, Iterator, Sequence
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal
 
 from dev_docs.features.changes.compare import changed_keys
 from dev_docs.features.convert.decisions import DECISION_PAGE_PREFIX, decision_page_id
 from dev_docs.features.convert.embed import embed_paths
-from dev_docs.features.convert.types import ConvertFailure
+from dev_docs.features.convert.types import ConvertFailure, ForeignSource
 from dev_docs.features.documents.aliases import collect_aliases
 from dev_docs.features.view.document_lists import CachedDocumentList, resolve_commit
 from dev_docs.features.view.edit import DocumentEdit, build_document_edit
@@ -56,6 +57,9 @@ if TYPE_CHECKING:
     from dev_docs.main import Handlers
 
 logger = logging.getLogger(__name__)
+
+# 本文の配信元をまたぐ `id:{配信元の ID}/`（リンクと Mermaid の `click` の双方）
+FOREIGN_ID = re.compile(r"id:(?P<source>[^/\s)\"'#]+)/")
 
 # 文書の取得全体を打ち切る秒数（非機能要件の document_fetch_timeout）
 DOCUMENT_FETCH_TIMEOUT_SEC: float = 70
@@ -162,6 +166,86 @@ async def _document_list(
         CachedDocumentList(config_hash=resolved.config_hash, documents=documents),
     )
     return documents
+
+
+def _strings(value: PlainValue) -> Iterator[str]:
+    """値を再帰でたどり、文字列を並べる。"""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _strings(item)
+
+
+async def _foreign_source(handlers: Handlers, source_id: str) -> ForeignSource:
+    """リンク先の配信元の表示の設定と、`default_ref` の文書の一覧を取得する。"""
+    client = handlers.project_index
+
+    async def _view() -> SourceView:
+        return build_source_view(source_id, await config_task, await refs_task)
+
+    try:
+        async with asyncio.TaskGroup() as group:
+            refs_task = group.create_task(client.refs(source_id, commits=0))
+            config_task = group.create_task(client.source_config(source_id))
+            view_task = group.create_task(_view())
+            listed_task = group.create_task(
+                _document_list(handlers, source_id, None, refs_task, view_task)
+            )
+    except ExceptionGroup as group_error:
+        raise group_error.exceptions[0] from None
+    return ForeignSource(view=view_task.result(), documents=listed_task.result().documents)
+
+
+async def collect_foreign_sources(
+    handlers: Handlers, source: str, value: PlainValue
+) -> dict[str, ForeignSource]:
+    """文書の値が持つ配信元をまたぐ `id:` の配信元ごとに、表示の設定と `default_ref` の文書の一覧を取得する。
+
+    取得に失敗した配信元は結果から除く（その配信元へのリンクは書き換えない）。
+    """
+    wanted = {
+        match.group("source") for text in _strings(value) for match in FOREIGN_ID.finditer(text)
+    }
+    if not wanted:
+        return {}
+    try:
+        states = await handlers.project_index.list_sources()
+    except DevDocsError:
+        return {}
+    targets = sorted(
+        state.id
+        for state in states
+        if state.id is not None
+        and state.status == "serving"
+        and state.id != source
+        and state.id in wanted
+    )
+    results = await asyncio.gather(
+        *(_foreign_source(handlers, target) for target in targets), return_exceptions=True
+    )
+    found: dict[str, ForeignSource] = {}
+    for target, result in zip(targets, results, strict=True):
+        if isinstance(result, ForeignSource):
+            found[target] = result
+        elif isinstance(result, DevDocsError):
+            logger.info("リンク先の配信元を取得できません（%s）: %s", target, result)
+        else:
+            raise result
+    return found
+
+
+def _image_ref(view: SourceView, refs: RefList, ref: str | None) -> str | None:
+    """本文の画像の URL の `?ref=` に入れる、リビジョンを解決した commit（Git 管理外は `None`）。"""
+    if not view.git:
+        return None
+    commit = resolve_commit(refs, ref)
+    if commit is not None:
+        return commit
+    return ref if ref is not None else view.default_ref
 
 
 async def _diff(
@@ -355,16 +439,22 @@ async def _get_document(
         )
 
     # 文書の詳細と検討事項の一覧を取り、変換する
+    detail_ref = edit_commit if edit_commit is not None else ref
     detail_task = client.document(
         view.id,
         document.path,
-        ref=edit_commit if edit_commit is not None else ref,
+        ref=detail_ref,
         document_id=document.id if document.record_index is not None else None,
     )
     if view.decision_folders:
         detail, decisions = await asyncio.gather(detail_task, client.decisions(view.id))
     else:
         detail, decisions = await detail_task, DecisionIndex(counts={})
+    foreign = (
+        await collect_foreign_sources(handlers, view.id, detail.document.data)
+        if detail.document is not None
+        else {}
+    )
     item_ranges: list[tuple[str, str]] = []
     rendered = await asyncio.to_thread(
         handlers.converter.render,
@@ -373,6 +463,8 @@ async def _get_document(
         listed.documents,
         linkable=decisions.linkable,
         item_ranges=item_ranges,
+        foreign=foreign,
+        image_ref=_image_ref(view, refs_task.result(), detail_ref),
     )
     markdown: str | None = None
     table_keys: list[str] = []

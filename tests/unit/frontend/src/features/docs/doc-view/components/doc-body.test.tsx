@@ -103,6 +103,41 @@ test("test_doc_body_when_body_path", async () => {
   expect(router.state.location.search).toMatchObject({ rev: "v1" });
 });
 
+test("test_doc_body_when_foreign_link", async () => {
+  mount.mockImplementation(({ el }: { el: HTMLElement }) => {
+    el.innerHTML = '<a href="/plain/docs/p1.yaml">P</a>';
+    return { update: vi.fn(), destroy: vi.fn() };
+  });
+  const { router } = renderInRouter(
+    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    "/s/a.md?rev=v1&base=v0",
+  );
+
+  await act(async () => {
+    await userEvent.click(await screen.findByRole("link", { name: "P" }));
+  });
+
+  await waitFor(() => expect(router.state.location.pathname).toBe("/plain/docs/p1.yaml"));
+  expect(router.state.location.search).toEqual({});
+});
+
+test("test_doc_body_when_api_link", async () => {
+  mount.mockImplementation(({ el }: { el: HTMLElement }) => {
+    el.innerHTML = '<a href="/_api/sources/s/files/a.png">画像</a>';
+    return { update: vi.fn(), destroy: vi.fn() };
+  });
+  const { router } = renderInRouter(
+    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    "/s/a.md?rev=v1",
+  );
+
+  await act(async () => {
+    await userEvent.click(await screen.findByRole("link", { name: "画像" }));
+  });
+
+  expect(router.state.location.pathname).toBe("/s/a.md");
+});
+
 test("test_doc_body_when_base", async () => {
   const document = documentResponse({ tableKeys: ["t1"], columns: { t1: ["備考"] } });
   const baseMarkdown = {

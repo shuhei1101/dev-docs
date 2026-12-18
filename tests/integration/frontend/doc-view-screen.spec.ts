@@ -1270,6 +1270,48 @@ test.describe("本文", () => {
     expect(await page.evaluate(() => (window as unknown as { __spa?: boolean }).__spa)).toBe(true);
   });
 
+  // 別の配信元の文書へのリンクは、画面を再読み込みせず、rev と base を引き継がずにその配信元の文書を開く（正常系）
+  test("body_foreign_link", async ({ page }) => {
+    // 準備
+    const markdown = ["# 文書 1", "", "## 概要", "", "[plain の文書](/plain/docs/p1.yaml)", ""].join("\n");
+    const api = await openRendered(page, "/sample/docs/doc-1?rev=develop&base=old", {
+      document: ({ source, path }) => ({
+        body: documentResponse({
+          source,
+          path,
+          ...(source === "plain" ? { name: "plain の文書 1" } : { markdown }),
+        }),
+      }),
+    });
+    await page.evaluate(() => {
+      (window as unknown as { __spa: boolean }).__spa = true;
+    });
+    // 実行
+    await page.getByRole("link", { name: "plain の文書", exact: true }).click();
+    // 検証
+    await expect(page).toHaveURL(/\/plain\/docs\/p1\.yaml$/);
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText("plain の文書 1");
+    const requested = api.callsOf("document").at(-1)?.request;
+    expect(requested?.source).toBe("plain");
+    expect(requested?.query.get("ref")).toBeNull();
+    expect(requested?.query.get("diff")).toBeNull();
+    expect(await page.evaluate(() => (window as unknown as { __spa?: boolean }).__spa)).toBe(true);
+  });
+
+  // 画面の API（/_api/）を指す本文のリンクでは、画面を移らない（正常系）
+  test("body_api_link", async ({ page }) => {
+    // 準備
+    const markdown = ["# 文書 1", "", "## 概要", "", "[画像](/_api/sources/sample/files/docs/a.png)", ""].join("\n");
+    await openRendered(page, "/sample/docs/doc-1?rev=develop", {
+      document: ({ source, path }) => ({ body: documentResponse({ source, path, markdown }) }),
+    });
+    // 実行
+    await page.getByRole("link", { name: "画像", exact: true }).click();
+    // 検証
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-1\?rev=develop$/);
+    await expect(page.getByRole("heading", { level: 2, name: "概要" })).toBeVisible();
+  });
+
   // 外の URL は別のタブで開く（正常系）
   test("body_external_link", async ({ page, context }) => {
     // 準備

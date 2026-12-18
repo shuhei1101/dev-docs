@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
+
+if TYPE_CHECKING:
+    from dev_docs.integrations.project_index.types import IndexedDocument, SourceView
 
 type Shape = Literal["body", "table", "sections", "list", "diagram", "attributes"]
 type DiagramKind = Literal["flowchart", "dataflow", "architecture", "state", "er"]
@@ -77,3 +80,19 @@ class RenderContext:
     item_ranges: list[tuple[str, str]] | None = None
     # 表の前に表のキーのマーカー `<!-- dev-docs-table: {表のキー} -->` の行を出力するか。画面の外へ出す Markdown は `False` にする
     table_key_markers: bool = True
+    # 配信元の ID → その配信元の `default_ref` の文書の ID・ファイルのパス → リンク。配信元をまたぐ id のリンクの引き先
+    foreign_links: Mapping[str, Mapping[str, DocumentLink]] = field(
+        default_factory=dict[str, Mapping[str, DocumentLink]]
+    )
+    # 変換する文書の配信元の ID。空なら本文の画像を書き換えない（画面の外へ出す Markdown）
+    source: str = ""
+    # 本文の画像の URL の `?ref=` に入れるリビジョン。`None` は付けない（Git 管理外の配信元・プレビュー）
+    image_ref: str | None = None
+
+
+@dataclass(frozen=True)
+class ForeignSource:
+    """配信元をまたぐ id のリンクの引き先にする、別の配信元の表示の設定と `default_ref` の文書。"""
+
+    view: SourceView
+    documents: Sequence[IndexedDocument]

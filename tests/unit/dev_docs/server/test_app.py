@@ -111,6 +111,7 @@ def test_build_app_when_openapi(make_mcp_handlers: Callable[..., Handlers], tmp_
             "view-get_document_default",
             "view-get_document",
             "view-post_preview",
+            "view-get_file",
             "view-search_page",
             "view-list_refs",
             "view-put_columns",

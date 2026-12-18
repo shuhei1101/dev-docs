@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 
 import { StatusBadge } from "@/features/settings/settings/components/status-badge";
+import badgeClasses from "@/features/settings/settings/components/status-badge.module.css";
 import { settingsSource } from "@tests/helpers/fixtures";
 import { renderWithTheme } from "@tests/helpers/render";
 
@@ -24,4 +25,12 @@ test("test_status_badge_when_old_config_version", () => {
   renderWithTheme(<StatusBadge source={source as never} />);
 
   expect(screen.getByText("設定のバージョン 1（project-index が読み込めるのは 2）")).toBeInTheDocument();
+});
+
+test("test_status_badge_when_wrapped", () => {
+  const source = settingsSource("a", { status: "pending_reload" });
+
+  renderWithTheme(<StatusBadge source={source as never} />);
+
+  expect(screen.getByText("再読み込み待ち")).toHaveClass(badgeClasses.label);
 });

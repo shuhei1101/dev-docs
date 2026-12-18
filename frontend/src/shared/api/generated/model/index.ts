@@ -68,5 +68,6 @@ export * from './validationError';
 export * from './validationErrorCtx';
 export * from './viewGetDocumentDefaultParams';
 export * from './viewGetDocumentParams';
+export * from './viewGetFileParams';
 export * from './viewListRefsParams';
 export * from './viewSearchPageParams';

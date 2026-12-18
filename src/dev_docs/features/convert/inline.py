@@ -5,11 +5,11 @@ from __future__ import annotations
 import posixpath
 import re
 from collections.abc import Callable, Sequence
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 from dev_docs.features.convert.decisions import DECISION_PAGE_PREFIX
 from dev_docs.features.convert.diagrams import render_mermaid
-from dev_docs.features.convert.types import DiagramHead, RenderContext
+from dev_docs.features.convert.types import DiagramHead, DocumentLink, RenderContext
 from dev_docs.shared.plain_value import PlainValue
 
 TREE_LINE = re.compile(r"^(\S.*|(│   |\|   |    )*(├── |└── |\|-- |`-- ).+)$")
@@ -25,6 +25,10 @@ STEP_LINE = re.compile(r"^\d+\. ")
 CODE_SPAN = re.compile(r"```.*?```|`[^`\n]*`", re.S)
 # 本文の `[名前](id:{文書の ID})`・`[名前](id:{文書の ID}#{項目のパス})`
 ID_LINK = re.compile(r"\[(?P<name>[^\]]*)\]\(id:(?P<id>[^)#\s]+)(?:#(?P<item>[^)]+))?\)")
+# 本文の `![{代替テキスト}]({パス})` の画像。後ろの `"{タイトル}"` はそのまま残す
+IMAGE_LINK = re.compile(r'!\[(?P<alt>[^\]]*)\]\((?P<path>[^)\s]+)(?P<rest>(?:\s+"[^"]*")?)\)')
+# 画像のパスのスキーム（`https:` など）。スキームを持つ画像は書き換えない
+URL_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:")
 # 見出しのアンカーで落とす記号（mdmark の見出しの `id` と同じ）
 ANCHOR_DROP = re.compile(r"[^\w\- ]")
 
@@ -74,26 +78,54 @@ def heading_anchor(text: str) -> str:
     return ANCHOR_DROP.sub("", text.strip().lower()).replace(" ", "-")
 
 
-def _target(document_id: str, item: str, context: RenderContext) -> str | None:
-    """文書の ID と項目のパスから、リンク先の相対パスとアンカー（リンク先に無ければ `None`）を返却する。"""
+def _foreign_link(document_id: str, context: RenderContext) -> tuple[str, DocumentLink] | None:
+    """`{配信元の ID}/{文書の ID}` を、別の配信元の ID とその文書へのリンクにする（無ければ `None`）。"""
+    source, separator, foreign_id = document_id.partition("/")
+    links = context.foreign_links.get(source) if separator else None
+    link = None if links is None else links.get(foreign_id)
+    return None if link is None else (source, link)
+
+
+def _link_title(document_id: str, context: RenderContext) -> str | None:
+    """リンク先の文書のタイトル（同じ配信元にも別の配信元にも無ければ `None`）を返却する。"""
     link = context.links.get(document_id)
-    if link is None:
-        return None
-    folder = posixpath.dirname(context.path) or "."
-    relative = quote(posixpath.relpath(link.path, folder), safe="/")
+    if link is not None:
+        return link.title
+    foreign = _foreign_link(document_id, context)
+    return None if foreign is None else foreign[1].title
+
+
+def _target(document_id: str, item: str, context: RenderContext) -> str | None:
+    """文書の ID と項目のパスから、リンク先のパスとアンカー（リンク先に無ければ `None`）を返却する。
+
+    同じ配信元の文書は相対パス、別の配信元の文書は画面のパス `/{配信元の ID}/{パス}` にする。
+    """
+    link = context.links.get(document_id)
+    if link is not None:
+        folder = posixpath.dirname(context.path) or "."
+        path = quote(posixpath.relpath(link.path, folder), safe="/")
+    else:
+        foreign = _foreign_link(document_id, context)
+        if foreign is None:
+            return None
+        source, foreign_document = foreign
+        path = f"/{quote(source, safe='')}/{quote(foreign_document.path, safe='/')}"
     anchor = context.item_anchor(document_id, item) if item else None
     # 項目が見出しになる: その見出しのアンカーを付ける
-    return f"{relative}#{anchor}" if anchor else relative
+    return f"{path}#{anchor}" if anchor else path
 
 
 def link_target(value: str, context: RenderContext) -> str | None:
-    """`{文書の ID}#{項目のパス}` を、同じ配信元の文書の相対パスとアンカーにする（引き先に無ければ `None`）。"""
+    """`{文書の ID}#{項目のパス}` を、リンク先の文書のパスとアンカーにする（引き先に無ければ `None`）。
+
+    文書の ID が同じ配信元に無く `{配信元の ID}/{文書の ID}` の形式なら、別の配信元の文書として引く。
+    """
     document_id, _, item = value.partition("#")
     return _target(document_id, item, context)
 
 
 def _link_ids(text: str, context: RenderContext) -> str:
-    """`id:` のリンクを、同じ配信元の文書への相対パスのリンクにする（引き先に無ければそのまま）。"""
+    """`id:` のリンクを、リンク先の文書へのリンクにする（引き先に無ければそのまま）。"""
 
     def replace(match: re.Match[str]) -> str:
         target = _target(match.group("id"), match.group("item") or "", context)
@@ -119,7 +151,37 @@ def rewrite_text(text: str, context: RenderContext, head: DiagramHead) -> str:
     issue_url = context.issue_url
     if issue_url is not None:
         text = _outside_code(text, lambda part: ISSUE_NUMBER.sub(rf"[#\1]({issue_url}\1)", part))
-    return _outside_code(text, lambda part: _link_ids(part, context))
+    text = _outside_code(text, lambda part: _link_ids(part, context))
+    return rewrite_images(text, context)
+
+
+def _image_url(path: str, context: RenderContext) -> str | None:
+    """画像の相対パスを本文の画像の取得の URL にする（書き換えない画像は `None`）。"""
+    if URL_SCHEME.match(path) or path.startswith(("/", "#")):
+        return None
+    folder = posixpath.dirname(context.path)
+    resolved = posixpath.normpath(posixpath.join(folder, unquote(path)))
+    # 配信元のフォルダの外へ出るパスは書き換えない
+    if resolved == ".." or resolved.startswith("../"):
+        return None
+    url = f"/_api/sources/{quote(context.source, safe='')}/files/{quote(resolved, safe='/')}"
+    if context.image_ref is None:
+        return url
+    return f"{url}?ref={quote(context.image_ref, safe='')}"
+
+
+def rewrite_images(text: str, context: RenderContext) -> str:
+    """Markdown の本文の相対パスの画像を、本文の画像の取得の URL に書き換える。"""
+    if not context.source:
+        return text
+
+    def replace(match: re.Match[str]) -> str:
+        url = _image_url(match.group("path"), context)
+        if url is None:
+            return match.group(0)
+        return f"![{match.group('alt')}]({url}{match.group('rest')})"
+
+    return _outside_code(text, lambda part: IMAGE_LINK.sub(replace, part))
 
 
 def _escape(text: str) -> str:
@@ -133,7 +195,7 @@ def link_reference(value: str, context: RenderContext) -> str | None:
     if target is None:
         return None
     document_id, _, item = value.partition("#")
-    name = context.links[document_id].title
+    name = _link_title(document_id, context) or document_id
     title = f"{name} / {item}" if item else name
     return f"[{_escape(title)}]({target})"
 
