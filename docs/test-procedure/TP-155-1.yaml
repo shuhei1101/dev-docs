@@ -22,6 +22,7 @@ layers:
       ```bash
       run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=backend-unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/shuhei1101/dev-docs/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (rc=0; gh run watch "$run_id" --exit-status > /dev/null || rc=1; gh run view "$run_id" --log; exit $rc)
       ```
+    external_cost: ランナーで回す場合、dev-docs は private のリポジトリのため、標準ランナーの実行時間がアカウントの GitHub Actions の無料枠を消費し、超えた分は課金される
   - id: TL-2
     name: 結合テスト（バック）
     run_all: |-
@@ -46,6 +47,7 @@ layers:
       ```bash
       run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=backend-integration -f paths="{結合テストのパス}" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/shuhei1101/dev-docs/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (rc=0; gh run watch "$run_id" --exit-status > /dev/null || rc=1; gh run view "$run_id" --log; exit $rc)
       ```
+    external_cost: ランナーで回す場合、dev-docs は private のリポジトリのため、標準ランナーの実行時間がアカウントの GitHub Actions の無料枠を消費し、超えた分は課金される
   - id: TL-3
     name: 結合テスト（フロント）
     description: Playwright で実行する。画面は Vite の開発サーバー、部品は Storybook を立て、画面の API（`/_api/`）は `page.route` で差し替えて、画面と部品を Chromium で動かして確認する。
@@ -65,7 +67,7 @@ layers:
         npx playwright test --config tests/integration/frontend/playwright.config.ts {結合テストファイルパス}
         ```
     parallel: true
-    external_cost: 本文を描く mdmark を jsDelivr から読み込む（実行の中では、キャッシュに無い URL だけを取得する）。料金は発生しない
+    external_cost: 本文を描く mdmark を jsDelivr から読み込む（実行の中では、キャッシュに無い URL だけを取得する）。jsDelivr の料金は発生しない。dev-docs は private のリポジトリのため、ランナーで回す場合は標準ランナーの実行時間がアカウントの GitHub Actions の無料枠を消費し、超えた分は課金される
     location: runner
     run_runner: |-
       ```bash
@@ -131,6 +133,7 @@ layers:
       ```bash
       run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=frontend-unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/shuhei1101/dev-docs/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (rc=0; gh run watch "$run_id" --exit-status > /dev/null || rc=1; gh run view "$run_id" --log; exit $rc)
       ```
+    external_cost: ランナーで回す場合、dev-docs は private のリポジトリのため、標準ランナーの実行時間がアカウントの GitHub Actions の無料枠を消費し、超えた分は課金される
 lead: dev-docs のテスト種別ごとの実行コマンドと前提を定め、テストや lint を実行するときに参照する。
 prerequisites:
   - Python 3.14 と uv
