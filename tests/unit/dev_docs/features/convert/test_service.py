@@ -278,6 +278,70 @@ def test_convert_service_render_when_image(
     assert markdown_result == "![x](/_api/sources/sample/files/notes/x.png?ref=abc)\n"
 
 
+def test_convert_service_render_when_unserved_link(
+    make_view: Callable[..., SourceView], make_document: Callable[..., IndexedDocument]
+) -> None:
+    """本文の配信していない先へのリンク（正常系）。"""
+    # 準備
+    construct = cast("Callable[..., DocumentRow]", DocumentRow)
+    schema_view = make_view(
+        documents=[construct(id="rules", paths=["rules/*.yaml"], schema=LINK_SCHEMA)],
+        github_repository="o/r",
+    )
+    markdown_view = make_view(
+        documents=[
+            construct(id="rules", paths=["rules/*.yaml"], schema=LINK_SCHEMA, records="files")
+        ],
+        github_repository="o/r",
+    )
+    no_repository_view = make_view(
+        documents=[
+            construct(id="rules", paths=["rules/*.yaml"], schema=LINK_SCHEMA, records="files")
+        ]
+    )
+    schema_document = make_document(
+        id="a",
+        path="docs/a.yaml",
+        data={"name": "A", "body": "[設定](../project-index.yaml) [B](../notes/b.md)"},
+        metadata={"id": "a", "name": "A"},
+    )
+    markdown_document = make_document(
+        body="[設定](../project-index.yaml) [A](../docs/a.yaml)\n", body_path="notes/b.md"
+    )
+    documents = [schema_document, markdown_document]
+    service = ConvertService()
+    # 実行
+    schema_result = service.render(
+        schema_view,
+        DocumentDetail(document=schema_document),
+        documents,
+        linkable=[],
+        image_ref="abc",
+    )
+    markdown_result = service.render(
+        markdown_view,
+        DocumentDetail(document=markdown_document),
+        documents,
+        linkable=[],
+        image_ref="abc",
+    )
+    no_repository_result = service.render(
+        no_repository_view,
+        DocumentDetail(document=markdown_document),
+        documents,
+        linkable=[],
+        image_ref="abc",
+    )
+    # 検証
+    assert isinstance(schema_result, str)
+    assert "[設定](https://github.com/o/r/blob/abc/project-index.yaml)" in schema_result
+    assert "[B](../notes/b.md)" in schema_result
+    assert markdown_result == (
+        "[設定](https://github.com/o/r/blob/abc/project-index.yaml) [A](../docs/a.yaml)\n"
+    )
+    assert no_repository_result == "[設定](../project-index.yaml) [A](../docs/a.yaml)\n"
+
+
 def test_convert_service_finish() -> None:
     """表のキーを取り出す（正常系）。"""
     # 準備
