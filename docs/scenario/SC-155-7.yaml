@@ -1084,6 +1084,9 @@ scenarios:
       - name: 配信元をまたぐ図のリンク
         description: sample の文書 1 の Markdown の文字列の値に、手で記載した Mermaid のフローチャートを配置し、ノード A に `click A href "id:plain/{plain の文書の ID}"` を記載する
         notes: '-'
+      - name: 配信元をまたぐデータの図のリンク
+        description: '文書 6 の `x-diagram: flowchart` の項目に、`kind: question` のノードへ `href` が `id:plain/{plain の文書の ID}` の `clicks` の要素を持たせる'
+        notes: 文書 6 は正常シナリオ（スキーマ駆動の文書を図と表で参照する）の文書
       - name: 旧 commit
         description: 正常シナリオ（リビジョンを切り替える）の『古い commit』と同じ sample の commit
         notes: 旧 commit にも、配信元をまたぐリンクを持つ文書 1 がある
@@ -1108,13 +1111,23 @@ scenarios:
         UI-->>U: doc-view（plain の文書の項目の見出し）
         U->>UI: sample の文書 1 に戻り、フローチャートのノード A を押す
         UI-->>U: doc-view（plain の文書）
+        U->>UI: sample の文書 6 を開き、フロー図の質問のノードを押す
+        UI->>API: 文書の取得（plain の文書）
+        UI-->>U: doc-view（plain の文書）
+        U->>UI: sample の文書 1 に戻り、トップバーのリビジョンの切り替えで旧 commit を選択する
+        UI->>API: 文書の取得（文書 1・旧 commit）
+        API-->>UI: 旧 commit の文書 1 の Markdown
+        U->>UI: リンク plain の文書 を押す
+        UI->>API: 文書の取得（plain の文書・plain の default_ref）
+        UI-->>U: doc-view（plain の default_ref の文書）
       ```
     expected:
       - リンク `plain の文書` を押すと、URL が配信元 plain の文書を指すものに変わり、plain の文書の本文と plain のタブ・サイドバーが出る
       - リンク `plain の項目` を押すと、plain の文書が開き、URL のアンカーがその項目の見出しを指し、その見出しが画面に出る
       - フローチャートのノード A を押すと、URL が配信元 plain の文書を指すものに変わり、plain の文書の本文が出る
+      - 文書 6 のフロー図の質問のノードを押すと、URL が配信元 plain の文書を指すものに変わり、plain の文書の本文が出る
       - '`無い配信元` と `無い文書` の文字は出て、文書へのリンクにならず、文書 1 の他のリンクと本文は描かれる'
-      - 旧 commit の sample の文書 1 からリンクを押しても、plain の文書は plain の `default_ref` で開く
+      - 旧 commit の sample の文書 1 からリンク `plain の文書` を押すと、URL に sample の旧 commit が入らず、トップバーに plain の `default_ref` が出て、plain の `default_ref` の文書の本文が出る
       - 同じ配信元の `id:` のリンク（正常シナリオ（本文の id のリンクを開く））の動きは変わらない
     test: test_normal_when_cross_source_link_opened
   - name: 正常シナリオ（本文の画像を参照する）
@@ -1130,7 +1143,7 @@ scenarios:
         notes: '-'
       - name: 旧 commit
         description: '`wide.png` を別の画像に差し替える前の sample の commit'
-        notes: 今の `default_ref` の `wide.png` と、旧 commit の `wide.png` は画像が違う
+        notes: 今の `default_ref` の `wide.png` と、旧 commit の `wide.png` は画像が違う。旧 commit の文書 1 も `wide.png` と `figure.svg` を指す
       - name: dev-docs
         description: sample を配信している dev-docs
         notes: '-'
@@ -1234,3 +1247,4 @@ tags:
   - name: topic:リンク
   - name: topic:配信元
   - name: topic:画像
+  - name: topic:本文
