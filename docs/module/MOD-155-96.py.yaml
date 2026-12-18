@@ -469,6 +469,12 @@ functions:
         condition: '`[直下](./)`・`[q](x.md?raw=1)`、`path` が `README.md`、`served_paths` が空、`repository` が `o/r`、`image_ref` が `abc`'
         mock: なし
         expected: '`[直下](https://github.com/o/r/tree/abc)`・`[q](https://github.com/o/r/blob/abc/x.md?raw=1)`'
+      - name: test_rewrite_unserved_links_when_ref_has_slash
+        case: 正常
+        summary: '`/` を含むリビジョン'
+        condition: '`[設定](project-index.yaml)`、`path` が `README.md`、`served_paths` が空、`repository` が `o/r`、`image_ref` が `feat/a b`'
+        mock: なし
+        expected: '`[設定](https://github.com/o/r/blob/feat/a%20b/project-index.yaml)`（`/` はエンコードせず、セグメントの空白はエンコードする）'
 tags:
   - name: action:変換
     main: true
