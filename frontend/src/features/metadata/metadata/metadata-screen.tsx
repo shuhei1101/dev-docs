@@ -67,11 +67,25 @@ type KindTabsProps = {
   locate: { kind: string; docId: string; count: number } | null;
 };
 
-/** 選んだ種類のタブを、横スクロールするタブの行の見える位置へ移す */
+/** タブがタブの行からはみ出す分（収まっていれば 0） */
+const overflowOf = (list: DOMRect, tab: DOMRect) => {
+  if (tab.left < list.left) return tab.left - list.left;
+  if (tab.right > list.right) return tab.right - list.right;
+  return 0;
+};
+
+/**
+ * 選んだ種類のタブを、横スクロールするタブの行の見える位置へ移す。
+ * 画面の縦のスクロール（変更の行へ移動した位置）を戻さないよう、行の横のスクロールだけを動かす
+ */
 const useActiveTabInView = (tab: string) => {
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    listRef.current?.querySelector("[data-active]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const list = listRef.current;
+    const active = list?.querySelector<HTMLElement>("[data-active]");
+    if (!list || !active) return;
+    const left = overflowOf(list.getBoundingClientRect(), active.getBoundingClientRect());
+    if (left !== 0) list.scrollBy({ left });
   }, [tab]);
   return listRef;
 };
