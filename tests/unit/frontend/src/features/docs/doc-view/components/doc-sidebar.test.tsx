@@ -7,6 +7,7 @@ import { DocSidebar } from "@/features/docs/doc-view/components/doc-sidebar";
 import sidebarClasses from "@/features/docs/doc-view/components/doc-sidebar.module.css";
 import { group, page } from "@tests/helpers/fixtures";
 import { renderInRouter } from "@tests/helpers/render";
+import { defined } from "@tests/helpers/defined";
 
 test("test_doc_sidebar", async () => {
   const tab = {
@@ -132,7 +133,7 @@ test("test_doc_sidebar_when_nested", async () => {
   const nested = (titles: string[]): unknown =>
     titles.length === 0
       ? page("Deep", "deep.md")
-      : { ...group(titles[0], []), items: [nested(titles.slice(1))] };
+      : { ...group(defined(titles[0]), []), items: [nested(titles.slice(1))] };
   const tab = { title: "設計書", active: true, items: [nested(["L1", "L2", "L3", "L4"])] };
 
   renderInRouter(<DocSidebar tab={tab as never} source="s" currentPath="deep.md" search={{}} />);
@@ -193,8 +194,8 @@ test("test_doc_sidebar_when_long_name", async () => {
 
   const groupName = await screen.findByText(longGroup);
   const pageName = screen.getByText(longPage);
-  expect(groupName).toHaveClass(sidebarClasses.groupLabel);
+  expect(groupName).toHaveClass(defined(sidebarClasses["groupLabel"]));
   expect(groupName).toHaveAttribute("title", longGroup);
-  expect(pageName).toHaveClass(sidebarClasses.pageLabel);
+  expect(pageName).toHaveClass(defined(sidebarClasses["pageLabel"]));
   expect(pageName).toHaveAttribute("title", longPage);
 });

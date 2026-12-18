@@ -6,6 +6,7 @@ import { DocBody } from "@/features/docs/doc-view/components/doc-body";
 import { docIdOf, useCommentStore } from "@/features/docs/shared/comments/comment-store";
 import { documentResponse } from "@tests/helpers/fixtures";
 import { renderInRouter } from "@tests/helpers/render";
+import { defined } from "@tests/helpers/defined";
 
 const mount = vi.hoisted(() => vi.fn());
 const savedScroll = vi.hoisted(() => vi.fn<() => { scrollX: number; scrollY: number } | undefined>(() => undefined));
@@ -61,7 +62,7 @@ test("test_doc_body", async () => {
   );
 
   await waitFor(() => expect(mount).toHaveBeenCalled());
-  const options = mount.mock.calls[0][0] as { markdown: string };
+  const options = mount.mock.calls[0]?.[0] as { markdown: string };
   expect(options.markdown).not.toContain("# A");
   expect(options.markdown).toContain('"columns":{"備考":{"hidden":true}}');
 });
@@ -151,7 +152,7 @@ test("test_doc_body_when_base", async () => {
   );
 
   await waitFor(() => expect(mount).toHaveBeenCalled());
-  const options = mount.mock.calls[0][0] as { baseMarkdown: string };
+  const options = mount.mock.calls[0]?.[0] as { baseMarkdown: string };
   expect(options.baseMarkdown).not.toContain("# A");
   expect(options.baseMarkdown).toContain('"columns":{"備考":{"hidden":true}}');
 });
@@ -186,7 +187,7 @@ test("test_doc_body_when_locating", async () => {
 
   await waitFor(() => expect(current.focusComment).toHaveBeenCalledWith("c1"));
   expect(current.reloadComments.mock.invocationCallOrder[0]).toBeLessThan(
-    current.focusComment.mock.invocationCallOrder[0],
+    defined(current.focusComment.mock.invocationCallOrder[0]),
   );
   expect(current.focusComment).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(onLocated).toHaveBeenCalledTimes(1));

@@ -59,7 +59,7 @@ test("test_doc_main_when_empty_tab", async () => {
   expect(screen.getByText("規約の文書はありません")).toBeInTheDocument();
   expect(screen.queryByTestId("doc-body")).toBeNull();
   const crumbs = Array.from(
-    screen.getByRole("navigation", { name: "パンくず" }).querySelectorAll(`.${breadcrumbClasses.item}`),
+    screen.getByRole("navigation", { name: "パンくず" }).querySelectorAll(`.${breadcrumbClasses["item"]}`),
     (item) => item.textContent,
   );
   expect(crumbs).toEqual(["s", "規約"]);
@@ -91,7 +91,7 @@ test("test_doc_main_when_unlisted", async () => {
   // 種類のバッジとパンくずの 2 か所に文書の行の title が出る
   expect(screen.getAllByText("メモ")).toHaveLength(2);
   const crumbs = Array.from(
-    screen.getByRole("navigation", { name: "パンくず" }).querySelectorAll(`.${breadcrumbClasses.item}`),
+    screen.getByRole("navigation", { name: "パンくず" }).querySelectorAll(`.${breadcrumbClasses["item"]}`),
     (item) => item.textContent,
   );
   expect(crumbs).toEqual(["s", "メモ", "メモ 1"]);

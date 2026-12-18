@@ -31,8 +31,8 @@ test("test_upsert_body_edit", () => {
     before: "A",
     value: "B",
   });
-  const afterFirst = usePendingEditsStore.getState().bySource.s ?? [];
-  const baseCommit = usePendingEditsStore.getState().baseCommitBySource.s;
+  const afterFirst = usePendingEditsStore.getState().bySource["s"] ?? [];
+  const baseCommit = usePendingEditsStore.getState().baseCommitBySource["s"];
   upsertBodyEdit("s", edit, {
     path: "summary",
     label: "概要",
@@ -55,7 +55,7 @@ test("test_upsert_body_edit", () => {
     },
   ]);
   expect(baseCommit).toBe("ccc3333");
-  expect(usePendingEditsStore.getState().bySource.s ?? []).toHaveLength(0);
+  expect(usePendingEditsStore.getState().bySource["s"] ?? []).toHaveLength(0);
 });
 
 test("test_use_pending_body_mode", () => {

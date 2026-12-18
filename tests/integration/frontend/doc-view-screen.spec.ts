@@ -2634,14 +2634,14 @@ const openEditable = async (
   await page.route("**/_api/sources/sample/commits", async (route) => {
     const body = route.request().postDataJSON() as Record<string, unknown>;
     env.commits.push(body);
-    const edits = (body.edits as { key: string }[]) ?? [];
+    const edits = (body["edits"] as { key: string }[]) ?? [];
     await route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        applied: body.dryRun !== true,
+        applied: body["dryRun"] !== true,
         results: edits.map((item) => ({ key: item.key, status: "updated", version: "v2", diff: `+${item.key}` })),
-        commit: body.dryRun === true ? null : { sha: "0a1b2c3d4e5f", branch: "develop", retried: false },
+        commit: body["dryRun"] === true ? null : { sha: "0a1b2c3d4e5f", branch: "develop", retried: false },
       }),
     });
   });

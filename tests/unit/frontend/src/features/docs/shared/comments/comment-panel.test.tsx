@@ -33,7 +33,7 @@ const addComment = (body: string, headings: string[] = []) =>
     body,
   });
 
-const addThree = () => ["一つ目", "二つ目", "三つ目"].map((body) => addComment(body));
+const addThree = () => [addComment("一つ目"), addComment("二つ目"), addComment("三つ目")] as const;
 
 const renderPanel = (onOpenChange = vi.fn()) =>
   renderWithTheme(<CommentPanel open onOpenChange={onOpenChange} github={null} onLocate={vi.fn()} />);
@@ -63,7 +63,7 @@ test("test_comment_panel", async () => {
   });
 
   await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-  const text = writeText.mock.calls[0][0] as string;
+  const text = writeText.mock.calls[0]?.[0] as string;
   expect(text).toContain(first.body);
   expect(text).not.toContain(second.body);
   expect(text).toContain(third.body);
@@ -160,7 +160,7 @@ test("test_comment_panel_when_edited", async () => {
   await user.type(field, "修正した本文");
   await user.click(screen.getByRole("button", { name: "保存" }));
 
-  expect(useCommentStore.getState().comments[1].body).toBe("修正した本文");
+  expect(useCommentStore.getState().comments[1]?.body).toBe("修正した本文");
   await waitFor(() => expect(screen.queryByRole("textbox", { name: "コメント" })).toBeNull());
   expect(list.querySelector(`[data-comment-id="${second.id}"]`)?.textContent).toContain("修正した本文");
 });
@@ -175,7 +175,7 @@ test("test_comment_panel_when_edit_blank", async () => {
 
   expect(screen.getByText("コメントを入力してください。")).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "コメント" })).toBeInTheDocument();
-  expect(useCommentStore.getState().comments[1].body).toBe(second.body);
+  expect(useCommentStore.getState().comments[1]?.body).toBe(second.body);
 });
 
 test("test_comment_panel_when_edit_canceled", async () => {
@@ -187,6 +187,6 @@ test("test_comment_panel_when_edit_canceled", async () => {
 
   await waitFor(() => expect(screen.queryByRole("textbox", { name: "コメント" })).toBeNull());
   expect(list.querySelector(`[data-comment-id="${second.id}"]`)?.textContent).toContain(second.body);
-  expect(useCommentStore.getState().comments[1].body).toBe(second.body);
+  expect(useCommentStore.getState().comments[1]?.body).toBe(second.body);
   expect(onOpenChange).not.toHaveBeenCalled();
 });

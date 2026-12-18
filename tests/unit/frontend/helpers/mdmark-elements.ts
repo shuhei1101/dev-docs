@@ -23,7 +23,7 @@ class FakeMdmarkElement extends HTMLElement {
   }
 
   /** 最後に代入した値 */
-  valueOf(name: string): unknown {
+  override valueOf(name: string): unknown {
     return this.values[name];
   }
 
@@ -51,10 +51,10 @@ class FakeMdmarkTable extends FakeMdmarkElement {
     this.replaceChildren();
     for (const row of rows) {
       const tr = document.createElement("div");
-      tr.dataset.rowKey = row.key;
+      tr.dataset["rowKey"] = row.key;
       for (const column of columns) {
         const cell = document.createElement("div");
-        cell.dataset.column = column.key;
+        cell.dataset["column"] = column.key;
         const content = column.render ? column.render({ value: row.values[column.key] ?? null, row }) : String(row.values[column.key] ?? "");
         cell.append(content);
         tr.append(cell);
@@ -90,7 +90,7 @@ class FakeMdmarkCommentList extends FakeMdmarkElement {
     if (renderBody === undefined) return;
     for (const comment of comments) {
       const item = document.createElement("div");
-      item.dataset.commentId = comment.id;
+      item.dataset["commentId"] = comment.id;
       item.append(renderBody(comment));
       this.append(item);
     }

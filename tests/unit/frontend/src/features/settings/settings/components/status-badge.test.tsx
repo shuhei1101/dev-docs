@@ -5,6 +5,7 @@ import { StatusBadge } from "@/features/settings/settings/components/status-badg
 import badgeClasses from "@/features/settings/settings/components/status-badge.module.css";
 import { settingsSource } from "@tests/helpers/fixtures";
 import { renderWithTheme } from "@tests/helpers/render";
+import { defined } from "@tests/helpers/defined";
 
 test("test_status_badge", () => {
   const source = settingsSource("a", {
@@ -32,5 +33,5 @@ test("test_status_badge_when_wrapped", () => {
 
   renderWithTheme(<StatusBadge source={source as never} />);
 
-  expect(screen.getByText("再読み込み待ち")).toHaveClass(badgeClasses.label);
+  expect(screen.getByText("再読み込み待ち")).toHaveClass(defined(badgeClasses["label"]));
 });

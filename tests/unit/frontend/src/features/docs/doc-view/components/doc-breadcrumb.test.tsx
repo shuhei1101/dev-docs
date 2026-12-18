@@ -22,7 +22,7 @@ const renderBreadcrumb = (emptyTab: unknown, groups: string[] = ["設計"]) =>
   );
 
 const crumbLabels = (nav: HTMLElement) =>
-  Array.from(nav.querySelectorAll(`.${breadcrumbClasses.item}`), (item) => item.textContent);
+  Array.from(nav.querySelectorAll(`.${breadcrumbClasses["item"]}`), (item) => item.textContent);
 
 test("test_doc_breadcrumb", async () => {
   renderBreadcrumb(null);

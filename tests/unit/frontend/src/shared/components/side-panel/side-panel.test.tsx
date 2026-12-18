@@ -45,7 +45,7 @@ test("test_side_panel", async () => {
   renderPanel("tall");
 
   const panel = await screen.findByRole("dialog", { name: "コメント" });
-  const body = panel.querySelector(`.${classes.body}`);
+  const body = panel.querySelector(`.${classes["body"]}`);
 
   expect(panel).toHaveAttribute("data-position", "right");
   expect(body).toContainElement(screen.getByRole("button", { name: "コピー" }));
@@ -56,7 +56,7 @@ test("test_side_panel_when_narrow", async () => {
   renderPanel("short");
 
   const panel = await screen.findByRole("dialog", { name: "コメント" });
-  const body = panel.querySelector(`.${classes.body}`);
+  const body = panel.querySelector(`.${classes["body"]}`);
   const button = screen.getByRole("button", { name: "コピー" });
 
   expect(panel).toHaveAttribute("data-position", "bottom");

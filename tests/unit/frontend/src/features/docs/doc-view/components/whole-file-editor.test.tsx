@@ -70,7 +70,7 @@ test("test_whole_file_editor", async () => {
   await userEvent.type(editor, "title: n1{Enter}summary: 修正後の概要");
 
   expect(
-    (usePendingEditsStore.getState().bySource.s ?? []).map((item) =>
+    (usePendingEditsStore.getState().bySource["s"] ?? []).map((item) =>
       Object.keys(item.values),
     ),
   ).toEqual([["@file"]]);

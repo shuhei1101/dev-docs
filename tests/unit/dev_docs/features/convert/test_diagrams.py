@@ -129,7 +129,7 @@ def test_render_diagram_when_direction(kind: str, value: PlainDict, expected: st
     # 準備
     graph = {**value, "nodes": [{"id": "a"}, {"id": "b"}], "edges": [{"from": "a", "to": "b"}]}
     # 実行
-    result = render_diagram(graph, kind, HEAD, link=_no_link)  # type: ignore[arg-type]
+    result = render_diagram(graph, kind, HEAD, link=_no_link)  # pyright: ignore[reportArgumentType]
     # 検証
     assert _mermaid(result)[0] == expected
 
@@ -324,7 +324,7 @@ def test_render_diagram_when_unknown_kind() -> None:
     """知らない図の種類（異常系）。"""
     # 実行・検証
     with pytest.raises(ValueError, match="x-diagram gantt は描けません"):
-        render_diagram({}, "gantt", HEAD, link=_no_link)  # type: ignore[arg-type]
+        render_diagram({}, "gantt", HEAD, link=_no_link)  # pyright: ignore[reportArgumentType]
 
 
 def test_er_table_titles() -> None:

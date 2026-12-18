@@ -1,5 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
+import { defined } from "@tests/helpers/defined";
 
 const MDMARK_URL = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js";
 
@@ -55,7 +56,7 @@ test("test_use_mdmark_when_doc_changes", async () => {
   view.rerender({ docId: "s@main:b.md" });
 
   await waitFor(() => expect(mount).toHaveBeenCalledTimes(2));
-  expect(handle.destroy.mock.invocationCallOrder[0]).toBeLessThan(mount.mock.invocationCallOrder[1]);
+  expect(handle.destroy.mock.invocationCallOrder[0]).toBeLessThan(defined(mount.mock.invocationCallOrder[1]));
 });
 
 test("test_use_mdmark_when_doc_changes_ready", async () => {
@@ -90,7 +91,7 @@ test("test_use_mdmark_when_load_failed", async () => {
   const { result } = renderHook(() => useMdmark(ref, options("# A")));
 
   await waitFor(() => expect(result.current.error).toBeTruthy());
-  expect(errorLog.mock.calls[0][0]).toBe("mdmark_load_failed");
+  expect(errorLog.mock.calls[0]?.[0]).toBe("mdmark_load_failed");
 });
 
 test("test_use_mdmark_when_aliases", async () => {

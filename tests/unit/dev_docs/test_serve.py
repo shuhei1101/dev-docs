@@ -12,7 +12,7 @@ from collections.abc import Callable, Generator
 from contextlib import closing, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import cast
+from typing import cast, override
 
 import httpx
 import pytest
@@ -88,6 +88,7 @@ def _http_index(fake: FakeIndex) -> Generator[str]:
 
         do_GET = do_POST = do_PUT = _answer
 
+        @override
         def log_message(self, format: str, *args: object) -> None:
             return
 

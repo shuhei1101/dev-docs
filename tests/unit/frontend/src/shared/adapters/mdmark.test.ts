@@ -49,7 +49,7 @@ test("test_load_mdmark", async () => {
   expect(factory).toHaveBeenCalledTimes(1);
   expect(document.head.querySelectorAll(`link[rel="stylesheet"][href="${MDMARK_CSS}"]`)).toHaveLength(1);
   expect(first).toBe(second);
-  expect(first.mount).toBe(mount);
+  expect(first["mount"]).toBe(mount);
 });
 
 test("test_load_mdmark_when_failed", async () => {
@@ -65,6 +65,6 @@ test("test_load_mdmark_when_failed", async () => {
   await expect(loadMdmark()).rejects.toThrow();
   const module = await loadMdmark();
 
-  expect(module.mount).toBe(mount);
+  expect(module["mount"]).toBe(mount);
   expect(calls).toBe(2);
 });

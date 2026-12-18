@@ -239,7 +239,7 @@ def _view(
     return SettingsSourcesView(
         settings_path="/pi/settings.yaml",
         rows=rows,
-        states=[SourceState(id=row.id, status=status, config=row.config) for row in rows],  # type: ignore[arg-type]
+        states=[SourceState(id=row.id, status=status, config=row.config) for row in rows],  # pyright: ignore[reportArgumentType]
         version=version,
     )
 
