@@ -159,6 +159,8 @@ class IndexSource:
     errors: list[dict[str, str]] = field(default_factory=list)
     config_version: dict[str, str] | None = None
     files: dict[str | None, dict[str, bytes]] = field(default_factory=dict)
+    # 配信元の設定の `github.repository`（`None` は `github` を持たない）
+    github: str | None = None
 
     def config(self, *, schemas: bool) -> PlainDict:
         """`GET /sources/{source}/config` の応答（IF-23）。"""
@@ -168,7 +170,7 @@ class IndexSource:
                 {**item, "schema": f"schemas/{item['id']}.schema.yaml"} for item in self.documents
             ],
             "decisions": {"folders": self.decision_folders},
-            "github": None,
+            "github": None if self.github is None else {"repository": self.github},
             "diff": {"ignore_keys": ["updated"]},
             "directCommit": {"metadataOnlyKinds": []},
             "schemas": (
@@ -997,6 +999,8 @@ def _config(source_id: str, source: IndexSource, documents: Sequence[PlainMappin
         config["nav"] = source.nav
     if source.decision_folders:
         config["decisions"] = {"folders": source.decision_folders}
+    if source.github is not None:
+        config["github"] = {"repository": source.github}
     if converters:
         failing = any("failure" in extra for extra in source.details.values())
         script = "convert_fail.py" if failing else "convert.py"

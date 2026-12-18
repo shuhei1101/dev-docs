@@ -1326,6 +1326,26 @@ test.describe("本文", () => {
     expect((await popup).url()).toBe("https://example.com/");
   });
 
+  // 文書の取得が GitHub の URL に書き換えた、配信していない先への相対リンクは別のタブで開き、文書の画面はそのままにする（正常系）
+  test("body_unserved_link", async ({ page, context }) => {
+    // 準備
+    const url = "https://github.com/shuhei1101/dev-docs/blob/0123456789abcdef0123456789abcdef01234567/project-index.yaml";
+    await context.route("https://github.com/**", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<title>github</title>" }),
+    );
+    const markdown = ["# 文書 1", "", "## 概要", "", `[設定](${url})`, ""].join("\n");
+    await openRendered(page, "/sample/docs/doc-1?rev=develop", {
+      document: ({ source, path }) => ({ body: documentResponse({ source, path, markdown }) }),
+    });
+    // 実行
+    const popup = page.waitForEvent("popup");
+    await page.getByRole("link", { name: "設定", exact: true }).click();
+    // 検証
+    expect((await popup).url()).toBe(url);
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-1\?rev=develop$/);
+    await expect(page.getByRole("heading", { level: 2, name: "概要" })).toBeVisible();
+  });
+
   // mdmark が Mermaid の図の click のノードをリンクにしたものも、本文のリンクと同じく rev を保って開く（正常系）
   test("body_mermaid_click_link", async ({ page }) => {
     // 準備
