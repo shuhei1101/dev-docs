@@ -220,6 +220,31 @@ test.describe("配信元の一覧", () => {
   });
 });
 
+test.describe("配信元の一覧の見出しの行の位置", () => {
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    // 画面全体をスクロールした後も、配信元の一覧の見出しの行をトップバーの下端に留める（正常系）
+    test(`table_header_below_topbar_${viewport.width}`, async ({ page }) => {
+      // 準備
+      await page.setViewportSize(viewport);
+      await open(page, {
+        settings: withSources(...Array.from({ length: 60 }, (_, index) => settingsSource(`source-${index}`))),
+      });
+      await expect(page.getByRole("table").getByRole("link", { name: "source-59", exact: true })).toBeAttached();
+      // 実行
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      // 検証
+      const header = await page.getByRole("columnheader", { name: "配信元" }).boundingBox();
+      const topbar = await page.getByRole("banner").boundingBox();
+      if (header === null || topbar === null) throw new Error("表の見出しの行かトップバーが画面に出ていません");
+      expect(Math.abs(header.y - (topbar.y + topbar.height))).toBeLessThanOrEqual(1);
+    });
+  }
+});
+
 test.describe("配信元の ID", () => {
   // 配信中の行だけ ID をリンクにし、クリックでその配信元のトップを開く（正常系）
   test("id_link_when_serving", async ({ page }) => {

@@ -605,7 +605,75 @@ test.describe("本文の幅", () => {
   });
 });
 
+/** 用語集の行を `count` 件にしたメタデータ（画面全体を縦にスクロールさせる） */
+const manyTerms = (count: number) => {
+  const metadata = metadataResponse();
+  metadata.kinds[0] = {
+    ...metadata.kinds[0],
+    rows: Array.from({ length: count }, (_, index) =>
+      row(`term-${index}`, { name: `用語 ${index}`, aliases: [], description: `用語 ${index} の説明` }, { docKind: "terms", docPath: "glossary.yaml" }),
+    ),
+  };
+  return metadata;
+};
+
+/** 画面を一番下までスクロールし、表の見出しの行の上端とトップバーの下端を返却する */
+const headerAndTopbarAfterScroll = async (page: Page, table: ReturnType<typeof kindTable>) => {
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  const header = await table.locator("th").first().boundingBox();
+  const topbar = await page.getByRole("banner").boundingBox();
+  if (header === null || topbar === null) throw new Error("表の見出しの行かトップバーが画面に出ていません");
+  return { headerTop: header.y, topbarBottom: topbar.y + topbar.height };
+};
+
+test.describe("表の見出しの行の位置", () => {
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    // 画面全体をスクロールした後も、種類の表の見出しの行をトップバーの下端に留める（正常系）
+    test(`table_header_below_topbar_${viewport.width}`, async ({ page }) => {
+      // 準備
+      await page.setViewportSize(viewport);
+      await open(page, { metadata: manyTerms(80) });
+      const table = kindTable(page, "用語集");
+      await expect(table.getByRole("cell", { name: "用語 79", exact: true })).toBeAttached();
+      // 実行
+      const { headerTop, topbarBottom } = await headerAndTopbarAfterScroll(page, table);
+      // 検証
+      expect(Math.abs(headerTop - topbarBottom)).toBeLessThanOrEqual(1);
+    });
+  }
+});
+
 test.describe("狭い幅とアクセシビリティ", () => {
+  // 狭い幅で種類のタブを折り返さず、タブの行の高さをタブ 1 つ分に収める（正常系）
+  test("kind_tabs_single_row", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const list = await page.getByRole("tablist").boundingBox();
+    const tab = await page.getByRole("tab", { name: /用語集/ }).boundingBox();
+    if (list === null || tab === null) throw new Error("種類のタブが画面に出ていません");
+
+    expect(Math.abs(list.height - tab.height)).toBeLessThanOrEqual(1);
+  });
+
+  // 狭い幅で行に収まらない種類を選んで開くと、そのタブをタブの行の中の見える位置へ移す（正常系）
+  test("selected_kind_tab_in_view", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, { url: `/${SOURCE}/_metadata?tab=files` });
+    const tab = page.getByRole("tab", { name: /管理用の YAML/, selected: true });
+    await expect(tab).toBeVisible();
+
+    const list = await page.getByRole("tablist").boundingBox();
+    const box = await tab.boundingBox();
+    if (list === null || box === null) throw new Error("種類のタブが画面に出ていません");
+    expect(box.x).toBeGreaterThanOrEqual(list.x - 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(list.x + list.width + 1);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   // 狭い幅で画面を横にスクロールさせず、表の領域だけを横にスクロールする（正常系）
   test("narrow_viewport", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
