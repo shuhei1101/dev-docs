@@ -108,6 +108,31 @@ flows:
       - 経路を持たない project-index への問い合わせは 503 で、`projectIndex.kind` が `unsupported`、`nextSteps` に project-index を更新することがある
       - 接続を断る project-index への問い合わせは 503 で、`projectIndex.kind` が `unreachable`、`projectIndex.address` が接続先のアドレス
     test: test_error_when_project_index_unavailable
+  - name: 正常系（Git 管理外の配信元はキャッシュさせない）
+    summary: 'リビジョンの一覧の `git` が `false` の配信元は、40 桁の `ref` を指しても `Cache-Control: no-cache` で返却する'
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: ローカル運用の配信元
+        description: 'Git のリポジトリの中の `storage.type: disk` の配信元 `company` に、画像 `assets/figure.png` を配置する'
+        notes: 'company のリビジョンの一覧は `git: false` を返却する。`ref` にはリポジトリの任意の 40 桁の commit を指定する'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/files/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/company/files/assets/figure.png?ref={40 桁の commit}
+        E->>PI: ファイルの中身の取得とリビジョンの一覧
+        PI-->>E: 200 image/png・git: false
+        E-->>C: 200 image/png
+      ```
+    expected:
+      - 200 で、本文が登録したフォルダの `figure.png` のバイト列と一致する
+      - '`Cache-Control` が `no-cache`'
+    test: test_normal_when_source_not_git
 lead: 配信元・リビジョン・パスを指して、文書の本文が指す画像を project-index から取得してそのまま返却する本文の画像の取得の入出力を定め、本文の画像の取得を修正する際に参照する。
 identifier: get_file
 permissions: なし（`127.0.0.1` でのみ待ち受ける）
@@ -165,8 +190,8 @@ constraints:
     constraint: '200 の応答は、`Content-Type` を project-index の応答の値にし、`X-Content-Type-Options: nosniff` と `Content-Security-Policy: sandbox` を必ず付ける（project-index の応答に無くても付ける）'
     notes: SVG を直接開いた際にスクリプトを実行させないため。本文の `<img>` で読み込む SVG は、ブラウザがスクリプトを実行しない
   - item: キャッシュ
-    constraint: '`ref` が 40 桁の commit の SHA の場合は `Cache-Control: public, max-age=31536000, immutable`、それ以外（省略・ブランチ・タグ・短縮した SHA）は `Cache-Control: no-cache`'
-    notes: 文書の取得は、本文の画像の URL の `ref` にリビジョンを解決した 40 桁の commit を入れる（解決できない場合は指したリビジョンのまま）
+    constraint: '`ref` が 40 桁の commit の SHA で、配信元のリビジョンの一覧（`commits=0`）の `git` が `true` の場合のみ `Cache-Control: public, max-age=31536000, immutable`、それ以外（`ref` の省略・ブランチ・タグ・短縮した SHA、`git` が `false` の配信元）は `Cache-Control: no-cache`'
+    notes: '`git` が `false` の配信元（Git 管理外・読み書きの方法が `disk`）は project-index が `ref` を無視して今のファイルを返却するため、40 桁の `ref` でもキャッシュさせない。リビジョンの一覧は `ref` が 40 桁の要求のみ、ファイルの中身の取得と同時に問い合わせる。文書の取得は、`git` が `true` の配信元の本文の画像の URL にリビジョンを解決した 40 桁の commit を入れる'
   - item: 制限時間
     constraint: project-index への問い合わせは、文書の取得と同じ制限時間で打ち切り、503（`kind` が `timeout`）を返却する
     decided_by: NFR-155-1#requirements[文書の取得の制限時間]

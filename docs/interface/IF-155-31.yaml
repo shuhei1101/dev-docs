@@ -66,8 +66,8 @@ status_codes:
 error_format: RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）。拡張メンバーは camelCase（`nextSteps`・`missing`・`errors[]` の `{path, reason}`）
 constraints:
   - item: 変換
-    constraint: '`path` の文書の種類のスキーマで、`content` を読み込んだ値を、文書の取得のスキーマ駆動の変換（図・表・本文の id のリンク）と同じ規則で Markdown にする。`converters[]` を指す種類も、スキーマ駆動の変換で描いて `fallback: true` を返却する'
-    notes: '`converters[]` のスクリプトは project-index が配信元のファイルに対して実行し、書き換えた内容を指定できないため'
+    constraint: '`path` の文書の種類のスキーマで、`content` を読み込んだ値を、文書の取得のスキーマ駆動の変換（図・表・本文の id のリンク・配信元をまたぐ id のリンク・本文の画像）と同じ規則で Markdown にする。`converters[]` を指す種類も、スキーマ駆動の変換で描いて `fallback: true` を返却する。本文の画像の URL には `?ref=` を付けない'
+    notes: '`converters[]` のスクリプトは project-index が配信元のファイルに対して実行し、書き換えた内容を指定できないため。プレビューは既定のブランチの文書を書き換えた内容で、本文の画像の取得は `ref` を省くと既定のブランチのファイルを `no-cache` で返却するため、プレビューの間に画像を差し替えても取り直す。配信元をまたぐ id のリンクのリンク先の文書の一覧は、文書の取得と同じくリンク先の配信元の `default_ref` のものを使用する'
   - item: project-index への問い合わせ
     constraint: 配信元の設定（`schemas=true`）と、既定のブランチの `path` の文書（種類と文書の ID）を同時に問い合わせる。配信元のファイルは参照しない
   - item: タイムアウト
@@ -89,9 +89,9 @@ flows:
       - name: Mock
         description: テストの中で起動した project-index（一時フォルダの端末の設定を `PROJECT_INDEX_CONFIG` で指し、空きポートで子プロセスとして起動する）。dev-docs のアプリを HTTP のテストのクライアントで呼ぶ
       - name: 配信元
-        description: 文書の取得の正常系（本文の編集の情報を返す）と同じ sample の n1
+        description: 文書の取得の正常系（本文の編集の情報を返す）と同じ sample の n1。配信元をまたぐリンクのリンク先に、文書の取得の正常系（nav が無い）の plain も配信する
       - name: 入力
-        description: n1 の `edit.source` の `summary` を `修正後の概要` に書き換えた `content`
+        description: n1 の `edit.source` の `summary` を `修正後の概要` に書き換え、Markdown の文字列の値に `![図](./assets/n1/fig.png)` と `[plain の文書](id:plain/{plain の文書の ID})` を加えた `content`
     flow: |-
       <!-- map -->
 
@@ -112,6 +112,8 @@ flows:
       - 200 で、`markdown` に `修正後の概要` があり、`conversionError` が `null`、`fallback` が `false`
       - '`markdown` が、同じ値の文書を文書の取得で取得した `markdown` と同じ'
       - sample のフォルダのファイルが変わっていない
+      - '`markdown` に `![図](/_api/sources/sample/files/{n1 のフォルダ}/assets/n1/fig.png)` があり、URL に `ref` が無い'
+      - '`markdown` に `/plain/{plain の文書のパス}` を指す `[plain の文書](…)` がある'
     test: test_normal
   - name: 正常系（YAML として読み込めない）
     summary: 読み込めない `content` は、行と列を `conversionError` に入れて返却する
