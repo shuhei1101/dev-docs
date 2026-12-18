@@ -1,0 +1,161 @@
+$ npx vitest run --config frontend/vitest.config.ts tests/unit/frontend/src/shared/styles/theme.test.ts tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx
+
+# 実装の前から pass したテスト
+# - test_css_variables_resolver: 確認する `--mantine-topbar-height` は frontend/src/shared/styles/theme.ts の cssVariablesResolver の variables にあり、31771d2（テストコードより前の commit）で入れた
+# fail したテスト
+# - test_metadata_screen_when_tab_selected: タブの行の scrollBy が呼ばれない（useActiveTabInView が今は scrollIntoView を使用しており、MOD-155-225 の scrollBy の実装が無い）
+
+
+ RUN  v5.0.5 /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-metadata-sticky-header-and-kind-tabs
+
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ❯ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx (12 tests | 1 failed) 2803ms
+   × test_metadata_screen_when_tab_selected 1150ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_tab_selected
+AssertionError: expected "vi.fn()" to be called with arguments: [ { left: 180 } ]
+
+Number of calls: 0
+
+
+Ignored nodes: comments, script, style
+<html
+  class="mdmark-theme-light"
+  data-mantine-color-scheme="light"
+>
+  <head>
+    <title>
+      メタデータ | sample | dev-docs
+    </title>
+  </head>
+  <body>
+    <div
+      data-mantine-shared-portal-node="true"
+      data-portal="true"
+    >
+      <div
+        class="m_b37d9ac7 mantine-Notifications-root"
+        data-layout="default"
+        data-position="top-center"
+        style="--notifications-z-index: 400; --notifications-container-width: calc(27.5rem * var(--mantine-scale));"
+      >
+        <div />
+      </div>
+      <div
+        class="m_b37d9ac7 mantine-Notifications-root"
+        data-layout="default"
+        data-position="top-left"
+        style="--notifications-z-index: 400; --notifications-container-width: calc(27.5rem * var(--mantine-scale));"
+      >
+        <div />
+      </div>
+      <div
+        class="m_b37d9ac7 mantine-Notifications-root width-before-scroll-bar"
+        data-layout="default"
+        data-position="top-right"
+        style="--notifications-z-index: 400; --notifications-container-width: calc(27.5rem * var(--mantine-scale));"
+      >
+        <div />
+      </div>
+      <div
+        class="m_b37d9ac7 mantine-Notifications-root width-before-scroll-bar"
+        data-layout="default"
+        data-position="bottom-right"
+        style="--notifications-z-index: 400; --notifications-container-width: calc(27.5rem * var(--mantine-scale));"
+      >
+        <div>
+          <div
+            class="m_5ed0edd0 mantine-Notifications-notification m_a513464 mantine-Notification-root"
+            id="f1924344-33ca-4093-88b7-03d887ee4654"
+            role="alert"
+            style="--notification-color: var(--mantine-color-red-filled); opacity: calc(var(--notifications-state-opacity) * var(--notifications-swipe-opacity)); max-height: 200px; transform: var(--notifications-state-transform) translate3d(var(--notifications-swipe-offset), 0, 0); transition-duration: 250ms, 250ms, 250ms; transition-timing-function: cubic-bezier(.51,.3,0,1.21), cubic-bezier(.51,.3,0,1.21), linear; transition-property: opacity, transform, max-height; --notifications-state-transform: translateX(0); --notifications-state-opacity: 1; --notifications-swipe-offset: 0px; --notifications-swipe-opacity: 1; cursor: default; touch-action: pan-y;"
+          >
+            <div
+              class="m_a49ed24 mantine-Notification-body"
+            >
+              <div
+                class="m_3d733a3a mantine-Notification-description"
+              >
+                失敗しました
+              </div>
+            </div>
+            <button
+              class="mantine-focus-auto mantine-active m_220c80f2 m_919a4d88 mantine-Notification-closeButton m_86a44da5 mantine-CloseButton-root m_87cf2631 mantine-UnstyledButton-root"
+              color="gray"
+              data-variant="subtle"
+              style="--cb-icon-size: calc(1rem * var(--mantine-scale));"
+              type="button"
+            >
+              <svg
+                fill="none"
+                style="width: var(--cb-icon-size, 70%); height: var(--cb-icon-size, 70%);"
+                viewBox="0 0 15 15"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  clip-rule="evenodd"
+                  d="M11.7816 4.03157C12.0062 3.80702 12.0062 3.44295 11.7816 3.2184C11.5571 2.99385 11.193 2.99385 10.9685 3.2184L7.50005 6.68682L4.03164 3.2184C3.80708 2.99385 3.44301 2.99385 3.21846 3.2184C2.99391 3.44295 2.99391 3.80702 3.21846 4.03157L6.68688 7.49999L3.21846 10.9684C2.99391 11.193 2.99391 11.557 3.21846 11.7816C3.44301 12.0061 3.80708 12.0061 4.03164 11.7816L7.50005 8.31316L10.9685 11.7816C11.193 12.0061 11.5571 12.0061 11.7816 11.7816C12.0062 11.557 12.0062 11.193 11.7816 10.9684L8.31322 7.49999L11.7816 4.03157Z"
+                  fill="currentColor"
+                  fill-rule="evenodd"
+                />
+              </svg>
+            </button>
+          </div>
+          <div
+            class="m_5ed0edd0 mantine-Notifications-notification m_a513464 mantine-Notification-root"
+            id="1f65de93-2d2d-4c68-8059-a7f2509a0c4f"
+            role="alert"
+            style="--notification-color: var(--mantine-color-red-filled); opacity: calc(var(--notifications-state-opacity) * var(--notifications-swipe-opacity)); max-height: 200px; transform: var(--notifications-state-transform) translate3d(var(--notifications-swipe-offset), 0, 0); transition-duration: 250ms, 250ms, 250ms; transition-timing-function: cubic-bezier(.51,.3,0,1.21), cubic-bezier(.51,.3,0,1.21), linear; transition-property: opacity, transform, max-height; --notifications-state-transform: translateX(0); --notifications-state-opacity: 1; --notifications-swipe-offset: 0px; --notifications-swipe-opacity: 1; cursor: default; touch-action: pan-y;"
+          >
+            <div
+              class="m_a49ed24 mantine-Notification-body"
+            >
+              <div
+                class="m_3d733a3a mantine-Notification-description"
+              >
+                失敗しました
+              </div>
+            </div>
+            <button
+              class="mantine-focus-auto mantine-active m_220c80f2 m_919a4d88 mantine-Notification-closeButton m_86a44da5 mantine-CloseButton-root m_87cf2631 mantine-UnstyledButton-root"
+              color="gray"
+              data-variant="subtle"
+              style="--cb-icon-size: calc(1rem * var(--mantine-scale));"
+              type="button"
+            >
+              <svg
+          ...
+ ❯ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx:271:42
+    269|     const tablist = await screen.findByRole("tablist");
+    270|
+    271|     await waitFor(() => expect(scrollBy).toHaveBeenCalledWith({ left: …
+       |                                          ^
+    272|     expect(scrollBy).toHaveBeenCalledTimes(1);
+    273|     expect(scrollBy.mock.contexts[0]).toBe(tablist);
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 12 passed (13)
+   Start at  12:23:43
+   Duration  5.48s (tests 39%, import 24%, environment 24%, setup 7%, transform 6%)
+
+exit=1

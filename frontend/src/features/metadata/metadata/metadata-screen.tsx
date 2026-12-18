@@ -2,7 +2,7 @@ import { Alert, Badge, Button, Skeleton, Stack, Tabs, Text, TextInput, Title } f
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { CircleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { NotFoundScreen } from "@/features/docs/not-found/not-found-screen";
 import { SearchDialog } from "@/features/docs/shared/search-dialog/search-dialog";
@@ -67,37 +67,68 @@ type KindTabsProps = {
   locate: { kind: string; docId: string; count: number } | null;
 };
 
+/** タブがタブの行からはみ出す分（収まっていれば 0） */
+const overflowOf = (list: DOMRect, tab: DOMRect) => {
+  if (tab.left < list.left) return tab.left - list.left;
+  if (tab.right > list.right) return tab.right - list.right;
+  return 0;
+};
+
+/**
+ * 選んだ種類のタブを、横スクロールするタブの行の見える位置へ移す。
+ * 画面の縦のスクロール（変更の行へ移動した位置）を戻さないよう、行の横のスクロールだけを動かす
+ */
+const useActiveTabInView = (tab: string) => {
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = listRef.current;
+    const active = list?.querySelector<HTMLElement>("[data-active]");
+    if (!list || !active) return;
+    const left = overflowOf(list.getBoundingClientRect(), active.getBoundingClientRect());
+    if (left !== 0) list.scrollBy({ left });
+  }, [tab]);
+  return listRef;
+};
+
 /** 種類のタブと、選んだ種類の表 */
-const KindTabs = ({ source, data, tab, query, locate, onTabChange }: KindTabsProps) => (
-  <Tabs value={tab} onChange={(value) => value !== null && onTabChange(value)} className={classes.tabs}>
-    <Tabs.List>
+const KindTabs = ({ source, data, tab, query, locate, onTabChange }: KindTabsProps) => {
+  const listRef = useActiveTabInView(tab);
+  return (
+    <Tabs
+      value={tab}
+      onChange={(value) => value !== null && onTabChange(value)}
+      className={classes.tabs}
+      classNames={{ list: classes.tabList, tab: classes.tab }}
+    >
+      <Tabs.List ref={listRef}>
+        {data.kinds.map((kind) => (
+          <Tabs.Tab
+            key={kind.id}
+            value={kind.id}
+            rightSection={
+              <Badge variant="light" color="gray">
+                {kind.served ? kind.rows.length : "-"}
+              </Badge>
+            }
+          >
+            {kind.title}
+          </Tabs.Tab>
+        ))}
+      </Tabs.List>
       {data.kinds.map((kind) => (
-        <Tabs.Tab
-          key={kind.id}
-          value={kind.id}
-          rightSection={
-            <Badge variant="light" color="gray">
-              {kind.served ? kind.rows.length : "-"}
-            </Badge>
-          }
-        >
-          {kind.title}
-        </Tabs.Tab>
+        <Tabs.Panel key={kind.id} value={kind.id} pt="sm" className={classes.panel}>
+          <MetadataTable
+            source={source}
+            kind={kind}
+            query={query}
+            baseCommit={data.baseCommit ?? ""}
+            locate={locate?.kind === kind.id ? locate : null}
+          />
+        </Tabs.Panel>
       ))}
-    </Tabs.List>
-    {data.kinds.map((kind) => (
-      <Tabs.Panel key={kind.id} value={kind.id} pt="sm" className={classes.panel}>
-        <MetadataTable
-          source={source}
-          kind={kind}
-          query={query}
-          baseCommit={data.baseCommit ?? ""}
-          locate={locate?.kind === kind.id ? locate : null}
-        />
-      </Tabs.Panel>
-    ))}
-  </Tabs>
-);
+    </Tabs>
+  );
+};
 
 type DialogsProps = {
   source: string;

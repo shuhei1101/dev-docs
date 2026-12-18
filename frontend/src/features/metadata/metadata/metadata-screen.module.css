@@ -1,4 +1,7 @@
+/* 画面全体がスクロールするため、表の見出しの行をトップバーの下に留める */
 .screen {
+  --mdmark-sticky-top: var(--mantine-topbar-height);
+
   min-height: 100dvh;
 }
 
@@ -17,6 +20,23 @@
 
 .tabs {
   min-width: 0;
+}
+
+/* 種類のタブは折り返さず、狭い幅では行の中で横スクロールにする */
+.tabList {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.tab {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* 横スクロールする行はタブの外へ出るフォーカスの枠を切るため、枠をタブの内側に描く */
+.tab:focus-visible {
+  outline-offset: rem(-2px);
 }
 
 .panel {

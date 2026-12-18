@@ -68,7 +68,7 @@ elements:
     visible_when: メタデータを取得できたとき
     source: メタデータの取得.kinds[].title・kinds[].rows の件数
     initial_value: URL の `tab` の種類（無ければ `terms`）
-    action: クリックでその種類の表に切り替え、URL の `tab` に保つ。狭い幅ではタブを折り返す
+    action: クリックでその種類の表に切り替え、URL の `tab` に保つ。タブは折り返さず、収まらない幅ではタブの行の中で横にスクロールさせて細いスクロールバーを出す。選んでいる種類のタブは、タブの行の中で見える位置へスクロールする
     action_ref: IF-155-28#
     tabs:
       items:
@@ -100,6 +100,8 @@ elements:
         key: tab
         save_on: タブを切り替えたとき（URL を `replace` で書き換える）
         restore_on: 再読み込みしたときと、URL を開いたとき
+    narrow:
+      action: horizontal_scroll
   - name: 読み込み中の表示
     kind: progress
     position: 本文
@@ -146,6 +148,7 @@ elements:
         - `features`: `columns`・`reorder` を追加する（`sort`・`pin`・`resize` は種類 `data` の既定。件数は件数の表示に出すため `count`、絞り込みは画面の入力欄で行うため `filter` は付けない）。種類の `canAdd` が `true` のときは `add`（`keyTitle` は `ID`、`emptyKeyMessage`・`duplicateKeyMessage` と `validateKey` は追加の行の ID の入力欄の入力チェックの文言）
         - `editCaret`: `pointer`
         - `state`: localStorage の `dev-docs:v2:metadata:table-state` のその種類の値（無ければ指定しない）
+      見出しの行: 画面全体と一緒にスクロールするため、スクロールした後も見出しの行をトップバーの下端に留める（mdmark の `--mdmark-sticky-top` にトップバーの高さを指定する）
     width: 画面の横幅から左右の余白を除いた幅（上限なし）
     table:
       default_sort: メタデータの取得の並び順。列の見出しで並べ替えられる

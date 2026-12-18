@@ -40,7 +40,7 @@ components:
         initial: 'null'
         description: 変更の行へ移動する先
         notes: '`useState`。移動のたびに `count` を 1 増やす'
-    description: 種類のタブは URL の `tab` に保つ。読み込み中の表示は取得の待ちが 1 秒を超えたときだけ出す。種類の表には取得の `baseCommit` を指定する。取得が 404 なら見つからない画面、503 なら project-index から受け取れないときの表示（文書の画面と同じ部品）、それ以外の失敗は取得の失敗の表示を出す。変更の行へ移動は、タブを切り替え、絞り込みを空にし、移動する種類の表の `locate` に行の ID と増やした回数を指定する（ほかの種類の表は `null`）。文書の本文の変更（`kind` が `body`）は、変更の `docPath` の文書の画面を、`edit` を（`values` に `@file` があれば `file`、無ければ `fields`）にし、`panel` を `edits` にして開く（文書の画面でもレビュー中のパネルを開いたままにする）。ページのタイトルは `メタデータ | {source} | dev-docs`。本文（`<main>`）は幅の上限を持たず、画面の横幅から左右の余白を除いた幅にする（絞り込みの入力欄だけ `metadata-screen.module.css` の `filter` で `rem(384px)` を上限にする）
+    description: '種類のタブは URL の `tab` に保つ。読み込み中の表示は取得の待ちが 1 秒を超えたときだけ出す。種類の表には取得の `baseCommit` を指定する。取得が 404 なら見つからない画面、503 なら project-index から受け取れないときの表示（文書の画面と同じ部品）、それ以外の失敗は取得の失敗の表示を出す。変更の行へ移動は、タブを切り替え、絞り込みを空にし、移動する種類の表の `locate` に行の ID と増やした回数を指定する（ほかの種類の表は `null`）。文書の本文の変更（`kind` が `body`）は、変更の `docPath` の文書の画面を、`edit` を（`values` に `@file` があれば `file`、無ければ `fields`）にし、`panel` を `edits` にして開く（文書の画面でもレビュー中のパネルを開いたままにする）。ページのタイトルは `メタデータ | {source} | dev-docs`。本文（`<main>`）は幅の上限を持たず、画面の横幅から左右の余白を除いた幅にする（絞り込みの入力欄だけ `metadata-screen.module.css` の `filter` で `rem(384px)` を上限にする）。種類のタブは折り返さず、収まらない幅ではタブの行の中で横にスクロールする（`metadata-screen.module.css` の `tabList`・`tab`）。選んだ種類が変わるたびに、選んだタブ（`[data-active]`）がタブの行（`Tabs.List`）からはみ出す分だけ、行の横のスクロールを動かす（同じファイルの `useActiveTabInView`。`getBoundingClientRect` で選んだタブと行の左端・右端を比べ、左にはみ出すときは左端の差、右にはみ出すときは右端の差を `list.scrollBy({ left })` に指定し、収まっていれば動かさない）。画面の縦のスクロールには触れない（`scrollIntoView` は画面全体も縦にスクロールし、変更の行へ移動した後の位置を種類のタブへ戻すため使用しない）。URL の `tab` で開いたときも移すため、タブの切り替えのハンドラでなく `tab` に応じた `useEffect` でブラウザのスクロールと同期する'
     unit_tests:
       - name: test_metadata_screen
         case: 正常
@@ -98,10 +98,16 @@ components:
         condition: 行の値を 1 件編集し、`beforeunload` を発火させる
         mock: MSW のハンドラ
         expected: イベントの `defaultPrevented` が `true`
+      - name: test_metadata_screen_when_tab_selected
+        case: 正常
+        summary: 選んだ種類のタブを見える位置へ移す
+        condition: '`?tab=files` で開く（タブの行は左端 0・右端 300、`管理用の YAML` のタブは左端 400・右端 480）。続けて、行に収まるタブ `タグ`（左端 100・右端 160）を押す'
+        mock: MSW のメタデータの取得のハンドラと、タブの行・タブの `getBoundingClientRect` の差し替え、`Element.prototype.scrollBy`・`Element.prototype.scrollIntoView`・`window.scrollTo` の spy
+        expected: '開いたときにタブの行の `scrollBy` が `{ left: 180 }` で 1 回呼ばれ、`タグ` を押した後は呼ばれない。`scrollIntoView` は呼ばれず、`タグ` を押した後に `window.scrollTo` は呼ばれない（開いたときの `window.scrollTo` はルーターのスクロールの復元が呼ぶため確認しない）'
     notes:
       検索とショートカット: 検索のダイアログ（`SearchDialog`。`source` は URL の配信元、`ref` は指定しない）とショートカットの一覧（`ShortcutDialog` の `screen` が `metadata`）を配置し、トップバーの `onSearchOpen` と `useShortcut("search")`・`useShortcut("help")` で開く。結果を選んだらその文書を文書の画面で開く
       離脱の警告: '`useLeaveGuard` に、配信元の編集中の変更が 1 件以上あるかを指定する。編集中の変更は `sessionStorage` に残るので、`navigation` は指定しない（タブを閉じる・再読み込みだけ警告する）'
-      再利用と新規作成の判定: 「検索のダイアログ」「ショートカットの一覧」「useShortcut」で `frontend/src` を探した。文書の画面（`doc-view-screen.tsx`）は画面の中で直接配置していて、再利用できる部品は無い。複雑さの上限（ESLint の `complexity` 15）に収めるため、同じファイルに `MetadataDialogs`（検索のダイアログ・ショートカットの一覧とそれらを開くキー。`helpOpen` を持ち、`searchOpen` はトップバーと共有するので画面から受け取る）と `queryOf`（URL の `q` を無ければ空にする）を新規作成する
+      再利用と新規作成の判定: 「検索のダイアログ」「ショートカットの一覧」「useShortcut」で `frontend/src` を探した。文書の画面（`doc-view-screen.tsx`）は画面の中で直接配置していて、再利用できる部品は無い。複雑さの上限（ESLint の `complexity` 15）に収めるため、同じファイルに `MetadataDialogs`（検索のダイアログ・ショートカットの一覧とそれらを開くキー。`helpOpen` を持ち、`searchOpen` はトップバーと共有するので画面から受け取る）と `queryOf`（URL の `q` を無ければ空にする）を新規作成する。`useActiveTabInView`（選んだタブを横スクロールの行の見える位置へ移す）は「scrollIntoView」「scrollBy」「scrollLeft」「data-active」「横スクロール」で `frontend/src` を探した。文書の画面の種類のタブ（`doc-tabs.tsx`）は横スクロールするが選んだタブを移す処理を持たず、再利用できるものは無いため、同じファイルに新規作成する
 refs:
   - to: SCR-155-4
     type: requires

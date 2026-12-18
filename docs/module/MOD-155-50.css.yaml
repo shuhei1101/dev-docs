@@ -23,8 +23,8 @@ styles:
   - name: mdmark-sticky-top
     title: mdmark の固定の位置
     container: shared/styles/index.css
-    summary: mdmark が右側の目次・見出しの移り先・表の見出し行を留める位置を、本文の領域（`id="doc-scroll"`）の上端にする
-    description: 画面設計『文書の画面』の要素『目次』の `固定の位置`。本文の領域はトップバーと種類のタブの下で縦にスクロールするため、値は 0 にする。mdmark は既定値を層 `mdmark` の `:root` に持つため、層に属さない `:root` で上書きする。mdmark はスクロール連動のアニメーションを持たないブラウザで、この変数の計算値を px の数として読み込むため、`@property` で `<length>` として登録し、計算値を px にする
+    summary: mdmark が右側の目次・見出しの移り先・表の見出し行を留める位置を、本文の領域（`id="doc-scroll"`）の上端（画面全体がスクロールする画面はトップバーの下端）にする
+    description: 画面設計『文書の画面』の要素『目次』の `固定の位置`。本文の領域はトップバーと種類のタブの下で縦にスクロールするため、`:root` の値は 0 にする。画面全体がスクロールするメタデータの画面・設定画面は、画面の最上位の CSS Modules（MOD-427-25・MOD-427-29 の `screen`）でトップバーの高さ（`--mantine-topbar-height`）に上書きする。mdmark は既定値を層 `mdmark` の `:root` に持つため、層に属さない `:root` で上書きする。mdmark はスクロール連動のアニメーションを持たないブラウザで、この変数の計算値を px の数として読み込むため、`@property` で `<length>` として登録し、計算値を px にする
     values:
       - class_name: :root
         target: mdmark の CSS 変数 `--mdmark-sticky-top`
@@ -37,6 +37,14 @@ styles:
         item: elements[目次]
         type: requires
         when: 目次の固定の位置を変えるときに、文書の画面の目次の振る舞いと突き合わせる。
+      - to: SCR-155-4
+        item: elements[種類の表]
+        type: requires
+        when: 表の見出しの行を留める位置を変えるときに、補足『見出しの行』と突き合わせる。
+      - to: SCR-155-3
+        item: elements[配信元の一覧]
+        type: requires
+        when: 表の見出しの行を留める位置を変えるときに、補足『見出しの行』と突き合わせる。
   - name: mdmark-padding
     title: 本文の内側の余白
     container: shared/styles/index.css
