@@ -10,7 +10,7 @@ components:
     container: features/docs/doc-view/components/diff-banner.tsx
     usecase: 文書を参照する
     role: 部品
-    summary: 比較元・比較先の選択（Mantine の `Select`、`searchable`）と「差分の強調を解除」（`Button`）を `Paper` のバーに並べる
+    summary: 比較元・比較先の選択（Mantine の `Select`、`searchable`）と「差分の強調を解除」を `Paper` のバーに折り返さず 1 行で並べる
     props:
       - name: base
         type: string
@@ -42,17 +42,23 @@ components:
       - name: test_diff_banner_when_clear
         case: 正常
         summary: 解除
-        condition: 「差分の強調を解除」を押す
+        condition: 文字の解除ボタンとアイコンのみの解除ボタン（どちらも名前 `差分の強調を解除`）を順に押す
         mock: なし
-        expected: '`onClear` が 1 回'
-    description: '`比較元`・`比較先` のラベルは本文の色（`--mantine-color-text`）で描き、案内の背景（`--mantine-color-default-hover`）とのコントラストを 4.5:1 以上にする'
+        expected: '`onClear` が 2 回'
+    description: '`比較元`・`比較先` のラベルは本文の色（`--mantine-color-text`）で描き、案内の背景（`--mantine-color-default-hover`）とのコントラストを 4.5:1 以上にする。解除は、文字の `Button`（`leftSection` に lucide-react の `X`）と、アイコンのみの `ActionIcon`（`size="input-xs"`・`aria-label` と `Tooltip` の `差分の強調を解除`）の両方を描き、どちらも `onClear` を呼ぶ。案内の幅が 42rem 未満かは `diff-banner.module.css` の `@container` で判定し、ラベルと文字の `Button` を隠してアイコンのみの `ActionIcon` を出す。幅を JS で測らないため、最初の描画から案内の幅に合った並べ方で出す'
 tags:
   - name: topic:文書
     main: true
   - name: topic:画面
   - name: topic:差分
   - name: topic:リビジョン
+  - name: topic:レスポンシブ
 refs:
   - to: MOD-427-8
     type: change_together
     when: '`classes` のクラスの参照を変えるときに、diff-banner.module.css のクラスと突き合わせる。'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 狭い幅でアイコンのみにする解除ボタン | アイコンのみ・`wideOnly`・`hiddenFrom`・`Tooltip`・狭い幅 | トップバー（`topbar.tsx`）の `wideOnly` のクラスと `Tooltip` の `hiddenFrom="md"` | 別に新規作成する。トップバーは画面幅（`md`）で判定し、差分の案内はサイドバーの開閉で幅が変わるため案内の幅（`@container`）で判定する。判定の基準が違い、`Tooltip` の `hiddenFrom` は画面幅でのみ隠せる |

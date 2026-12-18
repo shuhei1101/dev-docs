@@ -9,9 +9,18 @@ styles:
     role: スタイル
     summary: '`DocHeader` の部品に付ける CSS Modules のクラス'
     values:
+      - class_name: header
+        target: '`header`（`Stack`）'
+        value: '`container-type: inline-size`'
+        notes: 見出しの幅で、タイトルと操作を同じ行に並べるかを決める（画面幅でなく見出しの幅で判定する）
       - class_name: titleRow
         target: '`div`'
-        value: '`display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--mantine-spacing-xs); padding-bottom: var(--mantine-spacing-xs); border-bottom: rem(1px) solid var(--mantine-color-default-border)`'
+        value: '`display: flex; flex-wrap: nowrap; align-items: flex-end; justify-content: space-between; gap: var(--mantine-spacing-xs); padding-bottom: var(--mantine-spacing-xs); border-bottom: rem(1px) solid var(--mantine-color-default-border)`。`@container (width < 36rem)` で `&[data-editing]` に `flex-direction: column; align-items: stretch`、子に `flex-basis: auto`'
+        notes: タイトルは折り返し、操作は折り返さず縮めない。見出しの幅が 36rem 未満の編集中は、タイトルの行の下に操作の行を分ける
+      - class_name: actions
+        target: 操作の入れ物の `div`
+        value: '`display: flex; flex-shrink: 0; justify-content: flex-end; max-width: 100%; overflow-x: auto`'
+        notes: 操作を縮めず右端に配置する。操作の行が見出しの幅を超える分は横にスクロールする
       - class_name: title
         target: '`h1`'
         value: '`min-width: 0; margin: 0; font-size: calc(var(--mdmark-font-size, var(--mantine-font-size-sm)) * 1.9); font-weight: var(--mdmark-heading-weight, 700); line-height: 1.3; overflow-wrap: anywhere`'
@@ -33,3 +42,5 @@ tags:
   - name: tool:mantine
   - name: topic:文書
   - name: topic:画面
+  - name: topic:レスポンシブ
+  - name: topic:編集
