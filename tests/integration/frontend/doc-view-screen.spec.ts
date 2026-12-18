@@ -1719,6 +1719,54 @@ test.describe("目次", () => {
     const bottom = await tabsBottom(page);
     expect((await boxOf(page.locator(".mdmark-side-toc"))).y).toBeGreaterThanOrEqual(bottom);
   });
+
+  /** 本文の最初に置くブロック */
+  const FIRST_BLOCKS = {
+    heading: "## 導入",
+    paragraph: "文書の画面から本文を編集する決まりを定め、本文を編集するときに参照する。編集のボタンは見出しの右に並べます。",
+    table: "| 項目 | 本文を編集するときに確認する人 |\n| --- | --- |\n| 変更履歴 | planner |",
+  } as const;
+
+  /** 要素の中の文字の矩形（文字のノードごとの `Range.getClientRects()`） */
+  const textRectsOf = (locator: Locator) =>
+    locator.evaluate((element) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const rects: { x: number; y: number; width: number; height: number }[] = [];
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        if (node.textContent?.trim() === "") continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) {
+          if (rect.width > 0 && rect.height > 0) rects.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+        }
+      }
+      return rects;
+    });
+
+  // 画面幅が 48rem 未満では、本文の最初のブロックが見出し・段落・表のどれでも、目次を出すボタンを本文の文字に重ねない（正常系）
+  for (const [kind, first] of Object.entries(FIRST_BLOCKS)) {
+    test(`toc_toggle_not_over_text_when_narrow_${kind}`, async ({ page }) => {
+      // 準備
+      await page.setViewportSize({ width: 390, height: 844 });
+      // 実行
+      await openDoc(page, "/sample/docs/doc-1", {
+        document: ({ path }) => ({ body: documentResponse({ path, markdown: `${first}\n\n## 概要\n\n文書 1 の本文です。\n` }) }),
+      });
+      await expect(page.getByRole("heading", { level: 2, name: "概要" })).toBeVisible();
+      // 検証
+      const toggle = await boxOf(page.locator(".mdmark-side-toc-toggle"));
+      const rects = await textRectsOf(page.locator(".mdmark > .mdmark-content > :first-child").first());
+      expect(rects.length).toBeGreaterThan(0);
+      const overlapped = rects.filter(
+        (rect) =>
+          rect.x < toggle.x + toggle.width &&
+          toggle.x < rect.x + rect.width &&
+          rect.y < toggle.y + toggle.height &&
+          toggle.y < rect.y + rect.height,
+      );
+      expect(overlapped).toEqual([]);
+    });
+  }
 });
 
 test.describe("コメントの追加", () => {
