@@ -236,11 +236,15 @@ test.describe("配信元の一覧の見出しの行の位置", () => {
       // 実行
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-      // 検証
-      const header = await page.getByRole("columnheader", { name: "配信元" }).boundingBox();
-      const topbar = await page.getByRole("banner").boundingBox();
-      if (header === null || topbar === null) throw new Error("表の見出しの行かトップバーが画面に出ていません");
-      expect(Math.abs(header.y - (topbar.y + topbar.height))).toBeLessThanOrEqual(1);
+      // 検証（mdmark はスクロールの後の描画で見出しの行を移すため、移るのを待つ）
+      await expect
+        .poll(async () => {
+          const header = await page.getByRole("columnheader", { name: "配信元" }).boundingBox();
+          const topbar = await page.getByRole("banner").boundingBox();
+          if (header === null || topbar === null) throw new Error("表の見出しの行かトップバーが画面に出ていません");
+          return Math.abs(header.y - (topbar.y + topbar.height));
+        })
+        .toBeLessThanOrEqual(1);
     });
   }
 });

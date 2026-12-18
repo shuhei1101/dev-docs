@@ -617,14 +617,16 @@ const manyTerms = (count: number) => {
   return metadata;
 };
 
-/** 画面を一番下までスクロールし、表の見出しの行の上端とトップバーの下端を返却する */
-const headerAndTopbarAfterScroll = async (page: Page, table: ReturnType<typeof kindTable>) => {
+/** 画面を一番下までスクロールし、表の見出しの行の上端とトップバーの下端の差を返却する関数を返却する */
+const headerGapAfterScroll = async (page: Page, table: ReturnType<typeof kindTable>) => {
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  const header = await table.locator("th").first().boundingBox();
-  const topbar = await page.getByRole("banner").boundingBox();
-  if (header === null || topbar === null) throw new Error("表の見出しの行かトップバーが画面に出ていません");
-  return { headerTop: header.y, topbarBottom: topbar.y + topbar.height };
+  return async () => {
+    const header = await table.locator("th").first().boundingBox();
+    const topbar = await page.getByRole("banner").boundingBox();
+    if (header === null || topbar === null) throw new Error("表の見出しの行かトップバーが画面に出ていません");
+    return Math.abs(header.y - (topbar.y + topbar.height));
+  };
 };
 
 test.describe("表の見出しの行の位置", () => {
@@ -640,9 +642,9 @@ test.describe("表の見出しの行の位置", () => {
       const table = kindTable(page, "用語集");
       await expect(table.getByRole("cell", { name: "用語 79", exact: true })).toBeAttached();
       // 実行
-      const { headerTop, topbarBottom } = await headerAndTopbarAfterScroll(page, table);
-      // 検証
-      expect(Math.abs(headerTop - topbarBottom)).toBeLessThanOrEqual(1);
+      const gap = await headerGapAfterScroll(page, table);
+      // 検証（mdmark はスクロールの後の描画で見出しの行を移すため、移るのを待つ）
+      await expect.poll(gap).toBeLessThanOrEqual(1);
     });
   }
 });
