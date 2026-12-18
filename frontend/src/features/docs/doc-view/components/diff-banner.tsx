@@ -1,5 +1,12 @@
-import { ActionIcon, Button, Paper, Select, Text, Tooltip } from "@mantine/core";
-import { useElementSize } from "@mantine/hooks";
+import {
+  ActionIcon,
+  Button,
+  Paper,
+  Select,
+  Text,
+  Tooltip,
+} from "@mantine/core";
+import { clsx } from "clsx";
 import { X } from "lucide-react";
 
 import classes from "@/features/docs/doc-view/components/diff-banner.module.css";
@@ -40,68 +47,66 @@ const Picker = ({ label, value, options, onValueChange }: PickerProps) => (
     allowDeselect={false}
     searchable
     size="xs"
-    classNames={{ root: classes["picker"], input: classes["mono"], option: classes["mono"] }}
+    classNames={{
+      root: classes["picker"],
+      input: classes["mono"],
+      option: classes["mono"],
+    }}
     comboboxProps={{ withinPortal: true }}
     onChange={(next) => next !== null && onValueChange(next)}
   />
 );
 
-/** 2 つの選択欄とラベル・解除のボタンが 1 行に並ぶ差分の案内の幅（px）。これ未満はラベルを省き、解除をアイコンのみにする */
-const COMPACT_WIDTH = 672;
-
 const CLEAR_LABEL = "差分の強調を解除";
 
-/** 差分を強調していることと、比べている 2 つのリビジョンの案内 */
-export const DiffBanner = ({ base, head, refs, onChange, onClear }: Props) => {
-  // 並べ方は画面幅ではなく案内の幅で決める（サイドバーを開いた広い画面でも狭くなる）
-  const { ref, width } = useElementSize<HTMLElement>();
-  const compact = width > 0 && width < COMPACT_WIDTH;
-  const clear = compact ? (
+/**
+ * 差分を強調していることと、比べている 2 つのリビジョンの案内。
+ * 並べ方は画面幅ではなく案内の幅（CSS の `@container`）で決め、最初の描画から幅に合った並べ方で出す
+ */
+export const DiffBanner = ({ base, head, refs, onChange, onClear }: Props) => (
+  <Paper
+    component="section"
+    aria-label="差分"
+    withBorder
+    px="sm"
+    py="xs"
+    className={classes["banner"]}
+  >
+    <Text size="sm" className={classes["label"]}>
+      比較元
+    </Text>
+    <Picker
+      label="比較元"
+      value={base}
+      options={choices(refs, base)}
+      onValueChange={(next) => onChange({ base: next, rev: head })}
+    />
+    <span aria-hidden="true">→</span>
+    <Text size="sm" className={classes["label"]}>
+      比較先
+    </Text>
+    <Picker
+      label="比較先"
+      value={head}
+      options={choices(refs, head)}
+      onValueChange={(next) => onChange({ base, rev: next })}
+    />
+    <Button
+      className={clsx(classes["clear"], classes["wideOnly"])}
+      leftSection={<X size={16} />}
+      onClick={onClear}
+    >
+      {CLEAR_LABEL}
+    </Button>
     <Tooltip label={CLEAR_LABEL}>
-      <ActionIcon aria-label={CLEAR_LABEL} size="input-xs" className={classes["clear"]} onClick={onClear}>
+      <ActionIcon
+        aria-label={CLEAR_LABEL}
+        size="input-xs"
+        className={clsx(classes["clear"], classes["narrowOnly"])}
+        onClick={onClear}
+      >
         <X size={16} />
       </ActionIcon>
     </Tooltip>
-  ) : (
-    <Button className={classes["clear"]} leftSection={<X size={16} />} onClick={onClear}>
-      {CLEAR_LABEL}
-    </Button>
-  );
-  return (
-    <Paper
-      ref={ref}
-      component="section"
-      aria-label="差分"
-      withBorder
-      px="sm"
-      py="xs"
-      className={classes["banner"]}
-      data-compact={compact || undefined}
-    >
-      {!compact && (
-        <Text size="sm" className={classes["label"]}>
-          比較元
-        </Text>
-      )}
-      <Picker
-        label="比較元"
-        value={base}
-        options={choices(refs, base)}
-        onValueChange={(next) => onChange({ base: next, rev: head })}
-      />
-      <span aria-hidden="true">→</span>
-      {!compact && (
-        <Text size="sm" className={classes["label"]}>
-          比較先
-        </Text>
-      )}
-      <Picker
-        label="比較先"
-        value={head}
-        options={choices(refs, head)}
-        onValueChange={(next) => onChange({ base, rev: next })}
-      />
-      {clear}
-    </Paper>
-  );
-};
+  </Paper>
+);
