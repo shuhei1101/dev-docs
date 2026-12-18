@@ -7,20 +7,20 @@ use_cases:
 docs:
   - page: docs/screen/SCR-155-1.yaml
     new: false
-    change: 要素「列の表示のメニュー」に、画面幅 390px などの狭い幅で表のメニューのボタンを本文の文字に重ねない配置を記載する
-    status: todo
+    change: 要素「目次」に、本文の領域の幅が 48rem 未満の場合に mdmark が本文の右上の端に配置する目次を出すボタンが本文の文字に重ならないことを記載する（重なっていたのは表のメニューではなく目次を出すボタン）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T09:22:19.313017+00:00'
   - page: docs/library/LIB-155-41.yaml
     new: false
-    change: 'layout-transition（transition: padding）の発生元が Mantine の core の CSS の場合、検出を除外する理由を記載する（発生元が mantine でなければ変更しない）'
-    status: todo
-  - page: docs/library/LIB-155-9.yaml
-    new: false
-    change: 'layout-transition（transition: padding）の発生元が mdmark の CSS の場合、検出を除外する理由を記載する。表のメニューのボタンの重なりを mdmark へ起票した場合は、その Issue を依存として記載する（どちらにも該当しなければ変更しない）'
-    status: todo
+    change: 制約に、`@mantine/core/styles.layer.css` が持つ padding を動かす transition（Modal・Drawer の見出しの行と AppShell の本体）と、Impeccable の layout-transition の検出を除外する理由を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T09:22:19.313017+00:00'
 scope_out:
   - item: Storybook 以外（実際に配信した文書の画面）で Impeccable の他のルールが出す検出
     reason: '要望は layout-transition（transition: padding）の発生元の特定に限るため'
     plan: none
-  - item: 文書の画面以外の画面（メタデータの画面・設定画面）の表で、mdmark の表のメニューのボタンが重なるか
-    reason: '要望は文書の画面の本文に限る。ただしメタデータの画面（metadata-table.tsx）・設定画面（source-table.tsx）も mdmark で表を描くため、重なりの原因が mdmark のボタン配置なら同じ型の箇所になりうる。原因を特定してから、同じ型の箇所として要望に含めるかをレビューで確定する（現時点の判断: 原因が mdmark なら mdmark への起票で全ての画面が解消するため、個別の画面の修正は不要）'
-    plan: to_file
+  - item: 他の画面で mdmark が描く本文の、狭い幅の目次を出すボタンの重なり
+    reason: 重なりは mdmark の配置が原因で、shuhei1101/mdmark#960 の修正で mdmark を使用する全ての画面が解消する。メタデータの画面・設定画面の表（metadata-table.tsx・source-table.tsx）は右側の目次を描かないため該当しない
+    plan: none
