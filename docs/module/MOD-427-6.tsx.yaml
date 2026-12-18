@@ -98,9 +98,9 @@ components:
       - name: test_side_panel_when_opening
         case: 正常
         summary: 開いた直後から名前を持つ
-        condition: '`document.body` を `MutationObserver` で監視してから `opened` で描き、`role="dialog"` の要素が DOM に入った時点の `aria-labelledby` を記録する'
-        mock: なし
-        expected: 記録した `aria-labelledby` が見出しの要素の id で、その要素が見出しの文字列を持つ
+        condition: '`opened` で描き、`children` に、`useEffect` で自分の要素の `closest(''[role="dialog"]'')` の `aria-labelledby` を記録する確認用の部品を配置する（子の passive effect は Mantine の `titleMounted` による再描画より前に動くため、修正前は `null` が記録される）'
+        mock: なし（確認用の部品をテストの中に持つ）
+        expected: 記録した `aria-labelledby` が見出しの要素の id で、その要素が見出しの文字列を持つ。修正前の `side-panel.tsx` では失敗する
 refs:
   - to: CMP-155-4
     type: requires
