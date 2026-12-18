@@ -103,7 +103,7 @@ components:
         summary: 選んだ種類のタブを見える位置へ移す
         condition: '`?tab=files` で開く（タブの行は左端 0・右端 300、`管理用の YAML` のタブは左端 400・右端 480）。続けて、行に収まるタブ `タグ`（左端 100・右端 160）を押す'
         mock: MSW のメタデータの取得のハンドラと、タブの行・タブの `getBoundingClientRect` の差し替え、`Element.prototype.scrollBy`・`Element.prototype.scrollIntoView`・`window.scrollTo` の spy
-        expected: '開いたときにタブの行の `scrollBy` が `{ left: 180 }` で 1 回呼ばれ、`タグ` を押した後は呼ばれない。`scrollIntoView`・`window.scrollTo` は呼ばれない'
+        expected: '開いたときにタブの行の `scrollBy` が `{ left: 180 }` で 1 回呼ばれ、`タグ` を押した後は呼ばれない。`scrollIntoView` は呼ばれず、`タグ` を押した後に `window.scrollTo` は呼ばれない（開いたときの `window.scrollTo` はルーターのスクロールの復元が呼ぶため確認しない）'
     notes:
       検索とショートカット: 検索のダイアログ（`SearchDialog`。`source` は URL の配信元、`ref` は指定しない）とショートカットの一覧（`ShortcutDialog` の `screen` が `metadata`）を配置し、トップバーの `onSearchOpen` と `useShortcut("search")`・`useShortcut("help")` で開く。結果を選んだらその文書を文書の画面で開く
       離脱の警告: '`useLeaveGuard` に、配信元の編集中の変更が 1 件以上あるかを指定する。編集中の変更は `sessionStorage` に残るので、`navigation` は指定しない（タブを閉じる・再読み込みだけ警告する）'

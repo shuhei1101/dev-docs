@@ -271,6 +271,8 @@ test("test_metadata_screen_when_tab_selected", async () => {
     await waitFor(() => expect(scrollBy).toHaveBeenCalledWith({ left: 180 }));
     expect(scrollBy).toHaveBeenCalledTimes(1);
     expect(scrollBy.mock.contexts[0]).toBe(tablist);
+    // 開いたときの window.scrollTo はルーターのスクロールの復元が呼ぶため、押した後だけを確かめる
+    scrollTo.mockClear();
 
     await userEvent.click(within(tablist).getByRole("tab", { name: /タグ/ }));
 
