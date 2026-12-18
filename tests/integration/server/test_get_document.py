@@ -1864,13 +1864,8 @@ def test_normal_when_image_path_resolved(
     )
     real_index.serve("sample", source)
     env = make_server(real_index)
-    commit = subprocess.run(
-        ["git", "rev-parse", "main"],
-        cwd=real_index.root / "sources" / "sample",
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.strip()
+    refs = env.client.get("/_api/sources/sample/refs", params={"commits": 0}).json()
+    commit = next(branch["commit"] for branch in refs["branches"] if branch["name"] == "main")
     # 実行
     response = env.client.get("/_api/sources/sample/docs/docs/doc-1", params={"ref": "main"})
     body_doc = env.client.get("/_api/sources/sample/docs/notes/a.md")

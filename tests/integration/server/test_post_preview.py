@@ -77,7 +77,7 @@ def test_normal(write_index: RealIndex, make_server: Callable[..., ServerEnv]) -
     for args in (["commit", "-qam", "概要"], ["push", "-q"]):
         subprocess.run(["git", *args], cwd=source.develop, check=True, capture_output=True)
     fetched = env.client.get("/_api/sources/sample/docs/notes/n1").json()
-    assert data["markdown"] == re.sub(r"\?ref=[0-9a-f]{40}", "", fetched["markdown"])
+    assert data["markdown"] == re.sub(r"\?ref=[0-9a-f]{7,40}", "", fetched["markdown"])
 
 
 def test_normal_when_yaml_invalid(
