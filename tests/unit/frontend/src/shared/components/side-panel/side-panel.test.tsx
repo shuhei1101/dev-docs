@@ -1,5 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useEffect, useRef } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { SidePanel } from "@/shared/components/side-panel/side-panel";
@@ -131,4 +132,28 @@ test("test_side_panel_when_escape_in_dialog", async () => {
   await userEvent.keyboard("{Escape}");
 
   expect(onClose).not.toHaveBeenCalled();
+});
+
+/** 描いた直後（passive effect）に、自分を含むダイアログの読み上げ名の指す先を記録する確認用の部品 */
+const LabelProbe = ({ onRecord }: { onRecord: (labelledBy: string | null) => void }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    onRecord(ref.current?.closest('[role="dialog"]')?.getAttribute("aria-labelledby") ?? null);
+  }, [onRecord]);
+  return <span ref={ref}>本文</span>;
+};
+
+test("test_side_panel_when_opening", () => {
+  mockWidth(true);
+  const recorded: (string | null)[] = [];
+  renderWithTheme(
+    <SidePanel opened onClose={vi.fn()} title="コメント" size="md" narrowHeight="tall">
+      <LabelProbe onRecord={(labelledBy) => recorded.push(labelledBy)} />
+    </SidePanel>,
+  );
+
+  // 子の passive effect は Mantine が見出しを描いた後の再描画より前に動くため、修正前は null になる
+  const labelledBy = recorded[0] ?? null;
+  expect(labelledBy).not.toBeNull();
+  expect(document.getElementById(labelledBy as string)).toHaveTextContent("コメント");
 });
