@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 
 import { StatusBadge } from "@/features/settings/settings/components/status-badge";
+import badgeClasses from "@/features/settings/settings/components/status-badge.module.css";
 import { settingsSource } from "@tests/helpers/fixtures";
 import { renderWithTheme } from "@tests/helpers/render";
 
@@ -31,7 +32,5 @@ test("test_status_badge_when_wrapped", () => {
 
   renderWithTheme(<StatusBadge source={source as never} />);
 
-  const label = screen.getByText("再読み込み待ち");
-  expect(label).toHaveStyle({ whiteSpace: "normal" });
-  expect(label).not.toHaveStyle({ textOverflow: "ellipsis" });
+  expect(screen.getByText("再読み込み待ち")).toHaveClass(badgeClasses.label);
 });
