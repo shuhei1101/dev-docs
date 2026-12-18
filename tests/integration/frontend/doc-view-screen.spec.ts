@@ -3212,10 +3212,16 @@ test.describe("文書のタイトル（狭い幅と長い値）", () => {
     expect(box.x).toBeGreaterThan(title.x);
     expect(box.x + box.width).toBeLessThanOrEqual(viewportOf(page).width);
     // ボタンの文字が折り返さず 1 行で、ボタンの中に収まる
+    // アイコン（SVG）の矩形は数えず、文字のノードの行のみを数える
     const lines = await button.evaluate((el) => {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
+      const tops = new Set<number>();
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) if (rect.width > 0) tops.add(Math.round(rect.top));
+      }
+      return tops.size;
     });
     expect(lines).toBe(1);
     expect(await button.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
