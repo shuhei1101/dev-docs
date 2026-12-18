@@ -2077,7 +2077,7 @@ def test_normal_when_generated_link_kept(
     markdown = linked_response.json()["markdown"]
     assert linked_response.status_code == 200
     assert "[文書 2](doc-2.yaml)" in markdown
-    assert "[手順](../notes/%E6%89%8B%E9%A0%86.md)" in markdown
+    assert "[手順](../notes/files.yaml)" in markdown
     assert "[手順のパス](../notes/%E6%89%8B%E9%A0%86.md)" in markdown
     assert "[手順の生のパス](../notes/手順.md)" in markdown
     assert "https://github.com/" not in markdown

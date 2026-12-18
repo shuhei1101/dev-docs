@@ -170,7 +170,9 @@ class IndexSource:
                 {**item, "schema": f"schemas/{item['id']}.schema.yaml"} for item in self.documents
             ],
             "decisions": {"folders": self.decision_folders},
-            "github": None if self.github is None else {"repository": self.github},
+            "github": None
+            if self.github is None
+            else {"repository": self.github, "issueLabels": []},
             "diff": {"ignore_keys": ["updated"]},
             "directCommit": {"metadataOnlyKinds": []},
             "schemas": (
