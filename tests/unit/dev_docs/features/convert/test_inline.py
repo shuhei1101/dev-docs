@@ -5,6 +5,7 @@ from dev_docs.features.convert.inline import (
     link_decisions,
     link_reference,
     link_target,
+    rewrite_images,
     rewrite_text,
 )
 from dev_docs.features.convert.types import DiagramHead, DocumentLink, RenderContext
@@ -207,3 +208,97 @@ def test_link_target_when_unknown() -> None:
     result = link_target("zzz", ID_CONTEXT)
     # 検証
     assert result is None
+
+
+def _foreign_anchor(document_id: str, item: str) -> str | None:
+    """別の配信元の文書 `plain/p1` の項目 `flow` だけがアンカー `処理の流れ` を持つ、項目のアンカーの引き方。"""
+    return "処理の流れ" if (document_id, item) == ("plain/p1", "flow") else None
+
+
+FOREIGN_CONTEXT = RenderContext(
+    links={"dev/a": DocumentLink(title="A", path="dev/a.yaml")},
+    issue_url=None,
+    path="dev/b.yaml",
+    item_anchor=_foreign_anchor,
+    foreign_links={"plain": {"p1": DocumentLink(title="P1", path="docs/文書 1.yaml")}},
+)
+
+
+def test_link_target_when_foreign() -> None:
+    """別の配信元の文書と項目（正常系）。"""
+    # 実行
+    document = link_target("plain/p1", FOREIGN_CONTEXT)
+    with_item = link_target("plain/p1#flow", FOREIGN_CONTEXT)
+    # 検証
+    assert document == "/plain/docs/%E6%96%87%E6%9B%B8%201.yaml"
+    assert with_item == "/plain/docs/%E6%96%87%E6%9B%B8%201.yaml#処理の流れ"
+
+
+def test_link_target_when_foreign_unknown() -> None:
+    """別の配信元に無い文書・配信元（正常系）。"""
+    # 実行
+    no_document = link_target("plain/no-such", FOREIGN_CONTEXT)
+    no_source = link_target("no-such-source/p1", FOREIGN_CONTEXT)
+    # 検証
+    assert no_document is None
+    assert no_source is None
+
+
+def test_link_target_when_slash_in_local_id() -> None:
+    """`/` を含む同じ配信元の文書の ID（正常系）。"""
+    # 実行
+    result = link_target("dev/a", FOREIGN_CONTEXT)
+    # 検証
+    assert result == "a.yaml"
+
+
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
+IMAGE_CONTEXT = RenderContext(
+    links={}, issue_url=None, path="docs/a.yaml", source="sample", image_ref=COMMIT
+)
+
+
+def test_rewrite_images() -> None:
+    """相対パスの画像（正常系）。"""
+    # 実行
+    result = rewrite_images('![図](./assets/a/fig.png "図 1")', IMAGE_CONTEXT)
+    # 検証
+    assert result == (
+        "![図](/_api/sources/sample/files/docs/assets/a/fig.png"
+        '?ref=0123456789abcdef0123456789abcdef01234567 "図 1")'
+    )
+
+
+def test_rewrite_images_when_parent() -> None:
+    """親フォルダと日本語のパス（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={}, issue_url=None, path="docs/guide/a.md", source="sample", image_ref=None
+    )
+    # 実行
+    result = rewrite_images("![図](../img/%E5%9B%B3.png)", context)
+    # 検証
+    assert result == "![図](/_api/sources/sample/files/docs/img/%E5%9B%B3.png)"
+
+
+def test_rewrite_images_when_not_relative() -> None:
+    """書き換えない画像（正常系）。"""
+    # 準備
+    text = (
+        "![a](https://e.example/a.png) ![b](/x.png) ![c](../../out.png) `![d](./d.png)`\n\n"
+        "```md\n![e](./e.png)\n```"
+    )
+    # 実行
+    result = rewrite_images(text, IMAGE_CONTEXT)
+    # 検証
+    assert result == text
+
+
+def test_rewrite_images_when_no_source() -> None:
+    """画面の外へ出す Markdown（正常系）。"""
+    # 準備
+    context = RenderContext(links={}, issue_url=None, path="docs/a.yaml")
+    # 実行
+    result = rewrite_images("![図](./a.png)", context)
+    # 検証
+    assert result == "![図](./a.png)"

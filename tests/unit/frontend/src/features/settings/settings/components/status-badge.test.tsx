@@ -25,3 +25,13 @@ test("test_status_badge_when_old_config_version", () => {
 
   expect(screen.getByText("設定のバージョン 1（project-index が読み込めるのは 2）")).toBeInTheDocument();
 });
+
+test("test_status_badge_when_wrapped", () => {
+  const source = settingsSource("a", { status: "pending_reload" });
+
+  renderWithTheme(<StatusBadge source={source as never} />);
+
+  const label = screen.getByText("再読み込み待ち");
+  expect(label).toHaveStyle({ whiteSpace: "normal" });
+  expect(label).not.toHaveStyle({ textOverflow: "ellipsis" });
+});

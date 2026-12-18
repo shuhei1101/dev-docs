@@ -17,6 +17,7 @@ from dev_docs.integrations.project_index.client import (
 )
 from dev_docs.integrations.project_index.types import RefList, SourceConfig
 from dev_docs.shared.errors import (
+    FileTooLargeError,
     DocumentNotFoundError,
     InvalidArgumentError,
     ProjectIndexRejectedError,
@@ -1016,3 +1017,65 @@ def test_search_when_match_count(
     hits = asyncio.run(make_client().search("sample", "a", limit=5))
     # 検証
     assert [hit.match_count for hit in hits.items] == [4, 0]
+
+
+def test_file(fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]) -> None:
+    """ファイルの中身（正常系）。"""
+    # 準備
+    fake_index.configs["sample"] = config_json("sample")
+    fake_index.files[("sample", "docs/図/a.png", "c")] = (b"png", "image/png")
+    # 実行
+    content = asyncio.run(make_client().file("sample", "docs/図/a.png", ref="c"))
+    # 検証
+    request = fake_index.requests[-1]
+    assert request.url.raw_path.decode().split("?")[0] == "/sources/sample/files/docs/%E5%9B%B3/a.png"
+    assert request.url.params.get("ref") == "c"
+    assert content.content == b"png"
+    assert content.media_type == "image/png"
+
+
+def test_file_when_too_large(
+    fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+) -> None:
+    """大きさの上限を超える（異常系）。"""
+    # 準備
+    fake_index.responses[("GET", "/sources/sample/files/a.png")] = (
+        422,
+        problem_json(
+            422, "FileTooLargeError", "大きすぎます: a.png", path="a.png", limitBytes=1024, sizeBytes=2048
+        ),
+    )
+    client = make_client()
+    # 実行
+    with pytest.raises(FileTooLargeError) as caught:
+        asyncio.run(client.file("sample", "a.png"))
+    # 検証
+    assert (caught.value.limit_bytes, caught.value.size_bytes) == (1024, 2048)
+
+
+def test_file_when_route_missing(
+    fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+) -> None:
+    """経路を持たない project-index（異常系）。"""
+    # 準備
+    fake_index.responses[("GET", "/sources/sample/files/a.png")] = (404, {"detail": "Not Found"})
+    client = make_client()
+    # 実行
+    with pytest.raises(ProjectIndexUnreachableError) as caught:
+        asyncio.run(client.file("sample", "a.png"))
+    # 検証
+    assert caught.value.kind == "unsupported"
+
+
+def test_file_when_not_found(
+    fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+) -> None:
+    """無いファイル（異常系）。"""
+    # 準備
+    fake_index.configs["sample"] = config_json("sample")
+    client = make_client()
+    # 実行
+    with pytest.raises(DocumentNotFoundError) as caught:
+        asyncio.run(client.file("sample", "docs/no-such.png"))
+    # 検証
+    assert caught.value.missing == ["docs/no-such.png"]

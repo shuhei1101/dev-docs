@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import cast
 
 from dev_docs.features.convert.service import ConvertService
-from dev_docs.features.convert.types import ConvertFailure
+from dev_docs.features.convert.types import ConvertFailure, ForeignSource
 from dev_docs.integrations.project_index.types import (
     DocumentDetail,
     DocumentRow,
@@ -210,6 +210,72 @@ def test_convert_service_render_when_id_link_duplicate(
     # 検証
     assert isinstance(result, str)
     assert "[B](b.yaml#main-1) と [B1](b.yaml#main)" in result
+
+
+def test_convert_service_render_when_foreign_link(
+    make_view: Callable[..., SourceView], make_document: Callable[..., IndexedDocument]
+) -> None:
+    """配信元をまたぐ id のリンク（正常系）。"""
+    # 準備
+    document = make_document(
+        id="a",
+        path="rules/a.yaml",
+        data={"name": "A", "body": "[P](id:plain/p1#flow) を読む"},
+        metadata={"id": "a", "name": "A"},
+    )
+    foreign_document = make_document(
+        id="p1",
+        source_id="plain",
+        path="docs/p1.yaml",
+        data={"name": "P1", "flow": "流れ"},
+        metadata={"id": "p1", "name": "P1"},
+    )
+    plain_view = make_view(
+        id="plain",
+        documents=[DocumentRow(id="rules", paths=["docs/*.yaml"], schema=LINK_SCHEMA)],
+    )
+    # 実行
+    result = ConvertService().render(
+        _view(make_view, LINK_SCHEMA),
+        DocumentDetail(document=document),
+        [document],
+        linkable=[],
+        foreign={"plain": ForeignSource(view=plain_view, documents=[foreign_document])},
+    )
+    # 検証
+    assert isinstance(result, str)
+    assert "[P](/plain/docs/p1.yaml#処理の流れ) を読む" in result
+
+
+def test_convert_service_render_when_image(
+    make_view: Callable[..., SourceView], make_document: Callable[..., IndexedDocument]
+) -> None:
+    """本文の画像（正常系）。"""
+    # 準備
+    view = _view(make_view, LINK_SCHEMA, records="files")
+    schema_document = make_document(
+        id="a",
+        path="docs/a.yaml",
+        data={"name": "A", "body": "![x](./x.png)"},
+        metadata={"id": "a", "name": "A"},
+    )
+    markdown_document = make_document(body="![x](./x.png)\n", body_path="notes/b.md")
+    service = ConvertService()
+    # 実行
+    schema_result = service.render(
+        _view(make_view, LINK_SCHEMA),
+        DocumentDetail(document=schema_document),
+        [schema_document],
+        linkable=[],
+        image_ref="abc",
+    )
+    markdown_result = service.render(
+        view, DocumentDetail(document=markdown_document), [], linkable=[], image_ref="abc"
+    )
+    # 検証
+    assert isinstance(schema_result, str)
+    assert "![x](/_api/sources/sample/files/docs/x.png?ref=abc)" in schema_result
+    assert markdown_result == "![x](/_api/sources/sample/files/notes/x.png?ref=abc)\n"
 
 
 def test_convert_service_finish() -> None:
