@@ -76,7 +76,7 @@ def _select(data: PlainValue, tokens: Sequence[Token], default: PlainValue) -> P
     for depth, token in enumerate(tokens):
         if not isinstance(token, ArraySelector):
             continue
-        found, current = _walk(data, tokens[:depth])  # type: ignore[arg-type]
+        found, current = _walk(data, tokens[:depth])  # pyright: ignore[reportArgumentType]
         if not found or not isinstance(current, list):
             return default
         rest = tokens[depth + 1 :]
@@ -91,11 +91,11 @@ def _select(data: PlainValue, tokens: Sequence[Token], default: PlainValue) -> P
                 if isinstance(picked, list):
                     values.extend(picked)
                 continue
-            ok, value = _walk(element, rest)  # type: ignore[arg-type]
+            ok, value = _walk(element, rest)  # pyright: ignore[reportArgumentType]
             if ok:
                 values.append(value)
         return values
-    found, value = _walk(data, tokens)  # type: ignore[arg-type]
+    found, value = _walk(data, tokens)  # pyright: ignore[reportArgumentType]
     return value if found else default
 
 

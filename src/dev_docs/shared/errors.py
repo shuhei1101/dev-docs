@@ -6,7 +6,7 @@ import dataclasses
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import ClassVar, Literal, cast
+from typing import ClassVar, Literal, cast, override
 
 from dev_docs.shared.plain_value import PlainDict, PlainValue
 
@@ -30,6 +30,7 @@ class DevDocsError(Exception):
     next_steps: list[str] = field(default_factory=list)
     status: ClassVar[int] = 500
 
+    @override
     def __str__(self) -> str:
         return self.message
 

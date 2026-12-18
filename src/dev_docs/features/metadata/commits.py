@@ -7,7 +7,7 @@ import logging
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import ClassVar, Literal
+from typing import ClassVar, Literal, override
 
 from pydantic import Field, TypeAdapter, ValidationError, model_validator
 
@@ -199,14 +199,17 @@ class EditsRejectedError(DevDocsError):
     problem_title: str | None = None
 
     @property
+    @override
     def name(self) -> str:
         """problem+json の title と type の末尾。"""
         return self.problem_title or type(self).__name__
 
+    @override
     def http_status(self) -> int:
         """problem+json の状態コード。"""
         return self.status_code
 
+    @override
     def details(self) -> PlainDict:
         """problem+json の `errors[]`（値の無い項目は除く）。"""
         return {
