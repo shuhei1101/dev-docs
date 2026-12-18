@@ -1073,6 +1073,130 @@ scenarios:
       - 結果の場所に、broken を検索できなかったことと、project-index が起動時の検証で除外した理由（`documents[0]` に必須のキー `paths` が無い）が出る
       - 検索できなかった配信元があっても、ほかの配信元の結果を選んで開ける
     test: test_error_when_cross_search_source_not_served
+  - name: 正常シナリオ（別の配信元の文書へのリンクを開く）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 配信元をまたぐリンクを持つ文書
+        description: sample の文書 1 の Markdown の文字列の値に、`[plain の文書](id:plain/{plain の文書の ID})`・`[plain の項目](id:plain/{plain の文書の ID}#{項目のパス})`・`[無い配信元](id:no-such-source/{plain の文書の ID})`・`[無い文書](id:plain/no-such-doc)` のリンクを配置する
+        notes: plain は正常シナリオ（nav が無い）の配信元。項目のパスは、plain の文書の見出しを持つ項目
+      - name: 配信元をまたぐ図のリンク
+        description: sample の文書 1 の Markdown の文字列の値に、手で記載した Mermaid のフローチャートを配置し、ノード A に `click A href "id:plain/{plain の文書の ID}"` を記載する
+        notes: '-'
+      - name: 旧 commit
+        description: 正常シナリオ（リビジョンを切り替える）の『古い commit』と同じ sample の commit
+        notes: 旧 commit にも、配信元をまたぐリンクを持つ文書 1 がある
+      - name: dev-docs
+        description: sample と plain を配信している dev-docs
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+
+        U->>UI: sample の文書 1 を開く
+        UI->>API: 文書の取得（文書 1）
+        API->>API: 配信元をまたぐ id のリンクを、リンク先の配信元の文書へのリンクに書き換える
+        API-->>UI: 文書 1 の Markdown
+        U->>UI: リンク plain の文書 を押す
+        UI->>API: 文書の取得（plain の文書）
+        UI-->>U: doc-view（plain の文書）
+        U->>UI: sample の文書 1 に戻り、リンク plain の項目 を押す
+        UI-->>U: doc-view（plain の文書の項目の見出し）
+        U->>UI: sample の文書 1 に戻り、フローチャートのノード A を押す
+        UI-->>U: doc-view（plain の文書）
+      ```
+    expected:
+      - リンク `plain の文書` を押すと、URL が配信元 plain の文書を指すものに変わり、plain の文書の本文と plain のタブ・サイドバーが出る
+      - リンク `plain の項目` を押すと、plain の文書が開き、URL のアンカーがその項目の見出しを指し、その見出しが画面に出る
+      - フローチャートのノード A を押すと、URL が配信元 plain の文書を指すものに変わり、plain の文書の本文が出る
+      - '`無い配信元` と `無い文書` の文字は出て、文書へのリンクにならず、文書 1 の他のリンクと本文は描かれる'
+      - 旧 commit の sample の文書 1 からリンクを押しても、plain の文書は plain の `default_ref` で開く
+      - 同じ配信元の `id:` のリンク（正常シナリオ（本文の id のリンクを開く））の動きは変わらない
+    test: test_normal_when_cross_source_link_opened
+  - name: 正常シナリオ（本文の画像を参照する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 本文の横の画像
+        description: sample の `docs/assets/{文書 1 の ID}/` に、本文の幅より横に長い PNG の画像 `wide.png` と SVG の画像 `figure.svg` を配置する
+        notes: '-'
+      - name: 画像を指す文書
+        description: sample の文書 1 の Markdown の文字列の値に、`![構成図](./assets/{文書 1 の ID}/wide.png)` と `![図](./assets/{文書 1 の ID}/figure.svg)` を配置する。管理用の YAML の行の文書 a（正常シナリオ（管理用の YAML の行の文書の本文のリンクを開く）の文書）の本文に、`notes/assets/a/fig.png` を指す `![図](./assets/a/fig.png)` を配置する
+        notes: '-'
+      - name: 旧 commit
+        description: '`wide.png` を別の画像に差し替える前の sample の commit'
+        notes: 今の `default_ref` の `wide.png` と、旧 commit の `wide.png` は画像が違う
+      - name: dev-docs
+        description: sample を配信している dev-docs
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+        participant PI as project-index
+
+        U->>UI: sample の文書 1 を開く
+        UI->>API: 文書の取得（文書 1）
+        API->>API: 本文の画像の相対パスを、表示中のリビジョンの画像の取得の URL に書き換える
+        API-->>UI: 文書 1 の Markdown
+        UI->>API: 本文の画像の取得（wide.png・figure.svg）
+        API->>PI: ファイルの中身の取得（配信元・リビジョン・パス）
+        PI-->>API: 画像の中身と Content-Type
+        API-->>UI: 画像
+        UI-->>U: doc-view（画像を埋め込んだ文書 1 の本文）
+        U->>UI: トップバーのリビジョンの切り替えで旧 commit を選択する
+        UI-->>U: doc-view（旧 commit の画像を埋め込んだ文書 1 の本文）
+        U->>UI: 管理用の YAML の行の文書 a を開く
+        UI-->>U: doc-view（画像を埋め込んだ a の本文）
+      ```
+    expected:
+      - 文書 1 の本文の、画像を記載した位置に `wide.png` と `figure.svg` が画像として出る
+      - 画像の代替テキストが `構成図`・`図` になる
+      - '`wide.png` は本文の幅に縮んで出て、本文が横にはみ出さない'
+      - 旧 commit を選択すると、旧 commit の `wide.png` が出る
+      - 管理用の YAML の行の文書 a の本文に、本文のファイルのパスを基準に解決した `notes/assets/a/fig.png` が画像として出る
+      - 配信元のフォルダのファイルは変わらない
+    test: test_normal_when_image_shown
+  - name: 異常シナリオ（本文の画像が無い）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 無い画像を指す文書
+        description: sample の文書 1 の Markdown の文字列の値に、配信元に無いファイルを指す `![無い画像](./assets/{文書 1 の ID}/no-such.png)` と、正常シナリオ（本文の画像を参照する）の `![構成図](./assets/{文書 1 の ID}/wide.png)` を配置する
+        notes: '-'
+      - name: dev-docs
+        description: sample を配信している dev-docs
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+        participant PI as project-index
+
+        U->>UI: sample の文書 1 を開く
+        UI->>API: 文書の取得（文書 1）
+        API-->>UI: 文書 1 の Markdown
+        UI->>API: 本文の画像の取得（no-such.png）
+        API->>PI: ファイルの中身の取得
+        PI-->>API: 404
+        API-->>UI: 404
+        UI-->>U: doc-view（無い画像の位置に代替テキストを出した本文）
+      ```
+    expected:
+      - 無い画像の位置に代替テキスト `無い画像` が出る
+      - '`wide.png` と文書 1 の他の本文は描かれる'
+      - タブ・サイドバー・トップバーは操作できる
+    test: test_error_when_image_not_found
 lead: 利用者が文書の画面をタブ・サイドバー・検索・リビジョンの切り替え・差分で参照するシナリオを定め、文書の画面の流れを変えるときに参照する。
 primary_actor: 利用者
 stakeholders:
@@ -1107,3 +1231,6 @@ tags:
   - name: topic:差分
   - name: topic:タブ
   - name: topic:サイドバー
+  - name: topic:リンク
+  - name: topic:配信元
+  - name: topic:画像
