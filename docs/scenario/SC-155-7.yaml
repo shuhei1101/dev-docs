@@ -1268,7 +1268,7 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: 配信していない先を指す文書
-        description: plain の文書の Markdown の文字列の値に、配信していないファイルを指す相対リンク `[設定](../project-index.yaml)` を配置する
+        description: plain の `docs/` 直下の文書の Markdown の文字列の値に、配信していないファイルを指す相対リンク `[設定](../project-index.yaml)` を配置する
         notes: plain は正常シナリオ（nav が無い）の配信元で、`project-index.yaml` に `github` を持たない
       - name: dev-docs
         description: plain を配信している dev-docs
@@ -1280,7 +1280,7 @@ scenarios:
         participant UI as dev-docs の画面
         participant API as 画面の API
 
-        U->>UI: plain の文書を開く
+        U->>UI: plain の docs/ 直下の文書を開く
         UI->>API: 文書の取得
         API-->>UI: 文書の Markdown
         U->>UI: 本文のリンク 設定 を押す
@@ -1329,3 +1329,6 @@ tags:
   - name: topic:配信元
   - name: topic:画像
   - name: topic:本文
+  - name: tool:github
+  - name: topic:readme
+  - name: topic:リポジトリ
