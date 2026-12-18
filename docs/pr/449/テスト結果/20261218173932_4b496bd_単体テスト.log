@@ -1,0 +1,1137 @@
+# 単体テスト（フロント）Red の確認（テストコードの末尾の commit 4b496bd）
+
+## 実装の前から pass したテスト（作業ブランチに既にある振る舞い）
+- test_side_panel_when_opening: frontend/src/shared/components/side-panel/side-panel.tsx の attachContent（callback ref で aria-labelledby を設定）。モックの commit 73965a5 で追加
+  - 修正前の side-panel.tsx（origin/develop）に戻して回すと失敗することを確認した（下の「修正前の side-panel.tsx での実行」）
+- test_doc_header_when_editing: frontend/src/features/docs/doc-view/components/doc-header.tsx の editing（data-editing）と actions の入れ物。モックの commit 73965a5 で追加
+
+## 実装の無いことによる fail
+- test_diff_banner_when_clear: 解除ボタンが 1 つ（useElementSize の幅で出し分け）で、2 つのボタンを描く実装が無い
+
+## 回したコマンド（ランナー）
+```bash
+run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=frontend-unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && ... && (rc=0; gh run watch "$run_id" --exit-status > /dev/null || rc=1; gh run view "$run_id" --log; exit $rc)
+```
+実行: https://github.com/shuhei1101/dev-docs/actions/runs/50258502777
+
+## 出力
+test	Set up job	﻿2026-12-18T08:37:49.5793992Z Current runner version: '2.338.2'
+test	Set up job	2026-12-18T08:37:49.5816354Z ##[group]Runner Image Provisioner
+test	Set up job	2026-12-18T08:37:49.5817166Z Hosted Compute Agent
+test	Set up job	2026-12-18T08:37:49.5817662Z Version: 20261111.635
+test	Set up job	2026-12-18T08:37:49.5818179Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+test	Set up job	2026-12-18T08:37:49.5818870Z Build Date: 2026-11-11T01:49:01Z
+test	Set up job	2026-12-18T08:37:49.5819461Z Worker ID: {7494e809-2338-468a-a660-36d73b1842d8}
+test	Set up job	2026-12-18T08:37:49.5820126Z Region: westus2
+test	Set up job	2026-12-18T08:37:49.5820600Z Cloud: Azure
+test	Set up job	2026-12-18T08:37:49.5821035Z ##[endgroup]
+test	Set up job	2026-12-18T08:37:49.5822230Z ##[group]Operating System
+test	Set up job	2026-12-18T08:37:49.5823000Z Ubuntu
+test	Set up job	2026-12-18T08:37:49.5823814Z 26.04.1
+test	Set up job	2026-12-18T08:37:49.5824257Z LTS
+test	Set up job	2026-12-18T08:37:49.5824686Z ##[endgroup]
+test	Set up job	2026-12-18T08:37:49.5825210Z ##[group]Runner Image
+test	Set up job	2026-12-18T08:37:49.5825720Z Image: ubuntu-26.04
+test	Set up job	2026-12-18T08:37:49.5826248Z Version: 20261129.15.1
+test	Set up job	2026-12-18T08:37:49.5827110Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+test	Set up job	2026-12-18T08:37:49.5828561Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+test	Set up job	2026-12-18T08:37:49.5829351Z ##[endgroup]
+test	Set up job	2026-12-18T08:37:49.5830339Z ##[group]GITHUB_TOKEN Permissions
+test	Set up job	2026-12-18T08:37:49.5832118Z Contents: read
+test	Set up job	2026-12-18T08:37:49.5832845Z Metadata: read
+test	Set up job	2026-12-18T08:37:49.5833328Z ##[endgroup]
+test	Set up job	2026-12-18T08:37:49.5835092Z Secret source: Actions
+test	Set up job	2026-12-18T08:37:49.5835955Z Cache mode: write
+test	Set up job	2026-12-18T08:37:49.5836601Z Prepare workflow directory
+test	Set up job	2026-12-18T08:37:49.6170454Z Prepare all required actions
+test	Set up job	2026-12-18T08:37:49.6229256Z Getting action download info
+test	Set up job	2026-12-18T08:37:50.0823194Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+test	Set up job	2026-12-18T08:37:50.1606012Z Download action repository 'actions/setup-node@v7' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+test	Set up job	2026-12-18T08:37:50.4364160Z Download action repository 'astral-sh/setup-uv@v10.3.3' (SHA:68559e99cc807c1eb7e9238fd43a15bba460eec2)
+test	Set up job	2026-12-18T08:37:50.7057326Z Download action repository 'actions/cache@v6' (SHA:55cc8345863c7cc4c66a329aec7e433d2d1c52a9)
+test	Set up job	2026-12-18T08:37:50.8340167Z Download action repository 'actions/upload-artifact@v7' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+test	Set up job	2026-12-18T08:37:51.0788658Z Complete job name: test
+test	ブランチを取得する	﻿2026-12-18T08:37:51.1709607Z ##[group]Run actions/checkout@v7
+test	ブランチを取得する	2026-12-18T08:37:51.1710724Z with:
+test	ブランチを取得する	2026-12-18T08:37:51.1711405Z   repository: shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-18T08:37:51.1719643Z   token: ***
+test	ブランチを取得する	2026-12-18T08:37:51.1720337Z   ssh-strict: true
+test	ブランチを取得する	2026-12-18T08:37:51.1721035Z   ssh-user: git
+test	ブランチを取得する	2026-12-18T08:37:51.1721742Z   persist-credentials: true
+test	ブランチを取得する	2026-12-18T08:37:51.1722509Z   clean: true
+test	ブランチを取得する	2026-12-18T08:37:51.1723285Z   sparse-checkout-cone-mode: true
+test	ブランチを取得する	2026-12-18T08:37:51.1724129Z   fetch-depth: 1
+test	ブランチを取得する	2026-12-18T08:37:51.1724821Z   fetch-tags: false
+test	ブランチを取得する	2026-12-18T08:37:51.1725515Z   show-progress: true
+test	ブランチを取得する	2026-12-18T08:37:51.1726258Z   lfs: false
+test	ブランチを取得する	2026-12-18T08:37:51.1726909Z   submodules: false
+test	ブランチを取得する	2026-12-18T08:37:51.1727650Z   set-safe-directory: true
+test	ブランチを取得する	2026-12-18T08:37:51.1728462Z   allow-unsafe-pr-checkout: false
+test	ブランチを取得する	2026-12-18T08:37:51.1729637Z env:
+test	ブランチを取得する	2026-12-18T08:37:51.1730308Z   UV_PYTHON_PREFERENCE: only-managed
+test	ブランチを取得する	2026-12-18T08:37:51.1731149Z ##[endgroup]
+test	ブランチを取得する	2026-12-18T08:37:51.4009701Z Syncing repository: shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-18T08:37:51.4013060Z ##[group]Getting Git version info
+test	ブランチを取得する	2026-12-18T08:37:51.4014730Z Working directory is '/home/runner/work/dev-docs/dev-docs'
+test	ブランチを取得する	2026-12-18T08:37:51.4016617Z [command]/usr/bin/git version
+test	ブランチを取得する	2026-12-18T08:37:51.4017676Z git version 2.56.1
+test	ブランチを取得する	2026-12-18T08:37:51.4030835Z ##[endgroup]
+test	ブランチを取得する	2026-12-18T08:37:51.4054981Z Temporarily overriding HOME='/home/runner/work/_temp/7aee1b05-cc71-4f3e-8c0c-c4d54255724e' before making global git config changes
+test	ブランチを取得する	2026-12-18T08:37:51.4057903Z Adding repository directory to the temporary git global config as a safe directory
+test	ブランチを取得する	2026-12-18T08:37:51.4060418Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dev-docs/dev-docs
+test	ブランチを取得する	2026-12-18T08:37:51.4101891Z Deleting the contents of '/home/runner/work/dev-docs/dev-docs'
+test	ブランチを取得する	2026-12-18T08:37:51.4105439Z ##[group]Determining repository object format
+test	ブランチを取得する	2026-12-18T08:37:51.4107712Z ##[endgroup]
+test	ブランチを取得する	2026-12-18T08:37:51.4109463Z ##[group]Initializing the repository
+test	ブランチを取得する	2026-12-18T08:37:51.4111291Z [command]/usr/bin/git init /home/runner/work/dev-docs/dev-docs
+test	ブランチを取得する	2026-12-18T08:37:51.4190552Z hint: Using 'master' as the name for the initial branch. This default branch name
+test	ブランチを取得する	2026-12-18T08:37:51.4193231Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+test	ブランチを取得する	2026-12-18T08:37:51.4195575Z hint: to use in all of your new repositories, which will suppress this warning,
+test	ブランチを取得する	2026-12-18T08:37:51.4197398Z hint: call:
+test	ブランチを取得する	2026-12-18T08:37:51.4198470Z hint:
+test	ブランチを取得する	2026-12-18T08:37:51.4200550Z hint: 	git config --global init.defaultBranch <name>
+test	ブランチを取得する	2026-12-18T08:37:51.4202167Z hint:
+test	ブランチを取得する	2026-12-18T08:37:51.4204045Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+test	ブランチを取得する	2026-12-18T08:37:51.4206411Z hint: 'development'. The just-created branch can be renamed via this command:
+test	ブランチを取得する	2026-12-18T08:37:51.4207982Z hint:
+test	ブランチを取得する	2026-12-18T08:37:51.4208826Z hint: 	git branch -m <name>
+test	ブランチを取得する	2026-12-18T08:37:51.4209765Z hint:
+test	ブランチを取得する	2026-12-18T08:37:51.4210892Z hint: Disable this message with "git config set advice.defaultBranchName false"
+test	ブランチを取得する	2026-12-18T08:37:51.4212601Z Initialized empty Git repository in /home/runner/work/dev-docs/dev-docs/.git/
+test	ブランチを取得する	2026-12-18T08:37:51.4216525Z [command]/usr/bin/git remote add origin https://github.com/shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-18T08:37:51.4269876Z ##[endgroup]
+test	ブランチを取得する	2026-12-18T08:37:51.4271713Z ##[group]Disabling automatic garbage collection
+test	ブランチを取得する	2026-12-18T08:37:51.4273827Z [command]/usr/bin/git config --local gc.auto 0
+test	ブランチを取得する	2026-12-18T08:37:51.4315829Z ##[endgroup]
+test	ブランチを取得する	2026-12-18T08:37:51.4317913Z ##[group]Setting up auth
+test	ブランチを取得する	2026-12-18T08:37:51.4319109Z Removing SSH command configuration
+test	ブランチを取得する	2026-12-18T08:37:51.4323070Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	ブランチを取得する	2026-12-18T08:37:51.4360037Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	ブランチを取得する	2026-12-18T08:37:51.4764990Z Removing HTTP extra header
+test	ブランチを取得する	2026-12-18T08:37:51.4773823Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	ブランチを取得する	2026-12-18T08:37:51.4806227Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	ブランチを取得する	2026-12-18T08:37:51.5037425Z Removing includeIf entries pointing to credentials config files
+test	ブランチを取得する	2026-12-18T08:37:51.5040844Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	ブランチを取得する	2026-12-18T08:37:51.5076647Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	ブランチを取得する	2026-12-18T08:37:51.5321433Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-af5ef86f-b8d8-4d54-93d2-58ef4d3c3147.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+test	ブランチを取得する	2026-12-18T08:37:51.5356145Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path /home/runner/work/_temp/git-credentials-af5ef86f-b8d8-4d54-93d2-58ef4d3c3147.config
+test	ブランチを取得する	2026-12-18T08:37:51.5383660Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-af5ef86f-b8d8-4d54-93d2-58ef4d3c3147.config
+test	ブランチを取得する	2026-12-18T08:37:51.5413136Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-af5ef86f-b8d8-4d54-93d2-58ef4d3c3147.config
+test	ブランチを取得する	2026-12-18T08:37:51.5440265Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-af5ef86f-b8d8-4d54-93d2-58ef4d3c3147.config
+test	ブランチを取得する	2026-12-18T08:37:51.5466181Z ##[endgroup]
+test	ブランチを取得する	2026-12-18T08:37:51.5467606Z ##[group]Fetching the repository
+test	ブランチを取得する	2026-12-18T08:37:51.5472348Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +4b496bd1bebe02420644e74046ccadd60275c72f:refs/remotes/origin/bug/doc-view/panel-dialog-name-and-narrow-rows
+test	ブランチを取得する	2026-12-18T08:37:55.2430112Z From https://github.com/shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-18T08:37:55.2432555Z  * [new ref]         4b496bd1bebe02420644e74046ccadd60275c72f -> origin/bug/doc-view/panel-dialog-name-and-narrow-rows
+test	ブランチを取得する	2026-12-18T08:37:55.2439035Z [command]/usr/bin/git branch --list --remote origin/bug/doc-view/panel-dialog-name-and-narrow-rows
+test	ブランチを取得する	2026-12-18T08:37:55.2464415Z   origin/bug/doc-view/panel-dialog-name-and-narrow-rows
+test	ブランチを取得する	2026-12-18T08:37:55.2471366Z [command]/usr/bin/git rev-parse refs/remotes/origin/bug/doc-view/panel-dialog-name-and-narrow-rows
+test	ブランチを取得する	2026-12-18T08:37:55.2492368Z 4b496bd1bebe02420644e74046ccadd60275c72f
+test	ブランチを取得する	2026-12-18T08:37:55.2495680Z ##[endgroup]
+test	ブランチを取得する	2026-12-18T08:37:55.2496265Z ##[group]Determining the checkout info
+test	ブランチを取得する	2026-12-18T08:37:55.2500090Z ##[endgroup]
+test	ブランチを取得する	2026-12-18T08:37:55.2500730Z [command]/usr/bin/git sparse-checkout disable
+test	ブランチを取得する	2026-12-18T08:37:55.2546569Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+test	ブランチを取得する	2026-12-18T08:37:55.2574245Z ##[group]Checking out the ref
+test	ブランチを取得する	2026-12-18T08:37:55.2577454Z [command]/usr/bin/git checkout --progress --force -B bug/doc-view/panel-dialog-name-and-narrow-rows refs/remotes/origin/bug/doc-view/panel-dialog-name-and-narrow-rows
+test	ブランチを取得する	2026-12-18T08:37:55.6600849Z Switched to a new branch 'bug/doc-view/panel-dialog-name-and-narrow-rows'
+test	ブランチを取得する	2026-12-18T08:37:55.6603818Z branch 'bug/doc-view/panel-dialog-name-and-narrow-rows' set up to track 'origin/bug/doc-view/panel-dialog-name-and-narrow-rows'.
+test	ブランチを取得する	2026-12-18T08:37:55.6634324Z ##[endgroup]
+test	ブランチを取得する	2026-12-18T08:37:55.6678982Z [command]/usr/bin/git log -1 --format=%H
+test	ブランチを取得する	2026-12-18T08:37:55.6703720Z 4b496bd1bebe02420644e74046ccadd60275c72f
+test	Node.js を入れる	﻿2026-12-18T08:37:55.6940234Z ##[group]Run actions/setup-node@v7
+test	Node.js を入れる	2026-12-18T08:37:55.6940533Z with:
+test	Node.js を入れる	2026-12-18T08:37:55.6940710Z   node-version: 24
+test	Node.js を入れる	2026-12-18T08:37:55.6940898Z   check-latest: false
+test	Node.js を入れる	2026-12-18T08:37:55.6941086Z   allow-alpha: false
+test	Node.js を入れる	2026-12-18T08:37:55.6943471Z   token: ***
+test	Node.js を入れる	2026-12-18T08:37:55.6943674Z   package-manager-cache: true
+test	Node.js を入れる	2026-12-18T08:37:55.6943901Z env:
+test	Node.js を入れる	2026-12-18T08:37:55.6944076Z   UV_PYTHON_PREFERENCE: only-managed
+test	Node.js を入れる	2026-12-18T08:37:55.6944304Z ##[endgroup]
+test	Node.js を入れる	2026-12-18T08:37:55.8053315Z Found in cache @ /opt/hostedtoolcache/node/24.22.3/x64
+test	Node.js を入れる	2026-12-18T08:37:55.8586941Z ##[group]Environment details
+test	Node.js を入れる	2026-12-18T08:37:56.1282318Z node: v24.22.3
+test	Node.js を入れる	2026-12-18T08:37:56.1282756Z npm: 11.19.1
+test	Node.js を入れる	2026-12-18T08:37:56.1283014Z yarn: 1.22.22
+test	Node.js を入れる	2026-12-18T08:37:56.1283693Z ##[endgroup]
+test	npm の依存のキャッシュを復元する	﻿2026-12-18T08:37:56.2090996Z ##[group]Run actions/cache@v6
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:56.2091265Z with:
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:56.2091453Z   path: node_modules
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:56.2091819Z   key: npm-deps-Linux-node24-62e5f339517157e91b8a5cfdd86828361e1f4e7844e4f677aaeb3f3b14f7e60b
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:56.2092235Z   enableCrossOsArchive: false
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:56.2092454Z   fail-on-cache-miss: false
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:56.2092867Z   lookup-only: false
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:56.2093135Z   save-always: false
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:56.2093361Z env:
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:56.2093541Z   UV_PYTHON_PREFERENCE: only-managed
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:56.2093769Z ##[endgroup]
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:56.5553068Z Cache hit for: npm-deps-Linux-node24-62e5f339517157e91b8a5cfdd86828361e1f4e7844e4f677aaeb3f3b14f7e60b
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:57.8289269Z Received 12582912 of 102527843 (12.3%), 12.0 MBs/sec
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:58.4488617Z Received 102527843 of 102527843 (100.0%), 60.3 MBs/sec
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:58.4496291Z Cache Size: ~98 MB (102527843 B)
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:58.4545093Z [command]/usr/bin/tar -xf /home/runner/work/_temp/bfbf6e0f-9f91-428e-b99c-90f6032c9823/cache.tzst -P -C /home/runner/work/dev-docs/dev-docs --use-compress-program unzstd
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:59.8922562Z Cache restored successfully
+test	npm の依存のキャッシュを復元する	2026-12-18T08:37:59.9202964Z Cache restored from key: npm-deps-Linux-node24-62e5f339517157e91b8a5cfdd86828361e1f4e7844e4f677aaeb3f3b14f7e60b
+test	層の全件を回す	﻿2026-12-18T08:37:59.9431195Z ##[group]Run : > test.log
+test	層の全件を回す	2026-12-18T08:37:59.9431538Z ^[[36;1m: > test.log^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9431774Z ^[[36;1m# 結果の行を test.log と step の標準出力の両方に出す^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9432053Z ^[[36;1msay() { echo "$1" | tee -a test.log; }^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9432303Z ^[[36;1mcase "$LAYER" in^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9432514Z ^[[36;1m  backend-unit) limit=7 ;;^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9433113Z ^[[36;1m  backend-integration) limit=62; dir=tests/integration/ ;;^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9433416Z ^[[36;1m  frontend-unit) limit=19 ;;^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9433724Z ^[[36;1m  frontend-integration) limit=75; dir=tests/integration/frontend/ ;;^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9434036Z ^[[36;1mesac^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9434245Z ^[[36;1m# paths は結合テストの層の、層の結合テストのフォルダの下のパスだけを受け付ける^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9434504Z ^[[36;1mif [ -n "$PATHS" ]; then^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9434725Z ^[[36;1m  if [ -z "${dir:-}" ]; then^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9434976Z ^[[36;1m    say "paths は結合テストの層でだけ指定できる: layer=$LAYER"^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9435254Z ^[[36;1m    exit 1^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9435484Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9435731Z ^[[36;1m  if ! printf '%s' "$PATHS" | grep -Eq '^[A-Za-z0-9_./ -]+$'; then^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9436100Z ^[[36;1m    say "paths に許可しない文字がある（英数字・_・.・/・-・空白だけを許可する）: $PATHS"^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9436395Z ^[[36;1m    exit 1^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9436586Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9436768Z ^[[36;1m  for p in $PATHS; do^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9437009Z ^[[36;1m    case "$p" in^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9437240Z ^[[36;1m      *..*) say "paths の値が .. を含む: $p"; exit 1 ;;^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9437493Z ^[[36;1m    esac^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9437673Z ^[[36;1m    case "$p" in^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9437863Z ^[[36;1m      "$dir"*) ;;^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9438103Z ^[[36;1m      *) say "paths の値が層の結合テストのフォルダ（$dir）の外: $p"; exit 1 ;;^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9438380Z ^[[36;1m    esac^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9438591Z ^[[36;1m    if [ "$LAYER" = backend-integration ]; then^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9438857Z ^[[36;1m      case "$p" in^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9439305Z ^[[36;1m        tests/integration/frontend/*) say "paths の値が層の結合テストのフォルダの外（tests/integration/frontend/ は frontend-integration の層）: $p"; exit 1 ;;^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9439758Z ^[[36;1m      esac^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9439938Z ^[[36;1m    fi^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9440110Z ^[[36;1m  done^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9440271Z ^[[36;1mfi^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9440448Z ^[[36;1mcase "$LAYER" in^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9440703Z ^[[36;1m  backend-unit) cmd="uv run pytest tests/unit/ -v" ;;^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9441047Z ^[[36;1m  backend-integration) cmd="uv run pytest ${PATHS:-$dir} -v" ;;^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9441495Z ^[[36;1m  frontend-unit) cmd="npx vitest run --config frontend/vitest.config.ts --reporter=verbose" ;;^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9442082Z ^[[36;1m  frontend-integration) cmd="npx playwright test --config tests/integration/frontend/playwright.config.ts $PATHS" ;;^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9442516Z ^[[36;1mesac^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9442905Z ^[[36;1m# テストを裏で起動し、出力を test.log と step の標準出力の両方に出す^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9443249Z ^[[36;1msetsid -w bash -c "set -o pipefail; $cmd 2>&1 | tee -a test.log" &^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9443542Z ^[[36;1mpid=$!^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9443717Z ^[[36;1mlast=-1^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9443893Z ^[[36;1midle=0^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9444103Z ^[[36;1m# test.log の大きさを 1 秒ごとに確認し、無出力の時間が上限を超えたらテストを止める^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9444374Z ^[[36;1mwhile kill -0 "$pid" 2> /dev/null; do^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9444609Z ^[[36;1m  sleep 1^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9444803Z ^[[36;1m  size=$(stat -c %s test.log)^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9445039Z ^[[36;1m  if [ "$size" = "$last" ]; then^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9445267Z ^[[36;1m    idle=$((idle + 1))^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9445468Z ^[[36;1m  else^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9445637Z ^[[36;1m    idle=0^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9445827Z ^[[36;1m    last=$size^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9446011Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9446200Z ^[[36;1m  if [ "$idle" -gt "$limit" ]; then^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9446615Z ^[[36;1m    kill -- "-$pid"^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9446970Z ^[[36;1m    say "出力が ${limit} 秒変わらなかったため、テストを止めた"^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9447208Z ^[[36;1m    exit 1^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9447381Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9447541Z ^[[36;1mdone^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9447707Z ^[[36;1mwait "$pid"^[[0m
+test	層の全件を回す	2026-12-18T08:37:59.9485076Z shell: /usr/bin/bash -e {0}
+test	層の全件を回す	2026-12-18T08:37:59.9485351Z env:
+test	層の全件を回す	2026-12-18T08:37:59.9485551Z   UV_PYTHON_PREFERENCE: only-managed
+test	層の全件を回す	2026-12-18T08:37:59.9485786Z   LAYER: frontend-unit
+test	層の全件を回す	2026-12-18T08:37:59.9485978Z   PATHS: 
+test	層の全件を回す	2026-12-18T08:37:59.9486148Z   PYTHONUNBUFFERED: 1
+test	層の全件を回す	2026-12-18T08:37:59.9486338Z ##[endgroup]
+test	層の全件を回す	2026-12-18T08:38:00.6424620Z 
+test	層の全件を回す	2026-12-18T08:38:00.6426203Z ^[[1m^[[30m^[[46m RUN ^[[49m^[[39m^[[22m ^[[36mv5.0.5 ^[[39m^[[90m/home/runner/work/dev-docs/dev-docs^[[39m
+test	層の全件を回す	2026-12-18T08:38:00.6443444Z 
+test	層の全件を回す	2026-12-18T08:38:02.7601394Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:03.0056442Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx^[[2m > ^[[22mtest_pending_panel_when_dry_run^[[33m 358^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.1894302Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:03.2195972Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx^[[2m > ^[[22mtest_source_edit_dialog^[[33m 594^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.2414798Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx^[[2m > ^[[22mtest_pending_panel_when_rejected^[[32m 240^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.2903796Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:03.3311698Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx^[[2m > ^[[22mtest_source_edit_dialog_when_edit^[[32m 131^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.3440501Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx^[[2m > ^[[22mtest_pending_panel_when_message_empty^[[32m 99^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.4330329Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:03.4730518Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx^[[2m > ^[[22mtest_source_edit_dialog_when_invalid^[[32m 153^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.5200411Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx^[[2m > ^[[22mtest_pending_panel_when_conflict^[[32m 179^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.6422544Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:03.6901352Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx^[[2m > ^[[22mtest_source_edit_dialog_when_outside_read^[[32m 184^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.7363031Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx^[[2m > ^[[22mtest_pending_panel_when_conflict_script_failed^[[32m 213^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.8414293Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:03.8585353Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:03.8636946Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22m^[[2mtest_doc_view_screen
+test	層の全件を回す	2026-12-18T08:38:03.8663964Z ^[[22m^[[39mTypeError: element.scrollTo is not a function
+test	層の全件を回す	2026-12-18T08:38:03.8665812Z     at Object.fn ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/scroll-restoration.js:183:82^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.8720311Z     at RouterCore.emit ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:182:14^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.8767291Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:968:46
+test	層の全件を回す	2026-12-18T08:38:03.8795387Z     at Router.batch ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/store^[[24m/dist/atom.js:38:3^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.8823949Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:961:10
+test	層の全件を回す	2026-12-18T08:38:03.8832941Z ^[[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.8834617Z     at async runClientTransaction ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:933:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.8836501Z     at async loadClientRoute ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:1062:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.8838249Z     at async RouterCore.load ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:489:4^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.8839042Z 
+test	層の全件を回す	2026-12-18T08:38:03.8840254Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx^[[2m > ^[[22mtest_source_edit_dialog_when_conflict^[[32m 203^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.9505749Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx^[[2m > ^[[22mtest_pending_panel_when_conflict_script_not_configured^[[32m 207^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:03.9508141Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx^[[2m > ^[[22mtest_pending_panel_when_dry_run_conflict^[[32m 74^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.1192634Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:04.1255465Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:04.1284949Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22m^[[2mtest_doc_view_screen_when_empty_tab
+test	層の全件を回す	2026-12-18T08:38:04.1286367Z ^[[22m^[[39mTypeError: element.scrollTo is not a function
+test	層の全件を回す	2026-12-18T08:38:04.1292203Z     at Object.fn ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/scroll-restoration.js:183:82^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.1294340Z     at RouterCore.emit ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:182:14^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.1295880Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:968:46
+test	層の全件を回す	2026-12-18T08:38:04.1297352Z     at Router.batch ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/store^[[24m/dist/atom.js:38:3^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.1298803Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:961:10
+test	層の全件を回す	2026-12-18T08:38:04.1300118Z ^[[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.1301679Z     at async runClientTransaction ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:933:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.1307453Z     at async loadClientRoute ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:1062:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.1309224Z     at async RouterCore.load ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:489:4^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.1311879Z 
+test	層の全件を回す	2026-12-18T08:38:04.1313094Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22mtest_doc_view_screen^[[33m 569^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.1699928Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx^[[2m > ^[[22mtest_source_edit_dialog_when_storage^[[33m 303^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.2408700Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:04.2507294Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx^[[2m > ^[[22mtest_pending_panel_when_base_commit_unusable^[[32m 232^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.2976628Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx^[[2m > ^[[22mtest_storage_field^[[32m 118^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.3061661Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:04.3080798Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22m^[[2mtest_doc_view_screen_when_unlisted
+test	層の全件を回す	2026-12-18T08:38:04.3094543Z ^[[22m^[[39mTypeError: element.scrollTo is not a function
+test	層の全件を回す	2026-12-18T08:38:04.3096105Z     at Object.fn ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/scroll-restoration.js:183:82^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.3097954Z     at RouterCore.emit ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:182:14^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.3099562Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:968:46
+test	層の全件を回す	2026-12-18T08:38:04.3117882Z     at Router.batch ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/store^[[24m/dist/atom.js:38:3^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.3119387Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:961:10
+test	層の全件を回す	2026-12-18T08:38:04.3120691Z ^[[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.3122385Z     at async runClientTransaction ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:933:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.3124237Z     at async loadClientRoute ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:1062:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.3126885Z     at async RouterCore.load ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:489:4^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.3127751Z 
+test	層の全件を回す	2026-12-18T08:38:04.3423856Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22mtest_doc_view_screen_when_empty_tab^[[32m 235^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.3899750Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:04.4122619Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx^[[2m > ^[[22mtest_pending_panel_when_restart_dropped^[[32m 212^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.4155427Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx^[[2m > ^[[22mtest_pending_panel_when_body^[[32m 50^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.4244308Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:04.4265661Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22m^[[2mtest_doc_view_screen_when_conversion_error
+test	層の全件を回す	2026-12-18T08:38:04.4276645Z ^[[22m^[[39mTypeError: element.scrollTo is not a function
+test	層の全件を回す	2026-12-18T08:38:04.4278008Z     at Object.fn ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/scroll-restoration.js:183:82^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.4279755Z     at RouterCore.emit ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:182:14^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.4281273Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:968:46
+test	層の全件を回す	2026-12-18T08:38:04.4282812Z     at Router.batch ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/store^[[24m/dist/atom.js:38:3^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.4284209Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:961:10
+test	層の全件を回す	2026-12-18T08:38:04.4285847Z ^[[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.4311645Z     at async runClientTransaction ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:933:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.4313811Z     at async loadClientRoute ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:1062:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.4315568Z     at async RouterCore.load ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:489:4^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.4316428Z 
+test	層の全件を回す	2026-12-18T08:38:04.4317504Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx^[[2m > ^[[22mtest_storage_field_when_not_stored^[[32m 141^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.4913948Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:04.4938047Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22m^[[2mtest_doc_view_screen_when_sidebar_closed
+test	層の全件を回す	2026-12-18T08:38:04.4947250Z ^[[22m^[[39mTypeError: element.scrollTo is not a function
+test	層の全件を回す	2026-12-18T08:38:04.4966024Z     at Object.fn ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/scroll-restoration.js:183:82^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.4968163Z     at RouterCore.emit ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:182:14^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.4995023Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:968:46
+test	層の全件を回す	2026-12-18T08:38:04.4996625Z     at Router.batch ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/store^[[24m/dist/atom.js:38:3^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.4998195Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:961:10
+test	層の全件を回す	2026-12-18T08:38:04.4999630Z ^[[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.5001270Z     at async runClientTransaction ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:933:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.5003349Z     at async loadClientRoute ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:1062:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.5005065Z     at async RouterCore.load ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:489:4^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.5005946Z 
+test	層の全件を回す	2026-12-18T08:38:04.5044022Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22mtest_doc_view_screen_when_unlisted^[[32m 111^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.5064943Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22mtest_doc_view_screen_when_conversion_error^[[32m 76^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.5534009Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:04.5775207Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx^[[2m > ^[[22mtest_source_edit_dialog_when_outside_click^[[32m 153^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.7601294Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:04.7627676Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22m^[[2mtest_doc_view_screen_when_edit_fields
+test	層の全件を回す	2026-12-18T08:38:04.7653965Z ^[[22m^[[39mTypeError: element.scrollTo is not a function
+test	層の全件を回す	2026-12-18T08:38:04.7684243Z     at Object.fn ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/scroll-restoration.js:183:82^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.7719959Z     at RouterCore.emit ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:182:14^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.7747682Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:968:46
+test	層の全件を回す	2026-12-18T08:38:04.7766494Z     at Router.batch ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/store^[[24m/dist/atom.js:38:3^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.7794048Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:961:10
+test	層の全件を回す	2026-12-18T08:38:04.7824067Z ^[[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.7844172Z     at async runClientTransaction ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:933:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.7872306Z     at async loadClientRoute ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:1062:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.7904077Z     at async RouterCore.load ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:489:4^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.7904980Z 
+test	層の全件を回す	2026-12-18T08:38:04.7906102Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22mtest_doc_view_screen_when_sidebar_closed^[[32m 249^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.8216997Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:04.8508191Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:04.8538963Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22m^[[2mtest_doc_view_screen_when_not_editable
+test	層の全件を回す	2026-12-18T08:38:04.8546777Z ^[[22m^[[39mTypeError: element.scrollTo is not a function
+test	層の全件を回す	2026-12-18T08:38:04.8548393Z     at Object.fn ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/scroll-restoration.js:183:82^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.8550305Z     at RouterCore.emit ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:182:14^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.8551948Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:968:46
+test	層の全件を回す	2026-12-18T08:38:04.8553631Z     at Router.batch ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/store^[[24m/dist/atom.js:38:3^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.8555120Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:961:10
+test	層の全件を回す	2026-12-18T08:38:04.8556520Z ^[[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.8558201Z     at async runClientTransaction ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:933:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.8559990Z     at async loadClientRoute ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:1062:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.8561836Z     at async RouterCore.load ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:489:4^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.8562881Z 
+test	層の全件を回す	2026-12-18T08:38:04.8564079Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx^[[2m > ^[[22mtest_source_edit_dialog_when_saving^[[32m 274^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.9248063Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:04.9264923Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22m^[[2mtest_doc_view_screen_when_pending_panel
+test	層の全件を回す	2026-12-18T08:38:04.9284274Z ^[[22m^[[39mTypeError: element.scrollTo is not a function
+test	層の全件を回す	2026-12-18T08:38:04.9294492Z     at Object.fn ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/scroll-restoration.js:183:82^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.9314556Z     at RouterCore.emit ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:182:14^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.9316253Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:968:46
+test	層の全件を回す	2026-12-18T08:38:04.9317909Z     at Router.batch ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/store^[[24m/dist/atom.js:38:3^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.9319402Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:961:10
+test	層の全件を回す	2026-12-18T08:38:04.9320783Z ^[[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.9322381Z     at async runClientTransaction ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:933:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.9324411Z     at async loadClientRoute ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:1062:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.9326237Z     at async RouterCore.load ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:489:4^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.9327101Z 
+test	層の全件を回す	2026-12-18T08:38:04.9357810Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22mtest_doc_view_screen_when_edit_fields^[[32m 117^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.9360029Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22mtest_doc_view_screen_when_not_editable^[[32m 90^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:04.9612415Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:05.0065058Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx^[[2m > ^[[22mtest_source_edit_dialog_when_leave_guard^[[32m 145^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.1005746Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:05.1011200Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22m^[[2mtest_doc_view_screen_when_pending_panel
+test	層の全件を回す	2026-12-18T08:38:05.1012886Z ^[[22m^[[39mTypeError: element.scrollTo is not a function
+test	層の全件を回す	2026-12-18T08:38:05.1014382Z     at Object.fn ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/scroll-restoration.js:183:82^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.1016116Z     at RouterCore.emit ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:182:14^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.1017802Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:968:46
+test	層の全件を回す	2026-12-18T08:38:05.1019395Z     at Router.batch ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/store^[[24m/dist/atom.js:38:3^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.1020981Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:961:10
+test	層の全件を回す	2026-12-18T08:38:05.1022391Z ^[[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.1024290Z     at async runClientTransaction ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:933:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.1026233Z     at async loadClientRoute ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:1062:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.1028430Z     at async RouterCore.load ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:489:4^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.1029630Z 
+test	層の全件を回す	2026-12-18T08:38:05.1044334Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:05.1071534Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22m^[[2mtest_doc_view_screen_when_pending_panel
+test	層の全件を回す	2026-12-18T08:38:05.1074117Z ^[[22m^[[39m[MSW] Error: intercepted a request without a matching request handler:
+test	層の全件を回す	2026-12-18T08:38:05.1074766Z 
+test	層の全件を回す	2026-12-18T08:38:05.1075213Z   • POST /_api/sources/s/preview
+test	層の全件を回す	2026-12-18T08:38:05.1075653Z 
+test	層の全件を回す	2026-12-18T08:38:05.1076146Z   • Request body: {"path":"notes/n1","content":"title: n2\n"}
+test	層の全件を回す	2026-12-18T08:38:05.1076638Z 
+test	層の全件を回す	2026-12-18T08:38:05.1077259Z If you still wish to intercept this unhandled request, please create a request handler for it.
+test	層の全件を回す	2026-12-18T08:38:05.1078338Z Read more: https://mswjs.io/docs/http/intercepting-requests
+test	層の全件を回す	2026-12-18T08:38:05.1078919Z 
+test	層の全件を回す	2026-12-18T08:38:05.1431586Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:05.1828398Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:05.1836359Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22m^[[2mtest_doc_view_screen_when_layout
+test	層の全件を回す	2026-12-18T08:38:05.1837580Z ^[[22m^[[39mTypeError: element.scrollTo is not a function
+test	層の全件を回す	2026-12-18T08:38:05.1839007Z     at Object.fn ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/scroll-restoration.js:183:82^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.1840865Z     at RouterCore.emit ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:182:14^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.1842475Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:968:46
+test	層の全件を回す	2026-12-18T08:38:05.1844233Z     at Router.batch ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/store^[[24m/dist/atom.js:38:3^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.1845783Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:961:10
+test	層の全件を回す	2026-12-18T08:38:05.1847166Z ^[[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.1851372Z     at async runClientTransaction ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:933:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.1853460Z     at async loadClientRoute ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:1062:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.1855241Z     at async RouterCore.load ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:489:4^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.1856187Z 
+test	層の全件を回す	2026-12-18T08:38:05.2193353Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx^[[2m > ^[[22mtest_source_edit_dialog_when_navigation_blocked^[[32m 217^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.2432501Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:05.2435419Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22m^[[2mtest_doc_view_screen_when_comment_panel_in_url
+test	層の全件を回す	2026-12-18T08:38:05.2436823Z ^[[22m^[[39mTypeError: element.scrollTo is not a function
+test	層の全件を回す	2026-12-18T08:38:05.2438176Z     at Object.fn ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/scroll-restoration.js:183:82^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.2439931Z     at RouterCore.emit ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:182:14^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.2441567Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:968:46
+test	層の全件を回す	2026-12-18T08:38:05.2443983Z     at Router.batch ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/store^[[24m/dist/atom.js:38:3^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.2445529Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:961:10
+test	層の全件を回す	2026-12-18T08:38:05.2446888Z ^[[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.2448454Z     at async runClientTransaction ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:933:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.2450314Z     at async loadClientRoute ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:1062:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.2452122Z     at async RouterCore.load ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:489:4^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.2453198Z 
+test	層の全件を回す	2026-12-18T08:38:05.2534262Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22mtest_doc_view_screen_when_pending_panel^[[32m 235^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.2563608Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22mtest_doc_view_screen_when_layout^[[32m 76^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.2870365Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx^[[2m > ^[[22mtest_source_edit_dialog_when_closed^[[32m 170^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.8194905Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:05.8217142Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22m^[[2mtest_doc_view_screen_when_leave_guard
+test	層の全件を回す	2026-12-18T08:38:05.8218471Z ^[[22m^[[39mTypeError: element.scrollTo is not a function
+test	層の全件を回す	2026-12-18T08:38:05.8219991Z     at Object.fn ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/scroll-restoration.js:183:82^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.8221927Z     at RouterCore.emit ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:182:14^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.8223696Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:968:46
+test	層の全件を回す	2026-12-18T08:38:05.8225123Z     at Router.batch ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/store^[[24m/dist/atom.js:38:3^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.8226331Z     at ^[[90mfile:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:961:10
+test	層の全件を回す	2026-12-18T08:38:05.8227415Z ^[[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.8230646Z     at async runClientTransaction ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:933:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.8232613Z     at async loadClientRoute ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/load-client.js:1062:2^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.8234693Z     at async RouterCore.load ^[[90m(file:///home/runner/work/dev-docs/dev-docs/^[[39mnode_modules/^[[4m@tanstack/router-core^[[24m/dist/esm/router.js:489:4^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.8258395Z 
+test	層の全件を回す	2026-12-18T08:38:05.9100576Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:05.9495500Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22mtest_doc_view_screen_when_comment_panel_in_url^[[33m 573^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.9554344Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22mtest_doc_view_screen_when_leave_guard^[[32m 84^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:05.9772001Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:06.0238846Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:06.0506663Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx^[[2m > ^[[22mtest_doc_view_screen_when_scroll_restored^[[32m 200^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:06.4261620Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:06.7073903Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:06.7604768Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx^[[2m > ^[[22mtest_metadata_screen^[[33m 410^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:06.9040475Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:06.9551166Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx^[[2m > ^[[22mtest_metadata_screen_when_locate^[[32m 222^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:07.0064483Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:07.0066553Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx^[[2m > ^[[22m^[[2mtest_metadata_screen_when_locate_body(summary)
+test	層の全件を回す	2026-12-18T08:38:07.0094344Z ^[[22m^[[39mAppError: HTTP 503
+test	層の全件を回す	2026-12-18T08:38:07.0124338Z     at AppError.fromResponse ^[[90m(/home/runner/work/dev-docs/dev-docs/^[[39mfrontend/src/shared/core/app-error.ts:44:16^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:07.0143749Z     at apiClient ^[[90m(/home/runner/work/dev-docs/dev-docs/^[[39mfrontend/src/shared/adapters/api-client.ts:25:42^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:07.0185177Z ^[[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)^[[39m {
+test	層の全件を回す	2026-12-18T08:38:07.0208652Z   [stack]: ^[[36m[Getter/Setter]^[[39m,
+test	層の全件を回す	2026-12-18T08:38:07.0219705Z   [message]: ^[[32m'HTTP 503'^[[39m,
+test	層の全件を回す	2026-12-18T08:38:07.0243703Z   status: ^[[33m503^[[39m,
+test	層の全件を回す	2026-12-18T08:38:07.0244306Z   problem: ^[[1mnull^[[22m,
+test	層の全件を回す	2026-12-18T08:38:07.0244866Z   name: ^[[32m'AppError'^[[39m
+test	層の全件を回す	2026-12-18T08:38:07.0245371Z }
+test	層の全件を回す	2026-12-18T08:38:07.0245652Z 
+test	層の全件を回す	2026-12-18T08:38:07.0246135Z The above error occurred in the <MatchInnerImpl> component.
+test	層の全件を回す	2026-12-18T08:38:07.0303025Z 
+test	層の全件を回す	2026-12-18T08:38:07.0354089Z React will try to recreate this component tree from scratch using the error boundary you provided, CatchBoundary.
+test	層の全件を回す	2026-12-18T08:38:07.0356815Z 
+test	層の全件を回す	2026-12-18T08:38:07.0384676Z Warning: Error in route match: /$source/$/sample/docs/rule/a.yaml{"edit":"fields","panel":"edits"}
+test	層の全件を回す	2026-12-18T08:38:07.0418334Z {"ts":"2026-12-18T08:38:06.997Z","level":"error","event":"render_failed","error":{"name":"AppError","message":"HTTP 503","stack":"AppError: HTTP 503\n    at AppError.fromResponse (/home/runner/work/dev-docs/dev-docs/frontend/src/shared/core/app-error.ts:44:16)\n    at apiClient (/home/runner/work/dev-docs/dev-docs/frontend/src/shared/adapters/api-client.ts:25:42)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"}}
+test	層の全件を回す	2026-12-18T08:38:07.0462997Z 
+test	層の全件を回す	2026-12-18T08:38:07.0772905Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:07.1245501Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx^[[2m > ^[[22mtest_metadata_screen_when_locate_body(summary)^[[32m 167^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:07.1495594Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:07.1500715Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx^[[2m > ^[[22m^[[2mtest_metadata_screen_when_locate_body(@file)
+test	層の全件を回す	2026-12-18T08:38:07.1502349Z ^[[22m^[[39mAppError: HTTP 503
+test	層の全件を回す	2026-12-18T08:38:07.1503642Z     at AppError.fromResponse ^[[90m(/home/runner/work/dev-docs/dev-docs/^[[39mfrontend/src/shared/core/app-error.ts:44:16^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:07.1505138Z     at apiClient ^[[90m(/home/runner/work/dev-docs/dev-docs/^[[39mfrontend/src/shared/adapters/api-client.ts:25:42^[[90m)^[[39m
+test	層の全件を回す	2026-12-18T08:38:07.1506535Z ^[[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)^[[39m {
+test	層の全件を回す	2026-12-18T08:38:07.1507993Z   [stack]: ^[[36m[Getter/Setter]^[[39m,
+test	層の全件を回す	2026-12-18T08:38:07.1508576Z   [message]: ^[[32m'HTTP 503'^[[39m,
+test	層の全件を回す	2026-12-18T08:38:07.1509385Z   status: ^[[33m503^[[39m,
+test	層の全件を回す	2026-12-18T08:38:07.1510011Z   problem: ^[[1mnull^[[22m,
+test	層の全件を回す	2026-12-18T08:38:07.1533739Z   name: ^[[32m'AppError'^[[39m
+test	層の全件を回す	2026-12-18T08:38:07.1563235Z }
+test	層の全件を回す	2026-12-18T08:38:07.1593177Z 
+test	層の全件を回す	2026-12-18T08:38:07.1623591Z The above error occurred in the <MatchInnerImpl> component.
+test	層の全件を回す	2026-12-18T08:38:07.1624192Z 
+test	層の全件を回す	2026-12-18T08:38:07.1653774Z React will try to recreate this component tree from scratch using the error boundary you provided, CatchBoundary.
+test	層の全件を回す	2026-12-18T08:38:07.1683077Z 
+test	層の全件を回す	2026-12-18T08:38:07.1713736Z Warning: Error in route match: /$source/$/sample/docs/rule/a.yaml{"edit":"file","panel":"edits"}
+test	層の全件を回す	2026-12-18T08:38:07.1716803Z {"ts":"2026-12-18T08:38:07.148Z","level":"error","event":"render_failed","error":{"name":"AppError","message":"HTTP 503","stack":"AppError: HTTP 503\n    at AppError.fromResponse (/home/runner/work/dev-docs/dev-docs/frontend/src/shared/core/app-error.ts:44:16)\n    at apiClient (/home/runner/work/dev-docs/dev-docs/frontend/src/shared/adapters/api-client.ts:25:42)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"}}
+test	層の全件を回す	2026-12-18T08:38:07.1743009Z 
+test	層の全件を回す	2026-12-18T08:38:07.1986272Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:07.2167132Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx^[[2m > ^[[22m^[[2mtest_metadata_screen_when_not_found
+test	層の全件を回す	2026-12-18T08:38:07.2187259Z ^[[22m^[[39m{"ts":"2026-12-18T08:38:07.204Z","level":"error","event":"app_error","status":404,"type":"urn:dev-docs:error:Error","error":{"name":"NotFoundError","message":"失敗しました","stack":"NotFoundError: 失敗しました\n    at AppError.fromResponse (/home/runner/work/dev-docs/dev-docs/frontend/src/shared/core/app-error.ts:38:16)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runNextTicks (node:internal/process/task_queues:69:3)\n    at process.processImmediate (node:internal/timers:541:9)\n    at apiClient (/home/runner/work/dev-docs/dev-docs/frontend/src/shared/adapters/api-client.ts:25:27)"}}
+test	層の全件を回す	2026-12-18T08:38:07.2190058Z 
+test	層の全件を回す	2026-12-18T08:38:07.2575093Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx^[[2m > ^[[22mtest_metadata_screen_when_locate_body(@file)^[[32m 143^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:07.2913376Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:07.3104313Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx^[[2m > ^[[22m^[[2mtest_metadata_screen_when_unreachable
+test	層の全件を回す	2026-12-18T08:38:07.3127445Z ^[[22m^[[39m{"ts":"2026-12-18T08:38:07.305Z","level":"error","event":"app_error","status":503,"type":"urn:dev-docs:error:Error","error":{"name":"AppError","message":"失敗しました","stack":"AppError: 失敗しました\n    at AppError.fromResponse (/home/runner/work/dev-docs/dev-docs/frontend/src/shared/core/app-error.ts:44:16)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runNextTicks (node:internal/process/task_queues:69:3)\n    at process.processImmediate (node:internal/timers:541:9)\n    at apiClient (/home/runner/work/dev-docs/dev-docs/frontend/src/shared/adapters/api-client.ts:25:27)"}}
+test	層の全件を回す	2026-12-18T08:38:07.3153250Z 
+test	層の全件を回す	2026-12-18T08:38:07.3600281Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx^[[2m > ^[[22mtest_metadata_screen_when_not_found^[[32m 101^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:07.4126275Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:07.4923935Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:07.4974472Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx^[[2m > ^[[22mtest_metadata_screen_when_unreachable^[[32m 110^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:07.4975884Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx^[[2m > ^[[22mtest_metadata_screen_when_pending^[[32m 86^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:07.5593339Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:07.6281027Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx^[[2m > ^[[22mtest_metadata_screen_when_not_pending^[[32m 80^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:07.7462597Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:07.8375222Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx^[[2m > ^[[22mtest_metadata_screen_when_query_in_url^[[32m 180^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:07.8643951Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:07.9004603Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:07.9471787Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:07.9979833Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:08.0318087Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx^[[2m > ^[[22mtest_search_dialog^[[33m 764^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.0475998Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx^[[2m > ^[[22mtest_metadata_table_when_edited^[[32m 107^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.0478293Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx^[[2m > ^[[22mtest_metadata_table_when_readonly^[[32m 22^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.0742339Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:08.0744960Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx^[[2m > ^[[22mtest_metadata_screen_when_search^[[32m 243^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.0928465Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:08.1075398Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:08.1253001Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:08.1438565Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:08.1524256Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx^[[2m > ^[[22mtest_metadata_table_when_rows^[[32m 158^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.1525925Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx^[[2m > ^[[22mtest_metadata_table_when_add_duplicate^[[32m 20^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.1527462Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx^[[2m > ^[[22mtest_metadata_table_when_add_invalid^[[32m 15^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.1528866Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx^[[2m > ^[[22mtest_metadata_table_when_added^[[32m 18^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.1530324Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx^[[2m > ^[[22mtest_metadata_table_when_edited_label^[[32m 17^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.1685259Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:08.1863025Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:08.1929410Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx^[[2m > ^[[22mtest_metadata_screen_when_leave_guard^[[32m 140^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.1977538Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx^[[2m > ^[[22mtest_metadata_screen_when_tab_selected^[[32m 102^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.2174910Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:08.2604692Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:08.2606748Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx^[[2m > ^[[22mtest_metadata_table_when_filtered_count^[[32m 24^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.2608433Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx^[[2m > ^[[22mtest_metadata_table_when_locate^[[32m 20^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.2610028Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx^[[2m > ^[[22mtest_metadata_table_when_state^[[32m 22^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.2611704Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx^[[2m > ^[[22mtest_metadata_table_when_tooltip^[[32m 56^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.2765686Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:08.2872360Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:08.2931775Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx^[[2m > ^[[22mtest_metadata_table_when_doc_link^[[32m 17^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.2933505Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx^[[2m > ^[[22mtest_metadata_table_when_caret^[[32m 11^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.2935058Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx^[[2m > ^[[22mtest_metadata_table_when_rerendered^[[32m 12^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.4865411Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx^[[2m > ^[[22mtest_search_dialog_when_empty_query^[[33m 457^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:08.8374185Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx^[[2m > ^[[22mtest_search_dialog_when_excluded_count^[[33m 351^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:09.2019835Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx^[[2m > ^[[22mtest_search_dialog_when_only_excluded^[[33m 356^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:09.6355299Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx^[[2m > ^[[22mtest_search_dialog_when_include_excluded^[[33m 435^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:09.7947025Z ^[[90mstderr^[[2m | tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx^[[2m > ^[[22m^[[2mtest_use_restart_from_latest_when_body_doc_missing
+test	層の全件を回す	2026-12-18T08:38:09.7957872Z ^[[22m^[[39mAn update to TestComponent inside a test was not wrapped in act(...).
+test	層の全件を回す	2026-12-18T08:38:09.7958545Z 
+test	層の全件を回す	2026-12-18T08:38:09.7959220Z When testing, code that causes React state updates should be wrapped into act(...):
+test	層の全件を回す	2026-12-18T08:38:09.7959976Z 
+test	層の全件を回す	2026-12-18T08:38:09.7960265Z act(() => {
+test	層の全件を回す	2026-12-18T08:38:09.7960779Z   /* fire events that update state */
+test	層の全件を回す	2026-12-18T08:38:09.7961328Z });
+test	層の全件を回す	2026-12-18T08:38:09.7961798Z /* assert on the output */
+test	層の全件を回す	2026-12-18T08:38:09.7962175Z 
+test	層の全件を回す	2026-12-18T08:38:09.7963219Z This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+test	層の全件を回す	2026-12-18T08:38:09.7964164Z 
+test	層の全件を回す	2026-12-18T08:38:09.7965238Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx^[[2m > ^[[22mtest_use_commit_edits^[[32m 102^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:09.7966908Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx^[[2m > ^[[22mtest_use_commit_edits_when_dry_run^[[32m 7^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:09.7968656Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx^[[2m > ^[[22mtest_use_commit_edits_when_rejected^[[32m 63^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:09.7970403Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx^[[2m > ^[[22mtest_use_commit_edits_when_conflict^[[32m 13^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:09.7972167Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx^[[2m > ^[[22mtest_use_restart_from_latest^[[32m 5^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:09.7974040Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx^[[2m > ^[[22mtest_use_restart_from_latest_when_body^[[32m 6^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:09.8002151Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx^[[2m > ^[[22mtest_use_restart_from_latest_when_body_doc_missing^[[32m 9^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:09.8569214Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:09.9404885Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22m^[[2mtest_doc_body_when_internal_link
+test	層の全件を回す	2026-12-18T08:38:09.9406640Z ^[[22m^[[39mThe current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:09.9413748Z The current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:09.9414450Z 
+test	層の全件を回す	2026-12-18T08:38:09.9414844Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:10.0098113Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22m^[[2mtest_doc_body_when_internal_link
+test	層の全件を回す	2026-12-18T08:38:10.0113430Z ^[[22m^[[39mThe current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0113892Z 
+test	層の全件を回す	2026-12-18T08:38:10.0114711Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22mtest_doc_body^[[32m 123^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:10.0126109Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx^[[2m > ^[[22mtest_search_dialog_when_all_sources^[[33m 383^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:10.0296273Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22m^[[2mtest_doc_body_when_internal_link
+test	層の全件を回す	2026-12-18T08:38:10.0298351Z ^[[22m^[[39mThe current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0299487Z The current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0300453Z The current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0300969Z 
+test	層の全件を回す	2026-12-18T08:38:10.0301428Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:10.0440072Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22m^[[2mtest_doc_body_when_body_path
+test	層の全件を回す	2026-12-18T08:38:10.0441293Z ^[[22m^[[39mThe current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0442041Z The current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0442415Z 
+test	層の全件を回す	2026-12-18T08:38:10.0448507Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:10.0513020Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22m^[[2mtest_doc_body_when_body_path
+test	層の全件を回す	2026-12-18T08:38:10.0514236Z ^[[22m^[[39mThe current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0514632Z 
+test	層の全件を回す	2026-12-18T08:38:10.0598937Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22m^[[2mtest_doc_body_when_body_path
+test	層の全件を回す	2026-12-18T08:38:10.0599958Z ^[[22m^[[39mThe current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0600578Z The current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0601242Z The current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0601603Z 
+test	層の全件を回す	2026-12-18T08:38:10.0601811Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:10.0748789Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22m^[[2mtest_doc_body_when_foreign_link
+test	層の全件を回す	2026-12-18T08:38:10.0750508Z ^[[22m^[[39mThe current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0751514Z The current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0753304Z 
+test	層の全件を回す	2026-12-18T08:38:10.0753825Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:10.0791537Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22m^[[2mtest_doc_body_when_foreign_link
+test	層の全件を回す	2026-12-18T08:38:10.0792838Z ^[[22m^[[39mThe current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0793442Z 
+test	層の全件を回す	2026-12-18T08:38:10.0874530Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22m^[[2mtest_doc_body_when_foreign_link
+test	層の全件を回す	2026-12-18T08:38:10.0877307Z ^[[22m^[[39mThe current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0878073Z The current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0878809Z The current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0879812Z The current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0880350Z 
+test	層の全件を回す	2026-12-18T08:38:10.0880738Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:10.0994413Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22m^[[2mtest_doc_body_when_api_link
+test	層の全件を回す	2026-12-18T08:38:10.0995597Z ^[[22m^[[39mThe current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0996336Z The current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.0996699Z 
+test	層の全件を回す	2026-12-18T08:38:10.0996921Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:10.1042225Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22m^[[2mtest_doc_body_when_api_link
+test	層の全件を回す	2026-12-18T08:38:10.1043228Z ^[[22m^[[39mThe current testing environment is not configured to support act(...)
+test	層の全件を回す	2026-12-18T08:38:10.1043530Z 
+test	層の全件を回す	2026-12-18T08:38:10.1124077Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22mtest_doc_body_when_internal_link^[[32m 129^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:10.1125521Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22mtest_doc_body_when_body_path^[[32m 30^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:10.1126478Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22mtest_doc_body_when_foreign_link^[[32m 26^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:10.1223708Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:10.1866389Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:10.2141963Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22mtest_doc_body_when_api_link^[[32m 23^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:10.2145134Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22mtest_doc_body_when_base^[[32m 60^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:10.2501250Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:10.3136365Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:10.3345088Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22mtest_doc_body_when_comments_changed^[[32m 63^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:10.3346893Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22mtest_doc_body_when_locating^[[32m 66^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:10.3676798Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx^[[2m > ^[[22mtest_doc_body_when_scroll_restored^[[32m 63^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:10.3786969Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx^[[2m > ^[[22mtest_search_dialog_when_sorted^[[33m 358^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:10.6989210Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx^[[2m > ^[[22mtest_search_dialog_when_source_failed^[[33m 321^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:10.7848277Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts^[[2m > ^[[22mtest_use_mdmark^[[32m 103^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:10.8987152Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts^[[2m > ^[[22mtest_use_mdmark_when_doc_changes^[[32m 114^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:11.0012040Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx^[[2m > ^[[22mtest_search_dialog_when_pending_source^[[33m 310^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:11.0094199Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts^[[2m > ^[[22mtest_use_mdmark_when_doc_changes_ready^[[32m 110^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:11.0095358Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts^[[2m > ^[[22mtest_use_mdmark_when_load_failed^[[32m 62^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:11.1306551Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts^[[2m > ^[[22mtest_use_mdmark_when_aliases^[[32m 59^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:11.1308535Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts^[[2m > ^[[22mtest_use_mdmark_when_base_changes^[[32m 61^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:11.2213342Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts^[[2m > ^[[22mtest_use_mdmark_when_callbacks_change^[[32m 57^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:11.2228903Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts^[[2m > ^[[22mtest_to_mdmark_index^[[32m 4^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:11.2230734Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts^[[2m > ^[[22mtest_use_mdmark_when_map_config^[[32m 65^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:11.3789039Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx^[[2m > ^[[22mtest_search_dialog_when_over_limit^[[33m 377^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:11.6164650Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx^[[2m > ^[[22mtest_search_dialog_when_active_option^[[33m 333^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:11.8335517Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx^[[2m > ^[[22mtest_comment_panel^[[32m 129^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:11.8338525Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx^[[2m > ^[[22mtest_comment_panel_when_props^[[32m 27^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:11.8340165Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx^[[2m > ^[[22mtest_comment_panel_when_selected^[[32m 26^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:12.0605204Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx^[[2m > ^[[22mtest_comment_panel_when_clipboard_failed^[[32m 70^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:12.0610496Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx^[[2m > ^[[22mtest_comment_panel_when_deleted^[[32m 29^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:12.2944937Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx^[[2m > ^[[22mtest_comment_panel_when_edited^[[32m 281^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:12.4102105Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx^[[2m > ^[[22mtest_comment_panel_when_edit_blank^[[32m 158^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:12.4136039Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx^[[2m > ^[[22mtest_comment_panel_when_edit_canceled^[[32m 79^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:12.9598863Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:13.1144846Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:13.1633615Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:13.1683581Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx^[[2m > ^[[22mtest_doc_sidebar^[[32m 208^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:13.1709567Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx^[[2m > ^[[22mtest_doc_sidebar_when_deleted^[[32m 41^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:13.2075608Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:13.2865771Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx^[[2m > ^[[22mtest_doc_sidebar_when_excluded^[[32m 53^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:13.3686543Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:13.4138018Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx^[[2m > ^[[22mtest_doc_sidebar_when_group_toggled^[[32m 144^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:13.4819467Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:13.5170509Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:13.5401692Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx^[[2m > ^[[22mtest_doc_sidebar_when_current_changed^[[32m 123^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:13.5411727Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx^[[2m > ^[[22mtest_doc_sidebar_when_changed_in_group^[[32m 45^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:13.5801880Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:13.6476477Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:13.6504675Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx^[[2m > ^[[22mtest_doc_sidebar_when_nested^[[32m 66^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:13.6506468Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx^[[2m > ^[[22mtest_doc_sidebar_when_moved_keeps_closed^[[32m 76^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:13.6966188Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:13.7041400Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx^[[2m > ^[[22mtest_doc_sidebar_when_change_appeared^[[32m 49^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:13.7048765Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx^[[2m > ^[[22mtest_doc_sidebar_when_long_name^[[32m 28^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:13.9208869Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx^[[2m > ^[[22mtest_doc_field_editor^[[33m 453^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.0217775Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx^[[2m > ^[[22mtest_doc_field_editor_when_enum^[[32m 240^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.2557101Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx^[[2m > ^[[22mtest_doc_field_editor_when_table^[[32m 165^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.3580644Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx^[[2m > ^[[22mtest_doc_field_editor_when_composing^[[32m 71^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.3582512Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx^[[2m > ^[[22mtest_doc_field_editor_when_markdown^[[32m 78^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.4443194Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx^[[2m > ^[[22mtest_side_panel^[[32m 226^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.4444915Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx^[[2m > ^[[22mtest_side_panel_when_narrow^[[32m 29^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.4452455Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx^[[2m > ^[[22mtest_side_panel_when_outside_click^[[32m 46^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.4912099Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx^[[2m > ^[[22mtest_doc_field_editor_when_value_not_in_markdown^[[32m 67^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.5535797Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx^[[2m > ^[[22mtest_side_panel_when_closed^[[32m 93^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.5558155Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx^[[2m > ^[[22mtest_side_panel_when_escape_in_dialog^[[32m 29^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.5571152Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx^[[2m > ^[[22mtest_side_panel_when_opening^[[32m 18^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.5970340Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx^[[2m > ^[[22mtest_doc_field_editor_when_value_repeated^[[32m 89^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.7381547Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/form.test.ts^[[2m > ^[[22mtest_source_form_schema^[[32m 8^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.7383533Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/form.test.ts^[[2m > ^[[22mtest_source_form_schema_when_duplicate_id^[[32m 3^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.7404180Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/form.test.ts^[[2m > ^[[22mtest_source_form_schema_when_blank_line^[[32m 4^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.7406159Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/form.test.ts^[[2m > ^[[22mtest_to_form_values^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.7434116Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/form.test.ts^[[2m > ^[[22mtest_apply_source^[[32m 2^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.7464056Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/form.test.ts^[[2m > ^[[22mtest_apply_source_when_edit^[[32m 3^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.7482810Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/form.test.ts^[[2m > ^[[22mtest_remove_source^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.7543472Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/form.test.ts^[[2m > ^[[22mtest_to_form_values_when_outside_read^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.7545038Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/form.test.ts^[[2m > ^[[22mtest_apply_source_when_outside_read^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.7546267Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/form.test.ts^[[2m > ^[[22mtest_source_key^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.7547392Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/form.test.ts^[[2m > ^[[22mtest_find_source^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.7548634Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/form.test.ts^[[2m > ^[[22mtest_stored_storage^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.7549957Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/form.test.ts^[[2m > ^[[22mtest_to_form_values_when_storage^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.7551168Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/form.test.ts^[[2m > ^[[22mtest_apply_source_when_storage^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.7950756Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx^[[2m > ^[[22mtest_doc_field_editor_when_value_has_dollar^[[32m 203^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:14.8146940Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx^[[2m > ^[[22mtest_editable_title^[[32m 116^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:15.6569734Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts^[[2m > ^[[22mtest_to_commit_edits^[[32m 4^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:15.6571195Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts^[[2m > ^[[22mtest_upsert^[[32m 2^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:15.6573734Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts^[[2m > ^[[22mtest_upsert_when_base_commit^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:15.6575083Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts^[[2m > ^[[22mtest_rebase^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:15.6576541Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts^[[2m > ^[[22mtest_rebase_when_latest_changed^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:15.6577943Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts^[[2m > ^[[22mtest_rebase_when_body_changed^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.6109506Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx^[[2m > ^[[22m^[[2mtest_source_delete_dialog_when_failed
+test	層の全件を回す	2026-12-18T08:38:16.6136258Z ^[[22m^[[39m{"ts":"2026-12-18T08:38:16.609Z","level":"error","event":"app_error","status":500,"type":"urn:dev-docs:error:Error","error":{"name":"AppError","message":"x","stack":"AppError: x\n    at AppError.fromResponse (/home/runner/work/dev-docs/dev-docs/frontend/src/shared/core/app-error.ts:44:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at apiClient (/home/runner/work/dev-docs/dev-docs/frontend/src/shared/adapters/api-client.ts:25:27)"}}
+test	層の全件を回す	2026-12-18T08:38:16.6164946Z 
+test	層の全件を回す	2026-12-18T08:38:16.6350324Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx^[[2m > ^[[22mtest_source_delete_dialog^[[33m 305^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.7378160Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx^[[2m > ^[[22mtest_source_delete_dialog_when_failed^[[32m 88^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.7414901Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/hooks/use-source-form.test.tsx^[[2m > ^[[22mtest_use_source_form^[[32m 96^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.7421827Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/hooks/use-source-form.test.tsx^[[2m > ^[[22mtest_use_source_form_when_422^[[32m 31^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.7423940Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/hooks/use-source-form.test.tsx^[[2m > ^[[22mtest_use_source_form_when_conflict^[[32m 20^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.7426049Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/hooks/use-source-form.test.tsx^[[2m > ^[[22mtest_use_source_form_when_row_moved^[[32m 23^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.7428039Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/hooks/use-source-form.test.tsx^[[2m > ^[[22mtest_use_source_form_when_gone^[[32m 16^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.8005245Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/tables.test.ts^[[2m > ^[[22mtest_find_tables^[[32m 14^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.8052434Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/tables.test.ts^[[2m > ^[[22mtest_apply_hidden_columns^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.8054828Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/tables.test.ts^[[2m > ^[[22mtest_find_tables_when_legacy_marker^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.8056479Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/tables.test.ts^[[2m > ^[[22mtest_apply_hidden_columns_when_legacy_marker^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.8058138Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/tables.test.ts^[[2m > ^[[22mtest_column_table_keys^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.8059673Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/tables.test.ts^[[2m > ^[[22mtest_find_tables_when_json_marker^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.8064050Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/tables.test.ts^[[2m > ^[[22mtest_apply_hidden_columns_when_json_marker^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.8520752Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx^[[2m > ^[[22mtest_source_delete_dialog_when_conflict^[[32m 109^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.8555620Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx^[[2m > ^[[22mtest_source_delete_dialog_when_gone^[[32m 47^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.9568507Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx^[[2m > ^[[22mtest_source_delete_dialog_when_saving^[[32m 72^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:16.9585546Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx^[[2m > ^[[22mtest_source_delete_dialog_when_closed^[[32m 91^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:18.4564437Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:18.4643929Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:18.4680902Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx^[[2m > ^[[22mtest_compare_base^[[32m 2^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:18.4683186Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx^[[2m > ^[[22mtest_compare_base_when_other_rev^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:18.4685187Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx^[[2m > ^[[22mtest_compare_base_when_no_commits^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:18.4857258Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:18.4871496Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:18.5008232Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:18.5069871Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:18.5249569Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:18.5275926Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:18.5443518Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:18.5476280Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:18.5605482Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:18.5643235Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:18.5657988Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:18.5669436Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx^[[2m > ^[[22mtest_use_doc_navigation^[[32m 102^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:18.5693571Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx^[[2m > ^[[22mtest_use_doc_navigation_when_select_ref^[[32m 19^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:18.5699119Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx^[[2m > ^[[22mtest_use_doc_navigation_when_start_compare^[[32m 20^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:18.5701130Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx^[[2m > ^[[22mtest_use_doc_navigation_when_clear_diff^[[32m 20^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:18.5703191Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx^[[2m > ^[[22mtest_use_doc_navigation_when_locate^[[32m 19^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:18.5706200Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx^[[2m > ^[[22mtest_use_doc_navigation_when_search_result_in_other_source^[[32m 20^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:18.7594049Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:18.8132904Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:18.8767151Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx^[[2m > ^[[22mtest_source_table^[[32m 203^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:18.9230066Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:18.9677093Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:19.0109119Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx^[[2m > ^[[22mtest_source_table_when_edit^[[32m 115^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:19.0117186Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx^[[2m > ^[[22mtest_source_table_when_outside_read_disabled^[[32m 47^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:19.0476240Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:19.0787789Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:19.1055848Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx^[[2m > ^[[22mtest_source_table_when_tooltip^[[32m 85^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:19.1058184Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx^[[2m > ^[[22mtest_source_table_when_state^[[32m 39^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:19.1060122Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx^[[2m > ^[[22mtest_source_table_when_rerendered^[[32m 52^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:19.7889332Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx^[[2m > ^[[22mtest_whole_file_editor^[[33m 1069^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:20.0397037Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:20.0719540Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:20.0947565Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:20.1109036Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:20.1286224Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:20.1331037Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx^[[2m > ^[[22mtest_doc_breadcrumb^[[32m 185^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:20.1332931Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx^[[2m > ^[[22mtest_doc_breadcrumb_when_nested_group^[[32m 25^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:20.1334754Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx^[[2m > ^[[22mtest_doc_breadcrumb_when_empty_tab^[[32m 20^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:20.1336526Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx^[[2m > ^[[22mtest_doc_breadcrumb_when_unlisted^[[32m 17^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:20.1338319Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx^[[2m > ^[[22mtest_doc_breadcrumb_when_no_kind_title^[[32m 16^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:20.4585365Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx^[[2m > ^[[22mtest_whole_file_editor_when_invalid^[[33m 667^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:20.7150958Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:20.7552211Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:20.8025314Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:20.8679935Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:20.8914572Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-main.test.tsx^[[2m > ^[[22mtest_doc_main^[[32m 172^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:20.8935731Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-main.test.tsx^[[2m > ^[[22mtest_doc_main_when_empty_tab^[[32m 46^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:20.8937985Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-main.test.tsx^[[2m > ^[[22mtest_doc_main_when_conversion_error^[[32m 28^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:20.9153231Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:20.9433387Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-main.test.tsx^[[2m > ^[[22mtest_doc_main_when_diff^[[32m 89^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:20.9474816Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-main.test.tsx^[[2m > ^[[22mtest_doc_main_when_unlisted^[[32m 37^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:21.0060352Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx^[[2m > ^[[22mtest_whole_file_editor_when_fallback^[[33m 574^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:21.0070744Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx^[[2m > ^[[22mtest_whole_file_editor_when_markdown^[[32m 75^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:21.0699006Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-mdmark-element.test.ts^[[2m > ^[[22mtest_use_mdmark_element^[[32m 46^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:21.0705001Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-mdmark-element.test.ts^[[2m > ^[[22mtest_use_mdmark_element_when_event^[[32m 19^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:21.0707137Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-mdmark-element.test.ts^[[2m > ^[[22mtest_use_mdmark_element_when_unmounted^[[32m 9^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:21.1227980Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-mdmark-element.test.ts^[[2m > ^[[22mtest_use_mdmark_element_when_load_failed^[[32m 59^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:21.1230656Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-mdmark-element.test.ts^[[2m > ^[[22mtest_use_cell_containers^[[32m 9^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:22.6635613Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:22.6924118Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:22.7173926Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:22.7443357Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:22.7833997Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-leave-guard.test.tsx^[[2m > ^[[22mtest_use_leave_guard_when_active^[[32m 203^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:22.7836162Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-leave-guard.test.tsx^[[2m > ^[[22mtest_use_leave_guard_when_inactive^[[32m 54^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:22.8656910Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:22.9006923Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/queries.test.ts^[[2m > ^[[22mtest_document_query_options^[[32m 83^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:22.9027562Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/queries.test.ts^[[2m > ^[[22mtest_base_markdown_query_options^[[32m 9^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:22.9194012Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:22.9254811Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/queries.test.ts^[[2m > ^[[22mtest_base_markdown_query_options_when_added^[[32m 10^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:22.9281406Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/queries.test.ts^[[2m > ^[[22mtest_load_document_when_not_found^[[32m 18^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:22.9364132Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:22.9385947Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-leave-guard.test.tsx^[[2m > ^[[22mtest_use_leave_guard_when_navigation_cancelled^[[32m 124^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:22.9446742Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-leave-guard.test.tsx^[[2m > ^[[22mtest_use_leave_guard_when_navigation_confirmed^[[32m 92^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:23.1694317Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:23.2088419Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/settings-screen.test.tsx^[[2m > ^[[22mtest_settings_screen^[[33m 360^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:23.2433869Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:23.3218986Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/settings-screen.test.tsx^[[2m > ^[[22mtest_settings_screen_when_empty^[[32m 93^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:23.3704018Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:23.3859135Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/settings/settings/settings-screen.test.tsx^[[2m > ^[[22m^[[2mtest_settings_screen_when_project_index_failed
+test	層の全件を回す	2026-12-18T08:38:23.3897232Z ^[[22m^[[39m{"ts":"2026-12-18T08:38:23.372Z","level":"error","event":"app_error","status":502,"type":"about:blank","error":{"name":"AppError","message":"project-index が要求を処理できませんでした","stack":"AppError: project-index が要求を処理できませんでした\n    at AppError.fromResponse (/home/runner/work/dev-docs/dev-docs/frontend/src/shared/core/app-error.ts:44:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at apiClient (/home/runner/work/dev-docs/dev-docs/frontend/src/shared/adapters/api-client.ts:25:27)"}}
+test	層の全件を回す	2026-12-18T08:38:23.3913785Z 
+test	層の全件を回す	2026-12-18T08:38:23.4563839Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:23.4668507Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/settings/settings/settings-screen.test.tsx^[[2m > ^[[22m^[[2mtest_settings_screen_when_project_index_failed
+test	層の全件を回す	2026-12-18T08:38:23.4709526Z ^[[22m^[[39m{"ts":"2026-12-18T08:38:23.460Z","level":"error","event":"app_error","status":503,"type":"about:blank","error":{"name":"AppError","message":"project-index から応答がありませんでした","stack":"AppError: project-index から応答がありませんでした\n    at AppError.fromResponse (/home/runner/work/dev-docs/dev-docs/frontend/src/shared/core/app-error.ts:44:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at apiClient (/home/runner/work/dev-docs/dev-docs/frontend/src/shared/adapters/api-client.ts:25:27)"}}
+test	層の全件を回す	2026-12-18T08:38:23.4785692Z 
+test	層の全件を回す	2026-12-18T08:38:23.4787224Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/settings-screen.test.tsx^[[2m > ^[[22mtest_settings_screen_when_single_key_off^[[32m 125^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:23.4942455Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/settings-screen.test.tsx^[[2m > ^[[22mtest_settings_screen_when_project_index_failed^[[32m 156^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:24.0033435Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/nav.test.ts^[[2m > ^[[22mtest_find_active_page^[[32m 3^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:24.0073020Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/nav.test.ts^[[2m > ^[[22mtest_find_active_page_when_nested_group^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:24.0087514Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/nav.test.ts^[[2m > ^[[22mtest_find_active_page_when_no_group^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:24.0089414Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/nav.test.ts^[[2m > ^[[22mtest_find_active_page_when_empty_tab^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:24.0091089Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/nav.test.ts^[[2m > ^[[22mtest_find_active_page_when_unlisted^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:24.0092626Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/nav.test.ts^[[2m > ^[[22mtest_first_page_path^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:24.0094431Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/nav.test.ts^[[2m > ^[[22mtest_first_page_path_when_empty^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:24.0096060Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/nav.test.ts^[[2m > ^[[22mtest_page_title^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:24.0097600Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/nav.test.ts^[[2m > ^[[22mtest_page_title_when_unlisted^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:24.0866305Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/edit.test.ts^[[2m > ^[[22mtest_body_edit_key^[[32m 2^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:24.0873046Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/edit.test.ts^[[2m > ^[[22mtest_upsert_body_edit^[[32m 2^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:24.0874790Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/edit.test.ts^[[2m > ^[[22mtest_use_pending_body_mode^[[32m 14^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:24.0876281Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/edit.test.ts^[[2m > ^[[22mtest_preview_query_options^[[32m 40^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:25.5284831Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/markdown-field-panel.test.tsx^[[2m > ^[[22mtest_markdown_field_panel^[[33m 432^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:25.5305795Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/markdown-field-panel.test.tsx^[[2m > ^[[22mtest_markdown_field_panel_when_reverted^[[32m 89^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:25.5516235Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/markdown-field-panel.test.tsx^[[2m > ^[[22mtest_markdown_field_panel_when_closed^[[32m 52^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:25.7857627Z ^[[90mstderr^[[2m | tests/unit/frontend/src/features/settings/settings/queries.test.tsx^[[2m > ^[[22m^[[2mtest_use_save_sources_when_expected_version
+test	層の全件を回す	2026-12-18T08:38:25.7918286Z ^[[22m^[[39mAn update to TestComponent inside a test was not wrapped in act(...).
+test	層の全件を回す	2026-12-18T08:38:25.7923598Z 
+test	層の全件を回す	2026-12-18T08:38:25.8003743Z When testing, code that causes React state updates should be wrapped into act(...):
+test	層の全件を回す	2026-12-18T08:38:25.8032960Z 
+test	層の全件を回す	2026-12-18T08:38:25.8063564Z act(() => {
+test	層の全件を回す	2026-12-18T08:38:25.8093414Z   /* fire events that update state */
+test	層の全件を回す	2026-12-18T08:38:25.8093883Z });
+test	層の全件を回す	2026-12-18T08:38:25.8123714Z /* assert on the output */
+test	層の全件を回す	2026-12-18T08:38:25.8168182Z 
+test	層の全件を回す	2026-12-18T08:38:25.8201478Z This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+test	層の全件を回す	2026-12-18T08:38:25.8233567Z 
+test	層の全件を回す	2026-12-18T08:38:25.8254744Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/queries.test.tsx^[[2m > ^[[22mtest_use_save_sources^[[32m 120^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:25.8294366Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/queries.test.tsx^[[2m > ^[[22mtest_use_save_sources_when_expected_version^[[32m 15^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:26.1884677Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:26.3197922Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:26.3484881Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/not-found/not-found-screen.test.tsx^[[2m > ^[[22mtest_not_found_screen^[[33m 330^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:26.3917834Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:26.4985451Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/not-found/not-found-screen.test.tsx^[[2m > ^[[22mtest_not_found_screen_when_source_missing^[[32m 72^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:26.6038373Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts^[[2m > ^[[22mtest_comments_of^[[32m 4^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:26.6040909Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts^[[2m > ^[[22mtest_remove^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:26.6042532Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts^[[2m > ^[[22mtest_remove_when_missing^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:26.6044369Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts^[[2m > ^[[22mtest_restore^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:26.6073972Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts^[[2m > ^[[22mtest_restore_when_exists^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:26.6087445Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts^[[2m > ^[[22mtest_set_selected_ids^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:26.9164407Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:26.9413770Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/not-found/not-found-screen.test.tsx^[[2m > ^[[22mtest_not_found_screen_when_search_other_source^[[33m 588^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:27.7488037Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-edit-bar.test.tsx^[[2m > ^[[22mtest_doc_edit_bar^[[32m 171^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:27.7491867Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-edit-bar.test.tsx^[[2m > ^[[22mtest_doc_edit_bar_when_markdown^[[32m 42^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:27.7512106Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-edit-bar.test.tsx^[[2m > ^[[22mtest_doc_edit_bar_when_other_mode_pending^[[32m 50^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:28.4804811Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx^[[2m > ^[[22mtest_to_project_index_unreachable^[[32m 4^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:28.4858934Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx^[[2m > ^[[22mtest_to_project_index_unreachable_when_kind_missing^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:28.5014885Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx^[[2m > ^[[22mtest_to_project_index_unreachable_when_other^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:28.6303229Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:28.6475075Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx^[[2m > ^[[22mtest_project_index_unreachable_alert unreachable^[[32m 107^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:28.6534157Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx^[[2m > ^[[22mtest_project_index_unreachable_alert timeout^[[32m 31^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:28.6564259Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx^[[2m > ^[[22mtest_project_index_unreachable_alert failed^[[32m 22^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:28.6774747Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx^[[2m > ^[[22mtest_project_index_unreachable_alert_when_reload^[[32m 138^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:28.7544982Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:28.7735603Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/adapters/mdmark.test.ts^[[2m > ^[[22mtest_mdmark_urls^[[32m 21^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:28.7744208Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/adapters/mdmark.test.ts^[[2m > ^[[22mtest_mdmark_urls_when_meta_missing^[[32m 8^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:28.7745721Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/adapters/mdmark.test.ts^[[2m > ^[[22mtest_load_mdmark^[[32m 20^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:28.7747188Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/adapters/mdmark.test.ts^[[2m > ^[[22mtest_load_mdmark_when_failed^[[32m 6^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:28.8045604Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/not-found/hooks/use-missing-view.test.tsx^[[2m > ^[[22mtest_use_missing_view^[[32m 262^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:28.8106256Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/not-found/hooks/use-missing-view.test.tsx^[[2m > ^[[22mtest_use_missing_view_when_source_missing^[[32m 75^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:29.8505187Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-scroll-restoration.test.tsx^[[2m > ^[[22mtest_use_scroll_restoration_when_key_changed^[[32m 19^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:29.8544480Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-scroll-restoration.test.tsx^[[2m > ^[[22mtest_use_scroll_restoration_when_first_render^[[32m 3^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:29.8563942Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-scroll-restoration.test.tsx^[[2m > ^[[22mtest_use_scroll_restoration_when_new_key^[[32m 2^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:30.3244191Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-header.test.tsx^[[2m > ^[[22mtest_doc_header^[[32m 171^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:30.3273243Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-header.test.tsx^[[2m > ^[[22mtest_doc_header_when_no_kind^[[32m 14^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:30.3295911Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-header.test.tsx^[[2m > ^[[22mtest_doc_header_when_title_only^[[32m 16^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:30.3298436Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-header.test.tsx^[[2m > ^[[22mtest_doc_header_when_editing^[[32m 27^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:30.6664556Z  ^[[32m✓^[[39m tests/unit/frontend/src/app/error-fallback.test.tsx^[[2m > ^[[22mtest_error_fallback^[[32m 164^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:30.6684188Z  ^[[32m✓^[[39m tests/unit/frontend/src/app/error-fallback.test.tsx^[[2m > ^[[22mtest_error_fallback_when_project_index_failed^[[32m 24^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:31.1056218Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/sidebar-resizer.test.tsx^[[2m > ^[[22mtest_sidebar_resizer_when_dragged^[[32m 127^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:31.1085226Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/sidebar-resizer.test.tsx^[[2m > ^[[22mtest_sidebar_resizer_when_dragged_over_max^[[32m 8^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:31.1134541Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/sidebar-resizer.test.tsx^[[2m > ^[[22mtest_sidebar_resizer_when_key^[[32m 31^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:31.1136785Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/sidebar-resizer.test.tsx^[[2m > ^[[22mtest_sidebar_resizer_when_double_clicked^[[32m 18^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:31.3024331Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/core/app-error.test.ts^[[2m > ^[[22mtest_from_response^[[32m 8^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:31.3091982Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/core/app-error.test.ts^[[2m > ^[[22mtest_from_response_when_not_found^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:31.3174319Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/core/app-error.test.ts^[[2m > ^[[22mtest_from_response_when_not_problem^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:32.3671004Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:32.3858360Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:32.4167347Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-column-persistence.test.ts^[[2m > ^[[22mtest_use_column_persistence^[[32m 27^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:32.4257313Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-column-persistence.test.ts^[[2m > ^[[22mtest_use_column_persistence_when_failed^[[32m 55^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:32.4435948Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:32.4492448Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-tabs.test.tsx^[[2m > ^[[22mtest_doc_tabs^[[32m 215^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:32.4504366Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-tabs.test.tsx^[[2m > ^[[22mtest_doc_tabs_when_empty^[[32m 41^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:32.4554710Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/doc-tabs.test.tsx^[[2m > ^[[22mtest_doc_tabs_when_no_current^[[32m 32^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:32.9144153Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:32.9505660Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:32.9814546Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:32.9858019Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/not-found/components/missing-links.test.tsx^[[2m > ^[[22mtest_missing_links^[[32m 211^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:32.9874811Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/not-found/components/missing-links.test.tsx^[[2m > ^[[22mtest_missing_links_when_source_missing^[[32m 39^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:32.9877149Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/not-found/components/missing-links.test.tsx^[[2m > ^[[22mtest_missing_links_when_no_serving^[[32m 21^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:33.3824698Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/core/handle-app-error.test.ts^[[2m > ^[[22mtest_handle_app_error^[[32m 12^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:33.3854269Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/core/handle-app-error.test.ts^[[2m > ^[[22mtest_handle_app_error_when_message^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:33.3873900Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/core/handle-app-error.test.ts^[[2m > ^[[22mtest_handle_app_error_when_unknown^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:33.4144726Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/serving-sources.test.ts^[[2m > ^[[22mtest_serving_sources^[[32m 2^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:33.4215049Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/serving-sources.test.ts^[[2m > ^[[22mtest_serving_sources_when_write_scope^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:33.4251342Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/serving-sources.test.ts^[[2m > ^[[22mtest_serving_sources_when_undefined^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:33.4284238Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/serving-sources.test.ts^[[2m > ^[[22mtest_unserved_sources^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:33.4286062Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/serving-sources.test.ts^[[2m > ^[[22mtest_unserved_sources_when_undefined^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:33.9999900Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-locating.test.ts^[[2m > ^[[22mtest_use_locating^[[32m 19^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:34.0034489Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-locating.test.ts^[[2m > ^[[22mtest_use_locating_when_same_doc^[[32m 3^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:34.0051349Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-locating.test.ts^[[2m > ^[[22mtest_use_locating_when_doc_left^[[32m 4^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:34.0053465Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/hooks/use-locating.test.ts^[[2m > ^[[22mtest_use_locating_when_located^[[32m 3^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:34.3596117Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-format.test.ts^[[2m > ^[[22mtest_format_comments^[[32m 2^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:34.3644829Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-format.test.ts^[[2m > ^[[22mtest_build_issue_url^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:34.3666992Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/comments/comment-format.test.ts^[[2m > ^[[22mtest_build_issue_url_when_too_long^[[32m 15^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:35.1306568Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/status-badge.test.tsx^[[2m > ^[[22mtest_status_badge^[[32m 63^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:35.1334642Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/status-badge.test.tsx^[[2m > ^[[22mtest_status_badge_when_old_config_version^[[32m 12^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:35.1344329Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/components/status-badge.test.tsx^[[2m > ^[[22mtest_status_badge_when_wrapped^[[32m 11^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:35.6109008Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/conversion-error-alert.test.tsx^[[2m > ^[[22mtest_conversion_error_alert^[[32m 170^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:35.6111283Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/conversion-error-alert.test.tsx^[[2m > ^[[22mtest_conversion_error_alert_when_yaml^[[32m 13^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:36.3124795Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/confirm-dialog.test.tsx^[[2m > ^[[22mtest_use_confirm_dialog^[[32m 277^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:36.3132925Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/confirm-dialog.test.tsx^[[2m > ^[[22mtest_use_confirm_dialog_when_cancel^[[32m 47^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:36.8341748Z  ^[[32m✓^[[39m tests/unit/frontend/src/routes/index.test.ts^[[2m > ^[[22mtest_redirect_to_first_source^[[32m 54^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:36.8380054Z  ^[[32m✓^[[39m tests/unit/frontend/src/routes/index.test.ts^[[2m > ^[[22mtest_redirect_to_first_source_when_none^[[32m 7^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:37.3570620Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/not-found/missing.test.ts^[[2m > ^[[22mtest_describe_missing^[[32m 5^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:37.3616832Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/not-found/missing.test.ts^[[2m > ^[[22mtest_describe_missing_when_not_served^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:37.3644945Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/not-found/missing.test.ts^[[2m > ^[[22mtest_describe_missing_when_route^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:37.3673888Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/not-found/missing.test.ts^[[2m > ^[[22mtest_describe_missing_when_ref^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:37.7481769Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/diff-banner.test.tsx^[[2m > ^[[22mtest_diff_banner^[[33m 326^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:37.7545471Z  ^[[31m×^[[39m tests/unit/frontend/src/features/docs/doc-view/components/diff-banner.test.tsx^[[2m > ^[[22mtest_diff_banner_when_clear^[[32m 66^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:37.7561981Z ^[[31m   → expected [ <button …(6)>…(1)</button> ] to have a length of 2 but got 1^[[39m
+test	層の全件を回す	2026-12-18T08:38:38.0190420Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-shortcut.test.tsx^[[2m > ^[[22mtest_use_shortcut^[[32m 36^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:38.0653926Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-shortcut.test.tsx^[[2m > ^[[22mtest_use_shortcut_when_input_focused^[[32m 140^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:38.0656860Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-shortcut.test.tsx^[[2m > ^[[22mtest_use_shortcut_when_single_key_off^[[32m 7^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:38.3364838Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/stores/color-scheme-manager.test.ts^[[2m > ^[[22mtest_preferences_color_scheme_manager^[[32m 3^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:38.3404822Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/stores/color-scheme-manager.test.ts^[[2m > ^[[22mtest_preferences_color_scheme_manager_when_subscribed^[[32m 2^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:38.3406699Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/stores/color-scheme-manager.test.ts^[[2m > ^[[22mtest_preferences_color_scheme_manager_when_cleared^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:39.0344957Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/stores/legacy-key-storage.test.ts^[[2m > ^[[22mtest_legacy_key_storage_when_legacy^[[32m 3^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:39.0372517Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/stores/legacy-key-storage.test.ts^[[2m > ^[[22mtest_legacy_key_storage_when_both^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:39.0374502Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/stores/legacy-key-storage.test.ts^[[2m > ^[[22mtest_legacy_key_storage_when_empty^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:39.4111020Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/adapters/api-client.test.ts^[[2m > ^[[22mtest_api_client^[[32m 54^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:39.4127454Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/adapters/api-client.test.ts^[[2m > ^[[22mtest_api_client_when_problem^[[32m 9^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:39.4129317Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/adapters/api-client.test.ts^[[2m > ^[[22mtest_api_client_when_network_error^[[32m 5^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:39.6991194Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/sidebar-toggle.test.tsx^[[2m > ^[[22mtest_sidebar_toggle^[[32m 237^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:39.6998487Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/sidebar-toggle.test.tsx^[[2m > ^[[22mtest_sidebar_toggle_when_closed^[[32m 45^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:40.1325854Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/markdown-preview.test.tsx^[[2m > ^[[22mtest_markdown_preview^[[32m 89^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:41.1870595Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:41.2092041Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:41.2424990Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:41.2624127Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:41.3083264Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:41.3120519Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/router-link/router-link.test.tsx^[[2m > ^[[22mtest_router_links 文中のリンク^[[32m 266^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:41.3122014Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/router-link/router-link.test.tsx^[[2m > ^[[22mtest_router_links ボタンのリンク^[[32m 55^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:41.3179130Z Not implemented: Window's scrollTo() method
+test	層の全件を回す	2026-12-18T08:38:41.3237549Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/router-link/router-link.test.tsx^[[2m > ^[[22mtest_router_links 項目のリンク^[[32m 50^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:41.6944714Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/lib/toast.test.tsx^[[2m > ^[[22mtest_toast_success^[[32m 112^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:41.8640673Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-color-scheme-toggle.test.tsx^[[2m > ^[[22mtest_use_color_scheme_toggle^[[32m 66^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:41.9986363Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/lib/toast.test.tsx^[[2m > ^[[22mtest_toast_when_action^[[33m 408^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:42.2225303Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-delayed-flag.test.tsx^[[2m > ^[[22mtest_use_delayed_flag^[[32m 19^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:42.2263047Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/hooks/use-delayed-flag.test.tsx^[[2m > ^[[22mtest_use_delayed_flag_when_finished^[[32m 3^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:43.0427091Z  ^[[32m✓^[[39m tests/unit/frontend/src/app/query-client.test.ts^[[2m > ^[[22mtest_create_query_client^[[32m 3^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:43.0428455Z  ^[[32m✓^[[39m tests/unit/frontend/src/app/query-client.test.ts^[[2m > ^[[22mtest_create_query_client_when_meta_off^[[32m 2^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:43.0843947Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/core/shortcuts.test.ts^[[2m > ^[[22mtest_shortcuts_for^[[32m 3^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:43.0845358Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/core/shortcuts.test.ts^[[2m > ^[[22mtest_shortcuts_for_when_single_key_off^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:43.0874157Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/core/shortcuts.test.ts^[[2m > ^[[22mtest_shortcuts_for_when_settings^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:43.7404629Z  ^[[32m✓^[[39m tests/unit/frontend/src/app/router.test.tsx^[[2m > ^[[22mtest_create_app_router^[[32m 6^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:43.7405697Z  ^[[32m✓^[[39m tests/unit/frontend/src/app/router.test.tsx^[[2m > ^[[22mtest_parse_search_when_numeric_rev^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:43.7406468Z  ^[[32m✓^[[39m tests/unit/frontend/src/app/router.test.tsx^[[2m > ^[[22mtest_stringify_search_when_numeric_rev^[[32m 0^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:43.8715277Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/search-dialog/highlight.test.ts^[[2m > ^[[22mtest_split_highlight^[[32m 2^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:43.8744454Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/shared/search-dialog/highlight.test.ts^[[2m > ^[[22mtest_split_highlight_when_symbol^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:44.7504682Z  ^[[32m✓^[[39m tests/unit/frontend/src/app/providers.test.tsx^[[2m > ^[[22mtest_app_theme_provider^[[32m 70^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:44.7506444Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/lib/logger.test.ts^[[2m > ^[[22mtest_create_logger^[[32m 6^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:44.8244871Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/stores/table-state-store.test.ts^[[2m > ^[[22mtest_create_table_state_store^[[32m 4^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:45.7529324Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/settings/settings/problem-errors.test.ts^[[2m > ^[[22mtest_to_field_errors^[[32m 4^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:46.2665978Z  ^[[32m✓^[[39m tests/unit/frontend/src/features/docs/doc-view/components/empty-tab.test.tsx^[[2m > ^[[22mtest_empty_tab_when_not_git^[[32m 108^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:46.4944933Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/shortcut-dialog/shortcut-dialog.test.tsx^[[2m > ^[[22mtest_shortcut_dialog^[[32m 181^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.0087018Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/components/skip-link.test.tsx^[[2m > ^[[22mtest_skip_link^[[32m 199^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.4896320Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/lib/format.test.ts^[[2m > ^[[22mtest_format_jst^[[32m 2^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.4918343Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/lib/format.test.ts^[[2m > ^[[22mtest_format_jst_when_date_changes^[[32m 1^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.7141594Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/styles/theme.test.ts^[[2m > ^[[22mtest_css_variables_resolver^[[32m 2^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.8410995Z  ^[[32m✓^[[39m tests/unit/frontend/src/shared/stores/preferences.test.ts^[[2m > ^[[22mtest_clamp_sidebar_width^[[32m 2^[[2mms^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.8452139Z 
+test	層の全件を回す	2026-12-18T08:38:47.8453721Z ^[[31m⎯⎯⎯⎯⎯⎯⎯^[[39m^[[1m^[[41m Failed Tests 1 ^[[49m^[[22m^[[31m⎯⎯⎯⎯⎯⎯⎯^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.8454363Z 
+test	層の全件を回す	2026-12-18T08:38:47.8455829Z ^[[41m^[[1m FAIL ^[[22m^[[49m tests/unit/frontend/src/features/docs/doc-view/components/diff-banner.test.tsx^[[2m > ^[[22mtest_diff_banner_when_clear
+test	層の全件を回す	2026-12-18T08:38:47.8463835Z ^[[31m^[[1mAssertionError^[[22m: expected [ <button …(6)>…(1)</button> ] to have a length of 2 but got 1^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.8464656Z 
+test	層の全件を回す	2026-12-18T08:38:47.8465254Z ^[[32m- Expected^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.8466134Z ^[[31m+ Received^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.8466492Z 
+test	層の全件を回す	2026-12-18T08:38:47.8467002Z ^[[32m- 2^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.8467443Z ^[[31m+ 1^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.8467762Z 
+test	層の全件を回す	2026-12-18T08:38:47.8468733Z ^[[36m ^[[2m❯^[[22m tests/unit/frontend/src/features/docs/doc-view/components/diff-banner.test.tsx:^[[2m40:19^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.8488063Z     ^[[90m 38|^[[39m   // 文字のボタンとアイコンのみのボタンを両方描き、幅に合う方だけを CSS の @container で出す
+test	層の全件を回す	2026-12-18T08:38:47.8502404Z     ^[[90m 39|^[[39m   const buttons = screen.getAllByRole("button", { name: "差分の強調を解除" });
+test	層の全件を回す	2026-12-18T08:38:47.8503568Z     ^[[90m 40|^[[39m   expect(buttons).toHaveLength(2);
+test	層の全件を回す	2026-12-18T08:38:47.8504365Z     ^[[90m   |^[[39m                   ^[[31m^^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.8505080Z     ^[[90m 41|^[[39m   for (const button of buttons) await userEvent.click(button);
+test	層の全件を回す	2026-12-18T08:38:47.8505583Z     ^[[90m 42|^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.8505741Z 
+test	層の全件を回す	2026-12-18T08:38:47.8506035Z ^[[31m^[[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯^[[22m^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.8506340Z 
+test	層の全件を回す	2026-12-18T08:38:47.8506348Z 
+test	層の全件を回す	2026-12-18T08:38:47.8519909Z ^[[2m Test Files ^[[22m ^[[1m^[[31m1 failed^[[39m^[[22m^[[2m | ^[[22m^[[1m^[[32m78 passed^[[39m^[[22m^[[90m (79)^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.8520918Z ^[[2m      Tests ^[[22m ^[[1m^[[31m1 failed^[[39m^[[22m^[[2m | ^[[22m^[[1m^[[32m354 passed^[[39m^[[22m^[[90m (355)^[[39m
+test	層の全件を回す	2026-12-18T08:38:47.8521529Z ^[[2m   Start at ^[[22m 08:38:00
+test	層の全件を回す	2026-12-18T08:38:47.8522270Z ^[[2m   Duration ^[[22m 47.20s^[[2m (environment 39%, tests 26%, import 25%, setup 8%, transform 2%)^[[22m
+test	層の全件を回す	2026-12-18T08:38:47.8522855Z 
+test	層の全件を回す	2026-12-18T08:38:47.8523474Z ^[[2mEnvironment ^[[22m ^[[33mjsdom was created 79 times^[[39m^[[2m · 51.13s total, 39% of tracked time^[[22m
+test	層の全件を回す	2026-12-18T08:38:47.8525102Z ^[[2m            ^[[22m ^[[2mcreate it once per worker with ^[[22m^[[33mpool: 'vmThreads'^[[39m^[[2m (keeps per-file isolation) or ^[[22m^[[33misolate: false^[[39m^[[2m (shares it across files)^[[22m
+test	層の全件を回す	2026-12-18T08:38:47.8526337Z ^[[2m            ^[[22m ^[[2mlearn more: https://vitest.dev/guide/improving-performance#test-environments^[[22m
+test	層の全件を回す	2026-12-18T08:38:47.8526752Z 
+test	層の全件を回す	2026-12-18T08:38:48.5533743Z ##[error]Process completed with exit code 1.
+test	ログを成果物に上げる	﻿2026-12-18T08:38:48.5591198Z ##[group]Run actions/upload-artifact@v7
+test	ログを成果物に上げる	2026-12-18T08:38:48.5591464Z with:
+test	ログを成果物に上げる	2026-12-18T08:38:48.5591639Z   name: test-log
+test	ログを成果物に上げる	2026-12-18T08:38:48.5591815Z   path: test.log
+test	ログを成果物に上げる	2026-12-18T08:38:48.5592003Z   if-no-files-found: ignore
+test	ログを成果物に上げる	2026-12-18T08:38:48.5592211Z   compression-level: 6
+test	ログを成果物に上げる	2026-12-18T08:38:48.5592411Z   overwrite: false
+test	ログを成果物に上げる	2026-12-18T08:38:48.5592605Z   include-hidden-files: false
+test	ログを成果物に上げる	2026-12-18T08:38:48.5592934Z   archive: true
+test	ログを成果物に上げる	2026-12-18T08:38:48.5593124Z env:
+test	ログを成果物に上げる	2026-12-18T08:38:48.5593305Z   UV_PYTHON_PREFERENCE: only-managed
+test	ログを成果物に上げる	2026-12-18T08:38:48.5593624Z ##[endgroup]
+test	ログを成果物に上げる	2026-12-18T08:38:48.6834970Z With the provided path, there will be 1 file uploaded
+test	ログを成果物に上げる	2026-12-18T08:38:48.6843385Z Artifact name is valid!
+test	ログを成果物に上げる	2026-12-18T08:38:48.6852617Z Root directory input is valid!
+test	ログを成果物に上げる	2026-12-18T08:38:49.0615751Z Uploading artifact: test-log.zip
+test	ログを成果物に上げる	2026-12-18T08:38:49.0647647Z Beginning upload of artifact content to blob storage
+test	ログを成果物に上げる	2026-12-18T08:38:49.3640964Z Uploaded bytes 8271
+test	ログを成果物に上げる	2026-12-18T08:38:49.4385563Z Finished uploading artifact content to blob storage!
+test	ログを成果物に上げる	2026-12-18T08:38:49.4386707Z SHA256 digest of uploaded artifact is 9831c8c78cf5cee9660428bbd5d0e415ed0272bf38f3bde6207b6477f67b84b5
+test	ログを成果物に上げる	2026-12-18T08:38:49.4387396Z Finalizing artifact upload
+test	ログを成果物に上げる	2026-12-18T08:38:49.9724085Z Artifact test-log successfully finalized. Artifact ID 17209014414
+test	ログを成果物に上げる	2026-12-18T08:38:49.9725091Z Artifact test-log has been successfully uploaded! Final size is 8271 bytes. Artifact ID is 17209014414
+test	ログを成果物に上げる	2026-12-18T08:38:49.9726261Z Artifact download URL: https://github.com/shuhei1101/dev-docs/actions/runs/50258502777/artifacts/17209014414
+test	Post ブランチを取得する	﻿2026-12-18T08:38:49.9896273Z Post job cleanup.
+test	Post ブランチを取得する	2026-12-18T08:38:50.0606471Z [command]/usr/bin/git version
+test	Post ブランチを取得する	2026-12-18T08:38:50.0645205Z git version 2.56.1
+test	Post ブランチを取得する	2026-12-18T08:38:50.0676394Z Temporarily overriding HOME='/home/runner/work/_temp/eaab9522-77b5-4a96-ab4d-cdb551920273' before making global git config changes
+test	Post ブランチを取得する	2026-12-18T08:38:50.0677807Z Adding repository directory to the temporary git global config as a safe directory
+test	Post ブランチを取得する	2026-12-18T08:38:50.0681131Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dev-docs/dev-docs
+test	Post ブランチを取得する	2026-12-18T08:38:50.0715336Z Removing SSH command configuration
+test	Post ブランチを取得する	2026-12-18T08:38:50.0721741Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	Post ブランチを取得する	2026-12-18T08:38:50.0754711Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	Post ブランチを取得する	2026-12-18T08:38:50.1055092Z Removing HTTP extra header
+test	Post ブランチを取得する	2026-12-18T08:38:50.1060980Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	Post ブランチを取得する	2026-12-18T08:38:50.1110368Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	Post ブランチを取得する	2026-12-18T08:38:50.1374923Z Removing includeIf entries pointing to credentials config files
+test	Post ブランチを取得する	2026-12-18T08:38:50.1380745Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	Post ブランチを取得する	2026-12-18T08:38:50.1405554Z includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path
+test	Post ブランチを取得する	2026-12-18T08:38:50.1406314Z includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-18T08:38:50.1406807Z includeif.gitdir:/github/workspace/.git.path
+test	Post ブランチを取得する	2026-12-18T08:38:50.1407155Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-18T08:38:50.1419672Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path
+test	Post ブランチを取得する	2026-12-18T08:38:50.1434358Z /home/runner/work/_temp/git-credentials-af5ef86f-b8d8-4d54-93d2-58ef4d3c3147.config
+test	Post ブランチを取得する	2026-12-18T08:38:50.1441794Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-af5ef86f\-b8d8\-4d54\-93d2\-58ef4d3c3147\.config
+test	Post ブランチを取得する	2026-12-18T08:38:50.1473796Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-18T08:38:50.1524952Z /home/runner/work/_temp/git-credentials-af5ef86f-b8d8-4d54-93d2-58ef4d3c3147.config
+test	Post ブランチを取得する	2026-12-18T08:38:50.1532180Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-af5ef86f\-b8d8\-4d54\-93d2\-58ef4d3c3147\.config
+test	Post ブランチを取得する	2026-12-18T08:38:50.2016861Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+test	Post ブランチを取得する	2026-12-18T08:38:50.2047174Z /github/runner_temp/git-credentials-af5ef86f-b8d8-4d54-93d2-58ef4d3c3147.config
+test	Post ブランチを取得する	2026-12-18T08:38:50.2055743Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-af5ef86f\-b8d8\-4d54\-93d2\-58ef4d3c3147\.config
+test	Post ブランチを取得する	2026-12-18T08:38:50.2089367Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-18T08:38:50.2112532Z /github/runner_temp/git-credentials-af5ef86f-b8d8-4d54-93d2-58ef4d3c3147.config
+test	Post ブランチを取得する	2026-12-18T08:38:50.2120862Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-af5ef86f\-b8d8\-4d54\-93d2\-58ef4d3c3147\.config
+test	Post ブランチを取得する	2026-12-18T08:38:50.2153013Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	Post ブランチを取得する	2026-12-18T08:38:50.2393694Z Removing credentials config '/home/runner/work/_temp/git-credentials-af5ef86f-b8d8-4d54-93d2-58ef4d3c3147.config'
+test	Complete job	﻿2026-12-18T08:38:50.2533311Z Cleaning up orphan processes
+
+## 修正前の side-panel.tsx での実行（手元）
+```bash
+git show origin/develop:frontend/src/shared/components/side-panel/side-panel.tsx > frontend/src/shared/components/side-panel/side-panel.tsx
+npx vitest run --config frontend/vitest.config.ts tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx
+```
+
+ RUN  v5.0.5 /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-doc-view-panel-dialog-name-and-narrow-rows
+
+ ❯ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx (6 tests | 1 failed) 278ms
+   × test_side_panel_when_opening 10ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_opening
+AssertionError: expected null not to be null
+ ❯ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx:157:26
+    155|   // 子の passive effect は Mantine が見出しを描いた後の再描画より前に動くため、修正前は null になる
+    156|   const labelledBy = recorded[0] ?? null;
+    157|   expect(labelledBy).not.toBeNull();
+       |                          ^
+    158|   expect(document.getElementById(labelledBy as string)).toHaveTextCont…
+    159| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  17:37:26
+   Duration  1.05s (environment 32%, tests 28%, import 27%, setup 7%, transform 5%)
+
