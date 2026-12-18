@@ -72,7 +72,7 @@ export const LongText: Story = {
 
 /** 配信中の配信元が画面設計の上限の 3 件 */
 export const Many: Story = {
-  args: SourceNotServed.args,
+  args: { ...SourceNotServed.args },
   parameters: { msw: [serving(3)] },
 };
 
@@ -92,6 +92,6 @@ export const OverLimit: Story = {
 
 /** 配信中の配信元が 0 件（代わりに開ける配信元を出さない） */
 export const Empty: Story = {
-  args: SourceNotServed.args,
+  args: { ...SourceNotServed.args },
   parameters: { msw: [serving(0)] },
 };

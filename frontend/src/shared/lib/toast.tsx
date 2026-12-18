@@ -33,7 +33,7 @@ const show = (color: string | undefined, message: string, options: Options = {})
   const id = crypto.randomUUID();
   notifications.show({
     id,
-    color,
+    ...(color === undefined ? {} : { color }),
     message: messageOf(message, options.action, id),
     autoClose: AUTO_CLOSE_MS,
   });

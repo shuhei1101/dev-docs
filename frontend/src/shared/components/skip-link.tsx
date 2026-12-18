@@ -8,7 +8,7 @@ export const SkipLink = () => (
       event.preventDefault();
       document.getElementById("main")?.focus();
     }}
-    className={classes.link}
+    className={classes["link"]}
   >
     本文へスキップ
   </a>

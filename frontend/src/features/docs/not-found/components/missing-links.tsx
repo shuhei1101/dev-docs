@@ -7,8 +7,8 @@ import { AnchorLink, ButtonLink } from "@/shared/components/router-link/router-l
 
 type Props = {
   missing: MissingDescription;
-  source?: string;
-  rev?: string;
+  source?: string | undefined;
+  rev?: string | undefined;
   serving: ServingSource[];
 };
 
@@ -36,10 +36,10 @@ export const MissingLinks = ({ missing, source, rev, serving }: Props) => {
         </ButtonLink>
       </Group>
       {primary && serving.length > 0 && (
-        <ul aria-label="配信中の配信元" className={classes.sources}>
+        <ul aria-label="配信中の配信元" className={classes["sources"]}>
           {serving.map((item) => (
             <li key={item.id}>
-              <AnchorLink to="/$source" params={{ source: item.id }} size="sm" className={classes.mono}>
+              <AnchorLink to="/$source" params={{ source: item.id }} size="sm" className={classes["mono"]}>
                 {item.id}
               </AnchorLink>
             </li>

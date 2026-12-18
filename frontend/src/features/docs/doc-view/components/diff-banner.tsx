@@ -38,7 +38,7 @@ const Picker = ({ label, value, options, onValueChange }: PickerProps) => (
     allowDeselect={false}
     searchable
     size="xs"
-    classNames={{ root: classes.picker, input: classes.mono, option: classes.mono }}
+    classNames={{ root: classes["picker"], input: classes["mono"], option: classes["mono"] }}
     comboboxProps={{ withinPortal: true }}
     onChange={(next) => next !== null && onValueChange(next)}
   />
@@ -46,7 +46,7 @@ const Picker = ({ label, value, options, onValueChange }: PickerProps) => (
 
 /** 差分を強調していることと、比べている 2 つのリビジョンの案内 */
 export const DiffBanner = ({ base, head, refs, onChange, onClear }: Props) => (
-  <Paper component="section" aria-label="差分" withBorder px="sm" py="xs" className={classes.banner}>
+  <Paper component="section" aria-label="差分" withBorder px="sm" py="xs" className={classes["banner"]}>
     <Text size="sm">比較元</Text>
     <Picker
       label="比較元"
@@ -62,7 +62,7 @@ export const DiffBanner = ({ base, head, refs, onChange, onClear }: Props) => (
       options={choices(refs, head)}
       onValueChange={(next) => onChange({ base, rev: next })}
     />
-    <Button className={classes.clear} onClick={onClear}>
+    <Button className={classes["clear"]} onClick={onClear}>
       差分の強調を解除
     </Button>
   </Paper>

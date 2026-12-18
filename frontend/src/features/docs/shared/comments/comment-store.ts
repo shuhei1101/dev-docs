@@ -77,6 +77,7 @@ export const useCommentStore = create<CommentState>()(
         const index = get().comments.findIndex((item) => item.id === id);
         if (index < 0) return null;
         const comment = get().comments[index];
+        if (comment === undefined) return null;
         set((state) => ({
           comments: state.comments.filter((item) => item.id !== id),
         }));

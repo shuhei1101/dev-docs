@@ -37,11 +37,11 @@ export const ConversionErrorAlert = ({ error, onRetry }: Props) => {
     <Alert color="red" role="alert" title="本文を変換できませんでした">
       <Stack gap="sm" align="flex-start">
         <Text size="sm">{EXPLANATIONS[error.reason]}</Text>
-        <dl className={classes.fields}>
+        <dl className={classes["fields"]}>
           {rows.map(([label, value]) => (
             <Fragment key={label}>
-              <dt className={classes.term}>{label}</dt>
-              <dd className={classes.value}>{value}</dd>
+              <dt className={classes["term"]}>{label}</dt>
+              <dd className={classes["value"]}>{value}</dd>
             </Fragment>
           ))}
         </dl>

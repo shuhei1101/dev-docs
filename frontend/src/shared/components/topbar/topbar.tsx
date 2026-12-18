@@ -24,19 +24,19 @@ import { ActionIconLink, ButtonLink, UnstyledLink } from "@/shared/components/ro
 type Props = {
   screen: ScreenId;
   sources?: { id: string; writable: boolean }[];
-  currentSource?: string;
-  refs?: RefsResponse;
-  currentRef?: string;
+  currentSource?: string | undefined;
+  refs?: RefsResponse | undefined;
+  currentRef?: string | undefined;
   commentCount?: number;
   /** 開いている配信元の編集中の変更の件数 */
-  pendingEditCount?: number;
+  pendingEditCount?: number | undefined;
   colorScheme: ColorScheme;
   onSourceSelect?: (id: string) => void;
   onRefSelect?: (ref: string) => void;
   onCompareStart?: () => void;
   onSearchOpen?: () => void;
   onCommentPanelToggle?: () => void;
-  onPendingPanelToggle?: () => void;
+  onPendingPanelToggle?: (() => void) | undefined;
   onSidebarOpen?: () => void;
   onColorSchemeToggle: () => void;
 };
@@ -60,31 +60,31 @@ const SourceMenu = ({
   currentSource,
   onSourceSelect,
 }: SourceMenuProps) => (
-  <Menu classNames={{ itemLabel: classes.itemLabel }} withInitialFocusPlaceholder={false}>
+  <Menu classNames={{ itemLabel: classes["itemLabel"] }} withInitialFocusPlaceholder={false}>
     <Menu.Target>
       <Button
         aria-label={`配信元を切り替える${currentSource ? `。今は ${currentSource}` : ""}`}
-        className={`${classes.compact} ${classes.shrinkable}`}
-        rightSection={<ChevronDown size={ICON_SIZE} className={classes.wideOnly} />}
-        classNames={{ inner: classes.inner, label: classes.sourceLabel, section: classes.collapsibleSection }}
+        className={`${classes["compact"]} ${classes["shrinkable"]}`}
+        rightSection={<ChevronDown size={ICON_SIZE} className={classes["wideOnly"]} />}
+        classNames={{ inner: classes["inner"], label: classes["sourceLabel"], section: classes["collapsibleSection"] }}
       >
-        <span className={classes.truncate}>{currentSource ?? "配信元"}</span>
+        <span className={classes["truncate"]}>{currentSource ?? "配信元"}</span>
       </Button>
     </Menu.Target>
-    <Menu.Dropdown className={`${classes.menu} ${classes.scrollMenu}`}>
+    <Menu.Dropdown className={`${classes["menu"]} ${classes["scrollMenu"]}`}>
       <Menu.Label>配信元</Menu.Label>
       {sources.map((source) => (
         <Menu.Item
           key={source.id}
           aria-current={source.id === currentSource ? "true" : undefined}
           rightSection={
-            <Text size="xs" c="dimmed" className={classes.nowrap}>
+            <Text size="xs" c="dimmed" className={classes["nowrap"]}>
               {source.writable ? "読み書き" : "読み取りだけ"}
             </Text>
           }
           onClick={() => onSourceSelect?.(source.id)}
         >
-          <span className={classes.mono} title={source.id}>
+          <span className={classes["mono"]} title={source.id}>
             {source.id}
           </span>
         </Menu.Item>
@@ -93,7 +93,7 @@ const SourceMenu = ({
   </Menu>
 );
 
-type RefMenuProps = Required<Pick<Props, "refs" | "screen">> &
+type RefMenuProps = Required<Pick<Props, "screen">> & { refs: RefsResponse } &
   Pick<Props, "currentRef" | "onRefSelect" | "onCompareStart">;
 
 const RefMenu = ({
@@ -111,19 +111,19 @@ const RefMenu = ({
   const tags = refs.tags ?? [];
   const commits = refs.commits ?? [];
   return (
-    <Menu classNames={{ itemLabel: classes.itemLabel }} withInitialFocusPlaceholder={false}>
+    <Menu classNames={{ itemLabel: classes["itemLabel"] }} withInitialFocusPlaceholder={false}>
       <Menu.Target>
         <Button
           aria-label={`リビジョンを切り替える。今は ${current}`}
-          className={`${classes.compact} ${classes.shrinkable}`}
+          className={`${classes["compact"]} ${classes["shrinkable"]}`}
           leftSection={<GitBranch size={ICON_SIZE} />}
-          rightSection={<ChevronDown size={ICON_SIZE} className={classes.wideOnly} />}
-          classNames={{ inner: classes.inner, label: classes.refLabel, section: classes.collapsibleSection }}
+          rightSection={<ChevronDown size={ICON_SIZE} className={classes["wideOnly"]} />}
+          classNames={{ inner: classes["inner"], label: classes["refLabel"], section: classes["collapsibleSection"] }}
         >
-          <span className={classes.truncate}>{current}</span>
+          <span className={classes["truncate"]}>{current}</span>
         </Button>
       </Menu.Target>
-      <Menu.Dropdown className={`${classes.menu} ${classes.scrollMenu}`}>
+      <Menu.Dropdown className={`${classes["menu"]} ${classes["scrollMenu"]}`}>
         <Menu.Label>ブランチ</Menu.Label>
         {branches.map((name) => (
           <Menu.Item
@@ -131,7 +131,7 @@ const RefMenu = ({
             aria-current={name === current ? "true" : undefined}
             onClick={() => onRefSelect?.(name)}
           >
-            <span className={classes.mono} title={name}>
+            <span className={classes["mono"]} title={name}>
               {name}
             </span>
           </Menu.Item>
@@ -146,7 +146,7 @@ const RefMenu = ({
                 aria-current={tag.name === current ? "true" : undefined}
                 onClick={() => onRefSelect?.(tag.name)}
               >
-                <span className={classes.mono} title={tag.name}>
+                <span className={classes["mono"]} title={tag.name}>
                   {tag.name}
                 </span>
               </Menu.Item>
@@ -163,9 +163,9 @@ const RefMenu = ({
                 aria-current={commit.commit === current ? "true" : undefined}
                 onClick={() => onRefSelect?.(commit.commit)}
               >
-                <span className={classes.commit}>
-                  <span className={classes.mono}>{commit.commit}</span>
-                  <Text component="span" size="xs" c="dimmed" className={classes.subject} title={commit.subject}>
+                <span className={classes["commit"]}>
+                  <span className={classes["mono"]}>{commit.commit}</span>
+                  <Text component="span" size="xs" c="dimmed" className={classes["subject"]} title={commit.subject}>
                     {commit.subject}
                   </Text>
                 </span>
@@ -188,9 +188,9 @@ const RefMenu = ({
 
 type MetadataButtonsProps = {
   screen: ScreenId;
-  currentSource?: string;
-  pendingEditCount?: number;
-  onPendingPanelToggle?: () => void;
+  currentSource?: string | undefined;
+  pendingEditCount?: number | undefined;
+  onPendingPanelToggle?: (() => void) | undefined;
 };
 
 /** 文書の画面とメタデータの画面で出す、メタデータの画面を開くボタンとレビュー中のパネルを開くボタン */
@@ -209,12 +209,12 @@ const MetadataButtons = ({
           variant="subtle"
           color="gray"
           aria-label="メタデータ"
-          className={classes.compact}
+          className={classes["compact"]}
           aria-current={screen === "metadata" ? "page" : undefined}
           to="/$source/_metadata"
           params={{ source: currentSource }}
           leftSection={<Database size={ICON_SIZE} />}
-          classNames={{ section: classes.iconSection, label: classes.wideOnly }}
+          classNames={{ section: classes["iconSection"], label: classes["wideOnly"] }}
         >
           メタデータ
         </ButtonLink>
@@ -224,10 +224,10 @@ const MetadataButtons = ({
           variant="subtle"
           color="gray"
           aria-label={pendingEditCount > 0 ? `レビュー中 ${pendingEditCount} 件` : "レビュー中"}
-          className={classes.compact}
+          className={classes["compact"]}
           leftSection={<FilePen size={ICON_SIZE} />}
           rightSection={pendingEditCount > 0 ? <Text size="xs">{pendingEditCount}</Text> : undefined}
-          classNames={{ section: classes.iconSection, label: classes.wideOnly }}
+          classNames={{ section: classes["iconSection"], label: classes["wideOnly"] }}
           onClick={onPendingPanelToggle}
         >
           レビュー中
@@ -240,17 +240,17 @@ const MetadataButtons = ({
 const HomeLabel = () => (
   <>
     <BookOpen size={ICON_SIZE} aria-hidden="true" />
-    <span className={classes.homeName}>dev-docs</span>
+    <span className={classes["homeName"]}>dev-docs</span>
   </>
 );
 
-const HomeLink = ({ currentSource }: { currentSource?: string }) =>
+const HomeLink = ({ currentSource }: { currentSource?: string | undefined }) =>
   currentSource !== undefined ? (
-    <UnstyledLink to="/$source" params={{ source: currentSource }} className={classes.home}>
+    <UnstyledLink to="/$source" params={{ source: currentSource }} className={classes["home"]}>
       <HomeLabel />
     </UnstyledLink>
   ) : (
-    <UnstyledLink to="/" className={classes.home}>
+    <UnstyledLink to="/" className={classes["home"]}>
       <HomeLabel />
     </UnstyledLink>
   );
@@ -265,7 +265,7 @@ export const Topbar = (props: Props) => {
   const scheme = SCHEME_BUTTON[colorScheme];
   const SchemeIcon = scheme.icon;
   return (
-    <header className={classes.topbar}>
+    <header className={classes["topbar"]}>
       {screen === "doc-view" && (
         <Tooltip label="文書の一覧を開く">
           <ActionIcon aria-label="文書の一覧を開く" hiddenFrom="sm" onClick={props.onSidebarOpen}>
@@ -281,15 +281,15 @@ export const Topbar = (props: Props) => {
       )}
       {!settings && <SourceMenu {...props} />}
       {showRefs && refs && <RefMenu {...props} refs={refs} />}
-      <Group gap="xs" wrap="nowrap" className={classes.actions}>
+      <Group gap="xs" wrap="nowrap" className={classes["actions"]}>
         {!settings && (
           <Button
             aria-label="検索 Ctrl K"
             aria-keyshortcuts="Control+K /"
-            className={classes.compact}
+            className={classes["compact"]}
             leftSection={<Search size={ICON_SIZE} />}
             rightSection={<Kbd size="xs">Ctrl K</Kbd>}
-            classNames={{ label: classes.wideOnly, section: classes.collapsibleSection }}
+            classNames={{ label: classes["wideOnly"], section: classes["collapsibleSection"] }}
             onClick={props.onSearchOpen}
           >
             <Text component="span" size="xs" c="dimmed">
@@ -303,9 +303,9 @@ export const Topbar = (props: Props) => {
               variant="subtle"
               color="gray"
               aria-label={`コメント ${commentCount} 件`}
-              className={classes.compact}
+              className={classes["compact"]}
               leftSection={<MessageSquare size={ICON_SIZE} />}
-              classNames={{ section: classes.iconSection }}
+              classNames={{ section: classes["iconSection"] }}
               onClick={props.onCommentPanelToggle}
             >
               {commentCount > 0 ? commentCount : null}

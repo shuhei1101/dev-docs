@@ -39,7 +39,7 @@ export const NotFoundScreen = ({ data }: Props) => {
   useShortcut("help", () => setDialog("help"), { enabled: idle });
 
   return (
-    <div className={classes.screen}>
+    <div className={classes["screen"]}>
       <SkipLink />
       <Topbar
         screen="not-found"
@@ -58,18 +58,18 @@ export const NotFoundScreen = ({ data }: Props) => {
         onSearchOpen={() => setDialog("search")}
         onColorSchemeToggle={toggleColorScheme}
       />
-      <Container component="main" id="main" tabIndex={-1} size="sm" py="xl" className={classes.main}>
+      <Container component="main" id="main" tabIndex={-1} size="sm" py="xl" className={classes["main"]}>
         <Stack gap="md">
           <Title order={1} size="h2">
             {missing.heading}
           </Title>
           <Text c="dimmed">{missing.description}</Text>
           {missing.details.length > 0 && (
-            <dl className={classes.details}>
+            <dl className={classes["details"]}>
               {missing.details.map((detail, index) => (
                 <Fragment key={`${detail.label}:${index}`}>
-                  <dt className={classes.term}>{detail.label}</dt>
-                  <dd className={classes.value}>{detail.value}</dd>
+                  <dt className={classes["term"]}>{detail.label}</dt>
+                  <dd className={classes["value"]}>{detail.value}</dd>
                 </Fragment>
               ))}
             </dl>

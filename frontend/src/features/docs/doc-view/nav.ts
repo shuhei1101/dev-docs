@@ -43,7 +43,10 @@ export const findActivePage = (
   }
   const activeTab = tabs.find((item) => item.active);
   if (!activeTab) {
-    return { tab: selected ?? tabs[0], groups: [], page: null, listed: false };
+    const fallback = selected ?? tabs[0];
+    // 文書の応答は少なくとも 1 つのタブを持つ
+    if (fallback === undefined) throw new Error("文書の応答にタブがありません");
+    return { tab: fallback, groups: [], page: null, listed: false };
   }
   const found = findPage(activeTab.items, path, []);
   return { tab: activeTab, groups: found?.groups ?? [], page: found?.page ?? null, listed: true };

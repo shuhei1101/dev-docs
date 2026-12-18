@@ -36,7 +36,7 @@ const MarkdownFieldForm = ({ source, docId, edit, block, editorRef }: FormProps)
               <Badge variant="outline">
                 変更あり
               </Badge>
-              <Button variant="subtle" className={classes.revert} onClick={revert}>
+              <Button variant="subtle" className={classes["revert"]} onClick={revert}>
                 元に戻す
               </Button>
             </>
@@ -48,7 +48,7 @@ const MarkdownFieldForm = ({ source, docId, edit, block, editorRef }: FormProps)
           value={draft}
           autosize
           minRows={12}
-          classNames={{ input: classes.editor }}
+          classNames={{ input: classes["editor"] }}
           onChange={(event) => set(event.target.value)}
         />
       </Stack>
@@ -81,7 +81,7 @@ export const MarkdownFieldPanel = ({ source, docId, edit, block, onClose }: Prop
       description={<Code>{block?.path ?? ""}</Code>}
       size="md"
       narrowHeight="tall"
-      bodyClassName={classes.body}
+      bodyClassName={classes["body"]}
       initialFocus={editorRef}
     >
       {block !== null && (

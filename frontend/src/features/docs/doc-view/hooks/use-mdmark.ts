@@ -38,7 +38,7 @@ export type MdmarkOptions = {
   markdown: string;
   docId: string;
   /** 文書の取得の `aliases`（mdmark の索引にして指定する） */
-  aliases?: AliasItem[];
+  aliases?: AliasItem[] | undefined;
   commentStore: MdmarkCommentStore;
   /** 機能のオン・オフ（`comments` は既定でオフ） */
   config?: { features?: Record<string, boolean>; map?: typeof MDMARK_MAP };

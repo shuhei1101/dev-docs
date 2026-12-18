@@ -37,7 +37,7 @@ export const ShortcutDialog = ({
     <Text size="sm" c="dimmed" mb="md">
       この画面で使用できるキーです。
     </Text>
-    <Stack component="ul" gap="xs" className={classes.list}>
+    <Stack component="ul" gap="xs" className={classes["list"]}>
       {shortcutsFor(screen, singleKey).map(({ def, hotkeys }) => (
         <Group key={def.id} component="li" justify="space-between" wrap="nowrap" gap="md">
           <Text size="sm">{def.label}</Text>

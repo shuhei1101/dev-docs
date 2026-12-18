@@ -24,5 +24,5 @@ export const MarkdownPreview = ({ markdown, docId }: Props) => {
     commentStore: NO_COMMENTS,
     config: { features: { "side-toc": false, "back-to-top": false } },
   });
-  return <div ref={ref} className={classes.preview} />;
+  return <div ref={ref} className={classes["preview"]} />;
 };

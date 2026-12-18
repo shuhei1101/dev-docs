@@ -67,11 +67,11 @@ export const ProjectIndexUnreachableAlert = ({
   >
     <Stack gap="sm" align="flex-start">
       <Text size="sm">{MESSAGES[kind].description}</Text>
-      <dl className={classes.fields}>
-        <dt className={classes.term}>接続先</dt>
-        <dd className={`${classes.value} ${classes.address}`}>{address}</dd>
-        <dt className={classes.term}>理由</dt>
-        <dd className={classes.value}>{reason}</dd>
+      <dl className={classes["fields"]}>
+        <dt className={classes["term"]}>接続先</dt>
+        <dd className={`${classes["value"]} ${classes["address"]}`}>{address}</dd>
+        <dt className={classes["term"]}>理由</dt>
+        <dd className={classes["value"]}>{reason}</dd>
       </dl>
       <Button onClick={onReload}>再読み込み</Button>
     </Stack>

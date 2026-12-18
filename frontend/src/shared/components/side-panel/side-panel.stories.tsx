@@ -52,6 +52,6 @@ export const NarrowTall: Story = {
 
 /** 狭い幅で下から画面の 25% まで出し、ボタンの行をパネルの下に残す */
 export const NarrowShort: Story = {
-  args: WithFooter.args,
+  args: { ...WithFooter.args },
   globals: { viewport: { value: "mobile1", isRotated: false } },
 };

@@ -37,11 +37,11 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   source: string;
-  ref?: string;
+  ref?: string | undefined;
   /** 全ての配信元の検索で問い合わせる配信中の配信元の ID */
-  sources?: string[];
+  sources?: string[] | undefined;
   /** 全ての配信元の検索で、問い合わせずに検索できなかった配信元に並べる配信していない配信元と理由 */
-  unavailable?: Failure[];
+  unavailable?: Failure[] | undefined;
   onResultSelect: (path: string, source: string) => void;
 };
 
@@ -94,7 +94,7 @@ const SearchStatus = ({
     }
   }
   return (
-    <Text role="status" size="xs" c="dimmed" className={classes.status}>
+    <Text role="status" size="xs" c="dimmed" className={classes["status"]}>
       {text}
     </Text>
   );
@@ -109,8 +109,8 @@ type SegmentProps<T extends string> = {
 
 /** 横に並べた択一の切り替え（Tab で入り、矢印キーで選ぶ） */
 const Segment = <T extends string>({ label, value, options, onChange }: SegmentProps<T>) => (
-  <Group gap="xs" wrap="nowrap" className={classes.segment}>
-    <Text size="xs" c="dimmed" aria-hidden="true" className={classes.noShrink}>
+  <Group gap="xs" wrap="nowrap" className={classes["segment"]}>
+    <Text size="xs" c="dimmed" aria-hidden="true" className={classes["noShrink"]}>
       {label}
     </Text>
     <SegmentedControl
@@ -124,11 +124,13 @@ const Segment = <T extends string>({ label, value, options, onChange }: SegmentP
 );
 
 type SearchState = {
-  data?: {
-    totalCount: number;
-    items: ScreenSearchItem[];
-    excludedCount?: number;
-  };
+  data?:
+    | {
+        totalCount: number;
+        items: ScreenSearchItem[];
+        excludedCount?: number | undefined;
+      }
+    | undefined;
   error: unknown;
 };
 
@@ -259,9 +261,9 @@ export const SearchDialog = ({
       ...getViewSearchPageQueryOptions(id, {
         q: sent,
         // 全ての配信元の検索は、各配信元の default_ref を検索する
-        ref: scope === "all" ? undefined : revision,
+        ...(scope === "all" || revision === undefined ? {} : { ref: revision }),
         limit: SEARCH_LIMIT,
-        include_excluded: includeExcluded || undefined,
+        ...(includeExcluded ? { include_excluded: true } : {}),
       }),
       enabled: open && sent !== "",
     })),
@@ -315,7 +317,7 @@ export const SearchDialog = ({
       size="48rem"
       yOffset="3rem"
       fullScreen={narrow}
-      classNames={{ content: classes.content, body: classes.body }}
+      classNames={{ content: classes["content"], body: classes["body"] }}
     >
       <Combobox
         store={combobox}
@@ -353,7 +355,7 @@ export const SearchDialog = ({
           />
         </Combobox.EventsTarget>
         <VisuallyHidden id="search-dialog-description">単語を入力して文書を探します</VisuallyHidden>
-        <div className={classes.filters}>
+        <div className={classes["filters"]}>
           <Segment
             label="検索の範囲"
             value={scope}
@@ -376,7 +378,7 @@ export const SearchDialog = ({
             size="xs"
             label="配信元の設定で検索から除外した文書も含める"
             checked={includeExcluded}
-            classNames={{ label: classes.switchLabel }}
+            classNames={{ label: classes["switchLabel"] }}
             onChange={(event) => setIncludeExcluded(event.currentTarget.checked)}
           />
         </div>
@@ -391,17 +393,17 @@ export const SearchDialog = ({
           waiting={scope === "all" ? waiting : 0}
         />
         {scope === "all" && sent !== "" && failures.length > 0 && (
-          <ul aria-label="検索できなかった配信元" className={classes.failures}>
+          <ul aria-label="検索できなかった配信元" className={classes["failures"]}>
             {failures.map((failure) => (
               <li key={failure.source}>
-                <span className={classes.mono}>{failure.source}</span>
+                <span className={classes["mono"]}>{failure.source}</span>
                 を検索できませんでした。{failure.reason}
               </li>
             ))}
           </ul>
         )}
         {/* 結果が多いときにキーボードでもスクロールできるよう、スクロールする領域にフォーカスを置ける */}
-        <Box className={classes.results} tabIndex={0}>
+        <Box className={classes["results"]} tabIndex={0}>
           <Combobox.Options id={listId} aria-label="検索の結果">
             {rows.map((row, index) => (
               <Combobox.Option
@@ -409,33 +411,33 @@ export const SearchDialog = ({
                 id={optionId(index)}
                 value={`${row.source}:${row.path}`}
                 aria-selected={optionId(index) === activeId}
-                className={classes.option}
+                className={classes["option"]}
               >
-                <span className={classes.line}>
-                  <span className={classes.name} title={row.name}>
+                <span className={classes["line"]}>
+                  <span className={classes["name"]} title={row.name}>
                     {row.name}
                   </span>
                   {row.excluded && (
-                    <Badge variant="outline" className={classes.noShrink}>
+                    <Badge variant="outline" className={classes["noShrink"]}>
                       検索から除外
                     </Badge>
                   )}
-                  <Text component="span" size="xs" c="dimmed" className={classes.count}>
+                  <Text component="span" size="xs" c="dimmed" className={classes["count"]}>
                     一致 {row.matches} 行
                   </Text>
                 </span>
-                <span className={classes.line}>
+                <span className={classes["line"]}>
                   {scope === "all" && (
-                    <Badge variant="light" color="gray" className={`${classes.noShrink} ${classes.mono}`}>
+                    <Badge variant="light" color="gray" className={`${classes["noShrink"]} ${classes["mono"]}`}>
                       {row.source}
                     </Badge>
                   )}
-                  <code className={classes.path} title={row.path}>
+                  <code className={classes["path"]} title={row.path}>
                     {row.path}
                   </code>
                 </span>
                 {row.snippets.slice(0, 1).map((snippet) => (
-                  <Text key={snippet} component="span" size="xs" c="dimmed" className={classes.snippet}>
+                  <Text key={snippet} component="span" size="xs" c="dimmed" className={classes["snippet"]}>
                     {splitHighlight(snippet, sent).map((part, index) =>
                       part.match ? (
                         <Mark key={index} color="yellow">

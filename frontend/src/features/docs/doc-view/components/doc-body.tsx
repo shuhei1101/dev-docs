@@ -21,7 +21,7 @@ import type { DocumentResponse } from "@/shared/api/generated/model";
 type Props = {
   document: DocumentResponse;
   /** 比較元の文書の本文と表のキー（差分の強調）。null・省略は強調しない */
-  baseMarkdown?: { markdown: string; tableKeys: string[] } | null;
+  baseMarkdown?: { markdown: string; tableKeys: string[] } | null | undefined;
   onCommentSaved: () => void;
   /** コメントのパネルで場所を選ばれたコメント。その箇所へ移ったら `onLocated` で戻す */
   locating: DocComment | null;
@@ -223,6 +223,6 @@ export const DocBody = ({
   // 本文の中のリンクは mdmark が描く。キーボード操作は a 要素の既定の動きに任せる
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-    <div ref={ref} onClick={onClick} className={classes.body} />
+    <div ref={ref} onClick={onClick} className={classes["body"]} />
   );
 };

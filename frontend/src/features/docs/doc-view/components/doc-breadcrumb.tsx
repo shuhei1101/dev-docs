@@ -61,7 +61,7 @@ export const DocBreadcrumb = ({ source, active, emptyTab, kindTitle, docName, se
         );
   return (
     <nav aria-label="パンくず">
-      <Breadcrumbs classNames={{ root: classes.root, breadcrumb: classes.item }}>
+      <Breadcrumbs classNames={{ root: classes["root"], breadcrumb: classes["item"] }}>
         <AnchorLink key="source" to="/$source" params={{ source }} search={query} size="sm" c="dimmed">
           {source}
         </AnchorLink>

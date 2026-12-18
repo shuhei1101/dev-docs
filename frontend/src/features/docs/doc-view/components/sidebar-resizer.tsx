@@ -71,9 +71,9 @@ export const SidebarResizer = ({ width, onWidthChange }: Props) => {
       onPointerCancel={onPointerEnd}
       onDoubleClick={() => onWidthChange(SIDEBAR_WIDTH.initial)}
       onKeyDown={onKeyDown}
-      className={classes.resizer}
+      className={classes["resizer"]}
     >
-      <span className={classes.line} />
+      <span className={classes["line"]} />
     </div>
   );
 };

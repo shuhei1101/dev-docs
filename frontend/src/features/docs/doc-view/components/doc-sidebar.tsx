@@ -13,7 +13,7 @@ type Props = {
   source: string;
   currentPath: string | null;
   search: DocViewSearch;
-  onNavigate?: () => void;
+  onNavigate?: (() => void) | undefined;
 };
 
 const MARKERS = {
@@ -25,7 +25,7 @@ const MARKERS = {
 const Marker = ({ change }: { change: NonNullable<NavItem["change"]> }) => {
   const { Icon, label } = MARKERS[change];
   return (
-    <Icon aria-label={label} role="img" size={12} className={classes.marker} data-change={change} />
+    <Icon aria-label={label} role="img" size={12} className={classes["marker"]} data-change={change} />
   );
 };
 
@@ -81,7 +81,7 @@ const Group = ({ group, ...rest }: GroupProps) => {
         opened={open}
         onChange={setOpen}
         childrenOffset="sm"
-        classNames={{ root: classes.group, label: classes.groupLabel }}
+        classNames={{ root: classes["group"], label: classes["groupLabel"] }}
       >
         <Items {...rest} items={children} />
       </NavLink>
@@ -96,7 +96,7 @@ const Items = ({
   search,
   onNavigate,
 }: ItemsProps) => (
-  <ul className={classes.list}>
+  <ul className={classes["list"]}>
     {items.map((item) =>
       item.kind === "group" ? (
         <Group
@@ -121,15 +121,15 @@ const Items = ({
             variant="light"
             color="gray"
             aria-current={item.path === currentPath ? "page" : undefined}
-            onClick={onNavigate}
+            {...(onNavigate === undefined ? {} : { onClick: onNavigate })}
             label={item.title}
             attributes={{ label: { title: item.title } }}
             data-excluded={item.excluded || undefined}
             data-change={item.change ?? undefined}
-            classNames={{ root: classes.page, label: classes.pageLabel }}
+            classNames={{ root: classes["page"], label: classes["pageLabel"] }}
             rightSection={
               (item.excluded || item.change != null) && (
-                <span className={classes.marks}>
+                <span className={classes["marks"]}>
                   {item.excluded && (
                     <SearchX aria-label="検索から除外" role="img" size={12}>
                       <title>検索から除外</title>

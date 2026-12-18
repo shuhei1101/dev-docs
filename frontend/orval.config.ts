@@ -15,6 +15,7 @@ export default defineConfig({
       clean: true,
       override: {
         fetch: { includeHttpResponseReturnType: false },
+        mock: { required: true },
         mutator: {
           path: "./src/shared/adapters/api-client.ts",
           name: "apiClient",

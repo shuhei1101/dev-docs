@@ -21,26 +21,24 @@ const page = (title: string, path: string) => ({
   change: null,
 });
 
-const tabs = [
-  {
-    title: "設計書",
-    active: true,
-    items: [
-      {
-        kind: "group" as const,
-        title: "画面",
-        path: null,
-        items: [
-          page("文書の画面", "docs/a"),
-          page("設定画面", "docs/b"),
-          page("見つからない画面", "docs/c"),
-        ],
-        change: null,
-      },
-    ],
-  },
-  { title: "規約", active: false, items: [] },
-];
+/** 設計書のタブの「画面」の group */
+const screenGroup = {
+  kind: "group" as const,
+  title: "画面",
+  path: null,
+  items: [
+    page("文書の画面", "docs/a"),
+    page("設定画面", "docs/b"),
+    page("見つからない画面", "docs/c"),
+  ],
+  change: null,
+};
+
+const designTab = { title: "設計書", active: true, items: [screenGroup] };
+
+const ruleTab = { title: "規約", active: false, items: [] };
+
+const tabs = [designTab, ruleTab];
 
 const columns = Array.from({ length: 9 }, (_, i) => `列 ${i + 1}`);
 
@@ -172,10 +170,10 @@ export const ExcludedDocs: Story = {
       documentResponse({
         tabs: [
           {
-            ...tabs[0],
+            ...designTab,
             items: [
               {
-                ...tabs[0].items[0],
+                ...screenGroup,
                 items: [
                   page("文書の画面", "docs/a"),
                   { ...page("旧設定画面", "docs/b"), excluded: true },
@@ -184,7 +182,7 @@ export const ExcludedDocs: Story = {
               },
             ],
           },
-          tabs[1],
+          ruleTab,
         ],
       }),
     ),
@@ -206,28 +204,27 @@ const group = (title: string, items: ReturnType<typeof page>[]) => ({
 });
 
 /** group が 3 つある配信元（開いている文書は 1 つ目の group にある） */
-const groupedTabs = [
-  {
-    title: "設計書",
-    active: true,
-    items: [
-      group("画面", [
-        page("文書の画面", "docs/a"),
-        page("設定画面", "docs/b"),
-        page("見つからない画面", "docs/c"),
-      ]),
-      group("インターフェース定義", [
-        page("文書の取得", "docs/d"),
-        page("メタデータの取得", "docs/e"),
-      ]),
-      group("モジュール構成", [
-        page("doc-sidebar.tsx", "docs/f"),
-        page("doc-view-screen.tsx", "docs/g"),
-      ]),
-    ],
-  },
-  tabs[1],
-];
+const groupedDesignTab = {
+  title: "設計書",
+  active: true,
+  items: [
+    group("画面", [
+      page("文書の画面", "docs/a"),
+      page("設定画面", "docs/b"),
+      page("見つからない画面", "docs/c"),
+    ]),
+    group("インターフェース定義", [
+      page("文書の取得", "docs/d"),
+      page("メタデータの取得", "docs/e"),
+    ]),
+    group("モジュール構成", [
+      page("doc-sidebar.tsx", "docs/f"),
+      page("doc-view-screen.tsx", "docs/g"),
+    ]),
+  ],
+};
+
+const groupedTabs = [groupedDesignTab, ruleTab];
 
 /** サイドバーの開閉と幅を story の間で持ち越さないように、描く前に指定して描いた後に戻す */
 const withSidebar =
@@ -324,8 +321,8 @@ export const ChangedInOtherGroup: Story = {
       documentResponse({
         tabs: [
           {
-            ...groupedTabs[0],
-            items: groupedTabs[0].items.map((item) =>
+            ...groupedDesignTab,
+            items: groupedDesignTab.items.map((item) =>
               item.title === "インターフェース定義"
                 ? {
                     ...item,
@@ -337,7 +334,7 @@ export const ChangedInOtherGroup: Story = {
                 : item,
             ),
           },
-          tabs[1],
+          ruleTab,
         ],
         diff: { base: "8b1d4e0", change: null, changedItems: [] },
       }),
@@ -363,7 +360,7 @@ export const DeepNestedGroups: Story = {
         path: "docs/d",
         tabs: [
           {
-            ...groupedTabs[0],
+            ...groupedDesignTab,
             items: [
               group("画面", [page("文書の画面", "docs/a")]),
               {
@@ -385,7 +382,7 @@ export const DeepNestedGroups: Story = {
               },
             ],
           },
-          tabs[1],
+          ruleTab,
         ],
       }),
     ),
@@ -488,7 +485,7 @@ const ruleDoc = (edit: DocEdit = ruleEdit, title = "文書の編集") =>
   documentResponse({
     path: "docs/a",
     markdown: [`# ${title}`, "", ...edit.blocks.map((block) => block.markdown), ""].join("\n\n"),
-    tabs: [{ ...tabs[0], items: [{ ...tabs[0].items[0], items: [page(title, "docs/a"), page("設定画面", "docs/b")] }] }, tabs[1]],
+    tabs: [{ ...designTab, items: [{ ...screenGroup, items: [page(title, "docs/a"), page("設定画面", "docs/b")] }] }, ruleTab],
     edit,
   });
 
@@ -791,7 +788,7 @@ const longNameTabs = [
       ),
     ],
   },
-  tabs[1],
+  ruleTab,
 ];
 
 /** サイドバーの名前が長いとき（既定の幅） */
@@ -851,30 +848,34 @@ const OVER_SOURCE = "s".repeat(LONG_TEXT_LENGTH * 2);
 /** 長さが `length` の名前の group と page を持つタブ */
 const longTabsOf = (length: number) => [
   {
-    ...tabs[0],
+    ...designTab,
     items: [
       {
-        ...tabs[0].items[0],
+        ...screenGroup,
         title: "画".repeat(length),
         items: [page("文".repeat(length), `docs/${"p".repeat(length)}`), page("p".repeat(length), "docs/b")],
       },
     ],
   },
-  { ...tabs[1], title: "規".repeat(length) },
+  { ...ruleTab, title: "規".repeat(length) },
 ];
+
+/** `count` 件の page */
+const manyPagesOf = (count: number) =>
+  Array.from({ length: count }, (_, index) => page(`文書 ${index + 1}`, index === 0 ? "docs/a" : `docs/p${index + 1}`));
 
 /** `count` 件の page を持つタブ */
 const manyTabsOf = (count: number) => [
   {
-    ...tabs[0],
+    ...designTab,
     items: [
       {
-        ...tabs[0].items[0],
-        items: Array.from({ length: count }, (_, index) => page(`文書 ${index + 1}`, index === 0 ? "docs/a" : `docs/p${index + 1}`)),
+        ...screenGroup,
+        items: manyPagesOf(count),
       },
     ],
   },
-  tabs[1],
+  ruleTab,
 ];
 
 /** 長さが `length` の文書の名前・選んだ文字列・本文を持つコメント */
@@ -951,20 +952,20 @@ export const OverLimit: Story = {
       documentResponse({
         tabs: [
           {
-            ...tabs[0],
+            ...designTab,
             title: "設".repeat(LONG_TEXT_LENGTH * 2),
             items: [
               {
-                ...tabs[0].items[0],
+                ...screenGroup,
                 title: "画".repeat(LONG_TEXT_LENGTH * 2),
                 items: [
                   page("文".repeat(LONG_TEXT_LENGTH * 2), `docs/${"p".repeat(LONG_TEXT_LENGTH * 2)}`),
-                  ...manyTabsOf(MANY_COUNT + 100)[0].items[0].items.slice(1),
+                  ...manyPagesOf(MANY_COUNT + 100).slice(1),
                 ],
               },
             ],
           },
-          tabs[1],
+          ruleTab,
         ],
         path: `docs/${"p".repeat(LONG_TEXT_LENGTH * 2)}`,
       }),

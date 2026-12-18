@@ -45,7 +45,13 @@ export default tseslint.config(
     ],
   },
   js.configs.recommended,
-  ...tseslint.configs.recommended,
+  ...tseslint.configs.strictTypeChecked,
+  {
+    // 画面と画面のテストは frontend/tsconfig.json の型情報で検査する
+    languageOptions: {
+      parserOptions: { project: "./frontend/tsconfig.json", tsconfigRootDir: import.meta.dirname },
+    },
+  },
   {
     files: [
       "frontend/**/*.{ts,tsx}",
@@ -54,7 +60,6 @@ export default tseslint.config(
     ],
     languageOptions: {
       globals: { ...globals.browser },
-      parserOptions: { projectService: false },
     },
     plugins: {
       "react-hooks": reactHooks,
@@ -117,6 +122,11 @@ export default tseslint.config(
       "func-style": ["error", "expression"],
       "@typescript-eslint/consistent-type-definitions": ["error", "type"],
       "@typescript-eslint/no-non-null-assertion": "error",
+      "@typescript-eslint/switch-exhaustiveness-check": "error",
+      "@typescript-eslint/consistent-type-assertions": [
+        "error",
+        { assertionStyle: "as", objectLiteralTypeAssertions: "never" },
+      ],
       "no-restricted-syntax": [
         "error",
         { selector: "TSEnumDeclaration", message: "enum は使用しない" },
@@ -132,5 +142,10 @@ export default tseslint.config(
   {
     files: ["frontend/*.ts", "tests/integration/frontend/*.ts", "eslint.config.js"],
     languageOptions: { globals: globals.node },
+  },
+  {
+    // frontend/tsconfig.json の対象に無い設定ファイルは、型情報つきの規則の対象から除外する
+    files: ["**/*.{js,mjs}", "frontend/*.ts", "frontend/.storybook/*.{ts,tsx}"],
+    ...tseslint.configs.disableTypeChecked,
   },
 );

@@ -125,14 +125,14 @@ export const SettingsScreen = () => {
   }, []);
 
   return (
-    <div className={classes.screen}>
+    <div className={classes["screen"]}>
       <SkipLink />
       <Topbar
         screen="settings"
         colorScheme={colorScheme}
         onColorSchemeToggle={toggleColorScheme}
       />
-      <Container component="main" id="main" tabIndex={-1} size="md" py="lg" className={classes.main}>
+      <Container component="main" id="main" tabIndex={-1} size="md" py="lg" className={classes["main"]}>
         <Stack gap="xl">
           {serving && (
             <Button
@@ -140,7 +140,7 @@ export const SettingsScreen = () => {
               href={backTo}
               variant="subtle"
               leftSection={<ArrowLeft size={16} />}
-              className={classes.back}
+              className={classes["back"]}
               onClick={(event) => {
                 event.preventDefault();
                 router.history.push(backTo);
@@ -192,7 +192,7 @@ export const SettingsScreen = () => {
               description="/ で検索、? でショートカットの一覧を開きます。この端末のブラウザに保存します。"
               labelPosition="left"
               checked={singleKeyShortcuts}
-              classNames={{ root: classes.switchRoot, body: classes.switchBody }}
+              classNames={{ root: classes["switchRoot"], body: classes["switchBody"] }}
               onChange={(event) => setSingleKeyShortcuts(event.currentTarget.checked)}
             />
             <Button onClick={() => setHelpOpen(true)}>ショートカットの一覧を開く</Button>

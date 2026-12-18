@@ -35,7 +35,7 @@ type Props = {
   sources: SettingsSourceRow[];
   index: number | null;
   /** 端末の設定の取得の `version`（`useSourceForm` へ渡す） */
-  version?: string | null;
+  version?: string | null | undefined;
 };
 
 /** 入力欄のラベルと、必須か任意かの表示 */
@@ -176,7 +176,7 @@ type SwitchGroupProps = {
 /** 見出しと、オン・オフのスイッチと補足のまとまり */
 const SwitchGroup = ({ id, control, name, heading, label, hint }: SwitchGroupProps) => (
   <Stack role="group" aria-labelledby={`${id}-heading`} gap="xs">
-    <Text id={`${id}-heading`} size="sm" className={classes.heading}>
+    <Text id={`${id}-heading`} size="sm" className={classes["heading"]}>
       {heading}
     </Text>
     <Controller
@@ -188,7 +188,7 @@ const SwitchGroup = ({ id, control, name, heading, label, hint }: SwitchGroupPro
           label={label}
           labelPosition="left"
           checked={field.value}
-          classNames={{ body: classes.switchBody }}
+          classNames={{ body: classes["switchBody"] }}
           onChange={(event) => field.onChange(event.currentTarget.checked)}
         />
       )}
@@ -227,7 +227,7 @@ export const SourceEditDialog = ({
   useLeaveGuard(open && form.formState.isDirty, { navigation: LEAVE_CONFIRM });
   // 一覧を取得し直しても見出しの配信元が変わらないよう、開いたときの名前を持つ
   const [name] = useState(() =>
-    index === null ? "" : (sources[index].id ?? ""),
+    index === null ? "" : (sources[index]?.id ?? ""),
   );
   // 設定画面は閉じると描画から除くため、描いたときにフォーカスがあった要素へ、除くときに戻す
   const [returnTo] = useState(() => document.activeElement);
@@ -242,7 +242,7 @@ export const SourceEditDialog = ({
   const invalidCount = Object.keys(errors).length;
   // 保存済みの読み書きの方法は、project-index が今の値で埋め直すため自動に戻せない
   const [stored] = useState(() =>
-    index === null ? null : storedStorage(sources[index]),
+    index === null ? null : storedStorage(sources[index] ?? null),
   );
 
   return (
