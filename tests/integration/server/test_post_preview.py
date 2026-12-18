@@ -1,12 +1,24 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from collections.abc import Callable
 
-from .conftest import IndexSource, RealIndex, ServerEnv, body_source, doc, note_value, row
+from .conftest import (
+    IndexSource,
+    RealIndex,
+    ServerEnv,
+    body_source,
+    doc,
+    note_value,
+    row,
+    sample_docs,
+)
 
 URL = "/_api/sources/{source}/preview"
+# 書き換えた概要（本文の画像と、配信元をまたぐ id のリンクを持つ）
+REWRITTEN_SUMMARY = "修正後の概要 ![図](./assets/n1/fig.png) [plain の文書](id:plain/doc-1)"
 CUSTOM_SCHEMA = {
     "type": "object",
     "properties": {
@@ -37,9 +49,12 @@ def test_normal(write_index: RealIndex, make_server: Callable[..., ServerEnv]) -
     """書き換えた YAML を、文書の取得と同じ変換で Markdown にして返却する（正常系）。"""
     # 準備
     source = body_source(write_index)
+    write_index.serve("plain", IndexSource(docs={None: sample_docs()}))
     env = make_server(write_index)
     edit = env.client.get("/_api/sources/sample/docs/notes/n1").json()["edit"]
-    content = edit["source"].replace("summary: 概要", "summary: 修正後の概要")
+    content = edit["source"].replace(
+        "summary: 概要", f"summary: {json.dumps(REWRITTEN_SUMMARY, ensure_ascii=False)}"
+    )
     before = (_status(source.repo), _status(source.develop))
     # 実行
     response = env.client.post(
@@ -51,14 +66,18 @@ def test_normal(write_index: RealIndex, make_server: Callable[..., ServerEnv]) -
     assert "修正後の概要" in data["markdown"]
     assert (data["conversionError"], data["fallback"]) == (None, False)
     assert (_status(source.repo), _status(source.develop)) == before
+    assert "![図](/_api/sources/sample/files/notes/assets/n1/fig.png)" in data["markdown"]
+    assert "?ref=" not in data["markdown"]
+    assert "[plain の文書](/plain/docs/doc-1.yaml)" in data["markdown"]
     # 同じ値の文書を既定のブランチへ入れ、文書の取得の Markdown と比べる
     (source.develop / "notes" / "n1.yaml").write_text(
-        json.dumps(note_value("n1", summary="修正後の概要"), ensure_ascii=False), encoding="utf-8"
+        json.dumps(note_value("n1", summary=REWRITTEN_SUMMARY), ensure_ascii=False),
+        encoding="utf-8",
     )
     for args in (["commit", "-qam", "概要"], ["push", "-q"]):
         subprocess.run(["git", *args], cwd=source.develop, check=True, capture_output=True)
     fetched = env.client.get("/_api/sources/sample/docs/notes/n1").json()
-    assert data["markdown"] == fetched["markdown"]
+    assert data["markdown"] == re.sub(r"\?ref=[0-9a-f]{40}", "", fetched["markdown"])
 
 
 def test_normal_when_yaml_invalid(
