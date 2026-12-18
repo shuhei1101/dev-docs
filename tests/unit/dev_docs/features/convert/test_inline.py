@@ -444,3 +444,20 @@ def test_rewrite_text_when_unserved_link() -> None:
         "[手順](../notes/%E6%89%8B%E9%A0%86.md) "
         "[設定](https://github.com/o/r/blob/abc/project-index.yaml)"
     )
+
+
+def test_rewrite_unserved_links_when_ref_has_slash() -> None:
+    """`/` を含むリビジョン（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={},
+        issue_url=None,
+        path="README.md",
+        source="sample",
+        image_ref="feat/a b",
+        repository="o/r",
+    )
+    # 実行
+    result = rewrite_unserved_links("[設定](project-index.yaml)", context)
+    # 検証
+    assert result == "[設定](https://github.com/o/r/blob/feat/a%20b/project-index.yaml)"
