@@ -3203,6 +3203,40 @@ test.describe("文書のタイトル（狭い幅と長い値）", () => {
     expect(await noPageOverflow(page)).toBe(true);
   });
 
+  /** 390px で、編集していない文書の見出しの行のタイトルと `編集` のボタンが同じ行にあり、ボタンを縮めず 1 行で出すことを確かめる */
+  const expectTitleRowOneLine = async (page: Page) => {
+    const title = await boxOf(page.getByRole("main").getByRole("heading", { level: 1 }));
+    const button = page.getByRole("button", { name: "編集", exact: true });
+    const box = await boxOf(button);
+    expect(box.y).toBeLessThan(title.y + title.height);
+    expect(box.x).toBeGreaterThan(title.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewportOf(page).width);
+    // ボタンの文字が折り返さず 1 行で、ボタンの中に収まる
+    const lines = await button.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
+    });
+    expect(lines).toBe(1);
+    expect(await button.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await noPageOverflow(page)).toBe(true);
+  };
+
+  // 390px の編集していない状態は、タイトルと `編集` のボタンを同じ行に並べ、ボタンを縮めず 1 行で出す（正常系）
+  test("doc_title_row_when_narrow", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openEditable(page, RULE_URL);
+    await expectTitleRowOneLine(page);
+  });
+
+  // 長いタイトル（300 文字）でも `編集` のボタンを縮めずタイトルと同じ行に残す（正常系）
+  test("doc_title_row_when_narrow_and_long", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDoc(page, UNLISTED_URL, unlisted({ name: LONG_300, edit: ruleEdit() }));
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText(LONG_300);
+    await expectTitleRowOneLine(page);
+  });
+
   // 見出しの幅が 36rem 未満の編集中は、タイトルの行の下に操作の行を分け、操作を 1 行に並べる（正常系）
   for (const mode of ["fields", "file"] as const) {
     test(`doc_title_row_when_narrow_editing_${mode}`, async ({ page }) => {
@@ -3268,6 +3302,10 @@ test.describe("差分の案内（狭い幅と長い値）", () => {
     const clear = banner(page).getByRole("button", { name: "差分の強調を解除" });
     await expect(clear).toHaveText("");
     await clear.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("差分の強調を解除");
+    await page.mouse.move(0, 0);
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+    await clear.focus();
     await expect(page.getByRole("tooltip")).toHaveText("差分の強調を解除");
     await clear.click();
     await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
