@@ -1,11 +1,36 @@
+/* 見出しの幅で、タイトルと操作を同じ行に並べるかを決める */
+.header {
+  container-type: inline-size;
+}
+
+/* タイトルは折り返し、操作は折り返さず縮めない。狭い見出しの編集中は、タイトルの行の下に操作の行を分ける */
 .titleRow {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--mantine-spacing-xs);
   padding-bottom: var(--mantine-spacing-xs);
   border-bottom: rem(1px) solid var(--mantine-color-default-border);
+
+  @container (width < 36rem) {
+    &[data-editing] {
+      flex-direction: column;
+      align-items: stretch;
+
+      & > * {
+        flex-basis: auto;
+      }
+    }
+  }
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 /* 文書のタイトルは mdmark の見出し 1 と同じ大きさ・行の高さ・太さ。mdmark の CSS を読み込むまでは mdmark の既定値 */

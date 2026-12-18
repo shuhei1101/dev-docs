@@ -90,6 +90,7 @@ const DocContent = ({ doc, active, refs, ...handlers }: ContentProps) => (
   <>
     <DocHeader
       titleNode={titleNodeOf(doc, handlers.editMode)}
+      editing={handlers.editMode !== undefined}
       title={active.page?.title ?? doc.name}
       kind={active.listed ? active.tab.title : (doc.kindTitle ?? undefined)}
       path={doc.path}

@@ -80,6 +80,9 @@ const documentResponse = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+/** 最近の commit と比べて差分を強調している文書（差分の案内を出す） */
+const diffOf = { base: "8b1d4e0", change: null, changedItems: [] };
+
 /** トップバーに出る配信元・リビジョンの名前と件数（データの量の場面で変える） */
 type TopbarData = { source?: string; ref?: string; sourceCount?: number; branchCount?: number };
 
@@ -310,6 +313,15 @@ export const CommentPanelNarrow: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "コメント 3 件" }));
     const body = within(canvasElement.ownerDocument.body);
     await expect(await body.findByRole("dialog", { name: /^コメント/ })).toBeInTheDocument();
+  },
+};
+
+/** 差分を強調しているときの差分の案内。狭い幅でも 1 行に並べ、解除のボタンはアイコンのみにする */
+export const DiffBanner: Story = {
+  parameters: { msw: handlers(documentResponse({ diff: diffOf })) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole("button", { name: "差分の強調を解除" })).toBeInTheDocument();
   },
 };
 
@@ -660,6 +672,16 @@ export const EditFieldsLongValues: Story = {
   parameters: { initialPath: "/sample/docs/a?edit=fields", msw: editHandlers(ruleDoc(ruleEditOf(true), LONG_TITLE)) },
 };
 
+/** 表示した場所で修正の変更がある間。ファイル全体へ切り替えられない理由を切り替えの下に出す */
+export const EditFieldsSwitchBlocked: Story = {
+  beforeEach: withEdits(bodyEdits.slice(0, 1)),
+  parameters: { initialPath: "/sample/docs/a?edit=fields", msw: editHandlers(ruleDoc()) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("表示した場所で修正の変更をコミットするか元に戻すと切り替えられます。")).toBeInTheDocument();
+  },
+};
+
 /** 長い項目名と項目のパスの、横のパネル */
 export const EditMarkdownFieldLongValues: Story = {
   beforeEach: withEdits([]),
@@ -920,7 +942,11 @@ export const LongText: Story = {
   parameters: {
     initialPath: `/${LONG_SOURCE}/docs/a`,
     msw: handlers(
-      documentResponse({ tabs: longTabsOf(LONG_TEXT_LENGTH), path: `docs/${"p".repeat(LONG_TEXT_LENGTH)}` }),
+      documentResponse({
+        tabs: longTabsOf(LONG_TEXT_LENGTH),
+        path: `docs/${"p".repeat(LONG_TEXT_LENGTH)}`,
+        diff: diffOf,
+      }),
       { source: LONG_SOURCE, ref: "r".repeat(LONG_TEXT_LENGTH) },
     ),
   },
@@ -931,7 +957,7 @@ export const LongText: Story = {
 export const Many: Story = {
   beforeEach: withCommentsAndEdits(commentsOf(MANY_COUNT), "sample", pendingOf(MANY_COUNT)),
   parameters: {
-    msw: handlers(documentResponse({ tabs: manyTabsOf(MANY_COUNT) }), {
+    msw: handlers(documentResponse({ tabs: manyTabsOf(MANY_COUNT), diff: diffOf }), {
       sourceCount: MANY_COUNT,
       branchCount: MANY_COUNT,
     }),
@@ -968,6 +994,7 @@ export const OverLimit: Story = {
           ruleTab,
         ],
         path: `docs/${"p".repeat(LONG_TEXT_LENGTH * 2)}`,
+        diff: diffOf,
       }),
       {
         source: OVER_SOURCE,

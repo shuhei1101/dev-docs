@@ -1,21 +1,39 @@
+/* 折り返さず 1 行に並べ、収まらない分は行の中で横にスクロールする */
 .banner {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--mantine-spacing-xs);
+  overflow-x: auto;
   background-color: var(--mantine-color-default-hover);
 }
 
-.picker {
-  width: rem(176px);
+.label {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
+/* 狭い案内では 2 つの選択欄が残りの幅を分け合い、長いリビジョンの名前は選択欄の中で省略する */
+.picker {
+  flex-shrink: 0;
+  width: rem(176px);
+
+  .banner[data-compact] & {
+    flex: 1 1 0;
+    width: auto;
+    min-width: rem(88px);
+  }
+}
+
+/* 選択欄に収まらないリビジョンの名前は末尾を省略する（全文は開いた選択肢で確認する） */
 .mono {
   font-family: var(--mantine-font-family-monospace);
   font-size: var(--mantine-font-size-xs);
+  text-overflow: ellipsis;
 }
 
 /* 解除のボタンを行の右端に寄せる */
 .clear {
+  flex-shrink: 0;
   margin-left: auto;
 }
