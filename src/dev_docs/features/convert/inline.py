@@ -27,6 +27,12 @@ CODE_SPAN = re.compile(r"```.*?```|`[^`\n]*`", re.S)
 ID_LINK = re.compile(r"\[(?P<name>[^\]]*)\]\(id:(?P<id>[^)#\s]+)(?:#(?P<item>[^)]+))?\)")
 # 本文の `![{代替テキスト}]({パス})` の画像。後ろの `"{タイトル}"` はそのまま残す
 IMAGE_LINK = re.compile(r'!\[(?P<alt>[^\]]*)\]\((?P<path>[^)\s]+)(?P<rest>(?:\s+"[^"]*")?)\)')
+# 本文の `[{文字}]({パス})` のリンク（画像を除く）。文字はエスケープした `[`・`]` を含め、後ろの `"{タイトル}"` はそのまま残す
+RELATIVE_LINK = re.compile(
+    r'(?<!!)\[(?P<text>(?:\\.|[^\]\\])*)\]\((?P<path>[^)\s]+)(?P<rest>(?:\s+"[^"]*")?)\)'
+)
+# リンク・画像のパスを対象と後ろ（`#`・`?` 以降）に分ける
+PATH_SUFFIX = re.compile(r"[#?]")
 # 画像のパスのスキーム（`https:` など）。スキームを持つ画像は書き換えない
 URL_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:")
 # 見出しのアンカーで落とす記号（mdmark の見出しの `id` と同じ）
@@ -152,7 +158,7 @@ def rewrite_text(text: str, context: RenderContext, head: DiagramHead) -> str:
     if issue_url is not None:
         text = _outside_code(text, lambda part: ISSUE_NUMBER.sub(rf"[#\1]({issue_url}\1)", part))
     text = _outside_code(text, lambda part: _link_ids(part, context))
-    return rewrite_images(text, context)
+    return rewrite_unserved_links(rewrite_images(text, context), context)
 
 
 def _image_url(path: str, context: RenderContext) -> str | None:
@@ -182,6 +188,44 @@ def rewrite_images(text: str, context: RenderContext) -> str:
         return f"![{match.group('alt')}]({url}{match.group('rest')})"
 
     return _outside_code(text, lambda part: IMAGE_LINK.sub(replace, part))
+
+
+def _github_url(path: str, context: RenderContext) -> str | None:
+    """配信している文書を指さない相対リンクのパスを GitHub の URL にする（書き換えないリンクは `None`）。"""
+    if URL_SCHEME.match(path) or path.startswith(("/", "#")):
+        return None
+    # 対象と後ろ（`#`・`?` 以降）に分け、後ろは URL の末尾にそのまま残す
+    split = PATH_SUFFIX.search(path)
+    target, suffix = (path[: split.start()], path[split.start() :]) if split else (path, "")
+    folder = posixpath.dirname(context.path)
+    resolved = posixpath.normpath(posixpath.join(folder, unquote(target)))
+    # 配信元のフォルダの外へ出るパスは書き換えない
+    if resolved == ".." or resolved.startswith("../"):
+        return None
+    # 配信している文書と、検討事項のリンクの書き換えが作るリンクは画面で開くため書き換えない
+    if resolved in context.served_paths or resolved.startswith(DECISION_PAGE_PREFIX):
+        return None
+    kind = "tree" if target.endswith("/") else "blob"
+    base = f"https://github.com/{context.repository}/{kind}/{quote(context.image_ref or '', safe='')}"
+    # 配信元の直下（`.`）はパスを付けない
+    if resolved == ".":
+        return f"{base}{suffix}"
+    return f"{base}/{quote(resolved, safe='/')}{suffix}"
+
+
+def rewrite_unserved_links(text: str, context: RenderContext) -> str:
+    """Markdown の本文の、配信している文書を指さない相対リンクを GitHub のファイル・フォルダの URL に書き換える。"""
+    # 配信元・GitHub のリポジトリ・リビジョンのどれかが無い: 書き換えない
+    if not context.source or context.repository is None or context.image_ref is None:
+        return text
+
+    def replace(match: re.Match[str]) -> str:
+        url = _github_url(match.group("path"), context)
+        if url is None:
+            return match.group(0)
+        return f"[{match.group('text')}]({url}{match.group('rest')})"
+
+    return _outside_code(text, lambda part: RELATIVE_LINK.sub(replace, part))
 
 
 def _escape(text: str) -> str:
