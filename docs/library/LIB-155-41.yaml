@@ -141,6 +141,9 @@ limitations:
   - item: Modal・Drawer の見出しの行
     content: 見出しの行の `header` 要素が `banner` の landmark になり、画面のトップバーと並ぶ 2 つ目の `banner` になる
     notes: 'テーマの部品の既定で `attributes: { header: { role: "none" } }` を指定する'
+  - item: padding を動かす transition
+    content: '`@mantine/core/styles.layer.css` は、Modal・Drawer の見出しの行（`.m_b5489c3c`）に `transition: padding-inline-end 100ms`、AppShell の本体（`.m_8983817`）に `transition-property: padding` を持つ'
+    notes: '画面は AppShell を使用せず、Modal・Drawer の見出しの行の `--mb-padding` を変えないため、padding が動くことは無い。読み込んだ記述は残るため、Impeccable の `layout-transition`（`transition: padding`、要素の指定なし）はこのファイルを読み込んだ全ての画面・ストーリーで出る。この検出は対象から除外する。`@mantine/core/styles/` の部品ごとのファイルを個別に読み込めば AppShell の記述は除外できるが、Modal・Drawer が使用する `ModalBase` の記述と検出は残るため、個別の読み込みに切り替えない'
 tags:
   - name: tool:mantine
     main: true
