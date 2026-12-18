@@ -46,19 +46,19 @@ functions:
     container: shared/styles/theme.ts
     usecase: 共通
     role: 設定
-    summary: 補足の文字（`--mantine-color-dimmed`）を、背景と 4.5:1 の差を持つ濃さにする（Mantine の既定は差が不足する）
+    summary: 補足の文字（`--mantine-color-dimmed`）を、背景と 4.5:1 の差を持つ濃さにし（Mantine の既定は差が不足する）、トップバーの高さ（`--mantine-topbar-height`）を追加する
     scope: public
     returns:
       type: ConvertCSSVariablesInput
-      description: '`variables` は空、`light` は `--mantine-color-dimmed: var(--mantine-color-gray-7)`、`dark` は `--mantine-color-dimmed: var(--mantine-color-dark-1)`'
-    process: 1. 明暗ごとの `--mantine-color-dimmed` を返却する
+      description: '`variables` は `--mantine-topbar-height: rem(48)`（トップバーと、その下に留める表の見出しの行・横のパネルが参照する）、`light` は `--mantine-color-dimmed: var(--mantine-color-gray-7)`、`dark` は `--mantine-color-dimmed: var(--mantine-color-dark-1)`'
+    process: 1. 明暗に依らない `--mantine-topbar-height` と、明暗ごとの `--mantine-color-dimmed` を返却する
     unit_tests:
       - name: test_css_variables_resolver
         case: 正常
         summary: 補足の文字の濃さ
         condition: '`cssVariablesResolver(theme)` を呼ぶ'
         mock: なし
-        expected: '`light` の `--mantine-color-dimmed` が `var(--mantine-color-gray-7)`、`dark` が `var(--mantine-color-dark-1)`'
+        expected: '`variables` の `--mantine-topbar-height` が `rem(48)` と同じ値、`light` の `--mantine-color-dimmed` が `var(--mantine-color-gray-7)`、`dark` が `var(--mantine-color-dark-1)`'
 refs:
   - to: MOD-155-5
     type: references
@@ -69,6 +69,7 @@ notes:
     | --- | --- | --- | --- |
     | `theme`・`cssVariablesResolver` | `createTheme`・テーマ・トークン・`@theme` | `index.css`（MOD-155-50）の Tailwind の `@theme inline` と色のトークン（この PR で除く） | 別に新規作成する。Mantine のテーマは TypeScript の `createTheme` で 1 つだけ持つ（規約『Mantine のスタイル』の `theme-01`） |
     | 定数 `NO_TRANSITION`・`CLOSE_BUTTON_PROPS`・`HEADER_NOT_LANDMARK` | `transitionProps`・`aria-label`・`閉じる` | 無い | 新規作成する。複数の部品の既定で同じ値を使用するため定数にする |
+    | CSS 変数 `--mantine-topbar-height` | `48px`・`rem(48`・`topbar-height`・トップバーの高さ | `topbar.module.css`（MOD-427-35）の `height: rem(48px)` と `side-panel.module.css`（MOD-427-33）の `top: rem(48px)` に同じ値を別々に記載 | 既存を広げる。`cssVariablesResolver` の `variables` に追加し、トップバー・横のパネル・メタデータの画面・設定画面がこの変数を参照する（規約『Mantine のスタイル』の `theme-01`） |
 tags:
   - name: tool:mantine
   - name: topic:テーマ

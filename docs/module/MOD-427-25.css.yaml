@@ -11,7 +11,8 @@ styles:
     values:
       - class_name: screen
         target: '`div`'
-        value: '`min-height: 100dvh`'
+        value: '`--mdmark-sticky-top: var(--mantine-topbar-height); min-height: 100dvh`'
+        notes: 画面全体がスクロールするため、mdmark の表の見出しの行をトップバーの下端に留める
       - class_name: main
         target: '`Stack`'
         value: '`min-width: 0; outline: none`'
@@ -24,6 +25,17 @@ styles:
       - class_name: tabs
         target: '`Tabs`'
         value: '`min-width: 0`'
+      - class_name: tabList
+        target: '`Tabs` の `list`'
+        value: '`flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin`'
+        notes: 種類のタブを折り返さず、収まらない幅ではタブの行の中で横にスクロールさせ、細いスクロールバーを出す
+      - class_name: tab
+        target: '`Tabs` の `tab`'
+        value: '`flex-shrink: 0; white-space: nowrap`'
+      - class_name: tab:focus-visible
+        target: フォーカスしたタブ
+        value: '`outline-offset: rem(-2px)`'
+        notes: 横スクロールの行はタブの外へ出るフォーカスの枠を切るため、枠をタブの内側に描く
       - class_name: panel
         target: '`Tabs.Panel`'
         value: '`min-width: 0`'
