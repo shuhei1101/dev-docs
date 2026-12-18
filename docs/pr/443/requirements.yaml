@@ -1,0 +1,26 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: テストを回すランナーで結合テストの相手を取得する修正で、利用者が画面で文書を参照する流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/interface/IF-155-26.yaml
+    new: false
+    change: constraints の入れる道具・キャッシュ・復元できたとき、overall_flow と結合テスト（バック）の層のフローに、backend-integration の層で PROJECT_INDEX_COMMIT の project-index を認証つきで取得して project_index_clone() のキャッシュの場所へ配置する step と、認証情報の扱いを追加する
+    status: todo
+  - page: docs/test-procedure/TP-155-1.yaml
+    new: false
+    change: TL-2 の prerequisites に、ランナーでは workflow が認証つきで project-index を取得して配置する旨を追加し、TL-6 の external_cost を private のリポジトリのランナーの無料枠の消費に修正する
+    status: todo
+  - page: docs/library/LIB-155-44.yaml
+    new: true
+    change: private のリポジトリを指定した commit で取得する actions/checkout の利用方法（repository・ref・path と認証の入力）を記載する。認証の方式が actions/checkout を使用しない案に決定した場合は行を削除する
+    status: todo
+scope_out:
+  - item: ai-monitor の test.yml が private の knowledge を clone できない事象
+    reason: 別のリポジトリの workflow で、ai-monitor の作業 PR が扱う。認証の方式は統一を判定材料にユーザーへ確認する
+    plan: shuhei1101/ai-monitor#3996
+  - item: mdmark の取得（npx github:shuhei1101/mdmark・git ls-remote）の認証
+    reason: shuhei1101/mdmark は public で、認証なしで取得できる
+    plan: none

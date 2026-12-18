@@ -1,0 +1,14 @@
+project-index の取得用の認証の登録:
+  説明: インターフェース定義設計で決めた方式で、private の shuhei1101/project-index を読み取れる認証情報を発行し、dev-docs の Actions の secret に登録する（推奨の deploy key は gh repo deploy-key add と gh secret set で planner が実行する。PAT の方式に決まった場合は、ユーザーのアカウントでの発行が要るため実行者をユーザーに改める）
+  タグ: [secret, ci, 認証]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 登録のコマンドが失敗したら 1 回やり直し、2 回連続で失敗したら依頼元へ返却する
+  確認方法: gh secret list -R shuhei1101/dev-docs に登録した secret の名前が並び、deploy key の方式なら gh repo deploy-key list -R shuhei1101/project-index に読み取り専用の鍵が並ぶ
+  状態: todo
