@@ -62,6 +62,12 @@ constants:
     usecase: 文書の取得
     summary: 本文の `![{代替テキスト}]({パス})` の画像。パスは空白と `)` を含まず、後ろの `"{タイトル}"` はそのまま残す
     value: '`!\[(?P<alt>[^\]]*)\]\((?P<path>[^)\s]+)(?P<rest>(?:\s+"[^"]*")?)\)`'
+  - name: RELATIVE_LINK
+    title: 本文のリンク
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: 本文の `[{文字}]({パス})` のリンク（画像を除く）。文字はエスケープした `[`・`]` を含め、パスは空白と `)` を含まず、後ろの `"{タイトル}"` はそのまま残す
+    value: '`(?<!!)\[(?P<text>(?:\\.|[^\]\\])*)\]\((?P<path>[^)\s]+)(?P<rest>(?:\s+"[^"]*")?)\)`'
 functions:
   - name: rewrite_text
     title: 本文の書き換え
@@ -102,6 +108,7 @@ functions:
       5. コードブロックの外で、`ISSUE_NUMBER` を `[#{番号}]({issue_url}{番号})` にする（`issue_url` が `None` なら書き換えない）
       6. コードブロック・行内のコードの外で、`ID_LINK` を `[{名前}]({リンク先})` にする。リンク先は参照のリンクと同じ相対パスとアンカー（`{文書の ID}#{項目のパス}` を参照のリンクの取得方法で取得する）。リンク先の取得方法が `None` を返却するリンクは書き換えない
       7. 本文の画像の書き換えで、相対パスの画像を本文の画像の取得の URL にする
+      8. 本文の配信していない先へのリンクの書き換えで、配信している文書を指さない相対リンクを GitHub の URL にする（6 の id のリンクの結果は配信している文書を指すため書き換えない）
     unit_tests:
       - name: test_rewrite_text_when_mermaid
         case: 正常
@@ -382,12 +389,88 @@ functions:
         condition: '`![図](./a.png)`、`source` が空'
         mock: なし
         expected: 書き換わらない
+  - name: rewrite_unserved_links
+    title: 本文の配信していない先へのリンクの書き換え
+    kind: 関数
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    role: 変換
+    summary: Markdown の本文の、配信している文書を指さない相対リンクを、配信元リポジトリの GitHub のファイル・フォルダの URL に書き換える
+    scope: public
+    thread_safe: true
+    args:
+      - name: text
+        title: 本文
+        type: str
+        required: true
+        passing: positional
+        description: Markdown の文字列の値か、Markdown の本文の文書の本文
+      - name: context
+        title: 描画の文脈
+        type: RenderContext
+        required: true
+        passing: positional
+        description: '`source`・`repository`・`image_ref`・`served_paths` と、相対パスの起点（`path`）'
+    returns:
+      type: str
+      description: 配信していない先へのリンクを書き換えた本文
+    process: |-
+      1. `context.source` が空、`context.repository` か `context.image_ref` が `None` なら `text` をそのまま返却する
+      2. コードブロック・行内のコードの外で、`RELATIVE_LINK` に該当するリンクごとに移る先を決める。パスがスキーム（`^[a-z][a-z0-9+.-]*:`。`id:` を含む）を持つ・`/` か `#` で始まる場合は書き換えない
+      3. パスを最初の `#` か `?` で対象と後ろに分ける。対象は URL エンコードを戻して `context.path` のフォルダに `posixpath.join` し、`posixpath.normpath` した配信元の直下からのパスにする（`.` は配信元の直下の空のパス）。結果が `..` で始まる（配信元のフォルダの外へ出る）場合は書き換えない
+      4. 解決したパスが `context.served_paths` にある場合と、`DECISION_PAGE_PREFIX`（`_decisions/`）で始まる場合（検討事項のリンクの書き換えが作るリンク）は書き換えない。id のリンクの書き換えが作る相対パスは配信している文書を指すため、この照合で書き換えない
+      5. URL は `https://github.com/{repository}/{種類}/{image_ref}/{パス}{後ろ}` にする。`{種類}` は対象が `/` で終われば `tree`、それ以外は `blob`。`image_ref` とパスはセグメントごとに URL エンコードし、パスが空なら `/{パス}` を付けない。文字とタイトルはそのまま残す
+    unit_tests:
+      - name: test_rewrite_unserved_links
+        case: 正常
+        summary: 配信していないファイル・フォルダ・アンカー付き
+        condition: '`[設定](project-index.yaml "設定")`・`[フォルダ](docs/)`・`[項目](docs/no-such.md#sec)`、`path` が `README.md`、`source` が `sample`、`repository` が `o/r`、`image_ref` が `abc`、`served_paths` が空'
+        mock: なし
+        expected: '`[設定](https://github.com/o/r/blob/abc/project-index.yaml "設定")`・`[フォルダ](https://github.com/o/r/tree/abc/docs)`・`[項目](https://github.com/o/r/blob/abc/docs/no-such.md#sec)`'
+      - name: test_rewrite_unserved_links_when_served
+        case: 正常
+        summary: 配信している文書（日本語のパスと URL エンコード）
+        condition: '`[手順](../notes/%E6%89%8B%E9%A0%86.md)`・`[手順](../notes/手順.md)`・`[B](./b.yaml)`、`path` が `docs/a.yaml`、`served_paths` に `notes/手順.md` と `docs/b.yaml`、`repository` と `image_ref` あり'
+        mock: なし
+        expected: どれも書き換わらない
+      - name: test_rewrite_unserved_links_when_decision
+        case: 正常
+        summary: 検討事項のリンク
+        condition: '`[D-1](../_decisions/D-1)`、`path` が `docs/a.yaml`、`served_paths` が空、`repository` と `image_ref` あり'
+        mock: なし
+        expected: 書き換わらない
+      - name: test_rewrite_unserved_links_when_not_relative
+        case: 正常
+        summary: 書き換えないリンク
+        condition: '`[a](https://e.example/)`・`[b](id:x)`・`[c](/x)`・`[d](#h)`・`[e](../../out.md)`（`path` が `docs/a.yaml`）・画像 `![f](./f.png)`・行内のコード `` `[g](./g.md)` ``・```` ```md ```` のコードブロックの中の `[h](./h.md)`、`repository` と `image_ref` あり'
+        mock: なし
+        expected: どれも書き換わらない
+      - name: test_rewrite_unserved_links_when_escaped_text
+        case: 正常
+        summary: 文字にエスケープした角括弧
+        condition: '`[A / flows\[正常系\]](x.md)`、`path` が `docs/a.yaml`、`served_paths` が空、`repository` と `image_ref` あり'
+        mock: なし
+        expected: '`[A / flows\[正常系\]](https://github.com/o/r/blob/abc/docs/x.md)`'
+      - name: test_rewrite_unserved_links_when_no_repository
+        case: 正常
+        summary: GitHub のリポジトリかリビジョンが無い
+        condition: '`[設定](../project-index.yaml)`、`repository` が `None` の文脈と、`image_ref` が `None` の文脈と、`source` が空の文脈'
+        mock: なし
+        expected: どれも書き換わらない
+      - name: test_rewrite_text_when_unserved_link
+        case: 正常
+        summary: 本文の書き換えを通した配信していない先へのリンクと id のリンク
+        condition: '`rewrite_text` に `[手順](id:c)`・`[設定](../project-index.yaml)`、`links` と `served_paths` に `c`（パス `notes/手順.md`）、文書のパスが `docs/a.yaml`、`repository` が `o/r`、`image_ref` が `abc`'
+        mock: なし
+        expected: '`[手順](../notes/%E6%89%8B%E9%A0%86.md)`（GitHub の URL にならない）と `[設定](https://github.com/o/r/blob/abc/project-index.yaml)`'
 tags:
   - name: action:変換
     main: true
   - name: topic:markdown
   - name: topic:図
   - name: topic:issue
+  - name: topic:リンク
+  - name: tool:github
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
@@ -395,3 +478,5 @@ notes:
     | `rewrite_images`（本文の画像の書き換え） | 画像・相対パス・リンクの解決・書き換え | 本文の書き換え（`rewrite_text`）、リンク先の引き方（`link_target`）、画面の相対リンクの解決（`doc-body.tsx`） | 別途新規作成。`rewrite_text` はスキーマ駆動の値のみを通り、Markdown の本文の文書には画像のみを書き換えるため、単独で呼べる関数にし、`rewrite_text` からも呼ぶ。`link_target` は文書の ID を引く処理で、ファイルのパスには使えない |
     | `IMAGE_LINK` | 画像・正規表現・リンク | `ID_LINK` | 別途新規作成。先頭の `!` とパスの形式が違う |
     | `link_target` の配信元をまたぐ解決 | 配信元をまたぐ・リンク先 | `link_target` | 既存を広げる。図の `click` も同じ関数を通るため、解決の規則を 1 か所に保つ |
+    | `rewrite_unserved_links`（本文の配信していない先へのリンクの書き換え） | リンク・相対パス・GitHub・書き換え・解決 | `rewrite_images`（本文の画像の書き換え）、`link_target`（リンク先の引き方）、画面の相対リンクの解決（`doc-body.tsx`） | 別途新規作成。`rewrite_images` と解決の基準は同じだが、対象（画像とリンク）・照合（配信している文書）・出力（本文の画像の取得の URL と GitHub の URL）が違う。広げると種類で切り替える引数が増えるため分ける。コードの外を処理する `_outside_code` は使用する |
+    | `RELATIVE_LINK` | リンク・正規表現 | `IMAGE_LINK`・`ID_LINK` | 別途新規作成。`IMAGE_LINK` は先頭の `!` を持つ画像、`ID_LINK` は `id:` のスキームのリンクのみを対象にする |
