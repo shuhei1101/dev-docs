@@ -34,7 +34,7 @@ layers:
       - Linux の `/proc/net/tcp` を参照できること（待ち受けのアドレスの確認）
       - '`127.0.0.1` の空きポートが使用できること（起動のテストが子プロセスで待ち受ける）'
       - 文書の取得の結合テスト（`tests/integration/server/test_get_document.py`）は、`npx -y github:shuhei1101/mdmark#{MDMARK_REF}` で取る mdmark の CLI で図を点検する（`MDMARK_REF` はテストのファイルの定数で、既定は `develop`）。Node 24 以上と、GitHub へのネットワークが要る。mdmark の develop の変更で描画が変わっていないかは、作業 PR のこのテストと画面の結合テストで確認する
-      - '`tests/integration/server/conftest.py` の `PROJECT_INDEX_COMMIT` の project-index を、初回に `${XDG_CACHE_HOME:-~/.cache}/dev-docs/project-index-{短縮 SHA}` へ GitHub から clone して `uv sync --frozen` する（ネットワークと `uv` が要る。端末で動いている project-index は使用しない）'
+      - '`tests/integration/server/conftest.py` の `PROJECT_INDEX_COMMIT` の project-index を、初回に `${XDG_CACHE_HOME:-~/.cache}/dev-docs/project-index-{短縮 SHA}` へ GitHub から clone して `uv sync --frozen` する（ネットワークと `uv` が要る。端末で動いている project-index は使用しない）。project-index は private のため、手元は端末の GitHub の認証で clone し、ランナーは workflow `test.yml` が Actions の secret `PROJECT_INDEX_DEPLOY_KEY` で取得して同じ場所へ配置する'
     run_one:
       label: ファイル
       command: |-
@@ -95,7 +95,7 @@ layers:
         uv run pytest {E2E テストファイルパス} -v
         ```
     location: local
-    external_cost: GitHub Actions のランナーを使用する。public のリポジトリの標準ランナーのため料金は発生しない
+    external_cost: GitHub Actions のランナーを使用する。dev-docs は private のリポジトリのため、標準ランナーの実行時間がアカウントの GitHub Actions の無料枠を消費し、超えた分は課金される
   - id: TL-7
     name: lint
     description: ruff で linter と formatter の check を、basedpyright で型検査を、import-linter で `src/dev_docs` の依存の向きを、`datamodel-codegen --check` で project-index の応答のモデルと OpenAPI の複製の食い違いを、`claude plugin validate` でマーケットプレイスとプラグインの定義の構造を検査する。画面（`frontend/`）は ESLint（Mantine の style props と `style` の値の制限・import の向き・react-hooks・jsx-a11y・複雑さ）と Stylelint（CSS の色・px・フォントの直書きと、テーマに無い CSS 変数の参照の禁止）と tsc の型検査を実行する。`.github/workflows/` の workflow のファイルに actionlint を適用し、`uses:` の action のバージョンが GitHub に実在するかを `gh api` で確認する。型検査はプロジェクト全体に回す。

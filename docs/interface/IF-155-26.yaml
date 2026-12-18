@@ -33,7 +33,7 @@ constraints:
     constraint: '`backend-unit` は `uv run pytest tests/unit/ -v`、`backend-integration` は `uv run pytest {paths か tests/integration/} -v`、`frontend-unit` は `npx vitest run --config frontend/vitest.config.ts --reporter=verbose`、`frontend-integration` は `npx playwright test --config tests/integration/frontend/playwright.config.ts {paths}`'
     notes: 手元の全件実行（テスト実行方法の `run_all`）と同じテストを回す
   - item: 入れる道具
-    constraint: Node.js 24 は全ての層で入れる。uv と Python の依存は `backend-` の層、npm の依存は `frontend-` の層、Chromium は `frontend-integration` だけで入れる。ジョブ `cache` は、層によらず全ての依存と mdmark の CLI と Chromium を入れる（Chromium の OS の依存は入れない）
+    constraint: Node.js 24 は全ての層で入れる。uv と Python の依存は `backend-` の層、npm の依存は `frontend-` の層、Chromium は `frontend-integration` だけで入れ、project-index は `backend-integration` のみで取得する。ジョブ `cache` は、層によらず全ての依存と mdmark の CLI と Chromium を入れる（Chromium の OS の依存は入れず、project-index は取得しない）
     notes: 結合テスト（バック）は mdmark の CLI を `npx` で取るため Node.js が要る
   - item: 回す範囲
     constraint: '`paths` を指定したときは `paths` の結合テストだけを回し、省いたときは層の全件を回す。結合テストでない層に `paths` を指定したとき、`paths` の値が層の結合テストのフォルダの外にあるとき、`..` を含むとき、許可する文字（英数字と `_`・`.`・`/`・`-`・空白。`^[A-Za-z0-9_./ -]+$`）以外を含むときは、テストを回さずに失敗で終える'
@@ -59,6 +59,9 @@ constraints:
   - item: uv が入れる Python
     constraint: 'ジョブ `test`・`cache` の `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定し、`uv sync --frozen` が `.python-version` の Python を `uv python dir` のフォルダへ入れる'
     notes: 既定の `managed` では、ランナーのイメージに同じバージョンの Python があると uv がそれを使用してフォルダを作らず、`actions/cache` の Post の step が `Path Validation Error` でキャッシュを保存しない（規約『Git フックと CI で動かすもの』）
+  - item: project-index の取得
+    constraint: '`backend-integration` の層は、「層の全件を回す」の前に、`tests/integration/server/conftest.py` の `PROJECT_INDEX_COMMIT` の commit の `shuhei1101/project-index` を、Actions の secret `PROJECT_INDEX_DEPLOY_KEY`（project-index の読み取り専用の deploy key の秘密鍵）で取得し、fixture `project_index_clone()` がクローンを探す場所（`${XDG_CACHE_HOME:-$HOME/.cache}/dev-docs/project-index-{SHA の先頭 7 文字}`）へ配置する。secret が無い場合・鍵で読み取れない場合・`PROJECT_INDEX_COMMIT` が 40 桁の commit の SHA でない場合は、テストを回さずに失敗で終える。鍵は step の出力・成果物・取得したクローンの `.git/config` に残さない'
+    notes: project-index は private のリポジトリで、ランナーは認証なしで clone できない。配置した場所に `.git` があり HEAD が `PROJECT_INDEX_COMMIT` に一致するため、fixture は `git clone`・`git fetch` を呼ばずに `uv sync --frozen` のみを実行する。取得は 1 commit のみのため、Actions のキャッシュに保存しない
 overall_flow: |-
   <!-- map -->
 
@@ -77,7 +80,10 @@ overall_flow: |-
       pc -->|"成功・復元できた・layer が backend-integration（if）"| mr
       p -->|"成功・layer が backend-integration（if）"| mr[mdmark の参照先の commit を取得する]
       mr -- 成功 --> mk[mdmark のキャッシュを復元する]
-      mk -- 成功 --> c
+      mk -- 成功 --> pr[project-index の commit を取得する]
+      pr -- 成功 --> pg[project-index を取得する]
+      pg -- 成功 --> pm[project-index を配置する]
+      pm -- 成功 --> c
       n -->|"成功・layer が frontend-（if）"| mc[npm の依存のキャッシュを復元する]
       mc -->|"成功・復元できなかった（if）"| m[npm の依存を入れる]
       mc -->|"成功・復元できた・layer が frontend-integration（if）"| bc
@@ -88,7 +94,7 @@ overall_flow: |-
       bc -->|"成功・復元できた（if）"| bd[Chromium の OS の依存を入れる]
       b -- 成功 --> c
       bd -- 成功 --> c
-      a & n & u & upd & pc & p & mr & mk & mc & m & bc & b & bd & c -->|"失敗（if: always()）"| d[ログを成果物に上げる]
+      a & n & u & upd & pc & p & mr & mk & pr & pg & pm & mc & m & bc & b & bd & c -->|"失敗（if: always()）"| d[ログを成果物に上げる]
       c -->|"成功（if: always()）"| d
     end
     subgraph cache
@@ -153,14 +159,14 @@ flows:
 
       ```mermaid
       flowchart TD
-        s([layer: backend-integration で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv のフォルダを取得する] --> pc[Python と依存のキャッシュを復元する] -->|"復元できなかった（if）"| p[Python の依存を入れる] --> mr[mdmark の参照先の commit を取得する] --> mk[mdmark のキャッシュを復元する] --> c[層の全件を回す]
+        s([layer: backend-integration で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv のフォルダを取得する] --> pc[Python と依存のキャッシュを復元する] -->|"復元できなかった（if）"| p[Python の依存を入れる] --> mr[mdmark の参照先の commit を取得する] --> mk[mdmark のキャッシュを復元する] --> pr[project-index の commit を取得する] --> pg[project-index を取得する] --> pm[project-index を配置する] --> c[層の全件を回す]
         c -- 全件 pass --> d[ログを成果物に上げる] --> e([成功])
       ```
 
       <!-- /map -->
     expected:
-      - 実行の結論が `success`
-      - 成果物 `test-log` があり、pytest の集計の行を持ち、skip の件数が手元の全件実行と同じ
+      - 実行の結論が `success` で、step「project-index を取得する」「project-index を配置する」の結論が `success`
+      - 成果物 `test-log` があり、pytest の集計の行を持ち、skip の件数が手元の全件実行と同じで、fixture `real_index`・`write_index` を使用する結合テストが setup の error にならない
     test: test_normal_when_backend_integration
   - name: 正常系（単体テスト（フロント）の層）
     summary: 単体テスト（フロント）の層の全件が pass して成功で終わる
@@ -220,7 +226,7 @@ flows:
 
       ```mermaid
       flowchart TD
-        s([layer: backend-integration・paths で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv のフォルダを取得する] --> pc[Python と依存のキャッシュを復元する] -->|"復元できなかった（if）"| p[Python の依存を入れる] --> mr[mdmark の参照先の commit を取得する] --> mk[mdmark のキャッシュを復元する] --> c[層の全件を回す]
+        s([layer: backend-integration・paths で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv のフォルダを取得する] --> pc[Python と依存のキャッシュを復元する] -->|"復元できなかった（if）"| p[Python の依存を入れる] --> mr[mdmark の参照先の commit を取得する] --> mk[mdmark のキャッシュを復元する] --> pr[project-index の commit を取得する] --> pg[project-index を取得する] --> pm[project-index を配置する] --> c[層の全件を回す]
         c -- pass --> d[ログを成果物に上げる] --> e([成功])
       ```
 
@@ -355,7 +361,7 @@ flows:
 
       ```mermaid
       flowchart TD
-        s([layer: backend-integration・paths: tests/integration/frontend/ で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv のフォルダを取得する] --> pc[Python と依存のキャッシュを復元する] -->|"復元できなかった（if）"| p[Python の依存を入れる] --> mr[mdmark の参照先の commit を取得する] --> mk[mdmark のキャッシュを復元する] --> c[層の全件を回す]
+        s([layer: backend-integration・paths: tests/integration/frontend/ で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv のフォルダを取得する] --> pc[Python と依存のキャッシュを復元する] -->|"復元できなかった（if）"| p[Python の依存を入れる] --> mr[mdmark の参照先の commit を取得する] --> mk[mdmark のキャッシュを復元する] --> pr[project-index の commit を取得する] --> pg[project-index を取得する] --> pm[project-index を配置する] --> c[層の全件を回す]
         c -->|"失敗（if: always()）"| d[ログを成果物に上げる] --> e([失敗])
       ```
 
@@ -379,6 +385,9 @@ notes:
     | mdmark の参照先の commit を取得する | `tests/integration/server/test_get_document.py` の `MDMARK_REF` を参照し、`git ls-remote` でその参照先が今指す mdmark の commit の SHA を取得して、`MDMARK_REF` と SHA を step の出力にする。`MDMARK_REF` が 40 桁の commit の SHA のときは `git ls-remote` を呼ばず、その値を SHA にする。参照先が無いか、ブランチとタグの両方に一致して commit が 1 つに決定しないときは失敗で終える |
     | mdmark のキャッシュを復元する | `actions/cache` で `~/.npm/_npx` を保存・復元する。`restore-keys` は指定しない |
     | mdmark を取得する | ジョブ `cache` で復元できなかったとき、`npx -y github:shuhei1101/mdmark#{MDMARK_REF} --version` で mdmark の CLI を取得する（結合テスト（バック）と同じ指定の文字列にする） |
+    | project-index の commit を取得する | `tests/integration/server/conftest.py` の `PROJECT_INDEX_COMMIT` を参照し、40 桁の commit の SHA であることを確認して、SHA と、クローンを配置する場所（`${XDG_CACHE_HOME:-$HOME/.cache}/dev-docs/project-index-{SHA の先頭 7 文字}`）を step の出力にする。無い場合と 40 桁の SHA でない場合は失敗で終える |
+    | project-index を取得する | `actions/checkout` で `shuhei1101/project-index` を、`ref` に「project-index の commit を取得する」の SHA、`ssh-key` に Actions の secret `PROJECT_INDEX_DEPLOY_KEY`、`persist-credentials: false`、`path: .project-index` で取得する |
+    | project-index を配置する | `.project-index` を、「project-index の commit を取得する」が出力した場所へ移す |
     | npm の依存のキャッシュを復元する | `actions/cache` で `node_modules` を保存・復元する |
     | npm の依存を入れる | 復元できなかったとき、`npm ci` で直下の依存を入れる |
     | Chromium のキャッシュを復元する | `actions/cache` で `~/.cache/ms-playwright` を保存・復元する |
@@ -420,6 +429,9 @@ refs:
   - to: LIB-155-40
     type: references
     when: uv のキャッシュと uv が入れる Python の扱いを変えるときに、astral-sh/setup-uv の入力を確認する。
+  - to: LIB-155-44
+    type: references
+    when: project-index の取得の入力（`repository`・`ref`・`ssh-key`・`persist-credentials`・`path`）を変える際に、actions/checkout の入力を確認する。
 tags:
   - name: topic:testing
     main: true
