@@ -206,7 +206,9 @@ def _github_url(path: str, context: RenderContext) -> str | None:
     if resolved in context.served_paths or resolved.startswith(DECISION_PAGE_PREFIX):
         return None
     kind = "tree" if target.endswith("/") else "blob"
-    base = f"https://github.com/{context.repository}/{kind}/{quote(context.image_ref or '', safe='')}"
+    base = (
+        f"https://github.com/{context.repository}/{kind}/{quote(context.image_ref or '', safe='')}"
+    )
     # 配信元の直下（`.`）はパスを付けない
     if resolved == ".":
         return f"{base}{suffix}"
