@@ -1298,6 +1298,20 @@ test.describe("本文", () => {
     expect(await page.evaluate(() => (window as unknown as { __spa?: boolean }).__spa)).toBe(true);
   });
 
+  // 画面の API（/_api/）を指す本文のリンクでは、画面を移らない（正常系）
+  test("body_api_link", async ({ page }) => {
+    // 準備
+    const markdown = ["# 文書 1", "", "## 概要", "", "[画像](/_api/sources/sample/files/docs/a.png)", ""].join("\n");
+    await openRendered(page, "/sample/docs/doc-1?rev=develop", {
+      document: ({ source, path }) => ({ body: documentResponse({ source, path, markdown }) }),
+    });
+    // 実行
+    await page.getByRole("link", { name: "画像", exact: true }).click();
+    // 検証
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-1\?rev=develop$/);
+    await expect(page.getByRole("heading", { level: 2, name: "概要" })).toBeVisible();
+  });
+
   // 外の URL は別のタブで開く（正常系）
   test("body_external_link", async ({ page, context }) => {
     // 準備
