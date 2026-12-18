@@ -12,3 +12,17 @@ project-index の取得用の認証の登録:
   失敗時: 登録のコマンドが失敗したら 1 回やり直し、2 回連続で失敗したら依頼元へ返却する
   確認方法: gh secret list -R shuhei1101/dev-docs に登録した secret の名前が並び、deploy key の方式なら gh repo deploy-key list -R shuhei1101/project-index に読み取り専用の鍵が並ぶ
   状態: todo
+develop のキャッシュの作成:
+  説明: マージの squash commit が test.yml と conftest.py を変えるため develop への push で起動する test.yml のジョブ cache の成功を待ち、作業ブランチの実行が復元できる develop の project-index- のキーのキャッシュを作る
+  タグ: [キャッシュ, ci]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 実行の結論が failure なら同じ起動を 1 回やり直し、2 回連続で失敗したら依頼元へ返却する
+  確認方法: gh cache list --ref refs/heads/develop に、project-index- で始まるキーのキャッシュが並ぶ
+  状態: skipped
