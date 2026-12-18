@@ -319,7 +319,12 @@ def test_rewrite_unserved_links() -> None:
     """配信していないファイル・フォルダ・アンカー付き（正常系）。"""
     # 準備
     context = RenderContext(
-        links={}, issue_url=None, path="README.md", source="sample", image_ref="abc", repository="o/r"
+        links={},
+        issue_url=None,
+        path="README.md",
+        source="sample",
+        image_ref="abc",
+        repository="o/r",
     )
     text = '[設定](project-index.yaml "設定") [フォルダ](docs/) [項目](docs/no-such.md#sec)'
     # 実行
@@ -405,7 +410,12 @@ def test_rewrite_unserved_links_when_root_and_query() -> None:
     """配信元の直下と `?` の後ろ（正常系）。"""
     # 準備
     context = RenderContext(
-        links={}, issue_url=None, path="README.md", source="sample", image_ref="abc", repository="o/r"
+        links={},
+        issue_url=None,
+        path="README.md",
+        source="sample",
+        image_ref="abc",
+        repository="o/r",
     )
     # 実行
     result = rewrite_unserved_links("[直下](./) [q](x.md?raw=1)", context)
