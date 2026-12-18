@@ -171,7 +171,7 @@ data_models:
         type: Callable[[str, str], str | None]
         access: 公開
         default: 常に `None` を返却する関数
-        description: 文書の ID と項目のパスから、リンク先の文書でその項目が出す見出しのアンカー（`#` を除く。無ければ `None`）を取得する。参照のリンクと本文の id のリンクのアンカーに使用する
+        description: 文書の ID（別の配信元の文書は `{配信元の ID}/{文書の ID}`）と項目のパスから、リンク先の文書でその項目が出す見出しのアンカー（`#` を除く。無ければ `None`）を取得する。参照のリンクと本文の id のリンクのアンカーに使用する
       - name: decisions
         title: リンクにする検討事項
         type: frozenset[str]
@@ -190,6 +190,24 @@ data_models:
         access: 公開
         default: 'True'
         description: '`False` なら、表の組み立てが表のキーのマーカー（`<!-- dev-docs-table: {表のキー} -->` の行）を出力しない。変換の結果を加工せずに mdmark の文書として書き出す利用者が指定する'
+      - name: foreign_links
+        title: 別の配信元のリンクの引き先
+        type: Mapping[str, Mapping[str, DocumentLink]]
+        access: 公開
+        default: 空
+        description: 配信元の ID から、その配信元の `default_ref` の文書の ID と文書のファイル・本文のファイルのパスからその文書へのリンク。配信元をまたぐ id のリンク（`id:{配信元の ID}/{文書の ID}`）の引き先にする。キーは本文に配信元をまたぐ `id:` があり、配信中の配信元のみ
+      - name: source
+        title: 配信元の ID
+        type: str
+        access: 公開
+        default: '`""`'
+        description: 変換する文書の配信元の ID。本文の画像の URL（`/_api/sources/{source}/files/{パス}`）に入れる。空なら本文の画像を書き換えない（画面の外へ出す Markdown）
+      - name: image_ref
+        title: 画像のリビジョン
+        type: str | None
+        access: 公開
+        default: None
+        description: 本文の画像の URL の `?ref=` に入れるリビジョン（リビジョンを解決した 40 桁の commit、解決できなければ指したリビジョン）。`None` なら `?ref=` を付けない（Git 管理外の配信元・本文のプレビュー）
   - name: ItemHeading
     title: 項目の見出し
     container: features/convert/types.py
@@ -208,6 +226,24 @@ data_models:
         type: str
         access: 公開
         description: スキーマ駆動の変換が見出しを配置するときの値のパス。名前は `.` で繋ぎ（最上位は名前だけ）、配列の要素は `[{位置}]`（0 始まり）、辞書の `sections` の子は `.{キー}` にする（`functions[2]`・`notes.main.py の補足`）
+  - name: ForeignSource
+    title: リンク先の配信元
+    container: features/convert/types.py
+    usecase: 文書の取得
+    role: DTO
+    summary: 配信元をまたぐ id のリンクの引き先にする、別の配信元の表示の設定と `default_ref` の文書
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: view
+        title: 配信元の表示の設定
+        type: SourceView
+        access: 公開
+        description: リンク先の配信元の文書の行（項目の見出しの取得に使用するスキーマ）
+      - name: documents
+        title: 文書
+        type: Sequence[IndexedDocument]
+        access: 公開
+        description: リンク先の配信元の `default_ref` の全ての文書
 enums:
   - name: Shape
     title: セクションの形式
@@ -268,3 +304,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `RenderContext` の項目 `table_key_markers`（表のキーのマーカーを出力するか） | `dev-docs-table`・表のキー・マーカー・`table_key`・`TABLE_KEY` | 変換のサービス（MOD-155-99）の `TABLE_KEY_PATTERN`（変換した後にマーカーの行から表のキーを集めて取り除く） | 別に新規作成する。`TABLE_KEY_PATTERN` は画面の変換の仕上げで表のキーを集める処理で、変換そのものに出力を止めさせる指定ではない |
+    | `ForeignSource` | 配信元・文書の一覧・表示の設定 | `DocumentList`・`SourceView`（project-indexの呼び出しの型） | 別途新規作成。変換が必要とする、表示の設定と文書の組を 1 つの型にまとめる。`DocumentList` はリビジョンの解決の結果を持ち、変換には要らない |
+    | `RenderContext` の `foreign_links`・`source`・`image_ref` | リンクの引き先・配信元・リビジョン | `RenderContext` の `links`・`path` | 既存を広げる。変換が文書の外から受け取る値は描画の文脈に集める |

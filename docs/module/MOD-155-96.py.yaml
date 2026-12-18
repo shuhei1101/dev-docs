@@ -56,6 +56,12 @@ constants:
     usecase: 文書の取得
     summary: 見出しのアンカーにするときに落とす記号（mdmark の見出しの `id` と同じ）
     value: '`[^\w\- ]`'
+  - name: IMAGE_LINK
+    title: 本文の画像
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: 本文の `![{代替テキスト}]({パス})` の画像。パスは空白と `)` を含まず、後ろの `"{タイトル}"` はそのまま残す
+    value: '`!\[(?P<alt>[^\]]*)\]\((?P<path>[^)\s]+)(?P<rest>(?:\s+"[^"]*")?)\)`'
 functions:
   - name: rewrite_text
     title: 本文の書き換え
@@ -94,7 +100,8 @@ functions:
       3. 言語の無いコードブロックのうち、2 行以上で全ての行が `TREE_LINE` に該当し、罫線を持つ行が 1 つ以上あるものの言語を `tree` にする
       4. 値の全体が番号付きの箇条書き（全ての行が `{数}. ` で始まるか、その字下げの続き）なら、`<!-- steps -->`・箇条書き・`<!-- /steps -->` にする
       5. コードブロックの外で、`ISSUE_NUMBER` を `[#{番号}]({issue_url}{番号})` にする（`issue_url` が `None` なら書き換えない）
-      6. コードブロック・行内のコードの外で、`ID_LINK` を `[{名前}]({リンク先})` にする。リンク先は参照のリンクと同じ相対パスとアンカー（`{文書の ID}#{項目のパス}` を参照のリンクの取得方法で取得する）。`links` に無い ID のリンクは書き換えない
+      6. コードブロック・行内のコードの外で、`ID_LINK` を `[{名前}]({リンク先})` にする。リンク先は参照のリンクと同じ相対パスとアンカー（`{文書の ID}#{項目のパス}` を参照のリンクの取得方法で取得する）。リンク先の取得方法が `None` を返却するリンクは書き換えない
+      7. 本文の画像の書き換えで、相対パスの画像を本文の画像の取得の URL にする
     unit_tests:
       - name: test_rewrite_text_when_mermaid
         case: 正常
@@ -176,7 +183,7 @@ functions:
       type: str | None
       description: '`{相対パス}` か `{相対パス}#{アンカー}`。参照先に無ければ `None`'
     process: |-
-      1. 値を最初の `#` で文書の ID と項目のパスに分け、`links` を ID で取得する（無ければ `None`）
+      1. 値を最初の `#` で文書の ID と項目のパスに分ける。文書の ID が `links` にあれば同じ配信元の文書として 2 へ進む。無く、最初の `/` より前が `foreign_links` のキーで、`/` より後ろがその配信元のリンクにあれば、リンク先を `/{配信元の ID}/{リンクの path}`（セグメントごとに URL エンコード）にして 3 へ進む（項目のアンカーは `{配信元の ID}/{文書の ID}` で取得する）。どちらにも無ければ `None`
       2. 相対パスは、文書のパスのフォルダからリンクの先の `path` への相対パス（`/` 区切り・URL エンコード）にする
       3. 項目のパスがあれば、文脈の項目のアンカーの取得方法（`item_anchor`）でアンカーを取得し、アンカーがあれば `#` で付ける（無ければ付けない）
     unit_tests:
@@ -192,6 +199,24 @@ functions:
         condition: '`links` に無い ID'
         mock: なし
         expected: '`None`'
+      - name: test_link_target_when_foreign
+        case: 正常
+        summary: 別の配信元の文書と項目
+        condition: '`plain/p1` と `plain/p1#flow`、`foreign_links` に `plain` の `p1`（パス `docs/文書 1.yaml`）、項目のアンカーの取得方法が `plain/p1`・`flow` に `処理の流れ` を返却する'
+        mock: なし
+        expected: '`/plain/docs/%E6%96%87%E6%9B%B8%201.yaml` と `/plain/docs/%E6%96%87%E6%9B%B8%201.yaml#処理の流れ`'
+      - name: test_link_target_when_foreign_unknown
+        case: 正常
+        summary: 別の配信元に無い文書・配信元
+        condition: '`plain/no-such` と `no-such-source/p1`、`foreign_links` に `plain` の `p1` のみ'
+        mock: なし
+        expected: どちらも `None`
+      - name: test_link_target_when_slash_in_local_id
+        case: 正常
+        summary: '`/` を含む同じ配信元の文書の ID'
+        condition: '`dev/a`、`links` に `dev/a`（パス `dev/a.yaml`）、`foreign_links` に `dev` が無い、文書のパスが `dev/b.yaml`'
+        mock: なし
+        expected: '`a.yaml`（同じ配信元として解決する）'
   - name: link_reference
     title: 参照のリンク
     kind: 関数
@@ -302,9 +327,71 @@ functions:
         condition: '`正常シナリオ（ER 図を読む）`'
         mock: なし
         expected: '`正常シナリオer-図を読む`'
+  - name: rewrite_images
+    title: 本文の画像の書き換え
+    kind: 関数
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    role: 変換
+    summary: Markdown の本文の相対パスの画像を、本文の画像の取得の URL に書き換える
+    scope: public
+    thread_safe: true
+    args:
+      - name: text
+        title: 本文
+        type: str
+        required: true
+        passing: positional
+        description: Markdown の文字列の値か、Markdown の本文の文書の本文
+      - name: context
+        title: 描画の文脈
+        type: RenderContext
+        required: true
+        passing: positional
+        description: '`source`・`image_ref` と、相対パスの起点（`path`）'
+    returns:
+      type: str
+      description: 画像のパスを書き換えた本文
+    process: |-
+      1. `context.source` が空なら `text` をそのまま返却する
+      2. コードブロック・行内のコードの外で、`IMAGE_LINK` に該当する画像ごとに、パスを本文の画像の URL にする。パスがスキーム（`^[a-z][a-z0-9+.-]*:`）を持つ・`/` か `#` で始まる場合は書き換えない
+      3. パスは URL エンコードを戻して `context.path` のフォルダに `posixpath.join` し、`posixpath.normpath` した配信元の直下からのパスにする。結果が `..` で始まる（配信元のフォルダの外へ出る）場合は書き換えない
+      4. URL は `/_api/sources/{source}/files/{パス}`（配信元の ID とパスのセグメントごとに URL エンコード）にし、`context.image_ref` があれば `?ref={リビジョン}`（URL エンコード）を付ける。代替テキストとタイトルはそのまま残す
+    unit_tests:
+      - name: test_rewrite_images
+        case: 正常
+        summary: 相対パスの画像
+        condition: '`![図](./assets/a/fig.png "図 1")`、`source` が `sample`、`path` が `docs/a.yaml`、`image_ref` が 40 桁の commit'
+        mock: なし
+        expected: '`![図](/_api/sources/sample/files/docs/assets/a/fig.png?ref={commit} "図 1")`'
+      - name: test_rewrite_images_when_parent
+        case: 正常
+        summary: 親フォルダと日本語のパス
+        condition: '`![図](../img/%E5%9B%B3.png)`、`path` が `docs/guide/a.md`、`image_ref` が `None`'
+        mock: なし
+        expected: '`![図](/_api/sources/sample/files/docs/img/%E5%9B%B3.png)`（`?ref=` が無い）'
+      - name: test_rewrite_images_when_not_relative
+        case: 正常
+        summary: 書き換えない画像
+        condition: '`![a](https://e.example/a.png)`・`![b](/x.png)`・`![c](../../out.png)`（`path` が `docs/a.yaml`）・行内のコード `` `![d](./d.png)` ``・```` ```md ```` のコードブロックの中の `![e](./e.png)`'
+        mock: なし
+        expected: どれも書き換わらない
+      - name: test_rewrite_images_when_no_source
+        case: 正常
+        summary: 画面の外へ出す Markdown
+        condition: '`![図](./a.png)`、`source` が空'
+        mock: なし
+        expected: 書き換わらない
 tags:
   - name: action:変換
     main: true
   - name: topic:markdown
   - name: topic:図
   - name: topic:issue
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `rewrite_images`（本文の画像の書き換え） | 画像・相対パス・リンクの解決・書き換え | 本文の書き換え（`rewrite_text`）、リンク先の引き方（`link_target`）、画面の相対リンクの解決（`doc-body.tsx`） | 別途新規作成。`rewrite_text` はスキーマ駆動の値のみを通り、Markdown の本文の文書には画像のみを書き換えるため、単独で呼べる関数にし、`rewrite_text` からも呼ぶ。`link_target` は文書の ID を引く処理で、ファイルのパスには使えない |
+    | `IMAGE_LINK` | 画像・正規表現・リンク | `ID_LINK` | 別途新規作成。先頭の `!` とパスの形式が違う |
+    | `link_target` の配信元をまたぐ解決 | 配信元をまたぐ・リンク先 | `link_target` | 既存を広げる。図の `click` も同じ関数を通るため、解決の規則を 1 か所に保つ |

@@ -86,6 +86,13 @@ classes:
             passing: keyword
             description: JSON の本文
             default: None
+          - name: unsupported_on_plain_not_found
+            title: 経路が無い 404 の扱い
+            type: bool
+            required: false
+            default: 'False'
+            passing: keyword
+            description: '`True` なら、`application/problem+json` でない 404 を経路が無いものとして `ProjectIndexUnreachableError`（`kind` が `unsupported`、`reason` が `{メソッド} {パス}`）にする。project-index より後から入った経路の呼び出しが指定する'
         returns:
           type: httpx.Response
           description: 2xx・409 の応答
@@ -96,9 +103,9 @@ classes:
              - そのほかの `httpx.TransportError`: `reason` を例外の文字列
           2. 応答のステータスで分ける。2xx・409 以外は、本文を失敗の本文の読み取りで例外ごとのモデルにする。参照するキーは例外ごとのモデルが宣言したものだけで、JSON として参照できない・検証に通らない本文と、そのキーを宣言しないモデルは、`detail`・`value`・`argument`・`current` を空の文字列、`disabled` を `False`、`errors[]` を空として扱う。検証に通った本文の `null` のキーも同じ値として扱う
              - 2xx・409: 応答を返却する
-             - 404: 例外ごとのモデルで分ける。`models.UnknownSourceErrorProblem` なら `UnknownSourceError`（`source_id` は `value`）、`models.SourceNotServedErrorProblem` なら `SourceNotServedError`（`violations` は `errors[]` の `{path, reason}` を `Violation(path, rule=reason)` にしたもの、`disabled` は応答の `disabled`）、`models.RefNotFoundErrorProblem` なら `RefNotFoundError`（`argument` は応答の `argument`、無ければ `ref`。`value` は応答の `value`）、それ以外（`models.DocumentNotFoundErrorProblem`・`models.DecisionNotFoundErrorProblem`・検証に通らない本文）は `DocumentNotFoundError`（`missing` は `[value]`、`candidates` は空）
+             - 404: `unsupported_on_plain_not_found` が `True` で応答の `Content-Type` が `application/problem+json` でなければ、`ProjectIndexUnreachableError`（`kind` が `unsupported`）を送信する。それ以外は例外ごとのモデルで分ける。`models.UnknownSourceErrorProblem` なら `UnknownSourceError`（`source_id` は `value`）、`models.SourceNotServedErrorProblem` なら `SourceNotServedError`（`violations` は `errors[]` の `{path, reason}` を `Violation(path, rule=reason)` にしたもの、`disabled` は応答の `disabled`）、`models.RefNotFoundErrorProblem` なら `RefNotFoundError`（`argument` は応答の `argument`、無ければ `ref`。`value` は応答の `value`）、それ以外（`models.DocumentNotFoundErrorProblem`・`models.DecisionNotFoundErrorProblem`・検証に通らない本文）は `DocumentNotFoundError`（`missing` は `[value]`、`candidates` は空）
              - 400: `InvalidArgumentError`（`message` は `detail`、`violations` は `errors[]` を `Violation` にしたもの）を送信する
-             - 422: `ProjectIndexRejectedError`（`violations` は `errors[]` を `Violation` にしたもの）を送信する
+             - 422: `models.FileTooLargeErrorProblem` なら `FileTooLargeError`（`message` は `detail`、`limit_bytes`・`size_bytes` は応答の `limitBytes`・`sizeBytes`）を送信する。それ以外は `ProjectIndexRejectedError`（`violations` は `errors[]` を `Violation` にしたもの）を送信する
              - それ以外: `ProjectIndexResponseError`（`address` は `self.address`、`status_code` は応答のステータス、`summary` は本文の先頭 200 文字、`reason` は problem+json の `detail`（`detail` が空の文字列なら `summary`））を送信する
         exceptions:
           - name: ProjectIndexUnreachableError
@@ -834,6 +841,64 @@ classes:
             condition: 応答が `itemVersions` を持たない
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
             expected: 戻り値が空の辞書
+      - name: file
+        title: ファイルの中身の取得
+        kind: メソッド
+        summary: 配信元のリビジョンのファイルを、バイト列と `Content-Type` で返却する
+        scope: public
+        is_async: true
+        thread_safe: true
+        args:
+          - name: source
+            title: 配信元の ID
+            type: str
+            required: true
+            passing: positional
+            description: 問い合わせる配信元
+          - name: path
+            title: ファイルのパス
+            type: str
+            required: true
+            passing: positional
+            description: 配信元のフォルダの直下からのパス
+          - name: ref
+            title: リビジョン
+            type: str | None
+            required: false
+            default: None
+            passing: keyword
+            description: '`None` は配信元の `default_ref`'
+        returns:
+          type: FileContent
+          description: ファイルの中身
+        process: |-
+          1. 呼び出しの共通の手順で `GET /sources/{source}/files/{path}`（パスはセグメントごとに URL エンコード）を `ref` のクエリで呼ぶ。`unsupported_on_plain_not_found` を `True` にする
+          2. 応答の本文のバイト列と `Content-Type` を `FileContent` にして返却する
+        unit_tests:
+          - name: test_file
+            case: 正常
+            summary: ファイルの中身
+            condition: '`source="sample"`・`path="docs/図/a.png"`・`ref="c"`、応答が `image/png` のバイト列'
+            mock: '`httpx.MockTransport` で project-index の応答を返却する'
+            expected: 要求のパスが `/sources/sample/files/docs/%E5%9B%B3/a.png`、クエリが `ref=c`、`content` が応答のバイト列、`media_type` が `image/png`
+          - name: test_file_when_too_large
+            case: 異常
+            summary: 大きさの上限を超える
+            condition: '応答が 422 の problem+json（`title` が `FileTooLargeError`、`limitBytes: 1024`・`sizeBytes: 2048`）'
+            mock: '`httpx.MockTransport` で project-index の応答を返却する'
+            expected: '`FileTooLargeError`（`limit_bytes` が 1024、`size_bytes` が 2048）を送出する'
+          - name: test_file_when_route_missing
+            case: 異常
+            summary: 経路を持たない project-index
+            condition: '応答が `application/json` の 404（`{"detail": "Not Found"}`）'
+            mock: '`httpx.MockTransport` で project-index の応答を返却する'
+            expected: '`ProjectIndexUnreachableError`（`kind` が `unsupported`）を送出する'
+          - name: test_file_when_not_found
+            case: 異常
+            summary: 無いファイル
+            condition: 応答が `application/problem+json` の 404（ファイルが無い例外のモデル、`value` がパス）
+            mock: '`httpx.MockTransport` で project-index の応答を返却する'
+            expected: '`DocumentNotFoundError`（`missing` が `[パス]`）を送出する'
 constants:
   - name: PROJECT_INDEX_DEFAULT
     title: project-index の既定の接続先
@@ -936,3 +1001,5 @@ notes:
     | 失敗の本文の読み取り（内部の関数。成功でない応答の本文を `ProblemDetail` にし、解釈できなければ `None` を返却する） | `Problem`・`problem+json`・`response.json`・失敗の本文 | 呼び出しの共通の手順と書き込みの API のそれぞれの `response.json()` の読み取り | 既存を置き換える。各所の辞書の読み取りを、生成したモデルで検証する 1 つの関数にまとめる |
     | 失敗の本文の違反の取り出し（公開の関数 `problem_errors`。例外ごとのモデルが宣言した `errors[]` を返却する） | `errors`・`ProblemFieldError`・`_violations` | 呼び出しの共通の手順の `errors[]` の読み取り、`commits.py` の `_rejected` の `errors[]` の読み取り | 新規作成し、2 か所から呼ぶ。`errors` を宣言する例外ごとのモデルが多く、型の別名の `ProblemDetail` からは属性で参照できないため、取り出し方を 1 か所にまとめる |
     | 失敗の本文の検証の型（モジュールの `pydantic.TypeAdapter(models.ProblemDetail)`。例外ごとのモデルを `type` で判別して検証する） | `TypeAdapter`・`ProblemDetail`・`validate_json`・判別 | `commits.py` の `_KINDS`・`_REASON`（追加のキーの `TypeAdapter`。この変更で削除する）、応答の検証（モデルのクラスの `model_validate_json` を呼ぶ） | 別に新規作成する。`models.ProblemDetail` は型の別名で応答の検証に指定できず、失敗の本文の読み取りと直コミットの書き込みの 2 か所で同じ型を使用する |
+    | `file`（ファイルの中身の取得） | ファイル・取得・中身 | 文書の詳細の取得（`document`） | 別途新規作成し、呼び出しの共通の手順（`request`）を使用する。応答が JSON でなくバイト列で、検証するモデルが無い |
+    | `request` の `unsupported_on_plain_not_found` | 404・経路・バージョン | `request` の 404 の分け方 | 既存を広げる。例外への変換を 1 か所に保つ |

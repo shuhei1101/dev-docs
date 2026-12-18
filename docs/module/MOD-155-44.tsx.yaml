@@ -16,7 +16,11 @@ components:
         type: SettingsSource
         required: true
         description: 端末の設定の取得の行
-    description: 文言は画面設計の状態と状態の補足
+    description: |-
+      文言は画面設計の状態と状態の補足。
+
+      - バッジは Mantine の `Badge` の `variant="light"` のまま、文字色を状態の色の濃い段階（ライトとダークそれぞれで背景とのコントラスト比 4.5:1 以上になる段階）にする。段階は実装で、結合テストの axe の `color-contrast` が全ての状態に出ない値に決める
+      - 文言は省略せず折り返す（`label` の `white-space` を `normal`、`overflow` を `visible`、`text-overflow` を `clip`、`root` の高さを中身に合わせる）。画面設計の要素『状態』の `overflow`（`type: wrap`）のとおり
     unit_tests:
       - name: test_status_badge
         case: 正常
@@ -30,6 +34,12 @@ components:
         condition: '`configVersion` が `{config: "1", server: "2"}`'
         mock: なし
         expected: '`設定のバージョン 1（project-index が読み込めるのは 2）`'
+      - name: test_status_badge_when_wrapped
+        case: 正常
+        summary: 文言を省略しない
+        condition: '`status` が `pending_reload`'
+        mock: なし
+        expected: '`再読み込み待ち` の要素の `white-space` が `normal`、`text-overflow` が `ellipsis` でない'
 tags:
   - name: topic:設定画面
     main: true

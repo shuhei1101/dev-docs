@@ -161,7 +161,7 @@ functions:
          - `path` が無ければ、一番左のタブのタブの最初の文書。文書が 1 つも無ければ `DocumentNotFoundError`
          - `path` があれば文書のページの特定。無ければ project-indexの呼び出し.文書の詳細の取得（`path` を拡張子を付けずに指定し、`ref`）を呼び、`failure` の `reason` が `invalid_yaml` なら、`markdown` を `None`、`conversion_error` をその `IndexFailure` と同じフィールドの `ConversionError`、`name` を `path`、`kind_title` を `view.documents` の `IndexFailure.kind` の行の文書の行の名前（行が無ければ `IndexFailure.kind`）にして 8 へ進む。それ以外か `DocumentNotFoundError` なら `DocumentNotFoundError`（`missing` に `path`）
       5. project-indexの呼び出し.文書の詳細の取得（文書の `path`・`ref`（`settings_task` を作ったときは `refs_task` の `defaultRef` の行の `commit`）。管理用の YAML の行の文書は `document_id` に文書の ID を指定する）と、`view.decision_folders` があれば project-indexの呼び出し.検討事項の一覧の取得 を同時に呼ぶ
-      6. 変換.描画する を `asyncio.to_thread` で呼ぶ（`item_ranges` は空のリスト。`documents` は `listed.documents`、`linkable` は検討事項の一覧の `linkable`、無ければ空）。`ConvertFailure` なら `markdown` を `None`、`conversion_error` を同じフィールドの `ConversionError` にして 8 へ進む
+      6. 変換.描画する を `asyncio.to_thread` で呼ぶ（`item_ranges` は空のリスト。`documents` は `listed.documents`、`linkable` は検討事項の一覧の `linkable`、無ければ空。`foreign` は文書の値でリンク先の配信元の取得を呼んだ結果。`image_ref` は `view.git` なら文書の取得に使用したリビジョンを解決した commit（解決できなければ指したリビジョン）、そうでなければ `None`）。`ConvertFailure` なら `markdown` を `None`、`conversion_error` を同じフィールドの `ConversionError` にして 8 へ進む
       7. 埋め込みのパスの取り出しのパスごとに project-indexの呼び出し.文書の詳細の取得（`ref`）を同時に呼び、値（文書が無い・`DocumentNotFoundError` のときは `None`）を集めて、変換.仕上げる で `markdown` と `table_keys` を作る
       8. `diff_ref` があり `view.git` なら、文書の一覧の取り出し（`diff_ref`・手順 1 の `refs_task`・`view_task`）で比較元の文書を取り、`diff` を `DocumentDiff(base=diff_ref, ...)` にする。Git 管理外は `diff` を `None` にする
          - `change` は、比較元に同じ ID の文書が無ければ `added`、`version` が違えば `modified`、同じなら `None`
@@ -334,6 +334,18 @@ functions:
         condition: '`path` が `_decisions/D-1`'
         mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
         expected: '`name` が `D-1`、`kind_title` が `None`'
+      - name: test_get_document_when_foreign_link_and_image
+        case: 正常
+        summary: 配信元をまたぐリンクと本文の画像
+        condition: 'sample（`git: true`）の文書の値に `[P](id:plain/p1)` と `![x](./x.png)`、`ref` が `main`（commit `c` に解決する）'
+        mock: project-indexの呼び出しを差し替える
+        expected: '`markdown` に `[P](/plain/{p1 のパス})` と `![x](/_api/sources/sample/files/{文書のフォルダ}/x.png?ref=c)` がある'
+      - name: test_get_document_when_image_not_git
+        case: 正常
+        summary: Git 管理外の配信元の本文の画像
+        condition: 'リビジョンの一覧が `git: false` の配信元の文書の値に `![x](./x.png)`'
+        mock: project-indexの呼び出しを差し替える
+        expected: 画像の URL に `?ref=` が無い
     is_async: true
   - name: not_found_fields
     title: 見つからなかったもの
@@ -427,6 +439,61 @@ functions:
       4. 文書の一覧の保持.共有して取得する（`source_id`・commit・project-indexの呼び出し.文書の一覧の応答の取得を `ref` に commit を指して呼ぶ問い合わせ）で本文を取る
       5. `view` を待ち、文書の一覧の読み取り（本文。`record_kinds` は `view.documents` のうち `records` を持つ行の ID）を `asyncio.to_thread` で呼ぶ
       6. 手順 4 を通ったときは、文書の一覧の保持.保持する（`source_id`・commit・`CachedDocumentList(config_hash=view.config_hash, documents=...)`）を呼ぶ。型にした文書の一覧を返却する
+  - name: collect_foreign_sources
+    title: リンク先の配信元の取得
+    kind: 関数
+    container: features/view/document.py
+    usecase: 文書の取得
+    role: サービス
+    summary: 文書の値が持つ配信元をまたぐ `id:` の配信元ごとに、表示の設定と `default_ref` の文書の一覧を取得する
+    scope: public
+    is_async: true
+    thread_safe: true
+    args:
+      - name: handlers
+        title: ハンドラ
+        type: Handlers
+        required: true
+        passing: positional
+        description: project-indexの呼び出しと文書の一覧の保持
+      - name: source
+        title: 表示中の配信元の ID
+        type: str
+        required: true
+        passing: positional
+        description: 取得の対象から除く配信元
+      - name: value
+        title: 文書の値
+        type: PlainValue
+        required: true
+        passing: positional
+        description: 変換する文書の値（書き換えた YAML の値を含む）
+    returns:
+      type: dict[str, ForeignSource]
+      description: 配信元の ID からリンク先の配信元。配信元をまたぐ `id:` が無ければ空
+    process: |-
+      1. 値を再帰でたどった文字列から、`id:{X}/` の `X`（`id:` の後ろの最初の `/` より前。`ID_LINK` と Mermaid の `click` の `id:` の双方）を集める。無ければ問い合わせずに空を返却する
+      2. project-indexの呼び出し.配信元の一覧の取得のうち、状態が `serving` で `source` でない配信元に該当する `X` を残す
+      3. 残った配信元ごとに、配信元の表示の設定の取得と文書の一覧の取り出し（`ref` は `None`）を同時に呼び、`ForeignSource` にする。`DevDocsError` を送出した配信元は結果から除く（その配信元へのリンクは書き換えない）。配信元の一覧の取得が `DevDocsError` を送出した場合は空を返却する
+    unit_tests:
+      - name: test_collect_foreign_sources
+        case: 正常
+        summary: 配信元をまたぐ `id:` の配信元
+        condition: 値の文字列に `[P](id:plain/p1)`・`click A "id:other/o1"`・`[N](id:no-such/n1)`・`[S](id:a)`、配信元の一覧は `sample`・`plain`・`other` が `serving`、`source` が `sample`
+        mock: project-indexの呼び出しと文書の一覧の取り出しを差し替える
+        expected: キーが `plain`・`other` で、それぞれの文書の一覧を `ref` を `None` で取り出している
+      - name: test_collect_foreign_sources_when_none
+        case: 正常
+        summary: 配信元をまたぐ `id:` が無い
+        condition: 値の文字列に `[S](id:a)` のみ
+        mock: project-indexの呼び出しを差し替え、呼ばれた回数を数える
+        expected: 空で、project-index へ問い合わせていない
+      - name: test_collect_foreign_sources_when_failed
+        case: 異常
+        summary: リンク先の配信元の取得に失敗する
+        condition: '`plain` と `other` を指し、`other` の文書の一覧の取り出しが `RefNotFoundError` を送出する'
+        mock: project-indexの呼び出しと文書の一覧の取り出しを差し替える
+        expected: キーが `plain` のみで、例外を送出しない
 constants:
   - name: DOCUMENT_FETCH_TIMEOUT_SEC
     title: 文書の取得の制限時間
@@ -440,3 +507,8 @@ tags:
   - name: topic:画面
   - name: topic:見つからない画面
   - name: topic:項目
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `collect_foreign_sources`（リンク先の配信元の取得） | 配信元・配信中・文書の一覧・全ての配信元 | 文書の一覧の取り出し（`_document_list`）、全ての配信元の検索、画面の配信中の配信元の取り出し（`serving-sources.ts`） | 別途新規作成し、文書の一覧の取り出しを使用する（保持を共有する）。本文の `id:` から配信元を絞る処理は既存に無い |

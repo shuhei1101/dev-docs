@@ -85,11 +85,12 @@ classes:
       | `SettingsVersionConflictError` | 端末の設定の内容のバージョンの食い違い | `current: str`（project-index の今の内容のバージョン） | 409 |
       | `UpdateFailedError` | 更新のコマンドの失敗 | `command: list[str]`・`stderr: str` | 500 |
       | `ScreenBuildMissingError` | 画面のビルドが無い | - | 503 |
-      | `ProjectIndexUnreachableError` | project-index につながらない | `address: str`・`reason: str`・`kind: Literal["unreachable", "timeout"]`（既定は `unreachable`） | 503 |
+      | `ProjectIndexUnreachableError` | project-index につながらない | `address: str`・`reason: str`・`kind: Literal["unreachable", "timeout", "unsupported"]`（既定は `unreachable`） | 503 |
       | `ProjectIndexRejectedError` | project-index が受け付けない | `violations: list[Violation]` | 422 |
+      | `FileTooLargeError` | ファイルが大きさの上限を超える | `limit_bytes: int`・`size_bytes: int` | 422 |
       | `ProjectIndexResponseError` | project-index の想定しない応答 | `status_code: int`・`summary: str`・`address: str`・`reason: str`（project-index の `detail`。参照できなければ `summary`） | 502 |
 
-      `ProjectIndexUnreachableError` の `message` は `kind` が `unreachable` のとき `project-index（{address}）に接続できませんでした。{reason}`、`timeout` のとき `project-index（{address}）から応答がありませんでした。{reason}`。`next_steps` は `unreachable` のとき `project-index を起動してから、再読み込みしてください。`、`timeout` のとき `しばらく待ってから、再読み込みしてください。`。
+      `ProjectIndexUnreachableError` の `message` は `kind` が `unreachable` のとき `project-index（{address}）に接続できませんでした。{reason}`、`timeout` のとき `project-index（{address}）から応答がありませんでした。{reason}`、`unsupported` のとき `project-index（{address}）がこの要求の経路を持ちません。{reason}`。`next_steps` は `unreachable` のとき `project-index を起動してから、再読み込みしてください。`、`timeout` のとき `しばらく待ってから、再読み込みしてください。`、`unsupported` のとき `project-index を更新してから、再読み込みしてください。`。`FileTooLargeError` の `message` は project-index の `detail`。
       `ProjectIndexResponseError` の画面の API の `detail` は `project-index（{address}）が要求を処理できませんでした。{reason}`（起動の『例外の変換の登録』）。
       読み書きの権限・書き込み・検査・配信元の設定の読み込みのエラーは、それを送信する処理ごと project-index へ移した。
     properties:
@@ -145,8 +146,26 @@ classes:
             condition: '`ProjectIndexUnreachableError(address="http://127.0.0.1:8786", reason="接続を拒否されました（Connection refused）")`'
             mock: なし
             expected: '`message` が `project-index（http://127.0.0.1:8786）に接続できませんでした。接続を拒否されました（Connection refused）`、`details()` が `{"address": …, "reason": …, "kind": "unreachable"}`、`status` が 503'
+          - name: test_project_index_unreachable_error_when_unsupported
+            case: 正常
+            summary: 経路を持たない project-index
+            condition: '`ProjectIndexUnreachableError(address="http://127.0.0.1:8786", reason="GET /sources/sample/files/a.png", kind="unsupported")`'
+            mock: なし
+            expected: '`message` が `project-index（http://127.0.0.1:8786）がこの要求の経路を持ちません。GET /sources/sample/files/a.png`、`next_steps` が `[project-index を更新してから、再読み込みしてください。]`、`status` が 503'
+          - name: test_file_too_large_error
+            case: 正常
+            summary: 大きさの上限を超えるファイル
+            condition: '`FileTooLargeError(message="…", limit_bytes=1024, size_bytes=2048)`'
+            mock: なし
+            expected: '`details()` が `{"limit_bytes": 1024, "size_bytes": 2048}`、`status` が 422'
 tags:
   - name: topic:ユーティリティ
     main: true
   - name: topic:エラー
   - name: tool:mcp
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `FileTooLargeError` | 大きさ・上限・422 | `ProjectIndexRejectedError`（422） | 別途新規作成。上限と大きさを problem+json で返却するため、`violations` しか持たない既存の例外では表せない |
+    | `ProjectIndexUnreachableError` の `kind` の `unsupported` | 経路・更新・503 | `ProjectIndexUnreachableError` | 既存を広げる。503 と `projectIndex` の応答の構造を同じに保つ |

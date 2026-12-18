@@ -80,14 +80,28 @@ classes:
             default: None
             passing: keyword
             description: スキーマ駆動の変換が項目のパスと Markdown の組を入れるリスト（文書の取得の本文の編集の情報に使用する）
+          - name: foreign
+            title: リンク先の配信元
+            type: Mapping[str, ForeignSource]
+            required: false
+            default: 空の辞書
+            passing: keyword
+            description: 配信元の ID から、配信元をまたぐ id のリンクの引き先にする配信元
+          - name: image_ref
+            title: 画像のリビジョン
+            type: str | None
+            required: false
+            default: None
+            passing: keyword
+            description: 本文の画像の URL の `?ref=` に入れるリビジョン。`None` は付けない
         returns:
           type: str | ConvertFailure
           description: Markdown か変換の失敗
         process: |-
           1. `detail.failure` があれば、同じフィールドの `ConvertFailure` を返却する
           2. `detail.markdown` があれば（`converters[]` を指す行の文書）、それを返却する
-          3. 文書の行（`view.row(document.kind)`）を取得し、Markdownの本文かが `True` なら `document.body` を返却する
-          4. それ以外は、スキーマ駆動の変換（スキーマは行の `schema`）の結果を返却する。描画の文脈は、`links` を `documents` の文書ごとに ID・`path`・`body_path` から `DocumentLink`（タイトルはメタデータの `name`、パスは `path`）を取得する辞書、`issue_url` を `view.github_repository` から作った URL（無ければ `None`）、`path` を文書の `path`、`item_anchor` を「ID の文書を `documents` から引き、その値と行の `schema` で項目の見出しを取得し、見出しのアンカーの一覧のその `path` のアンカーを返却する関数（ID の文書・見出しが無ければ `None`。見出しのアンカーの一覧は、描画する 1 件の中で文書ごとに 1 回だけ作る）」、`decisions` を `linkable`、`item_ranges` を引数の `item_ranges` にする
+          3. 文書の行（`view.row(document.kind)`）を取得し、Markdownの本文かが `True` なら、`document.body` を本文の画像の書き換え（描画の文脈は `source` を `view.id`、`image_ref` を引数の `image_ref`、`path` を `document.body_path`（無ければ `document.path`）にしたもの）した値を返却する
+          4. それ以外は、スキーマ駆動の変換（スキーマは行の `schema`）の結果を返却する。描画の文脈は、`links` を `documents` の文書ごとに ID・`path`・`body_path` から `DocumentLink`（タイトルはメタデータの `name`、パスは `path`）を取得する辞書、`issue_url` を `view.github_repository` から作った URL（無ければ `None`）、`path` を文書の `path`、`item_anchor` を「ID の文書を `documents` から引き、その値と行の `schema` で項目の見出しを取得し、見出しのアンカーの一覧のその `path` のアンカーを返却する関数（ID の文書・見出しが無ければ `None`。見出しのアンカーの一覧は、描画する 1 件の中で文書ごとに 1 回だけ作る）」、`decisions` を `linkable`、`item_ranges` を引数の `item_ranges`、`foreign_links` を `foreign` の配信元ごとに `links` と同じように作った辞書、`source` を `view.id`、`image_ref` を引数の `image_ref` にする。`item_anchor` は、`links` に無く `{配信元の ID}/{文書の ID}` の形式の ID を、`foreign` のその配信元の文書と行の `schema` で同じように取得する
         unit_tests:
           - name: test_convert_service_render
             case: 正常
@@ -131,6 +145,18 @@ classes:
             condition: '本文に `[B](id:b#functions[main#2])` と `[B1](id:b#functions[main])` を持つ文書 a と、`functions` が `x-shape: sections`・`x-key: name` で `name: main` の要素を 2 つ持つ文書 b'
             mock: なし
             expected: 文書 a の Markdown に、文書 b の相対パスに `#main-1` を付けたリンクと `#main` を付けたリンクがある
+          - name: test_convert_service_render_when_foreign_link
+            case: 正常
+            summary: 配信元をまたぐ id のリンク
+            condition: '文書の Markdown の文字列の値に `[P](id:plain/p1#flow)`、`foreign` に `plain`（文書 `p1`、パス `docs/p1.yaml`、行のスキーマで `flow` が `x-heading: 処理の流れ`）'
+            mock: なし
+            expected: '`[P](/plain/docs/p1.yaml#処理の流れ)`'
+          - name: test_convert_service_render_when_image
+            case: 正常
+            summary: 本文の画像
+            condition: スキーマ駆動の文書（パス `docs/a.yaml`）の値と、Markdown の本文の文書（本文のファイル `notes/b.md`）の本文に `![x](./x.png)`、`view.id` が `sample`、`image_ref` が `abc`
+            mock: なし
+            expected: それぞれ `![x](/_api/sources/sample/files/docs/x.png?ref=abc)` と `![x](/_api/sources/sample/files/notes/x.png?ref=abc)`
       - name: finish
         title: 仕上げる
         kind: メソッド
