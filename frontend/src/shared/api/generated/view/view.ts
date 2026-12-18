@@ -33,6 +33,7 @@ import type {
   ScreenSearchResult,
   ViewGetDocumentDefaultParams,
   ViewGetDocumentParams,
+  ViewGetFileParams,
   ViewListRefsParams,
   ViewSearchPageParams
 } from '../model';
@@ -386,7 +387,131 @@ export const useViewPostPreview = <TError = HTTPValidationError,
       > => {
       return useMutation(getViewPostPreviewMutationOptions(options), queryClient);
     }
-    export const getViewSearchPageUrl = (source: string,
+    export const getViewGetFileUrl = (source: string,
+    path: string,
+    params?: ViewGetFileParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/_api/sources/${source}/files/${path}?${stringifiedParams}` : `/_api/sources/${source}/files/${path}`
+}
+
+/**
+ * 本文の画像を返却し、見つからなかったときは何が無いかを追加した 404 にする。
+ * @summary Get File
+ */
+export const viewGetFile = async (source: string,
+    path: string,
+    params?: ViewGetFileParams, options?: Parameters<typeof apiClient>[1]): Promise<Blob> => {
+
+  return apiClient<Blob>(getViewGetFileUrl(source,path,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getViewGetFileQueryKey = (source: string,
+    path: string,
+    params?: ViewGetFileParams,) => {
+    return [
+    `/_api/sources/${source}/files/${path}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getViewGetFileQueryOptions = <TData = Awaited<ReturnType<typeof viewGetFile>>, TError = HTTPValidationError>(source: string,
+    path: string,
+    params?: ViewGetFileParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof viewGetFile>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getViewGetFileQueryKey(source,path,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof viewGetFile>>> = ({ signal }) => viewGetFile(source,path,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: source !== null && source !== undefined && path !== null && path !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof viewGetFile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ViewGetFileQueryResult = NonNullable<Awaited<ReturnType<typeof viewGetFile>>>
+export type ViewGetFileQueryError = HTTPValidationError
+
+
+export function useViewGetFile<TData = Awaited<ReturnType<typeof viewGetFile>>, TError = HTTPValidationError>(
+ source: string,
+    path: string,
+    params: undefined |  ViewGetFileParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof viewGetFile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof viewGetFile>>,
+          TError,
+          Awaited<ReturnType<typeof viewGetFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useViewGetFile<TData = Awaited<ReturnType<typeof viewGetFile>>, TError = HTTPValidationError>(
+ source: string,
+    path: string,
+    params?: ViewGetFileParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof viewGetFile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof viewGetFile>>,
+          TError,
+          Awaited<ReturnType<typeof viewGetFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useViewGetFile<TData = Awaited<ReturnType<typeof viewGetFile>>, TError = HTTPValidationError>(
+ source: string,
+    path: string,
+    params?: ViewGetFileParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof viewGetFile>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get File
+ */
+
+export function useViewGetFile<TData = Awaited<ReturnType<typeof viewGetFile>>, TError = HTTPValidationError>(
+ source: string,
+    path: string,
+    params?: ViewGetFileParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof viewGetFile>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getViewGetFileQueryOptions(source,path,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getViewSearchPageUrl = (source: string,
     params: ViewSearchPageParams,) => {
   const normalizedParams = new URLSearchParams();
 

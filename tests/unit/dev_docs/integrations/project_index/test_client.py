@@ -17,8 +17,8 @@ from dev_docs.integrations.project_index.client import (
 )
 from dev_docs.integrations.project_index.types import RefList, SourceConfig
 from dev_docs.shared.errors import (
-    FileTooLargeError,
     DocumentNotFoundError,
+    FileTooLargeError,
     InvalidArgumentError,
     ProjectIndexRejectedError,
     ProjectIndexResponseError,
@@ -1028,7 +1028,9 @@ def test_file(fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClie
     content = asyncio.run(make_client().file("sample", "docs/図/a.png", ref="c"))
     # 検証
     request = fake_index.requests[-1]
-    assert request.url.raw_path.decode().split("?")[0] == "/sources/sample/files/docs/%E5%9B%B3/a.png"
+    assert (
+        request.url.raw_path.decode().split("?")[0] == "/sources/sample/files/docs/%E5%9B%B3/a.png"
+    )
     assert request.url.params.get("ref") == "c"
     assert content.content == b"png"
     assert content.media_type == "image/png"
@@ -1042,7 +1044,12 @@ def test_file_when_too_large(
     fake_index.responses[("GET", "/sources/sample/files/a.png")] = (
         422,
         problem_json(
-            422, "FileTooLargeError", "大きすぎます: a.png", path="a.png", limitBytes=1024, sizeBytes=2048
+            422,
+            "FileTooLargeError",
+            "大きすぎます: a.png",
+            path="a.png",
+            limitBytes=1024,
+            sizeBytes=2048,
         ),
     )
     client = make_client()
@@ -1053,12 +1060,19 @@ def test_file_when_too_large(
     assert (caught.value.limit_bytes, caught.value.size_bytes) == (1024, 2048)
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(problem_json(404, "HttpError", "Not Found"), id="http_error"),
+        pytest.param({"detail": "Not Found"}, id="plain_json"),
+    ],
+)
 def test_file_when_route_missing(
-    fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+    fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient], body: PlainDict
 ) -> None:
     """経路を持たない project-index（異常系）。"""
     # 準備
-    fake_index.responses[("GET", "/sources/sample/files/a.png")] = (404, {"detail": "Not Found"})
+    fake_index.responses[("GET", "/sources/sample/files/a.png")] = (404, body)
     client = make_client()
     # 実行
     with pytest.raises(ProjectIndexUnreachableError) as caught:

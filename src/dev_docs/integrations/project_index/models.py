@@ -404,6 +404,21 @@ class FetchFailedErrorProblem(BaseModel):
     stderr: Annotated[str, Field(title="Stderr")] = ""
 
 
+class FileTooLargeErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:FileTooLargeError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    path: Annotated[str, Field(title="Path")] = ""
+    limit_bytes: Annotated[int, Field(alias="limitBytes", title="Limitbytes")] = 0
+    size_bytes: Annotated[int, Field(alias="sizeBytes", title="Sizebytes")] = 0
+
+
 class GitHubTarget(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
@@ -860,6 +875,28 @@ class SourceDirectCommit(BaseModel):
     on_conflict: OnConflictScript | None = None
 
 
+class Missing2Enum(StrEnum):
+    file = "file"
+
+
+type Missing2 = Annotated[Missing2Enum | None, Field(title="Missing")]
+
+
+class SourceFileNotFoundErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:SourceFileNotFoundError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    path: Annotated[str, Field(title="Path")] = ""
+    missing: Annotated[Missing2, Field(title="Missing")] = None
+    value: Annotated[str | None, Field(title="Value")] = None
+
+
 class SourceNavAuto(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
@@ -902,11 +939,11 @@ class SourceNotReadableErrorProblem(BaseModel):
     ] = []
 
 
-class Missing2Enum(StrEnum):
+class Missing3Enum(StrEnum):
     not_served = "not_served"
 
 
-type Missing2 = Annotated[Missing2Enum | None, Field(title="Missing")]
+type Missing3 = Annotated[Missing3Enum | None, Field(title="Missing")]
 
 
 class SourceNotServedErrorProblem(BaseModel):
@@ -924,7 +961,7 @@ class SourceNotServedErrorProblem(BaseModel):
     ] = []
     disabled: Annotated[bool, Field(title="Disabled")] = False
     errors: Annotated[list[ProblemFieldError] | None, Field(title="Errors")] = None
-    missing: Annotated[Missing2, Field(title="Missing")] = None
+    missing: Annotated[Missing3, Field(title="Missing")] = None
     value: Annotated[str | None, Field(title="Value")] = None
 
 
@@ -1075,11 +1112,11 @@ class UnknownKindErrorProblem(BaseModel):
     kinds: Annotated[list[str], Field(title="Kinds")] = []
 
 
-class Missing3Enum(StrEnum):
+class Missing4Enum(StrEnum):
     source = "source"
 
 
-type Missing3 = Annotated[Missing3Enum | None, Field(title="Missing")]
+type Missing4 = Annotated[Missing4Enum | None, Field(title="Missing")]
 
 
 class UnknownSourceErrorProblem(BaseModel):
@@ -1093,7 +1130,7 @@ class UnknownSourceErrorProblem(BaseModel):
     detail: Annotated[str, Field(title="Detail")]
     next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
     source_id: Annotated[str, Field(alias="sourceId", title="Sourceid")] = ""
-    missing: Annotated[Missing3, Field(title="Missing")] = None
+    missing: Annotated[Missing4, Field(title="Missing")] = None
     value: Annotated[str | None, Field(title="Value")] = None
 
 
@@ -1255,6 +1292,7 @@ class DocumentListItem(BaseModel):
     id: Annotated[str, Field(title="Id")]
     path: Annotated[str, Field(title="Path")]
     kind: Annotated[str, Field(title="Kind")]
+    kind_title: Annotated[str | None, Field(alias="kindTitle", title="Kindtitle")] = None
     name: Annotated[str, Field(title="Name")]
     description: Annotated[str | None, Field(title="Description")] = None
     tags: Annotated[list[str], Field(title="Tags")] = []
@@ -1329,6 +1367,7 @@ type ProblemDetail = Annotated[
     | DocumentNotFoundErrorProblem
     | DocumentReferencedErrorProblem
     | FetchFailedErrorProblem
+    | FileTooLargeErrorProblem
     | InvalidArgumentErrorProblem
     | KindNotServedErrorProblem
     | LastReadNotFoundErrorProblem
@@ -1343,6 +1382,7 @@ type ProblemDetail = Annotated[
     | SettingsVersionMismatchErrorProblem
     | SourceConfigNotPermittedErrorProblem
     | SourceConfigSplitErrorProblem
+    | SourceFileNotFoundErrorProblem
     | SourceNotReadableErrorProblem
     | SourceNotServedErrorProblem
     | SourceNotWritableErrorProblem
@@ -1445,6 +1485,7 @@ class DocumentListEntry(BaseModel):
     id: Annotated[str, Field(title="Id")]
     path: Annotated[str, Field(title="Path")]
     kind: Annotated[str, Field(title="Kind")]
+    kind_title: Annotated[str | None, Field(alias="kindTitle", title="Kindtitle")] = None
     name: Annotated[str, Field(title="Name")]
     description: Annotated[str | None, Field(title="Description")] = None
     tags: Annotated[list[str], Field(title="Tags")] = []

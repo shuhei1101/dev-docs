@@ -284,9 +284,7 @@ def test_build_view_router_when_file_missing(
     ("url", "missing"),
     [
         pytest.param("/_api/sources/unknown/files/a.png", "source", id="source"),
-        pytest.param(
-            "/_api/sources/sample/files/docs/a.png?ref=no-such-branch", "ref", id="ref"
-        ),
+        pytest.param("/_api/sources/sample/files/docs/a.png?ref=no-such-branch", "ref", id="ref"),
     ],
 )
 def test_build_view_router_when_file_source_missing(

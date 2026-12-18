@@ -22,6 +22,7 @@ from dev_docs.integrations.project_index.types import (
     DocumentDetail,
     DocumentList,
     DocumentRow,
+    FileContent,
     IndexedDocument,
     IndexFailure,
     NamedRef,
@@ -36,6 +37,7 @@ from dev_docs.integrations.project_index.types import (
 )
 from dev_docs.shared.errors import (
     DocumentNotFoundError,
+    FileTooLargeError,
     InvalidArgumentError,
     ProjectIndexRejectedError,
     ProjectIndexResponseError,
@@ -58,6 +60,8 @@ REFUSED_REASON = "接続を拒否されました（Connection refused）"
 HTTP_CONFLICT = 409
 HTTP_BAD_REQUEST = 400
 HTTP_NOT_FOUND = 404
+# project-index の失敗の応答の `Content-Type`
+PROBLEM_JSON = "application/problem+json"
 HTTP_UNPROCESSABLE = 422
 SUCCESS_MIN = 200
 SUCCESS_MAX = 299
@@ -170,7 +174,10 @@ class ProjectIndexClient:
         )
 
     def _unreachable(
-        self, reason: str, *, kind: Literal["unreachable", "timeout"] = "unreachable"
+        self,
+        reason: str,
+        *,
+        kind: Literal["unreachable", "timeout", "unsupported"] = "unreachable",
     ) -> ProjectIndexUnreachableError:
         return ProjectIndexUnreachableError(address=self.address, reason=reason, kind=kind)
 
@@ -181,8 +188,14 @@ class ProjectIndexClient:
         *,
         params: Mapping[str, str | int | None] | None = None,
         body: PlainValue = None,
+        unsupported_on_route_not_found: bool = False,
     ) -> httpx.Response:
-        """project-index へ 1 回要求し、つながらない・打ち切った・断られたことを例外に変える。"""
+        """project-index へ 1 回要求し、つながらない・打ち切った・断られたことを例外に変える。
+
+        `unsupported_on_route_not_found` が真なら、経路の無い要求への 404（`HttpError` か
+        problem+json でない本文）を、経路を持たない古い project-index として扱う。
+        project-index に後から入った経路の呼び出しが指定する。
+        """
         query = {key: value for key, value in (params or {}).items() if value is not None}
         timed_out = f"{self.timeout:g} 秒以内に応答がありませんでした"
         try:
@@ -199,6 +212,11 @@ class ProjectIndexClient:
         if SUCCESS_MIN <= status <= SUCCESS_MAX or status == HTTP_CONFLICT:
             return response
         problem = _problem(response)
+        media_type = response.headers.get("content-type", "").split(";")[0].strip()
+        # 経路の無い要求への 404: project-index が返却する HttpError か、problem+json でない本文
+        route_missing = isinstance(problem, models.HttpErrorProblem) or media_type != PROBLEM_JSON
+        if status == HTTP_NOT_FOUND and unsupported_on_route_not_found and route_missing:
+            raise self._unreachable(f"{method} {path}", kind="unsupported")
         # 本文を参照できない・キーを宣言しない・null のときは、文字列を空・`errors[]` を空として扱う
         detail = (problem.detail if problem is not None else None) or ""
         errors = problem_errors(problem)
@@ -223,7 +241,11 @@ class ProjectIndexClient:
                         argument=problem.argument or "ref",
                         value=problem.value,
                     )
-                case models.DocumentNotFoundErrorProblem() | models.DecisionNotFoundErrorProblem():
+                case (
+                    models.DocumentNotFoundErrorProblem()
+                    | models.DecisionNotFoundErrorProblem()
+                    | models.SourceFileNotFoundErrorProblem()
+                ):
                     value = problem.value or ""
                 case _:
                     value = ""
@@ -232,6 +254,10 @@ class ProjectIndexClient:
             )
         if status == HTTP_BAD_REQUEST:
             raise InvalidArgumentError(message=detail, violations=_violations(errors))
+        if status == HTTP_UNPROCESSABLE and isinstance(problem, models.FileTooLargeErrorProblem):
+            raise FileTooLargeError(
+                message=detail, limit_bytes=problem.limit_bytes, size_bytes=problem.size_bytes
+            )
         if status == HTTP_UNPROCESSABLE:
             raise ProjectIndexRejectedError(
                 message=detail or "project-index が要求を受け付けませんでした",
@@ -308,6 +334,20 @@ class ProjectIndexClient:
             params={"ref": ref, "id": document_id},
         )
         return self._validate(models.DocumentValueResponse, response).item_versions
+
+    async def file(self, source: str, path: str, *, ref: str | None = None) -> FileContent:
+        """配信元のリビジョンのファイルを、バイト列と `Content-Type` で返却する。"""
+        encoded = "/".join(_seg(part) for part in path.split("/"))
+        response = await self.request(
+            "GET",
+            f"/sources/{_seg(source)}/files/{encoded}",
+            params={"ref": ref},
+            unsupported_on_route_not_found=True,
+        )
+        return FileContent(
+            content=response.content,
+            media_type=response.headers.get("content-type", "application/octet-stream"),
+        )
 
     async def document(
         self,

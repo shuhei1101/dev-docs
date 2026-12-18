@@ -207,15 +207,16 @@ export const DocBody = ({
       href,
       `${window.location.origin}/${doc.source}/${doc.bodyPath ?? doc.path}`,
     );
-    const prefix = `/${doc.source}/`;
-    if (!url.pathname.startsWith(prefix)) return;
+    // パスの先頭のセグメントが遷移先の配信元。画面の API（`/_api/`）と配信元の無いパスへは移らない
+    const [, encodedSource, ...rest] = url.pathname.split("/");
+    if (!encodedSource || encodedSource === "_api" || rest.length === 0) return;
+    const source = decodeURIComponent(encodedSource);
+    // 同じ配信元はリビジョンと比較元を引き継ぎ、別の配信元はその配信元の既定のリビジョンで開く
+    const sameSource = source === doc.source;
     void navigate({
       to: "/$source/$",
-      params: {
-        source: doc.source,
-        _splat: decodeURIComponent(url.pathname.slice(prefix.length)),
-      },
-      search: { rev: search.rev, base: search.base },
+      params: { source, _splat: decodeURIComponent(rest.join("/")) },
+      search: sameSource ? { rev: search.rev, base: search.base } : {},
     });
   };
 

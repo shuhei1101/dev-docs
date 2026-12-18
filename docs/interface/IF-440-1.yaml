@@ -90,7 +90,7 @@ flows:
     summary: project-index につながらない場合と、project-index がファイルの中身の取得を持たないバージョンの場合に、503 と理由を返却する
     setup:
       - name: Mock
-        description: 'project-index の代わりに、`/sources/{source}/files/` の下にどの経路も持たず、`application/json` の 404（`{"detail": "Not Found"}`）を返却する HTTP サーバーと、接続を断るアドレス'
+        description: 'project-index の代わりに、`/sources/{source}/files/` の下にどの経路も持たず、`type` が `urn:project-index:error:HttpError` の problem+json の 404（`detail` が `Not Found`）を返却する HTTP サーバーと、接続を断るアドレス'
         notes: 1 つ目は shuhei1101/project-index#384 より前の project-index の応答
     flow: |-
       ```mermaid
@@ -101,7 +101,7 @@ flows:
 
         C->>E: GET /_api/sources/sample/files/docs/assets/doc-1/wide.png
         E->>PI: GET /sources/sample/files/docs/assets/doc-1/wide.png
-        PI-->>E: 404 application/json（経路が無い）
+        PI-->>E: 404 problem+json（HttpError。経路が無い）
         E-->>C: 503 problem+json（kind: unsupported）
       ```
     expected:
@@ -196,8 +196,8 @@ constraints:
     constraint: project-index への問い合わせは、文書の取得と同じ制限時間で打ち切り、503（`kind` が `timeout`）を返却する
     decided_by: NFR-155-1#requirements[文書の取得の制限時間]
   - item: ファイルの中身の取得を持たない project-index
-    constraint: project-index が `application/problem+json` でない 404 を返却した場合は、経路が無いものとして 503（`kind` が `unsupported`）を返却する
-    notes: project-index は無い配信元・リビジョン・ファイルに `application/problem+json` の 404 を返却する
+    constraint: project-index が `type` が `urn:project-index:error:HttpError` の problem+json の 404 か、problem+json でない 404 を返却した場合は、経路が無いものとして 503（`kind` が `unsupported`）を返却する
+    notes: project-index は経路が無い要求に `HttpError` の 404 を返却し、無い配信元・リビジョン・ファイルにはそれぞれの例外の `type`（`UnknownSourceError`・`RefNotFoundError`・`SourceFileNotFoundError` など）の 404 を返却する
   - item: 認可
     constraint: 制限なし（`127.0.0.1` でのみ待ち受ける）
     decided_by: NFR-155-1#requirements[待ち受けのアドレス]

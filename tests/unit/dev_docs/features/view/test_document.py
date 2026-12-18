@@ -677,11 +677,6 @@ def _serve_other(fake_index: FakeIndex, source: str, documents: list[PlainDict])
     fake_index.docs[source] = {None: documents}
 
 
-def _paths(fake_index: FakeIndex) -> list[str]:
-    """偽物に届いた要求のパスを、届いた順に並べる。"""
-    return [request.url.path for request in fake_index.requests]
-
-
 def test_collect_foreign_sources(
     fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
@@ -781,9 +776,7 @@ def test_get_document_when_image_not_git(
 ) -> None:
     """Git 管理外の配信元の本文の画像（正常系）。"""
     # 準備
-    document = doc_json(
-        "a", "docs/a.yaml", data={"id": "a", "name": "A", "body": "![x](./x.png)"}
-    )
+    document = doc_json("a", "docs/a.yaml", data={"id": "a", "name": "A", "body": "![x](./x.png)"})
     fake_index.configs["sample"] = config_json(
         "sample",
         documents=[{"id": "rules", "paths": ["docs/*.yaml"], "schema": BODY_SCHEMA}],

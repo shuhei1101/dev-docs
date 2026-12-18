@@ -19,7 +19,7 @@ components:
     description: |-
       文言は画面設計の状態と状態の補足。
 
-      - バッジは Mantine の `Badge` の `variant="light"` のまま、文字色を状態の色の濃い段階（ライトとダークそれぞれで背景とのコントラスト比 4.5:1 以上になる段階）にする。段階は実装で、結合テストの axe の `color-contrast` が全ての状態に出ない値に決める
+      - バッジは Mantine の `Badge` の `variant="light"` のまま、文字色を状態の色の濃い段階（ライトとダークそれぞれで背景とのコントラスト比 4.5:1 以上になる段階）にする。配信中のライトは、最も濃い `green-9` でも背景との差が 4.5:1 に届かないため、`status-badge.module.css` の `serving` のクラスで `green-9` に黒を 20% 混ぜた色にする。その他の状態とダークは Mantine の `light` の文字色（ライトは段階 9、ダークは段階 0）で 4.5:1 以上になる。結合テストの axe の `color-contrast` で全ての状態を確認する
       - 文言は省略せず折り返す（`status-badge.module.css` の `label` のクラスで `white-space` を `normal`、`overflow` を `visible`、`text-overflow` を `clip`、`root` のクラスで高さを中身に合わせ、`Badge` の `classNames` に指定する）。画面設計の要素『状態』の `overflow`（`type: wrap`）のとおり
     unit_tests:
       - name: test_status_badge

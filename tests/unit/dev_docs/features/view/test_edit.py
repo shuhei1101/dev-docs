@@ -621,9 +621,7 @@ def test_preview_document_when_foreign_link_and_image(
     ]
     fake_index.configs["plain"] = config_json("plain")
     fake_index.docs["plain"] = {None: [doc_json("p1", "docs/p1.yaml")]}
-    content = dump_source(
-        {**N1_VALUE, "summary": "[P](id:plain/p1) と ![x](./x.png)"}
-    )
+    content = dump_source({**N1_VALUE, "summary": "[P](id:plain/p1) と ![x](./x.png)"})
     # 実行
     response = _preview(make_handlers(), "notes/n1", content)
     # 検証

@@ -161,25 +161,30 @@ class ProjectIndexUnreachableError(DevDocsError):
     status: ClassVar[int] = 503
     address: str = ""
     reason: str = ""
-    # 接続を断られた（unreachable）か、制限時間の中で応答が無かった（timeout）か
-    kind: Literal["unreachable", "timeout"] = "unreachable"
+    # 接続を断られた（unreachable）か、制限時間の中で応答が無かった（timeout）か、
+    # 要求の経路を持たない古い project-index か（unsupported）
+    kind: Literal["unreachable", "timeout", "unsupported"] = "unreachable"
 
     def __post_init__(self) -> None:
         if not self.message:
-            if self.kind == "timeout":
-                self.message = (
-                    f"project-index（{self.address}）から応答がありませんでした。{self.reason}"
-                )
-            else:
-                self.message = (
-                    f"project-index（{self.address}）に接続できませんでした。{self.reason}"
-                )
+            self.message = (
+                f"project-index（{self.address}）{_UNREACHABLE_MESSAGES[self.kind]}{self.reason}"
+            )
         if not self.next_steps:
-            self.next_steps = [
-                "しばらく待ってから、再読み込みしてください。"
-                if self.kind == "timeout"
-                else "project-index を起動してから、再読み込みしてください。"
-            ]
+            self.next_steps = [_UNREACHABLE_NEXT_STEPS[self.kind]]
+
+
+# project-index につながらない理由ごとの本文（接続先の後ろに続ける）と次の手
+_UNREACHABLE_MESSAGES: dict[str, str] = {
+    "unreachable": "に接続できませんでした。",
+    "timeout": "から応答がありませんでした。",
+    "unsupported": "がこの要求の経路を持ちません。",
+}
+_UNREACHABLE_NEXT_STEPS: dict[str, str] = {
+    "unreachable": "project-index を起動してから、再読み込みしてください。",
+    "timeout": "しばらく待ってから、再読み込みしてください。",
+    "unsupported": "project-index を更新してから、再読み込みしてください。",
+}
 
 
 @dataclass(kw_only=True)
@@ -197,6 +202,15 @@ class ProjectIndexRejectedError(DevDocsError):
 
     status: ClassVar[int] = 422
     violations: list[Violation] = field(default_factory=list)
+
+
+@dataclass(kw_only=True)
+class FileTooLargeError(DevDocsError):
+    """ファイルが project-index の大きさの上限を超える。`message` は project-index の `detail`。"""
+
+    status: ClassVar[int] = 422
+    limit_bytes: int = 0
+    size_bytes: int = 0
 
 
 @dataclass(kw_only=True)
