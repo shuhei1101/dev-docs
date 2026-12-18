@@ -1165,6 +1165,43 @@ flows:
       - n1 の `markdown` に `[設定](../project-index.yaml)` がそのままある
       - '`conversionError` が `null`'
     test: test_normal_when_unserved_link_kept_without_github
+  - name: 正常系（変換が作るリンクと URL エンコードしたパスのリンクを GitHub の URL にしない）
+    summary: '`id:` のリンクを書き換えた相対パス・検討事項のリンクと、配信している日本語のファイル名の文書を URL エンコードしたパスで指すリンクを、GitHub の URL に書き換えない'
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: GitHub のリポジトリ
+        description: 正常系（本文の配信していない先へのリンクを GitHub の URL にする）と同じ sample の `github.repository`
+        notes: '-'
+      - name: 日本語のファイル名の文書
+        description: sample の `notes/files.yaml` の `files[]` に `手順.md` の行を加え、`notes/手順.md` を配置する（文書 c）
+        notes: 行 `notes` は正常系（本文のファイルのパスで引く）の行
+      - name: id のリンクとエンコードしたパスのリンクを持つ文書
+        description: sample の文書 1（`docs/doc-1.yaml`）の Markdown の文字列の値に `[文書 2](id:{文書 2 の ID})`・`[手順](id:{文書 c の ID})`・`[手順のパス](../notes/%E6%89%8B%E9%A0%86.md)`・`[手順の生のパス](../notes/手順.md)` を配置する
+        notes: '-'
+      - name: decisions を持つ文書
+        description: '正常系（decisions を検討事項のリンクにする）と同じ話し合いの記録のフォルダと、`decisions: [D-1, D-2, D-3]` を持つ文書 6'
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+
+        C->>E: GET /_api/sources/sample/docs/docs/doc-1.yaml?ref=main
+        E->>E: id のリンクを相対パスにし、配信していない先へのリンクの書き換えの対象から除く
+        E->>E: 相対リンクの URL エンコードを戻して文書の一覧と照合する
+        E-->>C: 200（文書 1）
+        C->>E: GET /_api/sources/sample/docs/{文書 6 のパス}?ref=main
+        E-->>C: 200（文書 6）
+      ```
+    expected:
+      - 文書 1 の `markdown` の `[文書 2](…)` と `[手順](…)` が、正常系（本文の id のリンクを解決する）と同じ文書の相対パスを指し、`https://github.com/` を含まない
+      - 文書 1 の `markdown` の `[手順のパス](../notes/%E6%89%8B%E9%A0%86.md)` と `[手順の生のパス](../notes/手順.md)` は書き換わらない
+      - 文書 6 の `markdown` の `[D-1](…)` が `_decisions/D-1` への相対パスのままで、`https://github.com/` を含まない
+      - '`conversionError` が `null`'
+    test: test_normal_when_generated_link_kept
 lead: '配信元の文書を変換した Markdown とタブ・サイドバー・差分の項目・画面の状態を返却する文書の取得の入出力を定め、文書の取得を修正するときに参照する。'
 identifier: get_document
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
@@ -1455,8 +1492,8 @@ constraints:
     constraint: スキーマ駆動の変換の Markdown の文字列の値と、Markdown の本文の文書の、コードブロック・行内のコードの外の `![{代替テキスト}]({相対パス})` を、文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダを基準に配信元の直下からのパスへ解決し、`/_api/sources/{source}/files/{パス}?ref={commit}` にする。`{commit}` はリビジョンを解決した commit（リビジョンの一覧の `commit` の値。解決できない場合は指したリビジョン）。リビジョンの一覧の `git` が `false` の配信元（Git 管理外・読み書きの方法が `disk`）は `?ref=` を付けない
     notes: スキーム（`https:` など）を持つパス・`/` で始まるパス・配信元のフォルダの外へ出るパスは書き換えない。`converters[]` の出力は書き換えない。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit にする
   - item: 本文の配信していない先へのリンク
-    constraint: スキーマ駆動の変換の Markdown の文字列の値と、Markdown の本文の文書の、コードブロック・行内のコードの外の `[{文字}]({相対パス})`（画像を除く）を、文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダを基準に配信元の直下からのパスへ解決し、同じリビジョンの文書の一覧の文書のパス・本文のファイルのパスのどれにも一致しなければ `https://github.com/{github.repository}/{種類}/{commit}/{パス}` にする。`{種類}` はリンクのパスが `/` で終われば `tree`（`{パス}` の末尾の `/` を除く）、それ以外は `blob`。`{commit}` は本文の画像と同じリビジョンを解決した commit。リンクの `#` 以降は URL の末尾に残し、照合は `#`・`?` より前のパスで行う
-    notes: 配信元に `github.repository` が無い場合と、リビジョンの一覧の `git` が `false` の配信元は書き換えない。スキーム（`https:`・`id:` など）を持つリンク・`/` または `#` で始まるリンク・配信元のフォルダの外へ出るリンクは書き換えない。配信している文書を指すリンクは画面が文書の画面で開くため書き換えない。`/` で終わらないフォルダのパスは `blob` になり、GitHub がフォルダの画面へ移す。`converters[]` の出力は書き換えない。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit と文書の一覧にする
+    constraint: スキーマ駆動の変換の Markdown の文字列の値と、Markdown の本文の文書の、コードブロック・行内のコードの外の `[{文字}]({相対パス})`（画像を除く）を、文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダを基準に配信元の直下からのパスへ解決し、同じリビジョンの文書の一覧の文書のパス・本文のファイルのパスのどれにも一致しなければ `https://github.com/{github.repository}/{種類}/{commit}/{パス}` にする。`{種類}` はリンクのパスが `/` で終われば `tree`（`{パス}` の末尾の `/` を除く）、それ以外は `blob`。`{commit}` は本文の画像と同じリビジョンを解決した commit。リンクの `#` 以降は URL の末尾に残し、照合は `#`・`?` より前のパスを、本文の画像と同じく URL エンコードを戻してから行う
+    notes: 配信元に `github.repository` が無い場合と、リビジョンの一覧の `git` が `false` の配信元は書き換えない。スキーム（`https:`・`id:` など）を持つリンク・`/` または `#` で始まるリンク・配信元のフォルダの外へ出るリンクは書き換えない。配信している文書を指すリンクは画面が文書の画面で開くため書き換えない。`/` で終わらないフォルダのパスは `blob` になり、GitHub がフォルダの画面へ移す。`converters[]` の出力は書き換えない。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit と文書の一覧にする。変換が作るリンク（`id:` のリンクを書き換えた相対パスと、`decisions` の検討事項の `_decisions/{ID}` へのリンク）は書き換えない
 refs:
   - to: SC-155-10
     item: scenarios[異常シナリオ（project-index につながらない）]
