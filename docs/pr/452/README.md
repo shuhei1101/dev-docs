@@ -1,8 +1,8 @@
-# 画面のストーリーの layout-transition の発生元を特定し、文書の画面の狭い幅で表のメニューのボタンを本文に重ねない
+# 画面のストーリーの layout-transition の発生元を特定し、文書の画面の狭い幅で目次を出すボタンを本文に重ねない
 
 ## 概要
 
-Storybook のストーリーで Impeccable の `layout-transition`（`transition: padding`）が出る発生元を特定して解消または除外の理由を記載し、画面幅 390px の文書の画面で表のメニューのボタンが本文の文字に重ならないようにする。
+Storybook のストーリーで Impeccable の `layout-transition`（`transition: padding`）が出る発生元を特定して解消または除外の理由を記載し、画面幅 390px の文書の画面で目次を出すボタンが本文の文字に重ならないようにする（[shuhei1101/mdmark#960](https://github.com/shuhei1101/mdmark/issues/960) で解消する）。
 
 ## 背景
 
