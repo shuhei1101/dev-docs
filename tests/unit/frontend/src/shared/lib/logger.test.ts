@@ -9,7 +9,7 @@ test("test_create_logger", () => {
   logger.error("api_failed", { status: 500, error: new Error("x") });
 
   expect(sink.error).toHaveBeenCalledTimes(1);
-  const line = JSON.parse(sink.error.mock.calls[0][0] as string);
+  const line = JSON.parse(sink.error.mock.calls[0]?.[0] as string);
   expect(line.level).toBe("error");
   expect(line.event).toBe("api_failed");
   expect(line.status).toBe(500);

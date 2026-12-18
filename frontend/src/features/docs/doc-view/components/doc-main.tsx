@@ -133,7 +133,7 @@ export const DocMain = ({ emptyTab, busy, ...content }: Props) => (
     tabIndex={-1}
     gap="md"
     py="lg"
-    className={classes.main}
+    className={classes["main"]}
     aria-busy={busy}
   >
     <DocBreadcrumb

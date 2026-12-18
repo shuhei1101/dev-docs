@@ -45,12 +45,12 @@ test("test_upsert", () => {
 
   upsert("sample", edit({ values: { tags: ["topic:b"] } }), "aaa1111");
   upsert("sample", edit({ values: { tags: ["topic:c"] } }), "aaa1111");
-  const afterSecond = usePendingEditsStore.getState().bySource.sample;
+  const afterSecond = usePendingEditsStore.getState().bySource["sample"];
   upsert("sample", edit({ values: { tags: ["topic:a"] } }), "aaa1111");
 
   expect(afterSecond).toHaveLength(1);
   expect(afterSecond?.[0]?.values).toEqual({ tags: ["topic:c"] });
-  expect(usePendingEditsStore.getState().bySource.sample ?? []).toHaveLength(0);
+  expect(usePendingEditsStore.getState().bySource["sample"] ?? []).toHaveLength(0);
 });
 
 test("test_upsert_when_base_commit", () => {
@@ -58,12 +58,12 @@ test("test_upsert_when_base_commit", () => {
 
   upsert("sample", edit(), "aaa1111");
   upsert("sample", edit({ key: "tags:n2:update", docId: "n2" }), "bbb2222");
-  const afterSecond = usePendingEditsStore.getState().baseCommitBySource.sample;
+  const afterSecond = usePendingEditsStore.getState().baseCommitBySource["sample"];
   remove("sample", "tags:n1:update");
   remove("sample", "tags:n2:update");
 
   expect(afterSecond).toBe("aaa1111");
-  expect(usePendingEditsStore.getState().baseCommitBySource.sample).toBeUndefined();
+  expect(usePendingEditsStore.getState().baseCommitBySource["sample"]).toBeUndefined();
 });
 
 test("test_rebase", () => {
@@ -79,8 +79,8 @@ test("test_rebase", () => {
   );
 
   expect(dropped).toEqual([]);
-  expect(usePendingEditsStore.getState().bySource.sample).toHaveLength(2);
-  expect(usePendingEditsStore.getState().baseCommitBySource.sample).toBe("ccc3333");
+  expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
+  expect(usePendingEditsStore.getState().baseCommitBySource["sample"]).toBe("ccc3333");
 });
 
 test("test_rebase_when_latest_changed", () => {
@@ -95,8 +95,8 @@ test("test_rebase_when_latest_changed", () => {
   const dropped = rebase("sample", "ccc3333", { tags: { n1: { tags: ["topic:x"] } } }, {});
 
   expect(dropped.map((item) => item.key)).toEqual(["tags:n1:update"]);
-  expect((usePendingEditsStore.getState().bySource.sample ?? []).map((item) => item.op)).toEqual(["add"]);
-  expect(usePendingEditsStore.getState().baseCommitBySource.sample).toBe("ccc3333");
+  expect((usePendingEditsStore.getState().bySource["sample"] ?? []).map((item) => item.op)).toEqual(["add"]);
+  expect(usePendingEditsStore.getState().baseCommitBySource["sample"]).toBe("ccc3333");
 });
 
 test("test_rebase_when_body_changed", () => {
@@ -115,5 +115,5 @@ test("test_rebase_when_body_changed", () => {
   const dropped = rebase("sample", "ccc3333", {}, { n1: { summary: "X", "@file": "title: n1\n" } });
 
   expect(dropped.map((item) => item.key)).toEqual(["body:n1:summary"]);
-  expect((usePendingEditsStore.getState().bySource.sample ?? []).map((item) => item.key)).toEqual(["body:n1:@file"]);
+  expect((usePendingEditsStore.getState().bySource["sample"] ?? []).map((item) => item.key)).toEqual(["body:n1:@file"]);
 });

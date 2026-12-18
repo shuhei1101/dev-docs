@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const SCREEN_PORT = 5199;
 const STORYBOOK_PORT = 6199;
-const reuse = process.env.DEV_DOCS_REUSE_SERVER === "1";
+const reuse = process.env["DEV_DOCS_REUSE_SERVER"] === "1";
 
 export const SCREEN_URL = `http://127.0.0.1:${SCREEN_PORT}`;
 export const STORYBOOK_URL = `http://127.0.0.1:${STORYBOOK_PORT}`;

@@ -34,7 +34,7 @@ test("test_handle_app_error", async () => {
   expect(toast.error).toHaveBeenCalledTimes(1);
   expect(toast.error).toHaveBeenCalledWith("x");
   expect(logger.error).toHaveBeenCalledTimes(1);
-  expect(vi.mocked(logger.error).mock.calls[0][0]).toBe("app_error");
+  expect(vi.mocked(logger.error).mock.calls[0]?.[0]).toBe("app_error");
 });
 
 test("test_handle_app_error_when_message", async () => {

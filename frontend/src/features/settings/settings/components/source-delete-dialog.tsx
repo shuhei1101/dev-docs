@@ -18,7 +18,7 @@ type Props = {
   sources: SettingsSourceRow[];
   index: number;
   /** 端末の設定の取得の `version`（保存の `expectedVersion` にする） */
-  version?: string | null;
+  version?: string | null | undefined;
 };
 
 const folderOf = (file: string | undefined): string =>

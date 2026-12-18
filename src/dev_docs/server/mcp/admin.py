@@ -87,7 +87,7 @@ def _register[RequestT: BaseModel, ResultT](
             logger.exception("ツールの処理に失敗した（%s）", name)
             raise
 
-    tool.__signature__ = _signature(model)  # type: ignore[attr-defined]
+    tool.__signature__ = _signature(model)
     tool.__doc__ = description
     mcp.tool(name=name, description=description, annotations=TOOL_ANNOTATIONS[name])(tool)
 

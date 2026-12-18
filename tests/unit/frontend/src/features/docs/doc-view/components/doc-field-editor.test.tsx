@@ -48,7 +48,7 @@ const renderEditor = (target: DocumentEdit = edit, onMarkdownOpen = vi.fn()) =>
   );
 
 const pendingValues = () =>
-  (usePendingEditsStore.getState().bySource.s ?? []).map((item) => item.values);
+  (usePendingEditsStore.getState().bySource["s"] ?? []).map((item) => item.values);
 
 test("test_doc_field_editor", async () => {
   renderEditor();

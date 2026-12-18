@@ -31,8 +31,8 @@ def test_build_lifespan() -> None:
         events.append("aclose")
 
     lifespan = build_lifespan(
-        [_fake_mcp("admin", events)],  # type: ignore[list-item]
-        project_index=SimpleNamespace(aclose=aclose),  # type: ignore[arg-type]
+        [_fake_mcp("admin", events)],  # pyright: ignore[reportArgumentType]
+        project_index=SimpleNamespace(aclose=aclose),  # pyright: ignore[reportArgumentType]
     )
 
     async def scenario() -> list[str]:

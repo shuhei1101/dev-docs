@@ -67,7 +67,7 @@ type SidePanel = NonNullable<DocViewSearch["panel"]>;
 export const DocViewScreen = () => {
   const params = useParams({ strict: false }) as {
     source: string;
-    _splat?: string;
+    _splat?: string | undefined;
   };
   const search = useSearch({ strict: false }) as DocViewSearch;
   const { source } = params;
@@ -160,7 +160,7 @@ export const DocViewScreen = () => {
   );
 
   return (
-    <div className={classes.screen}>
+    <div className={classes["screen"]}>
       <SkipLink />
       <Topbar
         screen="doc-view"
@@ -180,7 +180,7 @@ export const DocViewScreen = () => {
         onSidebarOpen={() => open("drawer")}
         onColorSchemeToggle={toggleColorScheme}
       />
-      <div className={classes.tabs}>
+      <div className={classes["tabs"]}>
         <DocTabs
           tabs={doc.tabs}
           currentIndex={
@@ -191,7 +191,7 @@ export const DocViewScreen = () => {
           onEmptyTab={(tab) => setEmpty({ tab, path: doc.path })}
         />
       </div>
-      <div className={classes.columns}>
+      <div className={classes["columns"]}>
         {sidebarOpen ? (
           <>
             <div
@@ -200,14 +200,14 @@ export const DocViewScreen = () => {
               data-scroll-restoration-id="doc-sidebar"
               // 幅は利用者がスプリッターで変えた値（CSS px）
               style={{ "--doc-sidebar-width": rem(sidebarWidth) } as CSSProperties}
-              className={classes.sidebar}
+              className={classes["sidebar"]}
             >
-              <div className={classes.sidebarHead}>
+              <div className={classes["sidebarHead"]}>
                 <SidebarToggle open onOpenChange={setSidebarOpen} />
               </div>
               {sidebar()}
             </div>
-            <div className={classes.resizer}>
+            <div className={classes["resizer"]}>
               <SidebarResizer
                 width={sidebarWidth}
                 onWidthChange={setSidebarWidth}
@@ -215,14 +215,14 @@ export const DocViewScreen = () => {
             </div>
           </>
         ) : (
-          <div className={classes.closedToggle}>
+          <div className={classes["closedToggle"]}>
             <SidebarToggle open={false} onOpenChange={setSidebarOpen} />
           </div>
         )}
         <div
           id="doc-scroll"
           data-scroll-restoration-id="doc-body"
-          className={classes.scroll}
+          className={classes["scroll"]}
         >
           <DocMain
             doc={doc}

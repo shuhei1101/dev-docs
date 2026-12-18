@@ -81,24 +81,24 @@ export const WholeFileEditor = ({ source, path, docId, markdown, edit }: Props) 
     upsertBodyEdit(source, edit, { path: WHOLE_FILE, label: "ファイル全体", before: edit.source, value });
   const revert = () => usePendingEditsStore.getState().remove(source, bodyEditKey(edit, WHOLE_FILE));
   return (
-    <Stack gap="sm" className={classes.container}>
+    <Stack gap="sm" className={classes["container"]}>
       {invalid && (
         <Alert color="red" role="alert" icon={<CircleAlert aria-hidden="true" />} title="YAML として解析できません">
           {error.line} 行 {error.column} 列: {error.detail}。このままでは差分確認とコミットでエラーが発生します。
         </Alert>
       )}
-      <div className={classes.columns}>
-        <Stack gap="xs" className={classes.editorColumn}>
+      <div className={classes["columns"]}>
+        <Stack gap="xs" className={classes["editorColumn"]}>
           <Group gap="xs" wrap="nowrap">
-            <Input.Label htmlFor="whole-file" className={classes.fileLabel}>
+            <Input.Label htmlFor="whole-file" className={classes["fileLabel"]}>
               {edit.filePath}
             </Input.Label>
             {pending !== undefined && (
               <>
-                <Badge variant="outline" className={classes.noShrink}>
+                <Badge variant="outline" className={classes["noShrink"]}>
                   変更あり
                 </Badge>
-                <Button variant="subtle" className={classes.revert} onClick={revert}>
+                <Button variant="subtle" className={classes["revert"]} onClick={revert}>
                   元に戻す
                 </Button>
               </>
@@ -110,11 +110,11 @@ export const WholeFileEditor = ({ source, path, docId, markdown, edit }: Props) 
             error={invalid}
             autosize
             minRows={20}
-            classNames={{ input: classes.editor }}
+            classNames={{ input: classes["editor"] }}
             onChange={(event) => set(event.target.value)}
           />
         </Stack>
-        <Paper component="section" aria-label="プレビュー" withBorder p="sm" className={classes.preview}>
+        <Paper component="section" aria-label="プレビュー" withBorder p="sm" className={classes["preview"]}>
           {edit.language === "markdown" ? (
             <MarkdownPreview markdown={deferred} docId={docId} />
           ) : (

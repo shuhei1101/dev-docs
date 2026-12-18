@@ -56,7 +56,7 @@ test("test_source_table_when_outside_read_disabled", async () => {
   const notes = await screen.findAllByText("範囲の外から参照できません");
 
   expect(notes).toHaveLength(1);
-  expect(notes[0].closest("[data-row-key]")).toHaveAttribute("data-row-key", "0");
+  expect(notes[0]?.closest("[data-row-key]")).toHaveAttribute("data-row-key", "0");
 });
 
 test("test_source_table_when_tooltip", async () => {
@@ -85,7 +85,7 @@ test("test_source_table_when_state", async () => {
     table.emit("mdmark-table-state", changed);
   });
 
-  expect(createTableStateStore(STATE_KEY).getState().states.sources).toEqual(changed);
+  expect(createTableStateStore(STATE_KEY).getState().states["sources"]).toEqual(changed);
   expect(table.countOf("state")).toBe(1);
   expect(table.valueOf("state")).toEqual(saved);
 });

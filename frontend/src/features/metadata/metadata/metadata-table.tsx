@@ -299,7 +299,7 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
   if (error !== null) return <TableLoadFailed error={error} />;
 
   return (
-    <Stack gap="xs" className={classes.root}>
+    <Stack gap="xs" className={classes["root"]}>
       {kind.id === "config" && (
         <Text size="xs" c="dimmed">
           配信元の設定はこの画面では参照のみです。修正するときは project-index.yaml を編集してください。
@@ -324,7 +324,7 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
             noMatch={words !== "" && matched.length === 0 && kind.rows.length > 0}
             count={words === "" ? `${total} 件` : `${rows.length} / ${total} 件`}
           />
-          <div className={classes.root}>
+          <div className={classes["root"]}>
             <mdmark-table ref={tableRef} aria-label={`${kind.title}の表`} />
           </div>
         </>
@@ -341,7 +341,7 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
             deleted={deleted}
             canDelete={kind.canDelete && row.editable}
             hasPath={kind.columns.some((column) => column.key === "path")}
-            pathText={toText(updates.get(row.id)?.values.path as CellValue | undefined ?? row.values.path)}
+            pathText={toText(updates.get(row.id)?.values["path"] as CellValue | undefined ?? row.values["path"])}
             containerOf={containerOf}
             showActions={kind.canDelete}
             onToggleDelete={() => toggleDelete(row, label)}
@@ -403,11 +403,11 @@ const RowPortals = ({
       {hasPath &&
         createPortal(
           row.docPath ? (
-            <AnchorLink to="/$source/$" params={{ source, _splat: row.docPath }} className={classes.path}>
+            <AnchorLink to="/$source/$" params={{ source, _splat: row.docPath }} className={classes["path"]}>
               {pathText}
             </AnchorLink>
           ) : (
-            <span className={classes.path}>{pathText}</span>
+            <span className={classes["path"]}>{pathText}</span>
           ),
           containerOf(row.id, "path"),
         )}

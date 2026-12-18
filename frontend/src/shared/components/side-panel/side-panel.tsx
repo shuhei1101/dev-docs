@@ -17,7 +17,7 @@ type Props = {
   size: "xs" | "sm" | "md" | "lg";
   narrowHeight: SidePanelHeight;
   /** 本文の領域に足すクラス（低い画面でパネル全体をスクロールする指定など） */
-  bodyClassName?: string;
+  bodyClassName?: string | undefined;
   /** 狭い幅でパネルの下に残すボタンの行（広い幅は本文の末尾に並べる） */
   footer?: ReactNode;
   /** 開いたときにフォーカスを移す要素 */
@@ -71,21 +71,21 @@ export const SidePanel = ({
       closeOnClickOutside={false}
       closeOnEscape={false}
       onEnterTransitionEnd={() => initialFocus?.current?.focus()}
-      classNames={{ inner: narrow ? undefined : classes.innerBelowTopbar, content: classes.content }}
+      classNames={{ inner: narrow ? undefined : classes["innerBelowTopbar"], content: classes["content"] }}
     >
       <Drawer.Content ref={contentRef} data-position={position} data-height={narrowHeight}>
-        <Drawer.Header component="div" className={classes.header}>
+        <Drawer.Header component="div" className={classes["header"]}>
           <div>
-            <Drawer.Title className={classes.title}>{title}</Drawer.Title>
-            {description !== undefined && <div className={classes.description}>{description}</div>}
+            <Drawer.Title className={classes["title"]}>{title}</Drawer.Title>
+            {description !== undefined && <div className={classes["description"]}>{description}</div>}
           </div>
           <Drawer.CloseButton aria-label="閉じる" />
         </Drawer.Header>
-        <Drawer.Body tabIndex={0} className={`${classes.body} ${bodyClassName ?? ""}`}>
+        <Drawer.Body tabIndex={0} className={`${classes["body"]} ${bodyClassName ?? ""}`}>
           {children}
           {!narrow && footer}
         </Drawer.Body>
-        {narrow && footer !== undefined && <div className={classes.footer}>{footer}</div>}
+        {narrow && footer !== undefined && <div className={classes["footer"]}>{footer}</div>}
       </Drawer.Content>
     </Drawer.Root>
   );

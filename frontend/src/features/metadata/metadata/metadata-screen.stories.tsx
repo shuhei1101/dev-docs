@@ -516,5 +516,5 @@ export const OverLimit: Story = {
 
 /** 選んでいる種類の行が 0 件 */
 export const Empty: Story = {
-  parameters: EmptyKind.parameters,
+  parameters: { ...EmptyKind.parameters },
 };

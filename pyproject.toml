@@ -55,6 +55,8 @@ select = [
     "S602", "S604",
     "S301", "S506",
     "PT011", "PT012",
+    "PGH003",
+    "FBT",
 ]
 ignore = [
     "E501",
@@ -66,6 +68,12 @@ known-first-party = ["dev_docs"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004"]
+"src/dev_docs/features/metadata/metadata.py" = ["FBT"]
+"src/dev_docs/features/view/route.py" = ["FBT"]
+"tests/unit/dev_docs/features/convert/test_schema_node.py" = ["FBT"]
+"tests/unit/dev_docs/features/documents/test_fields.py" = ["FBT"]
+"tests/unit/dev_docs/features/view/test_document_lists.py" = ["FBT"]
+"tests/unit/scripts/test_build_pages.py" = ["FBT"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -75,6 +83,13 @@ indent-style = "space"
 pythonVersion = "3.14"
 typeCheckingMode = "strict"
 reportExplicitAny = "error"
+reportAny = "error"
+enableTypeIgnoreComments = false
+reportIgnoreCommentWithoutRule = "error"
+reportUnnecessaryTypeIgnoreComment = "error"
+reportImplicitOverride = "error"
+reportUnreachable = "error"
+reportMissingTypeStubs = "error"
 exclude = ["docs/pr/"]
 
 [tool.importlinter]

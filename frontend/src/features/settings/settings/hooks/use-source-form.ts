@@ -27,7 +27,7 @@ type Options = {
   index: number | null;
   onSaved: () => void;
   /** 端末の設定の取得の `version`（保存の `expectedVersion` にする） */
-  version?: string | null;
+  version?: string | null | undefined;
 };
 
 /** 配信元のダイアログのフォームの状態と保存 */
@@ -39,7 +39,7 @@ export const useSourceForm = ({
 }: Options) => {
   // 一覧を取得し直して行の位置がずれても同じ配信元を指すよう、開いたときの行を値で持つ
   const [initial] = useState(() => {
-    const source = index === null ? null : sources[index];
+    const source = index === null ? null : (sources[index] ?? null);
     return {
       key: source === null ? null : sourceKey(source),
       values: toFormValues(source),

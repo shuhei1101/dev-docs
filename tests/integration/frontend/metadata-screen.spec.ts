@@ -121,7 +121,7 @@ const open = async (
   await page.route(`**${COMMITS_PATH}`, async (route: Route) => {
     const body = route.request().postDataJSON() as Record<string, unknown>;
     commits.push(body);
-    const reply = (options.commit ?? committed)(body.dryRun === true);
+    const reply = (options.commit ?? committed)(body["dryRun"] === true);
     await route.fulfill({
       status: reply.status,
       contentType: reply.status >= 400 ? "application/problem+json" : "application/json",
@@ -356,7 +356,7 @@ test.describe("送信の失敗", () => {
     await expect(dropped).toContainText("タグ: docs/note/n1.yaml");
     await expect(dropped).toContainText("最新の値を確認して、もう一度編集してください。");
     expect(api.metadataRefs).toContain(null);
-    expect(api.commits[0]?.baseCommit).toBe(BASE_COMMIT);
+    expect(api.commits[0]?.["baseCommit"]).toBe(BASE_COMMIT);
   });
 
   // 衝突してブランチに残した結果を出し、編集中の変更を空にしてメタデータを再取得する（正常系）
@@ -398,7 +398,7 @@ test.describe("送信の失敗", () => {
     await expect(page.getByRole("button", { name: "レビュー中", exact: true })).toBeVisible();
     await expect.poll(() => api.metadataCalls()).toBeGreaterThan(before);
     expect(api.commits[0]).toMatchObject({ baseCommit: BASE_COMMIT });
-    expect(api.commits[0]?.edits).toEqual([expect.objectContaining({ docPath: "docs/note/n1.yaml" })]);
+    expect(api.commits[0]?.["edits"]).toEqual([expect.objectContaining({ docPath: "docs/note/n1.yaml" })]);
   });
 
   // 差分確認が衝突を返却したら、コミットすると衝突することと変更ごとの理由を出す（正常系）
@@ -608,8 +608,10 @@ test.describe("本文の幅", () => {
 /** 用語集の行を `count` 件にしたメタデータ（画面全体を縦にスクロールさせる） */
 const manyTerms = (count: number) => {
   const metadata = metadataResponse();
+  const [terms] = metadata.kinds;
+  if (terms === undefined) throw new Error("メタデータの応答に種類がありません");
   metadata.kinds[0] = {
-    ...metadata.kinds[0],
+    ...terms,
     rows: Array.from({ length: count }, (_, index) =>
       row(`term-${index}`, { name: `用語 ${index}`, aliases: [], description: `用語 ${index} の説明` }, { docKind: "terms", docPath: "glossary.yaml" }),
     ),
@@ -782,7 +784,7 @@ test.describe("文書の本文の変更", () => {
     await expect(dropped).toContainText("最新の内容と食い違うため、次の変更を取り消しました");
     await expect(dropped).toContainText("説明（docs/rule/rule-sample.yaml）");
     expect(documents.some((path) => path.endsWith("/docs/docs/rule/rule-sample.yaml"))).toBe(true);
-    expect(api.commits[0]?.edits).toMatchObject([{ kind: "body", values: { description: "修正後の説明" } }]);
+    expect(api.commits[0]?.["edits"]).toMatchObject([{ kind: "body", values: { description: "修正後の説明" } }]);
   });
 });
 

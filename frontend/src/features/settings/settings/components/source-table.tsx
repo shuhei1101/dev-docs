@@ -77,7 +77,7 @@ export const SourceTable = ({ sources, onEdit, onRemove }: Props) => {
   );
 
   return (
-    <div className={classes.root}>
+    <div className={classes["root"]}>
       <mdmark-table ref={tableRef} aria-label="配信元の表" />
       {sources.map((source, index) => (
         <SourceCells
@@ -111,11 +111,11 @@ const SourceCells = ({ source, index, containerOf, onEdit, onRemove }: SourceCel
       {createPortal(
         <Stack gap="xs">
           {source.status === "serving" && source.id ? (
-            <AnchorLink to="/$source" params={{ source: source.id }} className={classes.mono}>
+            <AnchorLink to="/$source" params={{ source: source.id }} className={classes["mono"]}>
               {source.id}
             </AnchorLink>
           ) : (
-            <span className={classes.mono}>{source.id}</span>
+            <span className={classes["mono"]}>{source.id}</span>
           )}
           {source.outsideRead === false && (
             <Text size="xs" c="dimmed">
@@ -128,7 +128,7 @@ const SourceCells = ({ source, index, containerOf, onEdit, onRemove }: SourceCel
       {createPortal(
         <Stack gap="xs">
           {source.config.map((file) => (
-            <Text key={file} size="xs" className={classes.file}>
+            <Text key={file} size="xs" className={classes["file"]}>
               {file}
             </Text>
           ))}

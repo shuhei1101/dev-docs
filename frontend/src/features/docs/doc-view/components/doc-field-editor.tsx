@@ -67,14 +67,14 @@ const ValueInput = ({ block, value, onChange, onDone }: { block: EditBlock; valu
       data={block.options ?? []}
       value={value}
       allowDeselect={false}
-      classNames={{ root: classes.enumInput }}
+      classNames={{ root: classes["enumInput"] }}
       onChange={(next) => next !== null && onChange(next)}
     />
   ) : (
     <TextInput
       aria-label={block.label}
       value={value}
-      classNames={{ root: classes.textInput }}
+      classNames={{ root: classes["textInput"] }}
       // 編集を始めたブロックの入力欄へフォーカスを移す
       // eslint-disable-next-line jsx-a11y/no-autofocus
       autoFocus
@@ -115,7 +115,7 @@ const RowsTable = ({ block, rows, onChange }: { block: EditBlock; rows: Rows; on
     onChange(latest.current);
   };
   return (
-    <div className={classes.table}>
+    <div className={classes["table"]}>
       <mdmark-table ref={tableRef} aria-label={block.label} />
       {initial.rows.map((row, index) =>
         initial.keys.map((column) =>
@@ -145,7 +145,7 @@ type BlockActionsProps = {
 
 /** ブロックの横の「変更あり」と、編集・編集を終了のボタン */
 const BlockActions = ({ label, changed, editing, onEdit, onDone }: BlockActionsProps) => (
-  <Group gap="xs" wrap="nowrap" className={classes.actions}>
+  <Group gap="xs" wrap="nowrap" className={classes["actions"]}>
     {changed && (
       <Badge variant="outline">
         変更あり
@@ -180,9 +180,9 @@ const EditableBlock = ({ source, docId, edit, block, editing, onEditingChange, o
   const setEditing = onEditingChange;
   const inline = editing && block.type !== "markdown";
   return (
-    <div data-edit-path={block.path} className={`doc-edit-block ${classes.block}`}>
+    <div data-edit-path={block.path} className={`doc-edit-block ${classes["block"]}`}>
       <Group align="flex-start" gap="xs" wrap="nowrap">
-        <div className={classes.blockBody}>
+        <div className={classes["blockBody"]}>
           {inline && block.type === "table" && (
             <RowsTable block={block} rows={isRows(value.current) ? value.current : []} onChange={value.set} />
           )}
@@ -242,11 +242,11 @@ export const EditableTitle = ({ source, edit, block }: TitleProps) => {
   const value = useBlockValue({ source, edit, block });
   const [editing, setEditing] = useState(false);
   return (
-    <Group data-edit-path={block.path} gap="xs" wrap="nowrap" className={classes.titleRow}>
+    <Group data-edit-path={block.path} gap="xs" wrap="nowrap" className={classes["titleRow"]}>
       {editing ? (
         <ValueInput block={block} value={textOf(value.current)} onChange={value.set} onDone={() => setEditing(false)} />
       ) : (
-        <h1 className={classes.title}>{textOf(value.current)}</h1>
+        <h1 className={classes["title"]}>{textOf(value.current)}</h1>
       )}
       <BlockActions
         label={block.label}

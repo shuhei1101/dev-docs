@@ -42,7 +42,7 @@ export const AppThemeProvider = ({ forceColorScheme, children }: ThemeProps) => 
     cssVariablesResolver={cssVariablesResolver}
     defaultColorScheme="auto"
     colorSchemeManager={colorSchemeManager}
-    forceColorScheme={forceColorScheme}
+    {...(forceColorScheme === undefined ? {} : { forceColorScheme })}
   >
     <MdmarkColorScheme />
     <Notifications position="bottom-right" />

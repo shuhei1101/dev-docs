@@ -14,5 +14,5 @@ export const formatJst = (iso: string): string => {
       .formatToParts(new Date(iso))
       .map((part) => [part.type, part.value]),
   );
-  return `${parts.month}/${parts.day} ${parts.hour}:${parts.minute} JST`;
+  return `${parts["month"]}/${parts["day"]} ${parts["hour"]}:${parts["minute"]} JST`;
 };

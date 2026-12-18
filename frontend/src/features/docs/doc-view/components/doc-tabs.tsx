@@ -24,7 +24,7 @@ export const DocTabs = ({
 }: Props) => (
   <nav
     aria-label="文書の種類"
-    className={classes.tabs}
+    className={classes["tabs"]}
   >
     {tabs.map((tab, index) => {
       const path = firstPagePath(tab);
@@ -34,7 +34,7 @@ export const DocTabs = ({
           key={tab.title}
           type="button"
           aria-current={current ? "page" : undefined}
-          className={classes.tab}
+          className={classes["tab"]}
           onClick={() => onEmptyTab(tab)}
         >
           {tab.title}
@@ -46,7 +46,7 @@ export const DocTabs = ({
           params={{ source, _splat: path }}
           search={{ rev: search.rev, base: search.base, tab: index }}
           aria-current={current ? "page" : undefined}
-          className={classes.tab}
+          className={classes["tab"]}
         >
           {tab.title}
         </Link>

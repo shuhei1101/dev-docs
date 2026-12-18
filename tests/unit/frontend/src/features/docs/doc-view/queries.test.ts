@@ -10,6 +10,7 @@ import {
 import { PROBLEM_HEADERS, documentResponse, problem } from "@tests/helpers/fixtures";
 import { server } from "@tests/helpers/msw-server";
 import { createTestQueryClient } from "@tests/helpers/render";
+import { defined } from "@tests/helpers/defined";
 
 const run = (options: { queryFn?: unknown }, queryClient = createTestQueryClient()) =>
   (options.queryFn as (context: unknown) => Promise<unknown>)({
@@ -36,8 +37,8 @@ test("test_document_query_options", async () => {
   await run(documentQueryOptions("s", "a.md", { rev: "v2", base: "v1" }));
 
   expect(urls).toHaveLength(2);
-  expect(new URL(urls[0]).pathname).toBe("/_api/sources/s/docs");
-  expect(new URL(urls[1]).pathname).toBe("/_api/sources/s/docs/a.md");
+  expect(new URL(defined(urls[0])).pathname).toBe("/_api/sources/s/docs");
+  expect(new URL(defined(urls[1])).pathname).toBe("/_api/sources/s/docs/a.md");
   for (const url of urls) {
     expect(new URL(url).searchParams.get("ref")).toBe("v2");
     expect(new URL(url).searchParams.get("diff")).toBe("v1");

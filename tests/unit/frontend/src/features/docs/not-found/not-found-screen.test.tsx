@@ -51,7 +51,7 @@ test("test_not_found_screen_when_search_other_source", async () => {
   server.use(
     http.get("/_api/sources/:source/search", ({ params }) =>
       HttpResponse.json(
-        params.source === "t"
+        params["source"] === "t"
           ? { totalCount: 1, items: [{ path: "c.md", name: "文書 C", snippets: [] }] }
           : { totalCount: 0, items: [] },
       ),

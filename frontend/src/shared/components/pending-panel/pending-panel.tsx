@@ -68,11 +68,11 @@ const reasonsOf = (problem: Problem | null): Map<string, string[]> => {
 
 /** 差分の行を、行頭の `-`・`+` で色分けする */
 const Diff = ({ text }: { text: string }) => (
-  <pre className={classes.diff}>
+  <pre className={classes["diff"]}>
     {text.split("\n").map((line, index) => (
       <span
         key={`${index}:${line}`}
-        className={classes.diffLine}
+        className={classes["diffLine"]}
         data-sign={line.startsWith("+") ? "add" : line.startsWith("-") ? "delete" : undefined}
       >
         {line}
@@ -92,14 +92,14 @@ type EditItemProps = {
 
 /** 編集中の変更 1 件と、その差分・理由 */
 const EditItem = ({ edit, diff, reasons, busy, onLocate, onDiscard }: EditItemProps) => (
-  <Paper component="li" withBorder p="xs" className={classes.item}>
+  <Paper component="li" withBorder p="xs" className={classes["item"]}>
     <Group align="flex-start" gap="xs" wrap="nowrap">
       <Badge variant="outline">
         {OP_LABEL[edit.op]}
       </Badge>
       <UnstyledButton
         // 長い項目の名前と文書のパスは折り返し、パネルの幅を超えない
-        className={classes.locate}
+        className={classes["locate"]}
         aria-label={`${edit.label} の行へ移動`}
         onClick={onLocate}
       >
@@ -107,11 +107,11 @@ const EditItem = ({ edit, diff, reasons, busy, onLocate, onDiscard }: EditItemPr
         {edit.op === "update" &&
           Object.entries(edit.values).map(([column, value]) =>
             isDiffOnly(edit, column, value) ? (
-              <Text key={column} size="xs" c="dimmed" component="span" className={classes.value}>
+              <Text key={column} size="xs" c="dimmed" component="span" className={classes["value"]}>
                 {DIFF_ONLY}
               </Text>
             ) : (
-              <Text key={column} size="xs" component="span" className={`${classes.value} ${classes.mono}`}>
+              <Text key={column} size="xs" component="span" className={`${classes["value"]} ${classes["mono"]}`}>
                 {toText(edit.before[column])} → {toText(value)}
               </Text>
             ),
@@ -125,7 +125,7 @@ const EditItem = ({ edit, diff, reasons, busy, onLocate, onDiscard }: EditItemPr
     </Group>
     {diff !== undefined && <Diff text={diff} />}
     {reasons.map((reason) => (
-      <Text key={reason} size="xs" c="red" className={classes.value}>
+      <Text key={reason} size="xs" c="red" className={classes["value"]}>
         {reason}
       </Text>
     ))}
@@ -224,7 +224,7 @@ const ScriptResult = ({ script }: { script: ConflictScript | null }) => {
           ? "衝突したときのスクリプトが制限時間を過ぎたため止めました。"
           : `衝突したときのスクリプトが失敗しました（終了コード ${script.exitCode}）。`}
       </Text>
-      {script.stderr !== "" && <pre className={classes.stderr}>{script.stderr}</pre>}
+      {script.stderr !== "" && <pre className={classes["stderr"]}>{script.stderr}</pre>}
     </div>
   );
 };
@@ -238,7 +238,7 @@ const ConflictSummary = ({ outcome }: { outcome: Extract<Outcome, { kind: "confl
         <Code>{outcome.conflict.baseCommit.slice(0, SHA_CHARS)}</Code> から）
       </Text>
       <ScriptResult script={outcome.conflict.script} />
-      <Text size="sm" className={classes.heading}>
+      <Text size="sm" className={classes["heading"]}>
         ブランチに残した変更
       </Text>
       <List size="sm">
@@ -246,7 +246,7 @@ const ConflictSummary = ({ outcome }: { outcome: Extract<Outcome, { kind: "confl
           <List.Item key={label}>{label}</List.Item>
         ))}
       </List>
-      <Text size="sm" className={classes.heading}>
+      <Text size="sm" className={classes["heading"]}>
         衝突した理由
       </Text>
       <List size="sm">
@@ -410,7 +410,7 @@ export const PendingPanel = ({ source, branch, open, onOpenChange, onLocate }: P
         description={description}
         size="sm"
         narrowHeight="short"
-        bodyClassName={classes.body}
+        bodyClassName={classes["body"]}
         footer={actions || undefined}
       >
         <OutcomeSummary outcome={outcome} />
@@ -419,7 +419,7 @@ export const PendingPanel = ({ source, branch, open, onOpenChange, onLocate }: P
             編集中の変更はありません。
           </Text>
         )}
-        <Stack component="ul" gap="xs" className={classes.list}>
+        <Stack component="ul" gap="xs" className={classes["list"]}>
           {edits.map((edit) => (
             <EditItem
               key={edit.key}

@@ -51,8 +51,8 @@ export const StatusBadge = ({ source }: Props) => {
         color={color}
         leftSection={<Icon aria-hidden="true" size={12} />}
         classNames={{
-          root: source.status === "serving" ? `${classes.root} ${classes.serving}` : classes.root,
-          label: classes.label,
+          root: source.status === "serving" ? `${classes["root"]} ${classes["serving"]}` : classes["root"],
+          label: classes["label"],
         }}
       >
         {text}

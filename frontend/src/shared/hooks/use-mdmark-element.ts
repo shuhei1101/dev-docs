@@ -23,7 +23,7 @@ const detach = (binding: Binding) => {
 /** mdmark の配布物を読み込み、要素へ変わったプロパティだけを代入し、要素のイベントを最新の関数で受ける */
 export const useMdmarkElement = <E extends HTMLElement>(
   ref: RefObject<E | null>,
-  props: Partial<E>,
+  props: { [K in keyof E]?: E[K] | undefined },
   events: MdmarkEventHandlers = NO_EVENTS,
 ): { error: unknown } => {
   const [error, setError] = useState<unknown>(null);

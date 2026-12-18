@@ -385,7 +385,7 @@ test.describe("状態", () => {
           const durations = style.transitionDuration.split(", ");
           return style.transitionProperty
             .split(", ")
-            .filter((_, index) => parseFloat(durations[index % durations.length]) > 0);
+            .filter((_, index) => parseFloat(durations[index % durations.length] ?? "0") > 0);
         }),
       );
     // 検証

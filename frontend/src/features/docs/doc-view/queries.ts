@@ -22,7 +22,11 @@ export const documentQueryOptions = (
   queryOptions({
     queryKey: ["view", "document", source, path, search.rev, search.base],
     queryFn: ({ signal }) => {
-      const params = { ref: search.rev, diff: search.base };
+      // 指定の無い項目は送らない（生成したクライアントは null を "null" の文字で送る）
+      const params = {
+        ...(search.rev === undefined ? {} : { ref: search.rev }),
+        ...(search.base === undefined ? {} : { diff: search.base }),
+      };
       return path === ""
         ? viewGetDocumentDefault(source, params, { signal })
         : viewGetDocument(source, path, params, { signal });
@@ -48,7 +52,7 @@ export const baseMarkdownQueryOptions = (
         const response = await viewGetDocument(
           source,
           path,
-          { ref: base ?? undefined },
+          base === null ? {} : { ref: base },
           { signal },
         );
         if (response.markdown == null) return null;
@@ -69,7 +73,7 @@ export const loadDocument = async ({
   deps,
 }: {
   context: LoaderContext;
-  params: { source: string; _splat?: string };
+  params: { source: string; _splat?: string | undefined };
   deps: DocViewSearch;
 }): Promise<void> => {
   try {

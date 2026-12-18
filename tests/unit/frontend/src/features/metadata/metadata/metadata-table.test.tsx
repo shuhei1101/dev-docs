@@ -48,7 +48,7 @@ const drawnTable = async () => {
   return tableElement();
 };
 
-const editsOf = () => usePendingEditsStore.getState().bySource.sample ?? [];
+const editsOf = () => usePendingEditsStore.getState().bySource["sample"] ?? [];
 
 beforeEach(() => {
   usePendingEditsStore.setState({ bySource: {}, baseCommitBySource: {} });
@@ -70,7 +70,7 @@ test("test_metadata_table_when_edited", async () => {
     docPath: "notes/n1.yaml",
     values: { tags: ["topic:a", "topic:b"] },
   });
-  expect(usePendingEditsStore.getState().baseCommitBySource.sample).toBe("aaa1111");
+  expect(usePendingEditsStore.getState().baseCommitBySource["sample"]).toBe("aaa1111");
 });
 
 test("test_metadata_table_when_readonly", async () => {
@@ -98,10 +98,10 @@ test("test_metadata_table_when_rows", async () => {
 
   await waitFor(() => {
     const rows = table.valueOf("rows") as TableRow[];
-    expect(rows.find((row) => row.key === "t1")?.cellClassNames?.description).toContain("is-dirty");
+    expect(rows.find((row) => row.key === "t1")?.cellClassNames?.["description"]).toContain("is-dirty");
     expect(rows.find((row) => row.key === "t2")).toMatchObject({ className: "is-deleted", editable: false });
     expect(rows.find((row) => row.key === "t3")).toMatchObject({ editable: false });
-    expect(rows.find((row) => row.key === "t4")?.values?.aliases).toBe("topic:a, topic:b");
+    expect(rows.find((row) => row.key === "t4")?.values?.["aliases"]).toBe("topic:a, topic:b");
   });
 });
 
@@ -181,7 +181,7 @@ test("test_metadata_table_when_state", async () => {
     table.emit("mdmark-table-state", changed);
   });
 
-  expect(createTableStateStore(STATE_KEY).getState().states.terms).toEqual(changed);
+  expect(createTableStateStore(STATE_KEY).getState().states["terms"]).toEqual(changed);
   expect(table.countOf("state")).toBe(1);
   expect(table.valueOf("state")).toEqual(saved);
 });

@@ -18,7 +18,7 @@ test("test_error_fallback", () => {
     screen.getByRole("button", { name: /再読み込み/ }),
   ).toBeInTheDocument();
   expect(logger.error).toHaveBeenCalledTimes(1);
-  expect(vi.mocked(logger.error).mock.calls[0][0]).toBe("render_failed");
+  expect(vi.mocked(logger.error).mock.calls[0]?.[0]).toBe("render_failed");
 });
 
 test("test_error_fallback_when_project_index_failed", () => {
@@ -50,7 +50,7 @@ test("test_error_fallback_when_project_index_failed", () => {
     screen.getByText("git archive …: 20 秒を超えたため止めました"),
   ).toBeInTheDocument();
   expect(logger.error).toHaveBeenCalledTimes(1);
-  expect(vi.mocked(logger.error).mock.calls[0][0]).toBe(
+  expect(vi.mocked(logger.error).mock.calls[0]?.[0]).toBe(
     "project_index_unreachable",
   );
 });

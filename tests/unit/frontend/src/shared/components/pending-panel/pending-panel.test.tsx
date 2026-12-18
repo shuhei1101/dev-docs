@@ -56,7 +56,7 @@ test("test_pending_panel_when_dry_run", async () => {
 
   expect(await screen.findByText(/topic:b n1/)).toBeInTheDocument();
   expect(screen.getByText(/topic:b n2/)).toBeInTheDocument();
-  expect(usePendingEditsStore.getState().bySource.sample).toHaveLength(2);
+  expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
 });
 
 test("test_pending_panel_when_rejected", async () => {
@@ -134,7 +134,7 @@ test("test_pending_panel_when_conflict", async () => {
   expect(screen.getByText("タグ: n1")).toBeInTheDocument();
   expect(screen.getByText("タグ: n2")).toBeInTheDocument();
   expect(screen.getByText("tags が変わっています")).toBeInTheDocument();
-  expect(usePendingEditsStore.getState().bySource.sample ?? []).toHaveLength(0);
+  expect(usePendingEditsStore.getState().bySource["sample"] ?? []).toHaveLength(0);
 });
 
 test("test_pending_panel_when_conflict_script_failed", async () => {
@@ -173,7 +173,7 @@ test("test_pending_panel_when_dry_run_conflict", async () => {
 
   expect(await screen.findByText("コミットすると、ほかの変更と衝突して修正がブランチに残ります")).toBeInTheDocument();
   expect(screen.getByText("tags が変わっています")).toBeInTheDocument();
-  expect(usePendingEditsStore.getState().bySource.sample).toHaveLength(2);
+  expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
 });
 
 test("test_pending_panel_when_base_commit_unusable", async () => {
@@ -191,7 +191,7 @@ test("test_pending_panel_when_base_commit_unusable", async () => {
         baseCommit: "ccc3333",
         kinds: latest.kinds.map((kind) =>
           kind.id === "tags"
-            ? { ...kind, rows: [{ ...(kind.rows[0] as object), id: "n1", values: { tags: ["topic:a"] } }, { ...(kind.rows[0] as object), id: "n2", values: { tags: ["topic:a"] } }] }
+            ? { ...kind, rows: [{ ...(kind.rows[0] as object | undefined), id: "n1", values: { tags: ["topic:a"] } }, { ...(kind.rows[0] as object | undefined), id: "n2", values: { tags: ["topic:a"] } }] }
             : kind,
         ),
       });
@@ -203,9 +203,9 @@ test("test_pending_panel_when_base_commit_unusable", async () => {
   const restart = await screen.findByRole("button", { name: "最新の内容で続ける" });
   await userEvent.click(restart);
 
-  await waitFor(() => expect(usePendingEditsStore.getState().baseCommitBySource.sample).toBe("ccc3333"));
+  await waitFor(() => expect(usePendingEditsStore.getState().baseCommitBySource["sample"]).toBe("ccc3333"));
   expect(screen.queryByText("BaseCommitUnusableError")).toBeNull();
-  expect(usePendingEditsStore.getState().bySource.sample).toHaveLength(2);
+  expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
 });
 
 test("test_pending_panel_when_restart_dropped", async () => {
@@ -223,7 +223,7 @@ test("test_pending_panel_when_restart_dropped", async () => {
         baseCommit: "ccc3333",
         kinds: latest.kinds.map((kind) =>
           kind.id === "tags"
-            ? { ...kind, rows: [{ ...(kind.rows[0] as object), id: "n1", values: { tags: ["topic:x"] } }, { ...(kind.rows[0] as object), id: "n2", values: { tags: ["topic:a"] } }] }
+            ? { ...kind, rows: [{ ...(kind.rows[0] as object | undefined), id: "n1", values: { tags: ["topic:x"] } }, { ...(kind.rows[0] as object | undefined), id: "n2", values: { tags: ["topic:a"] } }] }
             : kind,
         ),
       });
@@ -236,7 +236,7 @@ test("test_pending_panel_when_restart_dropped", async () => {
 
   expect(await screen.findByText("最新の内容と食い違うため、次の変更を取り消しました")).toBeInTheDocument();
   expect(screen.getByText("タグ: n1")).toBeInTheDocument();
-  expect((usePendingEditsStore.getState().bySource.sample ?? []).map((item) => item.key)).toEqual(["tags:n2:update"]);
+  expect((usePendingEditsStore.getState().bySource["sample"] ?? []).map((item) => item.key)).toEqual(["tags:n2:update"]);
 });
 
 test("test_pending_panel_when_body", async () => {

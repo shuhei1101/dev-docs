@@ -9,6 +9,7 @@ import screenClasses from "@/features/docs/doc-view/doc-view-screen.module.css";
 import { docEdit, documentResponse, group, page, refsResponse, settingsSource, settingsView } from "@tests/helpers/fixtures";
 import { server } from "@tests/helpers/msw-server";
 import { renderApp } from "@tests/helpers/render-app";
+import { defined } from "@tests/helpers/defined";
 
 const mount = vi.hoisted(() => vi.fn());
 
@@ -40,7 +41,7 @@ test("test_doc_view_screen", async () => {
   expect(screen.getByRole("link", { name: "A" })).toHaveAttribute("aria-current", "page");
   await waitFor(() => expect(document.title).toBe("A | s | dev-docs"));
   await waitFor(() => expect(mount).toHaveBeenCalled());
-  expect((mount.mock.calls[0][0] as { markdown: string }).markdown).not.toContain("# A");
+  expect((mount.mock.calls[0]?.[0] as { markdown: string }).markdown).not.toContain("# A");
 });
 
 test("test_doc_view_screen_when_empty_tab", async () => {
@@ -172,8 +173,8 @@ test("test_doc_view_screen_when_layout", async () => {
   const scroll = document.getElementById("doc-scroll");
   expect(scroll).not.toBeNull();
   expect(scroll).toContainElement(heading);
-  expect(scroll).toHaveClass(screenClasses.scroll);
-  expect(scroll?.closest(`.${screenClasses.screen}`)).not.toBeNull();
+  expect(scroll).toHaveClass(defined(screenClasses["scroll"]));
+  expect(scroll?.closest(`.${screenClasses["screen"]}`)).not.toBeNull();
   expect(document.getElementById("doc-sidebar")?.className ?? "").not.toMatch(/\bsticky\b/);
 });
 

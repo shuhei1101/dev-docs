@@ -6,7 +6,7 @@ import { formatJst } from "@/shared/lib/format";
 
 type Props = {
   title: string;
-  kind?: string;
+  kind?: string | undefined;
   path?: string;
   updatedAt?: string;
   /** タイトルの横に出す操作（編集のボタン） */
@@ -18,18 +18,18 @@ type Props = {
 /** 文書のタイトルと情報（種類・パス・更新日時） */
 export const DocHeader = ({ title, kind, path, updatedAt, actions, titleNode }: Props) => (
   <Stack component="header" gap="xs">
-    <div className={classes.titleRow}>
-      {titleNode ?? <h1 className={classes.title}>{title}</h1>}
+    <div className={classes["titleRow"]}>
+      {titleNode ?? <h1 className={classes["title"]}>{title}</h1>}
       {actions}
     </div>
     {(kind !== undefined || path !== undefined) && (
       <Group gap="sm">
         {kind !== undefined && (
-          <Badge variant="light" color="gray" radius="xl" title={kind} className={classes.kind}>
+          <Badge variant="light" color="gray" radius="xl" title={kind} className={classes["kind"]}>
             {kind}
           </Badge>
         )}
-        {path !== undefined && <code className={classes.path}>{path}</code>}
+        {path !== undefined && <code className={classes["path"]}>{path}</code>}
         {updatedAt !== undefined && (
           <Text component="time" size="sm" c="dimmed" dateTime={updatedAt}>
             更新 {formatJst(updatedAt)}

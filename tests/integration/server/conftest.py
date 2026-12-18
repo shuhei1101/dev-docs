@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import TextIO
+from typing import TextIO, override
 from urllib.parse import parse_qs, unquote, urlsplit
 
 import pytest
@@ -266,6 +266,7 @@ class MockIndex:
 
             do_GET = do_POST = do_PUT = _answer
 
+            @override
             def log_message(self, format: str, *args: object) -> None:
                 return
 

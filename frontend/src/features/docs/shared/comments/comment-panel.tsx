@@ -201,7 +201,7 @@ export const CommentPanel = ({ open, onOpenChange, github, onLocate }: Props) =>
       }
       size="sm"
       narrowHeight="tall"
-      bodyClassName={`comment-panel-list ${classes.list}`}
+      bodyClassName={`comment-panel-list ${classes["list"]}`}
     >
           <CommentList
             props={{
@@ -247,7 +247,7 @@ export const CommentPanel = ({ open, onOpenChange, github, onLocate }: Props) =>
                   onCancel={() => setEditing(null)}
                 />
               ) : (
-                <Text size="sm" className={classes.body}>
+                <Text size="sm" className={classes["body"]}>
                   {comment.body}
                 </Text>
               ),

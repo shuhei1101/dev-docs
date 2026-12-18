@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import MutableMapping
 from io import StringIO
-from typing import Protocol
+from typing import Protocol, override
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
@@ -34,6 +34,7 @@ class YamlLoadError(ValueError):
         self.column = column
         self.reason = reason
 
+    @override
     def __str__(self) -> str:
         place = ":".join(str(part) for part in (self.file, self.line, self.column) if part)
         return f"{place}: {self.reason}" if place else self.reason

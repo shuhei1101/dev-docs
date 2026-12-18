@@ -31,7 +31,7 @@ import { usePreferencesStore } from "@/shared/stores/preferences";
 const LOADING_DELAY_MS = 1000;
 const NOT_FOUND = 404;
 
-type MetadataSearch = { tab?: string; q?: string; panel?: "edits" };
+type MetadataSearch = { tab?: string | undefined; q?: string | undefined; panel?: "edits" | undefined };
 
 /** URL の `q`（絞り込みの文字。無ければ空） */
 const queryOf = (search: MetadataSearch): string => search.q ?? "";
@@ -97,8 +97,8 @@ const KindTabs = ({ source, data, tab, query, locate, onTabChange }: KindTabsPro
     <Tabs
       value={tab}
       onChange={(value) => value !== null && onTabChange(value)}
-      className={classes.tabs}
-      classNames={{ list: classes.tabList, tab: classes.tab }}
+      className={classes["tabs"]}
+      classNames={{ list: classes["tabList"], tab: classes["tab"] }}
     >
       <Tabs.List ref={listRef}>
         {data.kinds.map((kind) => (
@@ -116,7 +116,7 @@ const KindTabs = ({ source, data, tab, query, locate, onTabChange }: KindTabsPro
         ))}
       </Tabs.List>
       {data.kinds.map((kind) => (
-        <Tabs.Panel key={kind.id} value={kind.id} pt="sm" className={classes.panel}>
+        <Tabs.Panel key={kind.id} value={kind.id} pt="sm" className={classes["panel"]}>
           <MetadataTable
             source={source}
             kind={kind}
@@ -225,7 +225,7 @@ export const MetadataScreen = ({ source }: Props) => {
   const unreachable = toProjectIndexUnreachable(metadata.error);
 
   return (
-    <div className={classes.screen}>
+    <div className={classes["screen"]}>
       <SkipLink />
       <Topbar
         screen="metadata"
@@ -238,8 +238,8 @@ export const MetadataScreen = ({ source }: Props) => {
         onPendingPanelToggle={() => setSearch({ panel: panelOpen ? undefined : "edits" })}
         onSearchOpen={() => setSearchOpen(true)}
       />
-      <Stack component="main" id="main" tabIndex={-1} gap="md" p="md" className={classes.main}>
-        <Title order={1} size="h2" className={classes.title}>
+      <Stack component="main" id="main" tabIndex={-1} gap="md" p="md" className={classes["main"]}>
+        <Title order={1} size="h2" className={classes["title"]}>
           {source} のメタデータ
         </Title>
         <TextInput
@@ -248,7 +248,7 @@ export const MetadataScreen = ({ source }: Props) => {
           label="絞り込み"
           placeholder="用語・パス・タグ"
           value={query}
-          className={classes.filter}
+          className={classes["filter"]}
           onChange={(event) => setSearch({ q: event.target.value === "" ? undefined : event.target.value })}
         />
         {loading && <MetadataSkeleton />}

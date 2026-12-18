@@ -51,7 +51,7 @@ test("test_markdown_field_panel", async () => {
   await userEvent.type(editor, "**太字**");
 
   expect(
-    (usePendingEditsStore.getState().bySource.s ?? []).map(
+    (usePendingEditsStore.getState().bySource["s"] ?? []).map(
       (item) => item.values,
     ),
   ).toEqual([{ "#items[i1].body": "**太字**" }]);
@@ -68,7 +68,7 @@ test("test_markdown_field_panel_when_reverted", async () => {
   await userEvent.click(screen.getByRole("button", { name: "元に戻す" }));
 
   expect(screen.getByRole("textbox", { name: "本文" })).toHaveValue("**本文**");
-  expect(usePendingEditsStore.getState().bySource.s ?? []).toHaveLength(0);
+  expect(usePendingEditsStore.getState().bySource["s"] ?? []).toHaveLength(0);
 });
 
 test("test_markdown_field_panel_when_closed", async () => {
@@ -80,5 +80,5 @@ test("test_markdown_field_panel_when_closed", async () => {
   await userEvent.keyboard("{Escape}");
 
   expect(onClose).toHaveBeenCalled();
-  expect(usePendingEditsStore.getState().bySource.s ?? []).toHaveLength(1);
+  expect(usePendingEditsStore.getState().bySource["s"] ?? []).toHaveLength(1);
 });
