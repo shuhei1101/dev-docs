@@ -1210,6 +1210,87 @@ scenarios:
       - '`wide.png` と文書 1 の他の本文は描かれる'
       - タブ・サイドバー・トップバーは操作できる
     test: test_error_when_image_not_found
+  - name: 正常シナリオ（リポジトリ直下の README の本文のリンクと画像を開く）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: リポジトリ直下の README
+        description: 'sample の直下に `README.md` と管理用の YAML `files.yaml`（`files[]` に `README.md` の 1 行）を配置し、`project-index.yaml` に行 `root`（`paths: [files.yaml]`・`records: files`・`body_file: path`）を追加し、`nav` の最初のタブの先頭に `{page: root/README.md, title: 概要}` を配置する'
+        notes: スキーマは `templates/files.schema.yaml`
+      - name: README の本文
+        description: '`README.md` の本文に、配信している文書 2 を指す `[文書 2](docs/{文書 2 のファイル名})`、配信していないファイルを指す `[設定](project-index.yaml)`、フォルダを指す `[フォルダ](docs/)`、`#` で始まるアンカー `[見出し](#{README の見出し})`、画像 `![図](docs/assets/readme/fig.png)` を配置し、`docs/assets/readme/fig.png` を配置する'
+        notes: リンクと画像は、GitHub で開いて解決できるリポジトリ直下からの相対パスで記載する
+      - name: GitHub のリポジトリ
+        description: sample の `project-index.yaml` の `github.repository` に `example/sample` を記載する
+        notes: '-'
+      - name: 旧 commit
+        description: 正常シナリオ（リビジョンを切り替える）の『古い commit』と同じ sample の commit
+        notes: 旧 commit にも同じ `README.md` と行 `root` がある
+      - name: dev-docs
+        description: sample を配信している dev-docs
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+        participant GH as GitHub
+
+        U->>UI: sample のタブ 概要 の README を開く
+        UI->>API: 文書の取得（root/README.md）
+        API-->>UI: README の Markdown と本文のファイルのパス（README.md）
+        UI->>API: 本文の画像の取得（docs/assets/readme/fig.png）
+        UI-->>U: doc-view（画像を埋め込んだ README の本文）
+        U->>UI: 本文のリンク 文書 2 を押す
+        UI-->>U: doc-view（文書 2）
+        U->>UI: README に戻り、本文のリンク 設定 を押す
+        UI->>GH: 別のタブで、表示中のリビジョンの project-index.yaml を開く
+        UI-->>U: doc-view（README のまま）
+        U->>UI: 本文のリンク フォルダ を押す
+        UI->>GH: 別のタブで、表示中のリビジョンの docs フォルダを開く
+        U->>UI: トップバーのリビジョンの切り替えで旧 commit を選択し、本文のリンク 設定 を押す
+        UI->>GH: 別のタブで、旧 commit の project-index.yaml を開く
+      ```
+    expected:
+      - README の本文の、画像を記載した位置に `fig.png` が画像として出る
+      - リンク `文書 2` を押すと、画面を再読み込みせず、URL が文書 2 を指すものに変わり、文書 2 の本文が出る
+      - リンク `設定` の移る先が `https://github.com/example/sample/blob/{表示中のリビジョンの commit の SHA}/project-index.yaml` で、押すと別のタブで開き、文書の画面は README のまま「文書が見つかりません」にならない
+      - リンク `フォルダ` の移る先が `https://github.com/example/sample/tree/{表示中のリビジョンの commit の SHA}/docs` で、押すと別のタブで開く
+      - 旧 commit を選択した後は、リンク `設定` の移る先の SHA が旧 commit の SHA になる
+      - アンカー `見出し` を押すと、README の見出しへ移り、別のタブを開かない
+      - 配信元のフォルダのファイルは変わらない
+    test: test_normal_when_readme_link_opened
+  - name: 正常シナリオ（GitHub のリポジトリを持たない配信元の本文のリンクを開く）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 配信していない先を指す文書
+        description: plain の文書の Markdown の文字列の値に、配信していないファイルを指す相対リンク `[設定](../project-index.yaml)` を配置する
+        notes: plain は正常シナリオ（nav が無い）の配信元で、`project-index.yaml` に `github` を持たない
+      - name: dev-docs
+        description: plain を配信している dev-docs
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+
+        U->>UI: plain の文書を開く
+        UI->>API: 文書の取得
+        API-->>UI: 文書の Markdown
+        U->>UI: 本文のリンク 設定 を押す
+        UI->>API: 文書の取得（project-index.yaml）
+        UI-->>U: 見つからない画面
+      ```
+    expected:
+      - リンク `設定` の移る先が GitHub の URL にならず、画面のパス `/plain/project-index.yaml` のままになる
+      - リンク `設定` を押すと、別のタブを開かず、見つからない画面が出る
+    test: test_normal_when_link_without_github_opened
 lead: 利用者が文書の画面をタブ・サイドバー・検索・リビジョンの切り替え・差分で参照するシナリオを定め、文書の画面の流れを変えるときに参照する。
 primary_actor: 利用者
 stakeholders:
