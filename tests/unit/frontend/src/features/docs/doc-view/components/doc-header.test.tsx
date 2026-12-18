@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 
 import { DocHeader } from "@/features/docs/doc-view/components/doc-header";
+import classes from "@/features/docs/doc-view/components/doc-header.module.css";
 import { renderWithTheme } from "@tests/helpers/render";
 
 test("test_doc_header", () => {
@@ -31,4 +32,15 @@ test("test_doc_header_when_title_only", () => {
   expect(screen.getByRole("heading", { level: 1, name: "空" })).toBeInTheDocument();
   expect(container.querySelector("code")).toBeNull();
   expect(container.querySelector("time")).toBeNull();
+});
+
+test("test_doc_header_when_editing", () => {
+  renderWithTheme(<DocHeader title="A" editing actions={<button type="button">編集を終了</button>} />);
+
+  const titleRow = screen.getByRole("heading", { level: 1, name: "A" }).parentElement;
+  const button = screen.getByRole("button", { name: "編集を終了" });
+
+  expect(titleRow).toHaveAttribute("data-editing");
+  expect(button.parentElement).toHaveClass(classes["actions"] as string);
+  expect(titleRow).toContainElement(button.parentElement);
 });

@@ -1,21 +1,58 @@
+/* 折り返さず 1 行に並べ、収まらない分は行の中で横にスクロールする。並べ方は案内の幅で切り替える */
 .banner {
+  container-type: inline-size;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--mantine-spacing-xs);
+  overflow-x: auto;
   background-color: var(--mantine-color-default-hover);
 }
 
-.picker {
-  width: rem(176px);
+/* 狭い案内では、選択欄の読み上げ名と `→` で区別できるラベルを省く */
+.label {
+  flex-shrink: 0;
+  white-space: nowrap;
+
+  @container (width < 42rem) {
+    display: none;
+  }
 }
 
+/* 狭い案内では 2 つの選択欄が残りの幅を分け合い、長いリビジョンの名前は選択欄の中で省略する */
+.picker {
+  flex-shrink: 0;
+  width: rem(176px);
+
+  @container (width < 42rem) {
+    flex: 1 1 0;
+    width: auto;
+    min-width: rem(88px);
+  }
+}
+
+/* 選択欄に収まらないリビジョンの名前は末尾を省略する（全文は開いた選択肢で確認する） */
 .mono {
   font-family: var(--mantine-font-family-monospace);
   font-size: var(--mantine-font-size-xs);
+  text-overflow: ellipsis;
 }
 
 /* 解除のボタンを行の右端に寄せる */
 .clear {
+  flex-shrink: 0;
   margin-left: auto;
+}
+
+/* 解除のボタンは、広い案内では文字とアイコン、狭い案内ではアイコンのみを出す */
+.wideOnly {
+  @container (width < 42rem) {
+    display: none;
+  }
+}
+
+.narrowOnly {
+  @container (width >= 42rem) {
+    display: none;
+  }
 }

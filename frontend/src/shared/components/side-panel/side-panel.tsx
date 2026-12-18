@@ -1,6 +1,6 @@
 import { Drawer, useMantineTheme } from "@mantine/core";
 import { useFocusReturn, useMediaQuery, useWindowEvent } from "@mantine/hooks";
-import { type ReactNode, type RefObject, useRef } from "react";
+import { type ReactNode, type RefObject, useCallback, useId, useRef } from "react";
 
 import classes from "@/shared/components/side-panel/side-panel.module.css";
 
@@ -51,6 +51,16 @@ export const SidePanel = ({
   useFocusReturn({ opened });
   // パネル以外のダイアログの中で押した Esc はそのダイアログだけが閉じるため、パネルは閉じない
   const contentRef = useRef<HTMLDivElement>(null);
+  // Mantine は見出しを描いた後の副作用で aria-labelledby を付けるため、パネルの要素が付いた時点で見出しを名前に指す
+  const panelId = useId();
+  const titleId = `${panelId}-title`;
+  const attachContent = useCallback(
+    (node: HTMLDivElement | null) => {
+      contentRef.current = node;
+      node?.setAttribute("aria-labelledby", titleId);
+    },
+    [titleId],
+  );
   useWindowEvent("keydown", (event) => {
     if (!opened || event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
     const target = event.target instanceof Element ? event.target : null;
@@ -62,6 +72,7 @@ export const SidePanel = ({
   });
   return (
     <Drawer.Root
+      id={panelId}
       opened={opened}
       onClose={onClose}
       position={position}
@@ -73,7 +84,7 @@ export const SidePanel = ({
       onEnterTransitionEnd={() => initialFocus?.current?.focus()}
       classNames={{ inner: narrow ? undefined : classes["innerBelowTopbar"], content: classes["content"] }}
     >
-      <Drawer.Content ref={contentRef} data-position={position} data-height={narrowHeight}>
+      <Drawer.Content ref={attachContent} data-position={position} data-height={narrowHeight}>
         <Drawer.Header component="div" className={classes["header"]}>
           <div>
             <Drawer.Title className={classes["title"]}>{title}</Drawer.Title>

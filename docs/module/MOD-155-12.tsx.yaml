@@ -28,6 +28,18 @@ components:
         type: string
         required: false
         description: ISO 8601 の更新日時
+      - name: actions
+        type: ReactNode
+        required: false
+        description: タイトルの右の操作（編集のボタンの並び）。指定した場合のみ `actions` のクラスの入れ物に入れる
+      - name: titleNode
+        type: ReactNode
+        required: false
+        description: タイトルの代わりに描く要素（表示した場所で修正する際の、編集のボタンを持つタイトル）
+      - name: editing
+        type: boolean
+        required: false
+        description: 編集中か（既定 `false`）。`true` の場合はタイトルの行に `data-editing` を付け、見出しの幅が狭い間は操作の行を分ける
     unit_tests:
       - name: test_doc_header
         case: 正常
@@ -47,6 +59,12 @@ components:
         condition: '`title` だけを指定する'
         mock: なし
         expected: 見出し 1 だけが出て、情報の行（バッジ・パス・更新日時）が出ない
+      - name: test_doc_header_when_editing
+        case: 正常
+        summary: 編集中
+        condition: '`editing` を `true`、`actions` にボタンを指定する'
+        mock: なし
+        expected: タイトルの行が `data-editing` を持ち、ボタンが操作の入れ物の中にある
 refs:
   - to: SCR-155-1
     item: elements[文書のタイトル]
@@ -59,3 +77,5 @@ tags:
   - name: topic:文書
     main: true
   - name: topic:画面
+  - name: topic:レスポンシブ
+  - name: topic:編集

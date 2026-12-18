@@ -13,14 +13,16 @@ type Props = {
   actions?: ReactNode;
   /** タイトルの代わりに描く要素（表示した場所で修正するときの、編集のボタンを持つタイトル） */
   titleNode?: ReactNode;
+  /** 編集中か（狭い幅でタイトルの行と操作の行を分ける） */
+  editing?: boolean;
 };
 
 /** 文書のタイトルと情報（種類・パス・更新日時） */
-export const DocHeader = ({ title, kind, path, updatedAt, actions, titleNode }: Props) => (
-  <Stack component="header" gap="xs">
-    <div className={classes["titleRow"]}>
+export const DocHeader = ({ title, kind, path, updatedAt, actions, titleNode, editing = false }: Props) => (
+  <Stack component="header" gap="xs" className={classes["header"]}>
+    <div className={classes["titleRow"]} data-editing={editing || undefined}>
       {titleNode ?? <h1 className={classes["title"]}>{title}</h1>}
-      {actions}
+      {actions !== undefined && actions !== null && <div className={classes["actions"]}>{actions}</div>}
     </div>
     {(kind !== undefined || path !== undefined) && (
       <Group gap="sm">

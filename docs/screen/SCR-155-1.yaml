@@ -122,12 +122,16 @@ elements:
   - name: 文書のタイトル
     kind: heading
     position: 本文の上
-    description: 文書の名前（見出し 1）。文書の無いタブではタブ名
+    description: 文書の名前（見出し 1）。文書の無いタブではタブ名。長いタイトルは折り返して全文を出す（テストで入れる値は 300 文字）
     label: '`{文書の名前}`'
     visible_when: 常時
     source: 文書の取得.tabs[].items（開いている page の名前。`nav` のどのタブにも無い文書は文書の取得.name）
     notes:
       見た目: mdmark の見出し 1 と同じ大きさ（本文の文字の 1.9 倍）・太さ（mdmark の見出しの太さ）で、下に区切り線を表示する
+      並べ方: タイトルと操作（編集のボタン・編集の方式の切り替え・編集を終了）を同じ行に並べ、操作は折り返さず縮めない。見出しの幅（画面幅でなく見出しの幅で判定する）が 36rem 未満で編集している場合は、タイトルの行の下に操作の行を分け、操作の行を 1 行に収める
+    overflow:
+      type: wrap
+      unbounded: true
   - name: 文書の情報
     kind: label
     position: 本文の上 > 文書のタイトルの下
@@ -147,16 +151,17 @@ elements:
     kind: label
     position: 本文の上 > 文書の情報の下
     description: 差分を強調していることと、比べている 2 つのリビジョン
-    label: '`比較元` の選択、`→`、`比較先` の選択、`差分の強調を解除`'
+    label: '`比較元` の選択、`→`、`比較先` の選択、`差分の強調を解除`（案内の幅が 42rem 未満では `比較元`・`比較先` のラベルを出さない）'
     visible_when: '`base` があり、Git の配信元のとき'
     source: 文書の取得.diff.base・文書の取得.ref
     notes:
       読み上げ名: '`差分`'
       文字色: '`比較元`・`比較先` のラベルは本文と同じ文字色（`--foreground`）にし、案内の背景（`--muted`）とのコントラストを 4.5:1 以上にする'
+      並べ方: 折り返さず 1 行に並べる。案内の幅（画面幅でなく案内の幅で判定し、最初の描画から判定した並べ方で出す）が 42rem 未満の場合は、`比較元`・`比較先` のラベルを出さず（選択欄の読み上げ名と `→` で区別する）、2 つの選択欄が残りの幅を分け合い、差分の強調を解除をアイコンのみにする。それでも収まらない分は案内の中で横にスクロールする
   - name: 比較元の選択
     kind: select
     position: 差分の案内
-    description: 比べる元のリビジョン
+    description: 比べる元のリビジョン。長いリビジョンの名前は選択欄の中で末尾を `…` で省略し、全文は開いた選択肢で確認する（テストで入れる値は 300 文字）
     label: '`比較元`'
     type: 文字列
     visible_when: 差分の案内を出しているとき
@@ -173,10 +178,13 @@ elements:
         key: base
         save_on: 選び直したとき（履歴に追加する）
         restore_on: 戻る・進むと再読み込み、URL を開いたとき
+    overflow:
+      type: truncate
+      unbounded: true
   - name: 比較先の選択
     kind: select
     position: 差分の案内
-    description: 比べる先のリビジョン。開いているリビジョンと同じ
+    description: 比べる先のリビジョン。開いているリビジョンと同じ。長いリビジョンの名前は選択欄の中で末尾を `…` で省略し、全文は開いた選択肢で確認する（テストで入れる値は 300 文字）
     label: '`比較先`'
     type: 文字列
     visible_when: 差分の案内を出しているとき
@@ -193,6 +201,9 @@ elements:
         key: rev
         save_on: 選び直したとき（履歴に追加する）
         restore_on: 戻る・進むと再読み込み、URL を開いたとき
+    overflow:
+      type: truncate
+      unbounded: true
   - name: 差分の強調を解除
     kind: button
     position: 差分の案内
@@ -201,10 +212,15 @@ elements:
     visible_when: 差分の案内を出しているとき
     action: クリックで `base` を除外した同じ文書を開く。本文の強調・文書の変化のマーカーを削除する
     action_ref: IF-155-10#
-    label_display: text_only
+    label_display: icon_and_text
     confirm: none
     history: push
     resets: '`base`'
+    icon: X
+    accessible_name: '`差分の強調を解除`'
+    tooltip: '`差分の強調を解除`'
+    notes:
+      狭い幅: 差分の案内の幅が 42rem 未満の場合はアイコンのみのボタンにし、読み上げ名とツールチップ（ホバー・フォーカスで出す）に `差分の強調を解除` を出す
   - name: project-index から文書を受け取れないときの表示
     kind: alert
     position: 画面全体（トップバーと本文の代わり）
@@ -324,6 +340,7 @@ elements:
         見出し（`コメント`・件数・閉じるボタン）の行と、コメントの一覧の操作のバー（`すべて選択`・`{件数} 件選択中`・`Issue を作成`・`コピー`）だけをパネルの上に残し、その下のコメントをスクロールする。
         見出しと操作のバーを残すと、下にコメント 1 件分の場所・引用の行を残せない低い画面では、見出しと操作のバーを残さずパネル全体を縦にスクロールし、操作のバーのボタンへスクロールで届くようにする。
         幅 48rem 以上で右に出すときの高さは変えない。
+      読み上げ名の時点: パネルの要素が描かれた時点（開く途中で、一覧を描く前）から、見出しを指す読み上げ名を持つ
   - name: コメントのパネルを閉じる
     kind: button
     position: コメントのパネル > 見出しの右
@@ -651,7 +668,7 @@ elements:
     confirm: none
   - name: 編集の方式の切り替え
     kind: toggle
-    position: 本文の上 > 文書のタイトルの右
+    position: 本文の上 > 文書のタイトルの右（見出しの幅が 36rem 未満の場合はタイトルの下の操作の行）
     description: YAML の文書の編集の方式を切り替える
     label: '`表示した場所で修正`・`ファイル全体` の 2 つのボタン。無効のときはボタンの下に `{もう一方の方式の名前}の変更をコミットするか元に戻すと切り替えられます。` を出す'
     visible_when: 編集していて、`edit.language` が `yaml` のとき
@@ -670,7 +687,7 @@ elements:
         restore_on: 再読み込みしたときと、URL を開いたとき
   - name: 編集を終了
     kind: button
-    position: 本文の上 > 文書のタイトルの右
+    position: 本文の上 > 文書のタイトルの右（見出しの幅が 36rem 未満の場合はタイトルの下の操作の行）
     description: 編集の表示をやめて参照の表示へ戻る
     label: '`編集を終了`'
     visible_when: 編集しているとき
@@ -930,6 +947,10 @@ tags:
   - name: topic:タブ
   - name: topic:サイドバー
   - name: topic:パンくず
+  - name: topic:差分
+  - name: topic:編集
+  - name: topic:コメント
+  - name: topic:レスポンシブ
 screen_type: detail
 leave_guard: unsaved
 retained_state:

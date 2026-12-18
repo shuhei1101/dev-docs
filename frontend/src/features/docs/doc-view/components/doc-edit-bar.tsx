@@ -34,7 +34,7 @@ export const DocEditBar = ({ source, edit, mode, onModeChange }: Props) => {
     mode === "fields" && pending.fields ? "file" : mode === "file" && pending.file ? "fields" : null;
   return (
     <Stack gap="xs" align="flex-end">
-      <Group gap="xs">
+      <Group gap="xs" wrap="nowrap">
         {edit.language === "yaml" && (
           <SegmentedControl
             aria-label="編集の方式"
