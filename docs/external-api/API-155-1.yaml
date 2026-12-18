@@ -150,6 +150,19 @@ endpoints:
         condition: リモートからの取得・プッシュに失敗した
       - code: '504'
         condition: 書き込みの期限を過ぎた
+  - name: GET /sources/{source}/files/{path}
+    method: GET
+    path: /sources/{source}/files/{path}
+    summary: '指定のリビジョン（`?ref=`。省略時は `default_ref`）の配信元のフォルダの下のファイルを、バイト列のまま中身に合う `Content-Type` で返却する（IF-385-1）。応答は `X-Content-Type-Options: nosniff` と `Content-Security-Policy: sandbox` を持つ'
+    idempotent: true
+    description: '`.git` の下・シンボリックリンク・符号化した `..` を含むパスは 404 で断る。`storage.type: disk` の配信元は `ref` を無視して登録したフォルダのファイルを返却する。shuhei1101/project-index の develop の `831fb947`（[#385](https://github.com/shuhei1101/project-index/pull/385)）で入った。それより前の project-index はこの経路を持たず、`application/json` の 404 を返却する。稼働中の project-index への動作の確認は実装の工程で行う'
+    status_codes:
+      - code: '200'
+        condition: ファイルの中身を返却した
+      - code: '404'
+        condition: 配信元が無い・配信していない、リビジョンを解決できない、ファイルが無い・範囲の外を指す（`missing` が `source`・`not_served`・`ref`・`file`）
+      - code: '422'
+        condition: ファイルが大きさの上限を超える（`title` が `FileTooLargeError`、`limitBytes`・`sizeBytes`）
 notes:
   契約: 原本は提供する側の shuhei1101/project-index のインターフェース定義 IF-22〜IF-32 と、書き込みの API の IF-38。応答の型は、project-index が配置した `schemas/openapi.json` の複製で決め、複製した commit を記録する
   dev-docs が前提にする応答: 文書の一覧の値とバージョン（`nav` の `auto` の `filter`・`group_by` と差分の変わったキー・変わった文書のマーカーのため）、`records` の行の文書の `?id=` での指定、検索の結果の `id`・`filePath`、配信元の設定の `diff.ignore_keys` と `schemas`（絞り込みのフィールドの一覧のため）。[読み取り API への値とバージョンの追加](https://github.com/shuhei1101/project-index/issues/46) で追加された。文書の一覧の `commonKeys` と文書の取得の `metadata.commonKeys`（文書の共通のキーを dev-docs で組み立てないため）。[共通のキーを返却する読み取り API](https://github.com/shuhei1101/project-index/pull/54)（`42632c5`）で追加された。リビジョンの一覧の `branches[].commit`・`tags[].commit` と、文書の一覧の `ref` に短縮の commit を指せること（文書の一覧を commit ごとに保持するため。文書の一覧の応答の `ref` は指した値のままで commit を返却しない。2026-11-20 に 127.0.0.1:8786 の project-index で確認した）
