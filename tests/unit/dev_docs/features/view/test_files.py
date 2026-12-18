@@ -57,6 +57,39 @@ def test_get_file_when_commit(
     assert image.media_type == "image/png"
 
 
+def test_get_file_when_short_commit(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """短縮した commit（正常系）。"""
+    # 準備
+    _serve(fake_index)
+    fake_index.files[("sample", "docs/a.png", COMMIT[:7])] = (PNG, "image/png")
+    # 実行
+    image = asyncio.run(get_file(make_handlers(), "sample", "docs/a.png", ref=COMMIT[:7]))
+    # 検証
+    assert image.cache_control == IMMUTABLE_CACHE
+
+
+def test_get_file_when_hex_branch(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """16 進数の名前のブランチ（正常系）。"""
+    # 準備
+    _serve(fake_index)
+    fake_index.refs_results = {
+        "git": True,
+        "defaultRef": "main",
+        "branches": [{"name": "deadbee", "commit": COMMIT[:7]}],
+        "tags": [],
+        "commits": [],
+    }
+    fake_index.files[("sample", "docs/a.png", "deadbee")] = (PNG, "image/png")
+    # 実行
+    image = asyncio.run(get_file(make_handlers(), "sample", "docs/a.png", ref="deadbee"))
+    # 検証
+    assert image.cache_control == "no-cache"
+
+
 def test_get_file_when_branch(
     fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
