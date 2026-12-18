@@ -3,21 +3,19 @@
 from __future__ import annotations
 
 import asyncio
-import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dev_docs.features.view import document as document_module
+from dev_docs.features.view.document_lists import COMMIT_PATTERN
 from dev_docs.shared.errors import DocumentNotFoundError, ProjectIndexUnreachableError
 
 if TYPE_CHECKING:
     from dev_docs.integrations.project_index.types import FileContent, RefList
     from dev_docs.main import Handlers
 
-# `ref` が 40 桁の commit で Git の配信元の応答の `Cache-Control`
+# `ref` が commit で Git の配信元の応答の `Cache-Control`
 IMMUTABLE_CACHE = "public, max-age=31536000, immutable"
-# 長期のキャッシュを付ける `ref` の形式
-FULL_COMMIT = re.compile(r"^[0-9a-f]{40}$")
 # 取得全体の制限時間（文書の取得と同じ値）
 DOCUMENT_FETCH_TIMEOUT_SEC: float = document_module.DOCUMENT_FETCH_TIMEOUT_SEC
 NO_CACHE = "no-cache"
@@ -39,7 +37,8 @@ async def _fetch(handlers: Handlers, source: str, path: str, ref: str | None) ->
     # 配信元のフォルダの外を指す・正規化されていないパスは問い合わせずに断る
     if any(segment in {"", ".", ".."} for segment in segments):
         raise DocumentNotFoundError(message=f"ファイルがありません: {path}", missing=[path])
-    if ref is None or not FULL_COMMIT.match(ref):
+    # commit の形式でない `ref`（省略・ブランチ・タグの名前）はキャッシュさせない
+    if ref is None or not COMMIT_PATTERN.match(ref):
         content = await client.file(source, path, ref=ref)
         return ImageFile(
             content=content.content, media_type=content.media_type, cache_control=NO_CACHE
@@ -52,10 +51,13 @@ async def _fetch(handlers: Handlers, source: str, path: str, ref: str | None) ->
         raise group_error.exceptions[0] from None
     found: FileContent = file_task.result()
     refs: RefList = refs_task.result()
+    # 16 進数の名前のブランチ・タグは commit でないため、一覧の名前と照らす
+    names = {named.name for named in (*refs.branches, *refs.tags)}
+    immutable = refs.git and ref not in names
     return ImageFile(
         content=found.content,
         media_type=found.media_type,
-        cache_control=IMMUTABLE_CACHE if refs.git else NO_CACHE,
+        cache_control=IMMUTABLE_CACHE if immutable else NO_CACHE,
     )
 
 
