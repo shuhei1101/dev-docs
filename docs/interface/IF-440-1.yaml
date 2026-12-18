@@ -190,8 +190,8 @@ constraints:
     constraint: '200 の応答は、`Content-Type` を project-index の応答の値にし、`X-Content-Type-Options: nosniff` と `Content-Security-Policy: sandbox` を必ず付ける（project-index の応答に無くても付ける）'
     notes: SVG を直接開いた際にスクリプトを実行させないため。本文の `<img>` で読み込む SVG は、ブラウザがスクリプトを実行しない
   - item: キャッシュ
-    constraint: '`ref` が 40 桁の commit の SHA で、配信元のリビジョンの一覧（`commits=0`）の `git` が `true` の場合のみ `Cache-Control: public, max-age=31536000, immutable`、それ以外（`ref` の省略・ブランチ・タグ・短縮した SHA、`git` が `false` の配信元）は `Cache-Control: no-cache`'
-    notes: '`git` が `false` の配信元（Git 管理外・読み書きの方法が `disk`）は project-index が `ref` を無視して今のファイルを返却するため、40 桁の `ref` でもキャッシュさせない。リビジョンの一覧は `ref` が 40 桁の要求のみ、ファイルの中身の取得と同時に問い合わせる。文書の取得は、`git` が `true` の配信元の本文の画像の URL にリビジョンを解決した 40 桁の commit を入れる'
+    constraint: '`ref` が commit の SHA（7〜40 桁の 16 進数）で配信元のリビジョンの一覧（`commits=0`）のブランチ・タグの名前に無く、その一覧の `git` が `true` の場合のみ `Cache-Control: public, max-age=31536000, immutable`、それ以外（`ref` の省略・ブランチ・タグ、`git` が `false` の配信元）は `Cache-Control: no-cache`'
+    notes: '`git` が `false` の配信元（Git 管理外・読み書きの方法が `disk`）は project-index が `ref` を無視して今のファイルを返却するため、commit の `ref` でもキャッシュさせない。リビジョンの一覧は `ref` が 7〜40 桁の 16 進数の要求のみ、ファイルの中身の取得と同時に問い合わせる（16 進数の名前のブランチ・タグはその一覧で見分ける）。文書の取得は、`git` が `true` の配信元の本文の画像の URL に、リビジョンを解決した commit（project-index のリビジョンの一覧の `commit` の値。短縮した SHA）を入れる'
   - item: 制限時間
     constraint: project-index への問い合わせは、文書の取得と同じ制限時間で打ち切り、503（`kind` が `timeout`）を返却する
     decided_by: NFR-155-1#requirements[文書の取得の制限時間]

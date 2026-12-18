@@ -1062,7 +1062,7 @@ flows:
         E-->>C: 200（文書 a）
       ```
     expected:
-      - 文書 1 の `markdown` に `![構成図](/_api/sources/sample/files/docs/assets/doc-1/wide.png?ref={main を解決した 40 桁の commit})` がある
+      - 文書 1 の `markdown` に `![構成図](/_api/sources/sample/files/docs/assets/doc-1/wide.png?ref={main を解決した commit（リビジョンの一覧の `main` の `commit`）})` がある
       - '`https://` で始まる画像、配信元のフォルダの外を指す画像、行内のコードの中の画像は書き換わらない'
       - 文書 a の `markdown` に `![図](/_api/sources/sample/files/notes/assets/a/fig.png?ref={commit})` がある
       - '`conversionError` が `null`'
@@ -1379,7 +1379,7 @@ constraints:
     constraint: 本文の id のリンクと図の `id:` のうち、`id:` の後ろが `{配信元の ID}/{文書の ID}` で、`/` より前が配信中の配信元の ID に該当するものを、その配信元の `default_ref` の文書の一覧から文書のパスを検索し、`/{配信元の ID}/{文書のパス}`（項目のパスは同じ配信元と同じ規則のアンカーを付ける）のリンクにする。リンク先にリビジョンを付けない。文書の一覧は文書の一覧の保持を使用する
     notes: 配信中でない配信元・無い文書を指すリンクは書き換えず、警告も出さない。`/` より前が配信元の ID に該当しない `id:` は同じ配信元の文書の ID として今のまま解決する。リンク先の配信元への問い合わせは、本文に配信元をまたぐ `id:` がある場合のみ送信し、文書の取得の制限時間に含める。その問い合わせが失敗しても、リンクを書き換えずに 200 を返却する
   - item: 本文の画像
-    constraint: スキーマ駆動の変換の Markdown の文字列の値と、Markdown の本文の文書の、コードブロック・行内のコードの外の `![{代替テキスト}]({相対パス})` を、文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダを基準に配信元の直下からのパスへ解決し、`/_api/sources/{source}/files/{パス}?ref={commit}` にする。`{commit}` はリビジョンを解決した 40 桁の commit（解決できない場合は指したリビジョン）。リビジョンの一覧の `git` が `false` の配信元（Git 管理外・読み書きの方法が `disk`）は `?ref=` を付けない
+    constraint: スキーマ駆動の変換の Markdown の文字列の値と、Markdown の本文の文書の、コードブロック・行内のコードの外の `![{代替テキスト}]({相対パス})` を、文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダを基準に配信元の直下からのパスへ解決し、`/_api/sources/{source}/files/{パス}?ref={commit}` にする。`{commit}` はリビジョンを解決した commit（リビジョンの一覧の `commit` の値。解決できない場合は指したリビジョン）。リビジョンの一覧の `git` が `false` の配信元（Git 管理外・読み書きの方法が `disk`）は `?ref=` を付けない
     notes: スキーム（`https:` など）を持つパス・`/` で始まるパス・配信元のフォルダの外へ出るパスは書き換えない。`converters[]` の出力は書き換えない。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit にする
 refs:
   - to: SC-155-10
