@@ -3182,3 +3182,135 @@ test.describe("離脱の警告", () => {
     await expect.poll(() => dialogs).toContain("beforeunload");
   });
 });
+
+/** 300 文字の値（画面設計の `overflow.unbounded` の要素に入れる長い値） */
+const LONG_300 = "長".repeat(300);
+
+/** 画面全体が横にはみ出していないか */
+const noPageOverflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+test.describe("文書のタイトル（狭い幅と長い値）", () => {
+  // 長いタイトル（300 文字）は折り返して全文を出し、画面を横にはみ出さない（正常系）
+  test("doc_title_when_long", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDoc(page, UNLISTED_URL, unlisted({ name: LONG_300 }));
+    const title = page.getByRole("main").getByRole("heading", { level: 1 });
+    await expect(title).toHaveText(LONG_300);
+    const box = await boxOf(title);
+    expect(box.height).toBeGreaterThan(100);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewportOf(page).width);
+    expect(await noPageOverflow(page)).toBe(true);
+  });
+
+  // 見出しの幅が 36rem 未満の編集中は、タイトルの行の下に操作の行を分け、操作を 1 行に並べる（正常系）
+  for (const mode of ["fields", "file"] as const) {
+    test(`doc_title_row_when_narrow_editing_${mode}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openEditable(page, `${RULE_URL}?edit=${mode}`);
+      const title = await boxOf(page.getByRole("main").getByRole("heading", { level: 1 }));
+      const toggle = await boxOf(page.getByRole("radiogroup", { name: "編集の方式" }));
+      const finish = await boxOf(page.getByRole("button", { name: "編集を終了" }));
+      expect(toggle.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
+      expect(Math.abs(toggle.y + toggle.height / 2 - (finish.y + finish.height / 2))).toBeLessThanOrEqual(2);
+      expect(finish.x + finish.width).toBeLessThanOrEqual(viewportOf(page).width);
+      expect(await noPageOverflow(page)).toBe(true);
+    });
+  }
+
+  // 広い幅の編集中は、タイトルと操作を同じ行に並べる（正常系）
+  test("doc_title_row_when_wide_editing", async ({ page }) => {
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    const title = await boxOf(page.getByRole("main").getByRole("heading", { level: 1 }));
+    const finish = await boxOf(page.getByRole("button", { name: "編集を終了" }));
+    expect(finish.y).toBeLessThan(title.y + title.height);
+    expect(finish.x).toBeGreaterThan(title.x);
+  });
+});
+
+test.describe("差分の案内（狭い幅と長い値）", () => {
+  const banner = (page: Page) => page.getByRole("region", { name: "差分" });
+  /** 要素の縦の中心 */
+  const middle = async (locator: Locator) => {
+    const box = await boxOf(locator);
+    return box.y + box.height / 2;
+  };
+
+  // 390px では `比較元`・`比較先` のラベルを出さず、2 つの選択欄と解除のボタンを 1 行に収める（正常系）
+  test("diff_banner_single_row_when_narrow", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDoc(page, "/sample/docs/doc-1?base=7c0aa11", { document: withDiff });
+    const region = banner(page);
+    await expect(region.getByText("比較元", { exact: true })).toBeHidden();
+    await expect(region.getByText("比較先", { exact: true })).toBeHidden();
+    const base = await middle(region.getByRole("combobox", { name: "比較元" }));
+    const head = await middle(region.getByRole("combobox", { name: "比較先" }));
+    const clear = await middle(region.getByRole("button", { name: "差分の強調を解除" }));
+    expect(Math.abs(base - head)).toBeLessThanOrEqual(2);
+    expect(Math.abs(base - clear)).toBeLessThanOrEqual(2);
+    expect(await region.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await noPageOverflow(page)).toBe(true);
+  });
+
+  // 広い幅ではラベルと文字の解除ボタンを出す（正常系）
+  test("diff_banner_labels_when_wide", async ({ page }) => {
+    await openDoc(page, "/sample/docs/doc-1?base=7c0aa11", { document: withDiff });
+    const region = banner(page);
+    await expect(region.getByText("比較元", { exact: true })).toBeVisible();
+    await expect(region.getByText("比較先", { exact: true })).toBeVisible();
+    await expect(region.getByRole("button", { name: "差分の強調を解除" })).toHaveText("差分の強調を解除");
+  });
+
+  // 狭い案内の解除はアイコンのみのボタンで、ホバーでツールチップを出し、押すと差分を解除する（正常系）
+  test("diff_clear_icon_only_when_narrow", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDoc(page, "/sample/docs/doc-1?base=7c0aa11", { document: withDiff });
+    const clear = banner(page).getByRole("button", { name: "差分の強調を解除" });
+    await expect(clear).toHaveText("");
+    await clear.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("差分の強調を解除");
+    await clear.click();
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
+    await expect(banner(page)).toHaveCount(0);
+  });
+
+  // 長いリビジョンの名前（300 文字）は選択欄の中で省略し、案内を 1 行に保ち、全文は開いた選択肢で確認できる（正常系）
+  test("diff_select_when_long_ref", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDoc(page, `/sample/docs/doc-1?base=${LONG_300}`, { document: withDiff });
+    const region = banner(page);
+    const select = region.getByRole("combobox", { name: "比較元" });
+    await expect(select).toHaveValue(LONG_300);
+    expect(await select.evaluate((el) => getComputedStyle(el).textOverflow)).toBe("ellipsis");
+    expect(Math.abs((await middle(select)) - (await middle(region.getByRole("button", { name: "差分の強調を解除" }))))).toBeLessThanOrEqual(2);
+    expect(await noPageOverflow(page)).toBe(true);
+    await select.click();
+    await expect(page.getByRole("option", { name: LONG_300 })).toHaveCount(1);
+  });
+});
+
+test.describe("コメントのパネル（読み上げ名の時点）", () => {
+  // パネルの要素が DOM に入った時点から、見出しを指す読み上げ名を持つ（正常系）
+  test("panel_name_when_opening", async ({ page }) => {
+    await page.addInitScript(() => {
+      const recorded: (string | null)[] = [];
+      (window as unknown as { __dialogLabels: (string | null)[] }).__dialogLabels = recorded;
+      new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+          for (const node of mutation.addedNodes) {
+            if (!(node instanceof Element)) continue;
+            const dialog = node.matches('[role="dialog"]') ? node : node.querySelector('[role="dialog"]');
+            if (dialog !== null) recorded.push(dialog.getAttribute("aria-labelledby"));
+          }
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await seed(page, TWO_COMMENTS);
+    await openDoc(page);
+    await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
+    await expect(panel(page)).toBeVisible();
+    const first = await page.evaluate(() => (window as unknown as { __dialogLabels: (string | null)[] }).__dialogLabels[0] ?? null);
+    expect(first).not.toBeNull();
+    await expect(page.locator(`[id="${first as string}"]`)).toContainText("コメント");
+  });
+});
