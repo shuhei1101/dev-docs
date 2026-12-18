@@ -247,3 +247,39 @@ test("test_metadata_screen_when_leave_guard", async () => {
 
   expect(fireBeforeUnload().defaultPrevented).toBe(true);
 });
+
+/** 要素の左端・右端を差し替える（jsdom は配置を計算しないため） */
+const rectOf = (left: number, right: number) => ({ left, right, top: 0, bottom: 0, width: right - left, height: 0 }) as DOMRect;
+
+test("test_metadata_screen_when_tab_selected", async () => {
+  useMetadata(() => HttpResponse.json(metadataResponse()));
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.getAttribute("role") === "tablist") return rectOf(0, 300);
+    if (this.textContent?.startsWith("管理用の YAML")) return rectOf(400, 480);
+    if (this.textContent?.startsWith("タグ")) return rectOf(100, 160);
+    return rectOf(0, 0);
+  });
+  const scrollBy = vi.fn();
+  Object.defineProperty(HTMLElement.prototype, "scrollBy", { value: scrollBy, configurable: true });
+  const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+  const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+
+  try {
+    renderApp("/sample/_metadata?tab=files");
+    const tablist = await screen.findByRole("tablist");
+
+    await waitFor(() => expect(scrollBy).toHaveBeenCalledWith({ left: 180 }));
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+    expect(scrollBy.mock.contexts[0]).toBe(tablist);
+
+    await userEvent.click(within(tablist).getByRole("tab", { name: /タグ/ }));
+
+    expect(screen.getByRole("tab", { name: /タグ/, selected: true })).toBeInTheDocument();
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(scrollTo).not.toHaveBeenCalled();
+  } finally {
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollBy");
+  }
+});
