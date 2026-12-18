@@ -21,7 +21,7 @@ docs_url: https://docs.basedpyright.com/latest/configuration/config-files/
 selection:
   candidates: mypy（`strict` と `disallow_any_explicit`）・pyright
   decision: knowledge の規約『スタイル』（`python-core-style`）が型検査を basedpyright の strict とし、型引数の中を含む明示の `Any` を `reportExplicitAny` で検知し、既存の違反をベースラインに記録して段階的に有効にする方法を定めているため。
-  consequences: 既存の違反はベースラインのファイルに記録してコミットする。違反を修正すると、`basedpyright` の実行で修正した違反がベースラインから自動で削除されるため、書き換わった `.basedpyright/baseline.json` を修正と同じ commit に含める。
+  consequences: 既存の違反はベースラインのファイルに記録してコミットする。lint の層は `--baselinemode=lock` で実行し、記録した違反が減った場合も失敗する。違反を修正したら `basedpyright --writebaseline` で書き出した `.basedpyright/baseline.json` を修正と同じ commit に含める。
 catalogs:
   - name: コマンド
     version: 1.40.2
@@ -29,9 +29,15 @@ catalogs:
       - name: basedpyright
         kind: コマンド
         purpose: '`pyproject.toml` の `[tool.pyright]` の設定でリポジトリを型検査し、ベースラインに無い違反があれば 0 以外で終わる。記録した違反が減ったときは、減った分をベースラインから自動で削除する'
+      - name: basedpyright --baselinemode=lock
+        kind: コマンド
+        purpose: ベースラインを書き換えずに型検査し、今の違反とベースラインが一致する場合のみ 0 で終わる
+        description: ベースラインに無い違反があれば終了コード 1、記録した違反が減った場合は `baselined errors changed but the baseline file cannot be updated` を出して終了コード 3 で終わる。`--help` には出ないが 1.40.2 で使用できる
+        verification_state: verified
+        verified_at: '2026-12-18T16:10:00+09:00'
       - name: basedpyright --writebaseline
         kind: コマンド
-        purpose: 今の違反を `.basedpyright/baseline.json` に書き出す。新規のルールを有効にしたときと、記録した違反が誤って再び出たときにだけ実行する
+        purpose: 今の違反を `.basedpyright/baseline.json` に書き出す。新規のルールを有効にした場合・違反を修正して減らした場合と、記録した違反が誤って再び出た場合にのみ実行する
   - name: 設定
     version: 1.40.2
     entries:
@@ -41,6 +47,27 @@ catalogs:
       - name: reportExplicitAny
         kind: 設定
         purpose: '`"error"` で、型引数の中を含む明示の `Any` を違反にする'
+      - name: reportAny
+        kind: 設定
+        purpose: '`"error"` で、ライブラリなどから流れ込む `Any` の値を違反にする'
+      - name: enableTypeIgnoreComments
+        kind: 設定
+        purpose: '`false` で `# type: ignore` の抑止を無効にし、抑止を `# pyright: ignore[{規則}]` に限る'
+      - name: reportIgnoreCommentWithoutRule
+        kind: 設定
+        purpose: '`"error"` で、規則を指定しない `# pyright: ignore` を違反にする'
+      - name: reportUnnecessaryTypeIgnoreComment
+        kind: 設定
+        purpose: '`"error"` で、違反の無い行の抑止を違反にする'
+      - name: reportImplicitOverride
+        kind: 設定
+        purpose: '`"error"` で、`@override` の無い上書きを違反にする'
+      - name: reportUnreachable
+        kind: 設定
+        purpose: '`"error"` で、到達しないコードを違反にする（`Literal`・`StrEnum` の `match` の網羅の漏れを含む）'
+      - name: reportMissingTypeStubs
+        kind: 設定
+        purpose: '`"error"` で、型スタブの無いライブラリの import を違反にする'
       - name: exclude
         kind: 設定
         purpose: 検査の対象から除外するパスの glob

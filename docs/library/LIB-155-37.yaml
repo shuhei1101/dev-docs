@@ -21,7 +21,7 @@ docs_url: https://docs.astral.sh/ruff/settings/
 selection:
   candidates: flake8・black・isort の組み合わせ
   decision: knowledge の規約『スタイル』（`python-core-style`）が linter と formatter を ruff とし、`ANN` を採用して `ANN401` を `ignore` に入れず、明示の `Any` を検知する方法を定めているため。
-  consequences: 既存の `ANN` の違反は、違反のあるファイルごとに `per-file-ignores` へ記録する。ファイルの違反を全て修正したら、そのファイルの行から `ANN` を削除する。
+  consequences: 既存の `ANN`・`PGH003`・`FBT` の違反は、違反のあるファイルごとに `per-file-ignores` へ記録する。ファイルの違反を全て修正したら、そのファイルの行からその規則のコードを削除する。
 catalogs:
   - name: コマンド
     version: 0.17.2
@@ -37,13 +37,13 @@ catalogs:
     entries:
       - name: lint.select
         kind: 設定
-        purpose: 有効にする規則のコードか接頭辞（`ANN` は型注釈の欠けと明示の `Any`）
+        purpose: '有効にする規則のコードか接頭辞（`ANN` は型注釈の欠けと明示の `Any`、`PGH003` は規則を指定しない `# type: ignore`、`FBT` は bool の位置引数）'
       - name: lint.ignore
         kind: 設定
         purpose: リポジトリ全体で無効にする規則のコード
       - name: lint.per-file-ignores
         kind: 設定
-        purpose: ファイルの glob ごとに無効にする規則のコード
+        purpose: ファイルの glob ごとに無効にする規則のコード。既存の違反を、違反のあるファイルごとに規則のコードで記録する
       - name: extend-exclude
         kind: 設定
         purpose: 既定の除外に追加して検査の対象から除外するパス
