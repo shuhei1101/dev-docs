@@ -190,7 +190,7 @@ def rewrite_images(text: str, context: RenderContext) -> str:
     return _outside_code(text, lambda part: IMAGE_LINK.sub(replace, part))
 
 
-def _github_url(path: str, context: RenderContext) -> str | None:
+def _github_url(path: str, ref: str, context: RenderContext) -> str | None:
     """配信している文書を指さない相対リンクのパスを GitHub の URL にする（書き換えないリンクは `None`）。"""
     if URL_SCHEME.match(path) or path.startswith(("/", "#")):
         return None
@@ -206,9 +206,8 @@ def _github_url(path: str, context: RenderContext) -> str | None:
     if resolved in context.served_paths or resolved.startswith(DECISION_PAGE_PREFIX):
         return None
     kind = "tree" if target.endswith("/") else "blob"
-    base = (
-        f"https://github.com/{context.repository}/{kind}/{quote(context.image_ref or '', safe='')}"
-    )
+    # リビジョンは URL のパスの一部になるため、`/` を残してセグメントごとにエンコードする
+    base = f"https://github.com/{context.repository}/{kind}/{quote(ref, safe='/')}"
     # 配信元の直下（`.`）はパスを付けない
     if resolved == ".":
         return f"{base}{suffix}"
@@ -218,11 +217,12 @@ def _github_url(path: str, context: RenderContext) -> str | None:
 def rewrite_unserved_links(text: str, context: RenderContext) -> str:
     """Markdown の本文の、配信している文書を指さない相対リンクを GitHub のファイル・フォルダの URL に書き換える。"""
     # 配信元・GitHub のリポジトリ・リビジョンのどれかが無い: 書き換えない
-    if not context.source or context.repository is None or context.image_ref is None:
+    ref = context.image_ref
+    if not context.source or context.repository is None or ref is None:
         return text
 
     def replace(match: re.Match[str]) -> str:
-        url = _github_url(match.group("path"), context)
+        url = _github_url(match.group("path"), ref, context)
         if url is None:
             return match.group(0)
         return f"[{match.group('text')}]({url}{match.group('rest')})"
