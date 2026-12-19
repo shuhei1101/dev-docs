@@ -1092,6 +1092,116 @@ flows:
     expected:
       - '`markdown` に `![図](/_api/sources/notes/files/docs/assets/n1/fig.png)` があり、URL に `ref` が無い'
     test: test_normal_when_image_path_resolved_without_git
+  - name: 正常系（本文の配信していない先へのリンクを GitHub の URL にする）
+    summary: 本文の相対リンクを文書のファイル（本文のファイル）を基準に解決し、配信している文書を指さないリンクを、配信元リポジトリの GitHub のファイル・フォルダの URL にする
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: GitHub のリポジトリ
+        description: sample の `project-index.yaml` の `github.repository` に `example/sample` を記載する
+        notes: '-'
+      - name: リポジトリ直下の README
+        description: 'sample の直下の `README.md` と管理用の YAML `files.yaml` と、`project-index.yaml` の行 `root`（`paths: [files.yaml]`・`records: files`・`body_file: path`）。`README.md` に `[文書 2](docs/doc-2.yaml)`・`[設定](project-index.yaml)`・`[フォルダ](docs/)`・`[無い文書の項目](docs/no-such.md#sec)`・`[見出し](#readme)`・`[外部のページ](https://example.com/)`・`[配信元の外](../outside.md)`・`![図](docs/assets/readme/fig.png)` と、行内のコード `` `[コード](project-index.yaml)` `` を配置する'
+        notes: SC-155-7 の正常シナリオ（リポジトリ直下の README の本文のリンクと画像を開く）と同じ配置
+      - name: 管理用の YAML の行の文書
+        description: 文書 a の本文のファイル `notes/a.md` に `[B](./b.md)`・`[設定](../project-index.yaml)` を配置する
+        notes: 文書 a は正常系（本文のファイルのパスで引く）の文書
+      - name: スキーマ駆動の文書
+        description: sample の文書 1（`docs/doc-1.yaml`）の Markdown の文字列の値に `[設定](../project-index.yaml)` を配置する
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+
+        C->>E: GET /_api/sources/sample/docs/README.md?ref=main
+        E->>E: 本文の相対リンクを本文のファイルのパスを基準に解決し、main の文書の一覧と照合する
+        E->>E: 配信している文書を指さないリンクを、main を解決した commit の GitHub の URL に書き換える
+        E-->>C: 200（README）
+        C->>E: GET /_api/sources/sample/docs/notes/a.md?ref=main
+        E-->>C: 200（文書 a）
+        C->>E: GET /_api/sources/sample/docs/docs/doc-1.yaml?ref=main
+        E-->>C: 200（文書 1）
+      ```
+    expected:
+      - README の `markdown` の `[文書 2](docs/doc-2.yaml)` は書き換わらない
+      - README の `markdown` に `[設定](https://github.com/example/sample/blob/{main を解決した commit}/project-index.yaml)` がある
+      - README の `markdown` に `[フォルダ](https://github.com/example/sample/tree/{main を解決した commit}/docs)` がある
+      - README の `markdown` に `[無い文書の項目](https://github.com/example/sample/blob/{main を解決した commit}/docs/no-such.md#sec)` がある
+      - '`#readme`・`https://example.com/`・配信元のフォルダの外を指す `../outside.md`・画像・行内のコードの中のリンクは GitHub の URL に書き換わらない（画像は本文の画像の制約のとおり本文の画像の取得の URL になる）'
+      - 文書 a の `markdown` の `[B](./b.md)` は書き換わらず、`[設定](https://github.com/example/sample/blob/{commit}/project-index.yaml)` がある
+      - 文書 1 の `markdown` に `[設定](https://github.com/example/sample/blob/{commit}/project-index.yaml)` がある
+      - '`conversionError` が `null`'
+    test: test_normal_when_unserved_link_rewritten_to_github
+  - name: 正常系（GitHub のリポジトリか commit を持たない配信元の本文のリンク）
+    summary: '`github` を持たない配信元と、リビジョンの一覧の `git` が `false` の配信元は、配信している文書を指さない相対リンクを書き換えない'
+    setup:
+      - name: Mock
+        description: '正常系（commit に解決できない配信元）と同じ、`git: false` を返却する配信元 `notes` の project-index の読み取り API のモック'
+        notes: notes の `project-index.yaml` は `github.repository` を持つ
+      - name: github を持たない配信元の文書
+        description: plain の `docs/` 直下の文書の Markdown の文字列の値に `[設定](../project-index.yaml)` を配置する
+        notes: plain は `project-index.yaml` に `github` を持たない
+      - name: Git 管理外の配信元の文書
+        description: notes の文書 n1（`docs/n1.yaml`）の Markdown の文字列の値に `[設定](../project-index.yaml)` を配置する
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+
+        C->>E: GET /_api/sources/plain/docs/{docs/ 直下の文書のパス}
+        E->>E: github が無いため、相対リンクを書き換えない
+        E-->>C: 200
+        C->>E: GET /_api/sources/notes/docs/docs/n1
+        E->>E: commit が無いため、相対リンクを書き換えない
+        E-->>C: 200（n1）
+      ```
+    expected:
+      - plain の文書の `markdown` に `[設定](../project-index.yaml)` がそのままある
+      - n1 の `markdown` に `[設定](../project-index.yaml)` がそのままある
+      - '`conversionError` が `null`'
+    test: test_normal_when_unserved_link_kept_without_github
+  - name: 正常系（変換が作るリンクと URL エンコードしたパスのリンクを GitHub の URL にしない）
+    summary: '`id:` のリンクを書き換えた相対パス・検討事項のリンクと、配信している日本語のファイル名の文書を URL エンコードしたパスで指すリンクを、GitHub の URL に書き換えない'
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: GitHub のリポジトリ
+        description: 正常系（本文の配信していない先へのリンクを GitHub の URL にする）と同じ sample の `github.repository`
+        notes: '-'
+      - name: 日本語のファイル名の文書
+        description: sample の `notes/files.yaml` の `files[]` に `手順.md` の行を加え、`notes/手順.md` を配置する（文書 c）
+        notes: 行 `notes` は正常系（本文のファイルのパスで引く）の行
+      - name: id のリンクとエンコードしたパスのリンクを持つ文書
+        description: sample の文書 1（`docs/doc-1.yaml`）の Markdown の文字列の値に `[文書 2](id:{文書 2 の ID})`・`[手順](id:{文書 c の ID})`・`[手順のパス](../notes/%E6%89%8B%E9%A0%86.md)`・`[手順の生のパス](../notes/手順.md)` を配置する
+        notes: '-'
+      - name: decisions を持つ文書
+        description: '正常系（decisions を検討事項のリンクにする）と同じ話し合いの記録のフォルダと、`decisions: [D-1, D-2, D-3]` を持つ文書 6'
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+
+        C->>E: GET /_api/sources/sample/docs/docs/doc-1.yaml?ref=main
+        E->>E: id のリンクを相対パスにし、配信していない先へのリンクの書き換えの対象から除く
+        E->>E: 相対リンクの URL エンコードを戻して文書の一覧と照合する
+        E-->>C: 200（文書 1）
+        C->>E: GET /_api/sources/sample/docs/{文書 6 のパス}?ref=main
+        E-->>C: 200（文書 6）
+      ```
+    expected:
+      - 文書 1 の `markdown` の `[文書 2](…)` と `[手順](…)` が、正常系（本文の id のリンクを解決する）と同じ文書の相対パスを指し、`https://github.com/` を含まない
+      - 文書 1 の `markdown` の `[手順のパス](../notes/%E6%89%8B%E9%A0%86.md)` と `[手順の生のパス](../notes/手順.md)` は書き換わらない
+      - 文書 6 の `markdown` の `[D-1](…)` が `_decisions/D-1` への相対パスのままで、`https://github.com/` を含まない
+      - '`conversionError` が `null`'
+    test: test_normal_when_generated_link_kept
 lead: '配信元の文書を変換した Markdown とタブ・サイドバー・差分の項目・画面の状態を返却する文書の取得の入出力を定め、文書の取得を修正するときに参照する。'
 identifier: get_document
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
@@ -1381,6 +1491,9 @@ constraints:
   - item: 本文の画像
     constraint: スキーマ駆動の変換の Markdown の文字列の値と、Markdown の本文の文書の、コードブロック・行内のコードの外の `![{代替テキスト}]({相対パス})` を、文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダを基準に配信元の直下からのパスへ解決し、`/_api/sources/{source}/files/{パス}?ref={commit}` にする。`{commit}` はリビジョンを解決した commit（リビジョンの一覧の `commit` の値。解決できない場合は指したリビジョン）。リビジョンの一覧の `git` が `false` の配信元（Git 管理外・読み書きの方法が `disk`）は `?ref=` を付けない
     notes: スキーム（`https:` など）を持つパス・`/` で始まるパス・配信元のフォルダの外へ出るパスは書き換えない。`converters[]` の出力は書き換えない。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit にする
+  - item: 本文の配信していない先へのリンク
+    constraint: スキーマ駆動の変換の Markdown の文字列の値と、Markdown の本文の文書の、コードブロック・行内のコードの外の `[{文字}]({相対パス})`（画像を除く）を、文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダを基準に配信元の直下からのパスへ解決し、同じリビジョンの文書の一覧の文書のパス・本文のファイルのパスのどれにも一致しなければ `https://github.com/{github.repository}/{種類}/{commit}/{パス}` にする。`{種類}` はリンクのパスが `/` で終われば `tree`（`{パス}` の末尾の `/` を除く）、それ以外は `blob`。`{commit}` は本文の画像と同じリビジョンを解決した commit。リンクの `#` 以降は URL の末尾に残し、照合は `#`・`?` より前のパスを、本文の画像と同じく URL エンコードを戻してから行う
+    notes: 配信元に `github.repository` が無い場合と、リビジョンの一覧の `git` が `false` の配信元は書き換えない。スキーム（`https:`・`id:` など）を持つリンク・`/` または `#` で始まるリンク・配信元のフォルダの外へ出るリンクは書き換えない。配信している文書を指すリンクは画面が文書の画面で開くため書き換えない。`/` で終わらないフォルダのパスは `blob` になり、GitHub がフォルダの画面へ移す。`converters[]` の出力は書き換えない。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit と文書の一覧にする。変換が作るリンク（`id:` のリンクを書き換えた相対パスと、`decisions` の検討事項の `_decisions/{ID}` へのリンク）は書き換えない
 refs:
   - to: SC-155-10
     item: scenarios[異常シナリオ（project-index につながらない）]
@@ -1397,6 +1510,8 @@ callers:
   - SC-155-7#scenarios[正常シナリオ（差分つきの文書を続けて開く）]
   - SC-155-15#scenarios[正常シナリオ（文書の画面で本文を編集する）]
   - SC-155-15#scenarios[正常シナリオ（編集できない文書には編集のボタンを出さない）]
+  - SC-155-7#scenarios[正常シナリオ（リポジトリ直下の README の本文のリンクと画像を開く）]
+  - SC-155-7#scenarios[正常シナリオ（GitHub のリポジトリを持たない配信元の本文のリンクを開く）]
 notes:
   補足: '`path` を省くと一番左のタブのサイドバーの一番上の文書を返却する。'
 tags:
@@ -1409,3 +1524,5 @@ tags:
   - name: topic:タブ
   - name: topic:サイドバー
   - name: topic:タグ
+  - name: topic:リンク
+  - name: tool:github

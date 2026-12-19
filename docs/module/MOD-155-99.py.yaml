@@ -100,8 +100,8 @@ classes:
         process: |-
           1. `detail.failure` があれば、同じフィールドの `ConvertFailure` を返却する
           2. `detail.markdown` があれば（`converters[]` を指す行の文書）、それを返却する
-          3. 文書の行（`view.row(document.kind)`）を取得し、Markdownの本文かが `True` なら、`document.body` を本文の画像の書き換え（描画の文脈は `source` を `view.id`、`image_ref` を引数の `image_ref`、`path` を `document.body_path`（無ければ `document.path`）にしたもの）した値を返却する
-          4. それ以外は、スキーマ駆動の変換（スキーマは行の `schema`）の結果を返却する。描画の文脈は、`links` を `documents` の文書ごとに ID・`path`・`body_path` から `DocumentLink`（タイトルはメタデータの `name`、パスは `path`）を取得する辞書、`issue_url` を `view.github_repository` から作った URL（無ければ `None`）、`path` を文書の `path`、`item_anchor` を「ID の文書を `documents` から引き、その値と行の `schema` で項目の見出しを取得し、見出しのアンカーの一覧のその `path` のアンカーを返却する関数（ID の文書・見出しが無ければ `None`。見出しのアンカーの一覧は、描画する 1 件の中で文書ごとに 1 回だけ作る）」、`decisions` を `linkable`、`item_ranges` を引数の `item_ranges`、`foreign_links` を `foreign` の配信元ごとに `links` と同じように作った辞書、`source` を `view.id`、`image_ref` を引数の `image_ref` にする。`item_anchor` は、`links` に無く `{配信元の ID}/{文書の ID}` の形式の ID を、`foreign` のその配信元の文書と行の `schema` で同じように取得する
+          3. 文書の行（`view.row(document.kind)`）を取得し、Markdownの本文かが `True` なら、`document.body` を本文の画像の書き換えし、続けて本文の配信していない先へのリンクの書き換えした値を返却する（描画の文脈は `source` を `view.id`、`image_ref` を引数の `image_ref`、`path` を `document.body_path`（無ければ `document.path`）、`repository` を `view.github_repository`、`served_paths` を `documents` の文書の `path` と `body_path` の集合にしたもの）
+          4. それ以外は、スキーマ駆動の変換（スキーマは行の `schema`）の結果を返却する。描画の文脈は、`links` を `documents` の文書ごとに ID・`path`・`body_path` から `DocumentLink`（タイトルはメタデータの `name`、パスは `path`）を取得する辞書、`issue_url` を `view.github_repository` から作った URL（無ければ `None`）、`path` を文書の `path`、`item_anchor` を「ID の文書を `documents` から引き、その値と行の `schema` で項目の見出しを取得し、見出しのアンカーの一覧のその `path` のアンカーを返却する関数（ID の文書・見出しが無ければ `None`。見出しのアンカーの一覧は、描画する 1 件の中で文書ごとに 1 回だけ作る）」、`decisions` を `linkable`、`item_ranges` を引数の `item_ranges`、`foreign_links` を `foreign` の配信元ごとに `links` と同じように作った辞書、`source` を `view.id`、`image_ref` を引数の `image_ref`、`repository` を `view.github_repository`、`served_paths` を `documents` の文書の `path` と `body_path` の集合にする。`item_anchor` は、`links` に無く `{配信元の ID}/{文書の ID}` の形式の ID を、`foreign` のその配信元の文書と行の `schema` で同じように取得する
         unit_tests:
           - name: test_convert_service_render
             case: 正常
@@ -157,6 +157,12 @@ classes:
             condition: スキーマ駆動の文書（パス `docs/a.yaml`）の値と、Markdown の本文の文書（本文のファイル `notes/b.md`）の本文に `![x](./x.png)`、`view.id` が `sample`、`image_ref` が `abc`
             mock: なし
             expected: それぞれ `![x](/_api/sources/sample/files/docs/x.png?ref=abc)` と `![x](/_api/sources/sample/files/notes/x.png?ref=abc)`
+          - name: test_convert_service_render_when_unserved_link
+            case: 正常
+            summary: 本文の配信していない先へのリンク
+            condition: スキーマ駆動の文書（パス `docs/a.yaml`）の値に `[設定](../project-index.yaml)`・`[B](../notes/b.md)`、Markdown の本文の文書（本文のファイル `notes/b.md`）の本文に `[設定](../project-index.yaml)`・`[A](../docs/a.yaml)`、`documents` に 2 件、`view.github_repository` が `o/r`、`image_ref` が `abc`
+            mock: なし
+            expected: どちらも `[設定](https://github.com/o/r/blob/abc/project-index.yaml)` になり、`[B](../notes/b.md)` と `[A](../docs/a.yaml)` は書き換わらない。`view.github_repository` が `None` の場合は `[設定](../project-index.yaml)` のまま
       - name: finish
         title: 仕上げる
         kind: メソッド

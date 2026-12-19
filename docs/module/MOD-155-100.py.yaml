@@ -207,7 +207,19 @@ data_models:
         type: str | None
         access: 公開
         default: None
-        description: 本文の画像の URL の `?ref=` に入れるリビジョン（リビジョンを解決した commit。リビジョンの一覧の `commit` の値で、解決できなければ指したリビジョン）。`None` なら `?ref=` を付けない（Git 管理外の配信元・本文のプレビュー）
+        description: 本文の画像の URL の `?ref=` と、配信していない先へのリンクの GitHub の URL に入れるリビジョン（リビジョンを解決した commit。リビジョンの一覧の `commit` の値で、解決できなければ指したリビジョン）。`None` なら `?ref=` を付けない（Git 管理外の配信元・本文のプレビュー）
+      - name: repository
+        title: GitHub のリポジトリ
+        type: str | None
+        access: 公開
+        default: None
+        description: 配信元の `github.repository`（`{owner}/{name}`）。本文の配信していない先へのリンクを `https://github.com/{repository}/…` にする。`None` なら書き換えない
+      - name: served_paths
+        title: 配信している文書のパス
+        type: frozenset[str]
+        access: 公開
+        default: 空
+        description: 同じリビジョンの文書の一覧の、文書のファイルと本文のファイルのパス（配信元の直下から）。本文の相対リンクが配信している文書を指すかの照合に使用する
   - name: ItemHeading
     title: 項目の見出し
     container: features/convert/types.py
@@ -306,3 +318,4 @@ notes:
     | `RenderContext` の項目 `table_key_markers`（表のキーのマーカーを出力するか） | `dev-docs-table`・表のキー・マーカー・`table_key`・`TABLE_KEY` | 変換のサービス（MOD-155-99）の `TABLE_KEY_PATTERN`（変換した後にマーカーの行から表のキーを集めて取り除く） | 別に新規作成する。`TABLE_KEY_PATTERN` は画面の変換の仕上げで表のキーを集める処理で、変換そのものに出力を止めさせる指定ではない |
     | `ForeignSource` | 配信元・文書の一覧・表示の設定 | `DocumentList`・`SourceView`（project-indexの呼び出しの型） | 別途新規作成。変換が必要とする、表示の設定と文書の組を 1 つの型にまとめる。`DocumentList` はリビジョンの解決の結果を持ち、変換には要らない |
     | `RenderContext` の `foreign_links`・`source`・`image_ref` | リンクの引き先・配信元・リビジョン | `RenderContext` の `links`・`path` | 既存を広げる。変換が文書の外から受け取る値は描画の文脈に集める |
+    | `RenderContext` の `repository`・`served_paths` | GitHub・リポジトリ・配信している文書・パス | `RenderContext` の `issue_url`（Issue の URL）・`links`（ID とパスからリンク）・`image_ref` | `repository`・`served_paths` は既存を広げる（描画の文脈に加える）。`issue_url` は Issue の URL の接頭辞で別の知識のため分ける。`links` は文書の ID もキーに持ち、Markdown の本文の文書では空にするため、パスの照合には使用しない。リビジョンは同じ知識（解決した commit）のため `image_ref` を使用する |

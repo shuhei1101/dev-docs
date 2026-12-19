@@ -1905,3 +1905,186 @@ def test_normal_when_image_path_resolved_without_git(
     assert response.status_code == 200
     assert "![図](/_api/sources/notes/files/docs/assets/n1/fig.png)" in response.json()["markdown"]
     assert "?ref=" not in response.json()["markdown"]
+
+
+README_BODY = (
+    "# 概要\n\n"
+    "[文書 2](docs/doc-2.yaml) と [設定](project-index.yaml) と [フォルダ](docs/)\n"
+    "と [無い文書の項目](docs/no-such.md#sec) と [見出し](#readme) と [外部のページ](https://example.com/)\n"
+    "と [配信元の外](../outside.md) と ![図](docs/assets/readme/fig.png) と `[コード](project-index.yaml)`\n"
+)
+
+
+def _readme_source() -> IndexSource:
+    """直下の README・管理用の YAML の行の文書 a・文書 1 に相対リンクを持ち、`github.repository` を持つ配信元を作る。"""
+    rows = [
+        row("sample", ["docs/*.yaml"]),
+        row("root", ["files.yaml"], records="files"),
+        row("notes", ["notes/files.yaml"], records="files"),
+    ]
+    linked = doc(
+        "doc-1",
+        "docs/doc-1.yaml",
+        data={"id": "doc-1", "name": "文書 1", "description": "[設定](../project-index.yaml)"},
+    )
+    readme = doc(
+        "README.md",
+        "files.yaml",
+        kind="root",
+        record_index=0,
+        body_path="README.md",
+        body=README_BODY,
+        data={"path": "README.md"},
+    )
+    note = doc(
+        "notes/a.md",
+        "notes/files.yaml",
+        kind="notes",
+        record_index=0,
+        body_path="notes/a.md",
+        body="# A の本文\n\n[B](./b.md) と [設定](../project-index.yaml)\n",
+        data={"path": "a.md"},
+    )
+    note_b = doc(
+        "notes/b.md",
+        "notes/files.yaml",
+        kind="notes",
+        record_index=1,
+        body_path="notes/b.md",
+        body="# B の本文\n",
+        data={"path": "b.md"},
+    )
+    return IndexSource(
+        documents=rows,
+        default_ref="main",
+        docs={None: [linked, *_sample()[1:], readme, note, note_b]},
+        github="example/sample",
+    )
+
+
+def test_normal_when_unserved_link_rewritten_to_github(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """本文の配信していない先への相対リンクを、GitHub のファイル・フォルダの URL にする（正常系）。"""
+    # 準備
+    real_index.serve("sample", _readme_source())
+    env = make_server(real_index)
+    refs = cast(
+        "dict[str, list[dict[str, str]]]",
+        env.client.get("/_api/sources/sample/refs", params={"commits": 0}).json(),
+    )
+    commit = next(branch["commit"] for branch in refs["branches"] if branch["name"] == "main")
+    blob = f"https://github.com/example/sample/blob/{commit}"
+    # 実行
+    readme = env.client.get("/_api/sources/sample/docs/README.md", params={"ref": "main"})
+    note = env.client.get("/_api/sources/sample/docs/notes/a.md", params={"ref": "main"})
+    linked = env.client.get("/_api/sources/sample/docs/docs/doc-1.yaml", params={"ref": "main"})
+    # 検証
+    markdown = cast("str", readme.json()["markdown"])
+    assert readme.status_code == 200
+    assert "[文書 2](docs/doc-2.yaml)" in markdown
+    assert f"[設定]({blob}/project-index.yaml)" in markdown
+    assert f"[フォルダ](https://github.com/example/sample/tree/{commit}/docs)" in markdown
+    assert f"[無い文書の項目]({blob}/docs/no-such.md#sec)" in markdown
+    assert "[見出し](#readme)" in markdown
+    assert "[外部のページ](https://example.com/)" in markdown
+    assert "[配信元の外](../outside.md)" in markdown
+    assert f"![図](/_api/sources/sample/files/docs/assets/readme/fig.png?ref={commit})" in markdown
+    assert "`[コード](project-index.yaml)`" in markdown
+    assert readme.json()["conversionError"] is None
+    assert note.status_code == 200
+    assert "[B](./b.md)" in note.json()["markdown"]
+    assert f"[設定]({blob}/project-index.yaml)" in note.json()["markdown"]
+    assert linked.status_code == 200
+    assert f"[設定]({blob}/project-index.yaml)" in linked.json()["markdown"]
+    assert linked.json()["conversionError"] is None
+
+
+def test_normal_when_unserved_link_kept_without_github(
+    mock_index: MockIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """`github` を持たない配信元と Git 管理外の配信元は、配信していない先への相対リンクを書き換えない（正常系）。"""
+    # 準備
+    plain = doc(
+        "p1",
+        "docs/p1.yaml",
+        data={"id": "p1", "name": "P1", "description": "[設定](../project-index.yaml)"},
+    )
+    n1 = doc(
+        "n1",
+        "docs/n1.yaml",
+        data={"id": "n1", "name": "N1", "description": "[設定](../project-index.yaml)"},
+    )
+    mock_index.serve("plain", IndexSource(docs={None: [plain]}))
+    mock_index.serve("notes", IndexSource(docs={None: [n1]}, git=False, github="o/r"))
+    env = make_server(mock_index)
+    # 実行
+    plain_response = env.client.get("/_api/sources/plain/docs/docs/p1")
+    notes_response = env.client.get("/_api/sources/notes/docs/docs/n1")
+    # 検証
+    assert plain_response.status_code == 200
+    assert "[設定](../project-index.yaml)" in plain_response.json()["markdown"]
+    assert plain_response.json()["conversionError"] is None
+    assert notes_response.status_code == 200
+    assert "[設定](../project-index.yaml)" in notes_response.json()["markdown"]
+    assert notes_response.json()["conversionError"] is None
+
+
+def test_normal_when_generated_link_kept(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """変換が作るリンクと URL エンコードしたパスのリンクを GitHub の URL にしない（正常系）。"""
+    # 準備
+    decided = _decided_source()
+    linked = doc(
+        "doc-1",
+        "docs/doc-1.yaml",
+        data={
+            "id": "doc-1",
+            "name": "文書 1",
+            "description": (
+                "[文書 2](id:doc-2) と [手順](id:notes/手順.md)"
+                " と [手順のパス](../notes/%E6%89%8B%E9%A0%86.md) と [手順の生のパス](../notes/手順.md)"
+            ),
+        },
+    )
+    steps = doc(
+        "notes/手順.md",
+        "notes/files.yaml",
+        kind="notes",
+        record_index=0,
+        body_path="notes/手順.md",
+        body="# 手順\n",
+        data={"path": "手順.md"},
+    )
+    source = IndexSource(
+        documents=[*decided.documents, row("notes", ["notes/files.yaml"], records="files")],
+        default_ref="main",
+        docs={None: [linked, *decided.docs[None][1:], steps]},
+        nav=decided.nav,
+        decision_folders=decided.decision_folders,
+        decisions=decided.decisions,
+        decision_texts=decided.decision_texts,
+        github="example/sample",
+    )
+    real_index.serve("sample", source)
+    env = make_server(real_index)
+    # 実行
+    linked_response = env.client.get(
+        "/_api/sources/sample/docs/docs/doc-1.yaml", params={"ref": "main"}
+    )
+    decided_response = env.client.get(
+        "/_api/sources/sample/docs/decided/doc-8", params={"ref": "main"}
+    )
+    # 検証
+    markdown = cast("str", linked_response.json()["markdown"])
+    assert linked_response.status_code == 200
+    assert "[文書 2](doc-2.yaml)" in markdown
+    assert "[手順](../notes/files.yaml)" in markdown
+    assert "[手順のパス](../notes/%E6%89%8B%E9%A0%86.md)" in markdown
+    assert "[手順の生のパス](../notes/手順.md)" in markdown
+    assert "https://github.com/" not in markdown
+    assert linked_response.json()["conversionError"] is None
+    assert decided_response.status_code == 200
+    assert "[D-1](../_decisions/D-1)" in decided_response.json()["markdown"]
+    assert "https://github.com/" not in decided_response.json()["markdown"]

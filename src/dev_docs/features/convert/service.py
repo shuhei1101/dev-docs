@@ -7,7 +7,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import replace
 
 from dev_docs.features.convert.embed import expand_embeds
-from dev_docs.features.convert.inline import rewrite_images
+from dev_docs.features.convert.inline import rewrite_images, rewrite_unserved_links
 from dev_docs.features.convert.markdown import heading_anchors, item_heading, schema_to_markdown
 from dev_docs.features.convert.types import (
     Converted,
@@ -88,6 +88,13 @@ def _links(
     return links, by_id
 
 
+def _served_paths(documents: Sequence[IndexedDocument]) -> frozenset[str]:
+    """同じリビジョンの文書の、文書のファイルと本文のファイルのパスの集合を作る。"""
+    paths = {found.path for found in documents}
+    paths.update(found.body_path for found in documents if found.body_path is not None)
+    return frozenset(paths)
+
+
 class ConvertService:
     """文書の行の設定で変換を選んで Markdown を描き、埋め込みを展開して表のキーを取り出す。
 
@@ -149,6 +156,8 @@ class ConvertService:
             foreign_links=foreign_links,
             source=view.id,
             image_ref=image_ref,
+            repository=repository,
+            served_paths=_served_paths(documents),
         )
 
     def render(
@@ -190,8 +199,10 @@ class ConvertService:
                 path=document.body_path or document.path,
                 source=view.id,
                 image_ref=image_ref,
+                repository=view.github_repository,
+                served_paths=_served_paths(documents),
             )
-            return rewrite_images(document.body, body_context)
+            return rewrite_unserved_links(rewrite_images(document.body, body_context), body_context)
         row = view.row(document.kind)
         schema: PlainMapping = row.schema if row is not None else {}
         context = replace(

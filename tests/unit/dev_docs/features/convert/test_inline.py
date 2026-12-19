@@ -7,6 +7,7 @@ from dev_docs.features.convert.inline import (
     link_target,
     rewrite_images,
     rewrite_text,
+    rewrite_unserved_links,
 )
 from dev_docs.features.convert.types import DiagramHead, DocumentLink, RenderContext
 
@@ -302,3 +303,161 @@ def test_rewrite_images_when_no_source() -> None:
     result = rewrite_images("![図](./a.png)", context)
     # 検証
     assert result == "![図](./a.png)"
+
+
+LINK_CONTEXT = RenderContext(
+    links={},
+    issue_url=None,
+    path="docs/a.yaml",
+    source="sample",
+    image_ref="abc",
+    repository="o/r",
+)
+
+
+def test_rewrite_unserved_links() -> None:
+    """配信していないファイル・フォルダ・アンカー付き（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={},
+        issue_url=None,
+        path="README.md",
+        source="sample",
+        image_ref="abc",
+        repository="o/r",
+    )
+    text = '[設定](project-index.yaml "設定") [フォルダ](docs/) [項目](docs/no-such.md#sec)'
+    # 実行
+    result = rewrite_unserved_links(text, context)
+    # 検証
+    assert result == (
+        '[設定](https://github.com/o/r/blob/abc/project-index.yaml "設定") '
+        "[フォルダ](https://github.com/o/r/tree/abc/docs) "
+        "[項目](https://github.com/o/r/blob/abc/docs/no-such.md#sec)"
+    )
+
+
+def test_rewrite_unserved_links_when_served() -> None:
+    """配信している文書（日本語のパスと URL エンコード）（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={},
+        issue_url=None,
+        path="docs/a.yaml",
+        source="sample",
+        image_ref="abc",
+        repository="o/r",
+        served_paths=frozenset({"notes/手順.md", "docs/b.yaml"}),
+    )
+    text = "[手順](../notes/%E6%89%8B%E9%A0%86.md) [手順](../notes/手順.md) [B](./b.yaml)"
+    # 実行
+    result = rewrite_unserved_links(text, context)
+    # 検証
+    assert result == text
+
+
+def test_rewrite_unserved_links_when_decision() -> None:
+    """検討事項のリンク（正常系）。"""
+    # 準備
+    text = "[D-1](../_decisions/D-1)"
+    # 実行
+    result = rewrite_unserved_links(text, LINK_CONTEXT)
+    # 検証
+    assert result == "[D-1](../_decisions/D-1)"
+
+
+def test_rewrite_unserved_links_when_not_relative() -> None:
+    """書き換えないリンク（正常系）。"""
+    # 準備
+    text = (
+        "[a](https://e.example/) [b](id:x) [c](/x) [d](#h) [e](../../out.md) "
+        "![f](./f.png) `[g](./g.md)`\n\n```md\n[h](./h.md)\n```"
+    )
+    # 実行
+    result = rewrite_unserved_links(text, LINK_CONTEXT)
+    # 検証
+    assert result == text
+
+
+def test_rewrite_unserved_links_when_escaped_text() -> None:
+    """文字にエスケープした角括弧（正常系）。"""
+    # 実行
+    result = rewrite_unserved_links("[A / flows\\[正常系\\]](x.md)", LINK_CONTEXT)
+    # 検証
+    assert result == "[A / flows\\[正常系\\]](https://github.com/o/r/blob/abc/docs/x.md)"
+
+
+def test_rewrite_unserved_links_when_no_repository() -> None:
+    """GitHub のリポジトリかリビジョンが無い（正常系）。"""
+    # 準備
+    text = "[設定](../project-index.yaml)"
+    no_repository = RenderContext(
+        links={}, issue_url=None, path="docs/a.yaml", source="sample", image_ref="abc"
+    )
+    no_ref = RenderContext(
+        links={}, issue_url=None, path="docs/a.yaml", source="sample", repository="o/r"
+    )
+    no_source = RenderContext(
+        links={}, issue_url=None, path="docs/a.yaml", image_ref="abc", repository="o/r"
+    )
+    # 実行
+    results = [rewrite_unserved_links(text, c) for c in (no_repository, no_ref, no_source)]
+    # 検証
+    assert results == [text, text, text]
+
+
+def test_rewrite_unserved_links_when_root_and_query() -> None:
+    """配信元の直下と `?` の後ろ（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={},
+        issue_url=None,
+        path="README.md",
+        source="sample",
+        image_ref="abc",
+        repository="o/r",
+    )
+    # 実行
+    result = rewrite_unserved_links("[直下](./) [q](x.md?raw=1)", context)
+    # 検証
+    assert result == (
+        "[直下](https://github.com/o/r/tree/abc) [q](https://github.com/o/r/blob/abc/x.md?raw=1)"
+    )
+
+
+def test_rewrite_text_when_unserved_link() -> None:
+    """本文の書き換えを通した配信していない先へのリンクと id のリンク（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={"c": DocumentLink(title="手順", path="notes/手順.md")},
+        issue_url=None,
+        path="docs/a.yaml",
+        source="sample",
+        image_ref="abc",
+        repository="o/r",
+        served_paths=frozenset({"notes/手順.md"}),
+    )
+    # 実行
+    result = rewrite_text("[手順](id:c) [設定](../project-index.yaml)", context, HEAD)
+    # 検証
+    assert result == (
+        "[手順](../notes/%E6%89%8B%E9%A0%86.md) "
+        "[設定](https://github.com/o/r/blob/abc/project-index.yaml)"
+    )
+
+
+def test_rewrite_unserved_links_when_ref_has_slash() -> None:
+    """`/` を含むリビジョン（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={},
+        issue_url=None,
+        path="README.md",
+        source="sample",
+        image_ref="feat/a b",
+        repository="o/r",
+    )
+    # 実行
+    result = rewrite_unserved_links("[設定](project-index.yaml)", context)
+    # 検証
+    assert result == "[設定](https://github.com/o/r/blob/feat/a%20b/project-index.yaml)"

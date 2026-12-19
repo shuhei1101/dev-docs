@@ -266,7 +266,7 @@ elements:
     description: 変換した Markdown を mdmark の `mount` で描いた文書の中身。最初の見出し 1 は文書のタイトルに出すため除いて描く
     visible_when: 文書があり、`conversionError` が `null` のとき
     source: 文書の取得.markdown
-    action: 本文の中の同じ配信元の文書へのリンクは、画面を再読み込みせず `rev` を保って開く（無い文書は見つからない画面）。別の配信元の文書へのリンク（`/{配信元の ID}/{文書のパス}`）は、画面を再読み込みせず、その配信元の既定のリビジョンで開く（`rev`・`base` を引き継がない）。画面の API（`/_api/`）を指すリンクでは移らない。外の URL は別のタブで開く。Mermaid の図の `click` のノードを mdmark がリンクにしたものも、本文のリンクと同じく開く
+    action: 本文の中の同じ配信元の文書へのリンクは、画面を再読み込みせず `rev` を保って開く（無い文書は見つからない画面）。別の配信元の文書へのリンク（`/{配信元の ID}/{文書のパス}`）は、画面を再読み込みせず、その配信元の既定のリビジョンで開く（`rev`・`base` を引き継がない）。画面の API（`/_api/`）を指すリンクでは移らない。外の URL は別のタブで開く。配信している文書を指さない Markdown の相対リンク（フォルダ・設定ファイルなど）は、文書の取得が配信元リポジトリの GitHub のファイル（`blob`）・フォルダ（`tree`）の URL に書き換えるため、外部の URL として別のタブで開き、文書の画面はそのままにする（`github` を持たない配信元・Git 管理外の配信元は書き換えず、同じ配信元の文書へのリンクと同じく開く）。Mermaid の図の `click` のノードを mdmark がリンクにしたものは、配信していない先への読み替えを除き、本文のリンクと同じく開く
     action_ref: IF-155-10#
     notes:
       mdmark に指定する値: '`docId` は `{配信元の ID}:{文書のパス}`、`commentStore` はコメントの配置先の読み書き。`diffSource` は指定せず、mdmark の「変更を見る」を出さない。`config` に `table.pin_default` は指定せず、表は mdmark の既定（描いた直後はどの列も留めない）で描く'
@@ -952,6 +952,8 @@ tags:
   - name: topic:編集
   - name: topic:コメント
   - name: topic:レスポンシブ
+  - name: topic:リンク
+  - name: tool:github
 screen_type: detail
 leave_guard: unsaved
 retained_state:

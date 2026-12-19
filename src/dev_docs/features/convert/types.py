@@ -86,8 +86,12 @@ class RenderContext:
     )
     # 変換する文書の配信元の ID。空なら本文の画像を書き換えない（画面の外へ出す Markdown）
     source: str = ""
-    # 本文の画像の URL の `?ref=` に入れるリビジョン。`None` は付けない（Git 管理外の配信元・プレビュー）
+    # 本文の画像の URL の `?ref=` と、配信していない先へのリンクの GitHub の URL に入れるリビジョン。`None` は付けない（Git 管理外の配信元・プレビュー）
     image_ref: str | None = None
+    # 配信元の `github.repository`（`{owner}/{name}`）。本文の配信していない先へのリンクを GitHub の URL にする。`None` は書き換えない
+    repository: str | None = None
+    # 同じリビジョンの文書の、文書のファイルと本文のファイルのパス。本文の相対リンクが配信している文書を指すかの照合に使用する
+    served_paths: frozenset[str] = field(default_factory=frozenset[str])
 
 
 @dataclass(frozen=True)
