@@ -1339,7 +1339,7 @@ test.describe("本文", () => {
     });
     // 実行
     const popup = page.waitForEvent("popup");
-    await page.getByRole("main").getByRole("link", { name: "配信元の設定ファイル", exact: true }).click();
+    await page.getByRole("main").getByRole("link", { name: "配信元の設定ファイル" }).click();
     // 検証
     expect((await popup).url()).toBe(url);
     await expect(page).toHaveURL(/\/sample\/docs\/doc-1\?rev=develop$/);
