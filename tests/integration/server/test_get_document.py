@@ -1969,7 +1969,10 @@ def test_normal_when_unserved_link_rewritten_to_github(
     # 準備
     real_index.serve("sample", _readme_source())
     env = make_server(real_index)
-    refs = env.client.get("/_api/sources/sample/refs", params={"commits": 0}).json()
+    refs = cast(
+        "dict[str, list[dict[str, str]]]",
+        env.client.get("/_api/sources/sample/refs", params={"commits": 0}).json(),
+    )
     commit = next(branch["commit"] for branch in refs["branches"] if branch["name"] == "main")
     blob = f"https://github.com/example/sample/blob/{commit}"
     # 実行
@@ -1977,7 +1980,7 @@ def test_normal_when_unserved_link_rewritten_to_github(
     note = env.client.get("/_api/sources/sample/docs/notes/a.md", params={"ref": "main"})
     linked = env.client.get("/_api/sources/sample/docs/docs/doc-1.yaml", params={"ref": "main"})
     # 検証
-    markdown = readme.json()["markdown"]
+    markdown = cast("str", readme.json()["markdown"])
     assert readme.status_code == 200
     assert "[文書 2](docs/doc-2.yaml)" in markdown
     assert f"[設定]({blob}/project-index.yaml)" in markdown
@@ -2074,7 +2077,7 @@ def test_normal_when_generated_link_kept(
         "/_api/sources/sample/docs/decided/doc-8", params={"ref": "main"}
     )
     # 検証
-    markdown = linked_response.json()["markdown"]
+    markdown = cast("str", linked_response.json()["markdown"])
     assert linked_response.status_code == 200
     assert "[文書 2](doc-2.yaml)" in markdown
     assert "[手順](../notes/files.yaml)" in markdown
