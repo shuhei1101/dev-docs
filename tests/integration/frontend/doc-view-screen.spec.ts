@@ -1333,13 +1333,13 @@ test.describe("本文", () => {
     await context.route("https://github.com/**", (route) =>
       route.fulfill({ status: 200, contentType: "text/html", body: "<title>github</title>" }),
     );
-    const markdown = ["# 文書 1", "", "## 概要", "", `[設定](${url})`, ""].join("\n");
+    const markdown = ["# 文書 1", "", "## 概要", "", `[配信元の設定ファイル](${url})`, ""].join("\n");
     await openRendered(page, "/sample/docs/doc-1?rev=develop", {
       document: ({ source, path }) => ({ body: documentResponse({ source, path, markdown }) }),
     });
     // 実行
     const popup = page.waitForEvent("popup");
-    await page.getByRole("link", { name: "設定", exact: true }).click();
+    await page.getByRole("main").getByRole("link", { name: "配信元の設定ファイル", exact: true }).click();
     // 検証
     expect((await popup).url()).toBe(url);
     await expect(page).toHaveURL(/\/sample\/docs\/doc-1\?rev=develop$/);
