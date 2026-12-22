@@ -1590,14 +1590,16 @@ test.describe("本文の見出しへの移動", () => {
 
   // 項目を指す URL を直接開くと、履歴を増やさずに、囲む閉じた節を開いてその項目の見出しへ移る（正常系）
   test("open_url_when_item_in_closed_section", async ({ page }) => {
-    // 準備・実行
-    await openDoc(page, `${DOC_2_URL}#closed-01`, withItemHeadings);
+    // 準備
+    await openRendered(page, "/sample/docs/doc-1", withItemHeadings);
+    const before = await historyLength(page);
+    // 実行
+    await page.goto(`${DOC_2_URL}#closed-01`);
     // 検証
     await expect.poll(() => hashOf(page)).toBe("閉じた項目");
     await expect(headingOf(page, "閉じた項目")).toBeInViewport();
     await expect(page.getByText("閉じた項目の本文", { exact: true })).toBeVisible();
-    // 開く前の about:blank と、この文書の 2 件だけになる
-    expect(await historyLength(page)).toBe(2);
+    expect(await historyLength(page)).toBe(before + 1);
   });
 
   // 指す見出しが無いリンクで別の文書を開くと、その文書の先頭を出す（正常系）
@@ -3531,6 +3533,22 @@ test.describe("本文のスクロール位置", () => {
     await expect(page.getByRole("heading", { level: 2, name: "概要" })).toBeInViewport();
     // 実行
     await page.goBack();
+    // 検証
+    await expect(headingOf(page, "準備")).toBeAttached();
+    await expect.poll(() => bodyTop(page)).toBe(200);
+    await expect(headingOf(page, "詳細の手順-1")).not.toBeInViewport();
+    expect(hashOf(page)).toBe("詳細の手順-1");
+  });
+
+  // 項目へのリンクで開いた文書へ進んだときも、URL が指す見出しより、離れる前の位置を優先する（正常系）
+  test("body_scroll_restored_on_forward_when_item_link", async ({ page }) => {
+    // 準備
+    await openItemAndScrollUp(page);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
+    await expect(page.getByRole("link", { name: "別の文書の項目", exact: true })).toBeAttached();
+    // 実行
+    await page.goForward();
     // 検証
     await expect(headingOf(page, "準備")).toBeAttached();
     await expect.poll(() => bodyTop(page)).toBe(200);
