@@ -18,9 +18,11 @@ diagrams:
         スキーマ駆動の変換 ..> テーブルの論理名の引き方
         スキーマ駆動の変換 ..> 本文の書き換え
         表の組み立て ..> 参照のリンク
-        スキーマ駆動の変換 ..> 山括弧のエスケープ
-        表の組み立て ..> 山括弧のエスケープ
-        属性の表の組み立て ..> 山括弧のエスケープ
+        スキーマ駆動の変換 ..> 書式の記号のエスケープ
+        表の組み立て ..> 書式の記号のエスケープ
+        属性の表の組み立て ..> 書式の記号のエスケープ
+        表の組み立て ..> 山括弧のエスケープ : Markdown と定めたセル
+        属性の表の組み立て ..> 山括弧のエスケープ : Markdown と定めたセル
         埋め込みの展開 ..> 表の組み立て
         class 変換 {
           +描画する(配信元, 文書の詳細, 文書) str
@@ -42,6 +44,9 @@ diagrams:
           <<function>>
         }
         class 参照のリンク {
+          <<function>>
+        }
+        class 書式の記号のエスケープ {
           <<function>>
         }
         class 山括弧のエスケープ {
@@ -67,6 +72,7 @@ diagrams:
         click テーブルの論理名の引き方 href "id:MOD-155-93#functions[er_table_titles]"
         click 本文の書き換え href "id:MOD-155-96#functions[rewrite_text]"
         click 参照のリンク href "id:MOD-155-96#functions[link_reference]"
+        click 書式の記号のエスケープ href "id:MOD-155-96#functions[escape_format_marks]"
         click 山括弧のエスケープ href "id:MOD-155-96#functions[escape_angle_brackets]"
         click 埋め込みの展開 href "id:MOD-155-94#functions[expand_embeds]"
         click 見出しのアンカー href "id:MOD-155-96#functions[heading_anchor]"
@@ -177,9 +183,9 @@ functions:
       type: str
       description: Markdown
     process: |-
-      1. 先頭に `# {見出し}`（`HEADING_KEYS` のうち最初に値を持つキー。無ければ文書のメタデータの `name`。文字は山括弧のエスケープにかける）を配置し、`LEAD_KEYS` のうち最初に値を持つキーの値を本文の書き換えにかけて段落にする。使用した 2 つのキーは本文の組み立てから除く。文書の `tables` の値をテーブルの論理名の取得方法にかけ、文脈の `table_titles` にする
-      2. スキーマの `properties` の順に値を組み立てる（値が空のキーと、スキーマに `x-hidden: true` を持つキーは飛ばす）
-         - `x-heading` を持つ値は、深さ 2 から始まる見出し（`x-heading` の文字列、要素なら `x-key` の値。文字は山括弧のエスケープにかける）を配置する。深さは `MAX_HEADING_LEVEL` で止める
+      1. 先頭に `# {見出し}`（`HEADING_KEYS` のうち最初に値を持つキー。無ければ文書のメタデータの `name`。文字は書式の記号のエスケープにかける）を配置し、`LEAD_KEYS` のうち最初に値を持つキーの値を本文の書き換えにかけて段落にする。使用した 2 つのキーは本文の組み立てから除く。文書の `tables` の値をテーブルの論理名の取得方法にかけ、文脈の `table_titles` にする
+      2. スキーマの `properties` の順に値を組み立てる（値が空のキーと、スキーマに `x-hidden: true` を持つキーは飛ばす）。値を本文の書き換え・表の組み立て・属性の表の組み立てにかける場合は、その値のスキーマの定義（子は `child`、配列の要素は `element`）を合わせて指定し、`is_markdown` で書式の記号を文字にするかを決める
+         - `x-heading` を持つ値は、深さ 2 から始まる見出し（`x-heading` の文字列、要素なら `x-key` の値。文字は書式の記号のエスケープにかける）を配置する。深さは `MAX_HEADING_LEVEL` で止める
          - 見出しも `x-shape` も持たないスカラーが `ATTRIBUTE_MIN` 以上続く間は、まとめて属性の表の組み立てにかける
          - `x-shape` で本文を組み立てる（`Shape`）。`table` は表の組み立て、`diagram` は図の組み立て（見出しの `title` は項目の `title`、`scope` は文書の見出し、`updated` は文書の `updated` の日付。`x-diagram: er` は文書の `tables` の値を `tables` に指定する。`link` は、描画の文脈を指定したリンク先の取得方法）と、値の中のオブジェクトのリストごとの図の元データの表、`sections` は子を 1 つ深い見出しで再帰（値が辞書なら、子を `x-heading` を持つ値と同じく見出しを配置した値として扱い、スカラー・リスト・オブジェクトのどれにも `**{title}**` を付けない）、`attributes` は属性の表の組み立て
          - `TEST_FILE_KEYS` の値は、項目の `title` を列名にした 1 列の閉じた表（`<!-- table: {"kind": "plain", "collapse": {"open": false}} -->`）にし、セルは参照先にあればリンク、無ければ行内のコードにする
@@ -305,13 +311,25 @@ functions:
         summary: ブロックで始まる 1 行の値
         condition: 'スカラー 1 つを持つ文書（`x-shape` は無し）の値が、`- a`・`1. a`・`# a`・`> a` の場合と、`-1`・`#1`・`>= 1` の場合（値ごとのパラメーター）'
         mock: なし
-        expected: '前の 4 つは `**{title}**` を独立した行にし、値を次のブロックに配置する。後の 3 つは `**{title}**: {値}` の段落'
+        expected: '前の 4 つは `**{title}**` を独立した行にし、値を次のブロックに配置する。後の 3 つは `**{title}**: {値}` の段落（`>= 1` は書式の行のエスケープで `\>= 1` になる）'
       - name: test_schema_to_markdown_when_angle_brackets
         case: 正常
         summary: 山括弧を持つ見出し・本文・箇条書き
         condition: '`title: Promise<void>`・`lead: <cmd> を押す`、`x-shape: sections`・`x-key: name` で `name` が `<mdmark-table>` の要素、`<a>` と `前<br>後` を持つ文字列のリストを持つ文書'
         mock: なし
         expected: '`# Promise\<void>`・`\<cmd> を押す`・見出し `\<mdmark-table>`・`- \<a>`・`- 前<br>後` がある'
+      - name: test_schema_to_markdown_when_symbols
+        case: 正常
+        summary: 書式の記号を持つ見出し・本文・箇条書き
+        condition: '`title: __main__.py`、宣言の無い `lead: a_b_ を押す`、`x-shape: sections`・`x-key: name` で `name` が `**/a/**` の要素、宣言の無い文字列のリスト（`**/src/**/*.ts` と `*`）、宣言の無い 1 つのスカラー `~~x~~` を持つ文書'
+        mock: なし
+        expected: '`# \_\_main\_\_.py`・`a\_b\_ を押す`・見出し `\*\*/a/\*\*`・`- \*\*/src/\*\*/\*.ts`・`- \*`・`\~\~x\~\~` がある'
+      - name: test_schema_to_markdown_when_markdown_declared
+        case: 正常
+        summary: スキーマが Markdown と定めた値
+        condition: '`**重要**` を値に持つ、`contentMediaType: text/markdown` のスカラー・要素が同じ宣言を持つ文字列のリスト・`additionalProperties` が同じ宣言を持つ `x-shape: sections` の辞書のキー・最上位の `allOf` の要素のみが宣言を持つ `x-shape: sections` の配列の要素の項目'
+        mock: なし
+        expected: どれも `**重要**` のまま出る。辞書のキーの見出しはキーの名前になる
   - name: item_heading
     title: 項目の見出し
     kind: 関数
@@ -439,10 +457,10 @@ functions:
         description: 表にする要素
       - name: item_schema
         title: 要素のスキーマ
-        type: PlainMapping
+        type: SchemaNode
         required: true
         passing: positional
-        description: 列の順と列名を決める。空なら要素のキーの出た順で、列名はキーの名前
+        description: 列の順と列名、列の値が Markdown と定めた値かを決める。空なら要素のキーの出た順で、列名はキーの名前
       - name: table_key
         title: 表のキー
         type: str
@@ -482,7 +500,7 @@ functions:
       description: '表のキーのマーカー（文脈の `table_key_markers` が `False` なら無し）と、`<!-- table: {"kind": "data", …} -->` で囲んだ表'
     process: |-
       1. 列をスキーマの `properties` の順に決める（要素のどれも値を持たない列と、スキーマに `x-hidden: true` を持つ列は除く）。`first` が列にあれば先頭へ移す
-      2. セルは、真偽の値は `CHECK_MARK` か空、参照のリンクに該当する文字列はリンク、それ以外のスカラーは山括弧のエスケープにかけてから `|` をエスケープし、改行を `<br>` にした文字列、文字列のリストは `・` で繋ぐ（列のキーが `DECISIONS_KEY` のリストは、先に検討事項のリンクにかける）。`table` を持つオブジェクト（外部キー）は、`table` の値を最後の `.` でテーブルとカラムに分け、テーブルが `{分類}/{テーブル}` なら同じフォルダの `{分類}.yaml` の文書へのリンク、そうでなければ、テーブル名を `table_titles` で論理名にし（該当しなければテーブル名のまま）、`anchors` でその論理名から取得したアンカーへのリンク（リンクの文字は山括弧のエスケープにかける。どちらも取得できなければリンクにせず、値をスカラーと同じくエスケープする）、それ以外のオブジェクトは `{キー}: {値}` を `、` で繋いでスカラーと同じくエスケープし、オブジェクトのリストは要素ごとのセルを `<br>` で繋ぐ
+      2. セルは、真偽の値は `CHECK_MARK` か空、参照のリンクに該当する文字列はリンク、それ以外のスカラーは、列の定義（リストの要素は `element`、オブジェクトの子は `child`）が `is_markdown` なら山括弧のエスケープ、それ以外は書式の記号のエスケープにかけてから `|` をエスケープし、改行を `<br>` にした文字列、文字列のリストは `・` で繋ぐ（列のキーが `DECISIONS_KEY` のリストは、先に検討事項のリンクにかける）。`table` を持つオブジェクト（外部キー）は、`table` の値を最後の `.` でテーブルとカラムに分け、テーブルが `{分類}/{テーブル}` なら同じフォルダの `{分類}.yaml` の文書へのリンク、そうでなければ、テーブル名を `table_titles` で論理名にし（該当しなければテーブル名のまま）、`anchors` でその論理名から取得したアンカーへのリンク（リンクの文字は書式の記号のエスケープにかける。どちらも取得できなければリンクにせず、値をスカラーと同じくエスケープする）、それ以外のオブジェクトはキー（書式の記号のエスケープにかける）と、スカラーと同じくエスケープした値の `{キー}: {値}` を `、` で繋ぎ、オブジェクトのリストは要素ごとのセルを `<br>` で繋ぐ
       3. 表のマーカーの引数は、`{"kind": "data"}` に、`closed` なら `"collapse": {"open": false}`、隠す列と `WIDE_KEYS` の列があれば `"columns"` に列名ごとの `{"hidden": true}`・`{"width": {"mode": "nowrap"}}`（同じ列は 1 つのオブジェクトにまとめる）を加えた JSON を、`json.dumps(..., ensure_ascii=False)` の 1 行で記載する
       4. `<!-- dev-docs-table: {table_key} -->`・表のマーカー・見出しの行・区切りの行・データの行・`<!-- /table -->` の順に配置して返却する。文脈の `table_key_markers` が `False` なら、`<!-- dev-docs-table: {table_key} -->` の行を配置しない
     unit_tests:
@@ -558,6 +576,12 @@ functions:
         condition: '`anchors` が `{<t>: t}` の文脈で、`foreign_key` が `{table: <t>.id}`・`{table: <u>.id}` の行'
         mock: なし
         expected: '`[\<t>.id](#t)` と `\<u>.id` のセル'
+      - name: test_render_table_when_symbols
+        case: 正常
+        summary: 宣言の有無によるセルの書式の記号
+        condition: '宣言の無い列に `re:\|\s*x$`、`__a__` と `*` の文字列のリスト、`-`、`{a_: __b__}` のオブジェクト、`contentMediaType: text/markdown` の列に `**重要**` を持つ行'
+        mock: なし
+        expected: '`re:\\\|\\s\*x$`・`\_\_a\_\_・\*`・`-`・`a\_: \_\_b\_\_`・`**重要**` のセルになる'
   - name: render_attributes
     title: 属性の表の組み立て
     kind: 関数
@@ -570,10 +594,10 @@ functions:
     args:
       - name: pairs
         title: 組
-        type: Sequence[tuple[str, PlainValue]]
+        type: Sequence[tuple[str, PlainValue, SchemaNode]]
         required: true
         passing: positional
-        description: 項目の `title` とスカラーの値の組
+        description: 項目の `title`・スカラーの値・その値のスキーマの定義の組
       - name: context
         title: 描画の文脈
         type: RenderContext
@@ -590,13 +614,13 @@ functions:
       type: str
       description: '`<!-- table: {"kind": "plain"} -->` で囲んだ表と、長い値の行の詳細'
     process: |-
-      1. 列名を `項目`・`値` にし、組ごとに 1 行を配置する。真偽の値は `CHECK_MARK` か空、参照のリンクに該当する値はリンク、それ以外の値は表の組み立てのスカラーのセルと同じくエスケープした文字列にする
+      1. 列名を `項目`・`値` にし、組ごとに 1 行を配置する。真偽の値は `CHECK_MARK` か空、参照のリンクに該当する値はリンク、それ以外の値は、組の定義に沿って表の組み立てのスカラーのセルと同じくエスケープした文字列にする。項目の名前は書式の記号のエスケープにかける
       2. `LONG_VALUE_CHARS` を超える値と改行を含む値は、セルに最初の行の先頭 `LONG_VALUE_CHARS` 文字（切り出した後にエスケープする）と `…` を配置し、表の後ろの `<!-- row-detail: {"at": 行の位置} -->` 〜 `<!-- /row-detail -->` に本文の書き換えにかけた値を配置する
     unit_tests:
       - name: test_render_attributes
         case: 正常
         summary: 項目と値
-        condition: '`(種類, A)`・`(必須, True)`・`(上限, 3)`'
+        condition: '`(種類, A)`・`(必須, True)`・`(上限, 3)`（定義はどれも空）'
         mock: なし
         expected: '列名が `項目`・`値` で、`✓` のセルを持つ 3 行の表'
       - name: test_render_attributes_when_long
@@ -611,6 +635,12 @@ functions:
         condition: '`Promise<void>` と、先頭に `<cmd>` を持ち 99 文字目から `<br>` がある 120 文字の値'
         mock: なし
         expected: セルが `Promise\<void>` と、`\<cmd>` で始まり `\<b…` で終わる文字列になり、行の詳細の全文は `\<cmd>` で始まって `<br>` が変わらない
+      - name: test_render_attributes_when_symbols
+        case: 正常
+        summary: 書式の記号を持つ値と長い値
+        condition: '宣言の無い `**/a/**`、宣言の無い、先頭が `**/b/**` の 120 文字の値、`contentMediaType: text/markdown` の `**重要**`'
+        mock: なし
+        expected: セルが `\*\*/a/\*\*`・`\*\*/b/\*\*` で始まり `…` で終わる文字列・`**重要**` になり、行の詳細の全文も `\*\*/b/\*\*` で始まる
   - name: heading_anchors
     title: 見出しのアンカーの一覧
     kind: 関数

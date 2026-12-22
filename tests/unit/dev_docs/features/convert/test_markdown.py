@@ -14,12 +14,15 @@ from dev_docs.features.convert.markdown import (
     render_table,
     schema_to_markdown,
 )
+from dev_docs.features.convert.schema_node import SchemaNode
 from dev_docs.features.convert.types import DiagramHead, DocumentLink, ItemHeading, RenderContext
 from dev_docs.integrations.project_index.types import IndexedDocument as Document
 from dev_docs.shared.plain_value import PlainDict
 
 CONTEXT = RenderContext(links={}, issue_url=None, path="rules/doc-1.yaml")
 HEAD = DiagramHead(title="図", scope="文書", updated="-")
+NO_SCHEMA = SchemaNode.of({})
+MARKDOWN_SCHEMA = SchemaNode.of({"contentMediaType": "text/markdown"})
 
 ITEMS_SCHEMA: PlainDict = {
     "properties": {
@@ -328,7 +331,7 @@ def test_schema_to_markdown_when_sections_mapping(make_document: Callable[..., D
         pytest.param("> a", "**値**\n\n> a", id="quote"),
         pytest.param("-1", "**値**: -1", id="negative_number"),
         pytest.param("#1", "**値**: #1", id="issue_number"),
-        pytest.param(">= 1", "**値**: >= 1", id="comparison"),
+        pytest.param(">= 1", r"**値**: \>= 1", id="comparison"),
     ],
 )
 def test_schema_to_markdown_when_block_start(
@@ -787,7 +790,7 @@ def test_schema_to_markdown_when_test_files(make_document: Callable[..., Documen
     # 検証
     assert '<!-- table: {"kind": "plain", "collapse": {"open": false}} -->' in result
     assert "| 対応テストファイル |" in result
-    assert "[test_a](../tests/test_a.py)" in result
+    assert r"[test\_a](../tests/test_a.py)" in result
 
 
 def test_schema_to_markdown_when_examples(make_document: Callable[..., Document]) -> None:
@@ -929,7 +932,7 @@ def test_render_table() -> None:
         {"a": "p", "b": ["c"], "c": False},
     ]
     # 実行
-    result = render_table(rows, {}, table_key="rules:items", context=CONTEXT)
+    result = render_table(rows, NO_SCHEMA, table_key="rules:items", context=CONTEXT)
     # 検証
     assert result.startswith("<!-- dev-docs-table: rules:items -->")
     assert "x\\|y<br>z" in result
@@ -949,9 +952,9 @@ def test_render_table_when_no_table_key_markers() -> None:
         links={}, issue_url=None, path="rules/doc-1.yaml", table_key_markers=False
     )
     # 実行
-    result = render_table(rows, {}, table_key="rules:items", context=context)
+    result = render_table(rows, NO_SCHEMA, table_key="rules:items", context=context)
     # 検証
-    default = render_table(rows, {}, table_key="rules:items", context=CONTEXT)
+    default = render_table(rows, NO_SCHEMA, table_key="rules:items", context=CONTEXT)
     assert "<!-- dev-docs-table:" not in result
     assert result == default.replace("<!-- dev-docs-table: rules:items -->\n", "")
 
@@ -979,11 +982,11 @@ def test_render_table_when_objects() -> None:
         {"name": "meta", "foreign_key": {"a": 1, "b": 2}},
     ]
     # 実行
-    result = render_table(rows, {}, table_key="er:columns", context=context)
+    result = render_table(rows, NO_SCHEMA, table_key="er:columns", context=context)
     # 検証
     assert "[タスク.ID](#tasks)" in result
     assert f"[ユーザー/ユーザー.ID]({quote('ユーザー.yaml')})" in result
-    assert "| other_id | 不明.ID |" in result
+    assert r"| other\_id | 不明.ID |" in result
     assert "a: 1、b: 2" in result
     assert "件" not in result
 
@@ -1000,7 +1003,7 @@ def test_render_table_when_physical_name() -> None:
     )
     rows: list[PlainDict] = [{"name": "task_id", "foreign_key": {"table": "tasks.id"}}]
     # 実行
-    result = render_table(rows, {}, table_key="er:columns", context=context)
+    result = render_table(rows, NO_SCHEMA, table_key="er:columns", context=context)
     # 検証
     assert "[tasks.id](#tasks)" in result
 
@@ -1020,7 +1023,7 @@ def test_render_table_when_closed_and_hidden() -> None:
     # 実行
     result = render_table(
         rows,
-        schema,
+        SchemaNode.of(schema),
         table_key="d:nodes",
         context=CONTEXT,
         closed=True,
@@ -1064,7 +1067,7 @@ def test_render_table_when_wide() -> None:
     schema = {"properties": {"name": {"title": "名前"}, "description": {"title": "説明"}}}
     rows = [{"name": "a", "description": "長い説明"}]
     # 実行
-    result = render_table(rows, schema, table_key="d:items", context=CONTEXT)
+    result = render_table(rows, SchemaNode.of(schema), table_key="d:items", context=CONTEXT)
     # 検証
     assert (
         '<!-- table: {"kind": "data", "columns": {"説明": {"width": {"mode": "nowrap"}}}} -->'
@@ -1081,7 +1084,7 @@ def test_render_table_when_decisions() -> None:
         links={}, issue_url=None, path="rules/doc-1.yaml", decisions=frozenset({"D-1"})
     )
     # 実行
-    result = render_table(rows, schema, table_key="d:items", context=context)
+    result = render_table(rows, SchemaNode.of(schema), table_key="d:items", context=context)
     # 検証
     assert "| a | [D-1](../_decisions/D-1)・D-2 |" in result
 
@@ -1089,7 +1092,9 @@ def test_render_table_when_decisions() -> None:
 def test_render_attributes() -> None:
     """項目と値（正常系）。"""
     # 実行
-    result = render_attributes([("種類", "A"), ("必須", True), ("上限", 3)], CONTEXT, HEAD)
+    result = render_attributes(
+        [("種類", "A", NO_SCHEMA), ("必須", True, NO_SCHEMA), ("上限", 3, NO_SCHEMA)], CONTEXT, HEAD
+    )
     # 検証
     assert "| 項目 | 値 |" in result
     assert "| 種類 | A |" in result
@@ -1102,7 +1107,9 @@ def test_render_attributes_when_long() -> None:
     # 準備
     long_value = "あ" * 120
     # 実行
-    result = render_attributes([("長い", long_value), ("複数行", "1 行目\n2 行目")], CONTEXT, HEAD)
+    result = render_attributes(
+        [("長い", long_value, NO_SCHEMA), ("複数行", "1 行目\n2 行目", NO_SCHEMA)], CONTEXT, HEAD
+    )
     # 検証
     assert f"| 長い | {'あ' * 100}… |" in result
     assert "| 複数行 | 1 行目… |" in result
@@ -1248,7 +1255,7 @@ def test_render_table_when_angle_brackets() -> None:
         {"v": {"a": "<e>"}},
     ]
     # 実行
-    result = render_table(rows, {}, table_key="k", context=CONTEXT)
+    result = render_table(rows, NO_SCHEMA, table_key="k", context=CONTEXT)
     # 検証
     assert (
         "| \\<cmd>+\\<alt>+q |\n"
@@ -1271,7 +1278,7 @@ def test_render_table_when_foreign_key_angle_brackets() -> None:
         {"foreign_key": {"table": "<u>.id"}},
     ]
     # 実行
-    result = render_table(rows, {}, table_key="k", context=context)
+    result = render_table(rows, NO_SCHEMA, table_key="k", context=context)
     # 検証
     assert "| [\\<t>.id](#t) |\n| \\<u>.id |\n" in result
 
@@ -1281,8 +1288,128 @@ def test_render_attributes_when_angle_brackets() -> None:
     # 準備
     long_value = "<cmd>" + "あ" * 93 + "<br>" + "い" * 18
     # 実行
-    result = render_attributes([("型", "Promise<void>"), ("説明", long_value)], CONTEXT, HEAD)
+    result = render_attributes(
+        [("型", "Promise<void>", NO_SCHEMA), ("説明", long_value, NO_SCHEMA)], CONTEXT, HEAD
+    )
     # 検証
     assert "| 型 | Promise\\<void> |" in result
     assert "| 説明 | \\<cmd>" + "あ" * 93 + "\\<b… |" in result
     assert "\\<cmd>" + "あ" * 93 + "<br>" + "い" * 18 + "\n\n<!-- /row-detail -->" in result
+
+
+def test_schema_to_markdown_when_symbols(make_document: Callable[..., Document]) -> None:
+    """書式の記号を持つ見出し・本文・箇条書き（正常系）。"""
+    # 準備
+    schema: PlainDict = {
+        "properties": {
+            "title": {"type": "string"},
+            "lead": {"type": "string"},
+            "rules": {
+                "type": "array",
+                "x-heading": "ルール",
+                "x-shape": "sections",
+                "x-key": "name",
+                "items": {
+                    "type": "object",
+                    "properties": {"name": {"type": "string"}, "paths": {"type": "array"}},
+                },
+            },
+            "log": {"type": "string", "x-heading": "ログ"},
+        }
+    }
+    document = make_document(
+        data={
+            "title": "__main__.py",
+            "lead": "a_b_ を押す",
+            "rules": [{"name": "**/a/**", "paths": ["**/src/**/*.ts", "*"]}],
+            "log": "~~x~~",
+        }
+    )
+    # 実行
+    result = schema_to_markdown(document, schema, CONTEXT)
+    # 検証
+    assert result.startswith("# \\_\\_main\\_\\_.py\n\na\\_b\\_ を押す\n")
+    assert "\n### \\*\\*/a/\\*\\*\n" in result
+    assert "\n- \\*\\*/src/\\*\\*/\\*.ts\n- \\*\n" in result
+    assert "\n\\~\\~x\\~\\~\n" in result
+
+
+def test_schema_to_markdown_when_markdown_declared(
+    make_document: Callable[..., Document],
+) -> None:
+    """スキーマが Markdown と定めた値（正常系）。"""
+    # 準備
+    markdown: PlainDict = {"type": "string", "title": "本文", "contentMediaType": "text/markdown"}
+    schema: PlainDict = {
+        "properties": {
+            "name": {"type": "string"},
+            "summary": {**markdown, "x-heading": "概要"},
+            "points": {"type": "array", "x-heading": "要点", "x-shape": "list", "items": markdown},
+            "notes": {
+                "type": "object",
+                "x-heading": "補足",
+                "x-shape": "sections",
+                "additionalProperties": markdown,
+            },
+            "items": {"x-heading": "項目", "x-shape": "sections", "x-key": "id"},
+        },
+        "allOf": [{"properties": {"items": {"items": {"properties": {"body": markdown}}}}}],
+    }
+    document = make_document(
+        data={
+            "name": "N",
+            "summary": "**重要** 1",
+            "points": ["**重要** 2"],
+            "notes": {"前提": "**重要** 3"},
+            "items": [{"id": "i1", "body": "**重要** 4"}],
+        }
+    )
+    # 実行
+    result = schema_to_markdown(document, schema, CONTEXT)
+    # 検証
+    assert "\n## 概要\n\n**重要** 1\n" in result
+    assert "\n- **重要** 2\n" in result
+    assert "\n### 前提\n\n**重要** 3\n" in result
+    assert "\n### i1\n\n**重要** 4\n" in result
+
+
+def test_render_table_when_symbols() -> None:
+    """宣言の有無によるセルの書式の記号（正常系）。"""
+    # 準備
+    schema = SchemaNode.of({"properties": {"v": {}, "m": {"contentMediaType": "text/markdown"}}})
+    rows: list[PlainDict] = [
+        {"v": r"re:\|\s*x$", "m": "**重要**"},
+        {"v": ["__a__", "*"]},
+        {"v": "-"},
+        {"v": {"a_": "__b__"}},
+    ]
+    # 実行
+    result = render_table(rows, schema, table_key="k", context=CONTEXT)
+    # 検証
+    assert (
+        "| re:\\\\\\|\\\\s\\*x$ | **重要** |\n"
+        "| \\_\\_a\\_\\_・\\* |  |\n"
+        "| - |  |\n"
+        "| a\\_: \\_\\_b\\_\\_ |  |\n"
+    ) in result
+
+
+def test_render_attributes_when_symbols() -> None:
+    """書式の記号を持つ値と長い値（正常系）。"""
+    # 準備
+    long_value = "**/b/**" + "あ" * 113
+    # 実行
+    result = render_attributes(
+        [
+            ("パス", "**/a/**", NO_SCHEMA),
+            ("長い", long_value, NO_SCHEMA),
+            ("説明", "**重要**", MARKDOWN_SCHEMA),
+        ],
+        CONTEXT,
+        HEAD,
+    )
+    # 検証
+    assert r"| パス | \*\*/a/\*\* |" in result
+    assert r"| 長い | \*\*/b/\*\*" + "あ" * 93 + "… |" in result
+    assert "| 説明 | **重要** |" in result
+    assert "\n\n\\*\\*/b/\\*\\*" + "あ" * 113 + "\n\n<!-- /row-detail -->" in result
