@@ -72,6 +72,10 @@ const nextRuleId = (adds: PendingEdit[]): string => {
 const hasAddInput = (kindId: string, column: MetadataColumn): boolean =>
   column.editable && !(kindId === RULES_KIND && column.key === RULE_COLUMN);
 
+/** 索引の行の追加で入力した規約の検査（空白だけの規約を空と同じ誤りにする） */
+const validateRule = ({ key }: { key: string }): string | null =>
+  key.trim() === "" ? EMPTY_RULE_MESSAGE : null;
+
 /** 追加の変更の `docId` と列の値（索引は、行のキーの入力欄の値を規約にする） */
 const addedValues = (
   kind: MetadataKind,
@@ -79,7 +83,7 @@ const addedValues = (
   { key, values: texts }: { key: string; values: Record<string, string> },
 ): { docId: string; values: Record<string, CellValue> } => {
   const isRule = kind.id === RULES_KIND;
-  const values: Record<string, CellValue> = isRule ? { [RULE_COLUMN]: key } : {};
+  const values: Record<string, CellValue> = isRule ? { [RULE_COLUMN]: key.trim() } : {};
   for (const column of kind.columns) {
     const text = texts[column.key] ?? "";
     if (column.editable && text.trim() !== "") values[column.key] = fromText(column, text);
@@ -238,7 +242,7 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
         ? {
             add:
               kind.id === RULES_KIND
-                ? { keyTitle: RULE_TITLE, emptyKeyMessage: EMPTY_RULE_MESSAGE }
+                ? { keyTitle: RULE_TITLE, emptyKeyMessage: EMPTY_RULE_MESSAGE, validateKey: validateRule }
                 : {
                     keyTitle: ID_TITLE,
                     emptyKeyMessage: EMPTY_ID_MESSAGE,

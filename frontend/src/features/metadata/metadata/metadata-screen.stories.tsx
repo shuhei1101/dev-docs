@@ -618,7 +618,7 @@ export const RulesMany: Story = {
   parameters: { msw: listed(withRules(manyRules(MANY_COUNT))), initialPath: RULES_PATH },
 };
 
-/** 索引の長い値と件数を多いの場面より多くする（値は 2 倍の 1200 文字、行は 600 件） */
+/** 索引の長い値と件数を多いの場面より多くする（値は 2 倍の 1200 文字、行は 601 件） */
 export const RulesOverLimit: Story = {
   loaders: [withEdits([ruleAdd(longRule(LONG_TEXT_LENGTH * 2).rule, longRule(LONG_TEXT_LENGTH * 2).paths)])],
   parameters: {
