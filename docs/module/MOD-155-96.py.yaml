@@ -573,3 +573,4 @@ notes:
     | `RELATIVE_LINK` | リンク・正規表現 | `IMAGE_LINK`・`ID_LINK` | 別途新規作成。`IMAGE_LINK` は先頭の `!` を持つ画像、`ID_LINK` は `id:` のスキームのリンクのみを対象にする |
     | `rewrite_links`（本文のリンクと画像の書き換え） | リンク・画像・書き換え・変換スクリプト | `rewrite_text`（本文の書き換え）、`rewrite_images`、`rewrite_unserved_links` | 既存から切り出す。`rewrite_text` は図・Issue 番号などの記法も書き換え、変換スクリプトの出力には適用できない。リンクと画像の手順を関数に分け、`rewrite_text` からも呼ぶ |
     | `CODE_FENCE`・`INLINE_CODE` | コードブロック・囲み・行内のコード・バッククォート | `CODE_SPAN`、変換の `FENCE`、条件の照合の `FENCE`（`features/filter/fields.py`） | `CODE_SPAN` を置き換える。3 つのバッククォートの対のみを判定し、4 つ以上の囲みと `~~~` を扱えない。`FENCE` は 0〜3 桁の字下げの囲みから見出しを判定するもので、リストの中や 4 桁以上の字下げの囲みに該当しない |
+    | `_split_code_blocks`・`_outside_inline_code` | コードブロック・分割・行内のコード・囲み | `_outside_code`（コードの外の書き換え）、`embed.py` の `_markers`（埋め込みの行の取り出し） | `_outside_code` から切り出す。1 つの正規表現では囲みの記号と長さを照合できないため、コードブロックの分割と行内のコードの除外に分ける。`_markers` は埋め込みの行を返却し、`FENCE` の囲みのみを対象にする |

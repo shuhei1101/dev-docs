@@ -125,6 +125,11 @@ refs:
     when: 描き終えた後の表示位置の扱いを変える際に、本文の表示位置のフックと突き合わせる。
 notes:
   補足: リンク・列の表示・コメントを画面とつなぐ。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `decodeHash` | `decodeURIComponent`・デコード・hash | このファイルの `onClick` にある `decodeURIComponent` の呼び出し（配信元とパス） | 別途新規作成。配信元とパスは不正な値を例外にし、`#` 以降は不正な値をそのまま使用するため、扱いが違う |
+    | `NO_ANCHORS` | 空のオブジェクト・`NO_`・`EMPTY` | `use-mdmark-element.ts` の `NO_EVENTS` | 別途新規作成。空の既定値だが型と意味が違う |
 tags:
   - name: topic:文書
     main: true
