@@ -13,6 +13,7 @@ export default defineConfig({
       httpClient: "fetch",
       mock: true,
       clean: true,
+      urlEncodeParameters: true,
       override: {
         fetch: { includeHttpResponseReturnType: false },
         mock: { required: true },

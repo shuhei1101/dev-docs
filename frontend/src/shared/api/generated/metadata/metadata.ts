@@ -66,7 +66,7 @@ export const getMetadataGetMetadataUrl = (source: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/_api/sources/${source}/metadata?${stringifiedParams}` : `/_api/sources/${source}/metadata`
+  return stringifiedParams.length > 0 ? `/_api/sources/${encodeURIComponent(String(source))}/metadata?${stringifiedParams}` : `/_api/sources/${encodeURIComponent(String(source))}/metadata`
 }
 
 /**
@@ -173,7 +173,7 @@ export const getMetadataPostCommitsUrl = (source: string,) => {
 
 
 
-  return `/_api/sources/${source}/commits`
+  return `/_api/sources/${encodeURIComponent(String(source))}/commits`
 }
 
 /**
