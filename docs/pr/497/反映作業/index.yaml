@@ -1,3 +1,17 @@
+端末の設定への guide と glossary の許可の追加:
+  説明: project-index の端末の設定（~/.config/project-index/settings.yaml）をバックアップし、配信元 dev-docs の direct_commit.write_api_kinds に guide と glossary を追加し、行が無くなる files_guide を削除して、project-index に設定を再読み込みさせる。ほかの配信元の行は変更しない。前提は、稼働中の project-index が配信する dev-docs の配信元の設定に guide と glossary の行があること。切り戻しは、追加した 2 つの値を削除し、files_guide を戻す
+  タグ: [端末の設定]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: project-index の GET /settings/sources で配信元 dev-docs の status が serving、direct_commit.write_api_kinds に guide と glossary があり files_guide が無い。書き込みの API（POST /sources/dev-docs/commits）に dryRun を指定して手順書の update を送信すると、エラーなしで差分を返却する
+  状態: skipped
 公開ページの配信の停止:
   説明: GitHub Pages のサイトを GitHub の API で削除し、公開ページ（https://shuhei1101.github.io/dev-docs/）の配信を停止する。マージの前に停止すると、develop への push で起動する pages.yml が失敗するため、pages.yml を削除した変更のマージの後に実施する。公開ページの扱いの確認事項で、停止する案に決着した場合のみ実施する。切り戻しは、pages.yml を戻した後に、build_type を workflow にしてサイトを再作成する
   タグ: [公開サイト, 設定の変更]
