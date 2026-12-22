@@ -25,7 +25,7 @@ _COMMAND_SEC = 120
 _VISIBLE_TRIES = 10
 _VISIBLE_INTERVAL_SEC = 1
 
-# 実行の状態を確認する間隔の秒数。gh run watch は 1 回の確認で REST API を 3 回呼び、上限（1 時間 5000 回）は
+# 実行の状態を確認する間隔の秒数。gh で完了を待つ間隔の下限の 30 秒にする。gh run watch は 1 回の確認で REST API を 3 回呼び、上限（1 時間 5000 回）は
 # 全リポジトリ・全エージェントで共有する。30 秒なら 1 本の消費は 1 時間に 3600 ÷ 30 × 3 = 360 回になる。テスト実行方法の run_runner と同じ値
 _POLL_SEC = 30
 
