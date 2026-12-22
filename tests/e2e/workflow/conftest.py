@@ -25,6 +25,10 @@ _COMMAND_SEC = 120
 _VISIBLE_TRIES = 10
 _VISIBLE_INTERVAL_SEC = 1
 
+# 実行の状態を確認する間隔の秒数。gh で完了を待つ間隔の下限の 30 秒にする。gh run watch は 1 回の確認で REST API を 3 回呼び、上限（1 時間 5000 回）は
+# 全リポジトリ・全エージェントで共有する。30 秒なら 1 本の消費は 1 時間に 3600 ÷ 30 × 3 = 360 回になる。テスト実行方法の run_runner と同じ値
+_POLL_SEC = 30
+
 # gh workflow run の出力の実行の URL
 _RUN_URL = re.compile(r"https://\S+/actions/runs/(\d+)")
 
@@ -129,10 +133,6 @@ def _wait_visible(run_id: str) -> None:
     pytest.fail(f"実行 {run_id} を {_VISIBLE_TRIES * _VISIBLE_INTERVAL_SEC} 秒参照できません")
 
 
-# gh run watch が実行の終わる前に戻ったとき（API の一時的な失敗）に、状態を確かめ直す間隔の秒数
-_STATUS_INTERVAL_SEC = 10
-
-
 def _watch(run_id: str) -> tuple[str, dict[str, str]]:
     """実行が終わるまで待ち、実行の結論と step の名前ごとの結論を返却する。"""
     deadline = time.monotonic() + _WATCH_SEC
@@ -140,7 +140,7 @@ def _watch(run_id: str) -> tuple[str, dict[str, str]]:
         # 異常系のフローは 0 以外で終わるため、終了コードでは失敗にせず、状態と結論で確認する
         remaining = max(1, int(deadline - time.monotonic()))
         _run(
-            ["gh", "run", "watch", run_id, "--exit-status"],
+            ["gh", "run", "watch", run_id, "--exit-status", "--interval", str(_POLL_SEC)],
             REPO_ROOT,
             timeout=remaining,
             check=False,
@@ -162,7 +162,7 @@ def _watch(run_id: str) -> tuple[str, dict[str, str]]:
                 return str(data["conclusion"]), steps
         if time.monotonic() >= deadline:
             pytest.fail(f"実行 {run_id} が {_WATCH_SEC} 秒で終わりません")
-        time.sleep(_STATUS_INTERVAL_SEC)
+        time.sleep(_POLL_SEC)
 
 
 @pytest.fixture
@@ -192,9 +192,8 @@ def artifact_reader(tmp_path: Path) -> Callable[[str, str, str], str]:
     return _read
 
 
-# push で起動した実行が一覧に現れるまで試す回数と間隔の秒数。push から実行の作成までの遅れを吸収する（10 秒ごとに 30 回 = 5 分）
-_PUSH_RUN_TRIES = 30
-_PUSH_RUN_INTERVAL_SEC = 10
+# push で起動した実行が一覧に現れるまで試す回数。push から実行の作成までの遅れを吸収する（_POLL_SEC の 30 秒ごとに 10 回 = 5 分）
+_PUSH_RUN_TRIES = 10
 
 
 def _find_push_run(workflow: str, branch: str) -> str:
@@ -225,9 +224,9 @@ def _find_push_run(workflow: str, branch: str) -> str:
         if run_id:
             return run_id
         # まだ一覧に無い: 間隔を空けてもう一度試す
-        time.sleep(_PUSH_RUN_INTERVAL_SEC)
+        time.sleep(_POLL_SEC)
     pytest.fail(
-        f"{branch} への push で起動した {workflow} の実行が {_PUSH_RUN_TRIES * _PUSH_RUN_INTERVAL_SEC} 秒見つかりません"
+        f"{branch} への push で起動した {workflow} の実行が {_PUSH_RUN_TRIES * _POLL_SEC} 秒見つかりません"
     )
 
 
