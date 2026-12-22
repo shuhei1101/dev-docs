@@ -1,0 +1,1 @@
+# workflow の E2E テストの完了待ちの確認間隔を 30 秒にし、GitHub API の消費を抑える
