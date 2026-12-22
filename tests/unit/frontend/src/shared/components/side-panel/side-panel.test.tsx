@@ -1,4 +1,5 @@
-import { screen, waitFor } from "@testing-library/react";
+import { Tooltip } from "@mantine/core";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useRef } from "react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -156,4 +157,84 @@ test("test_side_panel_when_opening", () => {
   const labelledBy = recorded[0] ?? null;
   expect(labelledBy).not.toBeNull();
   expect(document.getElementById(labelledBy as string)).toHaveTextContent("コメント");
+});
+
+/** `keydown` の伝播の後に動くタイマーを全て終わらせる */
+const waitTimers = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+test("test_side_panel_when_tooltip_opened", async () => {
+  mockWidth(true);
+  const onClose = vi.fn();
+  renderWithTheme(
+    <>
+      <Tooltip label="コメント">
+        <button type="button">外部のボタン</button>
+      </Tooltip>
+      <SidePanel opened onClose={onClose} title="コメント" size="md" narrowHeight="tall">
+        本文
+      </SidePanel>
+    </>,
+  );
+  await screen.findByRole("dialog", { name: "コメント" });
+  await userEvent.click(screen.getByRole("button", { name: "外部のボタン" }));
+  await screen.findByRole("tooltip", { name: "コメント" });
+
+  await userEvent.keyboard("{Escape}");
+
+  await waitFor(() => { expect(onClose).toHaveBeenCalledTimes(1); });
+});
+
+test("test_side_panel_when_default_prevented", async () => {
+  mockWidth(true);
+  const onClose = vi.fn();
+  renderWithTheme(
+    <>
+      <button type="button">外部のボタン</button>
+      <SidePanel opened onClose={onClose} title="コメント" size="md" narrowHeight="tall">
+        本文
+      </SidePanel>
+    </>,
+  );
+  await screen.findByRole("dialog", { name: "コメント" });
+  const onKeyDown = vi.fn((event: KeyboardEvent) => { event.preventDefault(); });
+  document.addEventListener("keydown", onKeyDown, { once: true });
+  screen.getByRole("button", { name: "外部のボタン" }).focus();
+
+  await userEvent.keyboard("{Escape}");
+  await waitTimers();
+
+  expect(onKeyDown).toHaveBeenCalledTimes(1);
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+test("test_side_panel_when_stop_propagation_attribute", async () => {
+  mockWidth(true);
+  const onClose = vi.fn();
+  renderWithTheme(
+    <SidePanel opened onClose={onClose} title="コメント" size="md" narrowHeight="tall">
+      <input aria-label="修正欄" data-mantine-stop-propagation="true" />
+    </SidePanel>,
+  );
+  (await screen.findByRole("textbox", { name: "修正欄" })).focus();
+
+  await userEvent.keyboard("{Escape}");
+  await waitTimers();
+
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+test("test_side_panel_when_composing", async () => {
+  mockWidth(true);
+  const onClose = vi.fn();
+  renderWithTheme(
+    <SidePanel opened onClose={onClose} title="コメント" size="md" narrowHeight="tall">
+      <input aria-label="入力欄" />
+    </SidePanel>,
+  );
+  const input = await screen.findByRole("textbox", { name: "入力欄" });
+
+  fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+  await waitTimers();
+
+  expect(onClose).not.toHaveBeenCalled();
 });
