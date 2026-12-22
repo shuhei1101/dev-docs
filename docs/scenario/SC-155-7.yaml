@@ -1332,6 +1332,53 @@ scenarios:
       - group `lib` に `code/lib/util.py` の文書が入る
       - group `api` の `code/app/api/route.py` の文書を押すと、そのファイルの本文が開き、サイドバーでその文書が選ばれた状態になる
     test: test_normal_when_files_index_grouped_by_folder
+  - name: 正常シナリオ（値にある山括弧文字列を参照する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 山括弧を持つ文書
+        description: sample に、`converters[]` を持たない種類の文書を配置する。表のセル・「項目 / 値」の表・100 文字を超える値・Markdown の文字列の値・箇条書きの要素・要素の見出しになる値のそれぞれに、`<cmd>+<alt>+q` か `Promise<void>` を記載する
+        notes: HTML に実在するタグと同じ文字列 `<table>` を表のセルに、`<mdmark-table>` を要素の見出しになる値に記載する
+      - name: 表示を変えない記載
+        description: 同じ文書の Markdown の文字列の値に、`前<br>後`・`<https://example.com/>`・行内のコードの `<ctrl>`・コードブロックの中の `<shift>`・mdmark の表のマーカーで囲んだ表を記載する
+        notes: '-'
+      - name: 見出しを指すリンク
+        description: sample の別の文書の Markdown の文字列の値に、見出しが `<mdmark-table>` になる要素を指す `id:` のリンクを記載し、型 `ref` の項目に、同じ要素を指す `{文書の ID}#{項目のパス}` を記載する
+        notes: '-'
+      - name: dev-docs
+        description: sample を配信している dev-docs
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+
+        U->>UI: 山括弧を持つ文書を開く
+        UI->>API: 文書の取得
+        API->>API: 値の山括弧を文字として出力する
+        API-->>UI: 文書の Markdown
+        UI-->>U: 山括弧を記載どおりに表示した本文
+        U->>UI: 見出しを指すリンクを持つ文書を開く
+        UI->>API: 文書の取得
+        API-->>UI: 文書の Markdown
+        UI-->>U: 見出しを指すリンクを持つ本文
+      ```
+
+      <!-- /map -->
+    expected:
+      - 表のセル・「項目 / 値」の表・行の詳細・本文の段落・箇条書き・見出しに、山括弧を持つ値が記載どおりの文字で出る
+      - 山括弧の前後に、値に無い `\` などの文字が出ない
+      - '`前<br>後` は `前` と `後` の間で改行し、`<https://example.com/>` はその URL を開くリンクになる'
+      - 行内のコードとコードブロックの中の山括弧は、記載どおりの文字で出る
+      - mdmark の表のマーカーは本文に出ず、マーカーの指定が表に適用される
+      - 見出しを指すリンクの URL の `#` 以降が、見出し `<mdmark-table>` の ID と一致する
+      - 型 `ref` の項目は、リンクの文字に `<mdmark-table>` が記載どおりに出る
+    test: test_normal_when_angle_brackets_in_value
 lead: 利用者が文書の画面をタブ・サイドバー・検索・リビジョンの切り替え・差分で参照するシナリオを定め、文書の画面の流れを変えるときに参照する。
 primary_actor: 利用者
 stakeholders:
@@ -1374,3 +1421,4 @@ tags:
   - name: topic:readme
   - name: topic:リポジトリ
   - name: topic:フォルダ
+  - name: topic:文字列
