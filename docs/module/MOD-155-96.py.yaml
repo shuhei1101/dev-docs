@@ -68,6 +68,18 @@ constants:
     usecase: 文書の取得
     summary: 本文の `[{文字}]({パス})` のリンク（画像を除く）。文字はエスケープした `[`・`]` を含め、パスは空白と `)` を含まず、後ろの `"{タイトル}"` はそのまま残す
     value: '`(?<!!)\[(?P<text>(?:\\.|[^\]\\])*)\]\((?P<path>[^)\s]+)(?P<rest>(?:\s+"[^"]*")?)\)`'
+  - name: CODE_FENCE
+    title: 書き換えないコードブロックの囲みの行
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: 書き換えないコードブロックを開く・閉じる行に適用する正規表現。字下げの桁数によらず、行頭の引用・箇条書き・番号の記号の後ろにある囲みも該当する。開きの行の後ろ（`info`）は言語の指定で、閉じの行では空になる
+    value: '`r"^(?:[ \t]|>|[-*+][ \t]|\d{1,9}[.)][ \t])*(?P<mark>`{3,}|~{3,})(?P<info>.*)$"`'
+  - name: INLINE_CODE
+    title: 行内のコード
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: 書き換えない行内のコードに適用する正規表現。開きと同じ数のバッククォートまでを 1 つの行内のコードにし、改行を含まない
+    value: '`r"(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`)"`'
 functions:
   - name: rewrite_text
     title: 本文の書き換え
@@ -106,9 +118,7 @@ functions:
       3. 言語の無いコードブロックのうち、2 行以上で全ての行が `TREE_LINE` に該当し、罫線を持つ行が 1 つ以上あるものの言語を `tree` にする
       4. 値の全体が番号付きの箇条書き（全ての行が `{数}. ` で始まるか、その字下げの続き）なら、`<!-- steps -->`・箇条書き・`<!-- /steps -->` にする
       5. コードブロックの外で、`ISSUE_NUMBER` を `[#{番号}]({issue_url}{番号})` にする（`issue_url` が `None` なら書き換えない）
-      6. コードブロック・行内のコードの外で、`ID_LINK` を `[{名前}]({リンク先})` にする。リンク先は参照のリンクと同じ相対パスとアンカー（`{文書の ID}#{項目のパス}` を参照のリンクの取得方法で取得する）。リンク先の取得方法が `None` を返却するリンクは書き換えない
-      7. 本文の画像の書き換えで、相対パスの画像を本文の画像の取得の URL にする
-      8. 本文の配信していない先へのリンクの書き換えで、配信している文書を指さない相対リンクを GitHub の URL にする（6 の id のリンクの結果は配信している文書を指すため書き換えない）
+      6. 本文のリンクと画像の書き換えで、id のリンク・相対パスの画像・配信していない先へのリンクを書き換える
     unit_tests:
       - name: test_rewrite_text_when_mermaid
         case: 正常
@@ -192,7 +202,7 @@ functions:
     process: |-
       1. 値を最初の `#` で文書の ID と項目のパスに分ける。文書の ID が `links` にあれば同じ配信元の文書として 2 へ進む。無く、最初の `/` より前が `foreign_links` のキーで、`/` より後ろがその配信元のリンクにあれば、リンク先を `/{配信元の ID}/{リンクの path}`（セグメントごとに URL エンコード）にして 3 へ進む（項目のアンカーは `{配信元の ID}/{文書の ID}` で取得する）。どちらにも無ければ `None`
       2. 相対パスは、文書のパスのフォルダからリンクの先の `path` への相対パス（`/` 区切り・URL エンコード）にする
-      3. 項目のパスがあれば、文脈の項目のアンカーの取得方法（`item_anchor`）でアンカーを取得し、アンカーがあれば `#` で付ける（無ければ付けない）
+      3. 項目のパスがあれば、リンク先の `converted` が `True` の場合は、項目のパスを URL エンコードして `#` で付ける（`item_anchor` は呼ばない）。`False` の場合は、文脈の項目のアンカーの取得方法（`item_anchor`）でアンカーを取得し、アンカーがあれば `#` で付ける（無ければ付けない）
     unit_tests:
       - name: test_link_target
         case: 正常
@@ -224,6 +234,12 @@ functions:
         condition: '`dev/a`、`links` に `dev/a`（パス `dev/a.yaml`）、`foreign_links` に `dev` が無い、文書のパスが `dev/b.yaml`'
         mock: なし
         expected: '`a.yaml`（同じ配信元として解決する）'
+      - name: test_link_target_when_converted
+        case: 正常
+        summary: 変換スクリプトを使用する文書の項目
+        condition: '`c#detail-01` と `c#items[手順 1]`、`links` の `c`（パス `dev/c.yaml`）の `converted` が `True`、文書のパスが `dev/d.yaml`、項目のアンカーの取得方法は呼ばれると失敗する'
+        mock: なし
+        expected: '`c.yaml#detail-01` と `c.yaml#items%5B%E6%89%8B%E9%A0%86%201%5D`'
   - name: link_reference
     title: 参照のリンク
     kind: 関数
@@ -475,6 +491,69 @@ functions:
         condition: '`[設定](project-index.yaml)`、`path` が `README.md`、`served_paths` が空、`repository` が `o/r`、`image_ref` が `feat/a b`'
         mock: なし
         expected: '`[設定](https://github.com/o/r/blob/feat/a%20b/project-index.yaml)`（`/` はエンコードせず、セグメントの空白はエンコードする）'
+  - name: rewrite_links
+    title: 本文のリンクと画像の書き換え
+    kind: 関数
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    role: 変換
+    summary: Markdown の id のリンク・相対パスの画像・配信していない先へのリンクを、画面で開ける URL に書き換える
+    description: スキーマ駆動の変換の文字列の値と、変換スクリプトの出力の両方に使用する。図・Issue 番号などの記法は書き換えない。
+    scope: public
+    thread_safe: true
+    args:
+      - name: text
+        title: 本文
+        type: str
+        required: true
+        passing: positional
+        description: Markdown の文字列の値か、変換スクリプトの出力
+      - name: context
+        title: 描画の文脈
+        type: RenderContext
+        required: true
+        passing: positional
+        description: リンクの参照先と、相対パスの起点
+    returns:
+      type: str
+      description: リンクと画像を書き換えた Markdown
+    process: |-
+      1. コードブロック・行内のコードの外で、`ID_LINK` を `[{名前}]({リンク先})` にする。リンク先は `{文書の ID}#{項目のパス}` をリンク先の引き方で取得し、`None` のリンクは書き換えない
+         - コードブロックは、`CODE_FENCE` で開き、同じ記号が同じ長さ以上続いて `info` が空の行で閉じる。閉じの行が無ければ末尾まで。バッククォートの囲みの開きの行は、`info` にバッククォートを含まないものに限る
+         - 行内のコードは、コードブロックの外で `INLINE_CODE` に該当する範囲
+      2. 本文の画像の書き換えで、相対パスの画像を本文の画像の取得の URL にする
+      3. 本文の配信していない先へのリンクの書き換えで、配信している文書を指さない相対リンクを GitHub の URL にする（1 の結果は配信している文書を指すため書き換えない）
+    unit_tests:
+      - name: test_rewrite_links
+        case: 正常
+        summary: id のリンク・画像・配信していない先へのリンク
+        condition: '`[A](id:a)`・`![図](./x.png)`・`[設定](../project-index.yaml)`・`#26`、`links` と `served_paths` に `a`（パス `docs/a.yaml`）、文書のパスが `docs/b.yaml`、`source` が `sample`、`repository` が `o/r`、`image_ref` が `abc`、`issue_url` あり'
+        mock: なし
+        expected: '`[A](a.yaml)`・`![図](/_api/sources/sample/files/docs/x.png?ref=abc)`・`[設定](https://github.com/o/r/blob/abc/project-index.yaml)` になり、`#26` は書き換わらない'
+      - name: test_rewrite_links_when_nested_fence
+        case: 正常
+        summary: 4 つの記号の囲みの中の 3 つの記号の囲み
+        condition: 4 つのバッククォートの囲みの中に、`[A](id:a)` を持つ 3 つのバッククォートの囲みと、その後ろの `[B](id:a)`、4 つのバッククォートの閉じの後ろに `[C](id:a)`
+        mock: なし
+        expected: '`[C]` のみが書き換わる'
+      - name: test_rewrite_links_when_indented_fence
+        case: 正常
+        summary: 字下げした囲みとリストの行にある囲み
+        condition: 4 桁字下げした ```` ``` ```` の囲みの中の `[A](id:a)` と、`1. ` の直後で開く囲みの中の `[B](id:a)`
+        mock: なし
+        expected: どちらも書き換わらない
+      - name: test_rewrite_links_when_tilde_fence
+        case: 正常
+        summary: '`~~~` の囲みと閉じの無い囲み'
+        condition: '`~~~` の囲みの中の ```` ``` ```` の行と `[A](id:a)`、閉じの行が無い囲みの中の `[B](id:a)`'
+        mock: なし
+        expected: どちらも書き換わらない
+      - name: test_rewrite_links_when_double_backtick
+        case: 正常
+        summary: 2 つのバッククォートの行内のコード
+        condition: '``` `` `[A](id:a)` `` ``` の後ろに `[B](id:a)`'
+        mock: なし
+        expected: '`[B]` のみが書き換わる'
 tags:
   - name: action:変換
     main: true

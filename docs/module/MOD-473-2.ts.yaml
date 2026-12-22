@@ -1,0 +1,112 @@
+id: MOD-473-2
+title: 画面 / 文書の画面 / use-body-position.ts
+lead: 文書を開いた後の本文の表示位置（スクロール位置の復元と、項目の見出しへの移動）を受け持ち、文書の画面の use-body-position.ts を修正する際に参照する。
+test_files:
+  - tests/unit/frontend/src/features/docs/doc-view/hooks/use-body-position.test.ts
+functions:
+  - name: useBodyPosition
+    title: 本文の表示位置
+    kind: フック
+    container: features/docs/doc-view/hooks/use-body-position.ts
+    usecase: 文書を参照する
+    role: アダプター
+    summary: 本文を描き終えた後に、保存したスクロール位置を復元するか、URL の `#` 以降が指す見出しへ移動する
+    scope: public
+    args:
+      - name: ref
+        type: RefObject<HTMLElement | null>
+        required: true
+        passing: keyword
+        description: 本文の要素。スクロールする領域は、祖先の `data-scroll-restoration-id="doc-body"` の要素
+      - name: ready
+        type: boolean
+        required: true
+        passing: keyword
+        description: 今の `docId` の本文を描き終えたか（mdmark の描画の `ready`）
+      - name: docId
+        type: string
+        required: true
+        passing: keyword
+        description: 描いている文書
+      - name: itemAnchors
+        type: Record<string, string>
+        required: true
+        passing: keyword
+        description: 項目の `id` から見出しの ID への対応（文書の取得の `itemAnchors`）
+    returns:
+      type: void
+      description: なし
+    process: |-
+      1. ルーターの確定した位置（`useRouterState` の `resolvedLocation`）を位置とする。`ready` が `false`・位置が無い・位置の履歴の項目（`state.__TSR_key`。無ければ `href`）が処理済みのどれかなら、何もしない
+         - `location` は、次の文書を取得する間も前の文書を表示したまま先に変わるため使用しない。`resolvedLocation` は、次の文書の描画が確定した後に変わる
+      2. ルーターが本文の領域の保存位置（`useElementScrollRestoration({id: "doc-body"})`）を持つ場合（戻る・進む・再読み込み）、`scrollTop` をその値にして 6 へ進む
+      3. 位置の `hash`（デコード済み）が `itemAnchors` の自身のキーで、値が `hash` と違う場合、`navigate` で `hash` を見出しの ID に置き換え（`replace: true`。`search` は保つ。`resetScroll` は既定のままにし、前の履歴の項目の位置を引き継がない）、終了する。置き換えた後の履歴の項目では、この手順を飛ばす（見出しの ID が別の項目の `id` と同じ場合に、再び置き換えない）
+      4. 前回処理した時と `docId` が違う場合、`scrollTop` を 0 にする（ルーターは `#` のある URL では本文の領域を先頭に戻さない）
+      5. `hash` がある場合、`window` に `hashchange` を発火させ、見出しへの移動を mdmark に任せる（ルーターの移動では `hashchange` が発火しない。該当する見出しが無ければ位置は変わらない）
+      6. 履歴の項目と `docId` を処理済みとして保持する
+    unit_tests:
+      - name: test_use_body_position_when_saved
+        case: 正常
+        summary: 保存位置を見出しへの移動より優先する
+        condition: 保存位置が 400、`scrollTop` が 900、URL が `/s/c.yaml#手順`
+        mock: '`useElementScrollRestoration`（400 を返却する偽物）'
+        expected: '`scrollTop` が 400 で、`hashchange` が発火しない'
+      - name: test_use_body_position_when_item_id
+        case: 正常
+        summary: 項目の `id` を見出しの ID に置き換える
+        condition: '`/s/c.yaml#step-01` を開き、`itemAnchors` が `{"step-01": "手順"}`'
+        mock: なし（メモリの履歴のルーター）
+        expected: '`location.hash` が `手順`、履歴の件数が増えず、`hashchange` が 1 回'
+      - name: test_use_body_position_when_anchor_is_other_id
+        case: 正常
+        summary: 見出しの ID が別の項目の `id` と同じ
+        condition: '`/s/c.yaml#a` を開き、`itemAnchors` が `{"a": "b", "b": "c"}`'
+        mock: なし（メモリの履歴のルーター）
+        expected: '`location.hash` が `b` のまま変わらない'
+      - name: test_use_body_position_when_heading_id
+        case: 正常
+        summary: 見出しの ID を指す URL
+        condition: '`/s/a.md#手順` を開き、`itemAnchors` が空'
+        mock: なし（メモリの履歴のルーター）
+        expected: '`location.hash` が変わらず、`hashchange` が 1 回'
+      - name: test_use_body_position_when_same_document
+        case: 正常
+        summary: 同じ文書の中の項目へのリンク
+        condition: '`/s/c.yaml` を描いて `scrollTop` を 300 にした後に、`#step-01` へ移る'
+        mock: なし（メモリの履歴のルーター）
+        expected: '`location.hash` が見出しの ID になり、`hashchange` が 1 回。`scrollTop` は 0 にならない'
+      - name: test_use_body_position_when_unknown_hash
+        case: 正常
+        summary: 指す見出しが無い URL で別の文書を開く
+        condition: '`scrollTop` が 300 の状態から、`/s/d.yaml#none` へ移る'
+        mock: なし（メモリの履歴のルーター）
+        expected: '`scrollTop` が 0'
+      - name: test_use_body_position_when_loading
+        case: 正常
+        summary: 次の文書を取得する間は動かない
+        condition: 前の文書を描いた状態で、loader が終わらない `/s/c.yaml#step-01` へ移る。続けて loader を終わらせる
+        mock: なし（メモリの履歴のルーターと、終了を遅らせる loader）
+        expected: 取得の間は `hash` と `scrollTop` が変わらず、取得の後に `location.hash` が見出しの ID になる
+refs:
+  - to: SCR-155-1
+    item: elements[本文]
+    type: requires
+    when: 開いた後の表示位置の優先順位を変える際に、文書の画面の本文の振る舞いと突き合わせる。
+  - to: IF-155-10
+    type: requires
+    when: '`itemAnchors` の扱いを変える際に、文書の取得の応答と突き合わせる。'
+  - to: LIB-155-9
+    type: requires
+    when: 見出しへの移動の任せ方を変える際に、mdmark の利用方法を確認する。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `useBodyPosition` | スクロール・位置・復元・scroll・hash・見出しへの移動 | `doc-body.tsx` の復元の effect、共通の `useScrollRestoration`（サイドバーの位置）、mdmark の `hashchange` の処理 | 別途新規作成し、`doc-body.tsx` の effect を移す。復元と見出しへの移動は同じ領域の位置を書き換えるため、優先順位を 1 か所で決める。`useScrollRestoration` はキーごとの保存で、履歴の項目を扱わない。見出しへの移動は mdmark の処理を使用する |
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:画面
+  - name: topic:スクロール
+  - name: topic:見出し
+  - name: tool:react

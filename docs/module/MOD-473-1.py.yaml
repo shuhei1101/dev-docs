@@ -1,0 +1,230 @@
+id: MOD-473-1
+title: 開発ドキュメントサーバー / 変換 / headings.py
+lead: Markdown の見出しの ID の一覧と、変換スクリプトの文書の項目から見出しの ID への対応を受け持ち、変換の headings.py を修正する際に参照する。
+test_files:
+  - tests/unit/dev_docs/features/convert/test_headings.py
+diagrams:
+  - name: 全体
+    diagram: |-
+      classDiagram
+        direction TD
+        変換 ..> 項目の見出しの対応
+        項目の見出しの対応 ..> 見出しの一覧
+        見出しのアンカーの一覧 ..> 見出しの一覧
+        見出しの一覧 ..> 見出しのアンカー
+        見出しの一覧 ..> 見出し : 返却する
+        class 変換 {
+          +項目の見出し(配信元, 文書の詳細, Markdown) dict
+        }
+        class 項目の見出しの対応 {
+          <<function>>
+        }
+        class 見出しの一覧 {
+          <<function>>
+        }
+        class 見出しのアンカーの一覧 {
+          <<function>>
+        }
+        class 見出しのアンカー {
+          <<function>>
+        }
+        class 見出し {
+          +値: str
+          +ID: str
+          +見出しに続くか: bool
+        }
+        click 変換 href "id:MOD-155-99#classes[ConvertService]"
+        click 見出しのアンカーの一覧 href "id:MOD-155-97#functions[heading_anchors]"
+        click 見出しのアンカー href "id:MOD-155-96#functions[heading_anchor]"
+data_models:
+  - name: Heading
+    title: 見出し
+    container: features/convert/headings.py
+    usecase: 文書の取得
+    role: DTO
+    summary: Markdown の見出し 1 つの、照合する値と mdmark が付ける ID
+    description: '`dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: value
+        title: 値
+        type: str
+        access: 公開
+        description: 見出しの文字を見出しのアンカーで変換した値（空なら `heading`）。項目の `x-key` の値との照合に使用する
+      - name: id
+        title: ID
+        type: str
+        access: 公開
+        description: mdmark が付ける ID。同じ値の 2 つ目以降は `{値}-{n}`
+      - name: follows_heading
+        title: 見出しに続くか
+        type: bool
+        access: 公開
+        description: 直前の見出しとの間に空行以外の行が無ければ `True`
+constants:
+  - name: FENCE
+    title: 囲みのコードブロックの行
+    container: features/convert/headings.py
+    usecase: 文書の取得
+    summary: 囲みのコードブロックを開く・閉じる行に適用する正規表現。見出しの一覧・表のキーの取り出し・埋め込みの展開が、コードブロックの中を飛ばすのに使用する
+    value: '`r"^\s{0,3}(?P<mark>`{3,}|~{3,})"`'
+  - name: LEADING_TITLE
+    title: 先頭の見出し 1
+    container: features/convert/headings.py
+    usecase: 文書の取得
+    summary: 本文の先頭の見出し 1 の行に適用する正規表現。画面が文書のタイトルに出すため本文から除く行（doc-body.tsx の `withoutFirstH1`）と同じ範囲にする
+    value: '`r"\A\s*# .*\n?"`'
+functions:
+  - name: list_headings
+    title: 見出しの一覧
+    kind: 関数
+    container: features/convert/headings.py
+    usecase: 文書の取得
+    role: 変換
+    summary: Markdown の囲みのコードブロックの外にある ATX の見出しに、mdmark と同じ規則で ID を付けて並べる
+    scope: public
+    thread_safe: true
+    args:
+      - name: markdown
+        title: Markdown
+        type: str
+        required: true
+        passing: positional
+        description: 見出しを取り出す Markdown
+      - name: used
+        title: 使用済みの ID
+        type: dict[str, int]
+        required: true
+        passing: positional
+        description: 値ごとの出た回数。続きの Markdown を分けて呼ぶ場合に同じ辞書を指定すると、通しの ID を付ける。この関数が書き換える
+    returns:
+      type: list[Heading]
+      description: 出る順の見出し
+    process: |-
+      1. 行を順にたどり、`FENCE` で開いて同じ記号が同じ長さ以上続く行で閉じる囲みの中は飛ばす
+      2. ATX の見出しの行（字下げが 0〜3 個の空白で、`#` が 1〜6 個続き、その後ろが空白か行末の行）の文字から、前後の空白と閉じの `#` の並びを除き、見出しのアンカーで値にする。空なら `heading` にする
+      3. 同じ値が前に `n` 回出ていれば、ID を `{値}-{n}` にする
+      4. 直前の見出しの後に、空行以外の行（囲みのコードブロックを含む）が無ければ `follows_heading` を `True` にする
+    unit_tests:
+      - name: test_list_headings
+        case: 正常
+        summary: 同じ値の 2 つ目以降
+        condition: '`## 手順`・段落・`### 手順`、`used` は空'
+        mock: なし
+        expected: ID が `手順`・`手順-1`、`follows_heading` がどちらも `False`
+      - name: test_list_headings_when_follows_heading
+        case: 正常
+        summary: 本文を挟まずに続く見出し
+        condition: '`## 確認`・空行・`### 確認`'
+        mock: なし
+        expected: 2 つ目の `follows_heading` が `True`
+      - name: test_list_headings_when_code_block
+        case: 正常
+        summary: 見出しの間のコードブロック
+        condition: '`## a`・中に `# b` の行を持つコードブロック・`## c`'
+        mock: なし
+        expected: 値が `a`・`c` で、`c` の `follows_heading` が `False`
+      - name: test_list_headings_when_used_shared
+        case: 正常
+        summary: 分けて呼ぶ場合の連番
+        condition: 同じ `used` を指定して `## a` を 2 回に分けて呼ぶ
+        mock: なし
+        expected: 2 回目の ID が `a-1`
+  - name: match_item_anchors
+    title: 項目の見出しの対応
+    kind: 関数
+    container: features/convert/headings.py
+    usecase: 文書の取得
+    role: 変換
+    summary: 変換スクリプトが出した Markdown の見出しと文書の項目を、順番を保って照合し、項目の `id` から見出しの ID への対応を作る
+    scope: public
+    thread_safe: true
+    args:
+      - name: markdown
+        title: Markdown
+        type: str
+        required: true
+        passing: positional
+        description: 画面へ返却する Markdown（埋め込みを展開した後）
+      - name: data
+        title: 文書の値
+        type: PlainMapping
+        required: true
+        passing: positional
+        description: 変換スクリプトに指定した文書の値
+      - name: schema
+        title: スキーマ
+        type: PlainMapping
+        required: true
+        passing: positional
+        description: 文書の種類のスキーマ
+    returns:
+      type: dict[str, str]
+      description: 項目の `id` から見出しの ID（`#` を除く）。対応する見出しが無い項目は含めない
+    process: |-
+      1. `LEADING_TITLE` に該当する行を除いた Markdown の見出しの一覧を作る
+      2. 値が同じ見出しが `follows_heading` で続く並びを、最後の 1 つにまとめる
+      3. 文書の直下のキーのうち、スキーマの定義が `x-shape: sections` と `x-key` を持ち、値が配列のキーごとに、空でない文字列の `id` を持つ要素を並べる。要素の値は、`x-key` の値を見出しのアンカーで変換したもの（空なら `heading`）
+      4. 要素の並びと見出しの並びの、順番を保って値が一致する組の数が最大になる組み合わせを、最長共通部分列の表（要素の数 × 見出しの数）で求める
+      5. 表を先頭からたどり、最大の数を保てる見出しのうち最も手前のものを選ぶ。その見出しに対応できる要素が複数あれば、最も手前の要素にする
+      6. 選んだ組を `id` から見出しの ID への対応に入れる。同じ `id` が既にあれば入れない
+    unit_tests:
+      - name: test_match_item_anchors
+        case: 正常
+        summary: group の見出しと同じ値の項目
+        condition: '`# 準備`・`## 詳細の手順`・`### 準備`・段落・`### 詳細の手順` の Markdown と、`id` が `prepare-01`（`name` が `準備`）・`detail-01`（`name` が `詳細の手順`）の `items`、`items` が `x-shape: sections`・`x-key: name` のスキーマ'
+        mock: なし
+        expected: '`prepare-01` が `準備`、`detail-01` が `詳細の手順-1`'
+      - name: test_match_item_anchors_when_follows_heading
+        case: 正常
+        summary: group の見出しの直後に続く同じ値の項目
+        condition: '`## 確認`・`### 確認` の Markdown と、`name` が `確認` の項目 1 件'
+        mock: なし
+        expected: '`確認-1`'
+      - name: test_match_item_anchors_when_not_rendered
+        case: 正常
+        summary: 見出しにならない項目が後ろの見出しと一致する
+        condition: '`## 準備`・段落・`## 詳細`・段落・`## 確認` の Markdown と、`name` が `準備`・`確認`（`id` が `hidden-01`）・`詳細`・`確認`（`id` が `check-01`）の項目'
+        mock: なし
+        expected: '`hidden-01` のキーが無く、ほかの 3 件が対応する'
+      - name: test_match_item_anchors_when_same_name
+        case: 正常
+        summary: 見出しが 1 つにまとまる同じ値の項目
+        condition: '`## 確認`・`### 確認` の Markdown と、`name` がどちらも `確認` の項目 2 件'
+        mock: なし
+        expected: 1 件目のみが `確認-1` に対応し、2 件目のキーが無い
+      - name: test_match_item_anchors_when_no_target
+        case: 正常
+        summary: 対象の配列が無い
+        condition: '`x-shape: table` の配列のみを持つスキーマ、`id` を持たない要素のみの配列、値が配列でないキー'
+        mock: なし
+        expected: どれも空
+      - name: test_match_item_anchors_when_multiple_arrays
+        case: 正常
+        summary: 対象の配列が 2 つある
+        condition: '`x-shape: sections`・`x-key: name` の配列 `steps` と `tips` を持ち、Markdown では `tips` の見出しが先に出る'
+        mock: なし
+        expected: どちらの配列の項目も対応する
+refs:
+  - to: IF-155-10
+    item: constraints[項目の見出しの対応]
+    type: requires
+    when: 照合の規則を変える際に、文書の取得の制約と突き合わせる。
+  - to: MOD-155-10
+    type: references
+    when: 本文から除く先頭の見出し 1 の範囲を変える際に、画面の本文の描き方と突き合わせる。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `headings.py` | 見出し・アンカー・ID・heading・anchor | `markdown.py` の `_heading_ids`・`heading_anchors`、`inline.py` の `heading_anchor` | 別途新規作成し、`_heading_ids` を移す。見出しの ID の規則を、スキーマ駆動の変換と変換スクリプトの出力の両方で使用するため、`markdown.py` から分ける |
+    | `list_headings`・`Heading` | 見出しの一覧・ID・ATX | `_heading_ids`（ID のみを返却する） | 既存を広げる。値と、見出しに続くかを加えて `_heading_ids` を置き換える |
+    | `match_item_anchors` | 項目・見出し・対応・`item_anchors` | `item_heading`（項目のパスから見出し）、`scripts/build_pages.py` の `item_anchors` | 別途新規作成。`item_heading` はスキーマ駆動の組み立てのパスを返却し、変換スクリプトの出力を参照しない。`build_pages.py` の `item_anchors` は、そのスクリプトが描いた Markdown の `group` の深さと `overview` の規則を前提にし、任意の変換スクリプトの出力には使用できない |
+    | `FENCE` | 囲み・コードブロック・`re.compile` | `markdown.py` と `service.py` の `FENCE`（同じ正規表現） | 既存を使用する。2 か所の定義をこのファイルへまとめる |
+    | `LEADING_TITLE` | 先頭の見出し・H1・`withoutFirstH1` | 画面の `doc-body.tsx` の `withoutFirstH1` | 別途新規作成。言語が違うため共有できず、`refs` で突き合わせる |
+tags:
+  - name: action:変換
+    main: true
+  - name: topic:markdown
+  - name: topic:見出し
+  - name: topic:項目
+  - name: topic:リンク
