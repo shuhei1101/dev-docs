@@ -249,6 +249,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `is_markdown`・`others` | Markdown・`contentMediaType`・`allOf`・`additionalProperties`・定義 | edit.py の `_scalar_type`（定義の `contentMediaType` から編集の部品の種類を選ぶ）、共通の schema_check.py（スキーマの検証） | 既存の `SchemaNode` を広げる。`_scalar_type` は `enum` を含む編集の部品の種類を返却し、編集の仕様は変えないため置き換えない |
+    | `_with_all_of`・`_definitions`・`_node` | `allOf`・定義・入れ子・`definition` | 該当なし（`allOf` をたどる処理が無い） | 別途新規作成。`child`・`element`・`is_markdown` が同じ定義の並びを使用するため、並べる処理と包む処理を 1 か所に保つ |
     | `MARKDOWN_MEDIA_TYPE` | `text/markdown`・`MEDIA_TYPE` | edit.py の `MARKDOWN_MEDIA_TYPE` | 既存を移す。変換は画面の API を参照できないため、edit.py が参照している schema_node.py へ配置する。判定フローチャート『設定値の置き場所』の結果は定数モジュールで、schema_node.py を、スキーマの定義のキーと値を扱う定数の配置先とする。値の意味は `SchemaNode` の判定と一体で、使用する 2 ファイルは既に schema_node.py を参照しているため、この定数のみを持つファイルには分けない |
     | 型 `SchemaNode`（スキーマの定義からキーを既定値つきで取り出す） | スキーマ・`properties`・`title`・`x-heading`・`x-shape`・`x-hidden`・`Schema`・`sub` | markdown.py の `_is_hidden`・`_child_heading`・`sub_of`（内部）、edit.py の `_title_of`・`_is_string_schema`・`_element_properties`（内部）、絞り込みの fields.py（使用できる項目の列挙で `properties`・`items` をたどる）、共通の schema_check.py（スキーマの検証） | 既存を広げる。markdown.py と edit.py の内部の関数が `title`・`properties` の既定値を別々に持つため、この型に集めて両方が使用する。edit.py は既に変換の markdown.py を参照しているため、変換の下に配置する。fields.py は `.get(…) or <リテラル>` を持たず、schema_check.py は jsonschema へ指定する検証で役割が違うため置き換えない |
 tags:
