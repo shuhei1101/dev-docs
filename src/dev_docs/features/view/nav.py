@@ -30,6 +30,8 @@ OTHER_GROUP = "その他"
 FOLDER_GROUP_BY = "@folder"
 # メタデータの文字列のタグを `{接頭辞}:` の値でまとめる `group_by` の頭
 TAG_PREFIX_GROUP_BY = "tags."
+# 主題のタグを指す共通のキー
+MAIN_TAGS_KEY = "main_tags"
 INDEX_FILE = "index.yaml"
 GLOB_CHARS = ("*", "?", "[")
 
@@ -91,9 +93,20 @@ def _columns(rows: Mapping[str, DocumentRow], kind: str) -> Mapping[str, str]:
     return row.metadata if row is not None else {}
 
 
+def _tag_titles(value: PlainValue) -> list[PlainValue]:
+    """主題のタグの値を、最初の `:` までの接頭辞を除いた名前の並びにする。"""
+    tags = value if isinstance(value, list) else [value]
+    # 接頭辞の無いタグはそのまま残し、値が無いか、接頭辞の後ろが空のタグは除く
+    titles = [str(tag).split(":", 1)[-1] for tag in tags if tag]
+    return [title for title in titles if title]
+
+
 def _group_value(document: IndexedDocument, key: str, columns: Mapping[str, str]) -> PlainValue:
     """`group_by` の値を、共通のキー・対応付けた列・文書の YAML の項目のパスの順で取得する。"""
-    # 共通のキー: project-index が組み立てた文書のメタデータから取得する
+    # 主題のタグの共通のキー: 文書のメタデータの値から接頭辞を除く
+    if key == MAIN_TAGS_KEY:
+        return _tag_titles(document.metadata.get(key))
+    # ほかの共通のキー: project-index が組み立てた文書のメタデータから取得する
     if key in METADATA_KEYS:
         return document.metadata.get(key)
     # 行の metadata で対応付けたキー: 対応付けた列から取得する
@@ -103,6 +116,9 @@ def _group_value(document: IndexedDocument, key: str, columns: Mapping[str, str]
     except InvalidArgumentError:
         # 項目のパスが誤っている: 値なしとして扱う
         value = None
+    # 行の metadata で主題のタグに対応付けた項目のパス: 値から接頭辞を除く
+    if path == columns.get(MAIN_TAGS_KEY):
+        return _tag_titles(value)
     # `tags.{接頭辞}` で項目のパスの値が無い: メタデータの文字列のタグのうち
     # `{接頭辞}:` で始まるものの、最初の `:` より後ろの値を並べる
     if value is None and key.startswith(TAG_PREFIX_GROUP_BY):
