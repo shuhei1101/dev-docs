@@ -1440,7 +1440,7 @@ def test_normal_when_er_diagram_drawn(
     assert _er_entity(lines, "支払い") == ["bigint id PK", 'bigint customer_id FK "参照: 顧客.id"']
     relations = [line for line in lines if "--" in line]
     assert relations == ['顧客 ||--o{ 注文 : "注文する"', '顧客 ||--o{ 支払い : ""']
-    assert "product_id" in markdown.split("<!-- /map -->")[1]
+    assert r"product\_id" in markdown.split("<!-- /map -->")[1]
     # 図の元データの表は、`collapse.open` が `false` の JSON の表のマーカーで閉じる
     assert any(marker.get("collapse") == {"open": False} for marker in _table_markers(markdown))
 
