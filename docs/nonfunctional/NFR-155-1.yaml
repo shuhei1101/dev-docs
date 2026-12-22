@@ -83,13 +83,13 @@ requirements:
     name: mdmark の読み込み元
     english_name: mdmark_source
     category: 保守性
-    external_constraint: 'jsDelivr はタグを 1 年キャッシュし（`cache-control: public, max-age=31536000, s-maxage=31536000, immutable`）、ブランチを CDN で 12 時間、ブラウザで 7 日キャッシュする。mdmark は 0.x の間 master を更新せず、スプリントの区切りで develop にタグを打つ'
+    external_constraint: 'jsDelivr は npm のバージョンと GitHub の 40 桁の commit の SHA を 1 年キャッシュし（`cache-control: public, max-age=31536000, s-maxage=31536000, immutable`）、npm の dist-tag（`develop`）と GitHub の短い SHA を CDN で 12 時間、ブラウザで 7 日キャッシュする。mdmark はスプリントの区切りで develop にタグを打ち、同じバージョンを npm に公開する。公開関数の引数は、タグの間の develop で予告なく変わる'
     source_kind: ユーザー要望
-    source: https://github.com/shuhei1101/dev-docs/issues/236
-    value: jsDelivr の mdmark の端末の設定の `mdmark_version`（既定 `develop`）の `dist/index.js`・`dist/index.css` を参照し、integrity を付けない
-    rationale: タグを打つのを待たずに、mdmark の develop へ入った機能を使用する。develop の壊れた変更への備えは、作業 PR のテストでの描画の確認と、端末の設定の `mdmark_version` での固定で持つ。`mount` は動的 `import()` で読み込み、integrity を指定できないため付けない
+    source: https://github.com/shuhei1101/dev-docs/issues/476
+    value: jsDelivr の mdmark の端末の設定の `mdmark_version`（既定は `mdmark-version.ini` のタグ）の `dist/index.js`・`dist/index.css` を参照し、integrity を付けない
+    rationale: mdmark の develop の変更で画面が予告なく壊れないように、タグで固定する。タグは、mdmark のバージョンアップのたびに届く追従 Issue の作業 PR で、テストで描画を確認してから上げる。`mount` は動的 `import()` で読み込み、integrity を指定できないため付けない
     measurement: 文書の画面を開き、`mdmark_version` の値の `dist/index.js`・`dist/index.css` が 200 で参照されることを確認する
-    overflow: mdmark の develop の変更で画面が壊れてから気づくまでの間は、利用者が `mdmark_version` にタグか commit の SHA を記載して固定し、再起動して回避する。dev-docs の文書は map の ER 図・状態遷移図と JSON の記載のマーカーを使用するため、固定できる下限は v0.13.0
+    overflow: 追従しているタグの mdmark で画面が壊れた場合は、利用者が `mdmark_version` に別のタグか commit の SHA を記載し、再起動して回避する。dev-docs の文書は map の ER 図・状態遷移図と JSON の記載のマーカーを使用するため、固定できる下限は v0.13.0
     refs:
       - to: LIB-155-9
         type: references
