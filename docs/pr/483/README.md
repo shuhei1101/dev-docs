@@ -1,0 +1,1 @@
+# nav の auto の folder_depth を project-index の応答から受け取り、階層の数の上限を画面で有効にする
