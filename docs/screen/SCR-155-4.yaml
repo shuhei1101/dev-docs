@@ -143,11 +143,12 @@ elements:
       読み込み: 文書の画面と同じ mdmark の読み込みを待ってから要素を描く。読み込めないときは取得の失敗の表示を見出し `表の部品を読み込めませんでした` で出す
       mdmark とのつなぎ: |-
         mdmark の表のカスタム要素 `<mdmark-table>`（外部ライブラリの設計書『mdmark』）に次を指定する。
-        - `columns`: メタデータの取得の `columns[]`（`key` は列のキー、`title` は `label`、`editable` は列の `editable`）。列の `editable` が `false` の列は `addInput: false`。行のキー（`rows[].id`）は列に含まれず、行の追加では `features.add.keyTitle` の入力欄で入れる。先頭の列は `pinned: true`。文書・ファイルの列は `render` で行が指す文書のリンクを返却する。削除の操作を持つ種類は末尾に操作の列（`sortable: false`・`addInput: false`、`render` で行の削除ボタンを返却する）
+        - `columns`: メタデータの取得の `columns[]`（`key` は列のキー、`title` は `label`、`editable` は列の `editable`）。列の `editable` が `false` の列は `addInput: false`。行のキー（`rows[].id`）は列に含まれず、行の追加では `features.add.keyTitle` の入力欄で入れる。種類 `rules` の規約（`rule`）の列は `addInput: false` にし、値をこの入力欄で入れる。先頭の列は `pinned: true`。文書・ファイルの列は `render` で行が指す文書のリンクを返却する。削除の操作を持つ種類は末尾に操作の列（`sortable: false`・`addInput: false`、`render` で行の削除ボタンを返却する）
         - `rows`: `メタデータの取得.kinds[].rows[]` に編集中の変更を重ね、絞り込みの入力欄に一致する行と、追加の変更の行。`key` は `rows[].id`、`values` は編集中の変更があれば変更後の値（`list` の列は値を `, ` でつないだ文字列。mdmark の表は文字列の配列の列の編集を始めない）。行の `editable` が `false` の行と削除の変更がある行は `editable: false`。削除の変更がある行は `className` に `is-deleted`、変更した値の列は `cellClassNames` に `is-dirty`
-        - `features`: `columns`・`reorder` を追加する（`sort`・`pin`・`resize` は種類 `data` の既定。件数は件数の表示に出すため `count`、絞り込みは画面の入力欄で行うため `filter` は付けない）。種類の `canAdd` が `true` のときは `add`（`keyTitle` は `ID`、`emptyKeyMessage`・`duplicateKeyMessage` と `validateKey` は追加の行の ID の入力欄の入力チェックの文言）
+        - `features`: `columns`・`reorder` を追加する（`sort`・`pin`・`resize` は種類 `data` の既定。件数は件数の表示に出すため `count`、絞り込みは画面の入力欄で行うため `filter` は付けない）。種類の `canAdd` が `true` のときは `add`（`keyTitle` は `ID`、`emptyKeyMessage`・`duplicateKeyMessage` と `validateKey` は追加の行の ID の入力欄の入力チェックの文言。種類 `rules` は `keyTitle` が `規約` で、`emptyKeyMessage` と `validateKey` は追加の行の規約の入力欄の入力チェックの文言）
         - `editCaret`: `pointer`
         - `state`: localStorage の `dev-docs:v2:metadata:table-state` のその種類の値（無ければ指定しない）
+      長い値: mdmark の表は先頭の 200 行で列の幅を決める。201 行目以降の列の幅を超える値は、セルの中で折り返し、隣の列に重ねない
       見出しの行: 画面全体と一緒にスクロールするため、スクロールした後も見出しの行をトップバーの下端に留める（mdmark の `--mdmark-sticky-top` にトップバーの高さを指定する）
     width: 画面の横幅から左右の余白を除いた幅（上限なし）
     table:
@@ -209,7 +210,7 @@ elements:
     description: 表の末尾に追加の行の入力欄を出す（mdmark の表の `features.add` の `行追加`）
     label: '`行追加`'
     visible_when: 種類の `canAdd` が `true` のとき
-    action: クリックで表の末尾に追加の行を出し、ID の入力欄へフォーカスを移す
+    action: クリックで表の末尾に追加の行を出し、ID の入力欄（種類 `rules` は規約の入力欄）へフォーカスを移す
     label_display: text_only
     confirm: none
   - name: 追加の行の ID の入力欄
@@ -219,12 +220,28 @@ elements:
     label: '`ID`'
     io: input
     type: 文字列
-    visible_when: 行追加ボタンを押した後
+    visible_when: 種類が `rules` 以外で、行追加ボタンを押した後
     required: true
     pattern: ^[a-z0-9][a-z0-9-]*$
     charset: 英小文字・数字・ハイフン。変換はしない
     initial_value: 空
     target: 編集中の変更の直コミット.edits[].docId
+    retained_state:
+      - what: 入力した値
+        store: none
+        reason: 追加の行は追加かキャンセルで閉じ、追加した値は編集中の変更として保つ
+  - name: 追加の行の規約の入力欄
+    kind: input
+    position: 種類の表 > 追加の行（ID の入力欄の位置）
+    description: 追加する索引のエントリの規約（ルールのファイルのパス）
+    label: '`規約`'
+    io: input
+    type: 文字列
+    visible_when: 種類が `rules` で、行追加ボタンを押した後
+    required: true
+    charset: 制限なし。追加するときに前後の空白を除く
+    initial_value: 空
+    target: 編集中の変更の直コミット.edits[].values（キーは `rule`）
     retained_state:
       - what: 入力した値
         store: none
@@ -236,7 +253,7 @@ elements:
     label: 列の見出し
     io: input
     type: 文字列
-    visible_when: 行追加ボタンを押した後、列の `editable` が `true` の列
+    visible_when: 行追加ボタンを押した後、列の `editable` が `true` の列（種類 `rules` の規約の列は、追加の行の規約の入力欄で入れるため出さない）
     initial_value: 空
     target: 編集中の変更の直コミット.edits[].values
     retained_state:
@@ -252,7 +269,7 @@ elements:
     action: クリックで入力チェックを通し、通ったら編集中の変更（`add`、`docKind` は種類の `createKind`）に追加して、表の末尾に追加の変更の行を出す
     notes:
       mdmark とのつなぎ: |-
-        追加の行（ID と列の入力欄・追加・キャンセル）と入力チェックの文言の位置は mdmark の表が持つ。空と、表の行との重なりは mdmark の表が `emptyKeyMessage`・`duplicateKeyMessage` の文言で出し、文字の種類と編集中の追加の変更との重なりは `validateKey` が文言を返却する。入力欄は列の `editable` が `false` の列と操作の列（`addInput: false`）には出さない。画面は `mdmark-row-add` の `key`・`values` で編集中の変更に追加する
+        追加の行（ID と列の入力欄・追加・キャンセル）と入力チェックの文言の位置は mdmark の表が持つ。空と、表の行との重なりは mdmark の表が `emptyKeyMessage`・`duplicateKeyMessage` の文言で出し、文字の種類と編集中の追加の変更との重なりは `validateKey` が文言を返却する。入力欄は列の `editable` が `false` の列と操作の列（`addInput: false`）には出さない。画面は `mdmark-row-add` の `key`・`values` で編集中の変更に追加する。種類 `rules` は、`key` の前後の空白を除いた値を列 `rule` の値にし、`docId` に編集中の追加の変更と重ならない `new-{番号}` を振る
     label_display: text_only
     confirm: none
   - name: 追加の行のキャンセル
@@ -589,6 +606,11 @@ input_checks:
     trigger: 追加の行の追加ボタンのクリック
     message: この ID は使用されています。別の ID を入力してください
     position: 追加の行の ID の入力欄の下
+  - element: 追加の行の規約の入力欄
+    violation: 空（空白のみを含む）
+    trigger: 追加の行の追加ボタンのクリック
+    message: 規約を入力してください
+    position: 追加の行の規約の入力欄の下
   - element: コミットの説明の入力欄
     violation: 201 文字以上
     trigger: 入力のたび
