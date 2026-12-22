@@ -2112,6 +2112,10 @@ test.describe("コメントのパネルを閉じる", () => {
     await openDoc(page);
     const toggle = page.getByRole("button", { name: /^コメント \d+ 件$/ });
     await toggle.click();
+    await expect(panel(page)).toBeVisible();
+    // ボタンのツールチップが出ていると Esc はツールチップを閉じるため、ポインターを外して消えるのを待つ
+    await page.mouse.move(0, 0);
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(panel(page)).toHaveCount(0);
     await expect(toggle).toBeFocused();
