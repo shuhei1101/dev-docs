@@ -1,6 +1,6 @@
 id: MOD-155-162
 title: 開発ドキュメントサーバー / 画面のAPI / route.py
-lead: 画面の API のルーター（`/_api/sources/{source}/docs`・`preview`・`search`・`refs`・`columns`）を受け持ち、画面のAPIの route.py を修正するときに参照する。
+lead: 画面の API のルーター（`/_api/sources/{source}/docs`・`preview`・`files`・`search`・`refs`・`columns`）を受け持ち、route.py を修正するときに参照する。
 test_files:
   - tests/unit/dev_docs/features/view/test_route.py
 diagrams:
@@ -11,6 +11,7 @@ diagrams:
         画面のエントリーポイント ..> 文書の取得
         画面のエントリーポイント ..> 見つからなかったもの
         画面のエントリーポイント ..> 本文のプレビュー
+        画面のエントリーポイント ..> 本文の画像の取得
         画面のエントリーポイント ..> 画面の検索
         画面のエントリーポイント ..> 表の列の設定
         画面のエントリーポイント ..> project-indexの呼び出し
@@ -38,6 +39,10 @@ diagrams:
           <<function>>
         }
         click 本文のプレビュー href "id:MOD-155-229#functions[preview_document]"
+        class 本文の画像の取得 {
+          <<function>>
+        }
+        click 本文の画像の取得 href "id:MOD-440-1#functions[get_file]"
         click 画面の検索 href "id:MOD-155-163#functions[screen_search]"
         click 表の列の設定 href "id:MOD-155-158#classes[ColumnSettings]"
         click project-indexの呼び出し href "id:MOD-155-215#classes[ProjectIndexClient]"
@@ -72,7 +77,7 @@ functions:
         description: 起動の『配線済みの関数』
     returns:
       type: fastapi.APIRouter
-      description: 6 つのルートを持つルーター
+      description: 画面の API のルートを持つルーター
     process: |-
       1. GET `/_api/sources/{source}/docs` と `/_api/sources/{source}/docs/{path:path}` は、`ref`・`diff` を受け、文書の取得を `DocumentResponse` で返却する。文書の取得の例外は、例外の変換の登録と同じ problem+json に見つからなかったものを加えて 404 で返却する（`SourceNotServedError` の `errors[]` もそのまま）。`ProjectIndexUnreachableError` は例外の変換の登録に任せて 503 にする
       2. POST `/_api/sources/{source}/preview` は、本文を `PreviewRequest` で受けて本文のプレビューを返却する。`DocumentNotFoundError` は文書の取得と同じく見つからなかったものを加えた 404、`PreviewNotYamlError` は 400 にする
@@ -179,6 +184,9 @@ refs:
   - to: IF-155-31
     type: requires
     when: 本文のプレビューのルートを変えるときに、本文のプレビューの入出力と突き合わせる。
+  - to: IF-440-1
+    type: requires
+    when: 本文の画像の取得のルートを変える際に、本文の画像の取得の入出力と突き合わせる。
 tags:
   - name: topic:api
     main: true

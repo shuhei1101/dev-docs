@@ -1,28 +1,24 @@
 id: MOD-155-204
 title: 開発ドキュメントサーバー / 画面のAPI
 lead: |-
-  画面が呼ぶ画面の API（文書の取得・画面の検索・リビジョンの一覧・表の列の設定の保存）を受け持つ画面のAPIの分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
+  画面が呼ぶ画面の API（文書の取得・本文のプレビュー・本文の画像の取得・画面の検索・リビジョンの一覧・表の列の設定の保存）を受け持つ画面のAPIの分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
 diagrams:
-  - name: 全体
+  - name: エントリーポイント
     diagram: |-
       classDiagram
         direction TD
         画面のエントリーポイント ..> 文書の取得
         画面のエントリーポイント ..> 見つからなかったもの
+        画面のエントリーポイント ..> 本文のプレビュー
+        画面のエントリーポイント ..> 本文の画像の取得
         画面のエントリーポイント ..> 画面の検索
         画面のエントリーポイント ..> 表の列の設定
         画面のエントリーポイント ..> project-indexの呼び出し
         文書の取得 ..> project-indexの呼び出し
-        文書の取得 ..> タブとサイドバーの組み立て
-        文書の取得 ..> タブの最初の文書
-        文書の取得 ..> 文書のページの特定
-        文書の取得 ..> 変換
-        文書の取得 ..> 変わったキー
-        文書の取得 ..> 表の列の設定
-        文書の取得 ..> サイドバーの変化
-        文書の取得 ..> 文書の一覧の保持
+        本文のプレビュー ..> project-indexの呼び出し
+        本文のプレビュー ..> 変換
+        本文の画像の取得 ..> project-indexの呼び出し
         画面の検索 ..> project-indexの呼び出し
-        タブとサイドバーの組み立て ..> 条件の照合
         class 画面のエントリーポイント {
           <<function>>
         }
@@ -32,7 +28,48 @@ diagrams:
         class 見つからなかったもの {
           <<function>>
         }
+        class 本文のプレビュー {
+          <<function>>
+        }
+        class 本文の画像の取得 {
+          <<function>>
+        }
         class 画面の検索 {
+          <<function>>
+        }
+        class 表の列の設定 {
+          <<class>>
+        }
+        class project-indexの呼び出し {
+          <<class>>
+        }
+        class 変換 {
+          <<class>>
+        }
+        click 画面のエントリーポイント href "id:MOD-155-162#functions[build_view_router]"
+        click 文書の取得 href "id:MOD-155-159#functions[get_document]"
+        click 見つからなかったもの href "id:MOD-155-159#functions[not_found_fields]"
+        click 本文のプレビュー href "id:MOD-155-229#functions[preview_document]"
+        click 本文の画像の取得 href "id:MOD-440-1#functions[get_file]"
+        click 画面の検索 href "id:MOD-155-163#functions[screen_search]"
+        click 表の列の設定 href "id:MOD-155-158#classes[ColumnSettings]"
+        click project-indexの呼び出し href "id:MOD-155-215#classes[ProjectIndexClient]"
+        click 変換 href "id:MOD-155-99#classes[ConvertService]"
+  - name: 文書の取得
+    diagram: |-
+      classDiagram
+        direction TD
+        文書の取得 ..> project-indexの呼び出し
+        文書の取得 ..> タブとサイドバーの組み立て
+        文書の取得 ..> タブの最初の文書
+        文書の取得 ..> 文書のページの特定
+        文書の取得 ..> 変換
+        文書の取得 ..> 変わったキー
+        文書の取得 ..> 表の列の設定
+        文書の取得 ..> サイドバーの変化
+        文書の取得 ..> 文書の一覧の保持
+        タブとサイドバーの組み立て ..> 条件の照合
+        class 文書の取得 {
           <<function>>
         }
         class 表の列の設定 {
@@ -65,10 +102,7 @@ diagrams:
         class 文書の一覧の保持 {
           <<class>>
         }
-        click 画面のエントリーポイント href "id:MOD-155-162#functions[build_view_router]"
         click 文書の取得 href "id:MOD-155-159#functions[get_document]"
-        click 見つからなかったもの href "id:MOD-155-159#functions[not_found_fields]"
-        click 画面の検索 href "id:MOD-155-163#functions[screen_search]"
         click 表の列の設定 href "id:MOD-155-158#classes[ColumnSettings]"
         click project-indexの呼び出し href "id:MOD-155-215#classes[ProjectIndexClient]"
         click タブとサイドバーの組み立て href "id:MOD-155-160#functions[build_nav]"
@@ -90,3 +124,6 @@ tags:
   - name: topic:表
   - name: topic:列
   - name: action:保存
+  - name: topic:本文
+  - name: topic:プレビュー
+  - name: topic:画像

@@ -156,12 +156,12 @@
 | [開発ドキュメントサーバー / 文書 / aliases.py](./MOD-155-106.py.yaml) | エイリアスのキーの検証と、エイリアスの集め |
 | [開発ドキュメントサーバー / 文書 / fields.py](./MOD-155-107.py.yaml) | 項目のパスの分解と、項目の値の取得 |
 | [開発ドキュメントサーバー / 文書 / types.py](./MOD-155-112.py.yaml) | エイリアスの型 |
-| [開発ドキュメントサーバー / 画面のAPI](./MOD-155-204.yaml) | 文書の取得・画面の検索・リビジョンの一覧・表の列の設定の API（project-index から取得） |
+| [開発ドキュメントサーバー / 画面のAPI](./MOD-155-204.yaml) | 文書の取得・本文のプレビュー・本文の画像の取得・画面の検索・リビジョンの一覧・表の列の設定の API（project-index から取得） |
 | [開発ドキュメントサーバー / 画面のAPI / columns.py](./MOD-155-158.py.yaml) | 表の列の設定の読み書き |
 | [開発ドキュメントサーバー / 画面のAPI / document.py](./MOD-155-159.py.yaml) | 画面の文書の取得と、見つからない項目 |
 | [開発ドキュメントサーバー / 画面のAPI / nav.py](./MOD-155-160.py.yaml) | 画面のナビゲーションの組み立てと、変わったページ |
 | [開発ドキュメントサーバー / 画面のAPI / paths.py](./MOD-155-161.py.yaml) | 画面のページのパスと、文書のページの特定 |
-| [開発ドキュメントサーバー / 画面のAPI / route.py](./MOD-155-162.py.yaml) | 画面の API のルーター（`/_api/sources/{source}/docs`・`search`・`refs`・`columns`） |
+| [開発ドキュメントサーバー / 画面のAPI / route.py](./MOD-155-162.py.yaml) | 画面の API のルーター（`/_api/sources/{source}/docs`・`preview`・`files`・`search`・`refs`・`columns`） |
 | [開発ドキュメントサーバー / 画面のAPI / search.py](./MOD-155-163.py.yaml) | 画面の検索（project-index の検索の結果を画面の形式にする） |
 | [開発ドキュメントサーバー / 画面のAPI / types.py](./MOD-155-164.py.yaml) | 画面の API の要求と結果の型 |
 | [開発ドキュメントサーバー / 端末の設定](./MOD-155-205.yaml) | 端末の設定の検証と読み込み、`sources[]` の取得と保存の依頼 |
