@@ -4,6 +4,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import cast
 
+import pytest
+
 from dev_docs.features.view import nav as nav_module
 from dev_docs.features.view.nav import build_nav, mark_nav_changes, row_title
 from dev_docs.features.view.types import NavItem, NavTab
@@ -249,6 +251,49 @@ def test_build_nav_when_group_by_folder(
     ]
 
 
+def test_build_nav_when_folder_depth(
+    make_view: Callable[..., SourceView],
+    make_document: Callable[..., Document],
+) -> None:
+    """folder_depth で階層の数を制限する（正常系）。"""
+    # 準備
+    auto = {"document": "rules", "group_by": "@folder", "folder_depth": 1}
+    nav = {"tabs": [{"title": "ルール", "items": [{"auto": auto}]}]}
+    view = make_view(documents=_folder_tables(), nav=nav)
+    documents = _rule_documents(make_document, ["rules/lang/py/style.yaml"])
+    # 実行
+    tabs = build_nav(view, documents)
+    # 検証
+    assert [_shape(item) for item in tabs[0].items] == [("lang", ["rules/lang/py/style"])]
+
+
+@pytest.mark.parametrize(
+    "folder_depth",
+    [
+        pytest.param(0, id="zero"),
+        pytest.param(-1, id="negative"),
+        pytest.param(True, id="bool"),
+        pytest.param("1", id="string"),
+        pytest.param(1.5, id="float"),
+    ],
+)
+def test_build_nav_when_invalid_folder_depth(
+    folder_depth: PlainValue,
+    make_view: Callable[..., SourceView],
+    make_document: Callable[..., Document],
+) -> None:
+    """不正な folder_depth は階層の数を制限しない（正常系）。"""
+    # 準備
+    auto = {"document": "rules", "group_by": "@folder", "folder_depth": folder_depth}
+    nav = {"tabs": [{"title": "ルール", "items": [{"auto": auto}]}]}
+    view = make_view(documents=_folder_tables(), nav=nav)
+    documents = _rule_documents(make_document, ["rules/lang/py/style.yaml"])
+    # 実行
+    tabs = build_nav(view, documents)
+    # 検証
+    assert [_shape(item) for item in tabs[0].items] == [("lang", [("py", ["rules/lang/py/style"])])]
+
+
 def test_build_nav_when_group_by_common_keys(
     make_view: Callable[..., SourceView], make_document: Callable[..., Document]
 ) -> None:
@@ -451,26 +496,129 @@ def test_folder_items_when_multiple_globs(make_document: Callable[..., Document]
     assert [_shape(item) for item in items] == [("start", ["docs/guide/start/a"])]
 
 
+def _record_documents(
+    make_document: Callable[..., Document], kind: str, body_paths: list[str]
+) -> list[Document]:
+    """管理用の YAML の行 `kind` の文書を、本文のファイルのパスを ID にして作る。"""
+    return [
+        make_document(
+            id=body_path,
+            kind=kind,
+            path=f"{kind}/files.yaml",
+            record_index=index,
+            body_path=body_path,
+        )
+        for index, body_path in enumerate(body_paths)
+    ]
+
+
+def _record_row(kind: str) -> DocumentRow:
+    """管理用の YAML の行 `kind` を返却する。"""
+    return DocumentRow(id=kind, paths=[f"{kind}/files.yaml"], schema={}, records="files")
+
+
 def test_folder_items_when_records(make_document: Callable[..., Document]) -> None:
-    """管理用の YAML の行の文書はまとめない（正常系）。"""
+    """管理用の YAML の行の文書を本文のファイルのフォルダでまとめる（正常系）。"""
     # 準備
-    row = DocumentRow(
-        id="notes",
-        paths=["notes/index/files.yaml"],
-        schema={},
-        records="files",
+    documents = _record_documents(
+        make_document,
+        "code",
+        [
+            "src/app/top.py",
+            "src/app/api/route.py",
+            "src/app/api/index.yaml",
+            "src/app/api/auth.py",
+            "src/app/api/v1/user.py",
+            "src/app/lib/util.py",
+        ],
     )
+    # 実行
+    items = nav_module.folder_items(documents, rows={"code": _record_row("code")})
+    # 検証
+    assert [_shape(item) for item in items] == [
+        "code/files/src/app/top.py",
+        (
+            "api",
+            [
+                "code/files/src/app/api/index.yaml",
+                "code/files/src/app/api/auth.py",
+                "code/files/src/app/api/route.py",
+                ("v1", ["code/files/src/app/api/v1/user.py"]),
+            ],
+        ),
+        ("lib", ["code/files/src/app/lib/util.py"]),
+    ]
+
+
+def test_folder_items_when_record_without_body(make_document: Callable[..., Document]) -> None:
+    """本文のファイルを持たない文書は group に入れない（正常系）。"""
+    # 準備
     documents = [
-        make_document(id="b.md", kind="notes", path="notes/index/files.yaml", record_index=1),
-        make_document(id="a.md", kind="notes", path="notes/index/files.yaml", record_index=0),
+        *_record_documents(make_document, "code", ["src/app/api/route.py", "src/app/lib/util.py"]),
+        make_document(
+            id="no-body", kind="code", path="code/files.yaml", record_index=2, body_path=None
+        ),
     ]
     # 実行
-    items = nav_module.folder_items(documents, rows={"notes": row})
+    items = nav_module.folder_items(documents, rows={"code": _record_row("code")})
     # 検証
-    assert all(item.kind == "page" for item in items)
-    assert [item.path for item in items] == [
-        "notes/index/files/a.md",
-        "notes/index/files/b.md",
+    assert [_shape(item) for item in items] == [
+        "code/files/no-body",
+        ("api", ["code/files/src/app/api/route.py"]),
+        ("lib", ["code/files/src/app/lib/util.py"]),
+    ]
+
+
+def test_folder_items_when_records_of_multiple_rows(
+    make_document: Callable[..., Document],
+) -> None:
+    """起点を文書の行ごとに決める（正常系）。"""
+    # 準備
+    documents = [
+        *_record_documents(make_document, "code", ["src/app/api/route.py", "src/app/lib/util.py"]),
+        *_record_documents(
+            make_document, "test", ["tests/unit/api/test_route.py", "tests/unit/conftest.py"]
+        ),
+    ]
+    rows = {"code": _record_row("code"), "test": _record_row("test")}
+    # 実行
+    items = nav_module.folder_items(documents, rows=rows)
+    # 検証
+    assert [_shape(item) for item in items] == [
+        "test/files/tests/unit/conftest.py",
+        ("api", ["code/files/src/app/api/route.py", "test/files/tests/unit/api/test_route.py"]),
+        ("lib", ["code/files/src/app/lib/util.py"]),
+    ]
+
+
+def test_folder_items_when_depth(make_document: Callable[..., Document]) -> None:
+    """階層の数を制限する（正常系）。"""
+    # 準備
+    documents = [
+        *_rule_documents(
+            make_document,
+            [
+                "rules/a.yaml",
+                "rules/lang/api/index.yaml",
+                "rules/lang/index.yaml",
+                "rules/lang/ts.yaml",
+                "rules/lang/py/style.yaml",
+            ],
+        ),
+        *_record_documents(make_document, "code", ["src/app/top.py", "src/app/api/v1/user.py"]),
+    ]
+    rows = {"rules": _folder_tables()[0], "code": _record_row("code")}
+    # 実行
+    items = nav_module.folder_items(documents, rows=rows, depth=1)
+    # 検証
+    assert [_shape(item) for item in items] == [
+        "code/files/src/app/top.py",
+        "rules/a",
+        ("api", ["code/files/src/app/api/v1/user.py"]),
+        (
+            "lang",
+            ["rules/lang/index", "rules/lang/api/index", "rules/lang/py/style", "rules/lang/ts"],
+        ),
     ]
 
 
