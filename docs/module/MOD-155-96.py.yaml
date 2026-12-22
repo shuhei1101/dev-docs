@@ -79,13 +79,13 @@ constants:
     container: features/convert/inline.py
     usecase: 文書の取得
     summary: 書き換えないコードブロックを開く・閉じる行に適用する正規表現。字下げの桁数によらず、行頭の引用・箇条書き・番号の記号の後ろにある囲みも該当する。開きの行の後ろ（`info`）は言語の指定で、閉じの行では空になる
-    value: '`r"^(?:[ \t]|>|[-*+][ \t]|\d{1,9}[.)][ \t])*(?P<mark>`{3,}|~{3,})(?P<info>.*)$"`'
+    value: '``r"^(?:[ \t]|>|[-*+][ \t]|\d{1,9}[.)][ \t])*(?P<mark>`{3,}|~{3,})(?P<info>.*)$"``'
   - name: INLINE_CODE
     title: 行内のコード
     container: features/convert/inline.py
     usecase: 文書の取得
     summary: 書き換えない行内のコードに適用する正規表現。開きと同じ数のバッククォートまでを 1 つの行内のコードにし、改行を含まない
-    value: '`r"(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`)"`'
+    value: '``r"(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`)"``'
   - name: ANGLE_BRACKET
     title: エスケープする山括弧と、変えない範囲
     container: features/convert/inline.py

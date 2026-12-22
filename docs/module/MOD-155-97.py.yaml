@@ -142,13 +142,13 @@ constants:
     container: features/convert/markdown.py
     usecase: 文書の取得
     summary: 囲みのコードブロックを開く・閉じる行に適用する正規表現。見出しのアンカーの一覧と埋め込みの展開が、コードブロックの中を飛ばすのに使用する
-    value: '`r"^\s{0,3}(?P<mark>`{3,}|~{3,})"`'
+    value: '``r"^\s{0,3}(?P<mark>`{3,}|~{3,})"``'
   - name: BLOCK_START
     title: ブロックで始まる値の先頭
     container: features/convert/markdown.py
     usecase: 文書の取得
     summary: 値の先頭に適用する正規表現。箇条書き・番号付きリスト・見出し・引用・囲みのコードブロック・HTML コメントで始まる値は、ラベルと同じ行に配置すると Markdown として描かれないため、ラベルを独立した行にする
-    value: '`r"(?:[-*+]|\d{1,9}[.)]|#{1,6}|>)[ \t]|`{3}|~{3}|<!--"`'
+    value: '``r"(?:[-*+]|\d{1,9}[.)]|#{1,6}|>)[ \t]|`{3}|~{3}|<!--"``'
 functions:
   - name: schema_to_markdown
     title: スキーマ駆動の変換
