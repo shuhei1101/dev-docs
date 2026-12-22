@@ -21,19 +21,23 @@ TREE_MIN_LINES = 2
 MERMAID_BLOCK = re.compile(r"```mermaid\n(.*?)\n```", re.S)
 PLAIN_BLOCK = re.compile(r"^```\n(.*?)\n```$", re.S | re.M)
 STEP_LINE = re.compile(r"^\d+\. ")
-# 書き換えないコードブロックを開く・閉じる行。字下げの桁数によらず、引用・箇条書き・番号の記号の後ろの囲みも含める
+# 書き換えないコードブロックを開く行。字下げの桁数によらず、引用・箇条書き・番号の記号の後ろの囲みも含める
 CODE_FENCE = re.compile(
     r"^(?:[ \t]|>|[-*+][ \t]|\d{1,9}[.)][ \t])*(?P<mark>`{3,}|~{3,})(?P<info>.*)$"
 )
+# 書き換えないコードブロックを閉じる行。前に持てるのは字下げと引用の記号だけで、後ろは空白だけ
+CODE_FENCE_END = re.compile(r"^(?:[ \t]|>)*(?P<mark>`{3,}|~{3,})[ \t]*$")
 # 書き換えない行内のコード。開きと同じ数のバッククォートまでを 1 つにする
 INLINE_CODE = re.compile(r"(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`)")
+# 書き換える間だけ行内のコード 1 つの代わりに配置する文字。Markdown の本文には現れない
+CODE_MASK = "\0"
 # 本文の `[名前](id:{文書の ID})`・`[名前](id:{文書の ID}#{項目のパス})`
-ID_LINK = re.compile(r"\[(?P<name>[^\]]*)\]\(id:(?P<id>[^)#\s]+)(?:#(?P<item>[^)]+))?\)")
+ID_LINK = re.compile(r"\[(?P<name>[^\]]*)\]\(id:(?P<id>[^)#\s\0]+)(?:#(?P<item>[^)\0]+))?\)")
 # 本文の `![{代替テキスト}]({パス})` の画像。後ろの `"{タイトル}"` はそのまま残す
-IMAGE_LINK = re.compile(r'!\[(?P<alt>[^\]]*)\]\((?P<path>[^)\s]+)(?P<rest>(?:\s+"[^"]*")?)\)')
+IMAGE_LINK = re.compile(r'!\[(?P<alt>[^\]]*)\]\((?P<path>[^)\s\0]+)(?P<rest>(?:\s+"[^"]*")?)\)')
 # 本文の `[{文字}]({パス})` のリンク（画像を除く）。文字はエスケープした `[`・`]` を含め、後ろの `"{タイトル}"` はそのまま残す
 RELATIVE_LINK = re.compile(
-    r'(?<!!)\[(?P<text>(?:\\.|[^\]\\])*)\]\((?P<path>[^)\s]+)(?P<rest>(?:\s+"[^"]*")?)\)'
+    r'(?<!!)\[(?P<text>(?:\\.|[^\]\\])*)\]\((?P<path>[^)\s\0]+)(?P<rest>(?:\s+"[^"]*")?)\)'
 )
 # リンク・画像のパスを対象と後ろ（`#`・`?` 以降）に分ける
 PATH_SUFFIX = re.compile(r"[#?]")
@@ -71,28 +75,37 @@ def _is_steps(text: str) -> bool:
     return all(STEP_LINE.match(line) or line.startswith((" ", "\t")) for line in lines)
 
 
+def _opening_mark(line: str) -> str | None:
+    """コードブロックを開く行なら、囲みの記号の並びを返却する。"""
+    matched = CODE_FENCE.match(line)
+    if matched is None:
+        return None
+    mark = matched.group("mark")
+    # バッククォートの囲みで後ろにもバッククォートがある: 行内のコード
+    if mark[0] == "`" and "`" in matched.group("info"):
+        return None
+    return mark
+
+
 def _split_code_blocks(text: str) -> Iterator[tuple[str, bool]]:
     """本文を、コードブロックの外と中の並びに分け、それぞれにコードブロックかを添える。"""
     part: list[str] = []
     fence: str | None = None
     for line in text.splitlines(keepends=True):
-        matched = CODE_FENCE.match(line.rstrip("\r\n"))
-        mark = matched.group("mark") if matched else ""
-        info = matched.group("info") if matched else ""
-        # 囲みの外: 開きの行の前までを分ける（バッククォートの囲みは、後ろにバッククォートがあれば行内のコード）
-        if fence is None and mark and not (mark[0] == "`" and "`" in info):
-            yield "".join(part), False
-            part = [line]
-            fence = mark
+        content = line.rstrip("\r\n")
+        # 囲みの外: 開きの行の前までを分ける
+        if fence is None:
+            mark = _opening_mark(content)
+            if mark is not None:
+                yield "".join(part), False
+                part = []
+                fence = mark
+            part.append(line)
             continue
         part.append(line)
-        # 囲みの中: 同じ記号が同じ長さ以上続き、後ろが空の行で閉じる
-        if (
-            fence is not None
-            and mark[:1] == fence[0]
-            and len(mark) >= len(fence)
-            and not info.strip()
-        ):
+        closed = CODE_FENCE_END.match(content)
+        # 囲みの中: 開きと同じ記号が同じ長さ以上続く行で閉じる
+        if closed and closed.group("mark").startswith(fence):
             yield "".join(part), True
             part = []
             fence = None
@@ -101,15 +114,17 @@ def _split_code_blocks(text: str) -> Iterator[tuple[str, bool]]:
 
 
 def _outside_inline_code(text: str, rewrite: Callable[[str], str]) -> str:
-    """行内のコードの外の部分だけを `rewrite` で書き換える。"""
-    parts: list[str] = []
-    position = 0
-    for code in INLINE_CODE.finditer(text):
-        parts.append(rewrite(text[position : code.start()]))
-        parts.append(code.group(0))
-        position = code.end()
-    parts.append(rewrite(text[position:]))
-    return "".join(parts)
+    """行内のコードを 1 文字に置き換えて `rewrite` にかけ、書き換えた後に元へ戻す。
+
+    リンクの名前に行内のコードがあっても、`rewrite` は 1 つのリンクとして扱える。
+    `rewrite` は `CODE_MASK` の数と順番を変えない。
+    """
+    # 本文が置き換えに使用する文字を持つ: CommonMark と同じく U+FFFD にする
+    text = text.replace(CODE_MASK, "\ufffd")
+    codes = [code.group(0) for code in INLINE_CODE.finditer(text)]
+    parts = rewrite(INLINE_CODE.sub(CODE_MASK, text)).split(CODE_MASK)
+    # 部分の間に、行内のコードを 1 つずつ戻す
+    return parts[0] + "".join(code + part for code, part in zip(codes, parts[1:], strict=True))
 
 
 def _outside_code(text: str, rewrite: Callable[[str], str]) -> str:
