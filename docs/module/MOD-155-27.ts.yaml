@@ -41,6 +41,12 @@ functions:
         condition: パスが空と `a.md` で `queryFn` を呼ぶ
         mock: MSW のハンドラ
         expected: 空は `GET /_api/sources/{source}/docs`、`a.md` は `GET /_api/sources/{source}/docs/a.md` に該当し、`rev`・`base` がクエリに乗る
+      - name: test_document_query_options_when_path_has_hash
+        case: 正常
+        summary: '`#` を含むパスを欠落させずに送信する'
+        condition: パスが `rules/rules.yaml#0` で `queryFn` を呼ぶ
+        mock: MSW のハンドラ
+        expected: 要求の URL のパスが `/_api/sources/{source}/docs/rules%2Frules.yaml%230` になり、`rev`・`base` がクエリに乗る
   - name: baseMarkdownQueryOptions
     title: 比較元の本文の問い合わせ
     kind: 関数
@@ -84,6 +90,12 @@ functions:
         condition: MSW が 404 を返却する
         mock: MSW のハンドラ
         expected: 'null'
+      - name: test_base_markdown_query_options_when_path_has_hash
+        case: 正常
+        summary: '`#` を含むパスの比較元の本文を取る'
+        condition: パスが `rules/rules.yaml#0`、`base` が `v1` で `queryFn` を呼ぶ
+        mock: MSW のハンドラ
+        expected: 要求の URL のパスが `/_api/sources/{source}/docs/rules%2Frules.yaml%230` になり、応答の `markdown` と `tableKeys` を返却する
   - name: loadDocument
     title: 文書の読み込み
     kind: 関数
@@ -118,7 +130,7 @@ functions:
         expected: '`isNotFound` が true の例外で、`data.missing` が `doc`'
         exception: 文書の取得が 404
 notes:
-  補足: API の関数と型は orval の生成物（`shared/api/generated/`）を使用する。
+  補足: API の関数と型は orval の生成物（`shared/api/generated/`）を使用する。パスは生成した関数が URL エンコードするため、デコードした文書のパスをそのまま指定する。
 tags:
   - name: topic:文書
     main: true
