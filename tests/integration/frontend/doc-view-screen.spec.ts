@@ -2113,9 +2113,48 @@ test.describe("コメントのパネルを閉じる", () => {
     const toggle = page.getByRole("button", { name: /^コメント \d+ 件$/ });
     await toggle.click();
     await expect(panel(page)).toBeVisible();
-    // ボタンのツールチップが出ていると Esc はツールチップを閉じるため、ポインターを外して消えるのを待つ
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toHaveCount(0);
+    await expect(toggle).toBeFocused();
+  });
+
+  // ポインターを乗せたボタンのツールチップが出ていても、Esc 1 回でパネルを閉じる（正常系）
+  test("panel_close_by_escape_with_hover_tooltip", async ({ page }) => {
+    await openDoc(page);
+    const toggle = page.getByRole("button", { name: /^コメント \d+ 件$/ });
+    await toggle.click();
+    await expect(panel(page)).toBeVisible();
+    await expect(page.getByRole("tooltip", { name: "コメント" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toHaveCount(0);
+    await expect(toggle).toBeFocused();
+  });
+
+  // キーボードで開き、フォーカスによるツールチップが出ていても、Esc 1 回でパネルを閉じる（正常系）
+  test("panel_close_by_escape_with_focus_tooltip", async ({ page }) => {
+    await openDoc(page);
+    const toggle = page.getByRole("button", { name: /^コメント \d+ 件$/ });
+    // キーボードの操作の後のフォーカスにする（ツールチップは :focus-visible のときに出る）
+    await page.keyboard.press("Tab");
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(panel(page)).toBeVisible();
+    await expect(page.getByRole("tooltip", { name: "コメント" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toHaveCount(0);
+    await expect(toggle).toBeFocused();
+  });
+
+  // フォーカスがパネルの中にあり、ボタンのツールチップが出ていても、Esc 1 回でパネルを閉じる（正常系）
+  test("panel_close_by_escape_in_panel_with_tooltip", async ({ page }) => {
+    await openDoc(page);
+    const toggle = page.getByRole("button", { name: /^コメント \d+ 件$/ });
+    await toggle.click();
+    await panel(page).getByRole("button", { name: "閉じる" }).focus();
+    // ボタンからフォーカスが外れるとツールチップが閉じるため、ポインターを乗せ直して出す
     await page.mouse.move(0, 0);
-    await expect(page.getByRole("tooltip")).toHaveCount(0);
+    await toggle.hover();
+    await expect(page.getByRole("tooltip", { name: "コメント" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(panel(page)).toHaveCount(0);
     await expect(toggle).toBeFocused();
@@ -2787,6 +2826,35 @@ test.describe("レビュー中のボタン", () => {
     await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);
   });
+
+  // ツールチップが CSS で非表示の画面幅でも、ツールチップの遅延の後の Esc 1 回でパネルを閉じる（正常系）
+  test("open_pending_panel_with_hidden_tooltip", async ({ page }) => {
+    await openDoc(page);
+    const button = page.getByRole("button", { name: /^レビュー中( \d+ 件)?$/ });
+    await button.click();
+    const panel = page.getByRole("dialog", { name: "レビュー中" });
+    await expect(panel).toBeVisible();
+    const tooltip = page.getByRole("tooltip", { includeHidden: true });
+    await expect(tooltip).toHaveCount(1);
+    await expect(tooltip).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(button).toBeFocused();
+  });
+
+  // ツールチップが表示される画面幅でも、Esc 1 回でパネルを閉じる（正常系）
+  test("open_pending_panel_with_tooltip", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 800 });
+    await openDoc(page);
+    const button = page.getByRole("button", { name: /^レビュー中( \d+ 件)?$/ });
+    await button.click();
+    const panel = page.getByRole("dialog", { name: "レビュー中" });
+    await expect(panel).toBeVisible();
+    await expect(page.getByRole("tooltip", { name: "レビュー中" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(button).toBeFocused();
+  });
 });
 
 test.describe("検索から除外のマーカー", () => {
@@ -3113,6 +3181,21 @@ test.describe("Markdown の項目のパネル", () => {
     await sheet.getByRole("button", { name: "元に戻す" }).click();
     await expect(editor).toHaveValue("本文の概要");
     await expect(pendingButton(page, 0)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(open).toBeFocused();
+  });
+
+  // トップバーのボタンのツールチップが出ていても、エディタで押した Esc 1 回でパネルを閉じる（正常系）
+  test("markdown_field_panel_close_with_tooltip", async ({ page }) => {
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    const open = page.getByRole("button", { name: "overview の 本文 を編集" });
+    await open.click();
+    const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
+    await expect(sheet.getByRole("textbox", { name: "本文" })).toBeFocused();
+    // 項目の編集ボタンはパネルに覆われるため、覆われないトップバーのボタンにポインターを乗せる
+    await page.getByRole("button", { name: /^コメント \d+ 件$/ }).hover();
+    await expect(page.getByRole("tooltip", { name: "コメント" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
     await expect(open).toBeFocused();
