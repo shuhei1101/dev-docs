@@ -35,6 +35,15 @@ const EMPTY_ID_MESSAGE = "ID を入力してください";
 const INVALID_ID_MESSAGE = "ID は英小文字・数字・ハイフンで入力してください";
 const DUPLICATE_ID_MESSAGE = "この ID は使用されています。別の ID を入力してください";
 
+/** 行の追加で ID を入力しない種類（索引のエントリは ID のキーを持たない） */
+const RULES_KIND = "rules";
+/** 索引の行の追加で、行のキーの入力欄を使用して入力する列 */
+const RULE_COLUMN = "rule";
+const RULE_TITLE = "規約";
+const EMPTY_RULE_MESSAGE = "規約を入力してください";
+/** 索引の追加の変更の `docId`（`new-{番号}`） */
+const NEW_RULE_ID = /^new-(\d+)$/;
+
 const DIRTY_CLASS = "is-dirty";
 const DELETED_CLASS = "is-deleted";
 
@@ -52,6 +61,31 @@ const fromText = (column: MetadataColumn, text: string): CellValue =>
         .map((item) => item.trim())
         .filter((item) => item !== "")
     : text;
+
+/** 編集中の追加の変更と重ならない、索引の追加の変更の `docId` */
+const nextRuleId = (adds: PendingEdit[]): string => {
+  const used = adds.map((edit) => Number(NEW_RULE_ID.exec(edit.docId)?.[1] ?? 0));
+  return `new-${String(Math.max(0, ...used) + 1)}`;
+};
+
+/** 行の追加の入力行に、列の入力欄を配置するか（索引の規約は、行のキーの入力欄で入力する） */
+const hasAddInput = (kindId: string, column: MetadataColumn): boolean =>
+  column.editable && !(kindId === RULES_KIND && column.key === RULE_COLUMN);
+
+/** 追加の変更の `docId` と列の値（索引は、行のキーの入力欄の値を規約にする） */
+const addedValues = (
+  kind: MetadataKind,
+  adds: PendingEdit[],
+  { key, values: texts }: { key: string; values: Record<string, string> },
+): { docId: string; values: Record<string, CellValue> } => {
+  const isRule = kind.id === RULES_KIND;
+  const values: Record<string, CellValue> = isRule ? { [RULE_COLUMN]: key } : {};
+  for (const column of kind.columns) {
+    const text = texts[column.key] ?? "";
+    if (column.editable && text.trim() !== "") values[column.key] = fromText(column, text);
+  }
+  return { docId: isRule ? nextRuleId(adds) : key, values };
+};
 
 const normalize = (text: string): string => text.normalize("NFKC").toLowerCase();
 
@@ -176,7 +210,7 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
         title: column.label,
         pinned: index === 0,
         editable: column.editable,
-        ...(column.editable ? {} : { addInput: false }),
+        ...(hasAddInput(kind.id, column) ? {} : { addInput: false }),
         ...(column.key === "path"
           ? { render: ({ row }: { row: MdmarkTableRow }) => containerOf(row.key, column.key) }
           : {}),
@@ -193,7 +227,7 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
           ]
         : []),
     ],
-    [kind.columns, kind.canDelete, containerOf],
+    [kind.id, kind.columns, kind.canDelete, containerOf],
   );
 
   const features = useMemo<MdmarkTableFeatures>(
@@ -202,16 +236,19 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
       reorder: {},
       ...(kind.canAdd
         ? {
-            add: {
-              keyTitle: ID_TITLE,
-              emptyKeyMessage: EMPTY_ID_MESSAGE,
-              duplicateKeyMessage: DUPLICATE_ID_MESSAGE,
-              validateKey,
-            },
+            add:
+              kind.id === RULES_KIND
+                ? { keyTitle: RULE_TITLE, emptyKeyMessage: EMPTY_RULE_MESSAGE }
+                : {
+                    keyTitle: ID_TITLE,
+                    emptyKeyMessage: EMPTY_ID_MESSAGE,
+                    duplicateKeyMessage: DUPLICATE_ID_MESSAGE,
+                    validateKey,
+                  },
           }
         : {}),
     }),
-    [kind.canAdd, validateKey],
+    [kind.id, kind.canAdd, validateKey],
   );
 
   // 表の状態は種類を描き始めるときに 1 回だけ代入する
@@ -241,23 +278,19 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
     }, baseCommit);
   };
 
-  const add = ({ key, values: texts }: MdmarkRowAddDetail) => {
-    const values: Record<string, CellValue> = {};
-    for (const column of kind.columns) {
-      const text = texts[column.key] ?? "";
-      if (column.editable && text.trim() !== "") values[column.key] = fromText(column, text);
-    }
+  const add = (detail: MdmarkRowAddDetail) => {
+    const { docId, values } = addedValues(kind, adds, detail);
     upsert(source, {
-      key: `${kind.id}:${key}:add`,
+      key: `${kind.id}:${docId}:add`,
       kind: kindId,
       op: "add",
-      docId: key,
+      docId,
       docKind: kind.createKind ?? "",
       expectedVersion: null,
       docPath: null,
       values,
       before: {},
-      label: `${kind.title}: ${toText(Object.values(values)[0]) || key}`,
+      label: `${kind.title}: ${toText(Object.values(values)[0]) || docId}`,
     }, baseCommit);
   };
 
