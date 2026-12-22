@@ -1421,13 +1421,22 @@ def metadata_source(
             ensure_ascii=False,
         )
     # 索引のエントリが ID のキーを持たない配信元: スキーマとエントリを置き換え、直コミットを許可する
+    # project-index は `records` の種類のスキーマから要素のスキーマを取り出し、ID のキーを持つかを判定する
     if not rule_ids:
         files["schemas/rule_index.schema.yaml"] = json.dumps(
             {
                 "type": "object",
-                "required": ["rule"],
-                "properties": {"rule": text, "paths": strings, "tools": strings},
-                "additionalProperties": False,
+                "properties": {
+                    "rules": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": ["rule"],
+                            "properties": {"rule": text, "paths": strings, "tools": strings},
+                            "additionalProperties": False,
+                        },
+                    }
+                },
             }
         )
         files["rules.yaml"] = json.dumps(
