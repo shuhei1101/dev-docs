@@ -351,6 +351,7 @@ notes:
     | `auto` のキー `folder_depth` と `folder_items` の引数 `depth`（作る group の階層の数の上限） | `folder`・`depth`・階層・深さ・上限 | なし（`trace_related` の `depth` は project-index の関連をたどる深さで、対象が違う） | 別に新規作成する（同じ役割の既存が無い） |
     | `_folder_depth`（`folder_depth` の値を 1 以上の整数か `None` にする内部の関数） | `int`・整数・`plain_value`・`_of` | `plain_value.py` の `text_of`・`mapping_of`（素の値を型にそろえる。整数の範囲は扱わない）、`prompt_doc/render.py` の引数の型の確認（真偽値を除いた整数かを判定する）、`documents/aliases.py` の値の確認（真偽値を除いた整数か文字列かを判定する） | 別に新規作成する（範囲外の値を `None` にする扱いはこのキーに固有。整数のみを受け付ける判定は `render.py` に続く 2 か所目で、`aliases.py` は文字列も受け付けて判定する型が違うため共通化しない） |
     | `_common_folders`（文書の行ごとに共通する最も深いフォルダを求める内部の関数） | `common`・`base`・共通・起点・親フォルダ | `_folder_parts`（glob から起点を決定する） | 別に新規作成する（起点を文書 1 件ではなく文書の全てから決定するため入力が違う。共通のパスの計算は標準ライブラリの `posixpath.commonpath` を使用する） |
+    | `_file_path`（`index.yaml` かを判定するファイルのパスを取得する内部の関数） | `body_path`・`file_path`・本文のファイルのパス | `metadata.py`・`convert/service.py`・`edit.py` の `document.body_path or document.path`（本文のファイルが無ければ管理用の YAML のパスにする） | 別に新規作成する（管理用の YAML の行の文書で本文のファイルが無い場合に、`path` ではなく `None` にするため意味が違う） |
 constants:
   - name: TAG_PREFIX_GROUP_BY
     title: 接頭辞のタグでまとめる group_by の頭

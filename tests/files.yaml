@@ -13,6 +13,19 @@ files:
   - topic:テスト
   - topic:ci
   - tool:github
+- path: e2e/workflow/test_pages_yml.py
+  name: 公開ページの配信の workflow の E2E テスト
+  description: 公開ページの配信の workflow の直近の実行と成果物を確認する E2E テストを受け持ち、公開ページの配信の振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:テスト
+  - topic:ci
+  - tool:github
+  - tool:github-actions
+  related:
+  - to: .github/workflows/pages.yml
+    type: tests
+  - to: IF-155-27
+    type: see_also
 - path: e2e/workflow/test_test_yml.py
   name: テストの全件実行の workflow の E2E テスト
   description: テストの全件実行の workflow をランナーで起動して結果を確かめる E2E テストを受け持ち、workflow の振る舞いのテストを修正するときに参照する。
@@ -1107,6 +1120,27 @@ files:
   related:
   - to: frontend/src/features/docs/doc-view/components/markdown-preview.tsx
     type: tests
+- path: unit/frontend/src/features/docs/doc-view/components/sidebar-resizer.test.tsx
+  name: サイドバーと本文の境目の単体テスト
+  description: サイドバーと本文の境目の単体テストを受け持ち、ドラッグと矢印キーでサイドバーの幅を変える振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:文書
+  - topic:画面
+  - topic:サイドバー
+  - topic:キーボード
+  related:
+  - to: frontend/src/features/docs/doc-view/components/sidebar-resizer.tsx
+    type: tests
+- path: unit/frontend/src/features/docs/doc-view/components/sidebar-toggle.test.tsx
+  name: サイドバーを閉じる・開くボタンの単体テスト
+  description: サイドバーを閉じる・開くボタンの単体テストを受け持ち、ボタンの名前と開閉の状態の振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:文書
+  - topic:画面
+  - topic:サイドバー
+  related:
+  - to: frontend/src/features/docs/doc-view/components/sidebar-toggle.tsx
+    type: tests
 - path: unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx
   name: ファイル全体のエディタとプレビューの単体テスト
   description: ファイル全体のエディタとプレビューの単体テストを受け持ち、whole-file-editor.tsx の振る舞いのテストを修正するときに参照する。
@@ -1710,6 +1744,17 @@ files:
   related:
   - to: scripts/build_pages.py
     type: tests
+- path: unit/scripts/test_on_conflict_script.py
+  name: 衝突した場合の PR の作成の単体テスト
+  description: 直コミットが衝突した場合に PR を作成するスクリプトの単体テストを受け持ち、project-index-on-conflict.sh の振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:単体テスト
+  - topic:直コミット
+  - topic:pr
+  - tool:github
+  related:
+  - to: scripts/project-index-on-conflict.sh
+    type: tests
 - path: unit/scripts/test_restart_resident.py
   name: 常駐サーバーの起動し直しの単体テスト
   description: 常駐サーバーの起動し直しのスクリプトの単体テストを受け持ち、dev-docs-restart-resident.sh の振る舞いのテストを修正するときに参照する。
@@ -1834,6 +1879,16 @@ files:
   - topic:画面
   related:
   - to: frontend/src/shared/stores/legacy-key-storage.ts
+    type: tests
+- path: unit/frontend/src/shared/stores/preferences.test.ts
+  name: ブラウザに保存する画面の設定の単体テスト
+  description: ブラウザに保存する画面の設定の単体テストを受け持ち、サイドバーの幅を範囲に収める振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:ストア
+  - topic:画面
+  - topic:サイドバー
+  related:
+  - to: frontend/src/shared/stores/preferences.ts
     type: tests
 - path: unit/frontend/src/shared/styles/theme.test.ts
   name: 画面のテーマの単体テスト
