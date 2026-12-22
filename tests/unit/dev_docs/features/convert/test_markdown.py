@@ -762,6 +762,16 @@ def test_heading_anchors_when_tilde_fence(make_document: Callable[..., Document]
     assert result == {"functions[0]": "main"}
 
 
+def test_heading_anchors_when_same_as_title(make_document: Callable[..., Document]) -> None:
+    """文書の名前と同じ文字の見出し（正常系）。"""
+    # 準備
+    document = make_document(data={"title": "main", "functions": [{"name": "main"}]})
+    # 実行
+    result = heading_anchors(document, ANCHOR_SCHEMA)
+    # 検証
+    assert result == {"functions[0]": "main"}
+
+
 def test_schema_to_markdown_when_test_files(make_document: Callable[..., Document]) -> None:
     """対応テストファイル（正常系）。"""
     # 準備
