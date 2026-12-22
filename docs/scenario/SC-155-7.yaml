@@ -1391,6 +1391,42 @@ scenarios:
       - '`無い文書` の文字は出て、文書へのリンクにならず、文書 10 の他のリンクと本文は描かれる'
       - 行内のコードとコードブロックの中の `id:` のリンクは書き換わらず、コードのまま出る
     test: test_normal_when_custom_converter_link_opened
+  - name: 正常シナリオ（項目へのリンクで開いた文書に戻る）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 項目へのリンクを持つ文書
+        description: 正常シナリオ（変換スクリプトを使用する文書でリンクと画像を開く）の custom の文書 10 と文書 11
+        notes: 文書 11 の項目 `detail-01` の手前に、本文が画面の高さを超える項目 `準備` がある
+      - name: dev-docs
+        description: custom を配信している dev-docs
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+
+        U->>UI: custom の文書 10 を開き、リンク 項目 を押す
+        UI-->>U: doc-view（文書 11 の項目の見出し）
+        U->>UI: 見出しより上の、項目 準備 の本文の途中までスクロールする
+        U->>UI: サイドバーで文書 10 を開く
+        UI-->>U: doc-view（文書 10）
+        U->>UI: ブラウザの戻るを押す
+        UI-->>U: doc-view（文書 11 の元の位置）
+        U->>UI: 再読み込みする
+        UI-->>U: doc-view（文書 11 の元の位置）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 戻るを押した後の文書 11 は、文書 10 へ移る前にスクロールした位置が表示され、項目 `detail-01` の見出しは画面の外にある
+      - 再読み込みの後も、同じ位置が表示される
+      - どちらの場合も、URL のアンカーは項目 `detail-01` の見出しを指したままになる
+    test: test_normal_when_item_link_document_revisited
 lead: 利用者が文書の画面をタブ・サイドバー・検索・リビジョンの切り替え・差分で参照するシナリオを定め、文書の画面の流れを変えるときに参照する。
 primary_actor: 利用者
 stakeholders:
