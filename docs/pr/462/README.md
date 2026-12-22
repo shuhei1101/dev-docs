@@ -1,0 +1,1 @@
+# アラートの結合テストの関連を、無くなった alert.tsx から conversion-error-alert.tsx に差し替える
