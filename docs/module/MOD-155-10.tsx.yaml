@@ -37,7 +37,7 @@ components:
       - 比較元は、本文と同じく最初の見出し 1 を除き、比較元の `tableKeys` で `columns` の隠す列を書き込んでから `baseMarkdown` に指定する
       - 列の出し入れは `useColumnPersistence` が返却する関数を `onColumnsChange` に指定して保存する
       - コメントの配置先のこの文書のコメント（`id`・`body` の並び）が変わったら、描き終えた本文で `reloadComments()` を呼んでマーカーを再描画する（パネルの修正・削除と、mdmark の追加・修正・削除のどれも同じ経路）
-      - 本文のクリックを取得し（mdmark が Mermaid の `click` のノードを変えた `a[href]` を含む）、スキームを持たないリンクは、`document.bodyPath` があればそれを、無ければ `document.path` を基準に `/{document.source}/` の下で解決する。解決したパスが `/_api/` で始まれば何もしない。それ以外は、先頭のセグメントを遷移先の配信元、残りを文書のパスにして `navigate` する。リンクの `#` 以降は、デコードして `hash` に指定する。遷移先の配信元が `document.source` と同じなら `rev`・`base` を保ち、違えば付けない。外の URL は `target="_blank" rel="noopener"` で開く
+      - 本文のクリックを取得し（mdmark が Mermaid の `click` のノードを変えた `a[href]` を含む）、スキームを持たないリンクは、`document.bodyPath` があればそれを、無ければ `document.path` を基準に `/{document.source}/` の下で解決する。解決したパスが `/_api/` で始まれば何もしない。それ以外は、先頭のセグメントを遷移先の配信元、残りを文書のパスにして `navigate` する。リンクの `#` 以降は、デコードして `hash` に指定する（デコードできない値は、そのまま指定する）。遷移先の配信元が `document.source` と同じなら `rev`・`base` を保ち、違えば付けない。外の URL は `target="_blank" rel="noopener"` で開く
       - 描き終えた後の表示位置（スクロール位置の復元と、項目の見出しへの移動）は、`useBodyPosition` に任せる
       - mdmark に指定する文書のタイトル（`docTitle`）は、`nav` の開いている page の名前、無ければ `document.name` にする
       - mdmark の `commentStore` はコメントのストアへつなぐ（`docId` は `{source}@{ref}:{path}`。`update`・`remove` はストアの `update(id, body)`・`remove(id)`）
@@ -102,6 +102,12 @@ components:
         condition: 本文の `./c.yaml#items%5B%E6%89%8B%E9%A0%86%5D` を押す（`rev` が `v1`）
         mock: mdmark（本文にリンクを描く偽物）
         expected: ルーターの位置が `/s/c.yaml?rev=v1` で、`location.hash` が `items[手順]`
+      - name: test_doc_body_when_link_hash_malformed
+        case: 正常
+        summary: デコードできない `#` 以降を持つリンク
+        condition: 本文の `./c.yaml#100%` を押す
+        mock: mdmark（本文にリンクを描く偽物）
+        expected: ルーターの位置が `/s/c.yaml` で、`location.hash` が `100%`
 refs:
   - to: SCR-155-1
     item: elements[本文]

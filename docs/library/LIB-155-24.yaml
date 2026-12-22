@@ -33,6 +33,14 @@ catalogs:
         purpose: '`routes/` からルートの木（`route-tree.gen.ts`）を生成する'
         notes:
           バージョン: 1.168.48（開発のみ）
+      - name: useRouterState
+        kind: フック
+        purpose: 描画の確定した位置（`resolvedLocation`）の取得
+        description: '`location` は移動を始めた時点で変わり、`resolvedLocation` は次の画面の描画が確定した後に変わる。続けて `onRendered` が発火する。位置の `state.__TSR_key` は履歴の項目ごとのキーで、最初の位置には無い場合がある。位置の `hash` はデコード済みの値を持つ'
+      - name: useElementScrollRestoration
+        kind: フック
+        purpose: スクロールする領域の保存位置の取得
+        description: '`data-scroll-restoration-id` の値を `id` に指定すると、今の履歴の項目の保存位置を返却する。保存が無ければ `undefined`。`#` のある URL への移動では、`scrollToTopSelectors` の領域を先頭に戻さない'
 lead: 型の付いたルート・search の検証・loader を持つ tanstack-router の利用方法を定め、画面のルートを追加・修正するときに参照する。
 purl: pkg:npm/%40tanstack/react-router
 dependency_scope: 必須
