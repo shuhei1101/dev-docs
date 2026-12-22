@@ -1,0 +1,135 @@
+前提確認: ok（/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-mdmark-follow-v0.16.0・v0.16.0）
+--- docs/library/LIB-155-9.yaml
++++ docs/library/LIB-155-9.yaml
+@@ -5,7 +5,7 @@
+   current: v0.13.0
+   latest: v0.13.0
+   checked_on: '2026-11-15'
+-  source: https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/・`npx -y github:shuhei1101/mdmark#develop`
++  source: https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@v0.16.0/・`npx -y github:shuhei1101/mdmark#v0.16.0`
+   pinning: '既定は mdmark の develop の最新を参照し、固定しない。画面は端末の設定の `mdmark_version`（タグ・commit の SHA）で固定する。文書の取得の結合テストで図を点検する CLI と、公開ページをまとめる `scripts/build_pages.py` が `npx` で呼ぶ CLI は、それぞれのファイルの定数 `MDMARK_REF` を書き換えて固定する。`mount` は動的 `import()` で読み込み、integrity を指定できないため integrity は付けない'
+ catalogs:
+   - name: API
+--- docs/module/MOD-155-239.ts.yaml
++++ docs/module/MOD-155-239.ts.yaml
+@@ -208,13 +208,13 @@
+         summary: meta のバージョンで組み立てる
+         condition: '`<meta name="mdmark-version" content="v0.13.0">` を持つ文書'
+         mock: なし
+-        expected: '`js` が `https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@v0.13.0/dist/index.js`、`css` が `…@v0.13.0/dist/index.css`'
++        expected: '`js` が `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.16.0/dist/index.js`、`css` が `…@v0.13.0/dist/index.css`'
+       - name: test_mdmark_urls_when_meta_missing
+         case: 正常
+         summary: meta が無いと develop
+         condition: '`<meta>` を持たない文書'
+         mock: なし
+-        expected: '`js` が `https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js`'
++        expected: '`js` が `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.16.0/dist/index.js`'
+   - name: loadMdmark
+     title: mdmark の読み込み
+     kind: 関数
+--- tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx
++++ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx
+@@ -16,7 +16,7 @@
+   useElementScrollRestoration: savedScroll,
+ }));
+ 
+-vi.mock("https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js", () => ({ mount }));
++vi.mock("https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.16.0/dist/index.js", () => ({ mount }));
+ 
+ const handle = () => ({
+   update: vi.fn(),
+--- tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx
++++ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx
+@@ -17,7 +17,7 @@
+ const mount = vi.hoisted(() => vi.fn());
+ 
+ vi.mock(
+-  "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js",
++  "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.16.0/dist/index.js",
+   () => ({ mount }),
+ );
+ 
+--- tests/unit/frontend/src/features/docs/doc-view/components/markdown-field-panel.test.tsx
++++ tests/unit/frontend/src/features/docs/doc-view/components/markdown-field-panel.test.tsx
+@@ -11,7 +11,7 @@
+ const mount = vi.hoisted(() => vi.fn());
+ 
+ vi.mock(
+-  "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js",
++  "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.16.0/dist/index.js",
+   () => ({ mount }),
+ );
+ 
+--- tests/unit/frontend/src/features/docs/doc-view/components/markdown-preview.test.tsx
++++ tests/unit/frontend/src/features/docs/doc-view/components/markdown-preview.test.tsx
+@@ -6,7 +6,7 @@
+ const mount = vi.hoisted(() => vi.fn());
+ 
+ vi.mock(
+-  "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js",
++  "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.16.0/dist/index.js",
+   () => ({ mount }),
+ );
+ 
+--- tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx
++++ tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx
+@@ -14,7 +14,7 @@
+ const mount = vi.hoisted(() => vi.fn());
+ 
+ vi.mock(
+-  "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js",
++  "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.16.0/dist/index.js",
+   () => ({ mount }),
+ );
+ 
+--- tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx
++++ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx
+@@ -13,7 +13,7 @@
+ 
+ const mount = vi.hoisted(() => vi.fn());
+ 
+-vi.mock("https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js", () => ({ mount }));
++vi.mock("https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.16.0/dist/index.js", () => ({ mount }));
+ 
+ const useHandlers = (document: Record<string, unknown>) =>
+   server.use(
+--- tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts
++++ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts
+@@ -2,7 +2,7 @@
+ import { beforeEach, expect, test, vi } from "vitest";
+ import { defined } from "@tests/helpers/defined";
+ 
+-const MDMARK_URL = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js";
++const MDMARK_URL = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.16.0/dist/index.js";
+ 
+ const fake = () => {
+   const handle = { update: vi.fn(), destroy: vi.fn() };
+--- tests/unit/frontend/src/shared/adapters/mdmark.test.ts
++++ tests/unit/frontend/src/shared/adapters/mdmark.test.ts
+@@ -1,7 +1,7 @@
+ import { afterEach, beforeEach, expect, test, vi } from "vitest";
+ 
+-const MDMARK_URL = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js";
+-const MDMARK_CSS = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.css";
++const MDMARK_URL = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.16.0/dist/index.js";
++const MDMARK_CSS = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.16.0/dist/index.css";
+ 
+ const loadAdapter = async () => {
+   vi.resetModules();
+@@ -26,8 +26,8 @@
+   doc.head.append(meta);
+ 
+   expect(mdmarkUrls(doc)).toEqual({
+-    js: "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@v0.13.0/dist/index.js",
+-    css: "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@v0.13.0/dist/index.css",
++    js: "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.16.0/dist/index.js",
++    css: "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.16.0/dist/index.css",
+   });
+ });
+ 
+--- /dev/null
++++ mdmark-version.ini
+@@ -0,0 +1 @@
++v0.16.0
+読み込み先の固定: changed（11 ファイル）
