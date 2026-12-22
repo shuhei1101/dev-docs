@@ -280,7 +280,7 @@ notes:
     | 型 `MdmarkTableValue`・`MdmarkTableAddFeature`・`MdmarkTableState`・`MdmarkCommentListAction`・`MdmarkModule` | `Mdmark`・`TableState`・`actions` | `use-mdmark.ts` の `MdmarkModule`（`mount` を持つ型。この PR で `MdmarkMountModule` に改名する） | 別に新規作成する。部品がプロパティの型を名前で参照するため export する |
     | `MDMARK_NPM_BASE`・`MDMARK_GITHUB_BASE`・`MDMARK_TAG` | `jsdelivr`・`mdmark@`・`v\d` | 削除する `MDMARK_CDN_BASE`（GitHub の URL のみ）、`mdmark_version.py` の `MDMARK_TAG_PATTERN`（Python） | `MDMARK_CDN_BASE` を読み込み先ごとに分ける。タグの形式は言語をまたいで共用できないため、別に新規作成する |
     | 型 `MdmarkCellEditDetail`・`MdmarkRowAddDetail`・`MdmarkCommentEditRequestDetail`（`mdmark-cell-edit`・`mdmark-row-add`・`mdmark-comment-edit-request` の `detail`） | `detail`・`cell-edit`・`row-add` | 無い | 新規作成する。イベントの `detail` の構造は mdmark の知識なので、要素の型と同じファイルに持つ |
-  単体テストの読み込み先: mdmark を使用する部品の単体テストは、`vi.mock` に指定する URL を変数にできない。追従しているタグを上げるたびにテストの URL を書き換えないように、vitest の `setupFiles` がテストごとに `<meta name="mdmark-version" content="develop">` を `document.head` に配置し、GitHub の `develop` の URL を差し替える
+  単体テストの読み込み先: 部品の単体テストの `<meta>` は、[setup-tests.ts](id:MOD-155-74) が配置する
 tags:
   - name: tool:mdmark
   - name: topic:画面
