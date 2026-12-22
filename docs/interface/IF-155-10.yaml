@@ -1804,6 +1804,18 @@ callers:
   - SC-155-7#scenarios[正常シナリオ（値にある glob と正規表現の記号を参照する）]
 notes:
   補足: '`path` を省くと一番左のタブのサイドバーの一番上の文書を返却する。'
+  スキーマの表示のキーワード: |
+    `converters[]` を持たない種類の文書は、種類のスキーマの項目に記載した次のキーワードに沿って `markdown` にする。表し方の詳細は制約「スキーマ駆動の Markdown の表し方」「データの図のフロー図」「ER 図」が定める
+
+    | キーワード | 値 | 説明 |
+    | --- | --- | --- |
+    | `title` | str | 見出し・表の列名・項目の名前 |
+    | `x-heading` | str | 項目の前に配置する見出し |
+    | `x-shape` | `body` / `table` / `sections` / `list` / `diagram` / `attributes` | 項目の表し方。`sections` は要素か子ごとの見出し、`diagram` は図と閉じた元データの表、`attributes` は「項目 / 値」の表 |
+    | `x-key` | str | `sections` の要素の見出しにするキー |
+    | `x-diagram` | `flowchart` / `dataflow` / `architecture` / `state` / `er` | `x-shape: diagram` の図の種類 |
+    | `x-hidden` | bool | `true` の項目と表の列を本文に出さない |
+    | `contentMediaType` | `text/markdown` | 値を Markdown の本文として扱い、記号を書式として表示する。記載の無い項目の値は、記号を記載どおりの文字で表示する |
 tags:
   - name: topic:文書
     main: true

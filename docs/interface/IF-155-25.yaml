@@ -308,7 +308,7 @@ request_example: |-
 response:
   - name: 標準出力
     type: str
-    description: 待ち受けたアドレスと、project-index が配信している配信元の ID。読み込み中の配信元は、ID に読み込み中であることを添えて出す
+    description: 待ち受けたアドレスと、project-index が配信している配信元の ID。読み込み中の配信元は、ID に読み込み中であることを添えて出す（`{ID}（読み込み中）`）
   - name: エラーログ
     type: str
     description: project-index につながらなかったときの、つながらなかったアドレスと理由
@@ -327,7 +327,7 @@ exceptions:
     notes: '標準エラーに `{ファイル}: {キーのパス}: {理由}` を全て出し、終了コード 2 で終わる。`mdmark-version.ini` の違反は、`{ファイル}` にそのパス、`{キーのパス}` に `1 行目` を出す。このファイルはリポジトリに同梱するため、違反は結合テストではなく端末の設定の読み込みの単体テストで確認する'
   - name: PortInUseError
     condition: ポートで待ち受けられない
-    notes: 標準エラーにポートの番号と、ポートを持っているプロセスの pid（取れなければ取れなかったこと）と `DEV_DOCS_PORT` で変えられることを出し、終了コード 3 で終わる
+    notes: 標準エラーにポートの番号と、ポートを持っているプロセスの pid（取れなければ取れなかったこと）と `DEV_DOCS_PORT` で変えられることを出し、終了コード 3 で終わる。`/dev-docs:global-setup` が作る systemd --user の unit は、終了コード 3 では再起動しない（`RestartPreventExitStatus=3`）
   - name: PromptInvalidError
     condition: プロンプトの YAML（管理の MCP のツールの description）が無い・参照できない・`templates/prompt.schema.yaml` に違反する・Jinja2 として解釈できない
     notes: '標準エラーに `{ファイル}: {キーのパス}: {理由}` を全て出し、待ち受けずに終了コード 4 で終わる。代わりの文は持たない'
@@ -340,7 +340,7 @@ constraints:
     decided_by: NFR-155-1#requirements[待ち受けのポート]
   - item: 配信するエンドポイント
     constraint: 画面の API `/_api/`（そのスキーマ `/_api/openapi.json`）と、管理の MCP `/_admin/mcp`（ツール 3 つ、instructions を持たない）。`/_admin/mcp` はスラッシュの有無によらず同じ MCP が応え、リダイレクトを挟まない。文書の MCP `/mcp` と `POST /_admin/session-start` は持たない（project-index が持つ）
-    notes: プラグインの `.mcp.json` の接続先はスラッシュ無し。画面の配信のルート（`GET /{path}`）より先に MCP へ届け、POST が 405 にならないようにする
+    notes: プラグインの `.mcp.json` の接続先はスラッシュ無し。配信元の再読み込み・検査・試しの変換・`nav` の書き込みは、project-index の管理の MCP が持つ。画面の配信のルート（`GET /{path}`）より先に MCP へ届け、POST が 405 にならないようにする
   - item: project-index の接続先
     constraint: 端末の設定の `project_index`（既定 `http://127.0.0.1:8786`）。配信元の一覧・状態・文書は要求ごとに問い合わせ、dev-docs の中に記録しない。起動の後の配信元の一覧は GET `/sources?include_loading=true` で、全ての配信元の読み込みを待たずに取得する
     notes: project-index が再読み込みした配信元は、dev-docs を再起動せずに次の要求から返る
@@ -374,3 +374,5 @@ tags:
   - name: topic:cli
   - name: tool:mcp
   - name: topic:配信元
+notes:
+  コマンドの構成: '`dev-docs` のサブコマンドは `serve` と `migrate`。`dev-docs --version` は dev-docs のバージョンを表示する。`files`・`prompt-doc` と、配信元の設定の移し替えは project-index のコマンドが持つ'
