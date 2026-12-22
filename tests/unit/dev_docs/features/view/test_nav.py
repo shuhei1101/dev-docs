@@ -343,13 +343,92 @@ def test_build_nav_when_group_by_common_keys(
     tabs = build_nav(view, documents)
     # 検証
     assert [_shape(item) for item in tabs[0].items] == [
-        ("topic:a", ["guide/files/guide/a.md"]),
-        ("topic:b", ["guide/files/guide/b.md"]),
+        ("a", ["guide/files/guide/a.md"]),
+        ("b", ["guide/files/guide/b.md"]),
         ("その他", ["guide/files/guide/c.md"]),
     ]
     assert [_shape(item) for item in tabs[1].items] == [
         ("使い方", ["guide/files/guide/a.md", "guide/files/guide/b.md"]),
         ("その他", ["guide/files/guide/c.md"]),
+    ]
+
+
+def test_build_nav_when_group_by_main_tag_path(
+    make_view: Callable[..., SourceView], make_document: Callable[..., Document]
+) -> None:
+    """main_tags に対応付けた項目のパスでまとめる auto（正常系）。"""
+    # 準備
+    row = DocumentRow(
+        id="rules",
+        paths=["rules/*.yaml"],
+        schema={},
+        metadata={"tags": "tags[].name", "main_tags": "tags[main].name"},
+    )
+    nav = {
+        "tabs": [
+            {
+                "title": "規約",
+                "items": [{"auto": {"document": "rules", "group_by": "tags[main].name"}}],
+            }
+        ]
+    }
+    view = make_view(documents=[row], nav=nav)
+    documents = [
+        make_document(
+            id=name,
+            kind="rules",
+            path=f"rules/{name}.yaml",
+            data={"tags": [{"name": tag, "main": True}, {"name": "topic:sub"}]},
+        )
+        for name, tag in [
+            ("r1", "topic:a"),
+            ("r2", "action:a"),
+            ("r3", "topic:x:y"),
+            ("r4", "b"),
+            ("r5", "topic:"),
+        ]
+    ]
+    # 実行
+    tabs = build_nav(view, documents)
+    # 検証
+    assert [_shape(item) for item in tabs[0].items] == [
+        ("a", ["rules/r1", "rules/r2"]),
+        ("x:y", ["rules/r3"]),
+        ("b", ["rules/r4"]),
+        ("その他", ["rules/r5"]),
+    ]
+
+
+def test_build_nav_when_group_by_all_tags(
+    make_view: Callable[..., SourceView], make_document: Callable[..., Document]
+) -> None:
+    """全てのタグでまとめる auto は接頭辞を残す（正常系）。"""
+    # 準備
+    row = DocumentRow(
+        id="rules",
+        paths=["rules/*.yaml"],
+        schema={},
+        metadata={"tags": "tags[].name", "main_tags": "tags[main].name"},
+    )
+    nav = {
+        "tabs": [{"title": "規約", "items": [{"auto": {"document": "rules", "group_by": "tags"}}]}]
+    }
+    view = make_view(documents=[row], nav=nav)
+    documents = [
+        make_document(
+            id="r1",
+            kind="rules",
+            path="rules/r1.yaml",
+            data={"tags": [{"name": "topic:a", "main": True}, {"name": "action:a"}]},
+            metadata={"tags": ["topic:a", "action:a"], "main_tags": ["topic:a"]},
+        )
+    ]
+    # 実行
+    tabs = build_nav(view, documents)
+    # 検証
+    assert [_shape(item) for item in tabs[0].items] == [
+        ("topic:a", ["rules/r1"]),
+        ("action:a", ["rules/r1"]),
     ]
 
 
