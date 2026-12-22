@@ -2331,7 +2331,7 @@ def test_normal_when_angle_brackets_in_value(
     assert ANGLE_KEPT in markdown
     assert angle.json()["conversionError"] is None
     # 見出しを指す `id:` のリンクと参照の項目
-    linked_markdown = linked.json()["markdown"]
+    linked_markdown = cast("str", linked.json()["markdown"])
     assert linked.status_code == 200
     assert "[部品](../angle/angle.yaml#mdmark-table)" in linked_markdown
     assert (
