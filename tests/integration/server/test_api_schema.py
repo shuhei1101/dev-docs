@@ -11,6 +11,7 @@ EXPECTED_OPERATION_IDS = [
     "settings-put_settings_sources",
     "view-get_document",
     "view-get_document_default",
+    "view-get_file",
     "view-list_refs",
     "view-post_preview",
     "view-put_columns",
