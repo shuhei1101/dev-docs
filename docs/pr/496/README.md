@@ -1,0 +1,1 @@
+# 直コミットの衝突で PR のみを作るスクリプト scripts/project-index-on-conflict.sh を削除する
