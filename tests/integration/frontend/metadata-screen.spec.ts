@@ -666,10 +666,10 @@ test.describe("本文の幅", () => {
     expect(table.width).toBeLessThanOrEqual(1920 - 32);
   });
 
-  // 201 行目以降の長い値は、セルの中で折り返して隣の列に重ねない（正常系）
+  // 201 行目以降の切れ目の無い長い値は、セルの中で折り返して隣の列に重ねない（正常系）
   test("long_value_after_measured_rows", async ({ page }) => {
     // 準備
-    const long = `docs/rule/${"long-name-".repeat(60)}.yaml`;
+    const long = `docs/rule/${"r".repeat(600)}.yaml`;
     const rules = [...Array.from({ length: 200 }, (_, index) => `docs/rule/${String(index)}.yaml`), long];
     await open(page, { metadata: metadataResponse({ rules: editableRules(rules) }) });
     // 実行
