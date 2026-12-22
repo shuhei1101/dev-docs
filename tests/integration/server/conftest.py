@@ -886,10 +886,10 @@ def wait_for_restart(started_count: Callable[[Path], int]) -> Callable[..., None
     return _wait
 
 
-# 結合テストの相手にする本物の project-index（shuhei1101/project-index の develop の 9c4e5e9）。パッケージとして入れるとクローンの
+# 結合テストの相手にする本物の project-index（shuhei1101/project-index の develop の 8625e18）。パッケージとして入れるとクローンの
 # `templates/`・`content/` が見つからないため、クローンを用意してそこから起動する
 PROJECT_INDEX_REPOSITORY = "https://github.com/shuhei1101/project-index"
-PROJECT_INDEX_COMMIT = "831fb947fa3cf2c86507ba1dfa97a0624a340fd1"
+PROJECT_INDEX_COMMIT = "8625e186e2313ba809825b4f19b953b5078e51e6"
 # 起動の待ち受けを待つ上限。2026-11-13 の実測で 1 回 4〜6 秒。負荷の高いときの dev-docs の起動
 # （SERVE_WAIT_SEC）と同じ 60 秒にする
 REAL_INDEX_WAIT_SEC = 60
@@ -1319,6 +1319,7 @@ def metadata_source(
     source_id: str = "sample",
     write_api_kinds: list[str] | None = None,
     rule_index: bool = True,
+    rule_ids: bool = True,
     rule_tags: list[PlainDict] | None = None,
     on_conflict: list[str] | None = None,
 ) -> DirectSource:
@@ -1327,6 +1328,8 @@ def metadata_source(
     文書 n1（タグ `topic:a`）・用語 `source`・`old-name`・索引のエントリ r1・r2・管理用の YAML の行 1 件。
     `rule_tags` を指定すると、`metadata: {tags: tags[].name}` の種類 `rule` と文書 rules/r1.yaml を足し、
     `direct_commit.kinds` に `rule` を加える。
+    `rule_ids=False` を指定すると、索引のスキーマとエントリが ID のキーを持たず（ほかのキーを許可しない）、
+    `rule_index` の直コミットを許可する。
     """
     text = {"type": "string"}
     strings = {"type": "array", "items": {"type": "string"}}
@@ -1417,6 +1420,25 @@ def metadata_source(
             },
             ensure_ascii=False,
         )
+    # 索引のエントリが ID のキーを持たない配信元: スキーマとエントリを置き換え、直コミットを許可する
+    if not rule_ids:
+        files["schemas/rule_index.schema.yaml"] = json.dumps(
+            {
+                "type": "object",
+                "required": ["rule"],
+                "properties": {"rule": text, "paths": strings, "tools": strings},
+                "additionalProperties": False,
+            }
+        )
+        files["rules.yaml"] = json.dumps(
+            {
+                "rules": [
+                    {"rule": "docs/rule/a.yaml", "paths": ["src/**/*.py"]},
+                    {"rule": "docs/rule/b.yaml", "paths": ["docs/**"]},
+                ]
+            }
+        )
+        kinds.append("rule_index")
     if rule_tags is not None:
         documents.append(
             {
