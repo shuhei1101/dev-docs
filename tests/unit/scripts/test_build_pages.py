@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import json
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
+from typing import cast
 
 import pytest
 
@@ -140,9 +142,12 @@ def test_main_when_version_file_invalid(
     monkeypatch.setattr(build_pages, "read_mdmark_version", _invalid)
     monkeypatch.setattr(build_pages, "run_mdmark", _never)
 
-    code = build_pages.main(["--root", str(root), "--out", str(out)])
+    main = cast("Callable[[list[str]], int]", build_pages.main)
+    exit_failed = cast("int", build_pages.EXIT_FAILED)
 
-    assert code == build_pages.EXIT_FAILED
+    code = main(["--root", str(root), "--out", str(out)])
+
+    assert code == exit_failed
     assert "読み込めません" in capsys.readouterr().err
     assert (out / "old.html").read_text(encoding="utf-8") == "old"
 
