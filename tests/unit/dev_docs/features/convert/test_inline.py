@@ -4,6 +4,8 @@ import pytest
 
 from dev_docs.features.convert.inline import (
     escape_angle_brackets,
+    escape_format_lines,
+    escape_format_marks,
     heading_anchor,
     link_decisions,
     link_reference,
@@ -48,7 +50,7 @@ def test_rewrite_text_when_mermaid() -> None:
     # 準備
     text = "前の段落\n\n```mermaid\nsequenceDiagram\n  A->>B: 読む\n```\n\n後の段落"
     # 実行
-    result = rewrite_text(text, CONTEXT, HEAD)
+    result = rewrite_text(text, CONTEXT, HEAD, is_markdown=True)
     # 検証
     assert result.startswith("前の段落")
     assert result.endswith("後の段落")
@@ -61,7 +63,7 @@ def test_rewrite_text_when_tree() -> None:
     # 準備
     text = "```\nsrc/\n├── a.py\n└── b.py\n```"
     # 実行
-    result = rewrite_text(text, CONTEXT, HEAD)
+    result = rewrite_text(text, CONTEXT, HEAD, is_markdown=True)
     # 検証
     assert result == "```tree\nsrc/\n├── a.py\n└── b.py\n```"
 
@@ -69,7 +71,7 @@ def test_rewrite_text_when_tree() -> None:
 def test_rewrite_text_when_steps() -> None:
     """手順（正常系）。"""
     # 実行
-    result = rewrite_text("1. 開く\n2. 読む", CONTEXT, HEAD)
+    result = rewrite_text("1. 開く\n2. 読む", CONTEXT, HEAD, is_markdown=True)
     # 検証
     assert result == "<!-- steps -->\n\n1. 開く\n2. 読む\n\n<!-- /steps -->"
 
@@ -77,7 +79,7 @@ def test_rewrite_text_when_steps() -> None:
 def test_rewrite_text_when_issue() -> None:
     """Issue 番号（正常系）。"""
     # 実行
-    result = rewrite_text("#26 で直す。`#27` は残す", CONTEXT, HEAD)
+    result = rewrite_text("#26 で直す。`#27` は残す", CONTEXT, HEAD, is_markdown=True)
     # 検証
     assert result == "[#26](https://github.com/o/r/issues/26) で直す。`#27` は残す"
 
@@ -85,7 +87,7 @@ def test_rewrite_text_when_issue() -> None:
 def test_rewrite_text_when_heading_link() -> None:
     """見出しへのリンク先の `#`（正常系）。"""
     # 実行
-    result = rewrite_text("[手順](#1-手順) と #26", CONTEXT, HEAD)
+    result = rewrite_text("[手順](#1-手順) と #26", CONTEXT, HEAD, is_markdown=True)
     # 検証
     assert result == "[手順](#1-手順) と [#26](https://github.com/o/r/issues/26)"
 
@@ -93,7 +95,7 @@ def test_rewrite_text_when_heading_link() -> None:
 def test_rewrite_text_when_no_issue_url() -> None:
     """Issue の URL が無い（正常系）。"""
     # 実行
-    result = rewrite_text("#26", NO_ISSUE, HEAD)
+    result = rewrite_text("#26", NO_ISSUE, HEAD, is_markdown=True)
     # 検証
     assert result == "#26"
 
@@ -101,7 +103,7 @@ def test_rewrite_text_when_no_issue_url() -> None:
 def test_rewrite_text_when_choices() -> None:
     """値の選択肢（正常系）。"""
     # 実行
-    result = rewrite_text("'planned'（予定） / 'allowed'（許可）", CONTEXT, HEAD)
+    result = rewrite_text("'planned'（予定） / 'allowed'（許可）", CONTEXT, HEAD, is_markdown=True)
     # 検証
     assert result == "- `badge:planned` 予定\n- `badge:allowed` 許可"
 
@@ -111,7 +113,7 @@ def test_rewrite_text_when_id_link() -> None:
     # 準備
     text = "[A](id:a) と [B](id:b#flow) と [C](id:zzz) と `[D](id:a)`"
     # 実行
-    result = rewrite_text(text, ID_CONTEXT, HEAD)
+    result = rewrite_text(text, ID_CONTEXT, HEAD, is_markdown=True)
     # 検証
     assert result == "[A](a.yaml) と [B](b.yaml#処理の流れ) と [C](id:zzz) と `[D](id:a)`"
 
@@ -119,7 +121,7 @@ def test_rewrite_text_when_id_link() -> None:
 def test_rewrite_text_when_id_link_no_heading() -> None:
     """見出しにならない項目（正常系）。"""
     # 実行
-    result = rewrite_text("[B](id:b#no-such)", ID_CONTEXT, HEAD)
+    result = rewrite_text("[B](id:b#no-such)", ID_CONTEXT, HEAD, is_markdown=True)
     # 検証
     assert result == "[B](b.yaml)"
 
@@ -138,7 +140,7 @@ def test_rewrite_text_when_mermaid_click() -> None:
         ]
     )
     # 実行
-    result = rewrite_text(f"```mermaid\n{code}\n```", ID_CONTEXT, HEAD)
+    result = rewrite_text(f"```mermaid\n{code}\n```", ID_CONTEXT, HEAD, is_markdown=True)
     # 検証
     lines = result.splitlines()
     assert lines[0] == "```mermaid"
@@ -464,7 +466,9 @@ def test_rewrite_text_when_unserved_link() -> None:
         served_paths=frozenset({"notes/手順.md"}),
     )
     # 実行
-    result = rewrite_text("[手順](id:c) [設定](../project-index.yaml)", context, HEAD)
+    result = rewrite_text(
+        "[手順](id:c) [設定](../project-index.yaml)", context, HEAD, is_markdown=True
+    )
     # 検証
     assert result == (
         "[手順](../notes/%E6%89%8B%E9%A0%86.md) "
@@ -590,7 +594,7 @@ def test_rewrite_text_when_angle_brackets() -> None:
         item_anchor=_angle_anchor,
     )
     # 実行
-    result = rewrite_text("<cmd> [A](id:a#rules[<x>])", context, HEAD)
+    result = rewrite_text("<cmd> [A](id:a#rules[<x>])", context, HEAD, is_markdown=True)
     # 検証
     assert result == "\\<cmd> [A](a.yaml#x)"
 
@@ -598,7 +602,7 @@ def test_rewrite_text_when_angle_brackets() -> None:
 def test_rewrite_text_when_choice_angle_brackets() -> None:
     """値の選択肢の説明にある山括弧（正常系）。"""
     # 実行
-    result = rewrite_text("'a'（<x> の値） / 'b'（B）", NO_ISSUE, HEAD)
+    result = rewrite_text("'a'（<x> の値） / 'b'（B）", NO_ISSUE, HEAD, is_markdown=True)
     # 検証
     assert result == "- `badge:a` \\<x> の値\n- `badge:b` B"
 
@@ -611,7 +615,7 @@ def test_rewrite_text_when_link_in_code() -> None:
     )
     text = "`` `x` [A](id:a) ``\n\n````\n```\nx\n```\n[B](id:a)\n````\n\n[C](id:a)"
     # 実行
-    result = rewrite_text(text, context, HEAD)
+    result = rewrite_text(text, context, HEAD, is_markdown=True)
     # 検証
     assert result == ("`` `x` [A](id:a) ``\n\n````\n```\nx\n```\n[B](id:a)\n````\n\n[C](a.yaml)")
 
@@ -719,3 +723,254 @@ def test_escape_angle_brackets_when_code_block() -> None:
     assert result == (
         "````\n```\n<a>\n```\n<b>\n````\n~~~\n<c>\n~~~\n1. ```\n   <d>\n   ```\n\\<e>"
     )
+
+
+def _symbol_anchor(document_id: str, item: str) -> str | None:
+    """文書 `a` の項目 `x_y`・`rules[^[x]_y]` がアンカー `x_y` を持つ、項目のアンカーの引き方。"""
+    return "x_y" if document_id == "a" and item in {"x_y", "rules[^[x]_y]"} else None
+
+
+@pytest.mark.parametrize(
+    ("is_markdown", "expected"),
+    [
+        pytest.param(
+            False,
+            "\\*\\*重要\\*\\* [#26](https://github.com/o/r_s/issues/26)"
+            " [\\_\\_main\\_\\_](a_b.yaml#x_y)",
+            id="plain",
+        ),
+        pytest.param(
+            True,
+            "**重要** [#26](https://github.com/o/r_s/issues/26) [__main__](a_b.yaml#x_y)",
+            id="markdown",
+        ),
+    ],
+)
+def test_rewrite_text_when_symbols(*, is_markdown: bool, expected: str) -> None:
+    """書式の記号を持つ本文と id のリンク（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={"a": DocumentLink(title="A", path="a_b.yaml")},
+        issue_url="https://github.com/o/r_s/issues/",
+        path="b.yaml",
+        item_anchor=_symbol_anchor,
+    )
+    # 実行
+    result = rewrite_text(
+        "**重要** #26 [__main__](id:a#x_y)", context, HEAD, is_markdown=is_markdown
+    )
+    # 検証
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("is_markdown", "expected"),
+    [pytest.param(False, "\\-", id="plain"), pytest.param(True, "-", id="markdown")],
+)
+def test_rewrite_text_when_symbols_only(*, is_markdown: bool, expected: str) -> None:
+    """記号のみの本文（正常系）。"""
+    # 実行
+    result = rewrite_text("-", NO_ISSUE, HEAD, is_markdown=is_markdown)
+    # 検証
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("is_markdown", "expected"),
+    [
+        pytest.param(False, "- `badge:a` \\*\\*x\\*\\* の値\n- `badge:b` B", id="plain"),
+        pytest.param(True, "- `badge:a` **x** の値\n- `badge:b` B", id="markdown"),
+    ],
+)
+def test_rewrite_text_when_choice_symbols(*, is_markdown: bool, expected: str) -> None:
+    """値の選択肢の説明にある書式の記号（正常系）。"""
+    # 実行
+    result = rewrite_text("'a'（**x** の値） / 'b'（B）", NO_ISSUE, HEAD, is_markdown=is_markdown)
+    # 検証
+    assert result == expected
+
+
+def test_link_reference_when_symbols() -> None:
+    """項目のパスとタイトルに書式の記号を持つ参照（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={"a": DocumentLink(title="__main__.py", path="a.yaml")},
+        issue_url=None,
+        path="b.yaml",
+        item_anchor=_symbol_anchor,
+    )
+    # 実行
+    result = link_reference("a#rules[^[x]_y]", context)
+    # 検証
+    assert result == r"[\_\_main\_\_.py / rules\[\^\[x\]\_y\]](a.yaml#x_y)"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("**/src/**/*.ts", r"\*\*/src/\*\*/\*.ts", id="glob"),
+        pytest.param("__main__.py", r"\_\_main\_\_.py", id="identifier"),
+        pytest.param("{a}_{b}_{c}.log", r"{a}\_{b}\_{c}.log", id="placeholder"),
+        pytest.param("~~old~~.log", r"\~\~old\~\~.log", id="strikethrough"),
+        pytest.param("a==b and c==d", r"a\=\=b and c\=\=d", id="highlight"),
+        pytest.param("a = b", "a = b", id="single_equal"),
+        pytest.param("^[a-z]+$", r"\^[a-z]+$", id="inline_footnote"),
+        pytest.param("x^2", "x^2", id="caret"),
+        pytest.param(r"re:\|\s*x\.py$", r"re:\\|\\s\*x\\.py$", id="regex"),
+        pytest.param("*", r"\*", id="star_only"),
+    ],
+)
+def test_escape_format_marks(text: str, expected: str) -> None:
+    """書式の記号（正常系）。"""
+    # 実行
+    result = escape_format_marks(text)
+    # 検証
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("<a_b>", r"\<a\_b>", id="tag"),
+        pytest.param(r"\<a>", r"\\\<a>", id="after_backslash"),
+        pytest.param("前<br>後", "前<br>後", id="line_break"),
+    ],
+)
+def test_escape_format_marks_when_angle_brackets(text: str, expected: str) -> None:
+    """山括弧と `\\` の並び（正常系）。"""
+    # 実行
+    result = escape_format_marks(text)
+    # 検証
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param("https://example.com/a_b_c", id="url"),
+        pytest.param("www.example.com/a_b", id="www"),
+        pytest.param("a_b@example.com", id="mail"),
+        pytest.param("mailto:a_b@example.com", id="mailto"),
+        pytest.param("<https://example.com/a_b>", id="angle_link"),
+        pytest.param("<!-- a_b -->", id="comment"),
+        pytest.param("`**/*.md`", id="inline_code"),
+        pytest.param("```\n__init__\n```", id="code_block"),
+        pytest.param("* 項目", id="list_item"),
+    ],
+)
+def test_escape_format_marks_when_kept(text: str) -> None:
+    """変えない記載（正常系）。"""
+    # 実行
+    result = escape_format_marks(text)
+    # 検証
+    assert result == text
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param(
+            "https://example.com/a_b、**z**", r"https://example.com/a_b、\*\*z\*\*", id="wide"
+        ),
+        pytest.param(
+            "(https://example.com/a_b)**z**",
+            r"(https://example.com/a_b)\*\*z\*\*",
+            id="closing_bracket",
+        ),
+        pytest.param(
+            '"https://example.com/a_b"**z**',
+            r'"https://example.com/a_b"\*\*z\*\*',
+            id="closing_quote",
+        ),
+        pytest.param(
+            "https://example.com/(a_b)c_d|e_f",
+            "https://example.com/(a_b)c_d|e_f",
+            id="paired_bracket",
+        ),
+        pytest.param(r"http://(?:127\.0|localhost)", r"http://(?:127\\.0|localhost)", id="not_url"),
+    ],
+)
+def test_escape_format_marks_when_after_url(text: str, expected: str) -> None:
+    """URL の後ろの記号と、URL でない文字列（正常系）。"""
+    # 実行
+    result = escape_format_marks(text)
+    # 検証
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param(
+            "[a_b](https://example.com/a_b)", r"[a\_b](https://example.com/a_b)", id="link"
+        ),
+        pytest.param(r"[\_x\_](id:MOD-1#a_b)", r"[\_x\_](id:MOD-1#a_b)", id="escaped"),
+        pytest.param('![a*b](./a_b.png "c_d")', r'![a\*b](./a_b.png "c_d")', id="image"),
+        pytest.param("[`x_y`](./a_b.md)", "[`x_y`](./a_b.md)", id="inline_code"),
+    ],
+)
+def test_escape_format_marks_when_link(text: str, expected: str) -> None:
+    """リンクと画像の文字（正常系）。"""
+    # 実行
+    result = escape_format_marks(text)
+    # 検証
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("* a_b\n* **/x", "* a\\_b\n* \\*\\*/x", id="list"),
+        pytest.param("* * *", r"\* \* \*", id="thematic_break"),
+        pytest.param("** a", r"\*\* a", id="two_stars"),
+    ],
+)
+def test_escape_format_marks_when_star_line(text: str, expected: str) -> None:
+    """`*` で始まる行（正常系）。"""
+    # 実行
+    result = escape_format_marks(text)
+    # 検証
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("*", r"\*", id="star"),
+        pytest.param("-", r"\-", id="hyphen"),
+        pytest.param("+", r"\+", id="plus"),
+        pytest.param("#", r"\#", id="hash"),
+        pytest.param(">", r"\>", id="quote"),
+        pytest.param("1.", r"1\.", id="number_dot"),
+        pytest.param("2)", r"2\)", id="number_bracket"),
+        pytest.param("---", r"\---", id="thematic_break"),
+        pytest.param("- -", r"\- -", id="spaced_hyphens"),
+        pytest.param(">= 0", r"\>= 0", id="comparison"),
+        pytest.param("a\n---", "a\n\\---", id="heading_hyphens"),
+        pytest.param("a\n=", "a\n\\=", id="heading_equal"),
+    ],
+)
+def test_escape_format_lines(text: str, expected: str) -> None:
+    """記号のみの値と `>` で始まる値（正常系）。"""
+    # 実行
+    result = escape_format_lines(text)
+    # 検証
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("- a_b", r"- a\_b", id="list"),
+        pytest.param("1. a", "1. a", id="number"),
+        pytest.param("# a", "# a", id="heading"),
+        pytest.param("> a", "> a", id="quote"),
+        pytest.param("```\n-\n```", "```\n-\n```", id="code_block"),
+    ],
+)
+def test_escape_format_lines_when_text_follows(text: str, expected: str) -> None:
+    """後ろに空白と文字が続く行（正常系）。"""
+    # 実行
+    result = escape_format_lines(text)
+    # 検証
+    assert result == expected

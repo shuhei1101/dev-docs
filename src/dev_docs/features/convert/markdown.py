@@ -16,6 +16,7 @@ from dev_docs.features.convert.diagrams import er_table_titles, render_diagram
 from dev_docs.features.convert.headings import list_headings
 from dev_docs.features.convert.inline import (
     escape_angle_brackets,
+    escape_format_marks,
     link_decisions,
     link_reference,
     link_target,
@@ -83,9 +84,10 @@ def _is_hidden(sub: SchemaNode | None) -> bool:
     return sub is not None and sub.hidden
 
 
-def _escape_cell(text: str) -> str:
-    """セルの山括弧と `|` をエスケープし、改行を `<br>` にする。"""
-    escaped = escape_angle_brackets(text.replace("\r\n", "\n"))
+def _escape_cell(text: str, *, is_markdown: bool = False) -> str:
+    """セルの山括弧と `|` をエスケープし、改行を `<br>` にする。Markdown と定めた値でなければ、書式の記号もエスケープする。"""
+    escape = escape_angle_brackets if is_markdown else escape_format_marks
+    escaped = escape(text.replace("\r\n", "\n"))
     return escaped.replace("|", "\\|").replace("\n", "<br>")
 
 
@@ -102,40 +104,41 @@ def _foreign_key(reference: str, context: RenderContext | None) -> str:
         if link is None:
             return _escape_cell(reference)
         relative = quote(posixpath.relpath(link.path, folder or "."), safe="/")
-        return f"[{escape_angle_brackets(reference)}]({relative})"
+        return f"[{escape_format_marks(reference)}]({relative})"
     # 同じ文書のテーブル: 物理名でも論理名にしてから、論理名でそのテーブルの見出しのアンカーへのリンク
     anchor = context.anchors.get(context.table_titles.get(name, name))
     if anchor is None:
         return _escape_cell(reference)
-    return f"[{escape_angle_brackets(reference)}](#{anchor})"
+    return f"[{escape_format_marks(reference)}](#{anchor})"
 
 
-def _object_cell(value: PlainMapping, context: RenderContext | None) -> str:
+def _object_cell(value: PlainMapping, context: RenderContext | None, node: SchemaNode) -> str:
     """オブジェクトのセル（外部キーは参照先のテーブルへのリンク、それ以外は `キー: 値` の並び）にする。"""
     table = value.get("table")
     if isinstance(table, str):
         return _foreign_key(table, context)
-    return _escape_cell(
-        OBJECT_JOINER.join(f"{key}: {_scalar(item)}" for key, item in value.items())
+    return OBJECT_JOINER.join(
+        f"{_escape_cell(key)}: {_escape_cell(_scalar(item), is_markdown=node.child(key).is_markdown)}"
+        for key, item in value.items()
     )
 
 
-def _cell(value: PlainValue, context: RenderContext | None) -> str:
-    """表のセルの文字列にする。"""
+def _cell(value: PlainValue, context: RenderContext | None, node: SchemaNode) -> str:
+    """表のセルの文字列にする。`node` は値のスキーマの定義。"""
     if value is None:
         return ""
     if isinstance(value, Mapping):
-        return _object_cell(value, context)
+        return _object_cell(value, context, node)
     if isinstance(value, list):
         # 文字列のリスト: `・` で繋ぐ。オブジェクトを含む: 要素ごとに改行で繋ぐ
         if all(_is_scalar(item) for item in value):
-            return CELL_JOINER.join(_cell(item, context) for item in value)
-        return "<br>".join(_cell(item, context) for item in value)
+            return CELL_JOINER.join(_cell(item, context, node.element) for item in value)
+        return "<br>".join(_cell(item, context, node.element) for item in value)
     if isinstance(value, str) and context is not None:
         link = link_reference(value, context)
         if link is not None:
             return link
-    return _escape_cell(_scalar(value))
+    return _escape_cell(_scalar(value), is_markdown=node.is_markdown)
 
 
 def _table_marker(args: PlainMapping) -> str:
@@ -145,7 +148,7 @@ def _table_marker(args: PlainMapping) -> str:
 
 def render_table(
     rows: Sequence[PlainMapping],
-    item_schema: PlainMapping,
+    item_schema: SchemaNode,
     *,
     table_key: str,
     context: RenderContext | None = None,
@@ -154,8 +157,7 @@ def render_table(
     hidden: Sequence[str] = (),
 ) -> str:
     """オブジェクトのリストを、mdmark の表のマーカーつきの Markdown の表にする。"""
-    node = SchemaNode.of(item_schema)
-    properties = node.properties
+    properties = item_schema.properties
     keys = list(properties)
     keys.extend(key for row in rows for key in row if key not in keys)
     keys = list(dict.fromkeys(keys))
@@ -171,7 +173,7 @@ def render_table(
         columns.insert(0, first)
 
     def title(key: str) -> str:
-        return node.child(key).title_or(key)
+        return item_schema.child(key).title_or(key)
 
     # 表のマーカーの引数（mdmark は先頭の列を隠せないため、先頭の列は隠す列に入れない）
     marker: PlainDict = {"kind": "data"}
@@ -199,7 +201,7 @@ def render_table(
         # 検討事項の列: リンク先の決まる ID を先にリンクにする
         if key == DECISIONS_KEY and isinstance(value, list) and context is not None:
             value = link_decisions(value, context)
-        return _cell(value, context)
+        return _cell(value, context, item_schema.child(key))
 
     lines.extend(f"| {' | '.join(cell(row, key) for key in columns)} |" for row in rows)
     lines.append("<!-- /table -->")
@@ -207,23 +209,25 @@ def render_table(
 
 
 def render_attributes(
-    pairs: Sequence[tuple[str, PlainValue]], context: RenderContext, head: DiagramHead
+    pairs: Sequence[tuple[str, PlainValue, SchemaNode]], context: RenderContext, head: DiagramHead
 ) -> str:
-    """名前と値の組を「項目 / 値」の 2 列の表にし、長い値は行の詳細に入れる。"""
+    """名前・値・値のスキーマの定義の組を「項目 / 値」の 2 列の表にし、長い値は行の詳細に入れる。"""
     rows: list[str] = []
     details: list[str] = []
-    for position, (name, value) in enumerate(pairs, start=1):
+    for position, (name, value, node) in enumerate(pairs, start=1):
         text = _scalar(value)
+        is_markdown = node.is_markdown
         link = link_reference(text, context) if isinstance(value, str) else None
         # 長い値・複数行の値: セルは最初の行の先頭だけにし、全文は行の詳細に配置する
         if link is None and (len(text) > LONG_VALUE_CHARS or "\n" in text):
-            cell = f"{_escape_cell(text.splitlines()[0][:LONG_VALUE_CHARS])}…"
+            first_line = text.splitlines()[0][:LONG_VALUE_CHARS]
+            cell = f"{_escape_cell(first_line, is_markdown=is_markdown)}…"
             details.append(
                 f"<!-- row-detail: {json.dumps({'at': position})} -->\n\n"
-                f"{rewrite_text(text, context, head)}\n\n<!-- /row-detail -->"
+                f"{rewrite_text(text, context, head, is_markdown=is_markdown)}\n\n<!-- /row-detail -->"
             )
         else:
-            cell = link if link is not None else _escape_cell(text)
+            cell = link if link is not None else _escape_cell(text, is_markdown=is_markdown)
         rows.append(f"| {_escape_cell(name)} | {cell} |")
     table = "\n".join(
         [
@@ -278,16 +282,16 @@ class _Builder:
         if path is not None:
             self.heading_blocks[path] = len(self.blocks)
         marks = "#" * min(level, MAX_HEADING_LEVEL)
-        self.blocks.append(f"{marks} {escape_angle_brackets(text)}")
+        self.blocks.append(f"{marks} {escape_format_marks(text)}")
 
-    def text(self, value: PlainValue, title: str) -> str:
-        """スカラーを、参照のリンクか本文の書き換えにかけた文字列にする。"""
+    def text(self, value: PlainValue, title: str, sub: SchemaNode) -> str:
+        """スカラーを、参照のリンクか本文の書き換えにかけた文字列にする。`sub` は値のスキーマの定義。"""
         text = _scalar(value)
         if isinstance(value, str):
             link = link_reference(value, self.context)
             if link is not None:
                 return link
-            return rewrite_text(text, self.context, self.head(title))
+            return rewrite_text(text, self.context, self.head(title), is_markdown=sub.is_markdown)
         return text
 
     def object(
@@ -341,7 +345,8 @@ class _Builder:
                 run += 1
             if run >= ATTRIBUTE_MIN:
                 pairs = [
-                    (sub_of(name).title_or(name), data[name]) for name in keys[index : index + run]
+                    (sub_of(name).title_or(name), data[name], sub_of(name))
+                    for name in keys[index : index + run]
                 ]
                 self.blocks.append(render_attributes(pairs, self.context, self.head(self.scope)))
                 index += run
@@ -379,11 +384,14 @@ class _Builder:
         """例の値ごとに見出しと本文を配置し、`<!-- tabs -->` の範囲で囲む。"""
         self.blocks.append("<!-- tabs -->")
         for key in keys:
-            title = sub_of(key).title_or(key)
+            sub = sub_of(key)
+            title = sub.title_or(key)
             self.heading(title, level)
             value = data[key]
             self.blocks.append(
-                self.text(value, title) if _is_scalar(value) else _cell(value, self.context)
+                self.text(value, title, sub)
+                if _is_scalar(value)
+                else _cell(value, self.context, sub)
             )
         self.blocks.append("<!-- /tabs -->")
 
@@ -424,7 +432,7 @@ class _Builder:
         elif shape == "attributes" and isinstance(value, Mapping):
             self.attributes(value, sub)
         elif shape == "list" and isinstance(value, list):
-            self.bullets(value, title)
+            self.bullets(value, title, sub.element)
         elif shape == "table" and _is_rows(value):
             # 辞書だけの配列なので、要素はそのまま表の行になる
             self.table(mappings_of(value), sub, path)
@@ -450,17 +458,19 @@ class _Builder:
         """オブジェクトのリストを表にする。"""
         table = render_table(
             rows,
-            sub.element.raw,
+            sub.element,
             table_key=f"{self.kind}:{path}",
             context=self.context,
         )
         if table:
             self.blocks.append(table)
 
-    def bullets(self, values: Sequence[PlainValue], title: str) -> None:
-        """リストを箇条書きにする（文字列は参照のリンクか本文の書き換えにかける）。"""
+    def bullets(self, values: Sequence[PlainValue], title: str, element: SchemaNode) -> None:
+        """リストを箇条書きにする（文字列は参照のリンクか本文の書き換えにかける）。`element` は要素のスキーマの定義。"""
         items = [
-            self.text(item, title) if _is_scalar(item) else _cell(item, self.context)
+            self.text(item, title, element)
+            if _is_scalar(item)
+            else _cell(item, self.context, element)
             for item in values
             if not _is_empty(item)
         ]
@@ -488,7 +498,7 @@ class _Builder:
             self.blocks.append(
                 render_table(
                     row_mappings,
-                    sub.child(key).element.raw,
+                    sub.child(key).element,
                     table_key=f"{self.kind}:{path}.{key}",
                     context=self.context,
                     closed=True,
@@ -500,7 +510,7 @@ class _Builder:
     def attributes(self, value: PlainMapping, sub: SchemaNode) -> None:
         """子のスカラーを「項目 / 値」の表にする。"""
         pairs = [
-            (sub.child(key).title_or(key), item)
+            (sub.child(key).title_or(key), item, sub.child(key))
             for key, item in value.items()
             if _is_scalar(item) and not _is_empty(item) and not sub.child(key).hidden
         ]
@@ -537,7 +547,7 @@ class _Builder:
                         is_section=True,
                     )
                 elif not _is_empty(element):
-                    self.blocks.append(self.text(element, str(index + 1)))
+                    self.blocks.append(self.text(element, str(index + 1), items))
             return
         for key, child in mapping_of(value).items():
             child_sub = sub.child(key)
@@ -565,7 +575,7 @@ class _Builder:
     ) -> None:
         """`x-shape` が無い値を、種類ごとの既定の表し方で組み立てる。"""
         if _is_scalar(value):
-            text = self.text(value, title)
+            text = self.text(value, title, sub)
             # 見出しの下の値: そのまま配置する
             if not labeled:
                 self.blocks.append(text)
@@ -583,7 +593,7 @@ class _Builder:
         elif _is_rows(value):
             self.table(mappings_of(value), sub, path)
         else:
-            self.bullets(sequence_of(value), title)
+            self.bullets(sequence_of(value), title, sub.element)
 
 
 def _table_paths(tables: PlainValue) -> dict[str, str]:
@@ -732,19 +742,20 @@ def _assemble(document: IndexedDocument, schema: PlainMapping, context: RenderCo
     data = document.data
     tables = data.get(ER_TABLES_KEY)
     context = replace(context, table_titles=er_table_titles(mappings_of(tables)))
+    root = SchemaNode.of(schema)
     heading_key = _first(data, HEADING_KEYS)
     lead_key = _first(data, LEAD_KEYS)
     name = str(data[heading_key]) if heading_key else str(document.metadata["name"])
     builder = _Builder(document, context, name)
-    builder.blocks.append(f"# {escape_angle_brackets(name)}")
+    builder.blocks.append(f"# {escape_format_marks(name)}")
     if heading_key:
         builder.record(heading_key, 0)
     if lead_key:
         start = len(builder.blocks)
-        builder.blocks.append(builder.text(data[lead_key], name))
+        builder.blocks.append(builder.text(data[lead_key], name, root.child(lead_key)))
         builder.record(lead_key, start)
     used = [key for key in (heading_key, lead_key) if key]
-    builder.object(data, SchemaNode.of(schema), "", FIRST_HEADING_LEVEL, skip=used, item_prefix="")
+    builder.object(data, root, "", FIRST_HEADING_LEVEL, skip=used, item_prefix="")
     return builder
 
 

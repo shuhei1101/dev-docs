@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from dev_docs.features.convert.schema_node import SchemaNode
-from dev_docs.shared.plain_value import PlainValue
+from dev_docs.shared.plain_value import PlainDict, PlainValue
 
 
 def test_of_when_not_mapping() -> None:
@@ -79,3 +79,94 @@ def test_properties_when_missing(raw: PlainValue) -> None:
     properties = node.properties
     # 検証
     assert properties == {}
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        pytest.param({"contentMediaType": "text/markdown"}, True, id="markdown"),
+        pytest.param({"contentMediaType": "text/html"}, False, id="html"),
+        pytest.param({"type": "string"}, False, id="string"),
+        pytest.param({}, False, id="missing"),
+    ],
+)
+def test_is_markdown(raw: PlainValue, expected: bool) -> None:
+    """定義そのものの宣言（正常系）。"""
+    # 準備
+    node = SchemaNode.of(raw)
+    # 実行
+    result = node.is_markdown
+    # 検証
+    assert result is expected
+
+
+def _items_schema(body: PlainValue) -> PlainDict:
+    """`items` の要素の `body` が `body` の定義を持つスキーマを作る。"""
+    return {"properties": {"items": {"items": {"properties": {"body": body}}}}}
+
+
+@pytest.mark.parametrize(
+    ("raw", "title"),
+    [
+        pytest.param(
+            {"allOf": [_items_schema({"contentMediaType": "text/markdown"})]}, "body", id="only"
+        ),
+        pytest.param(
+            {
+                **_items_schema({"title": "本文"}),
+                "allOf": [_items_schema({"contentMediaType": "text/markdown"})],
+            },
+            "本文",
+            id="with_title",
+        ),
+        pytest.param(
+            {"allOf": [{"allOf": [_items_schema({"contentMediaType": "text/markdown"})]}]},
+            "body",
+            id="nested",
+        ),
+    ],
+)
+def test_is_markdown_when_all_of(raw: PlainValue, title: str) -> None:
+    """allOf の要素の宣言（正常系）。"""
+    # 準備
+    node = SchemaNode.of(raw)
+    # 実行
+    body = node.child("items").element.child("body")
+    # 検証
+    assert body.is_markdown is True
+    assert body.title_or("body") == title
+
+
+@pytest.mark.parametrize(
+    ("raw", "key", "expected"),
+    [
+        pytest.param(
+            {
+                "properties": {"a": {"type": "string"}},
+                "additionalProperties": {"title": "本文", "contentMediaType": "text/markdown"},
+            },
+            "補足",
+            True,
+            id="additional",
+        ),
+        pytest.param(
+            {
+                "properties": {"a": {"type": "string"}},
+                "additionalProperties": {"title": "本文", "contentMediaType": "text/markdown"},
+            },
+            "a",
+            False,
+            id="declared_key",
+        ),
+        pytest.param({"additionalProperties": False}, "補足", False, id="not_allowed"),
+    ],
+)
+def test_is_markdown_when_additional_properties(raw: PlainValue, key: str, expected: bool) -> None:
+    """additionalProperties の宣言（正常系）。"""
+    # 準備
+    node = SchemaNode.of(raw)
+    # 実行
+    child = node.child(key)
+    # 検証
+    assert child.is_markdown is expected
+    assert child.title_or(key) == key
