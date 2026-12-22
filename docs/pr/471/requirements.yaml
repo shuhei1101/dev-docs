@@ -1,0 +1,18 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 主題のタグで分けたサイドバーの見出しが変わる。シナリオの記述は変わらないが、サイドバーの表示を壊しうる
+    depends_on: []
+docs:
+  - page: docs/guide/設定.md
+    new: false
+    change: '`….auto.group_by` の行に、主題のタグで分けたグループの見出しは接頭辞を除いて表示する扱いを追加する'
+    status: todo
+scope_out:
+  - item: '`group_by: tags`（全てのタグで分ける指定）の見出しから接頭辞を除く変更'
+    reason: 要望は主題のタグの見出しに限る。全てのタグで分けると 1 つの文書が種類の違うタグのグループに並び、接頭辞がタグの種類を見分ける手がかりになる（使用している project-index では `topic:検索` と `action:検索` など 4 組が同じ名前になる）
+    plan: none
+  - item: ai-monitor のサイドバーのグループの再判定
+    reason: 別のリポジトリの設定で、shuhei1101/ai-monitor#4032 が扱う
+    plan: shuhei1101/ai-monitor#4032
