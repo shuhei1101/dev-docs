@@ -331,7 +331,7 @@ def test_schema_to_markdown_when_sections_mapping(make_document: Callable[..., D
         pytest.param("> a", "**値**\n\n> a", id="quote"),
         pytest.param("-1", "**値**: -1", id="negative_number"),
         pytest.param("#1", "**値**: #1", id="issue_number"),
-        pytest.param(">= 1", "**値**: >= 1", id="comparison"),
+        pytest.param(">= 1", r"**値**: \>= 1", id="comparison"),
     ],
 )
 def test_schema_to_markdown_when_block_start(
@@ -790,7 +790,7 @@ def test_schema_to_markdown_when_test_files(make_document: Callable[..., Documen
     # 検証
     assert '<!-- table: {"kind": "plain", "collapse": {"open": false}} -->' in result
     assert "| 対応テストファイル |" in result
-    assert "[test_a](../tests/test_a.py)" in result
+    assert r"[test\_a](../tests/test_a.py)" in result
 
 
 def test_schema_to_markdown_when_examples(make_document: Callable[..., Document]) -> None:
@@ -986,7 +986,7 @@ def test_render_table_when_objects() -> None:
     # 検証
     assert "[タスク.ID](#tasks)" in result
     assert f"[ユーザー/ユーザー.ID]({quote('ユーザー.yaml')})" in result
-    assert "| other_id | 不明.ID |" in result
+    assert r"| other\_id | 不明.ID |" in result
     assert "a: 1、b: 2" in result
     assert "件" not in result
 
@@ -1023,7 +1023,7 @@ def test_render_table_when_closed_and_hidden() -> None:
     # 実行
     result = render_table(
         rows,
-        schema,
+        SchemaNode.of(schema),
         table_key="d:nodes",
         context=CONTEXT,
         closed=True,
