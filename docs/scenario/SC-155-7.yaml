@@ -1332,7 +1332,7 @@ scenarios:
       - group `lib` に `code/lib/util.py` の文書が入る
       - group `api` の `code/app/api/route.py` の文書を押すと、そのファイルの本文が開き、サイドバーでその文書が選ばれた状態になる
     test: test_normal_when_files_index_grouped_by_folder
-  - name: 正常シナリオ（値の山括弧の文字列を参照する）
+  - name: 正常シナリオ（値にある山括弧文字列を参照する）
     setup:
       - name: Mock
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
@@ -1344,7 +1344,7 @@ scenarios:
         description: 同じ文書の Markdown の文字列の値に、`前<br>後`・`<https://example.com/>`・行内のコードの `<ctrl>`・コードブロックの中の `<shift>`・mdmark の表のマーカーで囲んだ表を記載する
         notes: '-'
       - name: 見出しを指すリンク
-        description: sample の別の文書の Markdown の文字列の値に、見出しが `<mdmark-table>` になる要素を指す `id:` のリンクを記載する
+        description: sample の別の文書の Markdown の文字列の値に、見出しが `<mdmark-table>` になる要素を指す `id:` のリンクを記載し、型 `ref` の項目に、同じ要素を指す `{文書の ID}#{項目のパス}` を記載する
         notes: '-'
       - name: dev-docs
         description: sample を配信している dev-docs
@@ -1377,6 +1377,7 @@ scenarios:
       - 行内のコードとコードブロックの中の山括弧は、記載どおりの文字で出る
       - mdmark の表のマーカーは本文に出ず、マーカーの指定が表に適用される
       - 見出しを指すリンクの URL の `#` 以降が、見出し `<mdmark-table>` の ID と一致する
+      - 型 `ref` の項目は、リンクの文字に `<mdmark-table>` が記載どおりに出る
     test: test_normal_when_angle_brackets_in_value
 lead: 利用者が文書の画面をタブ・サイドバー・検索・リビジョンの切り替え・差分で参照するシナリオを定め、文書の画面の流れを変えるときに参照する。
 primary_actor: 利用者
