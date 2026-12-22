@@ -837,6 +837,53 @@ def test_normal_when_nav_grouped_by_folder(
     ]
 
 
+def test_normal_when_nav_files_index_grouped_by_folder(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """group_by: '@folder' の auto が、管理用の YAML の行の文書を、並べる文書に共通するフォルダを起点にフォルダごとの group に分ける（正常系）。"""
+    # 準備
+    auto = {"document": "code", "group_by": "@folder"}
+    app_filter = {"field": "id", "op": "prefix", "values": ["code/app/"]}
+    nav = {
+        "tabs": [
+            {"title": "コード", "items": [{"auto": auto}]},
+            {"title": "アプリ", "items": [{"auto": {**auto, "filter": app_filter}}]},
+        ]
+    }
+    rows = [row("sample", ["docs/*.yaml"]), row("code", ["code/files.yaml"], records="files")]
+    code = [
+        doc(
+            f"code/{path}",
+            "code/files.yaml",
+            kind="code",
+            record_index=index,
+            body_path=f"code/{path}",
+            data={"path": path},
+        )
+        for index, path in enumerate(["top.py", "app/main.py", "app/api/route.py", "lib/util.py"])
+    ]
+    real_index.serve("sample", IndexSource(documents=rows, docs={None: _sample(*code)}, nav=nav))
+    env = make_server(real_index)
+    # 実行
+    response = env.client.get("/_api/sources/sample/docs")
+    # 検証
+    body = cast("PlainMapping", response.json())
+    tabs = {str(tab["title"]): tab for tab in map(as_mapping, as_sequence(body["tabs"]))}
+    assert response.status_code == 200
+    assert _outline(tabs["コード"]["items"]) == [
+        "code/files/code/top.py",
+        (
+            "app",
+            ["code/files/code/app/main.py", ("api", ["code/files/code/app/api/route.py"])],
+        ),
+        ("lib", ["code/files/code/lib/util.py"]),
+    ]
+    assert _outline(tabs["アプリ"]["items"]) == [
+        "code/files/code/app/main.py",
+        ("api", ["code/files/code/app/api/route.py"]),
+    ]
+
+
 def test_normal_when_nav_grouped_by_common_keys(
     real_index: RealIndex, make_server: Callable[..., ServerEnv]
 ) -> None:

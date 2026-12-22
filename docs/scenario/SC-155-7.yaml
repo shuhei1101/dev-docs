@@ -1291,6 +1291,47 @@ scenarios:
       - リンク `設定` の移る先が GitHub の URL にならず、画面のパス `/plain/project-index.yaml` のままになる
       - リンク `設定` を押すと、別のタブを開かず、見つからない画面が出る
     test: test_normal_when_link_without_github_opened
+  - name: 正常シナリオ（管理用の YAML の行の文書をフォルダでまとめる）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 管理用の YAML
+        description: sample の `code/files.yaml`。`files[]` に `top.py`・`app/main.py`・`app/api/route.py`・`lib/util.py` の 4 行を記載し、`code/` の下に本文のファイルを配置する
+        notes: スキーマは `templates/files.schema.yaml`
+      - name: 文書の行
+        description: 'sample の `project-index.yaml` の行 `code`（`paths: [code/files.yaml]`・`records: files`・`body_file: path`）'
+        notes: '-'
+      - name: nav のフォルダのグループ化
+        description: 'sample の `project-index.yaml` の `nav` にタブ `コード` を追加し、`document: code` の `auto` の `group_by` にフォルダの指定を記載した項目を配置する'
+        notes: フォルダの指定の記載方法はインターフェース定義『文書の取得』が決める
+      - name: dev-docs
+        description: sample を配信している dev-docs
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant B as ブラウザ（文書の画面）
+        participant S as dev-docs のサーバー
+
+        U->>B: 文書の画面を開き、タブ コード を押す
+        B->>S: 配信元の nav を取得する
+        S->>S: 管理用の YAML の行の文書を、本文のファイルのフォルダごとの group にする
+        S-->>B: タブとサイドバーの項目
+        U->>B: group app の中の group api を開き、route.py の文書を押す
+        B-->>U: code/app/api/route.py の本文
+      ```
+
+      <!-- /map -->
+    expected:
+      - サイドバーの一番上に `code/top.py` の文書が group に入らずに並び、その下に group `app`・group `lib` がこの順で並ぶ
+      - group `app` の先頭に `code/app/main.py` の文書があり、その下の group `api` に `code/app/api/route.py` の文書が入る
+      - group `lib` に `code/lib/util.py` の文書が入る
+      - group `api` の `code/app/api/route.py` の文書を押すと、そのファイルの本文が開き、サイドバーでその文書が選ばれた状態になる
+    test: test_normal_when_files_index_grouped_by_folder
 lead: 利用者が文書の画面をタブ・サイドバー・検索・リビジョンの切り替え・差分で参照するシナリオを定め、文書の画面の流れを変えるときに参照する。
 primary_actor: 利用者
 stakeholders:
@@ -1332,3 +1373,4 @@ tags:
   - name: tool:github
   - name: topic:readme
   - name: topic:リポジトリ
+  - name: topic:フォルダ
