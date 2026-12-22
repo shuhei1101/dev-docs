@@ -937,6 +937,21 @@ test.describe("検索とショートカットの一覧", () => {
   });
 });
 
+test.describe("レビュー中のパネルを閉じる", () => {
+  // トップバーのボタンのツールチップが出ていても、Esc 1 回でパネルを閉じる（正常系）
+  test("pending_panel_close_with_tooltip", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 800 });
+    await open(page);
+    const button = page.getByRole("button", { name: "レビュー中", exact: true });
+    await button.click();
+    await expect(panel(page)).toBeVisible();
+    await expect(page.getByRole("tooltip", { name: "レビュー中" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toHaveCount(0);
+    await expect(button).toBeFocused();
+  });
+});
+
 test.describe("離脱の警告", () => {
   // 編集中の変更があるときは、タブを閉じる前にブラウザの確認を出す（正常系）
   test("leave_guard_on_unload", async ({ page }) => {

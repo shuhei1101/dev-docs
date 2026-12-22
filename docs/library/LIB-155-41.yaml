@@ -144,6 +144,9 @@ limitations:
   - item: padding を動かす transition
     content: '`@mantine/core/styles.layer.css` は、Modal・Drawer の見出しの行（`.m_b5489c3c`）に `transition: padding-inline-end 100ms`、AppShell の本体（`.m_8983817`）に `transition-property: padding` を持つ'
     notes: '画面は AppShell を使用せず、Modal・Drawer の見出しの行の `--mb-padding` を変えないため、padding が動くことは無い。読み込んだ記述は残るため、Impeccable の `layout-transition`（`transition: padding`、要素の指定なし）はこのファイルを読み込んだ全ての画面・ストーリーで出る。この検出は対象から除外する。`@mantine/core/styles/` の部品ごとのファイルを個別に読み込めば AppShell の記述は除外できるが、Modal・Drawer が使用する `ModalBase` の記述と検出は残るため、個別の読み込みに切り替えない'
+  - item: Tooltip を表示中の Esc
+    content: '`opened` を指定しない `Tooltip` は、表示中に Esc の `keydown` の伝播を止める。包んだ要素で押した場合は `document`・`window` の bubble に、ほかの要素で押した場合は `window` の bubble に届かない。`hiddenFrom` などの CSS で非表示の場合も同じ'
+    notes: 画面全体で Esc を受ける部品は、`window` の capture で受ける。`opened` を指定すると伝播を止めないが、Esc でツールチップが閉じなくなり、開閉を自分で管理する必要がある
 tags:
   - name: tool:mantine
     main: true

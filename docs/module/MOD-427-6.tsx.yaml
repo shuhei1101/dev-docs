@@ -63,7 +63,7 @@ components:
         type: ReactNode
         required: true
         description: 本文
-    description: '`Drawer.Root` に `trapFocus={false}`・`lockScroll={false}`・`closeOnClickOutside={false}`・`closeOnEscape={false}` を指定し、パネルを開いたまま画面を操作できるようにする（Esc と閉じるボタンでは閉じる）。Esc は `@mantine/hooks` の `useWindowEvent` で受け、パネル以外のダイアログ（`role="dialog"`）の中で押した Esc はそのダイアログだけを閉じるため、パネルを閉じない。部品が既定の動作を取り消した（`preventDefault`）Esc と、`data-mantine-stop-propagation="true"` を持つ要素で押した Esc も、パネルを閉じない。幅はテーマの `breakpoints.sm` の `useMediaQuery`（`getInitialValueInEffect: false` で最初の描画から判定）で決め、狭い幅は `position="bottom"`・`size="auto"`、広い幅は `position="right"`・`size` にする。広い幅は `inner` にトップバーの下から出すクラスを付ける。`Drawer.Content` に `data-position`・`data-height` を付け、CSS Modules（`side-panel.module.css`、MOD-427-33）が狭い幅の高さの上限を `75dvh`・`25dvh` にする。見出しの行（`Drawer.Header`）と狭い幅のボタンの行を残して、その間の本文の領域（`Drawer.Body`、`tabIndex={0}`）を縦にスクロールさせる。開き終えたら（`onEnterTransitionEnd`）`initialFocus` へフォーカスを移す。`trapFocus={false}` では `Drawer` の `returnFocus` が有効にならないため、`@mantine/hooks` の `useFocusReturn`（`opened`）で、閉じたら開く前にフォーカスがあった要素へ戻す。Mantine の `Drawer.Content` は `aria-labelledby` を `Drawer.Title` を描いた後の副作用（`titleMounted`）でのみ付けるため、`useId` の値を `Drawer.Root` の `id` に指定して見出しの id（`{id}-title`。Mantine が後で付ける値と同じ）を決め、`Drawer.Content` の callback ref で要素が付いた時点に `aria-labelledby` へその id を設定し、開く途中（一覧を描く前）から見出しを読み上げ名にする'
+    description: '`Drawer.Root` に `trapFocus={false}`・`lockScroll={false}`・`closeOnClickOutside={false}`・`closeOnEscape={false}` を指定し、パネルを開いたまま画面を操作できるようにする（Esc と閉じるボタンでは閉じる）。Esc は `@mantine/hooks` の `useWindowEvent` に `{ capture: true }` を指定して受ける（Mantine の `Tooltip` は表示中に、包んだボタンとほかの要素のどちらで押した Esc の伝播も止めるため、`window` の bubble には届かない）。パネル以外のダイアログ（`role="dialog"`）の中で押した Esc はそのダイアログだけを閉じるため、パネルを閉じない。部品が既定の動作を取り消した（`preventDefault`）Esc と、`data-mantine-stop-propagation="true"` を持つ要素で押した Esc も、パネルを閉じない。変換中（`isComposing`）の Esc でも閉じない。capture の時点では部品の `preventDefault` が未実行のため、`defaultPrevented` は `setTimeout`（0ms）で伝播が終わった後に参照し、取り消されていなければ `onClose` を呼ぶ。ほかの条件は受けた時点で判定する。幅はテーマの `breakpoints.sm` の `useMediaQuery`（`getInitialValueInEffect: false` で最初の描画から判定）で決め、狭い幅は `position="bottom"`・`size="auto"`、広い幅は `position="right"`・`size` にする。広い幅は `inner` にトップバーの下から出すクラスを付ける。`Drawer.Content` に `data-position`・`data-height` を付け、CSS Modules（`side-panel.module.css`、MOD-427-33）が狭い幅の高さの上限を `75dvh`・`25dvh` にする。見出しの行（`Drawer.Header`）と狭い幅のボタンの行を残して、その間の本文の領域（`Drawer.Body`、`tabIndex={0}`）を縦にスクロールさせる。開き終えたら（`onEnterTransitionEnd`）`initialFocus` へフォーカスを移す。`trapFocus={false}` では `Drawer` の `returnFocus` が有効にならないため、`@mantine/hooks` の `useFocusReturn`（`opened`）で、閉じたら開く前にフォーカスがあった要素へ戻す。Mantine の `Drawer.Content` は `aria-labelledby` を `Drawer.Title` を描いた後の副作用（`titleMounted`）でのみ付けるため、`useId` の値を `Drawer.Root` の `id` に指定して見出しの id（`{id}-title`。Mantine が後で付ける値と同じ）を決め、`Drawer.Content` の callback ref で要素が付いた時点に `aria-labelledby` へその id を設定し、開く途中（一覧を描く前）から見出しを読み上げ名にする'
     unit_tests:
       - name: test_side_panel
         case: 正常
@@ -101,6 +101,30 @@ components:
         condition: '`opened` で描き、`children` に、`useEffect` で自分の要素の `closest(''[role="dialog"]'')` の `aria-labelledby` を記録する確認用の部品を配置する（子の passive effect は Mantine の `titleMounted` による再描画より前に動くため、修正前は `null` が記録される）'
         mock: なし（確認用の部品をテストの中に持つ）
         expected: 記録した `aria-labelledby` が見出しの要素の id で、その要素が見出しの文字列を持つ。修正前の `side-panel.tsx` では失敗する
+      - name: test_side_panel_when_tooltip_opened
+        case: 正常
+        summary: ツールチップが出ているボタンの Esc で閉じる
+        condition: 開いたまま、パネルの外部の `Tooltip` で包んだボタンを押し、ツールチップが出た後に Esc を 1 回押す
+        mock: '`onClose`（`vi.fn`）'
+        expected: '`onClose` が 1 回呼ばれる。修正前の `side-panel.tsx` では失敗する'
+      - name: test_side_panel_when_default_prevented
+        case: 正常
+        summary: 部品が処理した Esc では閉じない
+        condition: 開いた後に `document` へ登録した `keydown` のリスナーが `preventDefault` を呼ぶ状態で、パネルの外部のボタンにフォーカスを移して Esc を押す
+        mock: '`onClose`（`vi.fn`）'
+        expected: 伝播が終わった後も `onClose` が呼ばれない
+      - name: test_side_panel_when_stop_propagation_attribute
+        case: 正常
+        summary: Esc を自分で扱う要素では閉じない
+        condition: '`children` に配置した `data-mantine-stop-propagation="true"` を持つ入力欄にフォーカスを移して Esc を押す'
+        mock: '`onClose`（`vi.fn`）'
+        expected: '`onClose` が呼ばれない'
+      - name: test_side_panel_when_composing
+        case: 正常
+        summary: 変換中の Esc では閉じない
+        condition: '`children` に配置した入力欄で、`isComposing` が `true` の Esc の `keydown` を発生させる'
+        mock: '`onClose`（`vi.fn`）'
+        expected: '`onClose` が呼ばれない'
 refs:
   - to: CMP-155-4
     type: requires

@@ -61,15 +61,23 @@ export const SidePanel = ({
     },
     [titleId],
   );
-  useWindowEvent("keydown", (event) => {
-    if (!opened || event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
-    const target = event.target instanceof Element ? event.target : null;
-    // 入力欄などが自分で Esc を扱う要素（Mantine の約束）
-    if (target?.getAttribute("data-mantine-stop-propagation") === "true") return;
-    const dialog = target?.closest('[role="dialog"]') ?? null;
-    if (dialog !== null && dialog !== contentRef.current) return;
-    onClose();
-  });
+  useWindowEvent(
+    "keydown",
+    (event) => {
+      if (!opened || event.key !== "Escape" || event.isComposing) return;
+      const target = event.target instanceof Element ? event.target : null;
+      // 入力欄などが自分で Esc を扱う要素（Mantine の約束）
+      if (target?.getAttribute("data-mantine-stop-propagation") === "true") return;
+      const dialog = target?.closest('[role="dialog"]') ?? null;
+      if (dialog !== null && dialog !== contentRef.current) return;
+      // 部品が Esc を処理したか（preventDefault）は、伝播が終わるまで決まらない
+      setTimeout(() => {
+        if (!event.defaultPrevented) onClose();
+      });
+    },
+    // 表示中のツールチップが Esc の伝播を止めるため、止まる前に受ける
+    { capture: true },
+  );
   return (
     <Drawer.Root
       id={panelId}
