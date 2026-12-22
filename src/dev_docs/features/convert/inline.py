@@ -37,6 +37,34 @@ ANGLE_BRACKET = re.compile(
     r"|(?P<slashes>\\*)<(?=[a-z/!?])(?!br\s*/?>|!--.*?-->|https?://[^\s<>]+>)",
     re.S | re.I,
 )
+# 自動リンクの URL が手前で終わる文字（空白・山括弧・行内のコードの代わりの文字・全角の句読点と括弧）。文字の集合の中に記載する形式で並べる
+AUTO_LINK_STOP = r"\s<>\0、。，．・：；！？「」『』（）【】〔〕｛｝《》〈〉［］…―｜"
+# mdmark が自動でリンクにする URL（対の無い半角の括弧・引用符の手前まで）とメールアドレス
+AUTO_LINK = (
+    r"(?:(?:https?|ftp)://(?=[^\W_])|mailto:|(?<![\w.])www\.)"
+    rf"""(?:[^{AUTO_LINK_STOP}()\[\]{{}}"']"""
+    rf"|\([^{AUTO_LINK_STOP}()]*\)|\[[^{AUTO_LINK_STOP}\[\]]*\]|\{{[^{AUTO_LINK_STOP}{{}}]*\}}"
+    rf"""|"[^{AUTO_LINK_STOP}"]*"|'[^{AUTO_LINK_STOP}']+'|'(?=[^\W_]))+"""
+    r"|(?<![\w.+-])[\w.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+"
+)
+# 変えない範囲（HTML コメント・URL のリンク・自動リンク・後ろに文字が続く行頭の `*`）か、リンクと画像（`text` だけをエスケープする）か、書式の記号（`symbol`）
+FORMAT_MARK = re.compile(
+    r"<!--.*?-->|<https?://[^\s<>]+>"
+    r"|(?P<open>!?\[)(?P<text>(?:\\.|[^\]\\])*)"
+    r'(?P<close>\]\([^)\s\0]+(?:\s+"[^"]*")?\))'
+    rf"|{AUTO_LINK}"
+    r"|^[ \t]*\*(?=[ \t])(?![* \t]*$)"
+    r"|(?P<symbol>\\|[*_~]|={2,}|\^(?=\[))",
+    re.S | re.M | re.I,
+)
+# 値に記載されたリンクの文字の書式の記号（`symbol`）。エスケープ済みの記号は `\` と一緒に取り出して変えない
+LINK_TEXT_MARK = re.compile(r"\\.|(?P<symbol>[*_~]|={2,}|\^(?=\[))", re.S)
+# 全体が箇条書き・番号・見出し・引用・区切り線の記号だけの行と、`>` の直後に空白以外が続く行の、`\` を入れる位置。番号は数字の後ろ（`lead`）に入れる
+LINE_MARK = re.compile(
+    r"^(?P<lead>[ \t]*(?:\d{1,9}(?=[.)][ \t]*$))?)"
+    r"(?=(?:[-+=]|#{1,6}|-(?:[ \t]*-)+|>(?:[ \t]*>)*|[.)])[ \t]*$|>[^\s])",
+    re.M,
+)
 # 本文の `[名前](id:{文書の ID})`・`[名前](id:{文書の ID}#{項目のパス})`
 ID_LINK = re.compile(r"\[(?P<name>[^\]]*)\]\(id:(?P<id>[^)#\s\0]+)(?:#(?P<item>[^)\0]+))?\)")
 # 本文の `![{代替テキスト}]({パス})` の画像。後ろの `"{タイトル}"` はそのまま残す
@@ -53,15 +81,15 @@ URL_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:")
 ANCHOR_DROP = re.compile(r"[^\w\- ]")
 
 
-def _choices(text: str) -> str | None:
+def _choices(text: str, *, is_markdown: bool) -> str | None:
     """値の全体が値の選択肢なら、値ごとのバッジと説明の行を返却する。"""
     parts = text.split(CHOICE_SEPARATOR)
     matches = [CHOICE.match(part.strip()) for part in parts]
     if not all(matches):
         return None
-    return "\n".join(
-        f"- `badge:{m.group(1)}` {escape_angle_brackets(m.group(2))}" for m in matches if m
-    )
+    # Markdown と定めた値の記号は書式のまま残し、山括弧だけをエスケープする
+    escape = escape_angle_brackets if is_markdown else escape_format_marks
+    return "\n".join(f"- `badge:{m.group(1)}` {escape(m.group(2))}" for m in matches if m)
 
 
 def _tree(match: re.Match[str]) -> str:
@@ -159,6 +187,35 @@ def escape_angle_brackets(text: str) -> str:
     return _outside_blocks(text, lambda block: ANGLE_BRACKET.sub(replace, block))
 
 
+def _escape_symbol(match: re.Match[str]) -> str:
+    """書式の記号の一致なら 1 文字ごとに前へ `\\` を付け、それ以外の一致はそのまま返却する。"""
+    symbol: str | None = match.group("symbol")
+    return match.group(0) if symbol is None else "".join(f"\\{char}" for char in symbol)
+
+
+def _escape_format_mark(match: re.Match[str]) -> str:
+    """`FORMAT_MARK` の一致 1 つをエスケープする。"""
+    # リンクか画像: 文字の部分だけをエスケープする
+    if match.group("open") is not None:
+        text = LINK_TEXT_MARK.sub(_escape_symbol, match.group("text"))
+        return f"{match.group('open')}{text}{match.group('close')}"
+    return _escape_symbol(match)
+
+
+def escape_format_marks(text: str) -> str:
+    """書式の記号と山括弧の前に `\\` を付け、文字として表示する Markdown にする。"""
+    escaped = _outside_code(text, lambda part: FORMAT_MARK.sub(_escape_format_mark, part))
+    # 山括弧を後にかける（先にかけると、山括弧の前に付けた `\\` をもう一度エスケープする）
+    return escape_angle_brackets(escaped)
+
+
+def escape_format_lines(text: str) -> str:
+    """ブロックとして配置しても文字が消えないように、書式の記号と記号だけの行をエスケープする。"""
+    return _outside_blocks(
+        escape_format_marks(text), lambda block: LINE_MARK.sub(r"\g<lead>\\", block)
+    )
+
+
 def heading_anchor(text: str) -> str:
     """見出しの文字列を、その見出しへ飛ぶアンカー（`#` を除く）にする。"""
     return ANCHOR_DROP.sub("", text.strip().lower()).replace(" ", "-")
@@ -225,9 +282,12 @@ def _link_ids(text: str, context: RenderContext) -> str:
     return ID_LINK.sub(replace, text)
 
 
-def rewrite_text(text: str, context: RenderContext, head: DiagramHead) -> str:
-    """文字列の値の中の図・ファイルツリー・手順・Issue 番号・値の選択肢・id のリンクを mdmark の記法に書き換え、山括弧を文字にする。"""
-    choices = _choices(text)
+def rewrite_text(text: str, context: RenderContext, head: DiagramHead, *, is_markdown: bool) -> str:
+    """文字列の値の中の図・ファイルツリー・手順・Issue 番号・値の選択肢・id のリンクを mdmark の記法に書き換え、山括弧を文字にする。
+
+    `is_markdown` が偽（スキーマが Markdown と定めていない値）なら、書式の記号も文字にする。
+    """
+    choices = _choices(text, is_markdown=is_markdown)
     if choices is not None:
         return choices
     text = MERMAID_BLOCK.sub(
@@ -243,7 +303,8 @@ def rewrite_text(text: str, context: RenderContext, head: DiagramHead) -> str:
     if issue_url is not None:
         text = _outside_code(text, lambda part: ISSUE_NUMBER.sub(rf"[#\1]({issue_url}\1)", part))
     # リンクを書き換えた後にかける（先にかけると、`id:` の項目のパスに `\` が入ってリンク先を特定できない）
-    return escape_angle_brackets(rewrite_links(text, context))
+    escape = escape_angle_brackets if is_markdown else escape_format_lines
+    return escape(rewrite_links(text, context))
 
 
 def _image_url(path: str, context: RenderContext) -> str | None:
@@ -322,8 +383,8 @@ def rewrite_links(text: str, context: RenderContext) -> str:
 
 
 def _escape(text: str) -> str:
-    """リンクの文字列の山括弧と `[`・`]` をエスケープする。"""
-    return escape_angle_brackets(text).replace("[", "\\[").replace("]", "\\]")
+    """リンクの文字列の書式の記号・山括弧と `[`・`]` をエスケープする。"""
+    return escape_format_marks(text).replace("[", "\\[").replace("]", "\\]")
 
 
 def link_reference(value: str, context: RenderContext) -> str | None:
