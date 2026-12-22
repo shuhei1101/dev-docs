@@ -119,8 +119,8 @@ constants:
     title: 自動でリンクになる文字列
     container: features/convert/inline.py
     usecase: 文書の取得
-    summary: mdmark が自動でリンクにする URL とメールアドレスに適用する正規表現の一部。URL は、空白・`<`・`>`・全角の句読点と括弧の手前まで。スキームの後ろが英数字で始まらないもの（正規表現の中の `http://(?:` など）は該当しない
-    value: '`r"(?:(?:https?|ftp)://(?=[^\W_])|mailto:|(?<![\w.])www\.)[^\s<>\0、。，．・：；！？「」『』（）【】〔〕｛｝《》〈〉［］…―｜]+|[\w.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+"`'
+    summary: mdmark が自動でリンクにする URL とメールアドレスに適用する正規表現の一部。URL は、`AUTO_LINK_STOP` の文字と、対の無い半角の括弧・引用符の手前まで（対になる括弧・引用符とその中、英数字の前の `'` は含む）。スキームの後ろが英数字で始まらないもの（正規表現の中の `http://(?:` など）は該当しない
+    value: '`rf"""(?:(?:https?|ftp)://(?=[^\W_])|mailto:|(?<![\w.])www\.)(?:[^{AUTO_LINK_STOP}()\[\]{{}}"'']|\([^{AUTO_LINK_STOP}()]*\)|\[[^{AUTO_LINK_STOP}\[\]]*\]|\{{[^{AUTO_LINK_STOP}{{}}]*\}}|"[^{AUTO_LINK_STOP}"]*"|''[^{AUTO_LINK_STOP}'']+''|''(?=[^\W_]))+|(?<![\w.+-])[\w.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+"""`'
   - name: FORMAT_MARK
     title: エスケープする書式の記号と、変えない範囲
     container: features/convert/inline.py
@@ -139,6 +139,12 @@ constants:
     usecase: 文書の取得
     summary: 行の全体が箇条書き・番号・見出し・引用・区切り線の記号のみの行と、`>` の直後に空白以外が続く行の、`\` を入れる位置に該当する正規表現（`re.M`）。番号は数字の後ろ（`lead`）に入れる。`*` のみの行は `FORMAT_MARK` が扱う
     value: '`r"^(?P<lead>[ \t]*(?:\d{1,9}(?=[.)][ \t]*$))?)(?=(?:[-+=]|#{1,6}|-(?:[ \t]*-)+|>(?:[ \t]*>)*|[.)])[ \t]*$|>[^\s])"`'
+  - name: AUTO_LINK_STOP
+    title: 自動リンクの URL に含まない文字
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: '`AUTO_LINK` の URL が手前で終わる文字（空白・`<`・`>`・`CODE_MASK`・全角の句読点と括弧）を、正規表現の文字の集合の中に記載する形式で並べたもの'
+    value: '`r"\s<>\0、。，．・：；！？「」『』（）【】〔〕｛｝《》〈〉［］…―｜"`'
 functions:
   - name: rewrite_text
     title: 本文の書き換え
@@ -786,9 +792,9 @@ functions:
       - name: test_escape_format_marks_when_after_url
         case: 正常
         summary: URL の後ろの記号と、URL でない文字列
-        condition: '`https://example.com/a_b、**z**`・`http://(?:127\.0|localhost)`'
+        condition: '`https://example.com/a_b、**z**`・`(https://example.com/a_b)**z**`・`"https://example.com/a_b"**z**`・`https://example.com/(a_b)c_d|e_f`・`http://(?:127\.0|localhost)`'
         mock: なし
-        expected: '`https://example.com/a_b、\*\*z\*\*`・`http://(?:127\\.0|localhost)`'
+        expected: '`https://example.com/a_b、\*\*z\*\*`・`(https://example.com/a_b)\*\*z\*\*`・`"https://example.com/a_b"\*\*z\*\*`・`https://example.com/(a_b)c_d|e_f`・`http://(?:127\\.0|localhost)`'
       - name: test_escape_format_marks_when_link
         case: 正常
         summary: リンクと画像の文字
@@ -864,5 +870,5 @@ notes:
     | `escape_format_marks`（書式の記号のエスケープ） | 記号・書式・強調・エスケープ・`escape` | `escape_angle_brackets`（山括弧のエスケープ）、`_escape`（リンクの文字の `[`・`]`）、`_escape_cell`（セルの縦線と改行） | 別途新規作成。スキーマが Markdown と定めた値には山括弧のみのエスケープが要るため、`escape_angle_brackets` は広げずに呼ぶ。コードの範囲は `_outside_code` を使用する |
     | `escape_format_lines`（書式の行のエスケープ） | 行頭・箇条書き・記号のみ・エスケープ | `escape_format_marks`、markdown.py の `BLOCK_START`（値の先頭がブロックの記法かの判定） | 別途新規作成。表のセル・見出し・リンクの文字では行頭の記号が消えないため、`escape_format_marks` と分ける。`BLOCK_START` は後ろに空白が続く記号に該当し、記号のみの行に該当しない |
     | `FORMAT_MARK`・`LINK_TEXT_MARK`・`LINE_MARK` | 記号・正規表現・`re.compile` | `ANGLE_BRACKET`、`RELATIVE_LINK`・`IMAGE_LINK`（リンクと画像の書き換え） | 別途新規作成。`RELATIVE_LINK`・`IMAGE_LINK` はパスを書き換える相手を 1 種類ずつ取り出すもので、ほかの範囲と先に現れた順に判定できない |
-    | `AUTO_LINK` | URL・自動リンク・メールアドレス・`https?://` | `ANGLE_BRACKET` の `<https?://…>`、`URL_SCHEME`（パスのスキームの判定） | 別途新規作成。山括弧で囲まない URL の範囲を判定するものが無い |
+    | `AUTO_LINK`・`AUTO_LINK_STOP` | URL・自動リンク・メールアドレス・`https?://` | `ANGLE_BRACKET` の `<https?://…>`、`URL_SCHEME`（パスのスキームの判定） | 別途新規作成。山括弧で囲まない URL の範囲を判定するものが無い |
     | `ANGLE_BRACKET` | 山括弧・正規表現・`re.compile` | `INLINE_CODE` | 別途新規作成。行内のコードの範囲は `INLINE_CODE` を組み込んで使用する |
