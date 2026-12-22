@@ -402,8 +402,11 @@ test.describe("文書の一覧", () => {
 
   // page のクリックで、ID に `#` を含む文書を開く（正常系）
   test("sidebar_click_when_path_has_hash", async ({ page }) => {
+    // 準備
     const api = await openDoc(page, "/sample/rules/rules.yaml%230", withHashDocs);
+    // 実行
     await page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "ルール 1" }).click();
+    // 検証
     await expect(page).toHaveURL(/\/sample\/rules\/rules\.yaml%231$/);
     await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "ルール 1" })).toBeVisible();
     expect(api.callsOf("document").at(-1)?.request.path).toBe("rules/rules.yaml#1");
@@ -411,7 +414,9 @@ test.describe("文書の一覧", () => {
 
   // ID に `#` を含む文書の URL を直接開くと、その文書を出して現在地にする（正常系）
   test("open_url_when_path_has_hash", async ({ page }) => {
+    // 実行
     const api = await openDoc(page, "/sample/rules/rules.yaml%230", withHashDocs);
+    // 検証
     await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "ルール 0" })).toBeVisible();
     await expect(
       page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "ルール 0" }),
