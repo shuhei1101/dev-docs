@@ -399,6 +399,51 @@ ANGLE_KEPT = """\
 ````"""
 # 100 文字を超える値の、`<cmd>` の後ろの文字列
 ANGLE_LONG_TAIL = " を押す" + "あ" * 120
+SYMBOL_SCHEMA = """\
+type: object
+title: 記号の文書
+properties:
+  id: {type: string, title: ID}
+  name: {type: string, title: 名前}
+  keys:
+    title: キー
+    x-heading: キー
+    x-shape: table
+    items:
+      properties:
+        key: {title: 番号}
+        value: {title: 値}
+        remark: {title: 備考, contentMediaType: text/markdown}
+  patterns: {type: array, title: パターン, x-heading: パターン, x-shape: list}
+  spec:
+    type: object
+    title: 仕様
+    x-heading: 仕様
+    x-shape: attributes
+    properties: {pattern: {title: 正規表現}, detail: {title: 詳細}}
+  text: {type: string, title: 段落, x-heading: 段落}
+  kept: {type: array, title: 変えない記載, x-heading: 変えない記載, x-shape: list}
+  body: {type: string, title: 本文, x-heading: 本文, contentMediaType: text/markdown}
+  notes:
+    type: object
+    title: 補足
+    x-heading: 補足
+    additionalProperties: {type: string, contentMediaType: text/markdown}
+  titled: {title: 題名を持つ項目}
+  rules:
+    title: 規則
+    x-heading: 規則
+    x-shape: sections
+    x-key: name
+    items:
+      properties: {name: {type: string, title: 名前}, detail: {type: string, title: 説明}}
+allOf:
+  - properties:
+      titled: {type: string, contentMediaType: text/markdown}
+      untitled: {type: string, contentMediaType: text/markdown}
+"""
+# 100 文字を超える値の、`**/src/**/*.ts` の後ろの文字列
+SYMBOL_LONG_TAIL = " を参照" + "あ" * 120
 
 
 def _maps(markdown: str) -> list[tuple[list[str], PlainDict]]:
@@ -2489,3 +2534,130 @@ def test_normal_when_angle_brackets_in_value(
         in linked_markdown
     )
     assert linked.json()["conversionError"] is None
+
+
+def _symbol_source() -> IndexSource:
+    """書式の記号を持つ文書 `symbol` と、その見出しを指す文書 `doc-1` を持つ配信元を作る。"""
+    symbol = doc(
+        "symbol",
+        "symbol/symbol.yaml",
+        kind="symbol",
+        data={
+            "id": "symbol",
+            "name": "記号",
+            "keys": [
+                {"key": "glob", "value": "**/src/**/*.ts", "remark": r"**重要** a \| b"},
+                {"key": "file", "value": "__main__.py", "remark": "-"},
+                {"key": "regex", "value": r"re:\|\s*x\.py$", "remark": "-"},
+                {"key": "strike", "value": "~~old~~.log", "remark": "-"},
+                {"key": "mark", "value": "a==b and c==d", "remark": "-"},
+                {"key": "footnote", "value": "^[a-z]+$", "remark": "-"},
+                {"key": "any", "value": "*", "remark": "-"},
+            ],
+            "patterns": [
+                "**/src/**/*.ts",
+                "__main__.py",
+                r"re:\|\s*x\.py$",
+                "~~old~~.log",
+                "a==b and c==d",
+                "^[a-z]+$",
+                "*",
+                "-",
+                "1.",
+                ">= 0",
+            ],
+            "spec": {
+                "pattern": r"re:\|\s*x\.py$",
+                "detail": f"**/src/**/*.ts{SYMBOL_LONG_TAIL}",
+            },
+            "text": "**/src/**/*.ts",
+            "kept": [
+                "https://example.com/a_b_c",
+                "www.example.com/a_b",
+                "a_b@example.com",
+                "[a_b](https://example.com/a_b)",
+                "`**/*.md`",
+            ],
+            "body": r"本文 **重要** a \| b",
+            "notes": {"前提": r"前提 **重要** a \| b"},
+            "titled": r"題名あり **重要** a \| b",
+            "untitled": r"題名なし **重要** a \| b",
+            "rules": [{"name": "__main__.py", "detail": "起動"}],
+        },
+    )
+    linked = doc(
+        "doc-1",
+        "docs/doc-1.yaml",
+        data={
+            "id": "doc-1",
+            "name": "文書 1",
+            "description": "[起動](id:symbol#rules[__main__.py])",
+            "items": [{"key": "k1", "label": "symbol#rules[__main__.py]"}],
+        },
+    )
+    rows = [
+        row("sample", ["docs/*.yaml"]),
+        row("symbol", ["symbol/*.yaml"], as_mapping(load_yaml(SYMBOL_SCHEMA))),
+    ]
+    return IndexSource(documents=rows, docs={None: _sample(symbol, doc_1=linked)})
+
+
+def test_normal_when_symbols_in_value(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """スキーマが Markdown と定めていない値にある書式の記号をエスケープし、Markdown と定めた値・リンク・URL・コードの中は変えない（正常系）。"""
+    # 準備
+    real_index.serve("sample", _symbol_source())
+    env = make_server(real_index)
+    # 実行
+    symbol = env.client.get("/_api/sources/sample/docs/symbol/symbol")
+    linked = env.client.get("/_api/sources/sample/docs/docs/doc-1")
+    # 検証
+    markdown = cast("str", symbol.json()["markdown"])
+    assert symbol.status_code == 200
+    assert symbol.json()["conversionError"] is None
+    lines = markdown.splitlines()
+    # 箇条書き
+    assert r"- \*\*/src/\*\*/\*.ts" in lines
+    assert r"- \_\_main\_\_.py" in lines
+    assert r"- re:\\|\\s\*x\\.py$" in lines
+    assert r"- \~\~old\~\~.log" in lines
+    assert r"- a\=\=b and c\=\=d" in lines
+    assert r"- \^[a-z]+$" in lines
+    assert r"- \*" in lines
+    assert r"- \-" in lines
+    assert r"- 1\." in lines
+    assert r"- \>= 0" in lines
+    # 表のセル（Markdown と定めた列の `**重要**` は変わらない）
+    assert r"| glob | \*\*/src/\*\*/\*.ts | **重要** a " in markdown
+    assert r"| file | \_\_main\_\_.py |" in markdown
+    assert r"| regex | re:\\\|\\s\*x\\.py$ |" in markdown
+    assert r"| strike | \~\~old\~\~.log |" in markdown
+    assert r"| mark | a\=\=b and c\=\=d |" in markdown
+    assert r"| footnote | \^[a-z]+$ |" in markdown
+    assert r"| any | \* |" in markdown
+    # 「項目 / 値」の表と、100 文字を超える値のセル・行の詳細
+    assert r"| 正規表現 | re:\\\|\\s\*x\\.py$ |" in markdown
+    assert r"| 詳細 | \*\*/src/\*\*/\*.ts を参照あ" in markdown
+    assert re.search(r"^\| 詳細 \| .* を参照あ+… \|$", markdown, re.M)
+    assert (rf"\*\*/src/\*\*/\*.ts{SYMBOL_LONG_TAIL}" "\n\n<!-- /row-detail -->") in markdown
+    # 本文の段落・見出し
+    assert r"\*\*/src/\*\*/\*.ts" in lines
+    assert r"### \_\_main\_\_.py" in lines
+    # Markdown と定めた項目・`additionalProperties` のキー・`allOf` の要素で定めた項目
+    assert r"本文 **重要** a \| b" in markdown
+    assert r"前提 **重要** a \| b" in markdown
+    assert r"題名あり **重要** a \| b" in markdown
+    assert r"題名なし **重要** a \| b" in markdown
+    # URL・メールアドレス・行内のコードは変わらず、リンクは文字のみエスケープする
+    assert "- https://example.com/a_b_c" in lines
+    assert "- www.example.com/a_b" in lines
+    assert "- a_b@example.com" in lines
+    assert r"- [a\_b](https://example.com/a_b)" in lines
+    assert "- `**/*.md`" in lines
+    # 見出しを指す `id:` のリンクと参照の項目
+    linked_markdown = cast("str", linked.json()["markdown"])
+    assert linked.status_code == 200
+    assert linked.json()["conversionError"] is None
+    assert "[起動](../symbol/symbol.yaml#__main__py)" in linked_markdown
+    assert r"[記号 / rules\[\_\_main\_\_.py\]](../symbol/symbol.yaml#__main__py)" in linked_markdown
