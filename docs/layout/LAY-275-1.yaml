@@ -25,11 +25,8 @@ entries:
     children:
       - type: folder
         name: workflows
-        contents: GitHub Pages への配信と、テストをランナーで回すワークフロー
+        contents: テストをランナーで回すワークフロー
         children:
-          - type: file
-            name: pages.yml
-            contents: develop への push で build_pages.py を実行し、出力を Pages へ配信するワークフロー
           - type: file
             name: test.yml
             contents: テストの層をランナーで回し、develop で依存とブラウザのキャッシュを作るワークフロー
@@ -71,7 +68,14 @@ entries:
         contents: 種類ごとの文書（architecture・layout・module・scenario など。中はフラットで、目次の index.yaml を持つ）
       - type: folder
         name: guide
-        contents: 公開ドキュメント（Markdown）と files.yml
+        contents: 公開ドキュメント。機能ごとのフォルダの手順書と、目次の index.yaml
+        children:
+          - type: folder
+            name: '{feature}'
+            contents: 機能 1 つの手順書と目次。サイドバーのグループ 1 つになる
+            naming:
+              - guide-{operation}.yaml
+              - index.yaml
       - type: folder
         name: mock
         contents: モック画面（画面 1 つ = 1 フォルダ）
@@ -181,14 +185,14 @@ entries:
             contents: プラグインのスキル（global-setup）
   - type: folder
     name: scripts
-    contents: 反映作業のスクリプトが呼ぶ共通のスクリプトと、Pages の公開ページの生成のスクリプトと、常駐サーバーを起動し直すスクリプト
+    contents: 反映作業のスクリプトが呼ぶ共通のスクリプトと、手順書の変換のスクリプトと、常駐サーバーを起動し直すスクリプト
     used_by:
-      - MOD-192-1#
+      - MOD-497-1#
       - MOD-266-1#
     children:
       - type: file
-        name: build_pages.py
-        contents: 公開の Markdown と判定フローチャートを mdmark の build で 1 枚の HTML にまとめる
+        name: guide_markdown.py
+        contents: 手順書の YAML 1 件をテンプレートのセクション順の Markdown にする
       - type: file
         name: dev-docs-restart-resident.sh
         contents: 常駐サーバーを起動し直す
@@ -276,7 +280,7 @@ entries:
         contents: 画面の比較の基準の画像（ブラウザ・画面の種類・画面ごと）
   - type: folder
     name: tmp
-    contents: レビューのスクリーンショットと、Storybook・公開ページのビルドの出力
+    contents: レビューのスクリーンショットと、Storybook のビルドの出力
     children:
       - type: file
         name: .gitignore
