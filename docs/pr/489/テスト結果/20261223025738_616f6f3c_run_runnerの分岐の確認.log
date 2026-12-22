@@ -1,0 +1,36 @@
+TP-155-1 の TL-1 の run_runner を、gh と sleep を差し替えて実行した結果
+limit のみ、上限の 21900 秒を 2 秒に置き換えて実行した
+
+== 差し替えた gh
+#!/usr/bin/env bash
+S=$FAKE_DIR; echo "$*" >> $S/calls
+c(){ n=$(($(cat $S/$1 2>/dev/null || echo 0)+1)); echo $n > $S/$1; echo $n; }
+case "$1 $2" in
+ "workflow run") echo "https://github.com/x/y/actions/runs/1" ;;
+ "api "*) exit 0 ;;
+ "run watch") n=$(c watch); [ "$CASE" = resume ] && [ $n = 1 ] && exit 1; [ "$CASE" = failure ] && exit 1; [ "$CASE" = limit ] && exit 1; exit 0 ;;
+ "run view")
+   if [[ "$*" == *--log* ]]; then n=$(c log); [ "$CASE" = logretry ] && [ $n = 1 ] && exit 1; [ "$CASE" = logfail ] && exit 1; echo LOG; exit 0; fi
+   n=$(c view)
+   case $CASE in
+     resume) if [ $n = 1 ]; then echo "in_progress "; else echo "completed success"; fi ;;
+     viewerr) [ $n = 1 ] && exit 1; echo "completed success" ;;
+     failure) echo "completed failure" ;;
+     limit) echo "in_progress " ;;
+     *) echo "completed success" ;;
+   esac ;;
+esac
+
+== 差し替えた sleep
+#!/bin/sh
+echo "sleep $1" >> $FAKE_DIR/calls
+exec /bin/sleep 0.2
+
+== 結果（watch・view・log は gh の呼び出し回数、sleep30 は sleep 30 の回数）
+[normal] rc=0 watch=1 view=1 log=1 sleep30=0 out=LOG err=
+[resume] rc=0 watch=2 view=2 log=1 sleep30=1 out=LOG err=
+[viewerr] rc=0 watch=2 view=2 log=1 sleep30=1 out=LOG err=
+[failure] rc=1 watch=1 view=1 log=1 sleep30=0 out=LOG err=
+[limit] rc=1 watch=8 view=8 log=0 sleep30=7 out= err=実行 1 が 21900 秒で終わりません
+[logretry] rc=0 watch=1 view=1 log=2 sleep30=1 out=LOG err=
+[logfail] rc=1 watch=1 view=1 log=3 sleep30=2 out= err=実行 1 のログを 3 回取得できません
