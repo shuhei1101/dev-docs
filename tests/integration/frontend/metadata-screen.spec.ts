@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page, Route } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
+import { boxOf } from "./support/geometry";
 import { expect, test } from "./support/test";
 
 const SOURCE = "sample";
@@ -53,7 +54,21 @@ const row = (id: string, values: Row["values"], overrides: Partial<Row> = {}): R
   ...overrides,
 });
 
-const metadataResponse = (overrides: { rulesServed?: boolean; baseCommit?: string; tags?: string[] } = {}) => ({
+/** 行を追加・編集できる索引の種類（エントリは ID のキーを持たず、行の ID は `rules.yaml#{番号}`） */
+const editableRules = (rules: string[]) =>
+  kind("rules", "rule-inject の索引", {
+    columns: [column("rule", "規約"), column("paths", "適用するパス", { type: "list" }), column("tools", "ツール", { type: "list" })],
+    canAdd: true,
+    canDelete: true,
+    createKind: "rule_index",
+    rows: rules.map((rule, index) =>
+      row(`rules.yaml#${String(index)}`, { rule, paths: ["**/*.py"], tools: [] }, { docKind: "rule_index", docPath: "rules.yaml" }),
+    ),
+  });
+
+const metadataResponse = (
+  overrides: { rulesServed?: boolean; baseCommit?: string; tags?: string[]; rules?: ReturnType<typeof kind> } = {},
+) => ({
   source: SOURCE,
   branch: "develop",
   baseCommit: overrides.baseCommit ?? BASE_COMMIT,
@@ -76,12 +91,13 @@ const metadataResponse = (overrides: { rulesServed?: boolean; baseCommit?: strin
       columns: [column("path", "文書", { editable: false }), column("tags", "タグ", { type: "list" })],
       rows: [row("n1", { path: "docs/note/n1.yaml", tags: overrides.tags ?? ["topic:a"] })],
     }),
-    overrides.rulesServed === false
+    overrides.rules ??
+    (overrides.rulesServed === false
       ? kind("rules", "rule-inject の索引", { served: false, hint: "documents:\n  - id: rule_index\n    paths: [rules.yaml]\n    records: rules" })
       : kind("rules", "rule-inject の索引", {
           columns: [column("rule", "規約"), column("paths", "適用するパス", { type: "list" })],
           rows: [row("r1", { rule: "docs/rule/a.yaml", paths: ["**/*.py"] }, { docKind: "rule_index", docPath: "rules.yaml", editable: false })],
-        }),
+        })),
     kind("config", "配信元の設定", {
       columns: [column("id", "種類", { editable: false })],
       rows: [row("note", { id: "note" }, { docKind: null, docPath: null, version: null, editable: false })],
@@ -285,6 +301,61 @@ test.describe("編集・差分確認・コミット", () => {
     await page.getByRole("textbox", { name: "ID" }).fill("Bad ID");
     await page.getByRole("button", { name: "追加", exact: true }).click();
     await expect(page.getByRole("button", { name: "レビュー中", exact: true })).toBeVisible();
+  });
+
+  // 索引の行の追加は、ID の代わりに規約を入力し、識別用の ID の変更として送信する（正常系）
+  test("add_rule_row", async ({ page }) => {
+    // 準備
+    const api = await open(page, { metadata: metadataResponse({ rules: editableRules(["docs/rule/a.yaml"]) }) });
+    await page.getByRole("tab", { name: /rule-inject の索引/ }).click();
+    // 実行（追加の行を開く）
+    await page.getByRole("button", { name: "行追加" }).click();
+    // 検証（入力欄）
+    const rule = page.getByRole("textbox", { name: "規約", exact: true });
+    await expect(rule).toBeFocused();
+    await expect(rule).toHaveValue("");
+    await expect(page.getByRole("textbox", { name: "ID", exact: true })).toHaveCount(0);
+    // 実行（追加と差分確認）
+    await rule.fill("  docs/rule/c.yaml  ");
+    await page.getByRole("textbox", { name: "適用するパス", exact: true }).fill("**/*.ts, **/*.tsx");
+    await page.getByRole("button", { name: "追加", exact: true }).click();
+    await expect(kindTable(page, "rule-inject の索引").getByRole("cell", { name: "docs/rule/c.yaml", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "レビュー中 1 件" }).click();
+    await panel(page).getByRole("button", { name: "差分確認" }).click();
+    // 検証（送信した変更）
+    await expect.poll(() => api.commits.length).toBe(1);
+    expect(api.commits[0]?.["edits"]).toMatchObject([
+      {
+        kind: "rules",
+        op: "add",
+        docId: "new-1",
+        docKind: "rule_index",
+        values: { rule: "docs/rule/c.yaml", paths: ["**/*.ts", "**/*.tsx"] },
+      },
+    ]);
+  });
+
+  // 空と空白のみの規約は入力欄の下に入力エラーを出し、変更にしない（異常系）
+  test("add_rule_row_blank", async ({ page }) => {
+    // 準備
+    await open(page, { metadata: metadataResponse({ rules: editableRules(["docs/rule/a.yaml"]) }) });
+    await page.getByRole("tab", { name: /rule-inject の索引/ }).click();
+    await page.getByRole("button", { name: "行追加" }).click();
+    const rule = page.getByRole("textbox", { name: "規約", exact: true });
+    const error = page.getByText("規約を入力してください", { exact: true });
+    // 実行・検証（空）
+    await page.getByRole("button", { name: "追加", exact: true }).click();
+    await expect(error).toBeVisible();
+    // 実行・検証（空白のみ）
+    await rule.fill("   ");
+    await page.getByRole("button", { name: "追加", exact: true }).click();
+    await expect(error).toBeVisible();
+    await expect(page.getByRole("button", { name: "レビュー中", exact: true })).toBeVisible();
+    // 検証（エラーの位置と、文字のコントラスト）
+    const input = await boxOf(rule);
+    expect((await boxOf(error)).y).toBeGreaterThanOrEqual(input.y + input.height);
+    const result = await new AxeBuilder({ page }).include("mdmark-table").withRules(["color-contrast"]).analyze();
+    expect(result.violations.map((violation) => violation.id)).toEqual([]);
   });
 
   // 編集中の変更を再読み込みしても残す（正常系）
@@ -593,6 +664,21 @@ test.describe("本文の幅", () => {
     expect(table.width).toBeGreaterThan(1152);
     expect(table.width).toBeGreaterThanOrEqual(1920 - 32 - 4);
     expect(table.width).toBeLessThanOrEqual(1920 - 32);
+  });
+
+  // 201 行目以降の切れ目の無い長い値は、セルの中で折り返して隣の列に重ねない（正常系）
+  test("long_value_after_measured_rows", async ({ page }) => {
+    // 準備
+    const long = `docs/rule/${"r".repeat(600)}.yaml`;
+    const rules = [...Array.from({ length: 200 }, (_, index) => `docs/rule/${String(index)}.yaml`), long];
+    await open(page, { metadata: metadataResponse({ rules: editableRules(rules) }) });
+    // 実行
+    await page.getByRole("tab", { name: /rule-inject の索引/ }).click();
+    const cell = kindTable(page, "rule-inject の索引").getByRole("cell", { name: long, exact: true });
+    await cell.scrollIntoViewIfNeeded();
+    // 検証
+    const overflow = await cell.evaluate((element) => element.scrollWidth - element.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 
   // 絞り込みの入力欄は 24rem までの幅にする（正常系）
