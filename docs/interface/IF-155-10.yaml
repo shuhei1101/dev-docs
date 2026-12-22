@@ -1263,6 +1263,83 @@ flows:
     expected:
       - タブ `主題のタグ` の `items` が group `a`（文書 1・文書 2）・group `b`（文書 3）
     test: test_normal_when_nav_grouped_by_main_tag_path
+  - name: 正常系（変換スクリプトの出力のリンクと画像を書き換える）
+    summary: '`converters[]` の出力の `id:` のリンク・画像・配信していない先へのリンクを、スキーマ駆動の変換の本文と同じ規則で書き換える'
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 項目を見出しにする変換
+        description: custom の `converters[]` に、文書の `items[]` の `group` と `name` を見出し、`body` を本文にし（続く項目の `group` が同じなら、`group` の見出しは最初の 1 回のみ）、`related[]` の文書の ID を `[{ID}](id:{ID})` のリンクの一覧にするスクリプトを追加し、種類 `notes` がそれを指す。`project-index.yaml` の `github.repository` に `example/custom` を記載する
+        notes: 'custom は正常系（配信元の変換を使う）の配信元。`notes` のスキーマの `items` は `x-shape: sections`・`x-key: name` で、`group` は `x-hidden: true`'
+      - name: リンクと画像を持つ文書
+        description: 種類 `notes` の文書 10 の `items[]` の `body` に、`[文書 11](id:{文書 11 の ID})`・`[項目](id:{文書 11 の ID}#detail-01)`・`[無い文書](id:no-such-doc)`・`[設定](../project-index.yaml)`・`![図](./assets/fig.png)` を配置し、`related[]` に `plain/{plain の文書の ID}` を記載する
+        notes: plain は正常系（nav が無い）の配信元。文書 11 は種類 `notes` の、`id` が `detail-01` の項目を持つ文書
+      - name: 記述例のコード
+        description: 文書 10 の `body` に、行内のコード `` `[コード](id:{文書 11 の ID})` `` と、`[ブロック](id:{文書 11 の ID})` を記載した 3 つのバッククォートのコードブロックを中に持つ、4 つのバッククォートのコードブロックを配置する
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/custom/docs/{文書 10 のパス}
+        E->>PI: 文書の取得
+        PI-->>E: スクリプトが出した Markdown
+        E->>PI: スクリプトの Markdown が指す別の配信元 plain の文書の一覧の取得
+        E->>E: スクリプトの Markdown のリンクと画像を書き換える
+        E-->>C: 200（文書 10）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`markdown` に、文書 11 の相対パスを指す `[文書 11](…)` がある'
+      - '`markdown` に、文書 11 の相対パスに `#detail-01` を付けた `[項目](…#detail-01)` がある'
+      - スクリプトが `related[]` から組み立てたリンクが `/plain/{plain の文書のパス}` を指す
+      - '`[設定](…)` が `https://github.com/example/custom/blob/{既定のブランチの commit}/project-index.yaml` を指す'
+      - '`![図](…)` が `/_api/sources/custom/files/docs/assets/fig.png?ref={既定のブランチの commit}` を指す'
+      - '`[無い文書](id:no-such-doc)` と、行内のコードと 4 つのバッククォートのコードブロックの中のリンクは書き換わらない'
+    test: test_normal_when_custom_converter_link_resolved
+  - name: 正常系（変換スクリプトの文書の項目の見出しを返却する）
+    summary: '`converters[]` を指す種類の文書の項目の `id` から、本文の見出しの ID への対応を返却する'
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 見出しが重なる文書
+        description: 文書 11 の名前を `準備` にし、`items[]` に、`id` が `prepare-01`・`group` が `詳細の手順`・`name` が `準備` の項目、`id` が `detail-01`・`group` と `name` がどちらも `詳細の手順` の項目、`id` が `check-01`・`group` と `name` がどちらも `確認` で `group` の見出しの直後に項目の見出しが続く項目を、この順に配置する
+        notes: 文書 11 は正常系（変換スクリプトの出力のリンクと画像を書き換える）の文書。見出し `詳細の手順` と `確認` は、それぞれ `group` と項目の 2 か所に出る。見出し `準備` は、先頭の見出し 1 と項目の 2 か所に出る
+      - name: 見出しにならない項目
+        description: スクリプトは、`id` が `hidden-01` の項目を出力しない。文書 11 の `prepare-01` と `detail-01` の間に `hidden-01` を配置する
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/custom/docs/{文書 11 のパス}
+        E->>PI: 文書の取得
+        PI-->>E: 文書の値とスクリプトが出した Markdown
+        E->>E: 項目を順にたどり、Markdown の見出しと照合する
+        E-->>C: 200（itemAnchors つき）
+        C->>E: GET /_api/sources/sample/docs/{文書 1 のパス}
+        E-->>C: 200（itemAnchors は空）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`itemAnchors` が、`prepare-01` を `準備`、`detail-01` を `詳細の手順-1`、`check-01` を `確認-1` に対応させる'
+      - '`itemAnchors` に `hidden-01` が無い'
+      - スキーマ駆動で変換する sample の文書 1 の `itemAnchors` が空
+    test: test_normal_when_item_anchors_returned
 lead: '配信元の文書を変換した Markdown とタブ・サイドバー・差分の項目・画面の状態を返却する文書の取得の入出力を定め、文書の取得を修正するときに参照する。'
 identifier: get_document
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
@@ -1461,6 +1538,10 @@ response:
     type: str | None
     description: 返却した文書の行（`documents[]` の 1 行）の `title`
     notes: '`title` を持たない行は行の ID（`nav` が無いときのタブの名前と同じ）、文書の行を持たない検討事項の文書は `null`、YAML を読み込めない文書は `conversionError.kind` の行の `title`（行が無ければ `conversionError.kind`）。画面は `nav` に並べていない文書のパンくずと文書の情報の種類に出す'
+  - name: itemAnchors
+    type: dict[str, str]
+    description: 項目の `id` から、本文でその項目の見出しに付く ID（`#` を除く）への対応
+    notes: 制約「項目の見出しの対応」。`converters[]` を指さない種類の文書と、`markdown` が `null` の応答は空
 response_notes: '本文の描画（mdmark）・リンクの組み立て・コメント・本文の差分の強調は画面が持つ。差分の強調は、`ref` を `diff.base` にして取った `markdown` を mdmark の `baseMarkdown` に指定して付ける。'
 status_codes:
   - code: '200'
@@ -1510,8 +1591,8 @@ constraints:
     constraint: '`x-diagram: er` の実体を `erDiagram` の実体にする。`columns` を持たない実体は、同じ文書の `tables[]` のうち `title` が実体の `name` に該当するテーブルの `columns` から列（`name`・`type`・主キー・外部キー）を作る。関連は `from_cardinality`・`to_cardinality`（`1`・`0..1`・`1..n`・`0..n`）を両端の多重度にし、`to_column` の列のコメントを `参照: {from の実体}.{from_column}` にして線をその列につなぐ。列の説明は補足の `notes` に入れる'
     notes: 両端の列のどちらかが実体の列に無い関連と、多重度が 4 つの値に無い関連は `erDiagram` に出さず、図の元データの表にだけ残す。mdmark は関連の端の列を、コメントが `参照:` の FK の列から先に選ぶ
   - item: 本文の id のリンク
-    constraint: 'スキーマ駆動の変換で、Markdown の文字列の値のうちコードブロック・行内のコードの外の `[名前](id:{文書の ID})` を、同じ配信元のその文書への相対パスのリンクにする。`[名前](id:{文書の ID}#{項目のパス})` は、項目のパスがリンク先の文書で見出しになる項目（`x-heading` を持つ項目、`x-shape: sections` の要素）を指すとき、その見出しのアンカーを付ける。型 `ref` の値のリンクも同じアンカーを付ける'
-    notes: どの文書の ID にも該当しないリンクは書き換えず、警告も出さない。見出しにならない項目を指すリンクはアンカーを付けずに文書を指す。`converters[]` の出力と Markdown の本文の文書は書き換えない
+    constraint: 'スキーマ駆動の変換の Markdown の文字列の値と、`converters[]` の出力の、コードブロック・行内のコードの外の `[名前](id:{文書の ID})` を、同じ配信元のその文書への相対パスのリンクにする。`[名前](id:{文書の ID}#{項目のパス})` は、項目のパスがリンク先の文書で見出しになる項目（`x-heading` を持つ項目、`x-shape: sections` の要素）を指すとき、その見出しのアンカーを付ける。型 `ref` の値のリンクも同じアンカーを付ける'
+    notes: どの文書の ID にも該当しないリンクは書き換えず、警告も出さない。見出しにならない項目を指すリンクはアンカーを付けずに文書を指す。Markdown の本文の文書は書き換えない。`converters[]` の出力の Mermaid の `click` の `id:` は、コードブロックの中のため書き換えない
   - item: 手で記載した page と auto の重なり
     constraint: 同じタブの中で、手で記載した `page`（`group` の中を含む）が指す文書を `auto` の結果から除く。手で記載した `group`・`page` の並びは変えない
     notes: '-'
@@ -1547,20 +1628,29 @@ constraints:
     constraint: '`edit` を返却する要求では、端末の設定（`GET /settings/sources`）を、配信元の設定・リビジョン・文書の一覧と同時に問い合わせる。`edit.baseCommit` はリビジョンの一覧の `defaultRef` の行の `commit`、`edit.version` は文書の一覧の同じ文書の `version` にし、文書はそのコミットをリビジョンにして取得する'
     notes: '`edit.source`・`blocks[].value` と `edit.baseCommit` を同じコミットの内容にする'
   - item: 配信元をまたぐ id のリンク
-    constraint: 本文の id のリンクと図の `id:` のうち、`id:` の後ろが `{配信元の ID}/{文書の ID}` で、`/` より前が配信中の配信元の ID に該当するものを、その配信元の `default_ref` の文書の一覧から文書のパスを検索し、`/{配信元の ID}/{文書のパス}`（項目のパスは同じ配信元と同じ規則のアンカーを付ける）のリンクにする。リンク先にリビジョンを付けない。文書の一覧は文書の一覧の保持を使用する
+    constraint: 本文の id のリンク（`converters[]` の出力では、スクリプトが組み立てたリンクを含む）と図の `id:` のうち、`id:` の後ろが `{配信元の ID}/{文書の ID}` で、`/` より前が配信中の配信元の ID に該当するものを、その配信元の `default_ref` の文書の一覧から文書のパスを検索し、`/{配信元の ID}/{文書のパス}`（項目のパスは同じ配信元と同じ規則のアンカーを付ける）のリンクにする。リンク先にリビジョンを付けない。文書の一覧は文書の一覧の保持を使用する
     notes: 配信中でない配信元・無い文書を指すリンクは書き換えず、警告も出さない。`/` より前が配信元の ID に該当しない `id:` は同じ配信元の文書の ID として今のまま解決する。リンク先の配信元への問い合わせは、本文に配信元をまたぐ `id:` がある場合のみ送信し、文書の取得の制限時間に含める。その問い合わせが失敗しても、リンクを書き換えずに 200 を返却する
   - item: 本文の画像
-    constraint: スキーマ駆動の変換の Markdown の文字列の値と、Markdown の本文の文書の、コードブロック・行内のコードの外の `![{代替テキスト}]({相対パス})` を、文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダを基準に配信元の直下からのパスへ解決し、`/_api/sources/{source}/files/{パス}?ref={commit}` にする。`{commit}` はリビジョンを解決した commit（リビジョンの一覧の `commit` の値。解決できない場合は指したリビジョン）。リビジョンの一覧の `git` が `false` の配信元（Git 管理外・読み書きの方法が `disk`）は `?ref=` を付けない
-    notes: スキーム（`https:` など）を持つパス・`/` で始まるパス・配信元のフォルダの外へ出るパスは書き換えない。`converters[]` の出力は書き換えない。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit にする
+    constraint: スキーマ駆動の変換の Markdown の文字列の値と、`converters[]` の出力と、Markdown の本文の文書の、コードブロック・行内のコードの外の `![{代替テキスト}]({相対パス})` を、文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダを基準に配信元の直下からのパスへ解決し、`/_api/sources/{source}/files/{パス}?ref={commit}` にする。`{commit}` はリビジョンを解決した commit（リビジョンの一覧の `commit` の値。解決できない場合は指したリビジョン）。リビジョンの一覧の `git` が `false` の配信元（Git 管理外・読み書きの方法が `disk`）は `?ref=` を付けない
+    notes: スキーム（`https:` など）を持つパス・`/` で始まるパス・配信元のフォルダの外へ出るパスは書き換えない。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit にする
   - item: 本文の配信していない先へのリンク
-    constraint: スキーマ駆動の変換の Markdown の文字列の値と、Markdown の本文の文書の、コードブロック・行内のコードの外の `[{文字}]({相対パス})`（画像を除く）を、文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダを基準に配信元の直下からのパスへ解決し、同じリビジョンの文書の一覧の文書のパス・本文のファイルのパスのどれにも一致しなければ `https://github.com/{github.repository}/{種類}/{commit}/{パス}` にする。`{種類}` はリンクのパスが `/` で終われば `tree`（`{パス}` の末尾の `/` を除く）、それ以外は `blob`。`{commit}` は本文の画像と同じリビジョンを解決した commit。リンクの `#` 以降は URL の末尾に残し、照合は `#`・`?` より前のパスを、本文の画像と同じく URL エンコードを戻してから行う
-    notes: 配信元に `github.repository` が無い場合と、リビジョンの一覧の `git` が `false` の配信元は書き換えない。スキーム（`https:`・`id:` など）を持つリンク・`/` または `#` で始まるリンク・配信元のフォルダの外へ出るリンクは書き換えない。配信している文書を指すリンクは画面が文書の画面で開くため書き換えない。`/` で終わらないフォルダのパスは `blob` になり、GitHub がフォルダの画面へ移す。`converters[]` の出力は書き換えない。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit と文書の一覧にする。変換が作るリンク（`id:` のリンクを書き換えた相対パスと、`decisions` の検討事項の `_decisions/{ID}` へのリンク）は書き換えない
+    constraint: スキーマ駆動の変換の Markdown の文字列の値と、`converters[]` の出力と、Markdown の本文の文書の、コードブロック・行内のコードの外の `[{文字}]({相対パス})`（画像を除く）を、文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダを基準に配信元の直下からのパスへ解決し、同じリビジョンの文書の一覧の文書のパス・本文のファイルのパスのどれにも一致しなければ `https://github.com/{github.repository}/{種類}/{commit}/{パス}` にする。`{種類}` はリンクのパスが `/` で終われば `tree`（`{パス}` の末尾の `/` を除く）、それ以外は `blob`。`{commit}` は本文の画像と同じリビジョンを解決した commit。リンクの `#` 以降は URL の末尾に残し、照合は `#`・`?` より前のパスを、本文の画像と同じく URL エンコードを戻してから行う
+    notes: 配信元に `github.repository` が無い場合と、リビジョンの一覧の `git` が `false` の配信元は書き換えない。スキーム（`https:`・`id:` など）を持つリンク・`/` または `#` で始まるリンク・配信元のフォルダの外へ出るリンクは書き換えない。配信している文書を指すリンクは画面が文書の画面で開くため書き換えない。`/` で終わらないフォルダのパスは `blob` になり、GitHub がフォルダの画面へ移す。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit と文書の一覧にする。変換が作るリンク（`id:` のリンクを書き換えた相対パスと、`decisions` の検討事項の `_decisions/{ID}` へのリンク）は書き換えない
   - item: nav の auto のフォルダの階層の数
     constraint: "`auto` の `folder_depth`（1 以上の整数）は、`group_by` が `'@folder'` のときに、起点から数えて作る group の入れ子の階層の数の上限にする。上限より深いフォルダの文書は、上限の階層の group に入れる。省いたときと、1 以上の整数でない値のときは、階層の数を制限しない（値の検査は project-index が行う）。ファイル 1 つが 1 文書の種類にも同じように使用する"
     notes: 起点を指定するキーは持たない。起点は `paths` の glob か、`filter` で絞った文書に共通するフォルダから決定する。契約の原本は [配信元の設定の取得に `folder_depth` を追加する Issue](https://github.com/shuhei1101/project-index/issues/408) で、対応した project-index が値を返却するまでは制限しない
   - item: nav の auto の主題のタグの見出し
     constraint: '`auto` の `group_by` が主題のタグを指す場合、タグの最初の `:` までの接頭辞を除いた値を group の名前にする（`topic:文書` なら group `文書`）。主題のタグを指すのは、`main_tags` と、文書の行の `metadata` で `main_tags` に対応付けた項目のパス（`tags[main].name` など）。`:` を含まないタグはそのまま名前にし、接頭辞の後ろが空のタグは値に含めない。接頭辞を除くと同じ名前になるタグ（`topic:公開` と `action:公開`）の文書は、1 つの group にまとめる'
     notes: 主題のタグ以外を指す `group_by`（全てのタグを指す `tags` を含む）の値は変えない。`tags.{接頭辞}` の値は「nav の auto のフォルダのグループ化」のとおり
+  - item: 書き換えないコードの範囲
+    constraint: 本文の id のリンク・本文の画像・本文の配信していない先へのリンクで書き換えないコードブロックは、開きの行と同じ記号（バッククォートか `~`）が同じ数以上続く行までにする。4 つ以上の記号の囲みの中にある 3 つの記号の囲みも、外側の囲みの中として扱う。行内のコードは、開きと同じ数のバッククォートまでにする
+    notes: 閉じの行が無い囲みは、本文の末尾までをコードブロックとして扱う
+  - item: 変換スクリプトの文書の項目へのリンク
+    constraint: '`id:{文書の ID}#{項目のパス}` のリンク先が `converters[]` を指す種類の文書で、項目のパスから見出しのアンカーを決められない場合、項目のパスを URL エンコードして `#` の後ろに付ける。別の配信元の文書へのリンクも同じ'
+    notes: リンク先の本文を取得せずにリンクを作る。画面が、リンク先の文書の `itemAnchors` で見出しに読み替える
+  - item: 項目の見出しの対応
+    constraint: '`converters[]` を指す種類の文書は、`itemAnchors` に、項目の `id` から本文の見出しの ID への対応を返却する。対象の項目は、文書の直下の配列のうち、スキーマが `x-shape: sections` と `x-key` を持つ配列の、空でない文字列の `id` を持つ要素。要素を配列の順にたどり、`x-key` の値を見出しの ID の規則で変換した値と一致する見出しを、`markdown` の中で前の要素に対応した見出しの後ろから探す。一致した見出しの直後に、本文を挟まずに同じ値の見出しが続く場合は、後ろの見出しにする。見出しの ID は、`markdown` の先頭の見出し 1 を除いた全ての見出しに mdmark が付ける ID（同じ値の 2 つ目以降は `-1`・`-2` を付ける）'
+    notes: 一致する見出しが無い要素は `itemAnchors` に入れず、次の要素を同じ位置から探す。配列が複数ある場合は、配列ごとに本文の先頭から探す。同じ `id` の要素は最初の要素を使用する。画面が先頭の見出し 1 を除いて描くため、本文の id のリンクに付ける見出しのアンカーも、同じく先頭の見出し 1 を除いて決める
 refs:
   - to: SC-155-10
     item: scenarios[異常シナリオ（project-index につながらない）]
@@ -1579,6 +1669,7 @@ callers:
   - SC-155-15#scenarios[正常シナリオ（編集できない文書には編集のボタンを出さない）]
   - SC-155-7#scenarios[正常シナリオ（リポジトリ直下の README の本文のリンクと画像を開く）]
   - SC-155-7#scenarios[正常シナリオ（GitHub のリポジトリを持たない配信元の本文のリンクを開く）]
+  - SC-155-7#scenarios[正常シナリオ（変換スクリプトを使用する文書でリンクと画像を開く）]
 notes:
   補足: '`path` を省くと一番左のタブのサイドバーの一番上の文書を返却する。'
 tags:
