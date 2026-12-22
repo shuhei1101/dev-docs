@@ -118,19 +118,34 @@ def _write(tmp_path: Path, text: str) -> Path:
     return path
 
 
+@pytest.fixture
+def write_optional(tmp_path: Path) -> Callable[[str, str | None], Path]:
+    """名前と中身を受けてファイルを書き込み、そのパスを返却する関数を返却する（中身が None なら書き込まない）。"""
+
+    def _write_optional(name: str, text: str | None) -> Path:
+        path = tmp_path / name
+        if text is not None:
+            path.write_text(text, encoding="utf-8")
+        return path
+
+    return _write_optional
+
+
 def test_load_terminal_config(tmp_path: Path) -> None:
     """既定値を埋める（正常系）。"""
     # 準備
     path = _write(tmp_path, 'version: "2"\nclone: /tmp/clone\n')
+    version_file = tmp_path / "mdmark-version.ini"
+    version_file.write_text("v0.16.0\n", encoding="utf-8")
     # 実行
-    result = load_terminal_config(path)
+    result = load_terminal_config(path, version_file=version_file)
     # 検証
     assert result.port == 8781
     assert result.bind == "127.0.0.1"
     assert result.project_index == "http://127.0.0.1:8786"
     assert result.leftover_sources == []
     assert result.log_dir == result.state_dir / "logs"
-    assert result.mdmark_version == "develop"
+    assert result.mdmark_version == "v0.16.0"
 
 
 def test_load_terminal_config_when_mdmark_version(tmp_path: Path) -> None:
@@ -138,7 +153,7 @@ def test_load_terminal_config_when_mdmark_version(tmp_path: Path) -> None:
     # 準備
     path = _write(tmp_path, 'version: "2"\nclone: /tmp/clone\nmdmark_version: v0.13.0\n')
     # 実行
-    result = load_terminal_config(path)
+    result = load_terminal_config(path, version_file=tmp_path / "none.ini")
     # 検証
     assert result.mdmark_version == "v0.13.0"
 
@@ -186,6 +201,23 @@ def test_load_terminal_config_when_schema_invalid(tmp_path: Path) -> None:
     with pytest.raises(TerminalConfigInvalidError) as exc_info:
         load_terminal_config(path)
     assert sorted(v.path for v in exc_info.value.violations) == ["port", "project_index"]
+
+
+@pytest.mark.parametrize(
+    "text", [pytest.param(None, id="missing"), pytest.param("develop\n", id="not-tag")]
+)
+def test_load_terminal_config_when_version_file_invalid(
+    write_optional: Callable[[str, str | None], Path], tmp_path: Path, text: str | None
+) -> None:
+    """準拠バージョンのタグを読み込めない（異常系）。"""
+    # 準備
+    path = _write(tmp_path, 'version: "2"\nclone: /tmp/clone\n')
+    version_file = write_optional("mdmark-version.ini", text)
+    # 実行・検証
+    with pytest.raises(TerminalConfigInvalidError) as exc_info:
+        load_terminal_config(path, version_file=version_file)
+    assert exc_info.value.file == version_file
+    assert [v.path for v in exc_info.value.violations] == ["1 行目"]
 
 
 def test_load_terminal_config_when_leftover_sources(tmp_path: Path) -> None:

@@ -156,6 +156,25 @@ def test_main_when_runtime_unchanged(resident_repo: ResidentRepo) -> None:
     assert resident_repo.record() == head
 
 
+def test_main_when_mdmark_version_changed(resident_repo: ResidentRepo) -> None:
+    """追従している mdmark のタグだけが変わったときは依存をそろえて起動し直す（正常系）。"""
+    # 準備
+    previous = resident_repo.commit({"mdmark-version.ini": "v0.16.0\n"})
+    head = resident_repo.commit({"mdmark-version.ini": "v0.17.0\n"})
+    resident_repo.write_record(previous)
+
+    # 実行
+    result = resident_repo.run()
+
+    # 検証
+    assert result.returncode == 0
+    assert resident_repo.calls() == [
+        "uv sync --frozen",
+        "systemctl --user restart dev-docs.service",
+    ]
+    assert resident_repo.record() == head
+
+
 def test_main_when_record_unknown(resident_repo: ResidentRepo) -> None:
     """記録の commit が見つからないときは依存をそろえて起動し直す（異常系）。"""
     # 準備

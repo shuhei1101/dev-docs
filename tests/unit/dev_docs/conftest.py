@@ -440,6 +440,7 @@ def make_terminal_config(tmp_path: Path) -> Callable[..., TerminalConfig]:
             "clone": tmp_path / "clone",
             "state_dir": state_dir,
             "log_dir": state_dir / "logs",
+            "mdmark_version": "v0.16.0",
         }
         values.update(overrides)
         return TerminalConfig.model_validate(values)
