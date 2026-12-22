@@ -1,0 +1,115 @@
+id: MOD-479-1
+title: 開発ドキュメントサーバー / 共通 / mdmark_version.py
+lead: dev-docs が追従している mdmark のタグを `mdmark-version.ini` から読み込む処理を受け持ち、共通の mdmark_version.py を修正する際に参照する。
+constants:
+  - name: MDMARK_VERSION_FILE
+    title: 準拠バージョンのファイル
+    container: shared/mdmark_version.py
+    usecase: 共通
+    summary: 追従している mdmark のタグを 1 行目に持つ、クローンの直下のファイルのパス（このモジュールの場所から求める）
+    value: Path(__file__).resolve().parents[3] / "mdmark-version.ini"
+  - name: MDMARK_TAG_PATTERN
+    title: mdmark のタグの形式
+    container: shared/mdmark_version.py
+    usecase: 共通
+    summary: 1 行目の全体と照合する、タグの形式（`v{x}.{y}.{z}`）の正規表現
+    value: re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
+data_models:
+  - name: MdmarkVersionError
+    title: 準拠バージョンの読み込みの失敗
+    container: shared/mdmark_version.py
+    usecase: 共通
+    role: 例外
+    summary: '`mdmark-version.ini` が無いか、1 行目がタグの形式でないこと'
+    description: 'メッセージは `{file}: 1 行目: {reason}`。'
+    inherits: ValueError
+    properties:
+      - name: file
+        title: ファイル
+        type: Path
+        access: 公開
+        description: 読み込んだファイルのパス
+      - name: reason
+        title: 理由
+        type: str
+        access: 公開
+        description: 読み込めなかった理由
+functions:
+  - name: read_mdmark_version
+    title: 準拠バージョンの読み込み
+    kind: 関数
+    container: shared/mdmark_version.py
+    usecase: 共通
+    role: 読み込み
+    summary: '`mdmark-version.ini` の 1 行目のタグを返却する'
+    scope: public
+    thread_safe: true
+    args:
+      - name: path
+        title: ファイル
+        type: Path
+        required: false
+        default: MDMARK_VERSION_FILE
+        passing: positional
+        description: 読み込むファイル。テストで差し替える
+    returns:
+      type: str
+      description: タグ（`v{x}.{y}.{z}`）
+    process: |-
+      1. `path` を UTF-8 で読み込む
+         - 無い場合、`MdmarkVersionError` を送出する
+      2. 1 行目を取り出し、全体を `MDMARK_TAG_PATTERN` と照合する
+         - 一致しない場合（空のファイルを含む）、`MdmarkVersionError` を送出する
+      3. 1 行目を返却する（2 行目以降は参照しない）
+    exceptions:
+      - name: MdmarkVersionError
+        condition: ファイルが無い
+        message: '`{path}: 1 行目: ファイルがありません`'
+      - name: MdmarkVersionError
+        condition: 1 行目がタグの形式でない
+        message: '`{path}: 1 行目: mdmark のタグ（v{x}.{y}.{z}）ではありません`'
+    unit_tests:
+      - name: test_read_mdmark_version
+        case: 正常
+        summary: 1 行目のタグを返却する
+        condition: '`v0.16.0` の行と、続く空行を持つファイル'
+        mock: なし（一時フォルダ）
+        expected: '`v0.16.0`'
+      - name: test_read_mdmark_version_when_default
+        case: 正常
+        summary: リポジトリの直下のファイルを読み込む
+        condition: 引数を省く
+        mock: なし（リポジトリの `mdmark-version.ini`）
+        expected: '`MDMARK_TAG_PATTERN` の全体に一致する値'
+      - name: test_read_mdmark_version_when_missing
+        case: 異常
+        summary: ファイルが無い
+        condition: 無いパス
+        mock: なし（一時フォルダ）
+        expected: '`MdmarkVersionError` の `file` がそのパスで、メッセージにパスと `ファイルがありません` を含む'
+        exception: ファイルが無い
+      - name: test_read_mdmark_version_when_invalid
+        case: 異常
+        summary: 1 行目がタグの形式でない
+        condition: 空のファイル・`develop`・`0.16.0`・`v0.16.0-rc1`・1 行目が空で 2 行目が `v0.16.0`
+        mock: なし（一時フォルダ）
+        expected: どれも `MdmarkVersionError` で、メッセージに `mdmark のタグ` を含む
+        exception: 1 行目がタグの形式でない
+refs:
+  - to: CFG-155-2
+    item: settings[mdmark_version]
+    type: references
+    when: タグを読み込めない場合の扱いを変える際に、端末の設定の既定値と欠落時の挙動を確認する。
+notes:
+  補足: 端末の設定の読み込み（MOD-155-146）・公開ページのビルド（MOD-192-1）・文書の取得の結合テストが使用する。画面は、ビルド時に同じファイルを取り込む（MOD-155-239）。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `read_mdmark_version`・`MDMARK_VERSION_FILE` | `version`・`バージョン`・`version.ini`・`parents[` | `shared/version.py`（dev-docs の配布のバージョンを配布のメタデータから取得する）、`prompt_doc/runtime.py` の `DEFAULT_PROMPTS_DIR`（クローンの直下のフォルダを `__file__` から求める） | 別に新規作成する。どちらも扱う知識が異なる。場所の求め方は `runtime.py` に合わせる |
+    | `MDMARK_TAG_PATTERN` | `v[0-9]`・`タグ` | `settings.schema.yaml` の `mdmark_version` の `pattern`（`develop` と SHA も受け付ける） | 別に新規作成する。受け付ける値の範囲が異なる |
+    | `MdmarkVersionError` | `Error`・`読み込みの失敗` | `YamlLoadError`（YAML の行と列を持つ）、`TerminalConfigInvalidError`（端末の設定の違反を持つ） | 別に新規作成する。スクリプトも使用するため、端末の設定の例外に依存させない。端末の設定の読み込みが `TerminalConfigInvalidError` に変換する |
+tags:
+  - name: tool:mdmark
+    main: true
+  - name: topic:バージョン
+  - name: action:読み込み

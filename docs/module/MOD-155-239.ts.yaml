@@ -4,12 +4,6 @@ lead: mdmark の配布物の読み込みと、画面が使用する mdmark の�
 test_files:
   - tests/unit/frontend/src/shared/adapters/mdmark.test.ts
 constants:
-  - name: MDMARK_CDN_BASE
-    title: mdmark の読み込み先の頭
-    container: shared/adapters/mdmark.ts
-    usecase: 共通
-    summary: jsDelivr の GitHub の mdmark の URL の、バージョンより前の部分。integrity は付けない
-    value: '"https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@"'
   - name: MDMARK_VERSION_META
     title: mdmark のバージョンの meta の名前
     container: shared/adapters/mdmark.ts
@@ -20,8 +14,26 @@ constants:
     title: mdmark のバージョンの既定
     container: shared/adapters/mdmark.ts
     usecase: 共通
-    summary: '`<meta>` が無いとき（Vite の開発サーバー・単体テスト）に読み込む mdmark のバージョン（develop の最新）'
-    value: '"develop"'
+    summary: '`<meta>` が無いとき（Vite の開発サーバー・単体テスト）に読み込む mdmark のバージョン。クローンの直下の `mdmark-version.ini` を `?raw` で import した文字列の 1 行目'
+    value: 'mdmarkVersionIni.split("\n", 1)[0] ?? ""'
+  - name: MDMARK_NPM_BASE
+    title: npm の mdmark の読み込み先の頭
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    summary: タグを読み込む、jsDelivr の npm の mdmark の URL の、バージョンより前の部分。integrity は付けない
+    value: '"https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@"'
+  - name: MDMARK_GITHUB_BASE
+    title: GitHub の mdmark の読み込み先の頭
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    summary: '`develop` と commit の SHA を読み込む、jsDelivr の GitHub の mdmark の URL の、バージョンより前の部分。integrity は付けない'
+    value: '"https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@"'
+  - name: MDMARK_TAG
+    title: mdmark のタグの形式
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    summary: npm から読み込む値（`v{x}.{y}.{z}`）を見分ける正規表現
+    value: /^v\d+\.\d+\.\d+$/
 data_models:
   - name: MdmarkTableColumn
     title: 表の列の定義
@@ -198,23 +210,32 @@ functions:
         description: '`<meta>` を探す文書'
     returns:
       type: '{js: string; css: string}'
-      description: '`{MDMARK_CDN_BASE}{バージョン}/dist/index.js` と `{MDMARK_CDN_BASE}{バージョン}/dist/index.css`'
+      description: '`{読み込み先の頭}{バージョン}/dist/index.js` と `{読み込み先の頭}{バージョン}/dist/index.css`'
     process: |-
       1. `doc.head` の `meta[name="{MDMARK_VERSION_META}"]` の `content` を取る。無い・空のときは `DEFAULT_MDMARK_VERSION` にする
-      2. JS と CSS の URL を同じバージョンで組み立てて返却する
+      2. 値から読み込み先の頭とバージョンを決める
+         - `MDMARK_TAG` に一致する場合（タグ）、`MDMARK_NPM_BASE` と、先頭の `v` を除いた値
+         - 一致しない場合（`develop`・commit の SHA）、`MDMARK_GITHUB_BASE` と、値そのまま
+      3. JS と CSS の URL を同じ頭とバージョンで組み立てて返却する
     unit_tests:
       - name: test_mdmark_urls
         case: 正常
-        summary: meta のバージョンで組み立てる
+        summary: meta のタグを npm から読み込む
         condition: '`<meta name="mdmark-version" content="v0.13.0">` を持つ文書'
         mock: なし
-        expected: '`js` が `https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@v0.13.0/dist/index.js`、`css` が `…@v0.13.0/dist/index.css`'
+        expected: '`js` が `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.13.0/dist/index.js`、`css` が `…@0.13.0/dist/index.css`'
+      - name: test_mdmark_urls_when_not_tag
+        case: 正常
+        summary: develop と commit の SHA を GitHub から読み込む
+        condition: '`content` が `develop` の文書と、`73ca260` の文書'
+        mock: なし
+        expected: '`js` が `https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js` と `…mdmark@73ca260/dist/index.js`'
       - name: test_mdmark_urls_when_meta_missing
         case: 正常
-        summary: meta が無いと develop
+        summary: meta が無いと追従しているタグ
         condition: '`<meta>` を持たない文書'
-        mock: なし
-        expected: '`js` が `https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js`'
+        mock: '`mdmark-version.ini?raw`（`vi.doMock` で `v1.2.3` の行を持つ文字列にする）'
+        expected: '`js` が `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@1.2.3/dist/index.js`'
   - name: loadMdmark
     title: mdmark の読み込み
     kind: 関数
@@ -257,7 +278,9 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 型 `MdmarkTableValue`・`MdmarkTableAddFeature`・`MdmarkTableState`・`MdmarkCommentListAction`・`MdmarkModule` | `Mdmark`・`TableState`・`actions` | `use-mdmark.ts` の `MdmarkModule`（`mount` を持つ型。この PR で `MdmarkMountModule` に改名する） | 別に新規作成する。部品がプロパティの型を名前で参照するため export する |
+    | `MDMARK_NPM_BASE`・`MDMARK_GITHUB_BASE`・`MDMARK_TAG` | `jsdelivr`・`mdmark@`・`v\d` | 削除する `MDMARK_CDN_BASE`（GitHub の URL のみ）、`mdmark_version.py` の `MDMARK_TAG_PATTERN`（Python） | `MDMARK_CDN_BASE` を読み込み先ごとに分ける。タグの形式は言語をまたいで共用できないため、別に新規作成する |
     | 型 `MdmarkCellEditDetail`・`MdmarkRowAddDetail`・`MdmarkCommentEditRequestDetail`（`mdmark-cell-edit`・`mdmark-row-add`・`mdmark-comment-edit-request` の `detail`） | `detail`・`cell-edit`・`row-add` | 無い | 新規作成する。イベントの `detail` の構造は mdmark の知識なので、要素の型と同じファイルに持つ |
+  単体テストの読み込み先: mdmark を使用する部品の単体テストは、`vi.mock` に指定する URL を変数にできない。追従しているタグを上げるたびにテストの URL を書き換えないように、vitest の `setupFiles` がテストごとに `<meta name="mdmark-version" content="develop">` を `document.head` に配置し、GitHub の `develop` の URL を差し替える
 tags:
   - name: tool:mdmark
   - name: topic:画面

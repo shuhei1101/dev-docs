@@ -375,7 +375,7 @@ notes:
     | Python と依存のキャッシュを復元する | `actions/cache` で `.venv` と、「uv のフォルダを取得する」が出力した 2 つのフォルダを保存・復元する |
     | Python の依存を入れる | 復元できなかったとき、`uv sync --frozen` で、`.python-version` の Python と依存を入れる |
     | mdmark のキャッシュを復元する | `actions/cache` で `~/.npm/_npx` を保存・復元する。`restore-keys` は指定しない |
-    | mdmark を取得する | ジョブ `cache` で復元できなかったとき、`npx -y github:shuhei1101/mdmark#{mdmark-version.ini の 1 行目のタグ} --version` で mdmark の CLI を取得する（結合テスト（バック）と同じ指定の文字列にする） |
+    | mdmark を取得する | ジョブ `cache` で復元できなかったとき、`npx -y github:shuhei1101/mdmark#{mdmark-version.ini の 1 行目のタグ} --version` で mdmark の CLI を取得する（結合テスト（バック）と同じ指定の文字列にする）。1 行目がタグの形式（`v{x}.{y}.{z}`）でない場合は、取得せずに失敗で終える（空の指定で `npx` を実行すると、既定のブランチの mdmark を取得して成功する） |
     | npm の依存のキャッシュを復元する | `actions/cache` で `node_modules` を保存・復元する |
     | npm の依存を入れる | 復元できなかったとき、`npm ci` で直下の依存を入れる |
     | Chromium のキャッシュを復元する | `actions/cache` で `~/.cache/ms-playwright` を保存・復元する |

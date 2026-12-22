@@ -250,6 +250,13 @@ functions:
         default: None
         passing: keyword
         description: 状態の配置先を決める環境変数。`None` なら `os.environ`
+      - name: version_file
+        title: 準拠バージョンのファイル
+        type: Path
+        required: false
+        default: MDMARK_VERSION_FILE
+        passing: keyword
+        description: 端末の設定に `mdmark_version` が無い場合にタグを読み込むファイル。テストで差し替える
     returns:
       type: TerminalConfig
       description: 既定値を埋めた端末の設定
@@ -260,7 +267,9 @@ functions:
          - 参照できない場合、行と列を `Violation` にして `TerminalConfigInvalidError` を送信する
       3. 端末の設定の値を検証する（端末の設定の検証）
          - 違反が 1 つでもある場合、全ての違反を含めた `TerminalConfigInvalidError` を送信する
-      4. `TerminalConfig` を作る。`project_index` が無ければ `PROJECT_INDEX_DEFAULT`、`sources` の行は ID（無ければ `config` の先頭）だけを `leftover_sources` にする。`state_dir` は端末の設定の `state_dir` と `env` から決め（状態の配置先）、`log_dir` は『パスの正規化』にかけ、無ければ `{state_dir}/logs` にする。`mdmark_version` は端末の設定の値（無ければ `"develop"`）にする
+      4. `TerminalConfig` を作る。`project_index` が無ければ `PROJECT_INDEX_DEFAULT`、`sources` の行は ID（無ければ `config` の先頭）だけを `leftover_sources` にする。`state_dir` は端末の設定の `state_dir` と `env` から決め（状態の配置先）、`log_dir` は『パスの正規化』にかけ、無ければ `{state_dir}/logs` にする。`mdmark_version` は端末の設定の値、無ければ `version_file` のタグにする（[準拠バージョンの読み込み](id:MOD-479-1#functions[read_mdmark_version])）
+         - タグを読み込めない（`MdmarkVersionError`）場合、例外の `file` と、`path` が `1 行目`・`rule` が `reason` の `Violation` 1 件を持つ `TerminalConfigInvalidError` を送信する
+         - 端末の設定に `mdmark_version` がある場合、`version_file` は読み込まない
     exceptions:
       - name: TerminalConfigInvalidError
         condition: ファイルが無い
@@ -271,17 +280,20 @@ functions:
       - name: TerminalConfigInvalidError
         condition: スキーマに違反する
         message: '違反ごとに `{path}: {キーのパス}: {理由}`'
+      - name: TerminalConfigInvalidError
+        condition: '`mdmark_version` が無く、`version_file` のタグを読み込めない'
+        message: '`{version_file}: 1 行目: {理由}`'
     unit_tests:
       - name: test_load_terminal_config
         case: 正常
         summary: 既定値を埋める
-        condition: '`version`・`clone` だけの設定'
+        condition: '`version`・`clone` だけの設定、`version_file` に `v0.16.0` を持つファイル'
         mock: なし（一時フォルダ）
-        expected: '`port` が 8781、`bind` が `127.0.0.1`、`project_index` が `http://127.0.0.1:8786`、`leftover_sources` が空、`log_dir` が `{state_dir}/logs`、`mdmark_version` が `develop`'
+        expected: '`port` が 8781、`bind` が `127.0.0.1`、`project_index` が `http://127.0.0.1:8786`、`leftover_sources` が空、`log_dir` が `{state_dir}/logs`、`mdmark_version` が `version_file` の `v0.16.0`'
       - name: test_load_terminal_config_when_mdmark_version
         case: 正常
         summary: 記載した mdmark のバージョンを参照する
-        condition: '`version`・`clone` と `mdmark_version: v0.13.0` の設定'
+        condition: '`version`・`clone` と `mdmark_version: v0.13.0` の設定、`version_file` に無いパス'
         mock: なし（一時フォルダ）
         expected: '`mdmark_version` が `v0.13.0`'
       - name: test_load_terminal_config_when_state_dir_env_set
@@ -317,6 +329,13 @@ functions:
         condition: '`sources` に `id: sample` の行と `id` の無い行（`config: /x/project-index.yaml`）'
         mock: なし（一時フォルダ）
         expected: '`leftover_sources` が `[sample, /x/project-index.yaml]`'
+      - name: test_load_terminal_config_when_version_file_invalid
+        case: 異常
+        summary: 準拠バージョンのタグを読み込めない
+        condition: '`version`・`clone` だけの設定で、`version_file` が無いパスの場合と、1 行目が `develop` のファイルの場合'
+        mock: なし（一時フォルダ）
+        expected: どちらも `TerminalConfigInvalidError` で、`file` が `version_file`、違反が `path` に `1 行目` を持つ 1 件
+        exception: '`mdmark_version` が無く、`version_file` のタグを読み込めない'
   - name: validate_terminal_config
     title: 端末の設定の検証
     kind: 関数
