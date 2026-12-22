@@ -71,7 +71,8 @@ project-index の更新は [Project Index を更新する](https://github.com/sh
 
 <!-- /steps -->
 
-配信元の設定（`dev-docs.yaml`）の移し替えと、`project-index.yaml` への改名は project-index で行います（[設定を移し替える](https://github.com/shuhei1101/project-index/blob/develop/docs/guide/%E5%B0%8E%E5%85%A5/guide-setup-migrate-settings.yaml)）。
+配信元の設定（`dev-docs.yaml`）の移し替えは project-index で行います（[設定を移し替える](https://github.com/shuhei1101/project-index/blob/develop/docs/guide/%E5%B0%8E%E5%85%A5/guide-setup-migrate-settings.yaml)）。
+`project-index.yaml` への改名の方法は、[配信元を配信する](./配信元を配信する.md) の「今の dev-docs.yaml から移る」にあります。
 
 ## 失敗したとき
 
