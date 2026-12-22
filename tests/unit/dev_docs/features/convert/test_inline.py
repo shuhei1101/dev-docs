@@ -9,6 +9,7 @@ from dev_docs.features.convert.inline import (
     link_reference,
     link_target,
     rewrite_images,
+    rewrite_links,
     rewrite_text,
     rewrite_unserved_links,
 )
@@ -256,6 +257,28 @@ def test_link_target_when_slash_in_local_id() -> None:
     assert result == "a.yaml"
 
 
+def _unexpected_anchor(document_id: str, item: str) -> str | None:
+    """呼ばれると失敗する、項目のアンカーの引き方。"""
+    raise AssertionError((document_id, item))
+
+
+def test_link_target_when_converted() -> None:
+    """変換スクリプトを使用する文書の項目（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={"c": DocumentLink(title="C", path="dev/c.yaml", converted=True)},
+        issue_url=None,
+        path="dev/d.yaml",
+        item_anchor=_unexpected_anchor,
+    )
+    # 実行
+    slug = link_target("c#detail-01", context)
+    path = link_target("c#items[手順 1]", context)
+    # 検証
+    assert slug == "c.yaml#detail-01"
+    assert path == "c.yaml#items%5B%E6%89%8B%E9%A0%86%201%5D"
+
+
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 IMAGE_CONTEXT = RenderContext(
     links={}, issue_url=None, path="docs/a.yaml", source="sample", image_ref=COMMIT
@@ -464,6 +487,92 @@ def test_rewrite_unserved_links_when_ref_has_slash() -> None:
     result = rewrite_unserved_links("[設定](project-index.yaml)", context)
     # 検証
     assert result == "[設定](https://github.com/o/r/blob/feat/a%20b/project-index.yaml)"
+
+
+REWRITE_CONTEXT = RenderContext(
+    links={"a": DocumentLink(title="A", path="docs/a.yaml")},
+    issue_url="https://github.com/o/r/issues/",
+    path="docs/b.yaml",
+    source="sample",
+    image_ref="abc",
+    repository="o/r",
+    served_paths=frozenset({"docs/a.yaml"}),
+)
+
+
+def test_rewrite_links() -> None:
+    """id のリンク・画像・配信していない先へのリンク（正常系）。"""
+    # 実行
+    result = rewrite_links(
+        "[A](id:a) ![図](./x.png) [設定](../project-index.yaml) #26", REWRITE_CONTEXT
+    )
+    # 検証
+    assert result == (
+        "[A](a.yaml) ![図](/_api/sources/sample/files/docs/x.png?ref=abc)"
+        " [設定](https://github.com/o/r/blob/abc/project-index.yaml) #26"
+    )
+
+
+def test_rewrite_links_when_nested_fence() -> None:
+    """4 つの記号の囲みの中の 3 つの記号の囲み（正常系）。"""
+    # 準備
+    text = "````md\n```md\n[A](id:a)\n```\n[B](id:a)\n````\n\n[C](id:a)\n"
+    # 実行
+    result = rewrite_links(text, REWRITE_CONTEXT)
+    # 検証
+    assert result == "````md\n```md\n[A](id:a)\n```\n[B](id:a)\n````\n\n[C](a.yaml)\n"
+
+
+def test_rewrite_links_when_indented_fence() -> None:
+    """字下げした囲みとリストの行にある囲み（正常系）。"""
+    # 準備
+    text = "- 項目\n\n    ```\n    [A](id:a)\n    ```\n\n1. ```\n   [B](id:a)\n   ```\n"
+    # 実行
+    result = rewrite_links(text, REWRITE_CONTEXT)
+    # 検証
+    assert result == text
+
+
+def test_rewrite_links_when_tilde_fence() -> None:
+    """`~~~` の囲みと閉じの無い囲み（正常系）。"""
+    # 準備
+    text = "~~~\n```\n[A](id:a)\n~~~\n\n```\n[B](id:a)\n"
+    # 実行
+    result = rewrite_links(text, REWRITE_CONTEXT)
+    # 検証
+    assert result == text
+
+
+def test_rewrite_links_when_double_backtick() -> None:
+    """2 つのバッククォートの行内のコード（正常系）。"""
+    # 実行
+    result = rewrite_links("`` `[A](id:a)` `` [B](id:a)", REWRITE_CONTEXT)
+    # 検証
+    assert result == "`` `[A](id:a)` `` [B](a.yaml)"
+
+
+def test_rewrite_links_when_code_in_name() -> None:
+    """名前に行内のコードを持つリンクと画像（正常系）。"""
+    # 準備
+    text = "[`x[0]` の](id:a) `[B](id:a)` [`設定`](../project-index.yaml) ![`図`](./x.png)"
+    # 実行
+    result = rewrite_links(text, REWRITE_CONTEXT)
+    # 検証
+    assert result == (
+        "[`x[0]` の](a.yaml) `[B](id:a)`"
+        " [`設定`](https://github.com/o/r/blob/abc/project-index.yaml)"
+        " ![`図`](/_api/sources/sample/files/docs/x.png?ref=abc)"
+    )
+
+
+def test_rewrite_links_when_list_fence_in_code() -> None:
+    """コードブロックの中の箇条書きの記号と囲みの行（正常系）。"""
+    # 準備
+    text = "- a\n\n  ```\n  - ```\n  [A](id:a)\n  ```\n[B](id:a)\n"
+    # 実行
+    result = rewrite_links(text, REWRITE_CONTEXT)
+    # 検証
+    assert result == "- a\n\n  ```\n  - ```\n  [A](id:a)\n  ```\n[B](a.yaml)\n"
 
 
 def _angle_anchor(document_id: str, item: str) -> str | None:

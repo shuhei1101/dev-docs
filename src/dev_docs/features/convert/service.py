@@ -7,7 +7,12 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import replace
 
 from dev_docs.features.convert.embed import expand_embeds
-from dev_docs.features.convert.inline import rewrite_images, rewrite_unserved_links
+from dev_docs.features.convert.headings import FENCE, match_item_anchors
+from dev_docs.features.convert.inline import (
+    rewrite_images,
+    rewrite_links,
+    rewrite_unserved_links,
+)
 from dev_docs.features.convert.markdown import heading_anchors, item_heading, schema_to_markdown
 from dev_docs.features.convert.types import (
     Converted,
@@ -28,7 +33,6 @@ TABLE_KEY_PATTERN = r"^<!-- dev-docs-table: (?P<key>.+) -->$"
 
 TABLE_MARKER_PATTERN = r"^<!-- table:.*-->$"
 SEPARATOR_ROW = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
-FENCE = re.compile(r"^\s{0,3}(?P<mark>`{3,}|~{3,})")
 
 
 def _strip_table_keys(markdown: str, kind: str) -> tuple[str, list[str]]:
@@ -74,13 +78,18 @@ def _strip_table_keys(markdown: str, kind: str) -> tuple[str, list[str]]:
 
 
 def _links(
+    view: SourceView,
     documents: Sequence[IndexedDocument],
 ) -> tuple[dict[str, DocumentLink], dict[str, IndexedDocument]]:
     """文書の ID・ファイルのパス・本文のファイルのパスからリンクの辞書と、ID から文書の辞書を作る。"""
     links: dict[str, DocumentLink] = {}
     by_id: dict[str, IndexedDocument] = {}
+    # 変換スクリプトを使用する種類
+    converted_kinds = {row.id for row in view.documents if row.converter is not None}
     for found in documents:
-        link = DocumentLink(title=found.name, path=found.path)
+        link = DocumentLink(
+            title=found.name, path=found.path, converted=found.kind in converted_kinds
+        )
         by_id.setdefault(found.id, found)
         for key in (found.id, found.path, found.body_path):
             if key is not None:
@@ -111,11 +120,13 @@ class ConvertService:
         image_ref: str | None,
     ) -> RenderContext:
         """同じリビジョンと別の配信元の文書を ID・パスで参照するリンクのリンク先と、Issue の URL を集める。"""
-        links, by_id = _links(documents)
+        links, by_id = _links(view, documents)
         foreign_links: dict[str, Mapping[str, DocumentLink]] = {}
         foreign_by_id: dict[str, dict[str, IndexedDocument]] = {}
         for source, found_source in foreign.items():
-            foreign_links[source], foreign_by_id[source] = _links(found_source.documents)
+            foreign_links[source], foreign_by_id[source] = _links(
+                found_source.view, found_source.documents
+            )
 
         # 文書の ID から見出しのアンカーの一覧。描画する 1 件の中で文書ごとに 1 回だけ作る
         anchors_by_id: dict[str, dict[str, str]] = {}
@@ -187,9 +198,16 @@ class ConvertService:
                 line=failure.line,
                 column=failure.column,
             )
-        if detail.markdown is not None:
-            return detail.markdown
         document = detail.document
+        # 変換スクリプトの出力: リンクと画像だけを書き換える（相対パスの起点は本文のファイル）
+        if detail.markdown is not None:
+            if document is None:
+                return detail.markdown
+            converted_context = replace(
+                self._context(view, document, documents, linkable, foreign or {}, image_ref),
+                path=document.body_path or document.path,
+            )
+            return rewrite_links(detail.markdown, converted_context)
         if document is None:
             return ConvertFailure(reason="invalid_yaml", kind="", detail="文書がありません")
         if is_markdown_body(document):
@@ -215,3 +233,14 @@ class ConvertService:
         """埋め込みを展開し、表のキーを取り出した変換の結果にする。"""
         stripped, keys = _strip_table_keys(expand_embeds(markdown, embedded), kind)
         return Converted(markdown=stripped, table_keys=keys)
+
+    def item_anchors(
+        self, view: SourceView, detail: DocumentDetail, markdown: str
+    ) -> dict[str, str]:
+        """変換スクリプトを使用する文書の、項目の `id` から本文の見出しの ID への対応を返却する。"""
+        document = detail.document
+        # スキーマ駆動の変換の文書: リンク元が見出しのアンカーを付けるため、対応を返却しない
+        if detail.markdown is None or document is None:
+            return {}
+        row = view.row(document.kind)
+        return {} if row is None else match_item_anchors(markdown, document.data, row.schema)

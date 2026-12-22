@@ -1,11 +1,8 @@
-import {
-  useElementScrollRestoration,
-  useNavigate,
-  useSearch,
-} from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type MouseEvent, useEffect, useRef } from "react";
 
 import classes from "@/features/docs/doc-view/components/doc-body.module.css";
+import { useBodyPosition } from "@/features/docs/doc-view/hooks/use-body-position";
 import { useColumnPersistence } from "@/features/docs/doc-view/hooks/use-column-persistence";
 import { useMdmark } from "@/features/docs/doc-view/hooks/use-mdmark";
 import { findActivePage } from "@/features/docs/doc-view/nav";
@@ -26,6 +23,18 @@ type Props = {
   /** コメントのパネルで場所を選ばれたコメント。その箇所へ移ったら `onLocated` で戻す */
   locating: DocComment | null;
   onLocated: () => void;
+};
+
+/** 項目の見出しの対応が無い文書（描画ごとに同じオブジェクトを使用する） */
+const NO_ANCHORS: Record<string, string> = {};
+
+/** リンクの `#` 以降をデコードする（デコードできない値はそのまま使用する） */
+const decodeHash = (hash: string): string => {
+  try {
+    return decodeURIComponent(hash);
+  } catch {
+    return hash;
+  }
 };
 
 /** 最初の見出し 1 は文書のタイトルに出すため除く */
@@ -163,18 +172,7 @@ export const DocBody = ({
     void handle.reloadComments();
   }, [ready, handle, docId, commentSignature]);
 
-  // ルーターは描いた直後に本文の位置を戻すが、本文は mdmark が描き終えるまで高さが無いので、描き終えたら戻し直す
-  const savedScroll = useElementScrollRestoration({ id: "doc-body" });
-  const restoredDoc = useRef<string | null>(null);
-  useEffect(() => {
-    if (!ready || restoredDoc.current === docId) return;
-    restoredDoc.current = docId;
-    const area = ref.current?.closest<HTMLElement>(
-      '[data-scroll-restoration-id="doc-body"]',
-    );
-    if (area && savedScroll && area.scrollTop < savedScroll.scrollY)
-      area.scrollTop = savedScroll.scrollY;
-  }, [ready, docId, savedScroll]);
+  useBodyPosition({ ref, ready, docId, itemAnchors: doc.itemAnchors ?? NO_ANCHORS });
 
   // 場所を選ばれたコメントへ移る（コメントを再取得してから、その箇所を画面に入れて強調する）
   useEffect(() => {
@@ -217,6 +215,7 @@ export const DocBody = ({
       to: "/$source/$",
       params: { source, _splat: decodeURIComponent(rest.join("/")) },
       search: sameSource ? { rev: search.rev, base: search.base } : {},
+      hash: decodeHash(url.hash.slice(1)),
     });
   };
 

@@ -96,7 +96,8 @@ export const ViewGetDocumentDefaultResponse = zod.object({
 }).describe('表示した場所で修正できる項目 1 つ。'),zod.null()])
 }).describe('文書の取得の `edit`（文書の画面で本文を編集するときの元の内容と項目）。'),zod.null()]).optional(),
   "name": zod.string(),
-  "kindTitle": zod.union([zod.string(),zod.null()])
+  "kindTitle": zod.union([zod.string(),zod.null()]),
+  "itemAnchors": zod.record(zod.string(), zod.string()).optional()
 }).describe('GET `/_api/sources/{source}/docs[/{path}]` の応答。')
 
 /**
@@ -189,7 +190,8 @@ export const ViewGetDocumentResponse = zod.object({
 }).describe('表示した場所で修正できる項目 1 つ。'),zod.null()])
 }).describe('文書の取得の `edit`（文書の画面で本文を編集するときの元の内容と項目）。'),zod.null()]).optional(),
   "name": zod.string(),
-  "kindTitle": zod.union([zod.string(),zod.null()])
+  "kindTitle": zod.union([zod.string(),zod.null()]),
+  "itemAnchors": zod.record(zod.string(), zod.string()).optional()
 }).describe('GET `/_api/sources/{source}/docs[/{path}]` の応答。')
 
 /**

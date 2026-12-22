@@ -133,6 +133,12 @@ data_models:
         type: str
         access: 公開
         description: 文書のパス（配信元の直下から）
+      - name: converted
+        title: 変換スクリプトを使用するか
+        type: bool
+        access: 公開
+        default: 'False'
+        description: 文書の種類が `converters[]` を指すか。`True` の文書の項目へのリンクは、見出しのアンカーではなく項目のパスを付ける
   - name: RenderContext
     title: 描画の文脈
     container: features/convert/types.py
@@ -319,3 +325,4 @@ notes:
     | `ForeignSource` | 配信元・文書の一覧・表示の設定 | `DocumentList`・`SourceView`（project-indexの呼び出しの型） | 別途新規作成。変換が必要とする、表示の設定と文書の組を 1 つの型にまとめる。`DocumentList` はリビジョンの解決の結果を持ち、変換には要らない |
     | `RenderContext` の `foreign_links`・`source`・`image_ref` | リンクの引き先・配信元・リビジョン | `RenderContext` の `links`・`path` | 既存を広げる。変換が文書の外から受け取る値は描画の文脈に集める |
     | `RenderContext` の `repository`・`served_paths` | GitHub・リポジトリ・配信している文書・パス | `RenderContext` の `issue_url`（Issue の URL）・`links`（ID とパスからリンク）・`image_ref` | `repository`・`served_paths` は既存を広げる（描画の文脈に加える）。`issue_url` は Issue の URL の接頭辞で別の知識のため分ける。`links` は文書の ID もキーに持ち、Markdown の本文の文書では空にするため、パスの照合には使用しない。リビジョンは同じ知識（解決した commit）のため `image_ref` を使用する |
+    | `DocumentLink` の `converted` | 変換スクリプト・リンク先・種類 | `DocumentLink` の項目、`SourceView` の行の `converter` | 既存を広げる。リンク先を取得する関数は行を受け取らないため、判定の結果をリンク先に持たせる |

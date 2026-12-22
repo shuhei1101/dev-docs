@@ -54,8 +54,8 @@ constants:
     title: id のリンク
     container: features/convert/inline.py
     usecase: 文書の取得
-    summary: 本文の `[名前](id:{文書の ID})`・`[名前](id:{文書の ID}#{項目のパス})` のリンク。項目のパスは `)` を含まない
-    value: '`\[(?P<name>[^\]]*)\]\(id:(?P<id>[^)#\s]+)(?:#(?P<item>[^)]+))?\)`'
+    summary: 本文の `[名前](id:{文書の ID})`・`[名前](id:{文書の ID}#{項目のパス})` のリンク。項目のパスは `)` を含まない。名前は `CODE_MASK` を含められ、ID と項目のパスは含まない
+    value: '`\[(?P<name>[^\]]*)\]\(id:(?P<id>[^)#\s\0]+)(?:#(?P<item>[^)\0]+))?\)`'
   - name: ANCHOR_DROP
     title: アンカーで落とす文字
     container: features/convert/inline.py
@@ -67,25 +67,37 @@ constants:
     container: features/convert/inline.py
     usecase: 文書の取得
     summary: 本文の `![{代替テキスト}]({パス})` の画像。パスは空白と `)` を含まず、後ろの `"{タイトル}"` はそのまま残す
-    value: '`!\[(?P<alt>[^\]]*)\]\((?P<path>[^)\s]+)(?P<rest>(?:\s+"[^"]*")?)\)`'
+    value: '`!\[(?P<alt>[^\]]*)\]\((?P<path>[^)\s\0]+)(?P<rest>(?:\s+"[^"]*")?)\)`'
   - name: RELATIVE_LINK
     title: 本文のリンク
     container: features/convert/inline.py
     usecase: 文書の取得
     summary: 本文の `[{文字}]({パス})` のリンク（画像を除く）。文字はエスケープした `[`・`]` を含め、パスは空白と `)` を含まず、後ろの `"{タイトル}"` はそのまま残す
-    value: '`(?<!!)\[(?P<text>(?:\\.|[^\]\\])*)\]\((?P<path>[^)\s]+)(?P<rest>(?:\s+"[^"]*")?)\)`'
+    value: '`(?<!!)\[(?P<text>(?:\\.|[^\]\\])*)\]\((?P<path>[^)\s\0]+)(?P<rest>(?:\s+"[^"]*")?)\)`'
   - name: CODE_FENCE
-    title: 書き換えないコードブロックの囲みの行
+    title: 書き換えないコードブロックを開く行
     container: features/convert/inline.py
     usecase: 文書の取得
-    summary: 書き換えないコードブロックを開く・閉じる行に適用する正規表現。字下げの桁数によらず、行頭の引用・箇条書き・番号の記号の後ろにある囲みも該当する。開きの行の後ろ（`info`）は言語の指定で、閉じの行では空になる
-    value: '``r"^(?:[ \t]|>|[-*+][ \t]|\d{1,9}[.)][ \t])*(?P<mark>`{3,}|~{3,})(?P<info>.*)$"``'
+    summary: 書き換えないコードブロックを開く行に適用する正規表現。字下げの桁数によらず、行頭の引用・箇条書き・番号の記号の後ろにある囲みも該当する。後ろ（`info`）は言語の指定
+    value: '`` r"^(?:[ \t]|>|[-*+][ \t]|\d{1,9}[.)][ \t])*(?P<mark>`{3,}|~{3,})(?P<info>.*)$" ``'
   - name: INLINE_CODE
     title: 行内のコード
     container: features/convert/inline.py
     usecase: 文書の取得
     summary: 書き換えない行内のコードに適用する正規表現。開きと同じ数のバッククォートまでを 1 つの行内のコードにし、改行を含まない
-    value: '``r"(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`)"``'
+    value: '`` r"(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`)" ``'
+  - name: CODE_FENCE_END
+    title: 書き換えないコードブロックを閉じる行
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: 書き換えないコードブロックを閉じる行に適用する正規表現。前に持てるのは字下げと引用の記号のみで、後ろは空白のみ
+    value: '`` r"^(?:[ \t]|>)*(?P<mark>`{3,}|~{3,})[ \t]*$" ``'
+  - name: CODE_MASK
+    title: 行内のコードの代わりの文字
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: リンクと画像を書き換える間、行内のコード 1 つの代わりに配置する文字
+    value: '`"\0"`'
   - name: ANGLE_BRACKET
     title: エスケープする山括弧と、変えない範囲
     container: features/convert/inline.py
@@ -130,10 +142,8 @@ functions:
       3. 言語の無いコードブロックのうち、2 行以上で全ての行が `TREE_LINE` に該当し、罫線を持つ行が 1 つ以上あるものの言語を `tree` にする
       4. 値の全体が番号付きの箇条書き（全ての行が `{数}. ` で始まるか、その字下げの続き）なら、`<!-- steps -->`・箇条書き・`<!-- /steps -->` にする
       5. コードブロックの外で、`ISSUE_NUMBER` を `[#{番号}]({issue_url}{番号})` にする（`issue_url` が `None` なら書き換えない）
-      6. コードブロック（`CODE_FENCE`。開きと閉じの決まりは山括弧のエスケープの 1 と同じ）・行内のコード（`INLINE_CODE`）の外で、`ID_LINK` を `[{名前}]({リンク先})` にする。リンク先は参照のリンクと同じ相対パスとアンカー（`{文書の ID}#{項目のパス}` を参照のリンクの取得方法で取得する）。リンク先の取得方法が `None` を返却するリンクは書き換えない
-      7. 本文の画像の書き換えで、相対パスの画像を本文の画像の取得の URL にする
-      8. 本文の配信していない先へのリンクの書き換えで、配信している文書を指さない相対リンクを GitHub の URL にする（6 の id のリンクの結果は配信している文書を指すため書き換えない）
-      9. 山括弧のエスケープにかける。6 より前にかけると、`id:` の項目のパスの山括弧に `\` が入り、リンク先を特定できない
+      6. 本文のリンクと画像の書き換えで、id のリンク・相対パスの画像・配信していない先へのリンクを書き換える
+      7. 山括弧のエスケープにかける。6 より前にかけると、`id:` の項目のパスの山括弧に `\` が入り、リンク先を特定できない
     unit_tests:
       - name: test_rewrite_text_when_mermaid
         case: 正常
@@ -235,7 +245,7 @@ functions:
     process: |-
       1. 値を最初の `#` で文書の ID と項目のパスに分ける。文書の ID が `links` にあれば同じ配信元の文書として 2 へ進む。無く、最初の `/` より前が `foreign_links` のキーで、`/` より後ろがその配信元のリンクにあれば、リンク先を `/{配信元の ID}/{リンクの path}`（セグメントごとに URL エンコード）にして 3 へ進む（項目のアンカーは `{配信元の ID}/{文書の ID}` で取得する）。どちらにも無ければ `None`
       2. 相対パスは、文書のパスのフォルダからリンクの先の `path` への相対パス（`/` 区切り・URL エンコード）にする
-      3. 項目のパスがあれば、文脈の項目のアンカーの取得方法（`item_anchor`）でアンカーを取得し、アンカーがあれば `#` で付ける（無ければ付けない）
+      3. 項目のパスがあれば、リンク先の `converted` が `True` の場合は、項目のパスを URL エンコードして `#` で付ける（`item_anchor` は呼ばない）。`False` の場合は、文脈の項目のアンカーの取得方法（`item_anchor`）でアンカーを取得し、アンカーがあれば `#` で付ける（無ければ付けない）
     unit_tests:
       - name: test_link_target
         case: 正常
@@ -267,6 +277,12 @@ functions:
         condition: '`dev/a`、`links` に `dev/a`（パス `dev/a.yaml`）、`foreign_links` に `dev` が無い、文書のパスが `dev/b.yaml`'
         mock: なし
         expected: '`a.yaml`（同じ配信元として解決する）'
+      - name: test_link_target_when_converted
+        case: 正常
+        summary: 変換スクリプトを使用する文書の項目
+        condition: '`c#detail-01` と `c#items[手順 1]`、`links` の `c`（パス `dev/c.yaml`）の `converted` が `True`、文書のパスが `dev/d.yaml`、項目のアンカーの取得方法は呼ばれると失敗する'
+        mock: なし
+        expected: '`c.yaml#detail-01` と `c.yaml#items%5B%E6%89%8B%E9%A0%86%201%5D`'
   - name: link_reference
     title: 参照のリンク
     kind: 関数
@@ -524,6 +540,81 @@ functions:
         condition: '`[設定](project-index.yaml)`、`path` が `README.md`、`served_paths` が空、`repository` が `o/r`、`image_ref` が `feat/a b`'
         mock: なし
         expected: '`[設定](https://github.com/o/r/blob/feat/a%20b/project-index.yaml)`（`/` はエンコードせず、セグメントの空白はエンコードする）'
+  - name: rewrite_links
+    title: 本文のリンクと画像の書き換え
+    kind: 関数
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    role: 変換
+    summary: Markdown の id のリンク・相対パスの画像・配信していない先へのリンクを、画面で開ける URL に書き換える
+    description: スキーマ駆動の変換の文字列の値と、変換スクリプトの出力の両方に使用する。図・Issue 番号などの記法は書き換えない。
+    scope: public
+    thread_safe: true
+    args:
+      - name: text
+        title: 本文
+        type: str
+        required: true
+        passing: positional
+        description: Markdown の文字列の値か、変換スクリプトの出力
+      - name: context
+        title: 描画の文脈
+        type: RenderContext
+        required: true
+        passing: positional
+        description: リンクの参照先と、相対パスの起点
+    returns:
+      type: str
+      description: リンクと画像を書き換えた Markdown
+    process: |-
+      1. コードブロック・行内のコードの外で、`ID_LINK` を `[{名前}]({リンク先})` にする。リンク先は `{文書の ID}#{項目のパス}` をリンク先の引き方で取得し、`None` のリンクは書き換えない
+         - コードブロックは、`CODE_FENCE` で開き、`CODE_FENCE_END` に該当して同じ記号が同じ長さ以上続く行で閉じる。閉じの行が無ければ末尾まで。バッククォートの囲みの開きの行は、`info` にバッククォートを含まないものに限る
+         - 行内のコードは、コードブロックの外で `INLINE_CODE` に該当する範囲。書き換える間は 1 つずつ `CODE_MASK` に置き換え、書き換えた後に元へ戻す。名前と代替テキストに行内のコードを持つリンクと画像も、1 つのリンク・画像として書き換える。本文が `CODE_MASK` の文字を持つ場合は、先に U+FFFD に置き換える
+      2. 本文の画像の書き換えで、相対パスの画像を本文の画像の取得の URL にする
+      3. 本文の配信していない先へのリンクの書き換えで、配信している文書を指さない相対リンクを GitHub の URL にする（1 の結果は配信している文書を指すため書き換えない）
+    unit_tests:
+      - name: test_rewrite_links
+        case: 正常
+        summary: id のリンク・画像・配信していない先へのリンク
+        condition: '`[A](id:a)`・`![図](./x.png)`・`[設定](../project-index.yaml)`・`#26`、`links` と `served_paths` に `a`（パス `docs/a.yaml`）、文書のパスが `docs/b.yaml`、`source` が `sample`、`repository` が `o/r`、`image_ref` が `abc`、`issue_url` あり'
+        mock: なし
+        expected: '`[A](a.yaml)`・`![図](/_api/sources/sample/files/docs/x.png?ref=abc)`・`[設定](https://github.com/o/r/blob/abc/project-index.yaml)` になり、`#26` は書き換わらない'
+      - name: test_rewrite_links_when_nested_fence
+        case: 正常
+        summary: 4 つの記号の囲みの中の 3 つの記号の囲み
+        condition: 4 つのバッククォートの囲みの中に、`[A](id:a)` を持つ 3 つのバッククォートの囲みと、その後ろの `[B](id:a)`、4 つのバッククォートの閉じの後ろに `[C](id:a)`
+        mock: なし
+        expected: '`[C]` のみが書き換わる'
+      - name: test_rewrite_links_when_indented_fence
+        case: 正常
+        summary: 字下げした囲みとリストの行にある囲み
+        condition: 4 桁字下げした ```` ``` ```` の囲みの中の `[A](id:a)` と、`1. ` の直後で開く囲みの中の `[B](id:a)`
+        mock: なし
+        expected: どちらも書き換わらない
+      - name: test_rewrite_links_when_tilde_fence
+        case: 正常
+        summary: '`~~~` の囲みと閉じの無い囲み'
+        condition: '`~~~` の囲みの中の ```` ``` ```` の行と `[A](id:a)`、閉じの行が無い囲みの中の `[B](id:a)`'
+        mock: なし
+        expected: どちらも書き換わらない
+      - name: test_rewrite_links_when_double_backtick
+        case: 正常
+        summary: 2 つのバッククォートの行内のコード
+        condition: '``` `` `[A](id:a)` `` ``` の後ろに `[B](id:a)`'
+        mock: なし
+        expected: '`[B]` のみが書き換わる'
+      - name: test_rewrite_links_when_code_in_name
+        case: 正常
+        summary: 名前に行内のコードを持つリンクと画像
+        condition: '``[`x[0]` の](id:a)``・全体が行内のコードの `[B](id:a)`・``[`設定`](../project-index.yaml)``・``![`図`](./x.png)``'
+        mock: なし
+        expected: 行内のコードの中の `[B]` を除く 3 つが、名前を保って書き換わる
+      - name: test_rewrite_links_when_list_fence_in_code
+        case: 正常
+        summary: コードブロックの中の箇条書きの記号と囲みの行
+        condition: 字下げした 3 つのバッククォートの囲みの中に、`- ` と 3 つのバッククォートの行と `[A](id:a)`、囲みの後ろに `[B](id:a)`
+        mock: なし
+        expected: '`[B]` のみが書き換わる'
   - name: escape_angle_brackets
     title: 山括弧のエスケープ
     kind: 関数
@@ -544,7 +635,7 @@ functions:
       type: str
       description: 山括弧をエスケープした文字列
     process: |-
-      1. コードブロックの外の部分ごとに 2 を適用する。コードブロックは、`CODE_FENCE` で開き、同じ記号が同じ長さ以上続いて `info` が空の行で閉じる。閉じの行が無ければ末尾まで。バッククォートの囲みの開きの行は、`info` にバッククォートを含まないものに限る
+      1. コードブロックの外の部分ごとに 2 を適用する。コードブロックは、`CODE_FENCE` で開き、`CODE_FENCE_END` に該当して同じ記号が同じ長さ以上続く行で閉じる。閉じの行が無ければ末尾まで。バッククォートの囲みの開きの行は、`info` にバッククォートを含まないものに限る
       2. `ANGLE_BRACKET` に該当する箇所を先頭から順に処理する。`slashes` を持ち、その長さが偶数なら `<` の前に `\` を 1 つ加える。奇数（エスケープ済み）の場合と、`slashes` を持たない場合（HTML コメント・行内のコード・`<br>`・URL のリンク）は変えない
     unit_tests:
       - name: test_escape_angle_brackets
@@ -601,7 +692,11 @@ notes:
     | `link_target` の配信元をまたぐ解決 | 配信元をまたぐ・リンク先 | `link_target` | 既存を広げる。図の `click` も同じ関数を通るため、解決の規則を 1 か所に保つ |
     | `rewrite_unserved_links`（本文の配信していない先へのリンクの書き換え） | リンク・相対パス・GitHub・書き換え・解決 | `rewrite_images`（本文の画像の書き換え）、`link_target`（リンク先の引き方）、画面の相対リンクの解決（`doc-body.tsx`） | 別途新規作成。`rewrite_images` と解決の基準は同じだが、対象（画像とリンク）・照合（配信している文書）・出力（本文の画像の取得の URL と GitHub の URL）が違う。広げると種類で切り替える引数が増えるため分ける。コードの外を処理する `_outside_code` は使用する |
     | `RELATIVE_LINK` | リンク・正規表現 | `IMAGE_LINK`・`ID_LINK` | 別途新規作成。`IMAGE_LINK` は先頭の `!` を持つ画像、`ID_LINK` は `id:` のスキームのリンクのみを対象にする |
+    | `rewrite_links`（本文のリンクと画像の書き換え） | リンク・画像・書き換え・変換スクリプト | `rewrite_text`（本文の書き換え）、`rewrite_images`、`rewrite_unserved_links` | 既存から切り出す。`rewrite_text` は図・Issue 番号などの記法も書き換え、変換スクリプトの出力には適用できない。リンクと画像の手順を関数に分け、`rewrite_text` からも呼ぶ |
+    | `CODE_FENCE`・`INLINE_CODE` | コードブロック・囲み・行内のコード・バッククォート | `CODE_SPAN`、変換の `FENCE`、条件の照合の `FENCE`（`features/filter/fields.py`） | `CODE_SPAN` を置き換える。3 つのバッククォートの対のみを判定し、4 つ以上の囲みと `~~~` を扱えない。`FENCE` は 0〜3 桁の字下げの囲みから見出しを判定するもので、リストの中や 4 桁以上の字下げの囲みに該当しない |
+    | `CODE_FENCE_END`・`_opening_mark` | 閉じ・囲み・コードブロック | `CODE_FENCE`、見出しの一覧の `FENCE` | 別途新規作成。閉じの行は箇条書き・番号の記号を前に持てず、`CODE_FENCE` とは該当する行が違う。`FENCE` は 4 桁以上の字下げと引用の中の囲みに該当しない |
+    | `CODE_MASK` | マスク・置き換え・退避・プレースホルダー | 該当なし | 別途新規作成 |
+    | `_split_code_blocks`・`_outside_inline_code` | コードブロック・分割・行内のコード・囲み | `_outside_code`（コードの外の書き換え）、`embed.py` の `_markers`（埋め込みの行の取り出し） | 既存から切り出す。1 つの正規表現では囲みの記号と長さを照合できないため、`_outside_blocks` が使用するコードブロックの分割と、`_outside_code` が使用する行内のコードの除外に分ける。`_markers` は埋め込みの行を返却し、`FENCE` の囲みのみを対象にする |
     | `escape_angle_brackets`（山括弧のエスケープ） | 山括弧・エスケープ・HTML タグ・`escape` | `_escape`（リンクの文字の `[`・`]`）、markdown.py の `_escape_cell`（セルの縦線と改行） | 別途新規作成。対象の文字と、コード・HTML コメントを除く判定が違う。`_escape_cell`・`link_reference`・`rewrite_text`・見出しから呼び、判定を 1 か所に保つ |
-    | `_outside_blocks`（コードブロックの外の書き換え） | コードブロック・囲み・外・`outside`・`fence` | `_outside_code`（コードブロックと行内のコードの外の書き換え）、embed.py の `_markers`、markdown.py の `_heading_ids`（どちらも `FENCE` で行をたどる） | 既存から切り出す。`_outside_code` のコードブロックの判定を分け、`_outside_code` と `escape_angle_brackets` から呼ぶ。`escape_angle_brackets` は HTML コメントを行内のコードより先に判定するため、`_outside_code` をそのまま使用できない |
+    | `_outside_blocks`（コードブロックの外の書き換え） | コードブロック・囲み・外・`outside`・`fence` | `_outside_code`（コードブロックと行内のコードの外の書き換え）、embed.py の `_markers`、headings.py の `list_headings`（どちらも `FENCE` で行をたどる） | 既存から切り出す。コードブロックの判定は `_split_code_blocks` を使用し、`_outside_code` と `escape_angle_brackets` から呼ぶ。`escape_angle_brackets` は HTML コメントを行内のコードより先に判定するため、`_outside_code` をそのまま使用できない |
     | `ANGLE_BRACKET` | 山括弧・正規表現・`re.compile` | `INLINE_CODE` | 別途新規作成。行内のコードの範囲は `INLINE_CODE` を組み込んで使用する |
-    | `CODE_FENCE`・`INLINE_CODE` | コードブロック・囲み・行内のコード・バッククォート | `CODE_SPAN`、markdown.py の `FENCE` | `CODE_SPAN` を置き換える。3 つのバッククォートの対のみを判定し、4 つ以上の囲みと `~~~` を扱えない。`FENCE` は 0〜3 桁の字下げの囲みから見出しを判定するもので、リストの中や 4 桁以上の字下げの囲みに該当しない |

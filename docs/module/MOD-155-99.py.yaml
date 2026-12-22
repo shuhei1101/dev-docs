@@ -10,6 +10,8 @@ diagrams:
         direction TD
         文書の取得 ..> 変換
         変換 ..> スキーマ駆動の変換 : converter が無い
+        変換 ..> 本文のリンクと画像の書き換え : converter がある
+        変換 ..> 項目の見出しの対応
         変換 ..> 埋め込みの展開
         変換 ..> 変換の結果 : 返す
         class 文書の取得 {
@@ -18,6 +20,13 @@ diagrams:
         class 変換 {
           +描画する(配信元, 文書の詳細, 文書) str
           +仕上げる(Markdown, 種類, 埋め込む値) 変換の結果
+          +項目の見出し(配信元, 文書の詳細, Markdown) dict
+        }
+        class 本文のリンクと画像の書き換え {
+          <<function>>
+        }
+        class 項目の見出しの対応 {
+          <<function>>
         }
         class スキーマ駆動の変換 {
           <<function>>
@@ -30,6 +39,8 @@ diagrams:
         }
         click 文書の取得 href "id:MOD-155-159#functions[get_document]"
         click スキーマ駆動の変換 href "id:MOD-155-97#functions[schema_to_markdown]"
+        click 本文のリンクと画像の書き換え href "id:MOD-155-96#functions[rewrite_links]"
+        click 項目の見出しの対応 href "id:MOD-473-1#functions[match_item_anchors]"
         click 埋め込みの展開 href "id:MOD-155-94#functions[expand_embeds]"
         click 変換の結果 href "id:MOD-155-100#data_models[Converted]"
 classes:
@@ -99,9 +110,9 @@ classes:
           description: Markdown か変換の失敗
         process: |-
           1. `detail.failure` があれば、同じフィールドの `ConvertFailure` を返却する
-          2. `detail.markdown` があれば（`converters[]` を指す行の文書）、それを返却する
+          2. `detail.markdown` があれば（`converters[]` を指す行の文書）、本文のリンクと画像の書き換えをした値を返却する。描画の文脈は、手順 4 と同じものの `path` を `document.body_path`（無ければ `document.path`）にしたもの。`detail.document` が `None` なら書き換えずに返却する
           3. 文書の行（`view.row(document.kind)`）を取得し、Markdownの本文かが `True` なら、`document.body` を本文の画像の書き換えし、続けて本文の配信していない先へのリンクの書き換えした値を返却する（描画の文脈は `source` を `view.id`、`image_ref` を引数の `image_ref`、`path` を `document.body_path`（無ければ `document.path`）、`repository` を `view.github_repository`、`served_paths` を `documents` の文書の `path` と `body_path` の集合にしたもの）
-          4. それ以外は、スキーマ駆動の変換（スキーマは行の `schema`）の結果を返却する。描画の文脈は、`links` を `documents` の文書ごとに ID・`path`・`body_path` から `DocumentLink`（タイトルはメタデータの `name`、パスは `path`）を取得する辞書、`issue_url` を `view.github_repository` から作った URL（無ければ `None`）、`path` を文書の `path`、`item_anchor` を「ID の文書を `documents` から引き、その値と行の `schema` で項目の見出しを取得し、見出しのアンカーの一覧のその `path` のアンカーを返却する関数（ID の文書・見出しが無ければ `None`。見出しのアンカーの一覧は、描画する 1 件の中で文書ごとに 1 回だけ作る）」、`decisions` を `linkable`、`item_ranges` を引数の `item_ranges`、`foreign_links` を `foreign` の配信元ごとに `links` と同じように作った辞書、`source` を `view.id`、`image_ref` を引数の `image_ref`、`repository` を `view.github_repository`、`served_paths` を `documents` の文書の `path` と `body_path` の集合にする。`item_anchor` は、`links` に無く `{配信元の ID}/{文書の ID}` の形式の ID を、`foreign` のその配信元の文書と行の `schema` で同じように取得する
+          4. それ以外は、スキーマ駆動の変換（スキーマは行の `schema`）の結果を返却する。描画の文脈は、`links` を `documents` の文書ごとに ID・`path`・`body_path` から `DocumentLink`（タイトルはメタデータの `name`、パスは `path`、`converted` は文書の種類の行が `converter` を持つか）を取得する辞書、`issue_url` を `view.github_repository` から作った URL（無ければ `None`）、`path` を文書の `path`、`item_anchor` を「ID の文書を `documents` から引き、その値と行の `schema` で項目の見出しを取得し、見出しのアンカーの一覧のその `path` のアンカーを返却する関数（ID の文書・見出しが無ければ `None`。見出しのアンカーの一覧は、描画する 1 件の中で文書ごとに 1 回だけ作る）」、`decisions` を `linkable`、`item_ranges` を引数の `item_ranges`、`foreign_links` を `foreign` の配信元ごとに、その配信元の文書の行で `links` と同じように作った辞書、`source` を `view.id`、`image_ref` を引数の `image_ref`、`repository` を `view.github_repository`、`served_paths` を `documents` の文書の `path` と `body_path` の集合にする。`item_anchor` は、`links` に無く `{配信元の ID}/{文書の ID}` の形式の ID を、`foreign` のその配信元の文書と行の `schema` で同じように取得する
         unit_tests:
           - name: test_convert_service_render
             case: 正常
@@ -163,6 +174,18 @@ classes:
             condition: スキーマ駆動の文書（パス `docs/a.yaml`）の値に `[設定](../project-index.yaml)`・`[B](../notes/b.md)`、Markdown の本文の文書（本文のファイル `notes/b.md`）の本文に `[設定](../project-index.yaml)`・`[A](../docs/a.yaml)`、`documents` に 2 件、`view.github_repository` が `o/r`、`image_ref` が `abc`
             mock: なし
             expected: どちらも `[設定](https://github.com/o/r/blob/abc/project-index.yaml)` になり、`[B](../notes/b.md)` と `[A](../docs/a.yaml)` は書き換わらない。`view.github_repository` が `None` の場合は `[設定](../project-index.yaml)` のまま
+          - name: test_convert_service_render_when_converter_link
+            case: 正常
+            summary: 変換スクリプトの出力のリンクと画像
+            condition: '`markdown` が `[B](id:b#flow)`・`[P](id:plain/p1)`・`![x](./x.png)`・`[設定](../project-index.yaml)` の文書の詳細（パス `docs/a.yaml`）、`documents` にスキーマ駆動の b（`flow` が `x-heading: 処理の流れ`）、`foreign` に `plain`、`view.github_repository` が `o/r`、`image_ref` が `abc`'
+            mock: なし
+            expected: '`[B](b.yaml#処理の流れ)`・`[P](/plain/docs/p1.yaml)`・`![x](/_api/sources/sample/files/docs/x.png?ref=abc)`・`[設定](https://github.com/o/r/blob/abc/project-index.yaml)`'
+          - name: test_convert_service_render_when_link_to_converted
+            case: 正常
+            summary: 変換スクリプトを使用する文書の項目へのリンク
+            condition: スキーマ駆動の文書の値に `[C](id:c#detail-01)` と `[Q](id:plain/q1#detail-01)`。`c` と `plain` の `q1` の行が `converter` を持つ
+            mock: なし
+            expected: '`[C](c.yaml#detail-01)` と `[Q](/plain/docs/q1.yaml#detail-01)`'
       - name: finish
         title: 仕上げる
         kind: メソッド
@@ -213,6 +236,50 @@ classes:
             condition: '`<!-- dev-docs-table: sample:items -->` の後に `<!-- table: {"kind": "data", "collapse": {"open": false}} -->` を挟んだ表を持つ Markdown'
             mock: なし
             expected: '`table_keys` が `[sample:items]`'
+      - name: item_anchors
+        title: 項目の見出し
+        kind: メソッド
+        summary: 変換スクリプトを使用する文書の、項目の `id` から本文の見出しの ID への対応を返却する
+        scope: public
+        thread_safe: true
+        args:
+          - name: view
+            title: 配信元の表示の設定
+            type: SourceView
+            required: true
+            passing: positional
+            description: 文書の行
+          - name: detail
+            title: 文書の詳細
+            type: DocumentDetail
+            required: true
+            passing: positional
+            description: project-index が返却した文書の詳細
+          - name: markdown
+            title: Markdown
+            type: str
+            required: true
+            passing: positional
+            description: 仕上げるの結果の Markdown
+        returns:
+          type: dict[str, str]
+          description: 項目の `id` から見出しの ID。変換スクリプトを使用しない文書は空
+        process: |-
+          1. `detail.markdown` か `detail.document` が `None`、または文書の行（`view.row(document.kind)`）が無ければ、空の辞書を返却する
+          2. 項目の見出しの対応（`markdown`・`document.data`・行の `schema`）の結果を返却する
+        unit_tests:
+          - name: test_convert_service_item_anchors
+            case: 正常
+            summary: 変換スクリプトを使用する文書
+            condition: '`markdown` が `## 手順` の文書の詳細と、`id` が `step-01`・`name` が `手順` の `items`、`items` が `x-shape: sections`・`x-key: name` の行'
+            mock: なし
+            expected: '`step-01` が `手順`'
+          - name: test_convert_service_item_anchors_when_schema_driven
+            case: 正常
+            summary: スキーマ駆動の文書
+            condition: '`markdown` が `None` の文書の詳細'
+            mock: なし
+            expected: 空
 constants:
   - name: TABLE_KEY_PATTERN
     title: 表のキーのマーカー
@@ -235,3 +302,8 @@ tags:
     main: true
   - name: topic:markdown
   - name: topic:表
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `item_anchors`（項目の見出し） | 項目・見出し・対応・アンカー | `finish`（仕上げる）、項目の見出しの対応（`match_item_anchors`） | 別途新規作成。照合は `match_item_anchors` を使用し、このメソッドは文書の行の取得と、対象でない文書の判定を受け持つ。`finish` は文書の値とスキーマを受け取らず、プレビューからも呼ばれる |
