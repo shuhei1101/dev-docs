@@ -1,0 +1,1 @@
+# mdmark の参照を develop の最新から v0.16.0 の固定に切り替え、mdmark-version.ini を作成する
