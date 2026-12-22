@@ -38,7 +38,7 @@ export type MdmarkOptions = {
   markdown: string;
   docId: string;
   /** 文書の取得の `aliases`（mdmark の索引にして指定する） */
-  aliases?: AliasItem[];
+  aliases?: AliasItem[] | undefined;
   commentStore: MdmarkCommentStore;
   /** 機能のオン・オフ（`comments` は既定でオフ） */
   config?: { features?: Record<string, boolean>; map?: typeof MDMARK_MAP };
@@ -69,14 +69,14 @@ export type MdmarkIndex = { docs: MdmarkIndexDoc[]; terms: MdmarkIndexTerm[] };
 type MdmarkMountOptions = Omit<MdmarkOptions, "aliases"> & { index: MdmarkIndex };
 
 export type MdmarkHandle = {
-  update: (markdown: string, options?: { baseMarkdown?: string | null }) => void;
+  update: (options: { markdown: string; baseMarkdown?: string | null }) => void;
   destroy: () => void;
   reloadComments: () => Promise<void>;
   focusComment: (id: string) => void;
 };
 
 type MdmarkMountModule = {
-  mount: (element: HTMLElement, options: MdmarkMountOptions) => MdmarkHandle;
+  mount: (options: MdmarkMountOptions & { el: HTMLElement }) => MdmarkHandle;
 };
 
 /** 文書の取得の `aliases` を mdmark の `opts.index`（`docs`・`terms`）にする */
@@ -148,7 +148,8 @@ export const useMdmark = (
         rendered.current = { markdown: rest.markdown, baseMarkdown };
         // mount は文書ごとに 1 回のため、関数は呼ばれたときの最新の options の関数を呼ぶ
         const current = () => latest.current;
-        handle = module.mount(element, {
+        handle = module.mount({
+          el: element,
           ...rest,
           baseMarkdown,
           config: { ...rest.config, map: MDMARK_MAP },
@@ -189,7 +190,7 @@ export const useMdmark = (
     if (previous.markdown === options.markdown && previous.baseMarkdown === baseMarkdown)
       return;
     rendered.current = { markdown: options.markdown, baseMarkdown };
-    handle.update(options.markdown, { baseMarkdown });
+    handle.update({ markdown: options.markdown, baseMarkdown });
   }, [handle, mounted, options.markdown, baseMarkdown]);
 
   return { ...state, ready: state.ready && mounted };

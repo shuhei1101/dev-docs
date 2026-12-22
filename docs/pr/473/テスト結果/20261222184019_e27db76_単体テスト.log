@@ -1,0 +1,1733 @@
+# ランナー（run_runner）で回せなかったため、手元の全件実行（run_all）で回した。
+# 理由: workflow の起動が GitHub API の 403（API rate limit exceeded）で 2 回とも失敗し、テストの step まで進まなかった
+
+# run_runner の出力（バック）
+HTTP 403: API rate limit exceeded for user ID (省略). If you reach out to GitHub Support for help, please include the request ID BB61:135FB4:3BBE95:5E6C50:6B2A44BC and timestamp 2026-12-22 09:37:00 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/dev-docs/actions/workflows/test.yml)
+# run_runner の出力（フロント）
+HTTP 403: API rate limit exceeded for user ID (省略). If you reach out to GitHub Support for help, please include the request ID EB67:519D4:3AD58C:5D842E:6B2A44BC and timestamp 2026-12-22 09:37:00 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/dev-docs/actions/workflows/test.yml)
+
+# 単体テスト（バック・全 pass）
+$ uv run pytest tests/unit/ -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 845 items
+
+tests/unit/dev_docs/features/admin/test_render.py::test_render_status PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_no_sources PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_unreachable PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_leftover_sources PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_not_served PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_service.py::test_get_status PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_service.py::test_get_status_when_port_env PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_service.py::test_get_status_when_unreachable PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_service.py::test_get_status_when_leftover_sources PASSED [  1%]
+tests/unit/dev_docs/features/admin/test_service.py::test_version_state[same] PASSED [  1%]
+tests/unit/dev_docs/features/admin/test_service.py::test_version_state[older] PASSED [  1%]
+tests/unit/dev_docs/features/admin/test_service.py::test_version_state[newer] PASSED [  1%]
+tests/unit/dev_docs/features/admin/test_service.py::test_version_state_when_not_integer PASSED [  1%]
+tests/unit/dev_docs/features/changes/test_compare.py::test_changed_keys PASSED [  1%]
+tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id PASSED [  1%]
+tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[other] PASSED [  1%]
+tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[outside] PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[lowercase] PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_class_missing PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_class_unused PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_default_node_kind_missing PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_default_line_in_lines PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_extra_key PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[actor] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[external] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[process] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[system] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[store] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[start] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[question] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[action] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[result] PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[none] PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_hint_and_tip PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unknown_line PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[flowchart] PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[dataflow] PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[architecture] PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[dataflow-td] PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_frame PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unsafe_id PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state_representative PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state_without_representative PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_er PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_er_relation_dropped PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_marker_text PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unknown_kind PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_er_table_titles PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_er_table_titles_when_duplicated_or_untitled PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[flowchart] PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[graph] PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[er] PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[state-v2] PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[state] PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_not_mappable PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_clicks PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_clicks_unsafe_id PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_id_click PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_id_click_not_flowchart PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_embed_paths PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_in_code_block PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_missing PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_angle_brackets PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_list_headings PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_list_headings_when_follows_heading PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_list_headings_when_code_block PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_list_headings_when_used_shared PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_follows_heading PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_not_rendered PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_same_name PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_no_target PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_multiple_arrays PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_many PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_mermaid PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_tree PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_steps PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_issue PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_heading_link PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_no_issue_url PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_choices PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_id_link PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_id_link_no_heading PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_mermaid_click PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference_when_heading PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference_when_unknown PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_decisions PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_heading_anchor PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_target PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_target_when_unknown PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_target_when_foreign PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_target_when_foreign_unknown PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_target_when_slash_in_local_id PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_target_when_converted PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_images PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_images_when_parent PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_images_when_not_relative PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_images_when_no_source PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_unserved_links PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_unserved_links_when_served PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_unserved_links_when_decision PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_unserved_links_when_not_relative PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_unserved_links_when_escaped_text PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_unserved_links_when_no_repository PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_unserved_links_when_root_and_query PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_unserved_link PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_unserved_links_when_ref_has_slash PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_links PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_links_when_nested_fence PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_links_when_indented_fence PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_links_when_tilde_fence PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_links_when_double_backtick PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_links_when_code_in_name PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_links_when_list_fence_in_code PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_angle_brackets PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_choice_angle_brackets PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_link_in_code PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference_when_angle_brackets PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets[unknown_tags] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets[after_word] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets[closing_tag] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets[known_tag] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets[declaration] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_kept[line_break] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_kept[https_link] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_kept[http_link] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_kept[less_than] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_kept[arrow] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_escaped[one_backslash] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_escaped[two_backslashes] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_comment[closed] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_comment[unclosed] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_inline_code PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_code_block PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_no_schema PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_title_and_lead PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_hidden PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_attributes PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_multiline PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections_markdown_body PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections_single_child PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections_attributes PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections_mapping PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[bullet] PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[ordered] PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[heading] PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[quote] PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[negative_number] PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[issue_number] PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[comparison] PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_diagram PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_er PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_section PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_not_heading PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_nested_brackets PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[unclosed] PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[extra_close] PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[reversed] PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[name_after_close] PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[empty_name] PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order[order] PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order[same_value_first] PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[over] PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[zero] PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[no_element] PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[superscript] PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[key] PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[title] PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[missing] PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_consecutive_brackets PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[name] PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[dict_key] PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[inside_empty] PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[name] PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[dict_key] PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[inside_hidden] PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_other_item PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_text_heading PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_code_block PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_hidden PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_not_atx PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_closing_hashes PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_tilde_fence PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_same_as_title PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_test_files PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_examples PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key_physical_name PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key_duplicate_heading PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_no_table_key_markers PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_objects PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_physical_name PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_closed_and_hidden PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_decisions PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_wide PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_decisions PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes_when_long PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_item_ranges PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_no_table_key_markers PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_angle_brackets PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_angle_brackets PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_foreign_key_angle_brackets PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes_when_angle_brackets PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_of_when_not_mapping PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_title_or[title] PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_title_or[empty] PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_title_or[missing] PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_heading_or[heading] PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_heading_or[title] PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_heading_or[key] PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_properties PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_properties_when_missing[missing] PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_properties_when_missing[null] PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_converter PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_failure PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_markdown PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_records PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_id_link PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_id_link_duplicate PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_foreign_link PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_image PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_unserved_link PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_converter_link PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_link_to_converted PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish_when_table_marker PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish_when_embed PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_item_anchors PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_item_anchors_when_schema_driven PASSED [ 28%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_alias_schema PASSED [ 28%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document PASSED [ 28%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document_when_aliases_number PASSED [ 28%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document_when_required_missing PASSED [ 29%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document_when_aliases_string PASSED [ 29%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_collect_aliases PASSED [ 29%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_collect_aliases_when_no_alias_rows PASSED [ 29%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path PASSED [ 29%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path_when_invalid[empty-key] PASSED [ 29%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path_when_invalid[bad-index] PASSED [ 29%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path_when_selector PASSED [ 29%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_get_field PASSED [ 30%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_missing[a.x] PASSED [ 30%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_missing[a.b[3].c] PASSED [ 30%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_missing[a.b.c] PASSED [ 30%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_selector PASSED [ 30%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[markdown] PASSED [ 30%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[upper-case] PASSED [ 30%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[source-code] PASSED [ 30%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[no-body-file] PASSED [ 31%]
+tests/unit/dev_docs/features/filter/test_fields.py::test_field_values PASSED [ 31%]
+tests/unit/dev_docs/features/filter/test_fields.py::test_field_values_when_columns PASSED [ 31%]
+tests/unit/dev_docs/features/filter/test_fields.py::test_heading_lines PASSED [ 31%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_parse_compare_value PASSED [ 31%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_parse_compare_value_when_invalid PASSED [ 31%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter PASSED [ 31%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_match_all PASSED [ 31%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_case_sensitive PASSED [ 31%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_regex_lines PASSED [ 32%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_not PASSED [ 32%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_glob PASSED [ 32%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_check_filter_when_group_keys PASSED [ 32%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_check_filter_when_not_child PASSED [ 32%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_check_filter_when_matches PASSED [ 32%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_compile_regex PASSED [ 32%]
+tests/unit/dev_docs/features/lifecycle/test_control.py::test_attach PASSED [ 32%]
+tests/unit/dev_docs/features/lifecycle/test_control.py::test_request PASSED [ 33%]
+tests/unit/dev_docs/features/lifecycle/test_control.py::test_request_when_in_progress PASSED [ 33%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone PASSED [ 33%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_up_to_date PASSED [ 33%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_migration_needed PASSED [ 33%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_in_progress PASSED [ 33%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_up_to_date_then_again PASSED [ 33%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_failed_then_again PASSED [ 33%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_failed PASSED [ 33%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_timeout PASSED [ 34%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_not_found PASSED [ 34%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations PASSED [ 34%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_mapped_tags PASSED [ 34%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_unmappable PASSED [ 34%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_mapped_name PASSED [ 34%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits PASSED [ 34%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_validation_failed PASSED [ 34%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_not_permitted PASSED [ 35%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_forbidden_other_problem PASSED [ 35%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_timed_out PASSED [ 35%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_dry_run PASSED [ 35%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_mapped_tags PASSED [ 35%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_base_commit_unusable PASSED [ 35%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_conflict PASSED [ 35%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions PASSED [ 35%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions_when_not_found PASSED [ 35%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_conflict PASSED [ 36%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_conflict_when_version_mismatch PASSED [ 36%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_conflict_when_script_missing PASSED [ 36%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_conflict_when_no_pr_url PASSED [ 36%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions_when_key_missing PASSED [ 36%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions_when_base_commit_missing PASSED [ 36%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_body PASSED [ 36%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_to_operations_when_whole_file_unparsable PASSED [ 36%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_body_path_unknown[unknown-path] PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_body_path_unknown[not-editable] PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_item_expected_versions_when_body PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_column_not_editable[description] PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_column_not_editable[path] PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_whole_file_mixed PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_whole_file_unparsable PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_check_edits_when_whole_file_not_json_value PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_replaced PASSED [ 38%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_response_invalid PASSED [ 38%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_null_values PASSED [ 38%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_null_problem_lists PASSED [ 38%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_problem_missing PASSED [ 38%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_problem_invalid PASSED [ 38%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_forbidden_problem_missing PASSED [ 38%]
+tests/unit/dev_docs/features/metadata/test_commits.py::test_commit_edits_when_result_status_unknown PASSED [ 38%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_key_mapping PASSED [ 39%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata PASSED [ 39%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_mapped PASSED [ 39%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_rule_index_missing PASSED [ 39%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_unreachable PASSED [ 39%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_ref_omitted PASSED [ 39%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_ref PASSED [ 39%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_ref_not_found PASSED [ 39%]
+tests/unit/dev_docs/features/metadata/test_route.py::test_build_metadata_router_when_metadata PASSED [ 40%]
+tests/unit/dev_docs/features/metadata/test_route.py::test_build_metadata_router_when_cross_origin PASSED [ 40%]
+tests/unit/dev_docs/features/metadata/test_route.py::test_build_metadata_router_when_ref PASSED [ 40%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_resolve_target PASSED [ 40%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_plan_migration PASSED [ 40%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_plan_migration_when_current PASSED [ 40%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_plan_migration_when_newer PASSED [ 40%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_plan_migration_when_no_version PASSED [ 40%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration PASSED [ 40%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_record PASSED [ 41%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_destructive PASSED [ 41%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_invalid_result PASSED [ 41%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_changed PASSED [ 41%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_export_sources PASSED [ 41%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_export_unreachable PASSED [ 41%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_apply_migration_when_export_unexpected_status PASSED [ 41%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources PASSED [ 41%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_id_omitted PASSED [ 42%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_name_unresolved PASSED [ 42%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_save_timeout PASSED [ 42%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_save_timeout_with_id_omitted PASSED [ 42%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_save_unconfirmed PASSED [ 42%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_fetch_unreachable PASSED [ 42%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_rejected PASSED [ 42%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_conflict PASSED [ 42%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_disabled_id_omitted PASSED [ 42%]
+tests/unit/dev_docs/features/migrate/test_service.py::test_export_sources_when_storage PASSED [ 43%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_load_steps PASSED [ 43%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_load_steps_when_none PASSED [ 43%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_load_steps_when_invalid_op PASSED [ 43%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_rename PASSED [ 43%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_add PASSED [ 43%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_delete PASSED [ 43%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_rename_conflict PASSED [ 43%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_delete_value PASSED [ 44%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_lift PASSED [ 44%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_unwrap PASSED [ 44%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_lift_conflict PASSED [ 44%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_flatten_vars PASSED [ 44%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_environment PASSED [ 44%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_environment_when_traced PASSED [ 44%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_values PASSED [ 44%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_values_when_type_mismatch PASSED [ 44%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_compile_parts PASSED [ 45%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_compile_parts_when_syntax_error PASSED [ 45%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_compile_parts_when_condition_braced PASSED [ 45%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example PASSED [ 45%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_condition_false PASSED [ 45%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_hook PASSED [ 45%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_agent PASSED [ 45%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_lang_missing PASSED [ 45%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_undefined PASSED [ 46%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_syntax_error PASSED [ 46%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_runtime_error PASSED [ 46%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompt_set_render PASSED [ 46%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompt_set_render_when_lang_missing PASSED [ 46%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompts_dir PASSED [ 46%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompts_dir_when_env PASSED [ 46%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts PASSED [ 46%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_agent PASSED [ 46%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_schema_violation PASSED [ 47%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_many_violations PASSED [ 47%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_id_mismatch PASSED [ 47%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_syntax_error PASSED [ 47%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_undefined_variable PASSED [ 47%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_required_missing PASSED [ 47%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_bundled PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_query.py::test_config_path PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_query.py::test_config_path_when_unset PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_query.py::test_config_path_when_xdg_config_home_set PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir_when_unset_or_relative[env0] PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir_when_unset_or_relative[env1] PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir_when_unset_or_relative[env2] PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path_when_config_value PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path_when_xdg_state_home_set PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path_when_unset PASSED [ 49%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config PASSED [ 49%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_mdmark_version PASSED [ 49%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_state_dir_env_set PASSED [ 49%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_missing PASSED [ 49%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_yaml_broken PASSED [ 49%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_schema_invalid PASSED [ 49%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_leftover_sources PASSED [ 49%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config PASSED [ 50%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_newer_version PASSED [ 50%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_project_index_invalid PASSED [ 50%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_leftover_sources PASSED [ 50%]
+tests/unit/dev_docs/features/settings/test_query.py::test_listen_port PASSED [ 50%]
+tests/unit/dev_docs/features/settings/test_query.py::test_listen_port_when_unset PASSED [ 50%]
+tests/unit/dev_docs/features/settings/test_query.py::test_listen_port_when_invalid PASSED [ 50%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_get PASSED [ 50%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_put PASSED [ 51%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_pending_reload PASSED [ 51%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_rejected PASSED [ 51%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_unexpected_status PASSED [ 51%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_unreachable PASSED [ 51%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_version_conflict PASSED [ 51%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_storage PASSED [ 51%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources PASSED [ 51%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_defaults PASSED [ 51%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_outside_read_false PASSED [ 52%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_rejected PASSED [ 52%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_expected_version PASSED [ 52%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_version_conflict PASSED [ 52%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_storage PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_columns.py::test_save PASSED      [ 52%]
+tests/unit/dev_docs/features/view/test_columns.py::test_get_when_not_list_value PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_columns.py::test_get_when_not_iterable_value PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_diff PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_convert_failed PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_yaml_unreadable PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_missing PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_not_git PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_aliases PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_decision PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_decision_name PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_not_in_nav PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_decision_ambiguous PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_body_path PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_embed PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_unreachable PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_document.py::test_not_found_fields PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_requests_concurrent PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_total_timeout PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_list_reused PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_diff_list_reused PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_config_changed PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_list_not_cacheable PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_source_unknown PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_edit PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_edit_other_ref PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document.py::test_collect_foreign_sources PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document.py::test_collect_foreign_sources_when_none PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document.py::test_collect_foreign_sources_when_failed PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_foreign_link_and_image PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_image_not_git PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_converter_foreign_link PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_item_anchors PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_get_when_used PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_put_when_limit_exceeded PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_fetch_when_shared PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_fetch_when_failed PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_fetch_when_waiter_cancelled PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit_when_unresolvable[expression] PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit_when_unresolvable[unknown-branch] PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit_when_unresolvable[not-git] PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_markdown PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[not-write-api-kind] PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[sqlite] PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[metadata-only] PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[not-markdown-body] PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_converter PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_failure PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_edit.py::test_dump_source PASSED  [ 58%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_keyed_array PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_sections PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_hidden PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_ranges_missing PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_markdown PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[not-markdown-body] PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[metadata-only] PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[not-write-api-kind] PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_rendered PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_foreign_link_and_image PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_yaml_invalid PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_converter PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_markdown PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_missing PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_commit PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_short_commit PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_hex_branch PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_branch PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_not_git PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_dot_segment[parent] PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_dot_segment[current] PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_dot_segment[empty] PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_total_timeout PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav PASSED     [ 61%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_no_nav PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_metadata_filter PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_metadata_column_renamed PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_folder PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_folder_depth PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_invalid_folder_depth[zero] PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_invalid_folder_depth[negative] PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_invalid_folder_depth[bool] PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_invalid_folder_depth[string] PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_invalid_folder_depth[float] PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_common_keys PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_main_tag_path PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_all_tags PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_tag_prefix PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_yaml_kind PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_nav.py::test_folder_items PASSED  [ 63%]
+tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_multiple_globs PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_records PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_record_without_body PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_records_of_multiple_rows PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_depth PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_mark_nav_changes PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_mark_nav_changes_when_deleted PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_mark_nav_changes_when_group_missing PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_filter PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_records_filter PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_excluded PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_nav.py::test_row_title PASSED     [ 65%]
+tests/unit/dev_docs/features/view/test_nav.py::test_row_title_when_no_title PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_paths.py::test_page_path PASSED   [ 65%]
+tests/unit/dev_docs/features/view/test_paths.py::test_find_page PASSED   [ 65%]
+tests/unit/dev_docs/features/view/test_paths.py::test_find_page_when_body_path PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_paths.py::test_find_page_when_missing PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_document PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_document_missing PASSED [ 66%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_search PASSED [ 66%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_query_too_long PASSED [ 66%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_refs PASSED [ 66%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_columns PASSED [ 66%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_cross_origin PASSED [ 66%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_project_index_unreachable PASSED [ 66%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_preview PASSED [ 66%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_preview_not_yaml PASSED [ 66%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_file PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_file_missing PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_file_source_missing[source] PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_file_source_missing[ref] PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_search.py::test_screen_search PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_search.py::test_screen_search_when_unreachable PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_search.py::test_screen_search_when_excluded PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_search.py::test_screen_search_when_match_count PASSED [ 67%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_refused PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_timeout PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_total_timeout PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[source] PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[not_served] PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[ref] PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[doc] PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found_other_problem[http_error] PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found_other_problem[unknown_type] PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_unexpected_status PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_sources PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view_when_not_git PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view_when_source_unknown PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_config PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_build_source_view_when_not_git PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_problem_errors[declared] PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_problem_errors[null] PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_problem_errors[not_declared] PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_problem_errors[no_body] PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_documents PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_fetch_document_list PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_fetch_document_list_when_contract_violated PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_documents_when_records PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_failure PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_record PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_yaml_unreadable PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_decisions PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_decision_when_ambiguous PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_search PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_refs_when_not_git PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_settings_sources PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_rejected PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_expected_version PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_conflict PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources_when_conflict PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources_when_invalid PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_sources_when_loading PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_timed_out PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_conflict PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_response_invalid PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_problem_unparsable PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_problem_invalid PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_problem_unknown_type PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_item_versions PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_item_versions_when_missing PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_search_when_excluded PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_search_when_match_count PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_file PASSED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_file_when_too_large PASSED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_file_when_route_missing[http_error] PASSED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_file_when_route_missing[plain_json] PASSED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_file_when_not_found PASSED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document PASSED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_when_value_null PASSED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_when_common_keys_null PASSED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_list_when_records PASSED [ 75%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_when_excluded PASSED [ 75%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_indexed_document_name PASSED [ 75%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_indexed_document_name_when_no_name[missing] PASSED [ 75%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_indexed_document_name_when_no_name[empty] PASSED [ 75%]
+tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp PASSED [ 75%]
+tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_status PASSED [ 75%]
+tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_restart_in_progress PASSED [ 75%]
+tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_descriptions PASSED [ 75%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_to_tool_result PASSED [ 76%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_to_tool_result_when_json PASSED [ 76%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_tool_error PASSED    [ 76%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_tool_error_when_validation PASSED [ 76%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_tool_prompt_id PASSED [ 76%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_mcp_prompt_ids PASSED [ 76%]
+tests/unit/dev_docs/server/test_app.py::test_build_app PASSED            [ 76%]
+tests/unit/dev_docs/server/test_app.py::test_build_app_when_openapi PASSED [ 76%]
+tests/unit/dev_docs/server/test_app.py::test_build_app_when_screen PASSED [ 77%]
+tests/unit/dev_docs/server/test_app.py::test_build_app_when_mcp_without_slash PASSED [ 77%]
+tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware PASSED [ 77%]
+tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[with_slash] PASSED [ 77%]
+tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[prefix] PASSED [ 77%]
+tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[removed] PASSED [ 77%]
+tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[lifespan] PASSED [ 77%]
+tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware PASSED  [ 77%]
+tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware_when_other_path[/_admin/mcp/] PASSED [ 77%]
+tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware_when_other_path[/] PASSED [ 78%]
+tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware_when_other_path[/_apix] PASSED [ 78%]
+tests/unit/dev_docs/server/test_app.py::test_build_app_when_gzip PASSED  [ 78%]
+tests/unit/dev_docs/server/test_app.py::test_route_operation_id PASSED   [ 78%]
+tests/unit/dev_docs/server/test_app.py::test_route_operation_id_when_no_tag PASSED [ 78%]
+tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers PASSED [ 78%]
+tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_request_invalid PASSED [ 78%]
+tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_http_error PASSED [ 78%]
+tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_http_error_headers PASSED [ 79%]
+tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_details_snake PASSED [ 79%]
+tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_project_index_unreachable PASSED [ 79%]
+tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_project_index_failed PASSED [ 79%]
+tests/unit/dev_docs/server/test_error_handlers.py::test_register_error_handlers_when_project_index_timed_out PASSED [ 79%]
+tests/unit/dev_docs/server/test_lifespan.py::test_build_lifespan PASSED  [ 79%]
+tests/unit/dev_docs/server/test_origin.py::test_require_same_origin PASSED [ 79%]
+tests/unit/dev_docs/server/test_origin.py::test_require_same_origin_when_fetch_site PASSED [ 79%]
+tests/unit/dev_docs/server/test_origin.py::test_require_same_origin_when_cross_origin PASSED [ 80%]
+tests/unit/dev_docs/server/test_origin.py::test_require_same_origin_when_unknown PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_mdmark_version PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_asset PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_asset_missing PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded[/_api/none] PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded[/mcp/none] PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded[/_admin/none] PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_not_get[post-admin] PASSED [ 81%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_not_get[put-api] PASSED [ 81%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_not_get[delete-admin] PASSED [ 81%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_wrong_method PASSED [ 81%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_not_get PASSED [ 81%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_build_missing PASSED [ 81%]
+tests/unit/dev_docs/shared/test_errors.py::test_dev_docs_error_details PASSED [ 81%]
+tests/unit/dev_docs/shared/test_errors.py::test_dev_docs_error_details_when_no_extra PASSED [ 81%]
+tests/unit/dev_docs/shared/test_errors.py::test_project_index_unreachable_error PASSED [ 82%]
+tests/unit/dev_docs/shared/test_errors.py::test_project_index_unreachable_error_when_unsupported PASSED [ 82%]
+tests/unit/dev_docs/shared/test_errors.py::test_file_too_large_error PASSED [ 82%]
+tests/unit/dev_docs/shared/test_files.py::test_replace_file PASSED       [ 82%]
+tests/unit/dev_docs/shared/test_files.py::test_replace_file_when_new_folder PASSED [ 82%]
+tests/unit/dev_docs/shared/test_files.py::test_replace_file_when_replace_fails PASSED [ 82%]
+tests/unit/dev_docs/shared/test_hashing.py::test_content_hash PASSED     [ 82%]
+tests/unit/dev_docs/shared/test_hashing.py::test_value_hash PASSED       [ 82%]
+tests/unit/dev_docs/shared/test_paths.py::test_normalize_path PASSED     [ 82%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_as_mapping PASSED   [ 83%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_as_mapping_when_not_mapping PASSED [ 83%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_as_sequence PASSED  [ 83%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_as_sequence_when_str PASSED [ 83%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_text_of PASSED      [ 83%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_missing[missing] PASSED [ 83%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_missing[none] PASSED [ 83%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_missing[empty] PASSED [ 83%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_missing[default_omitted] PASSED [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_falsy_value[zero] PASSED [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_falsy_value[false] PASSED [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_sequence_of PASSED  [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_sequence_of_when_not_sequence[none] PASSED [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_sequence_of_when_not_sequence[str] PASSED [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_sequence_of_when_not_sequence[dict] PASSED [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_mappings_of PASSED  [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_mappings_of_when_not_sequence PASSED [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_mapping_of PASSED   [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_mapping_of_when_not_mapping[none] PASSED [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_mapping_of_when_not_mapping[list] PASSED [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_object_items PASSED [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_object_items_when_not_list PASSED [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_object_entries PASSED [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_object_entries_when_not_dict PASSED [ 85%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_format_path PASSED [ 85%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_format_path_when_index_first PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_format_path_when_empty PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_many PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_registry PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_required PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_additional_properties PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_type PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_enum PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_other PASSED [ 87%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml PASSED        [ 87%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml_when_syntax_error PASSED [ 87%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml_when_duplicate_key PASSED [ 87%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_roundtrip PASSED   [ 87%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_roundtrip_when_quotes PASSED [ 87%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_roundtrip_when_not_mapping PASSED [ 87%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_dump_roundtrip PASSED   [ 87%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_dump_yaml PASSED        [ 88%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_roundtrip_entries PASSED [ 88%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_rename_roundtrip_key PASSED [ 88%]
+tests/unit/dev_docs/test_main.py::test_build_parser PASSED               [ 88%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_serve PASSED    [ 88%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_migrate PASSED  [ 88%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_plan_and_record PASSED [ 88%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_removed_command[files] PASSED [ 88%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_removed_command[prompt-doc] PASSED [ 88%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_removed_command[migrate-source] PASSED [ 89%]
+tests/unit/dev_docs/test_main.py::test_main_when_version PASSED          [ 89%]
+tests/unit/dev_docs/test_main.py::test_main_when_help PASSED             [ 89%]
+tests/unit/dev_docs/test_main.py::test_main_when_no_command PASSED       [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_serve PASSED                 [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_config_invalid PASSED [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_port_in_use PASSED [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_startup_fails PASSED [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_prompt_invalid PASSED [ 90%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_restart PASSED    [ 90%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_leftover_sources PASSED [ 90%]
+tests/unit/dev_docs/test_serve.py::test_check_port PASSED                [ 90%]
+tests/unit/dev_docs/test_serve.py::test_check_port_when_time_wait PASSED [ 90%]
+tests/unit/dev_docs/test_serve.py::test_check_port_when_in_use PASSED    [ 90%]
+tests/unit/dev_docs/test_serve.py::test_find_port_owner PASSED           [ 90%]
+tests/unit/dev_docs/test_serve.py::test_find_port_owner_when_bind_is_hostname PASSED [ 90%]
+tests/unit/dev_docs/test_serve.py::test_find_port_owner_when_not_listening PASSED [ 91%]
+tests/unit/dev_docs/test_serve.py::test_find_port_owner_when_proc_missing PASSED [ 91%]
+tests/unit/dev_docs/test_serve.py::test_build_handlers PASSED            [ 91%]
+tests/unit/dev_docs/test_serve.py::test_build_handlers_when_prompt_invalid PASSED [ 91%]
+tests/unit/dev_docs/test_serve.py::test_announce_sources PASSED          [ 91%]
+tests/unit/dev_docs/test_serve.py::test_announce_sources_when_unreachable PASSED [ 91%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_plan PASSED     [ 91%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate PASSED               [ 91%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_current PASSED  [ 91%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_record PASSED   [ 92%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_destructive PASSED [ 92%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_newer PASSED    [ 92%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_config_invalid PASSED [ 92%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_sources_moved PASSED [ 92%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_project_index_unreachable PASSED [ 92%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_no_export PASSED [ 92%]
+tests/unit/dev_docs/test_serve.py::test_announce_sources_when_loading PASSED [ 92%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_listening PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_cleared PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_down PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_config_missing PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_input_unparsable PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_is_listening PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_is_listening_when_closed PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_xdg_config_home_set PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_unset_or_relative[env0] PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_unset_or_relative[env1] PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_unset_or_relative[env2] PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_read_clone PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_read_clone_when_missing PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_server PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_server_when_no_venv PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_unit_exists PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_unit_start_fails PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_unit_check_times_out PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_name PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_name_when_empty PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_exists PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_exists_when_no_systemctl PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_exists_when_timeout PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_unit PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_unit_when_failed PASSED [ 95%]
+tests/unit/scripts/test_build_pages.py::test_main PASSED                 [ 96%]
+tests/unit/scripts/test_build_pages.py::test_main_when_no_public PASSED  [ 96%]
+tests/unit/scripts/test_build_pages.py::test_main_when_build_failed PASSED [ 96%]
+tests/unit/scripts/test_build_pages.py::test_list_public_guides PASSED   [ 96%]
+tests/unit/scripts/test_build_pages.py::test_list_public_guides_when_no_file PASSED [ 96%]
+tests/unit/scripts/test_build_pages.py::test_list_public_guides_when_invalid_row[no_category] PASSED [ 96%]
+tests/unit/scripts/test_build_pages.py::test_list_public_guides_when_invalid_row[no_file] PASSED [ 96%]
+tests/unit/scripts/test_build_pages.py::test_load_public_flowcharts PASSED [ 96%]
+tests/unit/scripts/test_build_pages.py::test_load_public_flowcharts_when_no_folder PASSED [ 97%]
+tests/unit/scripts/test_build_pages.py::test_load_public_flowcharts_when_invalid PASSED [ 97%]
+tests/unit/scripts/test_build_pages.py::test_index_document_paths PASSED [ 97%]
+tests/unit/scripts/test_build_pages.py::test_render_page PASSED          [ 97%]
+tests/unit/scripts/test_build_pages.py::test_render_page_when_nested_group PASSED [ 97%]
+tests/unit/scripts/test_build_pages.py::test_item_anchors PASSED         [ 97%]
+tests/unit/scripts/test_build_pages.py::test_item_anchors_when_in_code_block PASSED [ 97%]
+tests/unit/scripts/test_build_pages.py::test_rewrite_references PASSED   [ 97%]
+tests/unit/scripts/test_build_pages.py::test_rewrite_references_when_guide_path PASSED [ 97%]
+tests/unit/scripts/test_build_pages.py::test_rewrite_references_when_internal_document PASSED [ 98%]
+tests/unit/scripts/test_build_pages.py::test_rewrite_references_when_in_code_block PASSED [ 98%]
+tests/unit/scripts/test_build_pages.py::test_rewrite_references_when_unresolved PASSED [ 98%]
+tests/unit/scripts/test_build_pages.py::test_write_bundle_config PASSED  [ 98%]
+tests/unit/scripts/test_build_pages.py::test_run_mdmark PASSED           [ 98%]
+tests/unit/scripts/test_build_pages.py::test_run_mdmark_when_failed PASSED [ 98%]
+tests/unit/scripts/test_build_pages.py::test_run_mdmark_when_npx_missing PASSED [ 98%]
+tests/unit/scripts/test_on_conflict_script.py::test_main PASSED          [ 98%]
+tests/unit/scripts/test_on_conflict_script.py::test_main_when_env_missing PASSED [ 99%]
+tests/unit/scripts/test_on_conflict_script.py::test_main_when_push_failed PASSED [ 99%]
+tests/unit/scripts/test_on_conflict_script.py::test_main_when_pr_create_failed PASSED [ 99%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_no_record PASSED [ 99%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_runtime_changed PASSED [ 99%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_runtime_unchanged PASSED [ 99%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_record_unknown PASSED [ 99%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_sync_failed PASSED [ 99%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_restart_failed PASSED [100%]
+
+============================= 845 passed in 24.25s =============================
+
+# 単体テスト（フロント・全 pass）
+$ npm run test:unit -- --reporter=verbose
+
+> test:unit
+> vitest run --config frontend/vitest.config.ts --reporter=verbose
+
+
+ RUN  v5.0.5 /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output
+
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_internal_link
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_internal_link
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body 307ms
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_internal_link
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_internal_link
+The current testing environment is not configured to support act(...)
+
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_body_path
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_body_path
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_body_path
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_body_path
+The current testing environment is not configured to support act(...)
+
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_internal_link 657ms
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_foreign_link
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_foreign_link
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_body_path 98ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_edited 514ms
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_foreign_link
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_foreign_link
+The current testing environment is not configured to support act(...)
+
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_api_link
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_api_link
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_foreign_link 134ms
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_link_hash
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_link_hash
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_link_hash
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_link_hash
+The current testing environment is not configured to support act(...)
+
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_api_link 136ms
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_link_hash_malformed
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_link_hash_malformed
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_link_hash_malformed
+The current testing environment is not configured to support act(...)
+The current testing environment is not configured to support act(...)
+
+stderr | tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_link_hash_malformed
+The current testing environment is not configured to support act(...)
+
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_link_hash 95ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_readonly 139ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_link_hash_malformed 106ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_rows 453ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_base 111ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_add_duplicate 129ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_comments_changed 158ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_add_invalid 167ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_locating 154ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx > test_doc_body_when_scroll_restored 143ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_added 110ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_edited_label 104ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_filtered_count 56ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_locate 74ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_state 48ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_tooltip 191ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_doc_link 67ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_caret 32ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx > test_metadata_table_when_rerendered 43ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog 2444ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_dry_run 1175ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_edit 146ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog 1828ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_invalid 578ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_rejected 1095ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_empty_query 601ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_message_empty 454ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_outside_read 824ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_conflict 536ms
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen
+TypeError: element.scrollTo is not a function
+    at Object.fn (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/scroll-restoration.js:183:82)
+    at RouterCore.emit (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:182:14)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:968:46
+    at Router.batch (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/store/dist/atom.js:38:3)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:961:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async runClientTransaction (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:933:2)
+    at async loadClientRoute (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:1062:2)
+    at async RouterCore.load (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:489:4)
+
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_excluded_count 811ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_conflict 918ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_empty_tab
+TypeError: element.scrollTo is not a function
+    at Object.fn (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/scroll-restoration.js:183:82)
+    at RouterCore.emit (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:182:14)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:968:46
+    at Router.batch (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/store/dist/atom.js:38:3)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:961:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async runClientTransaction (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:933:2)
+    at async loadClientRoute (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:1062:2)
+    at async RouterCore.load (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:489:4)
+
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_unlisted
+TypeError: element.scrollTo is not a function
+    at Object.fn (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/scroll-restoration.js:183:82)
+    at RouterCore.emit (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:182:14)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:968:46
+    at Router.batch (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/store/dist/atom.js:38:3)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:961:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async runClientTransaction (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:933:2)
+    at async loadClientRoute (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:1062:2)
+    at async RouterCore.load (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:489:4)
+
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_locate_body(summary)
+AppError: HTTP 503
+    at AppError.fromResponse (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/core/app-error.ts:44:16)
+    at apiClient (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/adapters/api-client.ts:25:42)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  [stack]: [Getter/Setter],
+  [message]: 'HTTP 503',
+  status: 503,
+  problem: null,
+  name: 'AppError'
+}
+
+The above error occurred in the <MatchInnerImpl> component.
+
+React will try to recreate this component tree from scratch using the error boundary you provided, CatchBoundary.
+
+Warning: Error in route match: /$source/$/sample/docs/rule/a.yaml{"edit":"fields","panel":"edits"}
+{"ts":"2026-12-22T09:37:38.622Z","level":"error","event":"render_failed","error":{"name":"AppError","message":"HTTP 503","stack":"AppError: HTTP 503\n    at AppError.fromResponse (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/core/app-error.ts:44:16)\n    at apiClient (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/adapters/api-client.ts:25:42)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"}}
+
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx > test_use_commit_edits 294ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx > test_use_commit_edits_when_dry_run 28ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx > test_use_commit_edits_when_rejected 86ms
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_conversion_error
+TypeError: element.scrollTo is not a function
+    at Object.fn (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/scroll-restoration.js:183:82)
+    at RouterCore.emit (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:182:14)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:968:46
+    at Router.batch (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/store/dist/atom.js:38:3)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:961:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async runClientTransaction (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:933:2)
+    at async loadClientRoute (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:1062:2)
+    at async RouterCore.load (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:489:4)
+
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx > test_use_commit_edits_when_conflict 109ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx > test_use_restart_from_latest 67ms
+stderr | tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx > test_use_restart_from_latest_when_body
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx > test_use_restart_from_latest_when_body_doc_missing
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx > test_use_restart_from_latest_when_body 71ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/queries.test.tsx > test_use_restart_from_latest_when_body_doc_missing 31ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_only_excluded 899ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_include_excluded 956ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_storage 787ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_storage_field 516ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_storage_field_when_not_stored 704ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_outside_click 310ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_conflict_script_failed 832ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_conflict_script_not_configured 622ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_dry_run_conflict 82ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_base_commit_unusable 506ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_all_sources 741ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_saving 637ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_restart_dropped 465ms
+ ✓ tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx > test_pending_panel_when_body 97ms
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_sidebar_closed
+TypeError: element.scrollTo is not a function
+    at Object.fn (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/scroll-restoration.js:183:82)
+    at RouterCore.emit (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:182:14)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:968:46
+    at Router.batch (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/store/dist/atom.js:38:3)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:961:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async runClientTransaction (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:933:2)
+    at async loadClientRoute (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:1062:2)
+    at async RouterCore.load (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:489:4)
+
+stderr | tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_locate_body(@file)
+AppError: HTTP 503
+    at AppError.fromResponse (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/core/app-error.ts:44:16)
+    at apiClient (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/adapters/api-client.ts:25:42)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  [stack]: [Getter/Setter],
+  [message]: 'HTTP 503',
+  status: 503,
+  problem: null,
+  name: 'AppError'
+}
+
+The above error occurred in the <MatchInnerImpl> component.
+
+React will try to recreate this component tree from scratch using the error boundary you provided, CatchBoundary.
+
+Warning: Error in route match: /$source/$/sample/docs/rule/a.yaml{"edit":"file","panel":"edits"}
+{"ts":"2026-12-22T09:37:39.413Z","level":"error","event":"render_failed","error":{"name":"AppError","message":"HTTP 503","stack":"AppError: HTTP 503\n    at AppError.fromResponse (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/core/app-error.ts:44:16)\n    at apiClient (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/adapters/api-client.ts:25:42)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"}}
+
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen 1576ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_locate 1229ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_locate_body(summary) 601ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_leave_guard 173ms
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_not_found
+{"ts":"2026-12-22T09:37:39.760Z","level":"error","event":"app_error","status":404,"type":"urn:dev-docs:error:Error","error":{"name":"NotFoundError","message":"失敗しました","stack":"NotFoundError: 失敗しました\n    at AppError.fromResponse (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/core/app-error.ts:38:16)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runNextTicks (node:internal/process/task_queues:69:3)\n    at process.processImmediate (node:internal/timers:472:9)\n    at apiClient (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/adapters/api-client.ts:25:27)"}}
+
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_locate_body(@file) 843ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx > test_comment_panel 614ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx > test_comment_panel_when_props 125ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx > test_comment_panel_when_selected 89ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen 1967ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_empty_tab 1179ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_unlisted 300ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_conversion_error 186ms
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_unreachable
+{"ts":"2026-12-22T09:37:40.281Z","level":"error","event":"app_error","status":503,"type":"urn:dev-docs:error:Error","error":{"name":"AppError","message":"失敗しました","stack":"AppError: 失敗しました\n    at AppError.fromResponse (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/core/app-error.ts:44:16)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at runNextTicks (node:internal/process/task_queues:69:3)\n    at process.processImmediate (node:internal/timers:472:9)\n    at apiClient (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/adapters/api-client.ts:25:27)"}}
+
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_not_found 488ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx > test_comment_panel_when_clipboard_failed 131ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_navigation_blocked 659ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_sorted 1088ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_unreachable 423ms
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_edit_fields
+TypeError: element.scrollTo is not a function
+    at Object.fn (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/scroll-restoration.js:183:82)
+    at RouterCore.emit (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:182:14)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:968:46
+    at Router.batch (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/store/dist/atom.js:38:3)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:961:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async runClientTransaction (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:933:2)
+    at async loadClientRoute (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:1062:2)
+    at async RouterCore.load (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:489:4)
+
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_sidebar_closed 1390ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_pending 293ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-edit-dialog.test.tsx > test_source_edit_dialog_when_closed 754ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_source_failed 590ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx > test_comment_panel_when_deleted 169ms
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_not_editable
+TypeError: element.scrollTo is not a function
+    at Object.fn (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/scroll-restoration.js:183:82)
+    at RouterCore.emit (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:182:14)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:968:46
+    at Router.batch (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/store/dist/atom.js:38:3)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:961:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async runClientTransaction (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:933:2)
+    at async loadClientRoute (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:1062:2)
+    at async RouterCore.load (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:489:4)
+
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_edit_fields 479ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_not_pending 317ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_pending_source 442ms
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_pending_panel
+TypeError: element.scrollTo is not a function
+    at Object.fn (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/scroll-restoration.js:183:82)
+    at RouterCore.emit (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:182:14)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:968:46
+    at Router.batch (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/store/dist/atom.js:38:3)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:961:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async runClientTransaction (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:933:2)
+    at async loadClientRoute (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:1062:2)
+    at async RouterCore.load (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:489:4)
+
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_not_editable 459ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_over_limit 777ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx > test_comment_panel_when_edited 1659ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx > test_comment_panel_when_edit_blank 375ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_query_in_url 1255ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/search-dialog.test.tsx > test_search_dialog_when_active_option 743ms
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_pending_panel
+TypeError: element.scrollTo is not a function
+    at Object.fn (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/scroll-restoration.js:183:82)
+    at RouterCore.emit (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:182:14)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:968:46
+    at Router.batch (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/store/dist/atom.js:38:3)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:961:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async runClientTransaction (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:933:2)
+    at async loadClientRoute (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:1062:2)
+    at async RouterCore.load (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:489:4)
+
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx > test_comment_panel_when_edit_canceled 456ms
+stderr | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_pending_panel
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • POST /_api/sources/s/preview
+
+  • Request body: {"path":"notes/n1","content":"title: n2\n"}
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_layout
+TypeError: element.scrollTo is not a function
+    at Object.fn (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/scroll-restoration.js:183:82)
+    at RouterCore.emit (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:182:14)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:968:46
+    at Router.batch (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/store/dist/atom.js:38:3)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:961:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async runClientTransaction (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:933:2)
+    at async loadClientRoute (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:1062:2)
+    at async RouterCore.load (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:489:4)
+
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_pending_panel 1804ms
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_comment_panel_in_url
+TypeError: element.scrollTo is not a function
+    at Object.fn (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/scroll-restoration.js:183:82)
+    at RouterCore.emit (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:182:14)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:968:46
+    at Router.batch (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/store/dist/atom.js:38:3)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:961:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async runClientTransaction (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:933:2)
+    at async loadClientRoute (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:1062:2)
+    at async RouterCore.load (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:489:4)
+
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_layout 377ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_search 1290ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark 203ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark_when_doc_changes 122ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_leave_guard 905ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark_when_doc_changes_ready 132ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark_when_load_failed 92ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark_when_aliases 142ms
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_leave_guard
+TypeError: element.scrollTo is not a function
+    at Object.fn (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/scroll-restoration.js:183:82)
+    at RouterCore.emit (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:182:14)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:968:46
+    at Router.batch (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/store/dist/atom.js:38:3)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:961:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async runClientTransaction (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:933:2)
+    at async loadClientRoute (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:1062:2)
+    at async RouterCore.load (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:489:4)
+
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_comment_panel_in_url 1233ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark_when_base_changes 255ms
+ ✓ tests/unit/frontend/src/features/metadata/metadata/metadata-screen.test.tsx > test_metadata_screen_when_tab_selected 607ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_doc_field_editor 1425ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark_when_callbacks_change 64ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_to_mdmark_index 32ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark_when_map_config 133ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_leave_guard 525ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_doc_field_editor_when_enum 819ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_source_form_schema 19ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_source_form_schema_when_duplicate_id 8ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_source_form_schema_when_blank_line 7ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_to_form_values 1ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_apply_source 7ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_apply_source_when_edit 0ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_remove_source 0ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_to_form_values_when_outside_read 0ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_apply_source_when_outside_read 5ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_source_key 5ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_find_source 0ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_stored_storage 0ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_to_form_values_when_storage 0ms
+ ✓ tests/unit/frontend/src/features/settings/settings/form.test.ts > test_apply_source_when_storage 6ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_doc_field_editor_when_table 597ms
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_item_link_opened
+TypeError: element.scrollTo is not a function
+    at Object.fn (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/scroll-restoration.js:183:82)
+    at RouterCore.emit (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:182:14)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:968:46
+    at Router.batch (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/store/dist/atom.js:38:3)
+    at file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:961:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async runClientTransaction (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:933:2)
+    at async loadClientRoute (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/load-client.js:1062:2)
+    at async RouterCore.load (file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/node_modules/@tanstack/router-core/dist/esm/router.js:489:4)
+
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_doc_field_editor_when_composing 373ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_scroll_restored 1358ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_doc_field_editor_when_markdown 613ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_doc_field_editor_when_value_not_in_markdown 219ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar 1866ms
+ ✓ tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts > test_to_commit_edits 10ms
+ ✓ tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts > test_upsert 1ms
+ ✓ tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts > test_upsert_when_base_commit 1ms
+ ✓ tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts > test_rebase 9ms
+ ✓ tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts > test_rebase_when_latest_changed 0ms
+ ✓ tests/unit/frontend/src/shared/stores/pending-edits-store.test.ts > test_rebase_when_body_changed 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx > test_doc_view_screen_when_item_link_opened 1571ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_doc_field_editor_when_value_repeated 355ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_deleted 440ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_doc_field_editor_when_value_has_dollar 679ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_excluded 381ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx > test_editable_title 421ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_group_toggled 1046ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_current_changed 450ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_changed_in_group 261ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_nested 208ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_moved_keeps_closed 212ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_change_appeared 193ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-sidebar.test.tsx > test_doc_sidebar_when_long_name 126ms
+ ✓ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel 541ms
+ ✓ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_narrow 156ms
+ ✓ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_outside_click 151ms
+ ✓ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_closed 239ms
+ ✓ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_escape_in_dialog 81ms
+ ✓ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_opening 80ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/tables.test.ts > test_find_tables 16ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/tables.test.ts > test_apply_hidden_columns 19ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/tables.test.ts > test_find_tables_when_legacy_marker 9ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/tables.test.ts > test_apply_hidden_columns_when_legacy_marker 1ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/tables.test.ts > test_column_table_keys 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/tables.test.ts > test_find_tables_when_json_marker 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/tables.test.ts > test_apply_hidden_columns_when_json_marker 10ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx > test_source_delete_dialog 338ms
+stderr | tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx > test_source_delete_dialog_when_failed
+{"ts":"2026-12-22T09:37:52.339Z","level":"error","event":"app_error","status":500,"type":"urn:dev-docs:error:Error","error":{"name":"AppError","message":"x","stack":"AppError: x\n    at AppError.fromResponse (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/core/app-error.ts:44:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at apiClient (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/adapters/api-client.ts:25:27)"}}
+
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx > test_source_delete_dialog_when_failed 197ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx > test_source_delete_dialog_when_conflict 210ms
+ ✓ tests/unit/frontend/src/features/settings/settings/hooks/use-source-form.test.tsx > test_use_source_form 287ms
+ ✓ tests/unit/frontend/src/features/settings/settings/hooks/use-source-form.test.tsx > test_use_source_form_when_422 64ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx > test_source_delete_dialog_when_gone 256ms
+ ✓ tests/unit/frontend/src/features/settings/settings/hooks/use-source-form.test.tsx > test_use_source_form_when_conflict 57ms
+ ✓ tests/unit/frontend/src/features/settings/settings/hooks/use-source-form.test.tsx > test_use_source_form_when_row_moved 43ms
+ ✓ tests/unit/frontend/src/features/settings/settings/hooks/use-source-form.test.tsx > test_use_source_form_when_gone 27ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/queries.test.ts > test_document_query_options 252ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/queries.test.ts > test_document_query_options_when_path_has_hash 12ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/queries.test.ts > test_base_markdown_query_options 16ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/queries.test.ts > test_base_markdown_query_options_when_added 16ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/queries.test.ts > test_base_markdown_query_options_when_path_has_hash 30ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/queries.test.ts > test_load_document_when_not_found 33ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx > test_source_delete_dialog_when_saving 442ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-delete-dialog.test.tsx > test_source_delete_dialog_when_closed 194ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-mdmark-element.test.ts > test_use_mdmark_element 254ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-mdmark-element.test.ts > test_use_mdmark_element_when_event 131ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-mdmark-element.test.ts > test_use_mdmark_element_when_unmounted 20ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-mdmark-element.test.ts > test_use_mdmark_element_when_load_failed 121ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-mdmark-element.test.ts > test_use_cell_containers 48ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx > test_whole_file_editor 2609ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx > test_whole_file_editor_when_invalid 1173ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx > test_whole_file_editor_when_fallback 838ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx > test_whole_file_editor_when_markdown 372ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx > test_source_table 1215ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/shared/hooks/use-leave-guard.test.tsx > test_use_leave_guard_when_active 1202ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx > test_source_table_when_edit 643ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx > test_source_table_when_outside_read_disabled 138ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/shared/hooks/use-leave-guard.test.tsx > test_use_leave_guard_when_inactive 386ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx > test_source_table_when_tooltip 174ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx > test_source_table_when_state 179ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx > test_source_table_when_rerendered 533ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx > test_doc_breadcrumb 277ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx > test_doc_breadcrumb_when_nested_group 41ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/markdown-field-panel.test.tsx > test_markdown_field_panel 1081ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx > test_doc_breadcrumb_when_empty_tab 110ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx > test_doc_breadcrumb_when_unlisted 26ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx > test_doc_breadcrumb_when_no_kind_title 23ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/shared/hooks/use-leave-guard.test.tsx > test_use_leave_guard_when_navigation_cancelled 1085ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/markdown-field-panel.test.tsx > test_markdown_field_panel_when_reverted 1133ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-main.test.tsx > test_doc_main 1181ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-main.test.tsx > test_doc_main_when_empty_tab 69ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/markdown-field-panel.test.tsx > test_markdown_field_panel_when_closed 303ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/settings/settings/settings-screen.test.tsx > test_settings_screen 1929ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/shared/hooks/use-leave-guard.test.tsx > test_use_leave_guard_when_navigation_confirmed 957ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/settings/settings/settings-screen.test.tsx > test_settings_screen_when_empty 488ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-main.test.tsx > test_doc_main_when_conversion_error 338ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-main.test.tsx > test_doc_main_when_diff 1329ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-main.test.tsx > test_doc_main_when_unlisted 204ms
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/settings/settings/settings-screen.test.tsx > test_settings_screen_when_project_index_failed
+{"ts":"2026-12-22T09:38:02.397Z","level":"error","event":"app_error","status":502,"type":"about:blank","error":{"name":"AppError","message":"project-index が要求を処理できませんでした","stack":"AppError: project-index が要求を処理できませんでした\n    at AppError.fromResponse (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/core/app-error.ts:44:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at apiClient (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/adapters/api-client.ts:25:27)"}}
+
+ ✓ tests/unit/frontend/src/features/settings/settings/settings-screen.test.tsx > test_settings_screen_when_single_key_off 943ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_find_active_page 3ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_find_active_page_when_nested_group 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_find_active_page_when_no_group 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_find_active_page_when_empty_tab 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_find_active_page_when_unlisted 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_first_page_path 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_first_page_path_when_empty 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_page_title 0ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/nav.test.ts > test_page_title_when_unlisted 0ms
+Not implemented: Window's scrollTo() method
+stderr | tests/unit/frontend/src/features/settings/settings/settings-screen.test.tsx > test_settings_screen_when_project_index_failed
+{"ts":"2026-12-22T09:38:03.165Z","level":"error","event":"app_error","status":503,"type":"about:blank","error":{"name":"AppError","message":"project-index から応答がありませんでした","stack":"AppError: project-index から応答がありませんでした\n    at AppError.fromResponse (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/core/app-error.ts:44:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at apiClient (/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-resolve-links-in-converter-output/frontend/src/shared/adapters/api-client.ts:25:27)"}}
+
+ ✓ tests/unit/frontend/src/features/settings/settings/settings-screen.test.tsx > test_settings_screen_when_project_index_failed 1279ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/edit.test.ts > test_body_edit_key 12ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/edit.test.ts > test_upsert_body_edit 2ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/edit.test.ts > test_use_pending_body_mode 100ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/edit.test.ts > test_preview_query_options 276ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_compare_base 5ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_compare_base_when_other_rev 72ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_compare_base_when_no_commits 0ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_use_doc_navigation 659ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_use_doc_navigation_when_select_ref 131ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_use_doc_navigation_when_start_compare 115ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_use_doc_navigation_when_clear_diff 143ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_use_doc_navigation_when_locate 437ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-doc-navigation.test.tsx > test_use_doc_navigation_when_search_result_in_other_source 258ms
+stderr | tests/unit/frontend/src/features/settings/settings/queries.test.tsx > test_use_save_sources_when_expected_version
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ tests/unit/frontend/src/features/settings/settings/queries.test.tsx > test_use_save_sources 75ms
+ ✓ tests/unit/frontend/src/features/settings/settings/queries.test.tsx > test_use_save_sources_when_expected_version 14ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts > test_comments_of 3ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts > test_remove 1ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts > test_remove_when_missing 0ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts > test_restore 0ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts > test_restore_when_exists 1ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-store.test.ts > test_set_selected_ids 0ms
+ ✓ tests/unit/frontend/src/shared/adapters/mdmark.test.ts > test_mdmark_urls 60ms
+ ✓ tests/unit/frontend/src/shared/adapters/mdmark.test.ts > test_mdmark_urls_when_meta_missing 9ms
+ ✓ tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx > test_to_project_index_unreachable 13ms
+ ✓ tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx > test_to_project_index_unreachable_when_kind_missing 0ms
+ ✓ tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx > test_to_project_index_unreachable_when_other 0ms
+ ✓ tests/unit/frontend/src/shared/adapters/mdmark.test.ts > test_load_mdmark 106ms
+ ✓ tests/unit/frontend/src/shared/adapters/mdmark.test.ts > test_load_mdmark_when_failed 62ms
+ ✓ tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx > test_project_index_unreachable_alert unreachable 601ms
+ ✓ tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx > test_project_index_unreachable_alert timeout 324ms
+ ✓ tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx > test_project_index_unreachable_alert failed 137ms
+ ✓ tests/unit/frontend/src/shared/components/project-index-unreachable.test.tsx > test_project_index_unreachable_alert_when_reload 565ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/shared/hooks/use-scroll-restoration.test.tsx > test_use_scroll_restoration_when_key_changed 61ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-scroll-restoration.test.tsx > test_use_scroll_restoration_when_first_render 23ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-scroll-restoration.test.tsx > test_use_scroll_restoration_when_new_key 15ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/not-found/hooks/use-missing-view.test.tsx > test_use_missing_view 1105ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/hooks/use-missing-view.test.tsx > test_use_missing_view_when_source_missing 102ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/not-found-screen.test.tsx > test_not_found_screen 1896ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-edit-bar.test.tsx > test_doc_edit_bar 1426ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/not-found/not-found-screen.test.tsx > test_not_found_screen_when_source_missing 1003ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-edit-bar.test.tsx > test_doc_edit_bar_when_markdown 179ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-edit-bar.test.tsx > test_doc_edit_bar_when_other_mode_pending 566ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/shared/core/app-error.test.ts > test_from_response 7ms
+ ✓ tests/unit/frontend/src/shared/core/app-error.test.ts > test_from_response_when_not_found 1ms
+ ✓ tests/unit/frontend/src/shared/core/app-error.test.ts > test_from_response_when_not_problem 0ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/not-found-screen.test.tsx > test_not_found_screen_when_search_other_source 1544ms
+ ✓ tests/unit/frontend/src/shared/core/handle-app-error.test.ts > test_handle_app_error 166ms
+ ✓ tests/unit/frontend/src/shared/core/handle-app-error.test.ts > test_handle_app_error_when_message 1ms
+ ✓ tests/unit/frontend/src/shared/core/handle-app-error.test.ts > test_handle_app_error_when_unknown 0ms
+ ✓ tests/unit/frontend/src/app/error-fallback.test.tsx > test_error_fallback 1368ms
+ ✓ tests/unit/frontend/src/app/error-fallback.test.tsx > test_error_fallback_when_project_index_failed 38ms
+ ✓ tests/unit/frontend/src/features/docs/shared/serving-sources.test.ts > test_serving_sources 2ms
+ ✓ tests/unit/frontend/src/features/docs/shared/serving-sources.test.ts > test_serving_sources_when_write_scope 41ms
+ ✓ tests/unit/frontend/src/features/docs/shared/serving-sources.test.ts > test_serving_sources_when_undefined 0ms
+ ✓ tests/unit/frontend/src/features/docs/shared/serving-sources.test.ts > test_unserved_sources 1ms
+ ✓ tests/unit/frontend/src/features/docs/shared/serving-sources.test.ts > test_unserved_sources_when_undefined 0ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/missing.test.ts > test_describe_missing 18ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/missing.test.ts > test_describe_missing_when_not_served 1ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/missing.test.ts > test_describe_missing_when_route 0ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/missing.test.ts > test_describe_missing_when_ref 0ms
+ ✓ tests/unit/frontend/src/routes/index.test.ts > test_redirect_to_first_source 117ms
+ ✓ tests/unit/frontend/src/routes/index.test.ts > test_redirect_to_first_source_when_none 89ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/diff-banner.test.tsx > test_diff_banner 1407ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/diff-banner.test.tsx > test_diff_banner_when_clear 1425ms
+ ✓ tests/unit/frontend/src/shared/components/confirm-dialog.test.tsx > test_use_confirm_dialog 926ms
+ ✓ tests/unit/frontend/src/shared/components/confirm-dialog.test.tsx > test_use_confirm_dialog_when_cancel 308ms
+ ✓ tests/unit/frontend/src/shared/stores/color-scheme-manager.test.ts > test_preferences_color_scheme_manager 8ms
+ ✓ tests/unit/frontend/src/shared/stores/color-scheme-manager.test.ts > test_preferences_color_scheme_manager_when_subscribed 8ms
+ ✓ tests/unit/frontend/src/shared/stores/color-scheme-manager.test.ts > test_preferences_color_scheme_manager_when_cleared 0ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-shortcut.test.tsx > test_use_shortcut 122ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-shortcut.test.tsx > test_use_shortcut_when_input_focused 553ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-shortcut.test.tsx > test_use_shortcut_when_single_key_off 32ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-body-position.test.tsx > test_use_body_position_when_saved 77ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-body-position.test.tsx > test_use_body_position_when_item_id 53ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-body-position.test.tsx > test_use_body_position_when_anchor_is_other_id 67ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-body-position.test.tsx > test_use_body_position_when_heading_id 27ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-body-position.test.tsx > test_use_body_position_when_same_document 94ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-body-position.test.tsx > test_use_body_position_when_unknown_hash 116ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-body-position.test.tsx > test_use_body_position_when_loading 61ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/sidebar-resizer.test.tsx > test_sidebar_resizer_when_dragged 440ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/sidebar-resizer.test.tsx > test_sidebar_resizer_when_dragged_over_max 18ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/sidebar-resizer.test.tsx > test_sidebar_resizer_when_key 23ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/sidebar-resizer.test.tsx > test_sidebar_resizer_when_double_clicked 39ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/sidebar-toggle.test.tsx > test_sidebar_toggle 1334ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/sidebar-toggle.test.tsx > test_sidebar_toggle_when_closed 217ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-locating.test.ts > test_use_locating 63ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-locating.test.ts > test_use_locating_when_same_doc 9ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-locating.test.ts > test_use_locating_when_doc_left 14ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-locating.test.ts > test_use_locating_when_located 12ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-column-persistence.test.ts > test_use_column_persistence 152ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/hooks/use-column-persistence.test.ts > test_use_column_persistence_when_failed 87ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/not-found/components/missing-links.test.tsx > test_missing_links 616ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/conversion-error-alert.test.tsx > test_conversion_error_alert 579ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/conversion-error-alert.test.tsx > test_conversion_error_alert_when_yaml 33ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-tabs.test.tsx > test_doc_tabs 1010ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/not-found/components/missing-links.test.tsx > test_missing_links_when_source_missing 148ms
+ ✓ tests/unit/frontend/src/features/docs/not-found/components/missing-links.test.tsx > test_missing_links_when_no_serving 95ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-tabs.test.tsx > test_doc_tabs_when_empty 210ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-tabs.test.tsx > test_doc_tabs_when_no_current 94ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-header.test.tsx > test_doc_header 581ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-header.test.tsx > test_doc_header_when_no_kind 82ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-header.test.tsx > test_doc_header_when_title_only 67ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/doc-header.test.tsx > test_doc_header_when_editing 38ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-format.test.ts > test_format_comments 1ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-format.test.ts > test_build_issue_url 10ms
+ ✓ tests/unit/frontend/src/features/docs/shared/comments/comment-format.test.ts > test_build_issue_url_when_too_long 16ms
+ ✓ tests/unit/frontend/src/shared/adapters/api-client.test.ts > test_api_client 178ms
+ ✓ tests/unit/frontend/src/shared/stores/legacy-key-storage.test.ts > test_legacy_key_storage_when_legacy 1ms
+ ✓ tests/unit/frontend/src/shared/stores/legacy-key-storage.test.ts > test_legacy_key_storage_when_both 0ms
+ ✓ tests/unit/frontend/src/shared/stores/legacy-key-storage.test.ts > test_legacy_key_storage_when_empty 0ms
+ ✓ tests/unit/frontend/src/shared/adapters/api-client.test.ts > test_api_client_when_problem 169ms
+ ✓ tests/unit/frontend/src/shared/adapters/api-client.test.ts > test_api_client_when_network_error 270ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/markdown-preview.test.tsx > test_markdown_preview 177ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/status-badge.test.tsx > test_status_badge 360ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/status-badge.test.tsx > test_status_badge_when_old_config_version 151ms
+ ✓ tests/unit/frontend/src/features/settings/settings/components/status-badge.test.tsx > test_status_badge_when_wrapped 171ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/shared/components/router-link/router-link.test.tsx > test_router_links 文中のリンク 1860ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/shared/components/router-link/router-link.test.tsx > test_router_links ボタンのリンク 407ms
+Not implemented: Window's scrollTo() method
+ ✓ tests/unit/frontend/src/shared/components/router-link/router-link.test.tsx > test_router_links 項目のリンク 465ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-delayed-flag.test.tsx > test_use_delayed_flag 16ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-delayed-flag.test.tsx > test_use_delayed_flag_when_finished 3ms
+ ✓ tests/unit/frontend/src/app/query-client.test.ts > test_create_query_client 20ms
+ ✓ tests/unit/frontend/src/app/query-client.test.ts > test_create_query_client_when_meta_off 9ms
+ ✓ tests/unit/frontend/src/shared/hooks/use-color-scheme-toggle.test.tsx > test_use_color_scheme_toggle 883ms
+ ✓ tests/unit/frontend/src/shared/core/shortcuts.test.ts > test_shortcuts_for 35ms
+ ✓ tests/unit/frontend/src/shared/core/shortcuts.test.ts > test_shortcuts_for_when_single_key_off 0ms
+ ✓ tests/unit/frontend/src/shared/core/shortcuts.test.ts > test_shortcuts_for_when_settings 0ms
+ ✓ tests/unit/frontend/src/shared/lib/toast.test.tsx > test_toast_success 1265ms
+ ✓ tests/unit/frontend/src/shared/lib/toast.test.tsx > test_toast_when_action 2322ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/highlight.test.ts > test_split_highlight 8ms
+ ✓ tests/unit/frontend/src/features/docs/shared/search-dialog/highlight.test.ts > test_split_highlight_when_symbol 2ms
+ ✓ tests/unit/frontend/src/app/router.test.tsx > test_create_app_router 14ms
+ ✓ tests/unit/frontend/src/app/router.test.tsx > test_parse_search_when_numeric_rev 9ms
+ ✓ tests/unit/frontend/src/app/router.test.tsx > test_stringify_search_when_numeric_rev 1ms
+ ✓ tests/unit/frontend/src/shared/stores/table-state-store.test.ts > test_create_table_state_store 5ms
+ ✓ tests/unit/frontend/src/shared/lib/logger.test.ts > test_create_logger 26ms
+ ✓ tests/unit/frontend/src/features/settings/settings/problem-errors.test.ts > test_to_field_errors 7ms
+ ✓ tests/unit/frontend/src/app/providers.test.tsx > test_app_theme_provider 556ms
+ ✓ tests/unit/frontend/src/features/docs/doc-view/components/empty-tab.test.tsx > test_empty_tab_when_not_git 580ms
+ ✓ tests/unit/frontend/src/shared/components/skip-link.test.tsx > test_skip_link 1174ms
+ ✓ tests/unit/frontend/src/shared/lib/format.test.ts > test_format_jst 1ms
+ ✓ tests/unit/frontend/src/shared/lib/format.test.ts > test_format_jst_when_date_changes 0ms
+ ✓ tests/unit/frontend/src/shared/components/shortcut-dialog/shortcut-dialog.test.tsx > test_shortcut_dialog 1141ms
+ ✓ tests/unit/frontend/src/shared/stores/preferences.test.ts > test_clamp_sidebar_width 3ms
+ ✓ tests/unit/frontend/src/shared/styles/theme.test.ts > test_css_variables_resolver 2ms
+
+ Test Files  80 passed (80)
+      Tests  367 passed (367)
+   Start at  18:37:26
+   Duration  84.01s (environment 39%, tests 26%, import 22%, setup 10%, transform 4%, worker 1%)
+
+Environment  jsdom was created 80 times · 204.50s total, 39% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

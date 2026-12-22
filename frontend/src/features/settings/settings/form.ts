@@ -26,7 +26,7 @@ export type SourceFormValues = {
   write: string;
   outsideRead: boolean;
   /** 省いたときは自動（`auto`）として扱う */
-  storage?: StorageChoice;
+  storage?: StorageChoice | undefined;
 };
 
 const ID_PATTERN = /^[a-z0-9-]+$/;

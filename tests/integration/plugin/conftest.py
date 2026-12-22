@@ -11,6 +11,7 @@ from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import override
 
 import pytest
 
@@ -118,6 +119,7 @@ def context_server() -> Callable[..., AbstractContextManager[ContextServer]]:
                     # フックが打ち切って閉じた接続への書き込み
                     return
 
+            @override
             def log_message(self, format: str, *args: object) -> None:
                 return
 

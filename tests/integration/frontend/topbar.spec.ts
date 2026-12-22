@@ -13,6 +13,18 @@ const noHorizontalScroll = (page: Page) =>
 
 const LONG_BRANCH = "feat/screen/metadata-only-kinds-and-excluded-docs";
 
+const LONG_SOURCE = "mindstella-nandemo-kaiwa-74ba1a";
+
+/** 配信元・リビジョンのメニューの高さの上限（px） */
+const MENU_MAX_HEIGHT = 384;
+
+/** 明暗のボタンの読み上げ名（今の明暗と押した後の明暗） */
+const SCHEME_LABEL = {
+  auto: "明暗: OS に従う（押すとライト）",
+  light: "明暗: ライト（押すとダーク）",
+  dark: "明暗: ダーク（押すと OS に従う）",
+} as const;
+
 /** メニューを開いたボタンの幅以上で、画面の中に収まり、項目を全て 1 行で出すことを確認する */
 const expectMenuFitsOnOneLine = async (page: Page, buttonName: RegExp) => {
   const button = bar(page).getByRole("button", { name: buttonName });
@@ -28,6 +40,8 @@ const expectMenuFitsOnOneLine = async (page: Page, buttonName: RegExp) => {
   expect(menuBox.width).toBeGreaterThanOrEqual((await boxOf(button)).width - 1);
   expect(menuBox.x).toBeGreaterThanOrEqual(0);
   expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(viewportOf(page).width);
+  // 高さの上限（384px）を超える項目はメニューの中でスクロールする
+  expect(menuBox.height).toBeLessThanOrEqual(MENU_MAX_HEIGHT + 1);
   const heights = await page
     .getByRole("menuitem")
     .evaluateAll((items) =>
@@ -134,7 +148,7 @@ test.describe("Settings", () => {
   test("settings", async ({ page }) => {
     await openStory(page, "layout-topbar--settings");
     await expect(bar(page).getByRole("button")).toHaveCount(1);
-    await expect(bar(page).getByRole("button", { name: "明暗を固定する" })).toBeVisible();
+    await expect(bar(page).getByRole("button", { name: /^明暗: / })).toBeVisible();
     await expect(bar(page).getByText("設定", { exact: true })).toBeVisible();
     await expect(bar(page).getByRole("link", { name: "dev-docs" })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
@@ -179,11 +193,32 @@ test.describe("NotFoundWithoutSource", () => {
   });
 });
 
+test.describe("AutoScheme", () => {
+  // 明暗が OS に従う状態。明暗のボタンの読み上げ名とツールチップに今の明暗と押した後の明暗を出す（正常系）
+  test("auto_scheme", async ({ page }) => {
+    await openStory(page, "layout-topbar--auto-scheme");
+    const toggle = bar(page).getByRole("button", { name: SCHEME_LABEL.auto });
+    await expect(toggle).toBeVisible();
+    await toggle.hover();
+    await expect(page.getByRole("tooltip")).toHaveText(SCHEME_LABEL.auto);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+});
+
+test.describe("LightScheme", () => {
+  // 明暗をライトに固定した状態（正常系）
+  test("light_scheme", async ({ page }) => {
+    await openStory(page, "layout-topbar--light-scheme");
+    await expect(bar(page).getByRole("button", { name: SCHEME_LABEL.light })).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+  });
+});
+
 test.describe("DarkScheme", () => {
-  // 明暗を暗に固定した状態。明暗のボタンが押した状態になる（正常系）
+  // 明暗をダークに固定した状態（正常系）
   test("dark_scheme", async ({ page }) => {
     await openStory(page, "layout-topbar--dark-scheme");
-    await expect(bar(page).getByRole("button", { name: "明暗を固定する" })).toHaveAttribute("aria-pressed", "true");
+    await expect(bar(page).getByRole("button", { name: SCHEME_LABEL.dark })).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
   });
 });
@@ -204,9 +239,15 @@ test.describe("LongItems", () => {
 test.describe("LongItemsNarrow", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  // 幅 48rem 未満の場所でも、メニューを画面の幅に収めて項目を 1 行で出す（正常系）
+  // 幅 48rem 未満の場所でも、メニューを画面の幅に収めて項目を 1 行で出す。配信元のボタンだけが縮み、ID を省略して全文を読み上げ名に出す（正常系）
   test("long_items_narrow", async ({ page }) => {
     await openStory(page, "layout-topbar--long-items-narrow");
+    const source = bar(page).getByRole("button", { name: `配信元を切り替える。今は ${LONG_SOURCE}` });
+    const truncated = await source
+      .getByText(LONG_SOURCE, { exact: true })
+      .evaluate((element) => element.scrollWidth > element.clientWidth);
+    expect(truncated).toBe(true);
+    await expect(bar(page).getByRole("button", { name: /^明暗: / })).toBeInViewport({ ratio: 1 });
     await expectMenuFitsOnOneLine(page, /配信元を切り替える/);
     await expectMenuFitsOnOneLine(page, /リビジョンを切り替える/);
     expect(await noHorizontalScroll(page)).toBe(true);
@@ -233,7 +274,7 @@ test.describe("DocViewWithPendingEditsNarrow", () => {
     await openStory(page, "layout-topbar--doc-view-with-pending-edits-narrow");
     await expect(bar(page).getByRole("button", { name: "コメント 2 件" })).toBeVisible();
     await expect(bar(page).getByRole("button", { name: "レビュー中 3 件" })).toBeVisible();
-    await expect(bar(page).getByRole("button", { name: "明暗を固定する" })).toBeInViewport({ ratio: 1 });
+    await expect(bar(page).getByRole("button", { name: /^明暗: / })).toBeInViewport({ ratio: 1 });
     expect(await noHorizontalScroll(page)).toBe(true);
     expect(await axeViolations(page)).toEqual([]);
   });
@@ -253,7 +294,7 @@ test.describe("Metadata", () => {
 test.describe("MetadataNarrow", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  // 幅 48rem 未満。メタデータとレビュー中のボタンをアイコンと件数だけにする（正常系）
+  // 幅 md（62em）未満。メタデータとレビュー中のボタンをアイコンと件数だけにする（正常系）
   test("metadata_narrow", async ({ page }) => {
     await openStory(page, "layout-topbar--metadata-narrow");
     await expect(bar(page).getByText("メタデータ", { exact: true })).toBeHidden();

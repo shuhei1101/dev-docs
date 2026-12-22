@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -9,10 +10,18 @@ export const JSDELIVR_CACHE_DIR = join(import.meta.dirname, "..", ".jsdelivr-cac
 
 const JSDELIVR_ORIGIN = "https://cdn.jsdelivr.net";
 
-/** 画面の既定のバージョン（develop）の mdmark の、本文の描画の起点になる 2 ファイル */
+/** 追従している mdmark のタグ（`mdmark-version.ini` の 1 行目）から先頭の v を除いた、npm のバージョン */
+const MDMARK_NPM_VERSION = (
+  readFileSync(
+    join(import.meta.dirname, "..", "..", "..", "..", "mdmark-version.ini"),
+    "utf8",
+  ).split("\n", 1)[0] ?? ""
+).replace(/^v/, "");
+
+/** 画面の既定のバージョンの mdmark の、本文の描画の起点になる 2 ファイル */
 export const MDMARK_ENTRY_URLS = [
-  `${JSDELIVR_ORIGIN}/gh/shuhei1101/mdmark@develop/dist/index.js`,
-  `${JSDELIVR_ORIGIN}/gh/shuhei1101/mdmark@develop/dist/index.css`,
+  `${JSDELIVR_ORIGIN}/npm/@shuhei_nishikawa/mdmark@${MDMARK_NPM_VERSION}/dist/index.js`,
+  `${JSDELIVR_ORIGIN}/npm/@shuhei_nishikawa/mdmark@${MDMARK_NPM_VERSION}/dist/index.css`,
 ] as const;
 
 const FETCH_TIMEOUT_MS = 30_000;

@@ -2,7 +2,6 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { MetadataTable } from "@/features/metadata/metadata/metadata-table";
-import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import { metadataColumn, metadataKind, metadataResponse, metadataRow } from "@tests/helpers/fixtures";
 import { installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
@@ -24,7 +23,8 @@ type TableRow = {
   className?: string;
   cellClassNames?: Record<string, string>;
 };
-type AddFeature = { validateKey: (key: string) => string | null | undefined };
+type RuleAddFeature = AddFeature & { keyTitle: string; emptyKeyMessage: string; duplicateKeyMessage?: string };
+type AddFeature = { validateKey: (args: { key: string; values: Record<string, string> }) => string | null | undefined };
 
 const kindOf = (id: string) => {
   const kind = metadataResponse().kinds.find((item) => item.id === id);
@@ -38,11 +38,22 @@ const termsWith = (rows: ReturnType<typeof metadataRow>[]) =>
 const termRow = (id: string, name: string, overrides: Record<string, unknown> = {}) =>
   metadataRow(id, { name, aliases: [], description: "" }, { docKind: "terms", docPath: "glossary.yaml", ...overrides });
 
+/** 行を追加できる索引の種類 */
+const rulesKind = () =>
+  metadataKind("rules", "rule-inject の索引", {
+    canAdd: true,
+    createKind: "rule_index",
+    columns: [
+      metadataColumn("rule", "規約"),
+      metadataColumn("paths", "適用するパス", { type: "list" }),
+      metadataColumn("tools", "ツール", { type: "list" }),
+    ],
+    rows: [],
+  }) as never;
+
 const renderTable = (kind: never, query = "", locate: { docId: string; count: number } | null = null) =>
   renderInRouter(
-    <TooltipProvider>
-      <MetadataTable source="sample" kind={kind} query={query} baseCommit="aaa1111" locate={locate} />
-    </TooltipProvider>,
+    <MetadataTable source="sample" kind={kind} query={query} baseCommit="aaa1111" locate={locate} />,
   );
 
 /** 要素の `rows` が代入されるまで待ってから要素を返却する */
@@ -51,7 +62,7 @@ const drawnTable = async () => {
   return tableElement();
 };
 
-const editsOf = () => usePendingEditsStore.getState().bySource.sample ?? [];
+const editsOf = () => usePendingEditsStore.getState().bySource["sample"] ?? [];
 
 beforeEach(() => {
   usePendingEditsStore.setState({ bySource: {}, baseCommitBySource: {} });
@@ -73,7 +84,7 @@ test("test_metadata_table_when_edited", async () => {
     docPath: "notes/n1.yaml",
     values: { tags: ["topic:a", "topic:b"] },
   });
-  expect(usePendingEditsStore.getState().baseCommitBySource.sample).toBe("aaa1111");
+  expect(usePendingEditsStore.getState().baseCommitBySource["sample"]).toBe("aaa1111");
 });
 
 test("test_metadata_table_when_readonly", async () => {
@@ -101,10 +112,10 @@ test("test_metadata_table_when_rows", async () => {
 
   await waitFor(() => {
     const rows = table.valueOf("rows") as TableRow[];
-    expect(rows.find((row) => row.key === "t1")?.cellClassNames?.description).toContain("is-dirty");
+    expect(rows.find((row) => row.key === "t1")?.cellClassNames?.["description"]).toContain("is-dirty");
     expect(rows.find((row) => row.key === "t2")).toMatchObject({ className: "is-deleted", editable: false });
     expect(rows.find((row) => row.key === "t3")).toMatchObject({ editable: false });
-    expect(rows.find((row) => row.key === "t4")?.values?.aliases).toBe("topic:a, topic:b");
+    expect(rows.find((row) => row.key === "t4")?.values?.["aliases"]).toBe("topic:a, topic:b");
   });
 });
 
@@ -117,8 +128,8 @@ test("test_metadata_table_when_add_duplicate", async () => {
 
   const { validateKey } = (table.valueOf("features") as { add: AddFeature }).add;
 
-  expect(validateKey("source")).toBe("この ID は使用されています。別の ID を入力してください");
-  expect(validateKey("new-term")).toBe("この ID は使用されています。別の ID を入力してください");
+  expect(validateKey({ key: "source", values: {} })).toBe("この ID は使用されています。別の ID を入力してください");
+  expect(validateKey({ key: "new-term", values: {} })).toBe("この ID は使用されています。別の ID を入力してください");
 });
 
 test("test_metadata_table_when_add_invalid", async () => {
@@ -127,7 +138,7 @@ test("test_metadata_table_when_add_invalid", async () => {
 
   const { validateKey } = (table.valueOf("features") as { add: AddFeature }).add;
 
-  expect(validateKey("Foo_1")).toBe("ID は英小文字・数字・ハイフンで入力してください");
+  expect(validateKey({ key: "Foo_1", values: {} })).toBe("ID は英小文字・数字・ハイフンで入力してください");
 });
 
 test("test_metadata_table_when_added", async () => {
@@ -141,6 +152,90 @@ test("test_metadata_table_when_added", async () => {
   expect(editsOf()).toHaveLength(1);
   expect(editsOf()[0]).toMatchObject({ op: "add", docId: "new-term" });
   expect(editsOf()[0]?.values).toEqual({ aliases: ["topic:a", "topic:b"] });
+});
+
+// 索引の行の追加の入力欄（正常系）
+test("test_metadata_table_when_rule_add_input", async () => {
+  // 準備・実行
+  renderTable(rulesKind());
+  const table = await drawnTable();
+
+  // 検証
+  const { add } = table.valueOf("features") as { add: RuleAddFeature };
+  expect(add).toMatchObject({ keyTitle: "規約", emptyKeyMessage: "規約を入力してください" });
+  expect(add).not.toHaveProperty("duplicateKeyMessage");
+  const [rule, paths, tools] = table.valueOf("columns") as TableColumn[];
+  expect(rule).toMatchObject({ key: "rule", addInput: false });
+  expect(paths?.key).toBe("paths");
+  expect(paths).not.toHaveProperty("addInput");
+  expect(tools?.key).toBe("tools");
+  expect(tools).not.toHaveProperty("addInput");
+});
+
+// 索引の行を追加する（正常系）
+test("test_metadata_table_when_rule_added", async () => {
+  // 準備
+  renderTable(rulesKind());
+  const table = await drawnTable();
+
+  // 実行
+  act(() => {
+    table.emit("mdmark-row-add", {
+      key: "  docs/rule/c.yaml  ",
+      values: { paths: "**/*.ts, **/*.tsx", tools: "" },
+    });
+  });
+
+  // 検証
+  expect(editsOf()).toHaveLength(1);
+  expect(editsOf()[0]).toMatchObject({ op: "add", docId: "new-1", docKind: "rule_index" });
+  expect(editsOf()[0]?.values).toEqual({ rule: "docs/rule/c.yaml", paths: ["**/*.ts", "**/*.tsx"] });
+});
+
+// 同じ規約の行を続けて追加する（正常系）
+test("test_metadata_table_when_rule_added_same", async () => {
+  // 準備
+  usePendingEditsStore.getState().upsert(
+    "sample",
+    {
+      key: "rules:new-2:add",
+      kind: "rules",
+      op: "add",
+      docId: "new-2",
+      docKind: "rule_index",
+      expectedVersion: null,
+      docPath: null,
+      values: { rule: "docs/rule/c.yaml" },
+      before: {},
+      label: "rule-inject の索引: docs/rule/c.yaml",
+    },
+    "aaa1111",
+  );
+  renderTable(rulesKind());
+  const table = await drawnTable();
+
+  // 実行
+  act(() => {
+    table.emit("mdmark-row-add", { key: "docs/rule/c.yaml", values: { paths: "", tools: "" } });
+  });
+
+  // 検証
+  expect(editsOf().map((edit) => edit.docId)).toEqual(["new-2", "new-3"]);
+  expect(editsOf()[1]?.values).toEqual({ rule: "docs/rule/c.yaml" });
+});
+
+// 空白のみの規約（異常系）
+test("test_metadata_table_when_rule_blank", async () => {
+  // 準備
+  renderTable(rulesKind());
+  const table = await drawnTable();
+
+  // 実行
+  const { validateKey } = (table.valueOf("features") as { add: AddFeature }).add;
+
+  // 検証
+  expect(validateKey({ key: "   ", values: {} })).toBe("規約を入力してください");
+  expect(validateKey({ key: "docs/rule/c.yaml", values: {} })).toBeNull();
 });
 
 test("test_metadata_table_when_edited_label", async () => {
@@ -184,7 +279,7 @@ test("test_metadata_table_when_state", async () => {
     table.emit("mdmark-table-state", changed);
   });
 
-  expect(createTableStateStore(STATE_KEY).getState().states.terms).toEqual(changed);
+  expect(createTableStateStore(STATE_KEY).getState().states["terms"]).toEqual(changed);
   expect(table.countOf("state")).toBe(1);
   expect(table.valueOf("state")).toEqual(saved);
 });
@@ -195,8 +290,7 @@ test("test_metadata_table_when_tooltip", async () => {
 
   act(() => button.focus());
 
-  // Base UI の Tooltip の中身は role を持たないので、shadcn/ui の data-slot で探す
-  await waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveTextContent("配信元 を削除"));
+  expect(await screen.findByRole("tooltip")).toHaveTextContent("配信元 を削除");
 });
 
 test("test_metadata_table_when_doc_link", async () => {

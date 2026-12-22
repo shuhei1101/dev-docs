@@ -1,0 +1,48 @@
+id: MOD-427-8
+title: 画面 / 文書の画面 / diff-banner.module.css
+lead: 差分の案内（diff-banner.tsx）のスタイルを受け持ち、diff-banner.module.css を修正するときに参照する。
+styles:
+  - name: diffBanner
+    title: 差分の案内のスタイル
+    container: features/docs/doc-view/components/diff-banner.module.css
+    usecase: 文書を参照する
+    role: スタイル
+    summary: '`DiffBanner` の部品に付ける CSS Modules のクラス'
+    values:
+      - class_name: banner
+        target: '`Paper`'
+        value: '`container-type: inline-size; display: flex; flex-wrap: nowrap; align-items: center; gap: var(--mantine-spacing-xs); overflow-x: auto; background-color: var(--mantine-color-default-hover)`'
+        notes: 折り返さず 1 行に並べ、収まらない分は案内の中で横にスクロールする。案内の幅で並べ方を切り替える
+      - class_name: label
+        target: '`比較元`・`比較先` の `Text`'
+        value: '`flex-shrink: 0; white-space: nowrap`。`@container (width < 42rem)` で `display: none`'
+      - class_name: picker
+        target: '`Select` の `root`'
+        value: '`flex-shrink: 0; width: rem(176px)`。`@container (width < 42rem)` で `flex: 1 1 0; width: auto; min-width: rem(88px)`'
+        notes: 狭い案内では 2 つの選択欄が残りの幅を分け合う
+      - class_name: mono
+        target: '`Select` の `input`・`option`'
+        value: '`font-family: var(--mantine-font-family-monospace); font-size: var(--mantine-font-size-xs); text-overflow: ellipsis`'
+        notes: 選択欄に収まらないリビジョンの名前は末尾を省略する（全文は開いた選択肢で確認する）
+      - class_name: clear
+        target: 解除の `Button`・`ActionIcon`
+        value: '`flex-shrink: 0; margin-left: auto`'
+        notes: 解除のボタンを行の右端に配置する
+      - class_name: wideOnly
+        target: 文字の解除の `Button`
+        value: '`@container (width < 42rem)` で `display: none`'
+      - class_name: narrowOnly
+        target: アイコンのみの解除の `ActionIcon`
+        value: '`@container (width >= 42rem)` で `display: none`'
+refs:
+  - to: MOD-155-9
+    type: change_together
+    when: クラスを追加する・名前を変えるときに、diff-banner.tsx の `classes` の参照と突き合わせる。
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:文書
+  - name: topic:画面
+  - name: topic:レスポンシブ
+  - name: topic:差分

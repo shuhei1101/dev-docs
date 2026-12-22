@@ -1,7 +1,16 @@
 id: MOD-155-50
 title: 画面 / index.css
-lead: 画面全体の CSS を受け持ち、index.css を修正するときに参照する。
+lead: 画面全体の CSS（mdmark が描く本文と部品への上書き）を受け持ち、index.css を修正するときに参照する。
 styles:
+  - name: html-scroll-padding
+    title: 見出しの移り先の余白
+    container: shared/styles/index.css
+    usecase: 共通
+    summary: ページ内のリンクで移った見出しを、トップバーと種類のタブの下に出す
+    values:
+      - class_name: html
+        target: 文書の要素
+        value: '`scroll-padding-top: rem(96px)`'
   - name: mdmark-html
     title: HTML ブロックの上書き
     container: shared/styles/index.css
@@ -14,61 +23,28 @@ styles:
   - name: mdmark-sticky-top
     title: mdmark の固定の位置
     container: shared/styles/index.css
-    summary: mdmark が右側の目次・見出しの移り先・表の見出し行を留める位置を、トップバーと種類のタブの下にする
-    description: 画面設計『文書の画面』の要素『目次』の `固定の位置`。値は文書の画面のサイドバーの固定の位置（`top-24`）と同じ式にし、トップバー（`h-12`）と種類のタブ（`sticky top-12`）の下端に合わせる。mdmark は既定値を層 `mdmark` の `:root` に持つため、層に属さない `:root` で上書きする。mdmark はスクロール連動のアニメーションを持たないブラウザで、この変数の計算値を px の数として読み込むため、`@property` で `<length>` として登録し、計算値を px にする
+    summary: mdmark が右側の目次・見出しの移り先・表の見出し行を留める位置を、本文の領域（`id="doc-scroll"`）の上端（画面全体がスクロールする画面はトップバーの下端）にする
+    description: 画面設計『文書の画面』の要素『目次』の `固定の位置`。本文の領域はトップバーと種類のタブの下で縦にスクロールするため、`:root` の値は 0 にする。画面全体がスクロールするメタデータの画面・設定画面は、画面の最上位の CSS Modules（MOD-427-25・MOD-427-29 の `screen`）でトップバーの高さ（`--mantine-topbar-height`）に上書きする。mdmark は既定値を層 `mdmark` の `:root` に持つため、層に属さない `:root` で上書きする。mdmark はスクロール連動のアニメーションを持たないブラウザで、この変数の計算値を px の数として読み込むため、`@property` で `<length>` として登録し、計算値を px にする
     values:
       - class_name: :root
         target: mdmark の CSS 変数 `--mdmark-sticky-top`
-        value: '`calc(var(--spacing) * 24)`'
+        value: '`0`'
       - class_name: '@property --mdmark-sticky-top'
         target: mdmark の CSS 変数 `--mdmark-sticky-top` の型
-        value: '`syntax: "<length>"; inherits: true; initial-value: 0px`'
+        value: '`syntax: "<length>"; inherits: true; initial-value: 0`'
     refs:
       - to: SCR-155-1
         item: elements[目次]
         type: requires
         when: 目次の固定の位置を変えるときに、文書の画面の目次の振る舞いと突き合わせる。
-  - name: tailwind-imports
-    title: Tailwind の読み込み
-    container: shared/styles/index.css
-    usecase: 共通
-    summary: Tailwind を `theme.css`・`utilities.css` に分けて読み込み、Preflight の代わりに本文の外だけに適用する Preflight を読み込む
-    description: '`@import "tailwindcss"` は Preflight を本文にも適用するため使用しない。`@import` は `@scope` の中に配置できないため、本文の外だけに適用する Preflight は別のファイルにする。層の順の宣言は、`tailwindcss/index.css` の先頭と同じものを最初に配置し、`utilities` が `base` より後ろの順を保つ'
-    values:
-      - class_name: '@layer'
-        target: 層の順
-        value: '`@layer theme, base, components, utilities;`'
-      - class_name: '@import（theme）'
-        target: Tailwind のトークン
-        value: '`@import "tailwindcss/theme.css" layer(theme);`'
-      - class_name: '@import（base）'
-        target: 本文の外の Preflight
-        value: '`@import "./preflight-outside-mdmark.css" layer(base);`'
-      - class_name: '@import（utilities）'
-        target: Tailwind のユーティリティ
-        value: '`@import "tailwindcss/utilities.css" layer(utilities);`'
-    refs:
-      - to: SCR-155-1
-        item: elements[本文]
+      - to: SCR-155-4
+        item: elements[種類の表]
         type: requires
-        when: Tailwind の読み込みを変えるときに、文書の画面の本文の見た目と突き合わせる。
-      - to: MOD-232-1
-        type: references
-        when: Preflight を本文の外だけに適用する CSS を確認するとき。
-  - name: base-outside-mdmark
-    title: 本文の外の枠線と輪郭線の色
-    container: shared/styles/index.css
-    usecase: 共通
-    summary: 層 `base` の全ての要素の枠線と輪郭線の色を、本文の外だけに適用する
-    values:
-      - class_name: '@scope (html) to (.mdmark) *'
-        target: 本文の外の全ての要素
-        value: '`@apply border-border outline-ring/50`'
-    refs:
-      - to: SCR-155-1
-        item: elements[本文]
+        when: 表の見出しの行を留める位置を変えるときに、補足『見出しの行』と突き合わせる。
+      - to: SCR-155-3
+        item: elements[配信元の一覧]
         type: requires
-        when: 本文の外の既定のスタイルを変えるときに、文書の画面の本文の見た目と突き合わせる。
+        when: 表の見出しの行を留める位置を変えるときに、補足『見出しの行』と突き合わせる。
   - name: mdmark-padding
     title: 本文の内側の余白
     container: shared/styles/index.css
@@ -78,85 +54,55 @@ styles:
     values:
       - class_name: .mdmark
         target: mdmark の CSS 変数 `--mdmark-padding`
-        value: '`0 0 1.5rem`'
+        value: '`0 0 var(--mantine-spacing-lg)`'
     refs:
       - to: SCR-155-1
         item: elements[本文]
         type: requires
         when: 本文の余白を変えるときに、文書の画面の本文の見た目と突き合わせる。
-  - name: doc-title-tokens
-    title: 文書のタイトルのトークン
-    container: shared/styles/index.css
-    usecase: 文書を参照する
-    summary: 文書のタイトルの大きさ・行の高さ・太さを mdmark の見出し 1 と同じにするトークンを `@theme inline` に割り当てる
-    description: ユーティリティ `text-doc-title`・`font-doc-title` になる。mdmark の CSS を読み込むまでは、mdmark の既定値と同じ値を代わりに使用する
-    values:
-      - class_name: --text-doc-title
-        target: 文書のタイトルの大きさ
-        value: '`calc(var(--mdmark-font-size, 0.875rem) * 1.9)`'
-      - class_name: --text-doc-title--line-height
-        target: 文書のタイトルの行の高さ
-        value: '`1.3`'
-      - class_name: --font-weight-doc-title
-        target: 文書のタイトルの太さ
-        value: '`var(--mdmark-heading-weight, 700)`'
-    refs:
-      - to: SCR-155-1
-        item: elements[文書のタイトル]
-        type: requires
-        when: 文書のタイトルの見た目を変えるときに、文書の画面の文書のタイトルと突き合わせる。
-  - name: bottom-sheet-height
-    title: 下から出すパネルの高さ
+  - name: mdmark-mantine-tokens
+    title: mdmark の部品の配色・角丸・文字
     container: shared/styles/index.css
     usecase: 共通
-    summary: 狭い幅で下から出すパネルの高さの上限のユーティリティと、残す行を残せない低い画面のバリアントを登録する
-    description: 画面設計の上限は画面の高さ（`dvh`）に対する割合で、Tailwind の標準のクラスには無く、任意値は規約『Tailwind』の `arbitrary-01` で禁じられているため、`@utility`・`@custom-variant` で登録する。低い画面のバリアントの境界の高さは、パネルごとに残す行の高さを実装で測って決める
+    summary: mdmark の部品（本文・表・コメントの一覧）の `--mdmark-*` の変数に、対応する `--mantine-*` の変数を指定する
+    description: 規約『表・ボード・グラフ・図・コメントは mdmark の部品で組む』の `mdmark-parts-03`。`--mantine-color-error` はライトで本文のコントラスト（4.5:1）を満たさないため、エラーの文字の色は、満たす濃さの値を明暗ごとに指定する。Mantine の変数は明暗ごとに値が変わるため、mdmark の部品の明暗も画面の明暗に従う（`<html>` の `mdmark-theme-light`・`mdmark-theme-dark` は `AppThemeProvider` が付ける）
     values:
-      - class_name: '@utility max-h-sheet'
-        target: コメントのパネルと Markdown の項目のパネルの狭い幅の高さの上限
-        value: '`max-height: 75dvh`'
-      - class_name: '@custom-variant short-comment-sheet'
-        target: コメントのパネルで見出しとコメントの一覧の操作のバーを残すと、下にコメント 1 件分を残せない低い画面
-        value: '`@media (max-height: 19.1rem)`（境界の高さは、見出し・操作のバー・コメント 1 件分の場所・引用の高さを実装で測って決める）'
-      - class_name: '@custom-variant short-markdown-sheet'
-        target: Markdown の項目のパネルで見出しだけで 75dvh に収まらない低い画面
-        value: '`@media (max-height: 6.49rem)`（見出し 78px が 75dvh を超える 104px 未満）'
-      - class_name: '@utility max-h-review-sheet'
-        target: レビュー中のパネルの狭い幅の高さの上限
-        value: '`max-height: 25dvh`'
-      - class_name: '@custom-variant short-review-sheet'
-        target: レビュー中のパネルでタイトルとボタンの行だけで 25dvh に収まらない低い画面
-        value: '`@media (max-height: 24rem)`（タイトルとボタンの行 約 90px が 25dvh を超える 360px に余裕を持たせた境界）'
+      - class_name: .mdmark, mdmark-table, mdmark-comment-list
+        target: mdmark の本文・表・コメントの一覧の CSS 変数
+        value: '`--mdmark-color-bg: var(--mantine-color-body); --mdmark-color-surface: var(--mantine-color-default); --mdmark-color-text: var(--mantine-color-text); --mdmark-color-muted: var(--mantine-color-dimmed); --mdmark-color-border: var(--mantine-color-default-border); --mdmark-color-border-muted: var(--mantine-color-default-border); --mdmark-color-table-head: var(--mantine-color-default-hover); --mdmark-color-accent: var(--mantine-primary-color-filled); --mdmark-color-link: var(--mantine-color-anchor); --mdmark-color-error: light-dark(var(--mantine-color-red-9), var(--mantine-color-red-4)); --mdmark-radius: var(--mantine-radius-sm); --mdmark-font-body: var(--mantine-font-family); --mdmark-font-mono: var(--mantine-font-family-monospace); --mdmark-font-size: var(--mantine-font-size-sm)`'
     refs:
       - to: SCR-155-1
-        item: elements[コメントのパネル]
+        item: elements[本文]
         type: requires
-        when: コメントのパネルの狭い幅の高さを変えるときに、補足『狭い幅の高さ』と突き合わせる。
-      - to: SCR-155-1
-        item: elements[Markdown の項目のパネル]
-        type: requires
-        when: Markdown の項目のパネルの狭い幅の高さを変えるときに、補足『狭い幅の高さ』と突き合わせる。
-      - to: CMP-155-4
-        type: requires
-        when: レビュー中のパネルの狭い幅の高さを変えるときに、補足『狭い幅の高さ』と突き合わせる。
-    notes:
-      再利用と新規作成の判定: |-
-        | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
-        | --- | --- | --- | --- |
-        | `max-h-sheet`（高さの上限） | `@utility`・`dvh`・`max-h-`・高さの上限 | `index.css` に登録済みの `@utility` は無い。`pending-panel.tsx` の `max-h-[25dvh]` は任意値で、上限の値も違う | 別に新規作成する。2 つのパネルが同じ上限なので 1 つのクラスを共用する |
-        | `short-comment-sheet`・`short-markdown-sheet`（低い画面のバリアント） | `@custom-variant`・`max-height`・低い画面 | `index.css` の `@custom-variant dark`（役割が違う）。`pending-panel.tsx` の `[@media(max-height:24rem)]:`（任意のバリアント） | 別に新規作成する。境界はパネルごとに残す行の高さで違うため、パネルごとに登録する |
-        | `max-h-review-sheet`（レビュー中のパネルの高さの上限） | `@utility`・`dvh`・`max-h-`・高さの上限 | `index.css` の `max-h-sheet`（75dvh） | 別に新規作成する。役割は似ているが、上限の割合がパネルごとに違う意味の値で、同じ知識ではない |
-        | `short-review-sheet`（レビュー中のパネルの低い画面のバリアント） | `@custom-variant`・`max-height`・低い画面 | `index.css` の `short-comment-sheet`・`short-markdown-sheet` | 別に新規作成する。境界はパネルごとに残す行の高さで違うため、パネルごとに登録する |
+        when: mdmark の部品の配色を変えるときに、文書の画面の本文の見た目と突き合わせる。
+      - to: MOD-155-5
+        type: references
+        when: mdmark の明暗のクラスを付ける処理を確認するとき。
+  - name: doc-edit-block
+    title: 表示した場所で修正する本文のブロック
+    container: shared/styles/index.css
+    usecase: 文書の本文を編集する
+    summary: 項目のブロックの本文は、先頭と末尾の余白を除き、編集のボタンを最初の行にそろえる
+    values:
+      - class_name: .doc-edit-block .mdmark
+        target: 項目のブロックの本文の `--mdmark-padding`
+        value: '`0`'
+      - class_name: .doc-edit-block .mdmark :where(h1, h2, h3, h4, h5, h6, p, ul, ol, table, section, div):first-child
+        target: 項目のブロックの本文の最初の要素
+        value: '`margin-top: 0`'
+      - class_name: .doc-edit-block .mdmark :where(h1, h2, h3, h4, h5, h6, p, ul, ol, table, section, div):last-child
+        target: 項目のブロックの本文の最後の要素
+        value: '`margin-bottom: 0`'
   - name: metadata-table-rows
     title: 種類の表の編集中の行
     container: shared/styles/index.css
     usecase: メタデータを画面で参照する
     summary: 種類の表で、変更した値のセルの背景と削除した行の取り消し線を、mdmark の表のカスタム要素の行・セルのクラスで指定する
-    description: 種類の表が `rows` の `cellClassNames`・`className` に指定するクラス。mdmark の表のセル・行の要素にそのまま付くため、層に属さないセレクタで指定する
+    description: 種類の表が `rows` の `cellClassNames`・`className` に指定するクラス。mdmark の表のセル・行の要素にそのまま付くため、CSS Modules にせず、層に属さないセレクタで指定する
     values:
       - class_name: mdmark-table .is-dirty
         target: 変更した値のセル
-        value: '`background-color: var(--color-accent)`'
+        value: '`background-color: var(--mantine-primary-color-light)`'
       - class_name: mdmark-table .is-deleted
         target: 削除した行
         value: '`text-decoration: line-through; opacity: 0.6`'
@@ -165,37 +111,47 @@ styles:
         item: elements[種類の表]
         type: requires
         when: 編集中の行の外観を変えるときに、補足『編集中の行』と突き合わせる。
-  - name: comment-list-bar-sticky
-    title: コメントの一覧の操作のバーの位置
-    container: shared/styles/index.css
-    usecase: コメントを溜める
-    summary: コメントのパネルの一覧をスクロールしても、mdmark のコメントの一覧の操作のバーを見出しの下に留める
-    description: 操作のバーは `<mdmark-comment-list>` が描く `.mdmark-comment-list-bar`。コメントのパネルの一覧の入れ物（`.comment-panel-list`）の中だけで指定し、低い画面（`short-comment-sheet`）では留めない
-    values:
-      - class_name: .comment-panel-list .mdmark-comment-list-bar
-        target: コメントの一覧の操作のバー
-        value: '`position: sticky; top: 0; z-index: 1; background-color: var(--color-background)`'
-      - class_name: '@variant short-comment-sheet（.comment-panel-list .mdmark-comment-list-bar の中）'
-        target: 低い画面の操作のバー
-        value: '`position: static`'
-    refs:
-      - to: SCR-155-1
-        item: elements[コメントの一覧]
-        type: requires
-        when: 操作のバーの位置を変えるときに、補足『操作のバーの位置』と突き合わせる。
   - name: mdmark-table-settings-hidden
     title: 閉じたテーブル設定のパネル
     container: shared/styles/index.css
     usecase: 共通
     summary: 狭い幅でも、mdmark の表のカスタム要素の閉じたテーブル設定のパネルを隠す
-    description: 'mdmark の CSS は幅 48rem 未満で `.mdmark-table-settings` に `display: flex` を指定し、閉じたパネルに付く `hidden` 属性（ブラウザの既定の `display: none`）に勝つ。本文（`.mdmark`）の中には Preflight を適用しないため、層に属さないセレクタでもう一度隠す。mdmark が隠すようになったら（shuhei1101/mdmark#841）削除する'
+    description: 'mdmark の CSS は幅 48rem 未満で `.mdmark-table-settings` に `display: flex` を指定し、閉じたパネルに付く `hidden` 属性（ブラウザの既定の `display: none`）に勝つため、層に属さないセレクタでもう一度隠す。mdmark が隠すようになったら（shuhei1101/mdmark#841）削除する'
     values:
       - class_name: .mdmark-table-settings[hidden]
         target: 閉じたテーブル設定のパネル
         value: '`display: none`'
+  - name: mdmark-cell-portal
+    title: 表のセルの中身の入れ物
+    container: shared/styles/index.css
+    usecase: 共通
+    summary: React で描くセルの中身の入れ物を、ノードを作らずセルに中身を直に並べる
+    description: '`useCellContainers`（MOD-155-240）が作る入れ物の要素のクラス。mdmark が描くセルの中に入るため、CSS Modules にせず、層に属さないセレクタで指定する'
+    values:
+      - class_name: .mdmark-cell-portal
+        target: セルの中身の入れ物
+        value: '`display: contents`'
+  - name: comment-list-bar-sticky
+    title: コメントの一覧の操作のバーの位置
+    container: shared/styles/index.css
+    usecase: コメントを溜める
+    summary: コメントのパネルの一覧をスクロールしても、mdmark のコメントの一覧の操作のバーを見出しの下に留める
+    description: 操作のバーは `<mdmark-comment-list>` が描く `.mdmark-comment-list-bar`。コメントのパネルの一覧の入れ物（`.comment-panel-list`）の中だけで指定し、低い画面（高さ 19.1rem 以下）では留めない
+    values:
+      - class_name: .comment-panel-list .mdmark-comment-list-bar
+        target: コメントの一覧の操作のバー
+        value: '`position: sticky; top: 0; z-index: 1; background-color: var(--mantine-color-body)`'
+        notes: '`@media (height <= 19.1rem)` の中は `position: static`'
+    refs:
+      - to: SCR-155-1
+        item: elements[コメントの一覧]
+        type: requires
+        when: 操作のバーの位置を変えるときに、補足『操作のバーの位置』と突き合わせる。
 notes:
-  補足: Tailwind の読み込みと色のトークンに加え、mdmark が描く本文への上書きを持つ。
+  補足: 値は Mantine のテーマの変数（`--mantine-*`）だけを参照する。部品ごとのスタイルは部品の横の CSS Modules（`{部品}.module.css`）に記載し、このファイルには mdmark が描く要素とカスタム要素へのクラスだけを残す。文書のタイトルの大きさは `doc-header.module.css`（MOD-427-12）、下から出すパネルの高さは横のパネル（MOD-427-6）と各パネルの CSS Modules が受け持つ
 tags:
   - name: topic:css
     main: true
   - name: topic:スタイル
+  - name: tool:mantine
+  - name: tool:mdmark

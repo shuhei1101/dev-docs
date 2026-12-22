@@ -106,8 +106,8 @@ test("test_use_source_form_when_row_moved", async () => {
   await act(async () => view.result.current.submit());
 
   expect(body?.sources.map((item) => item.id)).toEqual(["c", "a", "b"]);
-  expect(body?.sources[2].config).toEqual(["/new/dev-docs.yaml"]);
-  expect(body?.sources[0].config).toEqual(["/home/me/c/dev-docs.yaml"]);
+  expect(body?.sources[2]?.config).toEqual(["/new/dev-docs.yaml"]);
+  expect(body?.sources[0]?.config).toEqual(["/home/me/c/dev-docs.yaml"]);
 });
 
 test("test_use_source_form_when_gone", async () => {

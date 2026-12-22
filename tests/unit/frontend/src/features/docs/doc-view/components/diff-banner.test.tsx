@@ -1,12 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 
 import { DiffBanner } from "@/features/docs/doc-view/components/diff-banner";
 import { refsResponse } from "@tests/helpers/fixtures";
+import { renderWithTheme } from "@tests/helpers/render";
 
 test("test_diff_banner", async () => {
-  render(
+  renderWithTheme(
     <DiffBanner
       base="deadbee"
       head="main"
@@ -24,7 +25,7 @@ test("test_diff_banner", async () => {
 
 test("test_diff_banner_when_clear", async () => {
   const onClear = vi.fn();
-  render(
+  renderWithTheme(
     <DiffBanner
       base="v0.1.0"
       head="main"
@@ -34,7 +35,10 @@ test("test_diff_banner_when_clear", async () => {
     />,
   );
 
-  await userEvent.click(screen.getByRole("button", { name: "差分の強調を解除" }));
+  // 文字のボタンとアイコンのみのボタンを両方描き、幅に合う方だけを CSS の @container で出す
+  const buttons = screen.getAllByRole("button", { name: "差分の強調を解除" });
+  expect(buttons).toHaveLength(2);
+  for (const button of buttons) await userEvent.click(button);
 
-  expect(onClear).toHaveBeenCalledTimes(1);
+  expect(onClear).toHaveBeenCalledTimes(2);
 });

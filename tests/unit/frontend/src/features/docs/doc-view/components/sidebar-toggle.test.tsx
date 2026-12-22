@@ -1,12 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 
 import { SidebarToggle } from "@/features/docs/doc-view/components/sidebar-toggle";
+import { renderWithTheme } from "@tests/helpers/render";
 
 test("test_sidebar_toggle", async () => {
   const onOpenChange = vi.fn();
-  render(<SidebarToggle open onOpenChange={onOpenChange} />);
+  renderWithTheme(<SidebarToggle open onOpenChange={onOpenChange} />);
 
   const button = screen.getByRole("button", { name: "サイドバーを閉じる" });
   expect(button).toHaveAttribute("aria-expanded", "true");
@@ -18,7 +19,7 @@ test("test_sidebar_toggle", async () => {
 
 test("test_sidebar_toggle_when_closed", async () => {
   const onOpenChange = vi.fn();
-  render(<SidebarToggle open={false} onOpenChange={onOpenChange} />);
+  renderWithTheme(<SidebarToggle open={false} onOpenChange={onOpenChange} />);
 
   const button = screen.getByRole("button", { name: "サイドバーを開く" });
   expect(button).toHaveAttribute("aria-expanded", "false");

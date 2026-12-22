@@ -1,13 +1,14 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { toast } from "sonner";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { CommentPanel } from "@/features/docs/shared/comments/comment-panel";
 import { useCommentStore } from "@/features/docs/shared/comments/comment-store";
 import { commentListElement, installFakeMdmarkElements } from "@tests/helpers/mdmark-elements";
+import { toast } from "@/shared/lib/toast";
+import { renderWithTheme } from "@tests/helpers/render";
 
-vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
+vi.mock("@/shared/lib/toast", () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
   (await import("@tests/helpers/mdmark-elements")).fakeMdmarkAdapter(importOriginal),
 );
@@ -32,10 +33,10 @@ const addComment = (body: string, headings: string[] = []) =>
     body,
   });
 
-const addThree = () => ["一つ目", "二つ目", "三つ目"].map((body) => addComment(body));
+const addThree = () => [addComment("一つ目"), addComment("二つ目"), addComment("三つ目")] as const;
 
 const renderPanel = (onOpenChange = vi.fn()) =>
-  render(<CommentPanel open onOpenChange={onOpenChange} github={null} onLocate={vi.fn()} />);
+  renderWithTheme(<CommentPanel open onOpenChange={onOpenChange} github={null} onLocate={vi.fn()} />);
 
 /** 要素の `comments` が代入されるまで待ってから要素を返却する */
 const drawnList = async () => {
@@ -62,7 +63,7 @@ test("test_comment_panel", async () => {
   });
 
   await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-  const text = writeText.mock.calls[0][0] as string;
+  const text = writeText.mock.calls[0]?.[0] as string;
   expect(text).toContain(first.body);
   expect(text).not.toContain(second.body);
   expect(text).toContain(third.body);
@@ -118,8 +119,8 @@ test("test_comment_panel_when_deleted", async () => {
   });
 
   await waitFor(() => expect(list.valueOf("comments") as ListComment[]).toHaveLength(2));
-  expect(toast).toHaveBeenCalledTimes(1);
-  const [message, options] = vi.mocked(toast).mock.calls[0] as unknown as [
+  expect(toast.info).toHaveBeenCalledTimes(1);
+  const [message, options] = vi.mocked(toast.info).mock.calls[0] as unknown as [
     string,
     { action: { label: string; onClick: () => void } },
   ];
@@ -159,7 +160,7 @@ test("test_comment_panel_when_edited", async () => {
   await user.type(field, "修正した本文");
   await user.click(screen.getByRole("button", { name: "保存" }));
 
-  expect(useCommentStore.getState().comments[1].body).toBe("修正した本文");
+  expect(useCommentStore.getState().comments[1]?.body).toBe("修正した本文");
   await waitFor(() => expect(screen.queryByRole("textbox", { name: "コメント" })).toBeNull());
   expect(list.querySelector(`[data-comment-id="${second.id}"]`)?.textContent).toContain("修正した本文");
 });
@@ -174,7 +175,7 @@ test("test_comment_panel_when_edit_blank", async () => {
 
   expect(screen.getByText("コメントを入力してください。")).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "コメント" })).toBeInTheDocument();
-  expect(useCommentStore.getState().comments[1].body).toBe(second.body);
+  expect(useCommentStore.getState().comments[1]?.body).toBe(second.body);
 });
 
 test("test_comment_panel_when_edit_canceled", async () => {
@@ -186,6 +187,6 @@ test("test_comment_panel_when_edit_canceled", async () => {
 
   await waitFor(() => expect(screen.queryByRole("textbox", { name: "コメント" })).toBeNull());
   expect(list.querySelector(`[data-comment-id="${second.id}"]`)?.textContent).toContain(second.body);
-  expect(useCommentStore.getState().comments[1].body).toBe(second.body);
+  expect(useCommentStore.getState().comments[1]?.body).toBe(second.body);
   expect(onOpenChange).not.toHaveBeenCalled();
 });

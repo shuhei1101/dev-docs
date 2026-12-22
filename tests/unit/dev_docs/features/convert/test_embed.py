@@ -50,3 +50,37 @@ def test_expand_embeds_when_missing() -> None:
     result = expand_embeds(markdown, {"none.yaml": None})
     # 検証
     assert "> [!WARNING]\n> 埋め込めません: none.yaml" in result
+
+
+def test_expand_embeds_when_angle_brackets() -> None:
+    """山括弧を持つ表・箇条書き・スカラー（正常系）。"""
+    # 準備
+    markdown = "<!-- embed: a.yaml#rows -->\n\n<!-- embed: a.yaml#names -->\n\n<!-- embed: a.yaml#text -->\n"
+    value = {
+        "rows": [{"key": "<cmd>"}],
+        "names": ["<alt>", "前<br>後"],
+        "text": "Promise<void>",
+    }
+    # 実行
+    result = expand_embeds(markdown, {"a.yaml": value})
+    # 検証
+    assert "| \\<cmd> |" in result
+    assert "- \\<alt>\n- 前<br>後\n" in result
+    assert result.endswith("\n\nPromise\\<void>\n")
+
+
+def test_expand_embeds_when_symbols() -> None:
+    """書式の記号を持つ表・箇条書き・スカラー（正常系）。"""
+    # 準備
+    markdown = "<!-- embed: a.yaml#rows -->\n\n<!-- embed: a.yaml#names -->\n\n<!-- embed: a.yaml#text -->\n"
+    value = {
+        "rows": [{"key": "**/a/**"}],
+        "names": ["__init__.py", "*"],
+        "text": r"re:a\.py$",
+    }
+    # 実行
+    result = expand_embeds(markdown, {"a.yaml": value})
+    # 検証
+    assert r"| \*\*/a/\*\* |" in result
+    assert "- \\_\\_init\\_\\_.py\n- \\*\n" in result
+    assert result.endswith("\n\nre:a\\\\.py$\n")

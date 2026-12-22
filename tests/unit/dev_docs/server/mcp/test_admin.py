@@ -33,10 +33,10 @@ def test_build_admin_mcp(make_mcp_handlers: Callable[..., Handlers]) -> None:
     by_name = {tool.name: tool for tool in tools}
     assert set(by_name) == TOOL_NAMES
     assert {
-        name: by_name[name].annotations.destructive_hint  # type: ignore[union-attr]
+        name: by_name[name].annotations.destructive_hint  # pyright: ignore[reportOptionalMemberAccess]
         for name in ("restart", "update")
     } == {"restart": True, "update": True}
-    assert by_name["status"].annotations.read_only_hint is True  # type: ignore[union-attr]
+    assert by_name["status"].annotations.read_only_hint is True  # pyright: ignore[reportOptionalMemberAccess]
 
 
 def test_build_admin_mcp_when_status(

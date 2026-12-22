@@ -1,0 +1,224 @@
+id: IF-440-1
+title: 本文の画像の取得
+entry:
+  kind: endpoint
+  value: GET `/_api/sources/{source}/files/{path}`
+flows:
+  - name: 正常系
+    summary: 配信元・リビジョン・パスの画像を project-index のファイルの中身の取得で受け取り、中身と `Content-Type` をそのまま返却する
+    setup:
+      - name: Mock
+        description: なし（dev-docs のアプリを HTTP のテストのクライアントで呼ぶ。project-index は結合テストの共通の起動を使用する）
+        notes: '-'
+      - name: 画像を持つ配信元
+        description: sample の `main` の commit に `docs/assets/doc-1/wide.png` と `docs/assets/doc-1/figure.svg` を配置し、前の commit では `wide.png` の中身が違う
+        notes: 前の commit の SHA を `ref` に指定する
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/files/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/sample/files/docs/assets/doc-1/wide.png?ref={main の commit}
+        E->>PI: GET /sources/sample/files/docs/assets/doc-1/wide.png?ref={main の commit}
+        PI-->>E: 200 image/png
+        E-->>C: 200 image/png
+        C->>E: GET /_api/sources/sample/files/docs/assets/doc-1/wide.png?ref={前の commit}
+        E-->>C: 200 image/png（前の commit の中身）
+        C->>E: GET /_api/sources/sample/files/docs/assets/doc-1/figure.svg?ref=main
+        E-->>C: 200 image/svg+xml
+      ```
+    expected:
+      - '`ref` が `main` の commit の `wide.png` は 200 で、本文が `main` の commit のファイルのバイト列と一致し、`Content-Type` が `image/png`'
+      - '`ref` が前の commit の `wide.png` は、本文が前の commit のファイルのバイト列と一致する'
+      - '`figure.svg` は 200 で、`Content-Type` が `image/svg+xml`'
+      - '3 つの応答が `X-Content-Type-Options: nosniff` と `Content-Security-Policy: sandbox` を持つ'
+      - '`ref` が commit の SHA の 2 つの応答は `Cache-Control: public, max-age=31536000, immutable`、`ref` がブランチの名前の応答は `Cache-Control: no-cache`'
+    test: test_normal
+  - name: 異常系（無い配信元・リビジョン・ファイル・404）
+    summary: project-index が 404 を返却した配信元・リビジョン・ファイルと、配信元のフォルダの外を指すパスを、`missing` を付けた 404 で断る
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 入力
+        description: '`/_api/sources/unknown/files/a.png`・`/_api/sources/sample/files/docs/assets/doc-1/wide.png?ref=no-such-branch`・`/_api/sources/sample/files/docs/assets/doc-1/no-such.png`・`/_api/sources/sample/files/docs/..%2F..%2Foutside.txt`'
+        notes: '`..` は符号化して送信する'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/files/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/sample/files/docs/assets/doc-1/no-such.png
+        E->>PI: GET /sources/sample/files/docs/assets/doc-1/no-such.png
+        PI-->>E: 404 problem+json（missing: file）
+        E-->>C: 404 problem+json（missing: file）
+        C->>E: GET /_api/sources/sample/files/docs/..%2F..%2Foutside.txt
+        E-->>C: 404 problem+json（missing: file）
+      ```
+    expected:
+      - 無い配信元は 404 で `missing` が `source`、無いリビジョンは `ref`、無いファイルと `..` を含むパスは `file`
+      - '`..` を含むパスは project-index へ問い合わせずに断る'
+      - どの応答も本文が `application/problem+json` で、ファイルの中身を持たない
+    test: test_error_when_not_found
+  - name: 異常系（大きさの上限を超える・422）
+    summary: project-index が大きさの上限で断ったファイルを、上限と大きさを付けた 422 で返却する
+    setup:
+      - name: Mock
+        description: project-index の代わりに、ファイルの中身の取得に 422（`title` が `FileTooLargeError`、`limitBytes`・`sizeBytes` を持つ）を返却する HTTP サーバー
+        notes: dev-docs の端末の設定の `project_index` がこのサーバーを指す
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/files/{path}
+        participant PI as project-index（差し替え）
+
+        C->>E: GET /_api/sources/sample/files/docs/assets/doc-1/large.png
+        E->>PI: GET /sources/sample/files/docs/assets/doc-1/large.png
+        PI-->>E: 422 problem+json
+        E-->>C: 422 problem+json
+      ```
+    expected:
+      - 422 で、`limitBytes`・`sizeBytes` が project-index の応答の値と同じ
+      - '`detail` にファイルのパスがあり、本文がファイルの中身を持たない'
+    test: test_error_when_too_large
+  - name: 異常系（project-index につながらない・ファイルの中身の取得を持たない・503）
+    summary: project-index につながらない場合と、project-index がファイルの中身の取得を持たないバージョンの場合に、503 と理由を返却する
+    setup:
+      - name: Mock
+        description: 'project-index の代わりに、`/sources/{source}/files/` の下にどの経路も持たず、`type` が `urn:project-index:error:HttpError` の problem+json の 404（`detail` が `Not Found`）を返却する HTTP サーバーと、接続を断るアドレス'
+        notes: 1 つ目は shuhei1101/project-index#384 より前の project-index の応答
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/files/{path}
+        participant PI as project-index（差し替え）
+
+        C->>E: GET /_api/sources/sample/files/docs/assets/doc-1/wide.png
+        E->>PI: GET /sources/sample/files/docs/assets/doc-1/wide.png
+        PI-->>E: 404 problem+json（HttpError。経路が無い）
+        E-->>C: 503 problem+json（kind: unsupported）
+      ```
+    expected:
+      - 経路を持たない project-index への問い合わせは 503 で、`projectIndex.kind` が `unsupported`、`nextSteps` に project-index を更新することがある
+      - 接続を断る project-index への問い合わせは 503 で、`projectIndex.kind` が `unreachable`、`projectIndex.address` が接続先のアドレス
+    test: test_error_when_project_index_unavailable
+  - name: 正常系（Git 管理外の配信元はキャッシュさせない）
+    summary: 'リビジョンの一覧の `git` が `false` の配信元は、40 桁の `ref` を指しても `Cache-Control: no-cache` で返却する'
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: ローカル運用の配信元
+        description: 'Git のリポジトリの中の `storage.type: disk` の配信元 `company` に、画像 `assets/figure.png` を配置する'
+        notes: 'company のリビジョンの一覧は `git: false` を返却する。`ref` にはリポジトリの任意の 40 桁の commit を指定する'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/files/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/company/files/assets/figure.png?ref={40 桁の commit}
+        E->>PI: ファイルの中身の取得とリビジョンの一覧
+        PI-->>E: 200 image/png・git: false
+        E-->>C: 200 image/png
+      ```
+    expected:
+      - 200 で、本文が登録したフォルダの `figure.png` のバイト列と一致する
+      - '`Cache-Control` が `no-cache`'
+    test: test_normal_when_source_not_git
+lead: 配信元・リビジョン・パスを指して、文書の本文が指す画像を project-index から取得してそのまま返却する本文の画像の取得の入出力を定め、本文の画像の取得を修正する際に参照する。
+identifier: get_file
+permissions: なし（`127.0.0.1` でのみ待ち受ける）
+idempotent: true
+read_only: true
+side_effects: なし（ファイルの中身を記録しない）
+exclusivity: 読み取りのみで排他しない
+request:
+  - name: source
+    type: str
+    required: true
+    location: path
+    description: 配信元の ID
+  - name: path
+    type: str
+    required: true
+    location: path
+    description: 配信元のフォルダの直下からのファイルのパス（`/` を含む）
+  - name: ref
+    type: str
+    required: false
+    default: 配信元の `default_ref`
+    location: query
+    description: リビジョン（ブランチ・タグ・commit の SHA）
+request_example: |-
+  ```text
+  GET /_api/sources/sample/files/docs/assets/doc-1/wide.png?ref=1d305b3b2b5ca6e0b4e2f551216bdef899efc54f
+  ```
+response:
+  - name: 本文
+    type: ファイルの種類
+    description: project-index が返却したファイルのバイト列
+    notes: '`Content-Type` は project-index の応答の値をそのまま返却する'
+status_codes:
+  - code: '200'
+    condition: ファイルの中身を返却した
+  - code: '404'
+    condition: 配信元が無い・配信していない、リビジョンを解決できない、ファイルが無い・配信元のフォルダの外を指す
+    notes: '`missing`（`source`・`not_served`・`ref`・`file`）を project-index の応答から引き継ぐ'
+  - code: '422'
+    condition: ファイルが project-index の大きさの上限を超える
+    notes: '`limitBytes`・`sizeBytes` を project-index の応答から引き継ぐ'
+  - code: '503'
+    condition: project-index につながらない、制限時間の中で応答が無い、または project-index がファイルの中身の取得を持たない
+    notes: '`projectIndex.address`・`projectIndex.reason`・`projectIndex.kind`（`unreachable`・`timeout`・`unsupported`）。`unsupported` は `nextSteps` に project-index を更新すること'
+  - code: '502'
+    condition: project-index が 5xx を返却した
+    notes: 文書の取得と同じ（`projectIndex.kind` が `failed`）
+error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`missing`・`limitBytes`・`sizeBytes`・`projectIndex`・`nextSteps`）
+constraints:
+  - item: 返却するファイルの範囲
+    constraint: 'project-index のファイルの中身の取得が返却する範囲（配信元のフォルダの下。`.git` の下とシンボリックリンクを除く）に従う。`path` のセグメントに `..`・`.`・空のセグメント（符号化を戻した値）があれば、project-index へ問い合わせずに 404（`missing`: `file`）を返却する'
+    decided_by: API-155-1#
+  - item: 中継する応答ヘッダー
+    constraint: '200 の応答は、`Content-Type` を project-index の応答の値にし、`X-Content-Type-Options: nosniff` と `Content-Security-Policy: sandbox` を必ず付ける（project-index の応答に無くても付ける）'
+    notes: SVG を直接開いた際にスクリプトを実行させないため。本文の `<img>` で読み込む SVG は、ブラウザがスクリプトを実行しない
+  - item: キャッシュ
+    constraint: '`ref` が commit の SHA（7〜40 桁の 16 進数）で配信元のリビジョンの一覧（`commits=0`）のブランチ・タグの名前に無く、その一覧の `git` が `true` の場合のみ `Cache-Control: public, max-age=31536000, immutable`、それ以外（`ref` の省略・ブランチ・タグ、`git` が `false` の配信元）は `Cache-Control: no-cache`'
+    notes: '`git` が `false` の配信元（Git 管理外・読み書きの方法が `disk`）は project-index が `ref` を無視して今のファイルを返却するため、commit の `ref` でもキャッシュさせない。リビジョンの一覧は `ref` が 7〜40 桁の 16 進数の要求のみ、ファイルの中身の取得と同時に問い合わせる（16 進数の名前のブランチ・タグはその一覧で見分ける）。文書の取得は、`git` が `true` の配信元の本文の画像の URL に、リビジョンを解決した commit（project-index のリビジョンの一覧の `commit` の値。短縮した SHA）を入れる'
+  - item: 制限時間
+    constraint: project-index への問い合わせは、文書の取得と同じ制限時間で打ち切り、503（`kind` が `timeout`）を返却する
+    decided_by: NFR-155-1#requirements[文書の取得の制限時間]
+  - item: ファイルの中身の取得を持たない project-index
+    constraint: project-index が `type` が `urn:project-index:error:HttpError` の problem+json の 404 か、problem+json でない 404 を返却した場合は、経路が無いものとして 503（`kind` が `unsupported`）を返却する
+    notes: project-index は経路が無い要求に `HttpError` の 404 を返却し、無い配信元・リビジョン・ファイルにはそれぞれの例外の `type`（`UnknownSourceError`・`RefNotFoundError`・`SourceFileNotFoundError` など）の 404 を返却する
+  - item: 認可
+    constraint: 制限なし（`127.0.0.1` でのみ待ち受ける）
+    decided_by: NFR-155-1#requirements[待ち受けのアドレス]
+  - item: operationId
+    constraint: '`view-get_file`'
+  - item: OpenAPI
+    constraint: API のスキーマに含める（200 の本文は `application/octet-stream` のバイナリとして記載する）
+refs:
+  - to: API-155-1
+    type: requires
+    when: project-index のファイルの中身の取得の呼び出し方と応答を確認する際。
+  - to: IF-155-10
+    type: references
+    when: 本文の画像の URL を組み立てる文書の取得の変換を確認する際。
+test_file: tests/integration/server/test_get_file.py
+tags:
+  - name: topic:画像
+    main: true
+  - name: topic:ファイル
+  - name: topic:本文
+  - name: topic:api
+  - name: action:取得
+  - name: topic:配信元
+  - name: topic:リビジョン

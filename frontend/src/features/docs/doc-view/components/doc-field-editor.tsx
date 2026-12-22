@@ -1,7 +1,9 @@
+import { ActionIcon, Badge, Group, Select, Stack, TextInput, Tooltip } from "@mantine/core";
 import { Check, Pencil } from "lucide-react";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import classes from "@/features/docs/doc-view/components/doc-field-editor.module.css";
 import { MarkdownPreview } from "@/features/docs/doc-view/components/markdown-preview";
 import { upsertBodyEdit, usePendingBodyValue } from "@/features/docs/doc-view/edit";
 import type {
@@ -11,10 +13,6 @@ import type {
   MdmarkTableRow,
 } from "@/shared/adapters/mdmark";
 import type { DocumentEdit, EditBlock } from "@/shared/api/generated/model";
-import { Badge } from "@/shared/components/ui/badge";
-import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useCellContainers, useMdmarkElement } from "@/shared/hooks/use-mdmark-element";
 import type { EditValue } from "@/shared/stores/pending-edits-store";
 
@@ -65,26 +63,18 @@ const blockMarkdown = (block: EditBlock, current: EditValue, changed: boolean): 
 const ValueInput = ({ block, value, onChange, onDone }: { block: EditBlock; value: string; onChange: (value: string) => void; onDone: () => void }) =>
   block.type === "enum" ? (
     <Select
-      items={(block.options ?? []).map((option) => ({ value: option, label: option }))}
+      aria-label={block.label}
+      data={block.options ?? []}
       value={value}
-      onValueChange={(next) => next !== null && onChange(String(next))}
-    >
-      <SelectTrigger aria-label={block.label} className="w-full md:w-60">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {(block.options ?? []).map((option) => (
-          <SelectItem key={option} value={option}>
-            {option}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+      allowDeselect={false}
+      classNames={{ root: classes["enumInput"] }}
+      onChange={(next) => next !== null && onChange(next)}
+    />
   ) : (
-    <Input
+    <TextInput
       aria-label={block.label}
       value={value}
-      className="min-w-0 flex-1"
+      classNames={{ root: classes["textInput"] }}
       // 編集を始めたブロックの入力欄へフォーカスを移す
       // eslint-disable-next-line jsx-a11y/no-autofocus
       autoFocus
@@ -114,7 +104,7 @@ const RowsTable = ({ block, rows, onChange }: { block: EditBlock; rows: Rows; on
       columns: keys.map<MdmarkTableColumn>((key) => ({
         key,
         title: key,
-        render: (_value, row) => containerOf(row.key, key),
+        render: ({ row }) => containerOf(row.key, key),
       })),
       rows: rows.map<MdmarkTableRow>((row, index) => ({ key: String(index), values: { ...row } })),
     };
@@ -125,14 +115,13 @@ const RowsTable = ({ block, rows, onChange }: { block: EditBlock; rows: Rows; on
     onChange(latest.current);
   };
   return (
-    <div className="min-w-0">
+    <div className={classes["table"]}>
       <mdmark-table ref={tableRef} aria-label={block.label} />
       {initial.rows.map((row, index) =>
         initial.keys.map((column) =>
           createPortal(
-            <Input
-              // 本文（.mdmark）の中には Preflight の box-sizing が適用されないため、セルの幅に収める
-              className="box-border"
+            <TextInput
+              size="xs"
               aria-label={`${block.label} の ${index + 1} 行目の ${column}`}
               defaultValue={rows[index]?.[column] ?? ""}
               onChange={(event) => change(index, column, event.target.value)}
@@ -145,6 +134,38 @@ const RowsTable = ({ block, rows, onChange }: { block: EditBlock; rows: Rows; on
     </div>
   );
 };
+
+type BlockActionsProps = {
+  label: string;
+  changed: boolean;
+  editing: boolean;
+  onEdit: () => void;
+  onDone: () => void;
+};
+
+/** ブロックの横の「変更あり」と、編集・編集を終了のボタン */
+const BlockActions = ({ label, changed, editing, onEdit, onDone }: BlockActionsProps) => (
+  <Group gap="xs" wrap="nowrap" className={classes["actions"]}>
+    {changed && (
+      <Badge variant="outline">
+        変更あり
+      </Badge>
+    )}
+    {editing ? (
+      <Tooltip label="編集を終了">
+        <ActionIcon aria-label={`${label} の編集を終了`} onClick={onDone}>
+          <Check size={16} />
+        </ActionIcon>
+      </Tooltip>
+    ) : (
+      <Tooltip label="編集">
+        <ActionIcon aria-label={`${label} を編集`} onClick={onEdit}>
+          <Pencil size={16} />
+        </ActionIcon>
+      </Tooltip>
+    )}
+  </Group>
+);
 
 type BlockViewProps = BlockProps & {
   docId: string;
@@ -159,9 +180,9 @@ const EditableBlock = ({ source, docId, edit, block, editing, onEditingChange, o
   const setEditing = onEditingChange;
   const inline = editing && block.type !== "markdown";
   return (
-    <div data-edit-path={block.path} className="doc-edit-block rounded-md p-2 hover:bg-muted/40 focus-within:bg-muted/40">
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1 wrap-anywhere">
+    <div data-edit-path={block.path} className={`doc-edit-block ${classes["block"]}`}>
+      <Group align="flex-start" gap="xs" wrap="nowrap">
+        <div className={classes["blockBody"]}>
           {inline && block.type === "table" && (
             <RowsTable block={block} rows={isRows(value.current) ? value.current : []} onChange={value.set} />
           )}
@@ -172,24 +193,14 @@ const EditableBlock = ({ source, docId, edit, block, editing, onEditingChange, o
             <MarkdownPreview markdown={blockMarkdown(block, value.current, value.changed)} docId={`${docId}#${block.path}`} />
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {value.changed && <Badge variant="outline">変更あり</Badge>}
-          {inline ? (
-            <Button variant="ghost" size="icon-sm" aria-label={`${block.label} の編集を終了`} onClick={() => setEditing(false)}>
-              <Check />
-            </Button>
-          ) : (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`${block.label} を編集`}
-              onClick={() => (block.type === "markdown" ? onMarkdownOpen(block) : setEditing(true))}
-            >
-              <Pencil />
-            </Button>
-          )}
-        </div>
-      </div>
+        <BlockActions
+          label={block.label}
+          changed={value.changed}
+          editing={inline}
+          onEdit={() => (block.type === "markdown" ? onMarkdownOpen(block) : setEditing(true))}
+          onDone={() => setEditing(false)}
+        />
+      </Group>
     </div>
   );
 };
@@ -207,7 +218,7 @@ export const DocFieldEditor = ({ source, docId, edit, onMarkdownOpen }: Props) =
   // 部品を出している項目のパス（`string`・`enum`・`table` の項目）
   const [editing, setEditing] = useState<string | null>(null);
   return (
-    <div className="space-y-4">
+    <Stack gap="md">
       {edit.blocks.map((block) => (
         <EditableBlock
           key={block.path}
@@ -220,7 +231,7 @@ export const DocFieldEditor = ({ source, docId, edit, onMarkdownOpen }: Props) =
           onMarkdownOpen={onMarkdownOpen}
         />
       ))}
-    </div>
+    </Stack>
   );
 };
 
@@ -231,22 +242,19 @@ export const EditableTitle = ({ source, edit, block }: TitleProps) => {
   const value = useBlockValue({ source, edit, block });
   const [editing, setEditing] = useState(false);
   return (
-    <div data-edit-path={block.path} className="flex min-w-0 flex-1 items-center gap-2">
+    <Group data-edit-path={block.path} gap="xs" wrap="nowrap" className={classes["titleRow"]}>
       {editing ? (
         <ValueInput block={block} value={textOf(value.current)} onChange={value.set} onDone={() => setEditing(false)} />
       ) : (
-        <h1 className="min-w-0 text-doc-title font-doc-title wrap-anywhere">{textOf(value.current)}</h1>
+        <h1 className={classes["title"]}>{textOf(value.current)}</h1>
       )}
-      {value.changed && <Badge variant="outline">変更あり</Badge>}
-      {editing ? (
-        <Button variant="ghost" size="icon-sm" aria-label={`${block.label} の編集を終了`} onClick={() => setEditing(false)}>
-          <Check />
-        </Button>
-      ) : (
-        <Button variant="ghost" size="icon-sm" aria-label={`${block.label} を編集`} onClick={() => setEditing(true)}>
-          <Pencil />
-        </Button>
-      )}
-    </div>
+      <BlockActions
+        label={block.label}
+        changed={value.changed}
+        editing={editing}
+        onEdit={() => setEditing(true)}
+        onDone={() => setEditing(false)}
+      />
+    </Group>
   );
 };

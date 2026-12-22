@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-import subprocess
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
@@ -21,10 +20,9 @@ STEPS = (
     "ブランチを取得する",
     "Node.js を入れる",
     "uv を入れる",
-    "uv の Python のフォルダを取得する",
+    "uv のフォルダを取得する",
     "Python と依存のキャッシュを復元する",
     "Python の依存を入れる",
-    "mdmark の参照先の commit を取得する",
     "mdmark のキャッシュを復元する",
     "npm の依存のキャッシュを復元する",
     "npm の依存を入れる",
@@ -40,10 +38,9 @@ CACHE_JOB_STEPS = (
     "ブランチを取得する",
     "Node.js を入れる",
     "uv を入れる",
-    "uv の Python のフォルダを取得する",
+    "uv のフォルダを取得する",
     "Python と依存のキャッシュを復元する",
     "Python の依存を入れる",
-    "mdmark の参照先の commit を取得する",
     "mdmark のキャッシュを復元する",
     "mdmark を取得する",
     "npm の依存のキャッシュを復元する",
@@ -55,14 +52,13 @@ CACHE_JOB_STEPS = (
 # backend- の層のキャッシュが無いときに通る step
 BACKEND_STEPS = {
     "uv を入れる": "success",
-    "uv の Python のフォルダを取得する": "success",
+    "uv のフォルダを取得する": "success",
     "Python と依存のキャッシュを復元する": "success",
     "Python の依存を入れる": "success",
 }
 
 # backend-integration の層だけが通る mdmark の step
 MDMARK_STEPS = {
-    "mdmark の参照先の commit を取得する": "success",
     "mdmark のキャッシュを復元する": "success",
 }
 
@@ -78,8 +74,14 @@ CHROMIUM_STEPS = {
     "Chromium を入れる": "success",
 }
 
-# ジョブ cache が保存するキャッシュのキーの接頭辞（astral-sh/setup-uv の uv のキャッシュを含む）
-CACHE_KEY_PREFIXES = ("python-deps-", "mdmark-npx-", "npm-deps-", "chromium-", "setup-uv-")
+# ジョブ cache が保存するキャッシュのキーの接頭辞（uv のキャッシュは python-uv-deps- に含む）
+CACHE_KEY_PREFIXES = ("python-uv-deps-", "mdmark-npx-", "npm-deps-", "chromium-")
+
+# astral-sh/setup-uv が uv のキャッシュを保存するときのキーの接頭辞（enable-cache: false のため並ばない）
+SETUP_UV_KEY_PREFIX = "setup-uv-"
+
+# 復元した uv のキャッシュから UV_OFFLINE=1 で依存をインストールする結合テスト（fixture dev_docs_clone）
+OFFLINE_SYNC_TEST = "tests/integration/server/test_update.py"
 
 # 検証用のブランチの名前の接頭辞（conftest の branch_factory と同じ）
 TEST_BRANCH_GLOB = "test-workflow/**"
@@ -148,22 +150,10 @@ def _compose(*mutations: Mutation) -> Mutation:
     return _apply
 
 
-def _pin_mdmark_ref(worktree: Path) -> None:
-    """MDMARK_REF を mdmark の develop がその時点で指す commit の SHA に書き換え、mdmark のキャッシュのキーを変える。"""
-    result = subprocess.run(
-        ["git", "ls-remote", "https://github.com/shuhei1101/mdmark", "refs/heads/develop"],
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=True,
-    )
-    sha = result.stdout.split()[0]
-    path = worktree / "tests/integration/server/test_get_document.py"
-    text = path.read_text(encoding="utf-8")
-    assert 'MDMARK_REF = "develop"' in text
-    path.write_text(
-        text.replace('MDMARK_REF = "develop"', f'MDMARK_REF = "{sha}"'), encoding="utf-8"
-    )
+def _drop_mdmark_cache(worktree: Path) -> None:
+    """mdmark-version.ini の末尾に空行を 1 つ追加し、タグを変えずに mdmark のキャッシュのキーを変える。"""
+    path = worktree / "mdmark-version.ini"
+    path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
 
 
 def _push_to_test_branches(worktree: Path) -> None:
@@ -394,6 +384,18 @@ def test_normal_when_cache_restored(
     assert backend_conclusion == "success"
     assert backend_steps["Python の依存を入れる"] == "skipped"
     assert "Downloading cpython" not in job_log_reader(backend_id)
+    # backend-integration も Python の依存を入れず、復元した uv のキャッシュで dev_docs_clone の uv sync が通る
+    integration_id, integration_conclusion, integration_steps = workflow_runner(
+        WORKFLOW, branch, {"layer": "backend-integration", "paths": OFFLINE_SYNC_TEST}
+    )
+    assert integration_conclusion == "success"
+    assert integration_steps["Python の依存を入れる"] == "skipped"
+    integration_log = _read_log(artifact_reader, integration_id)
+    integration_summary = PYTEST_SUMMARY.search(integration_log)
+    assert integration_summary is not None
+    assert "error" not in integration_summary[0]
+    assert "failed" not in integration_summary[0]
+    assert f"{OFFLINE_SYNC_TEST}::" in integration_log
 
 
 def test_normal_when_cache_job_runs(
@@ -401,7 +403,7 @@ def test_normal_when_cache_job_runs(
 ) -> None:
     """push で起動し、テストを回さずに依存とブラウザを入れてキャッシュを保存し、成功で終わる（正常系）。"""
     # 準備（push で起動する変更と、キャッシュのキーを変える変更を適用して push する）
-    branch = branch_factory(_compose(_push_to_test_branches, _pin_mdmark_ref, _drop_caches))
+    branch = branch_factory(_compose(_push_to_test_branches, _drop_mdmark_cache, _drop_caches))
 
     # 実行
     _, conclusion, steps, jobs = push_run_waiter(WORKFLOW, branch)
@@ -426,6 +428,7 @@ def test_normal_when_cache_job_runs(
     keys = cache_key_lister(branch)
     for prefix in CACHE_KEY_PREFIXES:
         assert any(key.startswith(prefix) for key in keys), prefix
+    assert not any(key.startswith(SETUP_UV_KEY_PREFIX) for key in keys)
 
 
 def test_error_when_tests_fail(

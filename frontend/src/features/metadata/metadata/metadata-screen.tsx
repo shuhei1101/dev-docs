@@ -1,11 +1,13 @@
+import { Alert, Badge, Button, Skeleton, Stack, Tabs, Text, TextInput, Title } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { CircleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { NotFoundScreen } from "@/features/docs/not-found/not-found-screen";
 import { SearchDialog } from "@/features/docs/shared/search-dialog/search-dialog";
 import { servingSources, unservedSources } from "@/features/docs/shared/serving-sources";
+import classes from "@/features/metadata/metadata/metadata-screen.module.css";
 import { MetadataTable } from "@/features/metadata/metadata/metadata-table";
 import { PendingPanel } from "@/shared/components/pending-panel/pending-panel";
 import { type PendingEdit, useBaseCommit, usePendingEdits } from "@/shared/stores/pending-edits-store";
@@ -19,33 +21,27 @@ import {
 import { ShortcutDialog } from "@/shared/components/shortcut-dialog/shortcut-dialog";
 import { SkipLink } from "@/shared/components/skip-link";
 import { Topbar } from "@/shared/components/topbar/topbar";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
-import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
-import { Label } from "@/shared/components/ui/label";
-import { Skeleton } from "@/shared/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { AppError } from "@/shared/core/app-error";
 import { useDelayedFlag } from "@/shared/hooks/use-delayed-flag";
 import { useLeaveGuard } from "@/shared/hooks/use-leave-guard";
 import { useShortcut } from "@/shared/hooks/use-shortcut";
+import { useColorSchemeToggle } from "@/shared/hooks/use-color-scheme-toggle";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 
 const LOADING_DELAY_MS = 1000;
 const NOT_FOUND = 404;
-const NEXT_SCHEME = { system: "dark", dark: "light", light: "dark" } as const;
 
-type MetadataSearch = { tab?: string; q?: string; panel?: "edits" };
+type MetadataSearch = { tab?: string | undefined; q?: string | undefined; panel?: "edits" | undefined };
 
 /** URL の `q`（絞り込みの文字。無ければ空） */
 const queryOf = (search: MetadataSearch): string => search.q ?? "";
 
 /** メタデータの取得を待つ間の読み込み中の表示 */
 const MetadataSkeleton = () => (
-  <div aria-busy="true" aria-label="メタデータを読み込んでいます" className="space-y-3">
-    <Skeleton className="h-8 w-2/3" />
-    <Skeleton className="h-48 w-full" />
-  </div>
+  <Stack aria-busy="true" aria-label="メタデータを読み込んでいます" gap="sm">
+    <Skeleton height={32} width="66%" />
+    <Skeleton height={192} />
+  </Stack>
 );
 
 /** project-index から受け取れないとき以外の取得の失敗 */
@@ -53,15 +49,11 @@ const FetchFailed = ({ error, onReload }: { error: unknown; onReload: () => void
   const detail =
     error instanceof AppError ? (error.problem?.detail ?? `HTTP ${error.status}`) : String(error);
   return (
-    <Alert variant="destructive">
-      <CircleAlert aria-hidden="true" />
-      <AlertTitle>メタデータを取得できませんでした</AlertTitle>
-      <AlertDescription className="space-y-3">
-        <p>{detail}</p>
-        <Button variant="outline" size="sm" onClick={onReload}>
-          再読み込み
-        </Button>
-      </AlertDescription>
+    <Alert color="red" icon={<CircleAlert aria-hidden="true" />} title="メタデータを取得できませんでした">
+      <Stack gap="sm" align="flex-start">
+        <Text size="sm">{detail}</Text>
+        <Button onClick={onReload}>再読み込み</Button>
+      </Stack>
     </Alert>
   );
 };
@@ -75,30 +67,68 @@ type KindTabsProps = {
   locate: { kind: string; docId: string; count: number } | null;
 };
 
+/** タブがタブの行からはみ出す分（収まっていれば 0） */
+const overflowOf = (list: DOMRect, tab: DOMRect) => {
+  if (tab.left < list.left) return tab.left - list.left;
+  if (tab.right > list.right) return tab.right - list.right;
+  return 0;
+};
+
+/**
+ * 選んだ種類のタブを、横スクロールするタブの行の見える位置へ移す。
+ * 画面の縦のスクロール（変更の行へ移動した位置）を戻さないよう、行の横のスクロールだけを動かす
+ */
+const useActiveTabInView = (tab: string) => {
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = listRef.current;
+    const active = list?.querySelector<HTMLElement>("[data-active]");
+    if (!list || !active) return;
+    const left = overflowOf(list.getBoundingClientRect(), active.getBoundingClientRect());
+    if (left !== 0) list.scrollBy({ left });
+  }, [tab]);
+  return listRef;
+};
+
 /** 種類のタブと、選んだ種類の表 */
-const KindTabs = ({ source, data, tab, query, locate, onTabChange }: KindTabsProps) => (
-  <Tabs value={tab} onValueChange={(value) => onTabChange(String(value))} className="min-w-0 flex-col">
-    <TabsList className="h-auto w-full flex-wrap justify-start">
+const KindTabs = ({ source, data, tab, query, locate, onTabChange }: KindTabsProps) => {
+  const listRef = useActiveTabInView(tab);
+  return (
+    <Tabs
+      value={tab}
+      onChange={(value) => value !== null && onTabChange(value)}
+      className={classes["tabs"]}
+      classNames={{ list: classes["tabList"], tab: classes["tab"] }}
+    >
+      <Tabs.List ref={listRef}>
+        {data.kinds.map((kind) => (
+          <Tabs.Tab
+            key={kind.id}
+            value={kind.id}
+            rightSection={
+              <Badge variant="light" color="gray">
+                {kind.served ? kind.rows.length : "-"}
+              </Badge>
+            }
+          >
+            {kind.title}
+          </Tabs.Tab>
+        ))}
+      </Tabs.List>
       {data.kinds.map((kind) => (
-        <TabsTrigger key={kind.id} value={kind.id} className="h-7 flex-none">
-          {kind.title}
-          <span className="ml-1 text-xs text-muted-foreground">{kind.served ? kind.rows.length : "-"}</span>
-        </TabsTrigger>
+        <Tabs.Panel key={kind.id} value={kind.id} pt="sm" className={classes["panel"]}>
+          <MetadataTable
+            source={source}
+            kind={kind}
+            query={query}
+            baseCommit={data.baseCommit ?? ""}
+            locate={locate?.kind === kind.id ? locate : null}
+          />
+        </Tabs.Panel>
       ))}
-    </TabsList>
-    {data.kinds.map((kind) => (
-      <TabsContent key={kind.id} value={kind.id} className="min-w-0">
-        <MetadataTable
-          source={source}
-          kind={kind}
-          query={query}
-          baseCommit={data.baseCommit ?? ""}
-          locate={locate?.kind === kind.id ? locate : null}
-        />
-      </TabsContent>
-    ))}
-  </Tabs>
-);
+    </Tabs>
+  );
+};
 
 type DialogsProps = {
   source: string;
@@ -150,7 +180,7 @@ export const MetadataScreen = ({ source }: Props) => {
   );
   const settings = useSettingsGetSettingsSources().data;
   const edits = usePendingEdits(source);
-  const { colorScheme, setColorScheme } = usePreferencesStore();
+  const { colorScheme, toggle: toggleColorScheme } = useColorSchemeToggle();
   const loading = useDelayedFlag(metadata.isPending, LOADING_DELAY_MS);
   const [searchOpen, setSearchOpen] = useState(false);
   // 編集中の変更は sessionStorage に残るので、タブを閉じる・再読み込みだけ警告する
@@ -195,7 +225,7 @@ export const MetadataScreen = ({ source }: Props) => {
   const unreachable = toProjectIndexUnreachable(metadata.error);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className={classes["screen"]}>
       <SkipLink />
       <Topbar
         screen="metadata"
@@ -204,22 +234,23 @@ export const MetadataScreen = ({ source }: Props) => {
         pendingEditCount={edits.length}
         colorScheme={colorScheme}
         onSourceSelect={(id) => void navigate({ to: "/$source/_metadata", params: { source: id } })}
-        onColorSchemeToggle={() => setColorScheme(NEXT_SCHEME[colorScheme])}
+        onColorSchemeToggle={toggleColorScheme}
         onPendingPanelToggle={() => setSearch({ panel: panelOpen ? undefined : "edits" })}
         onSearchOpen={() => setSearchOpen(true)}
       />
-      <main id="main" tabIndex={-1} className="flex min-w-0 flex-col gap-4 p-4">
-        <h1 className="text-2xl font-semibold">{source} のメタデータ</h1>
-        <div className="flex max-w-sm flex-col gap-1.5">
-          <Label htmlFor="metadata-filter">絞り込み</Label>
-          <Input
-            id="metadata-filter"
-            type="search"
-            placeholder="用語・パス・タグ"
-            value={query}
-            onChange={(event) => setSearch({ q: event.target.value === "" ? undefined : event.target.value })}
-          />
-        </div>
+      <Stack component="main" id="main" tabIndex={-1} gap="md" p="md" className={classes["main"]}>
+        <Title order={1} size="h2" className={classes["title"]}>
+          {source} のメタデータ
+        </Title>
+        <TextInput
+          id="metadata-filter"
+          type="search"
+          label="絞り込み"
+          placeholder="用語・パス・タグ"
+          value={query}
+          className={classes["filter"]}
+          onChange={(event) => setSearch({ q: event.target.value === "" ? undefined : event.target.value })}
+        />
         {loading && <MetadataSkeleton />}
         {unreachable !== null && (
           <ProjectIndexUnreachableAlert
@@ -242,7 +273,7 @@ export const MetadataScreen = ({ source }: Props) => {
             onTabChange={(next) => setSearch({ tab: next })}
           />
         )}
-      </main>
+      </Stack>
       <PendingPanel
         source={source}
         branch={metadata.data?.branch ?? null}

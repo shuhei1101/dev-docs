@@ -624,7 +624,7 @@ scenarios:
       - 顧客のテーブルを押すと、顧客のテーブルと顧客から注文への線のほかが薄くなる
     test: test_normal_when_er_diagram_drawn
     notes:
-      mdmark のバージョン: map の ER 図・状態遷移図（mdmark#465）は、mdmark の v0.13.0 から入っている。画面は、mdmark のバージョンの設定（既定は mdmark の develop の最新）の mdmark を読み込む。
+      mdmark のバージョン: map の ER 図・状態遷移図（mdmark#465）は、mdmark の v0.13.0 から入っている。画面は、mdmark のバージョンの設定（既定は dev-docs が追従している mdmark のタグ）の mdmark を読み込む。
   - name: 正常シナリオ（本文の id のリンクを開く）
     setup:
       - name: Mock
@@ -1073,6 +1073,456 @@ scenarios:
       - 結果の場所に、broken を検索できなかったことと、project-index が起動時の検証で除外した理由（`documents[0]` に必須のキー `paths` が無い）が出る
       - 検索できなかった配信元があっても、ほかの配信元の結果を選んで開ける
     test: test_error_when_cross_search_source_not_served
+  - name: 正常シナリオ（別の配信元の文書へのリンクを開く）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 配信元をまたぐリンクを持つ文書
+        description: sample の文書 1 の Markdown の文字列の値に、`[plain の文書](id:plain/{plain の文書の ID})`・`[plain の項目](id:plain/{plain の文書の ID}#{項目のパス})`・`[無い配信元](id:no-such-source/{plain の文書の ID})`・`[無い文書](id:plain/no-such-doc)` のリンクを配置する
+        notes: plain は正常シナリオ（nav が無い）の配信元。項目のパスは、plain の文書の見出しを持つ項目
+      - name: 配信元をまたぐ図のリンク
+        description: sample の文書 1 の Markdown の文字列の値に、手で記載した Mermaid のフローチャートを配置し、ノード A に `click A href "id:plain/{plain の文書の ID}"` を記載する
+        notes: '-'
+      - name: 配信元をまたぐデータの図のリンク
+        description: 'sample に、文書 6 と同じスキーマの文書 9 を追加し、その `x-diagram: flowchart` の項目の `kind: question` のノードへ `href` が `id:plain/{plain の文書の ID}` の `clicks` の要素を持たせる'
+        notes: 文書 6 は正常シナリオ（スキーマ駆動の文書を図と表で参照する）の文書。文書 6 の `clicks`（正常シナリオ（フロー図のノードから文書へ移る））は変えない
+      - name: 旧 commit
+        description: 正常シナリオ（リビジョンを切り替える）の『古い commit』と同じ sample の commit
+        notes: 旧 commit にも、配信元をまたぐリンクを持つ文書 1 がある
+      - name: dev-docs
+        description: sample と plain を配信している dev-docs
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+
+        U->>UI: sample の文書 1 を開く
+        UI->>API: 文書の取得（文書 1）
+        API->>API: 配信元をまたぐ id のリンクを、リンク先の配信元の文書へのリンクに書き換える
+        API-->>UI: 文書 1 の Markdown
+        U->>UI: リンク plain の文書 を押す
+        UI->>API: 文書の取得（plain の文書）
+        UI-->>U: doc-view（plain の文書）
+        U->>UI: sample の文書 1 に戻り、リンク plain の項目 を押す
+        UI-->>U: doc-view（plain の文書の項目の見出し）
+        U->>UI: sample の文書 1 に戻り、フローチャートのノード A を押す
+        UI-->>U: doc-view（plain の文書）
+        U->>UI: sample の文書 9 を開き、フロー図の質問のノードを押す
+        UI->>API: 文書の取得（plain の文書）
+        UI-->>U: doc-view（plain の文書）
+        U->>UI: sample の文書 1 に戻り、トップバーのリビジョンの切り替えで旧 commit を選択する
+        UI->>API: 文書の取得（文書 1・旧 commit）
+        API-->>UI: 旧 commit の文書 1 の Markdown
+        U->>UI: リンク plain の文書 を押す
+        UI->>API: 文書の取得（plain の文書・plain の default_ref）
+        UI-->>U: doc-view（plain の default_ref の文書）
+      ```
+    expected:
+      - リンク `plain の文書` を押すと、URL が配信元 plain の文書を指すものに変わり、plain の文書の本文と plain のタブ・サイドバーが出る
+      - リンク `plain の項目` を押すと、plain の文書が開き、URL のアンカーがその項目の見出しを指し、その見出しが画面に出る
+      - フローチャートのノード A を押すと、URL が配信元 plain の文書を指すものに変わり、plain の文書の本文が出る
+      - 文書 9 のフロー図の質問のノードを押すと、URL が配信元 plain の文書を指すものに変わり、plain の文書の本文が出る
+      - '`無い配信元` と `無い文書` の文字は出て、文書へのリンクにならず、文書 1 の他のリンクと本文は描かれる'
+      - 旧 commit の sample の文書 1 からリンク `plain の文書` を押すと、URL に sample の旧 commit が入らず、トップバーに plain の `default_ref` が出て、plain の `default_ref` の文書の本文が出る
+      - 同じ配信元の `id:` のリンク（正常シナリオ（本文の id のリンクを開く））の動きは変わらない
+    test: test_normal_when_cross_source_link_opened
+  - name: 正常シナリオ（本文の画像を参照する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 本文の横の画像
+        description: sample の `docs/assets/{文書 1 の ID}/` に、本文の幅より横に長い PNG の画像 `wide.png` と SVG の画像 `figure.svg` を配置する
+        notes: '-'
+      - name: 画像を指す文書
+        description: sample の文書 1 の Markdown の文字列の値に、`![構成図](./assets/{文書 1 の ID}/wide.png)` と `![図](./assets/{文書 1 の ID}/figure.svg)` を配置する。管理用の YAML の行の文書 a（正常シナリオ（管理用の YAML の行の文書の本文のリンクを開く）の文書）の本文に、`notes/assets/a/fig.png` を指す `![図](./assets/a/fig.png)` を配置する
+        notes: '-'
+      - name: 旧 commit
+        description: '`wide.png` を別の画像に差し替える前の sample の commit'
+        notes: 今の `default_ref` の `wide.png` と、旧 commit の `wide.png` は画像が違う。旧 commit の文書 1 も `wide.png` と `figure.svg` を指す
+      - name: dev-docs
+        description: sample を配信している dev-docs
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+        participant PI as project-index
+
+        U->>UI: sample の文書 1 を開く
+        UI->>API: 文書の取得（文書 1）
+        API->>API: 本文の画像の相対パスを、表示中のリビジョンの画像の取得の URL に書き換える
+        API-->>UI: 文書 1 の Markdown
+        UI->>API: 本文の画像の取得（wide.png・figure.svg）
+        API->>PI: ファイルの中身の取得（配信元・リビジョン・パス）
+        PI-->>API: 画像の中身と Content-Type
+        API-->>UI: 画像
+        UI-->>U: doc-view（画像を埋め込んだ文書 1 の本文）
+        U->>UI: トップバーのリビジョンの切り替えで旧 commit を選択する
+        UI-->>U: doc-view（旧 commit の画像を埋め込んだ文書 1 の本文）
+        U->>UI: 管理用の YAML の行の文書 a を開く
+        UI-->>U: doc-view（画像を埋め込んだ a の本文）
+      ```
+    expected:
+      - 文書 1 の本文の、画像を記載した位置に `wide.png` と `figure.svg` が画像として出る
+      - 画像の代替テキストが `構成図`・`図` になる
+      - '`wide.png` は本文の幅に縮んで出て、本文が横にはみ出さない'
+      - 旧 commit を選択すると、旧 commit の `wide.png` が出る
+      - 管理用の YAML の行の文書 a の本文に、本文のファイルのパスを基準に解決した `notes/assets/a/fig.png` が画像として出る
+      - 配信元のフォルダのファイルは変わらない
+    test: test_normal_when_image_shown
+  - name: 異常シナリオ（本文の画像が無い）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 無い画像を指す文書
+        description: sample の文書 1 の Markdown の文字列の値に、配信元に無いファイルを指す `![無い画像](./assets/{文書 1 の ID}/no-such.png)` と、正常シナリオ（本文の画像を参照する）の `![構成図](./assets/{文書 1 の ID}/wide.png)` を配置する
+        notes: '-'
+      - name: dev-docs
+        description: sample を配信している dev-docs
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+        participant PI as project-index
+
+        U->>UI: sample の文書 1 を開く
+        UI->>API: 文書の取得（文書 1）
+        API-->>UI: 文書 1 の Markdown
+        UI->>API: 本文の画像の取得（no-such.png）
+        API->>PI: ファイルの中身の取得
+        PI-->>API: 404
+        API-->>UI: 404
+        UI-->>U: doc-view（無い画像の位置に代替テキストを出した本文）
+      ```
+    expected:
+      - 無い画像の位置に代替テキスト `無い画像` が出る
+      - '`wide.png` と文書 1 の他の本文は描かれる'
+      - タブ・サイドバー・トップバーは操作できる
+    test: test_error_when_image_not_found
+  - name: 正常シナリオ（リポジトリ直下の README の本文のリンクと画像を開く）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: リポジトリ直下の README
+        description: 'sample の直下に `README.md` と管理用の YAML `files.yaml`（`files[]` に `README.md` の 1 行）を配置し、`project-index.yaml` に行 `root`（`paths: [files.yaml]`・`records: files`・`body_file: path`）を追加し、`nav` の最初のタブの先頭に `{page: root/README.md, title: 概要}` を配置する'
+        notes: スキーマは `templates/files.schema.yaml`
+      - name: README の本文
+        description: '`README.md` の本文に、配信している文書 2 を指す `[文書 2](docs/{文書 2 のファイル名})`、配信していないファイルを指す `[設定](project-index.yaml)`、フォルダを指す `[フォルダ](docs/)`、`#` で始まるアンカー `[見出し](#{README の見出し})`、画像 `![図](docs/assets/readme/fig.png)` を配置し、`docs/assets/readme/fig.png` を配置する'
+        notes: リンクと画像は、GitHub で開いて解決できるリポジトリ直下からの相対パスで記載する
+      - name: GitHub のリポジトリ
+        description: sample の `project-index.yaml` の `github.repository` に `example/sample` を記載する
+        notes: '-'
+      - name: 旧 commit
+        description: 正常シナリオ（リビジョンを切り替える）の『古い commit』と同じ sample の commit
+        notes: 旧 commit にも同じ `README.md` と行 `root` がある
+      - name: dev-docs
+        description: sample を配信している dev-docs
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+        participant GH as GitHub
+
+        U->>UI: sample のタブ 概要 の README を開く
+        UI->>API: 文書の取得（root/README.md）
+        API-->>UI: README の Markdown と本文のファイルのパス（README.md）
+        UI->>API: 本文の画像の取得（docs/assets/readme/fig.png）
+        UI-->>U: doc-view（画像を埋め込んだ README の本文）
+        U->>UI: 本文のリンク 文書 2 を押す
+        UI-->>U: doc-view（文書 2）
+        U->>UI: README に戻り、本文のリンク 設定 を押す
+        UI->>GH: 別のタブで、表示中のリビジョンの project-index.yaml を開く
+        UI-->>U: doc-view（README のまま）
+        U->>UI: 本文のリンク フォルダ を押す
+        UI->>GH: 別のタブで、表示中のリビジョンの docs フォルダを開く
+        U->>UI: トップバーのリビジョンの切り替えで旧 commit を選択し、本文のリンク 設定 を押す
+        UI->>GH: 別のタブで、旧 commit の project-index.yaml を開く
+      ```
+    expected:
+      - README の本文の、画像を記載した位置に `fig.png` が画像として出る
+      - リンク `文書 2` を押すと、画面を再読み込みせず、URL が文書 2 を指すものに変わり、文書 2 の本文が出る
+      - リンク `設定` の移る先が `https://github.com/example/sample/blob/{表示中のリビジョンの commit の SHA}/project-index.yaml` で、押すと別のタブで開き、文書の画面は README のまま「文書が見つかりません」にならない
+      - リンク `フォルダ` の移る先が `https://github.com/example/sample/tree/{表示中のリビジョンの commit の SHA}/docs` で、押すと別のタブで開く
+      - 旧 commit を選択した後は、リンク `設定` の移る先の SHA が旧 commit の SHA になる
+      - アンカー `見出し` を押すと、README の見出しへ移り、別のタブを開かない
+      - 配信元のフォルダのファイルは変わらない
+    test: test_normal_when_readme_link_opened
+  - name: 正常シナリオ（GitHub のリポジトリを持たない配信元の本文のリンクを開く）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 配信していない先を指す文書
+        description: plain の `docs/` 直下の文書の Markdown の文字列の値に、配信していないファイルを指す相対リンク `[設定](../project-index.yaml)` を配置する
+        notes: plain は正常シナリオ（nav が無い）の配信元で、`project-index.yaml` に `github` を持たない
+      - name: dev-docs
+        description: plain を配信している dev-docs
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+
+        U->>UI: plain の docs/ 直下の文書を開く
+        UI->>API: 文書の取得
+        API-->>UI: 文書の Markdown
+        U->>UI: 本文のリンク 設定 を押す
+        UI->>API: 文書の取得（project-index.yaml）
+        UI-->>U: 見つからない画面
+      ```
+    expected:
+      - リンク `設定` の移る先が GitHub の URL にならず、画面のパス `/plain/project-index.yaml` のままになる
+      - リンク `設定` を押すと、別のタブを開かず、見つからない画面が出る
+    test: test_normal_when_link_without_github_opened
+  - name: 正常シナリオ（管理用の YAML の行の文書をフォルダでまとめる）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 管理用の YAML
+        description: sample の `code/files.yaml`。`files[]` に `top.py`・`app/main.py`・`app/api/route.py`・`lib/util.py` の 4 行を記載し、`code/` の下に本文のファイルを配置する
+        notes: スキーマは `templates/files.schema.yaml`
+      - name: 文書の行
+        description: 'sample の `project-index.yaml` の行 `code`（`paths: [code/files.yaml]`・`records: files`・`body_file: path`）'
+        notes: '-'
+      - name: nav のフォルダのグループ化
+        description: 'sample の `project-index.yaml` の `nav` にタブ `コード` を追加し、`document: code` の `auto` の `group_by` にフォルダの指定を記載した項目を配置する'
+        notes: フォルダの指定の記載方法はインターフェース定義『文書の取得』が決める
+      - name: dev-docs
+        description: sample を配信している dev-docs
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant B as ブラウザ（文書の画面）
+        participant S as dev-docs のサーバー
+
+        U->>B: 文書の画面を開き、タブ コード を押す
+        B->>S: 配信元の nav を取得する
+        S->>S: 管理用の YAML の行の文書を、本文のファイルのフォルダごとの group にする
+        S-->>B: タブとサイドバーの項目
+        U->>B: group app の中の group api を開き、route.py の文書を押す
+        B-->>U: code/app/api/route.py の本文
+      ```
+
+      <!-- /map -->
+    expected:
+      - サイドバーの一番上に `code/top.py` の文書が group に入らずに並び、その下に group `app`・group `lib` がこの順で並ぶ
+      - group `app` の先頭に `code/app/main.py` の文書があり、その下の group `api` に `code/app/api/route.py` の文書が入る
+      - group `lib` に `code/lib/util.py` の文書が入る
+      - group `api` の `code/app/api/route.py` の文書を押すと、そのファイルの本文が開き、サイドバーでその文書が選ばれた状態になる
+    test: test_normal_when_files_index_grouped_by_folder
+  - name: 正常シナリオ（変換スクリプトを使用する文書でリンクと画像を開く）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 項目を見出しにする変換を持つ配信元
+        description: 正常シナリオ（配信元の変換を使う）の custom の `converters[]` に、文書の `items[]` の `group` と `name` を見出し、`body` を本文にし（続く項目の `group` が同じなら、`group` の見出しは最初の 1 回のみ）、`related[]` の文書の ID を `[{ID}](id:{ID})` のリンクの一覧にするスクリプトを追加し、文書の種類の 1 つがそれを指す。`project-index.yaml` の `github.repository` に `example/custom` を記載する
+        notes: '`items[]` の要素は `id`・`group`・`name`・`body` を持つ。種類のスキーマの `group` は `x-hidden: true`'
+      - name: 変換を使用する文書
+        description: 追加した種類の文書 10 と文書 11 を `docs/` 直下に配置する。文書 11 は、`group` が `詳細の手順`・`name` が `準備` で本文が画面の高さを超える長さの項目と、その後に、`id` が `detail-01`・`group` と `name` がどちらも `詳細の手順` の項目を持つ
+        notes: '見出し `詳細の手順` が、`group` と項目 `detail-01` の 2 か所に出る'
+      - name: 文書 10 の本文
+        description: '`items[]` の `body` に、`[文書 11](id:{文書 11 の ID})`・`[項目](id:{文書 11 の ID}#detail-01)`・`[無い文書](id:no-such-doc)`・`[設定](../project-index.yaml)` のリンクと、画像 `![図](./assets/fig.png)` を配置し、`docs/assets/fig.png` を配置する。`related[]` に `plain/{plain の文書の ID}` を記載する'
+        notes: plain は正常シナリオ（nav が無い）の配信元。`related[]` の値は `id:` を持たず、リンクはスクリプトが組み立てる
+      - name: 記述例のコード
+        description: 文書 10 の `body` に、行内のコード `` `[コード](id:{文書 11 の ID})` `` と、`[ブロック](id:{文書 11 の ID})` を記載した 3 つのバッククォートのコードブロックを中に持つ、4 つのバッククォートのコードブロックを配置する
+        notes: '-'
+      - name: dev-docs
+        description: custom と plain を配信している dev-docs
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+        participant PI as project-index
+        participant GH as GitHub
+
+        U->>UI: custom の文書 10 を開く
+        UI->>API: 文書の取得（文書 10）
+        API->>PI: 文書の取得
+        PI-->>API: スクリプトの Markdown
+        API->>API: スクリプトの Markdown のリンクと画像を、画面で開ける URL に書き換える
+        API-->>UI: 文書 10 の Markdown
+        UI->>API: 本文の画像の取得（docs/assets/fig.png）
+        UI-->>U: doc-view（画像を埋め込んだ文書 10 の本文）
+        U->>UI: リンク 文書 11 を押す
+        UI-->>U: doc-view（文書 11）
+        U->>UI: 文書 10 に戻り、リンク 項目 を押す
+        UI-->>U: doc-view（文書 11 の項目の見出し）
+        U->>UI: 文書 10 に戻り、スクリプトが組み立てた plain の文書のリンクを押す
+        UI-->>U: doc-view（plain の文書）
+        U->>UI: 文書 10 に戻り、リンク 設定 を押す
+        UI->>GH: 別のタブで、表示中のリビジョンの project-index.yaml を開く
+      ```
+
+      <!-- /map -->
+    expected:
+      - リンク `文書 11` を押すと、URL が文書 11 を指すものに変わり、文書 11 の本文が出る
+      - リンク `項目` を押すと、文書 11 が開き、URL のアンカーが項目 `detail-01` の見出し `詳細の手順`（2 つ目）を指し、その見出しが画面に出る。`group` の見出し `詳細の手順`（1 つ目）は画面の外にある
+      - スクリプトが `related[]` から組み立てたリンクを押すと、URL が配信元 plain の文書を指すものに変わり、plain の文書の本文が出る
+      - リンク `設定` の移る先が `https://github.com/example/custom/blob/{表示中のリビジョンの commit の SHA}/project-index.yaml` で、押すと別のタブで開く
+      - 文書 10 の本文の、画像を記載した位置に `fig.png` が画像として出る
+      - '`無い文書` の文字は出て、文書へのリンクにならず、文書 10 の他のリンクと本文は描かれる'
+      - 行内のコードとコードブロックの中の `id:` のリンクは書き換わらず、コードのまま出る
+    test: test_normal_when_custom_converter_link_opened
+  - name: 正常シナリオ（項目へのリンクで開いた文書に戻る）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 項目へのリンクを持つ文書
+        description: 正常シナリオ（変換スクリプトを使用する文書でリンクと画像を開く）の custom の文書 10 と文書 11
+        notes: 文書 11 の項目 `detail-01` の手前に、本文が画面の高さを超える項目 `準備` がある
+      - name: dev-docs
+        description: custom を配信している dev-docs
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+
+        U->>UI: custom の文書 10 を開き、リンク 項目 を押す
+        UI-->>U: doc-view（文書 11 の項目の見出し）
+        U->>UI: 見出しより上の、項目 準備 の本文の途中までスクロールする
+        U->>UI: サイドバーで文書 10 を開く
+        UI-->>U: doc-view（文書 10）
+        U->>UI: ブラウザの戻るを押す
+        UI-->>U: doc-view（文書 11 の元の位置）
+        U->>UI: 再読み込みする
+        UI-->>U: doc-view（文書 11 の元の位置）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 戻るを押した後の文書 11 は、文書 10 へ移る前にスクロールした位置が表示され、項目 `detail-01` の見出しは画面の外にある
+      - 再読み込みの後も、同じ位置が表示される
+      - どちらの場合も、URL のアンカーは項目 `detail-01` の見出しを指したままになる
+    test: test_normal_when_item_link_document_revisited
+  - name: 正常シナリオ（値にある山括弧文字列を参照する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 山括弧を持つ文書
+        description: sample に、`converters[]` を持たない種類の文書を配置する。表のセル・「項目 / 値」の表・100 文字を超える値・Markdown の文字列の値・箇条書きの要素・要素の見出しになる値のそれぞれに、`<cmd>+<alt>+q` か `Promise<void>` を記載する
+        notes: HTML に実在するタグと同じ文字列 `<table>` を表のセルに、`<mdmark-table>` を要素の見出しになる値に記載する
+      - name: 表示を変えない記載
+        description: 同じ文書の Markdown の文字列の値に、`前<br>後`・`<https://example.com/>`・行内のコードの `<ctrl>`・コードブロックの中の `<shift>`・mdmark の表のマーカーで囲んだ表を記載する
+        notes: '-'
+      - name: 見出しを指すリンク
+        description: sample の別の文書の Markdown の文字列の値に、見出しが `<mdmark-table>` になる要素を指す `id:` のリンクを記載し、型 `ref` の項目に、同じ要素を指す `{文書の ID}#{項目のパス}` を記載する
+        notes: '-'
+      - name: dev-docs
+        description: sample を配信している dev-docs
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+
+        U->>UI: 山括弧を持つ文書を開く
+        UI->>API: 文書の取得
+        API->>API: 値の山括弧を文字として出力する
+        API-->>UI: 文書の Markdown
+        UI-->>U: 山括弧を記載どおりに表示した本文
+        U->>UI: 見出しを指すリンクを持つ文書を開く
+        UI->>API: 文書の取得
+        API-->>UI: 文書の Markdown
+        UI-->>U: 見出しを指すリンクを持つ本文
+      ```
+
+      <!-- /map -->
+    expected:
+      - 表のセル・「項目 / 値」の表・行の詳細・本文の段落・箇条書き・見出しに、山括弧を持つ値が記載どおりの文字で出る
+      - 山括弧の前後に、値に無い `\` などの文字が出ない
+      - '`前<br>後` は `前` と `後` の間で改行し、`<https://example.com/>` はその URL を開くリンクになる'
+      - 行内のコードとコードブロックの中の山括弧は、記載どおりの文字で出る
+      - mdmark の表のマーカーは本文に出ず、マーカーの指定が表に適用される
+      - 見出しを指すリンクの URL の `#` 以降が、見出し `<mdmark-table>` の ID と一致する
+      - 型 `ref` の項目は、リンクの文字に `<mdmark-table>` が記載どおりに出る
+    test: test_normal_when_angle_brackets_in_value
+  - name: 正常シナリオ（値にある glob と正規表現の記号を参照する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 記号を持つ文書
+        description: sample に、`converters[]` を持たない種類の文書を配置する。スキーマが Markdown と定めていない値に、glob `**/frontend/src/**/*.test.{ts,tsx}`・識別子 `__main__.py`・正規表現 `re:^[^/]+/(app\|lib)/page\.tsx$`・打ち消し線の記号を持つ `~~old~~.log`・強調表示の記号を持つ `a==b and c==d` を、場所ごとに決めて記載する
+        notes: 表のセルと箇条書きの要素には、5 つを 1 行・1 要素に 1 つずつ記載する。箇条書きの要素には、`*` のみの値も 1 つ記載する。「項目 / 値」の表には正規表現、本文の段落には glob、要素の見出しになる値には識別子を記載する。100 文字を超える値には 5 つを空白で区切って並べ、後ろに文を続ける
+      - name: 書式を使用する記載
+        description: 同じ文書の、スキーマが Markdown と定めた文字列の値に、`**重要**`・行内のコードの `**/*.md`・コードブロックの中の `__init__`・`https://example.com/` を開くリンクを記載する
+        notes: リンクは、スキーマが Markdown と定めていない値にも 1 つ記載する。同じくスキーマが Markdown と定めていない別の値に、`https://example.com/a_b_c` をそのまま記載する
+      - name: 見出しを指すリンク
+        description: sample の別の文書の Markdown の文字列の値に、見出しが `__main__.py` になる要素を指す `id:` のリンクを記載し、型 `ref` の項目に、同じ要素を指す `{文書の ID}#{項目のパス}` を記載する
+        notes: '-'
+      - name: dev-docs
+        description: sample を配信している dev-docs
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+
+        U->>UI: 記号を持つ文書を開く
+        UI->>API: 文書の取得
+        API->>API: 値の記号を文字として出力する
+        API-->>UI: 文書の Markdown
+        UI-->>U: 記号を記載どおりに表示した本文
+        U->>UI: 見出しを指すリンクを持つ文書を開く
+        UI->>API: 文書の取得
+        API-->>UI: 文書の Markdown
+        UI-->>U: 見出しを指すリンクを持つ本文
+      ```
+
+      <!-- /map -->
+    expected:
+      - 表のセル・「項目 / 値」の表・行の詳細・本文の段落・箇条書き・見出しに、`*`・`_`・`~~`・`==`・`^[`・`\` を持つ値が記載どおりの文字で出て、太字・斜体・打ち消し線・強調表示・脚注にならない
+      - 記号の前後に、値に無い `\` などの文字が出ない
+      - スキーマが Markdown と定めた値の `**重要**` は、`重要` が太字で出る
+      - 行内のコードとコードブロックの中の記号は、記載どおりの文字で出る
+      - 値に記載したリンクは、スキーマが Markdown と定めているかによらず、その URL を開くリンクになる
+      - そのまま記載した `https://example.com/a_b_c` は、記載どおりの URL を開くリンクになる
+      - 見出しを指すリンクの URL の `#` 以降が、見出し `__main__.py` の ID と一致する
+      - 型 `ref` の項目は、リンクの文字に `__main__.py` が記載どおりに出る
+      - 箇条書きの `*` のみの値は、空の箇条書きにならず、`*` の文字で出る
+    test: test_normal_when_symbols_in_value
 lead: 利用者が文書の画面をタブ・サイドバー・検索・リビジョンの切り替え・差分で参照するシナリオを定め、文書の画面の流れを変えるときに参照する。
 primary_actor: 利用者
 stakeholders:
@@ -1107,3 +1557,13 @@ tags:
   - name: topic:差分
   - name: topic:タブ
   - name: topic:サイドバー
+  - name: topic:リンク
+  - name: topic:配信元
+  - name: topic:画像
+  - name: topic:本文
+  - name: tool:github
+  - name: topic:readme
+  - name: topic:リポジトリ
+  - name: topic:フォルダ
+  - name: action:変換
+  - name: topic:文字列

@@ -21,26 +21,24 @@ const page = (title: string, path: string) => ({
   change: null,
 });
 
-const tabs = [
-  {
-    title: "設計書",
-    active: true,
-    items: [
-      {
-        kind: "group" as const,
-        title: "画面",
-        path: null,
-        items: [
-          page("文書の画面", "docs/a"),
-          page("設定画面", "docs/b"),
-          page("見つからない画面", "docs/c"),
-        ],
-        change: null,
-      },
-    ],
-  },
-  { title: "規約", active: false, items: [] },
-];
+/** 設計書のタブの「画面」の group */
+const screenGroup = {
+  kind: "group" as const,
+  title: "画面",
+  path: null,
+  items: [
+    page("文書の画面", "docs/a"),
+    page("設定画面", "docs/b"),
+    page("見つからない画面", "docs/c"),
+  ],
+  change: null,
+};
+
+const designTab = { title: "設計書", active: true, items: [screenGroup] };
+
+const ruleTab = { title: "規約", active: false, items: [] };
+
+const tabs = [designTab, ruleTab];
 
 const columns = Array.from({ length: 9 }, (_, i) => `列 ${i + 1}`);
 
@@ -82,13 +80,26 @@ const documentResponse = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const handlers = (document: Record<string, unknown>) => [
-  http.get(DOCUMENT, () => HttpResponse.json(document)),
+/** 最近の commit と比べて差分を強調している文書（差分の案内を出す） */
+const diffOf = { base: "8b1d4e0", change: null, changedItems: [] };
+
+/** トップバーに出る配信元・リビジョンの名前と件数（データの量の場面で変える） */
+type TopbarData = { source?: string; ref?: string; sourceCount?: number; branchCount?: number };
+
+const handlers = (
+  document: Record<string, unknown>,
+  { source = "sample", ref = "main", sourceCount = 1, branchCount = 1 }: TopbarData = {},
+) => [
+  // 文書の配信元とリビジョンは、トップバー・パンくずに出す値にそろえる
+  http.get(DOCUMENT, () => HttpResponse.json({ ...document, source, ref })),
   http.get(REFS, () =>
     HttpResponse.json({
       git: true,
-      defaultRef: "main",
-      branches: [{ name: "main", commit: "8b1d4e0" }],
+      defaultRef: ref,
+      branches: Array.from({ length: branchCount }, (_, index) => ({
+        name: index === 0 ? ref : `feature/b${index + 1}`,
+        commit: "8b1d4e0",
+      })),
       tags: [],
       commits: [
         {
@@ -102,15 +113,13 @@ const handlers = (document: Record<string, unknown>) => [
   http.get(SETTINGS, () =>
     HttpResponse.json({
       settingsPath: "/home/u/.config/project-index/settings.yaml",
-      sources: [
-        {
-          id: "sample",
-          config: ["/home/u/repo/sample/project-index.yaml"],
-          enabled: true,
-          scope: { read: ["/home/u/repo/sample/**"], write: null },
-          status: "serving",
-        },
-      ],
+      sources: Array.from({ length: sourceCount }, (_, index) => ({
+        id: index === 0 ? source : `s${index + 1}`,
+        config: ["/home/u/repo/sample/project-index.yaml"],
+        enabled: true,
+        scope: { read: ["/home/u/repo/sample/**"], write: null },
+        status: "serving",
+      })),
     }),
   ),
 ];
@@ -164,10 +173,10 @@ export const ExcludedDocs: Story = {
       documentResponse({
         tabs: [
           {
-            ...tabs[0],
+            ...designTab,
             items: [
               {
-                ...tabs[0].items[0],
+                ...screenGroup,
                 items: [
                   page("文書の画面", "docs/a"),
                   { ...page("旧設定画面", "docs/b"), excluded: true },
@@ -176,7 +185,7 @@ export const ExcludedDocs: Story = {
               },
             ],
           },
-          tabs[1],
+          ruleTab,
         ],
       }),
     ),
@@ -198,28 +207,27 @@ const group = (title: string, items: ReturnType<typeof page>[]) => ({
 });
 
 /** group が 3 つある配信元（開いている文書は 1 つ目の group にある） */
-const groupedTabs = [
-  {
-    title: "設計書",
-    active: true,
-    items: [
-      group("画面", [
-        page("文書の画面", "docs/a"),
-        page("設定画面", "docs/b"),
-        page("見つからない画面", "docs/c"),
-      ]),
-      group("インターフェース定義", [
-        page("文書の取得", "docs/d"),
-        page("メタデータの取得", "docs/e"),
-      ]),
-      group("モジュール構成", [
-        page("doc-sidebar.tsx", "docs/f"),
-        page("doc-view-screen.tsx", "docs/g"),
-      ]),
-    ],
-  },
-  tabs[1],
-];
+const groupedDesignTab = {
+  title: "設計書",
+  active: true,
+  items: [
+    group("画面", [
+      page("文書の画面", "docs/a"),
+      page("設定画面", "docs/b"),
+      page("見つからない画面", "docs/c"),
+    ]),
+    group("インターフェース定義", [
+      page("文書の取得", "docs/d"),
+      page("メタデータの取得", "docs/e"),
+    ]),
+    group("モジュール構成", [
+      page("doc-sidebar.tsx", "docs/f"),
+      page("doc-view-screen.tsx", "docs/g"),
+    ]),
+  ],
+};
+
+const groupedTabs = [groupedDesignTab, ruleTab];
 
 /** サイドバーの開閉と幅を story の間で持ち越さないように、描く前に指定して描いた後に戻す */
 const withSidebar =
@@ -308,6 +316,15 @@ export const CommentPanelNarrow: Story = {
   },
 };
 
+/** 差分を強調しているときの差分の案内。狭い幅でも 1 行に並べ、解除のボタンはアイコンのみにする */
+export const DiffBanner: Story = {
+  parameters: { msw: handlers(documentResponse({ diff: diffOf })) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole("button", { name: "差分の強調を解除" })).toBeInTheDocument();
+  },
+};
+
 /** 差分を確認しているとき。開いている文書を含まない group も、変化のマーカーを持つ page があれば開いて始まる */
 export const ChangedInOtherGroup: Story = {
   beforeEach: withSidebar({}),
@@ -316,8 +333,8 @@ export const ChangedInOtherGroup: Story = {
       documentResponse({
         tabs: [
           {
-            ...groupedTabs[0],
-            items: groupedTabs[0].items.map((item) =>
+            ...groupedDesignTab,
+            items: groupedDesignTab.items.map((item) =>
               item.title === "インターフェース定義"
                 ? {
                     ...item,
@@ -329,7 +346,7 @@ export const ChangedInOtherGroup: Story = {
                 : item,
             ),
           },
-          tabs[1],
+          ruleTab,
         ],
         diff: { base: "8b1d4e0", change: null, changedItems: [] },
       }),
@@ -355,7 +372,7 @@ export const DeepNestedGroups: Story = {
         path: "docs/d",
         tabs: [
           {
-            ...groupedTabs[0],
+            ...groupedDesignTab,
             items: [
               group("画面", [page("文書の画面", "docs/a")]),
               {
@@ -377,7 +394,7 @@ export const DeepNestedGroups: Story = {
               },
             ],
           },
-          tabs[1],
+          ruleTab,
         ],
       }),
     ),
@@ -480,7 +497,7 @@ const ruleDoc = (edit: DocEdit = ruleEdit, title = "文書の編集") =>
   documentResponse({
     path: "docs/a",
     markdown: [`# ${title}`, "", ...edit.blocks.map((block) => block.markdown), ""].join("\n\n"),
-    tabs: [{ ...tabs[0], items: [{ ...tabs[0].items[0], items: [page(title, "docs/a"), page("設定画面", "docs/b")] }] }, tabs[1]],
+    tabs: [{ ...designTab, items: [{ ...screenGroup, items: [page(title, "docs/a"), page("設定画面", "docs/b")] }] }, ruleTab],
     edit,
   });
 
@@ -655,6 +672,16 @@ export const EditFieldsLongValues: Story = {
   parameters: { initialPath: "/sample/docs/a?edit=fields", msw: editHandlers(ruleDoc(ruleEditOf(true), LONG_TITLE)) },
 };
 
+/** 表示した場所で修正の変更がある間。ファイル全体へ切り替えられない理由を切り替えの下に出す */
+export const EditFieldsSwitchBlocked: Story = {
+  beforeEach: withEdits(bodyEdits.slice(0, 1)),
+  parameters: { initialPath: "/sample/docs/a?edit=fields", msw: editHandlers(ruleDoc()) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("表示した場所で修正の変更をコミットするか元に戻すと切り替えられます。")).toBeInTheDocument();
+  },
+};
+
 /** 長い項目名と項目のパスの、横のパネル */
 export const EditMarkdownFieldLongValues: Story = {
   beforeEach: withEdits([]),
@@ -783,7 +810,7 @@ const longNameTabs = [
       ),
     ],
   },
-  tabs[1],
+  ruleTab,
 ];
 
 /** サイドバーの名前が長いとき（既定の幅） */
@@ -828,4 +855,160 @@ export const LongBody: Story = {
       }),
     ),
   },
+};
+
+/** 画面設計に最大の長さを持つ要素が無いため、長さの上限が無い値（コメントの本文・選んだ文字列・文書の名前）は 300 文字にする */
+const LONG_TEXT_LENGTH = 300;
+
+/** サイドバーの文書・コメント・配信元・ブランチ・レビュー中の変更は件数の上限が無いため、多い場面は 500 件 */
+const MANY_COUNT = 500;
+
+/** 長い配信元の ID（トップバーの配信元のボタン） */
+const LONG_SOURCE = "s".repeat(LONG_TEXT_LENGTH);
+const OVER_SOURCE = "s".repeat(LONG_TEXT_LENGTH * 2);
+
+/** 長さが `length` の名前の group と page を持つタブ */
+const longTabsOf = (length: number) => [
+  {
+    ...designTab,
+    items: [
+      {
+        ...screenGroup,
+        title: "画".repeat(length),
+        items: [page("文".repeat(length), `docs/${"p".repeat(length)}`), page("p".repeat(length), "docs/b")],
+      },
+    ],
+  },
+  { ...ruleTab, title: "規".repeat(length) },
+];
+
+/** `count` 件の page */
+const manyPagesOf = (count: number) =>
+  Array.from({ length: count }, (_, index) => page(`文書 ${index + 1}`, index === 0 ? "docs/a" : `docs/p${index + 1}`));
+
+/** `count` 件の page を持つタブ */
+const manyTabsOf = (count: number) => [
+  {
+    ...designTab,
+    items: [
+      {
+        ...screenGroup,
+        items: manyPagesOf(count),
+      },
+    ],
+  },
+  ruleTab,
+];
+
+/** 長さが `length` の文書の名前・選んだ文字列・本文を持つコメント */
+const longComments = (length: number) =>
+  commentsOf(1).map((comment) => ({
+    ...comment,
+    // 件数の場面のコメント（c1〜）と並べても ID が重ならないようにする
+    id: "long-1",
+    docTitle: "文".repeat(length),
+    quote: "引".repeat(length),
+    body: `${"本".repeat(length / 2)}${"x".repeat(length / 2)}`,
+  }));
+
+/** レビュー中の変更 `count` 件（変更の名前は長さ `length`、文書は `docs/{prefix}1`〜） */
+const pendingOf = (count: number, length = 10, prefix = "p"): PendingEdit[] =>
+  Array.from({ length: count }, (_, index) =>
+    bodyEdit("description", "説".repeat(length), "前", "後", `docs/${prefix}${index + 1}`),
+  );
+
+/** コメントとレビュー中の変更を同時に置く */
+const withCommentsAndEdits = (comments: DocComment[], source: string, edits: PendingEdit[]) => () => {
+  const restoreComments = withComments(comments)();
+  usePendingEditsStore.setState({ bySource: { [source]: edits }, baseCommitBySource: { [source]: "8b1d4e0" } });
+  return () => {
+    restoreComments();
+    usePendingEditsStore.setState({ bySource: {}, baseCommitBySource: {} });
+  };
+};
+
+const openComments = (count: number) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  const canvas = within(canvasElement);
+  await userEvent.click(await canvas.findByRole("button", { name: `コメント ${count} 件` }));
+};
+
+/** 長さの上限が無い値に 300 文字を入れる（サイドバーの名前・文書のタイトル・コメントの選んだ文字列と本文） */
+export const LongText: Story = {
+  beforeEach: withCommentsAndEdits(
+    longComments(LONG_TEXT_LENGTH),
+    LONG_SOURCE,
+    pendingOf(1, LONG_TEXT_LENGTH),
+  ),
+  parameters: {
+    initialPath: `/${LONG_SOURCE}/docs/a`,
+    msw: handlers(
+      documentResponse({
+        tabs: longTabsOf(LONG_TEXT_LENGTH),
+        path: `docs/${"p".repeat(LONG_TEXT_LENGTH)}`,
+        diff: diffOf,
+      }),
+      { source: LONG_SOURCE, ref: "r".repeat(LONG_TEXT_LENGTH) },
+    ),
+  },
+  play: openComments(1),
+};
+
+/** サイドバーの文書とコメントが 500 件 */
+export const Many: Story = {
+  beforeEach: withCommentsAndEdits(commentsOf(MANY_COUNT), "sample", pendingOf(MANY_COUNT)),
+  parameters: {
+    msw: handlers(documentResponse({ tabs: manyTabsOf(MANY_COUNT), diff: diffOf }), {
+      sourceCount: MANY_COUNT,
+      branchCount: MANY_COUNT,
+    }),
+  },
+  play: openComments(MANY_COUNT),
+};
+
+/** 長い値と件数を多いの場面より多くする（値は 2 倍の 600 文字、サイドバーの文書とコメントは 600 件） */
+export const OverLimit: Story = {
+  beforeEach: withCommentsAndEdits(
+    [...longComments(LONG_TEXT_LENGTH * 2), ...commentsOf(MANY_COUNT + 99)],
+    OVER_SOURCE,
+    [...pendingOf(1, LONG_TEXT_LENGTH * 2, "long"), ...pendingOf(MANY_COUNT + 99)],
+  ),
+  parameters: {
+    initialPath: `/${OVER_SOURCE}/docs/a`,
+    msw: handlers(
+      documentResponse({
+        tabs: [
+          {
+            ...designTab,
+            title: "設".repeat(LONG_TEXT_LENGTH * 2),
+            items: [
+              {
+                ...screenGroup,
+                title: "画".repeat(LONG_TEXT_LENGTH * 2),
+                items: [
+                  page("文".repeat(LONG_TEXT_LENGTH * 2), `docs/${"p".repeat(LONG_TEXT_LENGTH * 2)}`),
+                  ...manyPagesOf(MANY_COUNT + 100).slice(1),
+                ],
+              },
+            ],
+          },
+          ruleTab,
+        ],
+        path: `docs/${"p".repeat(LONG_TEXT_LENGTH * 2)}`,
+        diff: diffOf,
+      }),
+      {
+        source: OVER_SOURCE,
+        ref: "r".repeat(LONG_TEXT_LENGTH * 2),
+        sourceCount: MANY_COUNT + 100,
+        branchCount: MANY_COUNT + 100,
+      },
+    ),
+  },
+  play: openComments(MANY_COUNT + 100),
+};
+
+/** コメントが 0 件のときのコメントのパネル */
+export const Empty: Story = {
+  parameters: { msw: handlers(documentResponse()) },
+  play: openComments(0),
 };

@@ -13,7 +13,7 @@ states:
       - name: ref
         value: develop
   - name: Results
-    description: 2 件に一致し、1 件目を選んだ状態。結果は区切り線で区切った行で、名前・`一致 N 行`・パス・一致した箇所を出し、一致した単語を強調する
+    description: 2 件に一致し、1 件目を選んだ状態。選んだ結果は薄い塗りで示す。結果は区切り線で区切った行で、名前・`一致 N 行`・パス・一致した箇所を出し、一致した単語を強調する
     args:
       - name: open
         value: 'true'
@@ -142,7 +142,6 @@ states:
       - name: sources
         value: '`["sample", "notes"]`'
 lead: 配信元の文書を単語で探し、件数と一致した箇所を並べるモーダルの引数と状態を定め、検索のダイアログを修正するときに参照する。
-status: planned
 args:
   - name: open
     type: boolean
@@ -183,6 +182,7 @@ refs:
 notes:
   モック: '`docs/mock/pages/doc-view/36/default/index.html` の `検索`・`結果` の状態'
   補足: 入力のたびに画面の検索を呼び、件数と、一致した文書の名前・一致した行の数・パス・一致した箇所を並べる。返却する件数は画面の検索の `limit` の上限（100）で、総件数が上回るときは件数の文言に `{件数} 件のうち {表示件数} 件を表示` を出す。全ての配信元では配信中の配信元へ同時に呼び、返却された配信元から順に一覧へ加え、全ての応答がそろうまで件数の文言に検索中であることを出す（非機能要件『配信元の横断の検索の問い合わせ』）。「検索できなかった配信元」には、引数 `unavailable` の配信していない配信元と、画面の検索が失敗した配信元（Problem Details の `detail` を理由にする）の両方を並べる。スイッチを入れると、画面の検索に `include_excluded=true` を指定してもう一度呼ぶ。
+  部品の構成: Mantine の `Modal` の中に `Combobox`（`useCombobox`）を配置し、検索欄を `Combobox.EventsTarget`、結果の一覧を `Combobox.Options` と `Combobox.Option` で組む。検索の範囲の切り替え・並び順・「配信元の設定で検索から除外した文書も含める」のスイッチ・件数の文言・「検索できなかった配信元」は、結果の一覧とは別の要素として同じ `Modal` に配置する。`@mantine/spotlight` は、一覧以外の要素を差し込めないため使用しない
 test_file: tests/integration/frontend/search-dialog.spec.ts
 tags:
   - name: action:検索
@@ -190,6 +190,8 @@ tags:
   - name: topic:ダイアログ
   - name: topic:モーダル
   - name: topic:部品
+  - name: tool:mantine
+  - name: topic:コマンドパレット
 persisted_state:
   - what: 入力した単語・検索の範囲・並び順・「配信元の設定で検索から除外した文書も含める」のスイッチ
     store: memory
@@ -198,7 +200,7 @@ persisted_state:
 accessibility:
   keyboard: ↑・↓ で結果を選び、Enter で開き、Esc 1 回で閉じる。「配信元の設定で検索から除外した文書も含める」のスイッチは Tab で移り、Space で切り替える
   rules:
-    - 検索欄は `role="combobox"` で、`aria-controls` に結果の一覧、`aria-activedescendant` に選んでいる結果を持つ
+    - 検索欄は `role="combobox"` で、結果がある間は `aria-expanded="true"`、`aria-controls` に結果の一覧、`aria-activedescendant` に選んでいる結果を持つ
     - 件数の文言は `role="status"` で、変わるたびに読み上げる
     - 一致した単語の強調は色だけにせず `mark` 要素で表す
     - 「配信元の設定で検索から除外した文書も含める」は `role="switch"` で、ラベルを `for` と `id` で関連付ける

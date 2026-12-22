@@ -77,7 +77,7 @@ def _pass_through(scope: Scope) -> list[Scope]:
 def test_build_app(make_mcp_handlers: Callable[..., Handlers]) -> None:
     """管理の MCP と画面の API を持つ（正常系）。"""
     # 準備
-    app = build_app(make_mcp_handlers())
+    app = build_app(make_mcp_handlers(), mdmark_version="v0.16.0")
     client = TestClient(app)
     # 実行
     response = client.get("/_api/openapi.json")
@@ -94,7 +94,8 @@ def test_build_app(make_mcp_handlers: Callable[..., Handlers]) -> None:
 def test_build_app_when_openapi(make_mcp_handlers: Callable[..., Handlers], tmp_path: Path) -> None:
     """OpenAPI の画面を出さない（正常系）。"""
     # 準備
-    client = TestClient(build_app(make_mcp_handlers(), screen_dir=_screen_dir(tmp_path)))
+    app = build_app(make_mcp_handlers(), screen_dir=_screen_dir(tmp_path), mdmark_version="v0.16.0")
+    client = TestClient(app)
     # 実行
     docs = client.get("/docs")
     schema = client.get("/_api/openapi.json")
@@ -111,6 +112,7 @@ def test_build_app_when_openapi(make_mcp_handlers: Callable[..., Handlers], tmp_
             "view-get_document_default",
             "view-get_document",
             "view-post_preview",
+            "view-get_file",
             "view-search_page",
             "view-list_refs",
             "view-put_columns",
@@ -128,7 +130,8 @@ def test_build_app_when_screen(
 ) -> None:
     """API を画面の配信より先に適用する（正常系）。"""
     # 準備
-    client = TestClient(build_app(make_mcp_handlers(), screen_dir=_screen_dir(tmp_path)))
+    app = build_app(make_mcp_handlers(), screen_dir=_screen_dir(tmp_path), mdmark_version="v0.16.0")
+    client = TestClient(app)
     # 実行
     screen = client.get("/default/a.md")
     api = client.get("/_api/sources/none/docs")
@@ -144,7 +147,7 @@ def test_build_app_when_mcp_without_slash(
 ) -> None:
     """スラッシュ無しの管理の MCP のパスへの POST を MCP が受ける（正常系）。"""
     # 準備
-    app = build_app(make_mcp_handlers(), screen_dir=_screen_dir(tmp_path))
+    app = build_app(make_mcp_handlers(), screen_dir=_screen_dir(tmp_path), mdmark_version="v0.16.0")
     with TestClient(app, base_url=LOCAL_BASE_URL, follow_redirects=False) as client:
         # 実行
         admin = client.post("/_admin/mcp", headers=MCP_HEADERS, json=INITIALIZE)
@@ -233,7 +236,7 @@ def test_api_gzip_middleware_when_other_path(path: str) -> None:
 def test_build_app_when_gzip(make_mcp_handlers: Callable[..., Handlers]) -> None:
     """画面の API の応答を圧縮し、管理の MCP は圧縮しない（正常系）。"""
     # 準備
-    app = build_app(make_mcp_handlers())
+    app = build_app(make_mcp_handlers(), mdmark_version="v0.16.0")
     headers = {**MCP_HEADERS, "Accept-Encoding": "gzip"}
     # 実行
     with TestClient(app, base_url=LOCAL_BASE_URL, follow_redirects=False) as client:

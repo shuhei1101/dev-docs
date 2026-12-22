@@ -1,0 +1,41 @@
+$ uv run ruff check .
+All checks passed!
+終了コード: 0
+
+$ uv run ruff format --check .
+181 files already formatted
+終了コード: 0
+
+$ t=$(mktemp); cp .basedpyright/baseline.json "$t"; uv run basedpyright --writebaseline --baselinefile "$t"; r=$?; cmp "$t" .basedpyright/baseline.json && echo "ベースラインと一致" || r=1; rm -f "$t"; exit $r
+updated undefined with 548 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+ベースラインと一致
+終了コード: 0
+
+$ uv run lint-imports
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 86 files, 247 dependencies.
+------------------------------------
+
+dev_docs の層 KEPT (5 ignored imports)
+
+Contracts: 1 kept, 0 broken.
+終了コード: 0
+
+$ uv run datamodel-codegen --check
+終了コード: 0
+

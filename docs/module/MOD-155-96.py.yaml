@@ -11,6 +11,14 @@ diagrams:
         スキーマ駆動の変換 ..> 本文の書き換え
         スキーマ駆動の変換 ..> 参照のリンク
         本文の書き換え ..> 手で記載する図の組み立て
+        本文の書き換え ..> 山括弧のエスケープ : Markdown と定めた値
+        本文の書き換え ..> 書式の行のエスケープ : それ以外の値
+        本文の書き換え ..> 書式の記号のエスケープ : 値の選択肢の説明
+        参照のリンク ..> 書式の記号のエスケープ
+        スキーマ駆動の変換 ..> 書式の記号のエスケープ
+        スキーマ駆動の変換 ..> 山括弧のエスケープ : Markdown と定めたセル
+        書式の行のエスケープ ..> 書式の記号のエスケープ
+        書式の記号のエスケープ ..> 山括弧のエスケープ
         class スキーマ駆動の変換 {
           <<function>>
         }
@@ -21,6 +29,15 @@ diagrams:
           <<function>>
         }
         class 手で記載する図の組み立て {
+          <<function>>
+        }
+        class 書式の記号のエスケープ {
+          <<function>>
+        }
+        class 書式の行のエスケープ {
+          <<function>>
+        }
+        class 山括弧のエスケープ {
           <<function>>
         }
         click スキーマ駆動の変換 href "id:MOD-155-97#functions[schema_to_markdown]"
@@ -48,14 +65,86 @@ constants:
     title: id のリンク
     container: features/convert/inline.py
     usecase: 文書の取得
-    summary: 本文の `[名前](id:{文書の ID})`・`[名前](id:{文書の ID}#{項目のパス})` のリンク。項目のパスは `)` を含まない
-    value: '`\[(?P<name>[^\]]*)\]\(id:(?P<id>[^)#\s]+)(?:#(?P<item>[^)]+))?\)`'
+    summary: 本文の `[名前](id:{文書の ID})`・`[名前](id:{文書の ID}#{項目のパス})` のリンク。項目のパスは `)` を含まない。名前は `CODE_MASK` を含められ、ID と項目のパスは含まない
+    value: '`\[(?P<name>[^\]]*)\]\(id:(?P<id>[^)#\s\0]+)(?:#(?P<item>[^)\0]+))?\)`'
   - name: ANCHOR_DROP
     title: アンカーで落とす文字
     container: features/convert/inline.py
     usecase: 文書の取得
     summary: 見出しのアンカーにするときに落とす記号（mdmark の見出しの `id` と同じ）
     value: '`[^\w\- ]`'
+  - name: IMAGE_LINK
+    title: 本文の画像
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: 本文の `![{代替テキスト}]({パス})` の画像。パスは空白と `)` を含まず、後ろの `"{タイトル}"` はそのまま残す
+    value: '`!\[(?P<alt>[^\]]*)\]\((?P<path>[^)\s\0]+)(?P<rest>(?:\s+"[^"]*")?)\)`'
+  - name: RELATIVE_LINK
+    title: 本文のリンク
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: 本文の `[{文字}]({パス})` のリンク（画像を除く）。文字はエスケープした `[`・`]` を含め、パスは空白と `)` を含まず、後ろの `"{タイトル}"` はそのまま残す
+    value: '`(?<!!)\[(?P<text>(?:\\.|[^\]\\])*)\]\((?P<path>[^)\s\0]+)(?P<rest>(?:\s+"[^"]*")?)\)`'
+  - name: CODE_FENCE
+    title: 書き換えないコードブロックを開く行
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: 書き換えないコードブロックを開く行に適用する正規表現。字下げの桁数によらず、行頭の引用・箇条書き・番号の記号の後ろにある囲みも該当する。後ろ（`info`）は言語の指定
+    value: '`` r"^(?:[ \t]|>|[-*+][ \t]|\d{1,9}[.)][ \t])*(?P<mark>`{3,}|~{3,})(?P<info>.*)$" ``'
+  - name: INLINE_CODE
+    title: 行内のコード
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: 書き換えない行内のコードに適用する正規表現。開きと同じ数のバッククォートまでを 1 つの行内のコードにし、改行を含まない
+    value: '`` r"(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`)" ``'
+  - name: CODE_FENCE_END
+    title: 書き換えないコードブロックを閉じる行
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: 書き換えないコードブロックを閉じる行に適用する正規表現。前に持てるのは字下げと引用の記号のみで、後ろは空白のみ
+    value: '`` r"^(?:[ \t]|>)*(?P<mark>`{3,}|~{3,})[ \t]*$" ``'
+  - name: CODE_MASK
+    title: 行内のコードの代わりの文字
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: リンクと画像を書き換える間、行内のコード 1 つの代わりに配置する文字
+    value: '`"\0"`'
+  - name: ANGLE_BRACKET
+    title: エスケープする山括弧と、変えない範囲
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: HTML コメント・行内のコード（`INLINE_CODE`）・`<br>`・URL のリンク・直前の `\` の並び（`slashes`）を含む山括弧のうち、先に現れたものに該当する正規表現（`re.S`・`re.I`）。`slashes` を持つ一致のみがエスケープの対象になる
+    value: '`rf"<!--.*?-->|{INLINE_CODE.pattern}|<br\s*/?>|<https?://[^\s<>]+>|(?P<slashes>\\*)<(?=[a-z/!?])(?!br\s*/?>|!--.*?-->|https?://[^\s<>]+>)"`'
+  - name: AUTO_LINK
+    title: 自動でリンクになる文字列
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: mdmark が自動でリンクにする URL とメールアドレスに適用する正規表現の一部。URL は、`AUTO_LINK_STOP` の文字と、対の無い半角の括弧・引用符の手前まで（対になる括弧・引用符とその中、英数字の前の `'` は含む）。スキームの後ろが英数字で始まらないもの（正規表現の中の `http://(?:` など）は該当しない
+    value: '`rf"""(?:(?:https?|ftp)://(?=[^\W_])|mailto:|(?<![\w.])www\.)(?:[^{AUTO_LINK_STOP}()\[\]{{}}"'']|\([^{AUTO_LINK_STOP}()]*\)|\[[^{AUTO_LINK_STOP}\[\]]*\]|\{{[^{AUTO_LINK_STOP}{{}}]*\}}|"[^{AUTO_LINK_STOP}"]*"|''[^{AUTO_LINK_STOP}'']+''|''(?=[^\W_]))+|(?<![\w.+-])[\w.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+"""`'
+  - name: FORMAT_MARK
+    title: エスケープする書式の記号と、変えない範囲
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: HTML コメント・URL のリンク・リンクか画像（`open`・`text`・`close`）・`AUTO_LINK`・後ろに空白と文字が続く行頭の `*`・書式の記号（`symbol`）のうち、先に現れたものに該当する正規表現（`re.S`・`re.M`・`re.I`）。`symbol` と、リンクの文字の `text` のみがエスケープの対象になる
+    value: "`rf'<!--.*?-->|<https?://[^\\s<>]+>|(?P<open>!?\\[)(?P<text>(?:\\\\.|[^\\]\\\\])*)(?P<close>\\]\\([^)\\s\\0]+(?:\\s+\"[^\"]*\")?\\))|{AUTO_LINK}|^[ \\t]*\\*(?=[ \\t])(?![* \\t]*$)|(?P<symbol>\\\\|[*_~]|={{2,}}|\\^(?=\\[))'`"
+  - name: LINK_TEXT_MARK
+    title: リンクの文字の書式の記号
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: 値に記載されたリンクの文字に適用する正規表現（`re.S`）。`\` と続く 1 文字は変えず、書式の記号（`symbol`）のみがエスケープの対象になる
+    value: '`r"\\.|(?P<symbol>[*_~]|={2,}|\^(?=\[))"`'
+  - name: LINE_MARK
+    title: 文字が消える行の記号
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: 行の全体が箇条書き・番号・見出し・引用・区切り線の記号のみの行と、`>` の直後に空白以外が続く行の、`\` を入れる位置に該当する正規表現（`re.M`）。番号は数字の後ろ（`lead`）に入れる。`*` のみの行は `FORMAT_MARK` が扱う
+    value: '`r"^(?P<lead>[ \t]*(?:\d{1,9}(?=[.)][ \t]*$))?)(?=(?:[-+=]|#{1,6}|-(?:[ \t]*-)+|>(?:[ \t]*>)*|[.)])[ \t]*$|>[^\s])"`'
+  - name: AUTO_LINK_STOP
+    title: 自動リンクの URL に含まない文字
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: '`AUTO_LINK` の URL が手前で終わる文字（空白・`<`・`>`・`CODE_MASK`・全角の句読点と括弧）を、正規表現の文字の集合の中に記載する形式で並べたもの'
+    value: '`r"\s<>\0、。，．・：；！？「」『』（）【】〔〕｛｝《》〈〉［］…―｜"`'
 functions:
   - name: rewrite_text
     title: 本文の書き換え
@@ -85,16 +174,23 @@ functions:
         required: true
         passing: positional
         description: 中の ```mermaid を部品にするときの見出し
+      - name: is_markdown
+        title: Markdown と定めた値か
+        type: bool
+        required: true
+        passing: keyword
+        description: スキーマが Markdown と定めた値なら `True`（`SchemaNode.is_markdown`）
     returns:
       type: str
       description: 書き換えた Markdown
     process: |-
-      1. 値の全体が値の選択肢（` / ` で区切った全ての部分が `CHOICE`）なら、部分ごとに `` - `badge:{値}` {説明} `` の行にして返却する
+      1. 値の全体が値の選択肢（` / ` で区切った全ての部分が `CHOICE`）なら、部分ごとに `` - `badge:{値}` {説明} `` の行にして返却する（説明は、`is_markdown` なら山括弧のエスケープ、それ以外は書式の記号のエスケープにかける）
       2. ```mermaid のコードブロックを、1 つずつ手で記載する図の組み立てで置き換える（リンク先の引き方は、`context` を指定したリンク先の取得方法）
       3. 言語の無いコードブロックのうち、2 行以上で全ての行が `TREE_LINE` に該当し、罫線を持つ行が 1 つ以上あるものの言語を `tree` にする
       4. 値の全体が番号付きの箇条書き（全ての行が `{数}. ` で始まるか、その字下げの続き）なら、`<!-- steps -->`・箇条書き・`<!-- /steps -->` にする
       5. コードブロックの外で、`ISSUE_NUMBER` を `[#{番号}]({issue_url}{番号})` にする（`issue_url` が `None` なら書き換えない）
-      6. コードブロック・行内のコードの外で、`ID_LINK` を `[{名前}]({リンク先})` にする。リンク先は参照のリンクと同じ相対パスとアンカー（`{文書の ID}#{項目のパス}` を参照のリンクの取得方法で取得する）。`links` に無い ID のリンクは書き換えない
+      6. 本文のリンクと画像の書き換えで、id のリンク・相対パスの画像・配信していない先へのリンクを書き換える
+      7. `is_markdown` なら山括弧のエスケープ、それ以外は書式の行のエスケープにかける。6 より前にかけると、`id:` の項目のパスの山括弧と記号に `\` が入り、リンク先を特定できない
     unit_tests:
       - name: test_rewrite_text_when_mermaid
         case: 正常
@@ -150,6 +246,42 @@ functions:
         condition: '```mermaid の `classDiagram` に `click A href "id:a"`・`click B "id:b#flow"`・`click C href "id:zzz"`・`click D href "https://e.example/"`、`links` に `a`（パス `dev/a.yaml`）と `b`（パス `dev/b.yaml`）、文書のパスが `dev/c.yaml`、項目のアンカーの取得方法が `b`・`flow` に `処理の流れ` を返却する'
         mock: なし
         expected: '```mermaid のコードブロックのままで、`click A href "a.yaml"`・`click B "b.yaml#処理の流れ"`・`click D href "https://e.example/"` の行を持ち、`click C` の行を持たない'
+      - name: test_rewrite_text_when_angle_brackets
+        case: 正常
+        summary: 山括弧を持つ本文と id のリンク
+        condition: '`<cmd> [A](id:a#rules[<x>])`、`links` に `a`（パス `a.yaml`）、項目のアンカーの取得方法は `rules[<x>]` に `x` を返却し、ほかの項目に `None` を返却する、文書のパスが `b.yaml`'
+        mock: なし
+        expected: '`\<cmd> [A](a.yaml#x)`'
+      - name: test_rewrite_text_when_choice_angle_brackets
+        case: 正常
+        summary: 値の選択肢の説明にある山括弧
+        condition: "`'a'（<x> の値） / 'b'（B）`"
+        mock: なし
+        expected: '`` - `badge:a` \<x> の値 `` と `` - `badge:b` B `` の 2 行'
+      - name: test_rewrite_text_when_link_in_code
+        case: 正常
+        summary: 2 つのバッククォートの行内のコードと 4 つのバッククォートの囲みの中のリンク
+        condition: 2 つのバッククォートで囲み、中に 1 つのバッククォートを含む `[A](id:a)`、4 つのバッククォートの囲みの中にある 3 つのバッククォートの囲みとその後ろの `[B](id:a)`、囲みの後ろの `[C](id:a)`、`links` に `a`（パス `a.yaml`）、文書のパスが `b.yaml`
+        mock: なし
+        expected: '`[C]` のみが `[C](a.yaml)` になる'
+      - name: test_rewrite_text_when_symbols
+        case: 正常
+        summary: 書式の記号を持つ本文と id のリンク
+        condition: '`**重要** #26 [__main__](id:a#x_y)` を `is_markdown` が `False` と `True` で、`issue_url` が `https://github.com/o/r_s/issues/`、`links` に `a`（パス `a_b.yaml`）、項目のアンカーの取得方法は `x_y` を返却する、文書のパスが `b.yaml`'
+        mock: なし
+        expected: '`False` は `\*\*重要\*\* [#26](https://github.com/o/r_s/issues/26) [\_\_main\_\_](a_b.yaml#x_y)`、`True` は `**重要** [#26](https://github.com/o/r_s/issues/26) [__main__](a_b.yaml#x_y)`'
+      - name: test_rewrite_text_when_symbols_only
+        case: 正常
+        summary: 記号のみの本文
+        condition: '`-` を `is_markdown` が `False` と `True` で'
+        mock: なし
+        expected: '`False` は `\-`、`True` は `-`'
+      - name: test_rewrite_text_when_choice_symbols
+        case: 正常
+        summary: 値の選択肢の説明にある書式の記号
+        condition: "`'a'（**x** の値） / 'b'（B）` を `is_markdown` が `False` と `True` で"
+        mock: なし
+        expected: '`False` は 1 行目の説明が `\*\*x\*\* の値`、`True` は `**x** の値`'
   - name: link_target
     title: リンク先の引き方
     kind: 関数
@@ -176,9 +308,9 @@ functions:
       type: str | None
       description: '`{相対パス}` か `{相対パス}#{アンカー}`。参照先に無ければ `None`'
     process: |-
-      1. 値を最初の `#` で文書の ID と項目のパスに分け、`links` を ID で取得する（無ければ `None`）
+      1. 値を最初の `#` で文書の ID と項目のパスに分ける。文書の ID が `links` にあれば同じ配信元の文書として 2 へ進む。無く、最初の `/` より前が `foreign_links` のキーで、`/` より後ろがその配信元のリンクにあれば、リンク先を `/{配信元の ID}/{リンクの path}`（セグメントごとに URL エンコード）にして 3 へ進む（項目のアンカーは `{配信元の ID}/{文書の ID}` で取得する）。どちらにも無ければ `None`
       2. 相対パスは、文書のパスのフォルダからリンクの先の `path` への相対パス（`/` 区切り・URL エンコード）にする
-      3. 項目のパスがあれば、文脈の項目のアンカーの取得方法（`item_anchor`）でアンカーを取得し、アンカーがあれば `#` で付ける（無ければ付けない）
+      3. 項目のパスがあれば、リンク先の `converted` が `True` の場合は、項目のパスを URL エンコードして `#` で付ける（`item_anchor` は呼ばない）。`False` の場合は、文脈の項目のアンカーの取得方法（`item_anchor`）でアンカーを取得し、アンカーがあれば `#` で付ける（無ければ付けない）
     unit_tests:
       - name: test_link_target
         case: 正常
@@ -192,6 +324,30 @@ functions:
         condition: '`links` に無い ID'
         mock: なし
         expected: '`None`'
+      - name: test_link_target_when_foreign
+        case: 正常
+        summary: 別の配信元の文書と項目
+        condition: '`plain/p1` と `plain/p1#flow`、`foreign_links` に `plain` の `p1`（パス `docs/文書 1.yaml`）、項目のアンカーの取得方法が `plain/p1`・`flow` に `処理の流れ` を返却する'
+        mock: なし
+        expected: '`/plain/docs/%E6%96%87%E6%9B%B8%201.yaml` と `/plain/docs/%E6%96%87%E6%9B%B8%201.yaml#処理の流れ`'
+      - name: test_link_target_when_foreign_unknown
+        case: 正常
+        summary: 別の配信元に無い文書・配信元
+        condition: '`plain/no-such` と `no-such-source/p1`、`foreign_links` に `plain` の `p1` のみ'
+        mock: なし
+        expected: どちらも `None`
+      - name: test_link_target_when_slash_in_local_id
+        case: 正常
+        summary: '`/` を含む同じ配信元の文書の ID'
+        condition: '`dev/a`、`links` に `dev/a`（パス `dev/a.yaml`）、`foreign_links` に `dev` が無い、文書のパスが `dev/b.yaml`'
+        mock: なし
+        expected: '`a.yaml`（同じ配信元として解決する）'
+      - name: test_link_target_when_converted
+        case: 正常
+        summary: 変換スクリプトを使用する文書の項目
+        condition: '`c#detail-01` と `c#items[手順 1]`、`links` の `c`（パス `dev/c.yaml`）の `converted` が `True`、文書のパスが `dev/d.yaml`、項目のアンカーの取得方法は呼ばれると失敗する'
+        mock: なし
+        expected: '`c.yaml#detail-01` と `c.yaml#items%5B%E6%89%8B%E9%A0%86%201%5D`'
   - name: link_reference
     title: 参照のリンク
     kind: 関数
@@ -219,7 +375,7 @@ functions:
       description: '`[{タイトル}]({相対パス})` か、`[{タイトル} / {項目のパス}]({相対パス}#{アンカー})`。参照先に無ければ `None`'
     process: |-
       1. 値をリンク先の取得方法で取得し、`None` なら `None` を返却する
-      2. 文書の ID の `links` のタイトルと、項目のパスがあれば ` / {項目のパス}` を続けた文字列（`[`・`]` はエスケープする）を、リンクの文字にする
+      2. 文書の ID の `links` のタイトルと、項目のパスがあれば ` / {項目のパス}` を続けた文字列（書式の記号のエスケープにかけ、`[`・`]` もエスケープする）を、リンクの文字にする
     unit_tests:
       - name: test_link_reference
         case: 正常
@@ -239,6 +395,18 @@ functions:
         condition: '`links` に無い ID'
         mock: なし
         expected: '`None`'
+      - name: test_link_reference_when_angle_brackets
+        case: 正常
+        summary: 項目のパスとタイトルに山括弧を持つ参照
+        condition: '`a#rules[<x>]`、`links` の `a` のタイトルが `Promise<void>`（パス `a.yaml`）、項目のアンカーの取得方法は `x` を返却する、文書のパスが `b.yaml`'
+        mock: なし
+        expected: '`[Promise\<void> / rules\[\<x>\]](a.yaml#x)`'
+      - name: test_link_reference_when_symbols
+        case: 正常
+        summary: 項目のパスとタイトルに書式の記号を持つ参照
+        condition: '`a#rules[^[x]_y]`、`links` の `a` のタイトルが `__main__.py`（パス `a.yaml`）、項目のアンカーの取得方法は `x_y` を返却する、文書のパスが `b.yaml`'
+        mock: なし
+        expected: '`[\_\_main\_\_.py / rules\[\^\[x\]\_y\]](a.yaml#x_y)`'
   - name: link_decisions
     title: 検討事項のリンク
     kind: 関数
@@ -302,9 +470,406 @@ functions:
         condition: '`正常シナリオ（ER 図を読む）`'
         mock: なし
         expected: '`正常シナリオer-図を読む`'
+  - name: rewrite_images
+    title: 本文の画像の書き換え
+    kind: 関数
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    role: 変換
+    summary: Markdown の本文の相対パスの画像を、本文の画像の取得の URL に書き換える
+    scope: public
+    thread_safe: true
+    args:
+      - name: text
+        title: 本文
+        type: str
+        required: true
+        passing: positional
+        description: Markdown の文字列の値か、Markdown の本文の文書の本文
+      - name: context
+        title: 描画の文脈
+        type: RenderContext
+        required: true
+        passing: positional
+        description: '`source`・`image_ref` と、相対パスの起点（`path`）'
+    returns:
+      type: str
+      description: 画像のパスを書き換えた本文
+    process: |-
+      1. `context.source` が空なら `text` をそのまま返却する
+      2. コードブロック・行内のコードの外で、`IMAGE_LINK` に該当する画像ごとに、パスを本文の画像の URL にする。パスがスキーム（`^[a-z][a-z0-9+.-]*:`）を持つ・`/` か `#` で始まる場合は書き換えない
+      3. パスは URL エンコードを戻して `context.path` のフォルダに `posixpath.join` し、`posixpath.normpath` した配信元の直下からのパスにする。結果が `..` で始まる（配信元のフォルダの外へ出る）場合は書き換えない
+      4. URL は `/_api/sources/{source}/files/{パス}`（配信元の ID とパスのセグメントごとに URL エンコード）にし、`context.image_ref` があれば `?ref={リビジョン}`（URL エンコード）を付ける。代替テキストとタイトルはそのまま残す
+    unit_tests:
+      - name: test_rewrite_images
+        case: 正常
+        summary: 相対パスの画像
+        condition: '`![図](./assets/a/fig.png "図 1")`、`source` が `sample`、`path` が `docs/a.yaml`、`image_ref` が 40 桁の commit'
+        mock: なし
+        expected: '`![図](/_api/sources/sample/files/docs/assets/a/fig.png?ref={commit} "図 1")`'
+      - name: test_rewrite_images_when_parent
+        case: 正常
+        summary: 親フォルダと日本語のパス
+        condition: '`![図](../img/%E5%9B%B3.png)`、`path` が `docs/guide/a.md`、`image_ref` が `None`'
+        mock: なし
+        expected: '`![図](/_api/sources/sample/files/docs/img/%E5%9B%B3.png)`（`?ref=` が無い）'
+      - name: test_rewrite_images_when_not_relative
+        case: 正常
+        summary: 書き換えない画像
+        condition: '`![a](https://e.example/a.png)`・`![b](/x.png)`・`![c](../../out.png)`（`path` が `docs/a.yaml`）・行内のコード `` `![d](./d.png)` ``・```` ```md ```` のコードブロックの中の `![e](./e.png)`'
+        mock: なし
+        expected: どれも書き換わらない
+      - name: test_rewrite_images_when_no_source
+        case: 正常
+        summary: 画面の外へ出す Markdown
+        condition: '`![図](./a.png)`、`source` が空'
+        mock: なし
+        expected: 書き換わらない
+  - name: rewrite_unserved_links
+    title: 本文の配信していない先へのリンクの書き換え
+    kind: 関数
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    role: 変換
+    summary: Markdown の本文の、配信している文書を指さない相対リンクを、配信元リポジトリの GitHub のファイル・フォルダの URL に書き換える
+    scope: public
+    thread_safe: true
+    args:
+      - name: text
+        title: 本文
+        type: str
+        required: true
+        passing: positional
+        description: Markdown の文字列の値か、Markdown の本文の文書の本文
+      - name: context
+        title: 描画の文脈
+        type: RenderContext
+        required: true
+        passing: positional
+        description: '`source`・`repository`・`image_ref`・`served_paths` と、相対パスの起点（`path`）'
+    returns:
+      type: str
+      description: 配信していない先へのリンクを書き換えた本文
+    process: |-
+      1. `context.source` が空、`context.repository` か `context.image_ref` が `None` なら `text` をそのまま返却する
+      2. コードブロック・行内のコードの外で、`RELATIVE_LINK` に該当するリンクごとに移る先を決める。パスがスキーム（`^[a-z][a-z0-9+.-]*:`。`id:` を含む）を持つ・`/` か `#` で始まる場合は書き換えない
+      3. パスを最初の `#` か `?` で対象と後ろに分ける。対象は URL エンコードを戻して `context.path` のフォルダに `posixpath.join` し、`posixpath.normpath` した配信元の直下からのパスにする（`.` は配信元の直下の空のパス）。結果が `..` で始まる（配信元のフォルダの外へ出る）場合は書き換えない
+      4. 解決したパスが `context.served_paths` にある場合と、`DECISION_PAGE_PREFIX`（`_decisions/`）で始まる場合（検討事項のリンクの書き換えが作るリンク）は書き換えない。id のリンクの書き換えが作る相対パスは配信している文書を指すため、この照合で書き換えない
+      5. URL は `https://github.com/{repository}/{種類}/{image_ref}/{パス}{後ろ}` にする。`{種類}` は対象が `/` で終われば `tree`、それ以外は `blob`。`image_ref` とパスはセグメントごとに URL エンコードし、パスが空なら `/{パス}` を付けない。文字とタイトルはそのまま残す
+    unit_tests:
+      - name: test_rewrite_unserved_links
+        case: 正常
+        summary: 配信していないファイル・フォルダ・アンカー付き
+        condition: '`[設定](project-index.yaml "設定")`・`[フォルダ](docs/)`・`[項目](docs/no-such.md#sec)`、`path` が `README.md`、`source` が `sample`、`repository` が `o/r`、`image_ref` が `abc`、`served_paths` が空'
+        mock: なし
+        expected: '`[設定](https://github.com/o/r/blob/abc/project-index.yaml "設定")`・`[フォルダ](https://github.com/o/r/tree/abc/docs)`・`[項目](https://github.com/o/r/blob/abc/docs/no-such.md#sec)`'
+      - name: test_rewrite_unserved_links_when_served
+        case: 正常
+        summary: 配信している文書（日本語のパスと URL エンコード）
+        condition: '`[手順](../notes/%E6%89%8B%E9%A0%86.md)`・`[手順](../notes/手順.md)`・`[B](./b.yaml)`、`path` が `docs/a.yaml`、`served_paths` に `notes/手順.md` と `docs/b.yaml`、`repository` と `image_ref` あり'
+        mock: なし
+        expected: どれも書き換わらない
+      - name: test_rewrite_unserved_links_when_decision
+        case: 正常
+        summary: 検討事項のリンク
+        condition: '`[D-1](../_decisions/D-1)`、`path` が `docs/a.yaml`、`served_paths` が空、`repository` と `image_ref` あり'
+        mock: なし
+        expected: 書き換わらない
+      - name: test_rewrite_unserved_links_when_not_relative
+        case: 正常
+        summary: 書き換えないリンク
+        condition: '`[a](https://e.example/)`・`[b](id:x)`・`[c](/x)`・`[d](#h)`・`[e](../../out.md)`（`path` が `docs/a.yaml`）・画像 `![f](./f.png)`・行内のコード `` `[g](./g.md)` ``・```` ```md ```` のコードブロックの中の `[h](./h.md)`、`repository` と `image_ref` あり'
+        mock: なし
+        expected: どれも書き換わらない
+      - name: test_rewrite_unserved_links_when_escaped_text
+        case: 正常
+        summary: 文字にエスケープした角括弧
+        condition: '`[A / flows\[正常系\]](x.md)`、`path` が `docs/a.yaml`、`served_paths` が空、`repository` と `image_ref` あり'
+        mock: なし
+        expected: '`[A / flows\[正常系\]](https://github.com/o/r/blob/abc/docs/x.md)`'
+      - name: test_rewrite_unserved_links_when_no_repository
+        case: 正常
+        summary: GitHub のリポジトリかリビジョンが無い
+        condition: '`[設定](../project-index.yaml)`、`repository` が `None` の文脈と、`image_ref` が `None` の文脈と、`source` が空の文脈'
+        mock: なし
+        expected: どれも書き換わらない
+      - name: test_rewrite_text_when_unserved_link
+        case: 正常
+        summary: 本文の書き換えを通した配信していない先へのリンクと id のリンク
+        condition: '`rewrite_text` に `[手順](id:c)`・`[設定](../project-index.yaml)`、`links` と `served_paths` に `c`（パス `notes/手順.md`）、文書のパスが `docs/a.yaml`、`repository` が `o/r`、`image_ref` が `abc`'
+        mock: なし
+        expected: '`[手順](../notes/%E6%89%8B%E9%A0%86.md)`（GitHub の URL にならない）と `[設定](https://github.com/o/r/blob/abc/project-index.yaml)`'
+      - name: test_rewrite_unserved_links_when_root_and_query
+        case: 正常
+        summary: 配信元の直下と `?` の後ろ
+        condition: '`[直下](./)`・`[q](x.md?raw=1)`、`path` が `README.md`、`served_paths` が空、`repository` が `o/r`、`image_ref` が `abc`'
+        mock: なし
+        expected: '`[直下](https://github.com/o/r/tree/abc)`・`[q](https://github.com/o/r/blob/abc/x.md?raw=1)`'
+      - name: test_rewrite_unserved_links_when_ref_has_slash
+        case: 正常
+        summary: '`/` を含むリビジョン'
+        condition: '`[設定](project-index.yaml)`、`path` が `README.md`、`served_paths` が空、`repository` が `o/r`、`image_ref` が `feat/a b`'
+        mock: なし
+        expected: '`[設定](https://github.com/o/r/blob/feat/a%20b/project-index.yaml)`（`/` はエンコードせず、セグメントの空白はエンコードする）'
+  - name: rewrite_links
+    title: 本文のリンクと画像の書き換え
+    kind: 関数
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    role: 変換
+    summary: Markdown の id のリンク・相対パスの画像・配信していない先へのリンクを、画面で開ける URL に書き換える
+    description: スキーマ駆動の変換の文字列の値と、変換スクリプトの出力の両方に使用する。図・Issue 番号などの記法は書き換えない。
+    scope: public
+    thread_safe: true
+    args:
+      - name: text
+        title: 本文
+        type: str
+        required: true
+        passing: positional
+        description: Markdown の文字列の値か、変換スクリプトの出力
+      - name: context
+        title: 描画の文脈
+        type: RenderContext
+        required: true
+        passing: positional
+        description: リンクの参照先と、相対パスの起点
+    returns:
+      type: str
+      description: リンクと画像を書き換えた Markdown
+    process: |-
+      1. コードブロック・行内のコードの外で、`ID_LINK` を `[{名前}]({リンク先})` にする。リンク先は `{文書の ID}#{項目のパス}` をリンク先の引き方で取得し、`None` のリンクは書き換えない
+         - コードブロックは、`CODE_FENCE` で開き、`CODE_FENCE_END` に該当して同じ記号が同じ長さ以上続く行で閉じる。閉じの行が無ければ末尾まで。バッククォートの囲みの開きの行は、`info` にバッククォートを含まないものに限る
+         - 行内のコードは、コードブロックの外で `INLINE_CODE` に該当する範囲。書き換える間は 1 つずつ `CODE_MASK` に置き換え、書き換えた後に元へ戻す。名前と代替テキストに行内のコードを持つリンクと画像も、1 つのリンク・画像として書き換える。本文が `CODE_MASK` の文字を持つ場合は、先に U+FFFD に置き換える
+      2. 本文の画像の書き換えで、相対パスの画像を本文の画像の取得の URL にする
+      3. 本文の配信していない先へのリンクの書き換えで、配信している文書を指さない相対リンクを GitHub の URL にする（1 の結果は配信している文書を指すため書き換えない）
+    unit_tests:
+      - name: test_rewrite_links
+        case: 正常
+        summary: id のリンク・画像・配信していない先へのリンク
+        condition: '`[A](id:a)`・`![図](./x.png)`・`[設定](../project-index.yaml)`・`#26`、`links` と `served_paths` に `a`（パス `docs/a.yaml`）、文書のパスが `docs/b.yaml`、`source` が `sample`、`repository` が `o/r`、`image_ref` が `abc`、`issue_url` あり'
+        mock: なし
+        expected: '`[A](a.yaml)`・`![図](/_api/sources/sample/files/docs/x.png?ref=abc)`・`[設定](https://github.com/o/r/blob/abc/project-index.yaml)` になり、`#26` は書き換わらない'
+      - name: test_rewrite_links_when_nested_fence
+        case: 正常
+        summary: 4 つの記号の囲みの中の 3 つの記号の囲み
+        condition: 4 つのバッククォートの囲みの中に、`[A](id:a)` を持つ 3 つのバッククォートの囲みと、その後ろの `[B](id:a)`、4 つのバッククォートの閉じの後ろに `[C](id:a)`
+        mock: なし
+        expected: '`[C]` のみが書き換わる'
+      - name: test_rewrite_links_when_indented_fence
+        case: 正常
+        summary: 字下げした囲みとリストの行にある囲み
+        condition: 4 桁字下げした ```` ``` ```` の囲みの中の `[A](id:a)` と、`1. ` の直後で開く囲みの中の `[B](id:a)`
+        mock: なし
+        expected: どちらも書き換わらない
+      - name: test_rewrite_links_when_tilde_fence
+        case: 正常
+        summary: '`~~~` の囲みと閉じの無い囲み'
+        condition: '`~~~` の囲みの中の ```` ``` ```` の行と `[A](id:a)`、閉じの行が無い囲みの中の `[B](id:a)`'
+        mock: なし
+        expected: どちらも書き換わらない
+      - name: test_rewrite_links_when_double_backtick
+        case: 正常
+        summary: 2 つのバッククォートの行内のコード
+        condition: '``` `` `[A](id:a)` `` ``` の後ろに `[B](id:a)`'
+        mock: なし
+        expected: '`[B]` のみが書き換わる'
+      - name: test_rewrite_links_when_code_in_name
+        case: 正常
+        summary: 名前に行内のコードを持つリンクと画像
+        condition: '``[`x[0]` の](id:a)``・全体が行内のコードの `[B](id:a)`・``[`設定`](../project-index.yaml)``・``![`図`](./x.png)``'
+        mock: なし
+        expected: 行内のコードの中の `[B]` を除く 3 つが、名前を保って書き換わる
+      - name: test_rewrite_links_when_list_fence_in_code
+        case: 正常
+        summary: コードブロックの中の箇条書きの記号と囲みの行
+        condition: 字下げした 3 つのバッククォートの囲みの中に、`- ` と 3 つのバッククォートの行と `[A](id:a)`、囲みの後ろに `[B](id:a)`
+        mock: なし
+        expected: '`[B]` のみが書き換わる'
+  - name: escape_angle_brackets
+    title: 山括弧のエスケープ
+    kind: 関数
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    role: 変換
+    summary: 値の文字列にある、HTML として解釈される山括弧の前に `\` を付け、文字として表示する Markdown にする
+    scope: public
+    thread_safe: true
+    args:
+      - name: text
+        title: 文字列
+        type: str
+        required: true
+        passing: positional
+        description: 値の文字列か、リンクを書き換えた後の本文
+    returns:
+      type: str
+      description: 山括弧をエスケープした文字列
+    process: |-
+      1. コードブロックの外の部分ごとに 2 を適用する。コードブロックは、`CODE_FENCE` で開き、`CODE_FENCE_END` に該当して同じ記号が同じ長さ以上続く行で閉じる。閉じの行が無ければ末尾まで。バッククォートの囲みの開きの行は、`info` にバッククォートを含まないものに限る
+      2. `ANGLE_BRACKET` に該当する箇所を先頭から順に処理する。`slashes` を持ち、その長さが偶数なら `<` の前に `\` を 1 つ加える。奇数（エスケープ済み）の場合と、`slashes` を持たない場合（HTML コメント・行内のコード・`<br>`・URL のリンク）は変えない
+    unit_tests:
+      - name: test_escape_angle_brackets
+        case: 正常
+        summary: HTML として解釈される山括弧
+        condition: '`<cmd>+<alt>+q`・`Promise<void>`・`</b>`・`<table>`・`<!DOCTYPE html>`'
+        mock: なし
+        expected: '`\<cmd>+\<alt>+q`・`Promise\<void>`・`\</b>`・`\<table>`・`\<!DOCTYPE html>`'
+      - name: test_escape_angle_brackets_when_kept
+        case: 正常
+        summary: 変えない記載
+        condition: '`a<br>b<br/>c<br />`・`<https://e.example/>`・`<http://e.example/a>`・`a < b`・`a <- b`'
+        mock: なし
+        expected: どれも変わらない
+      - name: test_escape_angle_brackets_when_escaped
+        case: 正常
+        summary: 直前に `\` がある山括弧
+        condition: '`\` が 1 つ付いた `<a>` と、2 つ付いた `<a>`'
+        mock: なし
+        expected: 1 つのものは変わらず、2 つのものは `\` が 3 つになる
+      - name: test_escape_angle_brackets_when_comment
+        case: 正常
+        summary: HTML コメントの中
+        condition: 'JSON の値に、山括弧と、行内のコードで囲んだ山括弧を持つ `<!-- map-data: … -->` と、その後ろの `<b>`・閉じの無い `<!-- x`'
+        mock: なし
+        expected: コメントの中は変わらず、`\<b>` と `\<!-- x` になる
+      - name: test_escape_angle_brackets_when_inline_code
+        case: 正常
+        summary: 1 つと 2 つのバッククォートの行内のコード
+        condition: 1 つのバッククォートで囲んだ `<a>`、中に 1 つのバッククォートを含み 2 つのバッククォートで囲んだ `<b>`、その後ろの `<c>`
+        mock: なし
+        expected: '`<c>` のみが `\<c>` になる'
+      - name: test_escape_angle_brackets_when_code_block
+        case: 正常
+        summary: コードブロックの中
+        condition: 4 つのバッククォートの囲みの中にある 3 つのバッククォートの囲みの `<a>` とその後ろの `<b>`、`~~~` の囲みの中の `<c>`、`1. ` の直後で開く囲みの中の `<d>`、囲みの後ろの `<e>`
+        mock: なし
+        expected: '`<e>` のみが `\<e>` になる'
+  - name: escape_format_marks
+    title: 書式の記号のエスケープ
+    kind: 関数
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    role: 変換
+    summary: スキーマが Markdown と定めていない値にある書式の記号と山括弧の前に `\` を付け、文字として表示する Markdown にする
+    scope: public
+    thread_safe: true
+    args:
+      - name: text
+        title: 文字列
+        type: str
+        required: true
+        passing: positional
+        description: セル・見出し・リンクの文字になる値か、リンクを書き換えた後の本文
+    returns:
+      type: str
+      description: 書式の記号と山括弧をエスケープした文字列
+    process: |-
+      1. コードブロックと行内のコードの外で、`FORMAT_MARK` に該当する箇所を先頭から順に処理する
+         - `symbol`: 1 文字ごとに前に `\` を付ける
+         - リンクか画像: 文字（`text`）の `LINK_TEXT_MARK` の `symbol` に、1 文字ごとに `\` を付ける。`open` と `close` は変えない
+         - それ以外: 変えない
+      2. 山括弧のエスケープにかける。1 より先にかけると、山括弧の前に付けた `\` を 1 がもう一度エスケープする
+    unit_tests:
+      - name: test_escape_format_marks
+        case: 正常
+        summary: 書式の記号
+        condition: '`**/src/**/*.ts`・`__main__.py`・`{a}_{b}_{c}.log`・`~~old~~.log`・`a==b and c==d`・`a = b`・`^[a-z]+$`・`x^2`・`re:\|\s*x\.py$`・`*`'
+        mock: なし
+        expected: '`\*\*/src/\*\*/\*.ts`・`\_\_main\_\_.py`・`{a}\_{b}\_{c}.log`・`\~\~old\~\~.log`・`a\=\=b and c\=\=d`・`a = b`・`\^[a-z]+$`・`x^2`・`re:\\|\\s\*x\\.py$`・`\*`'
+      - name: test_escape_format_marks_when_angle_brackets
+        case: 正常
+        summary: 山括弧と `\` の並び
+        condition: '`<a_b>`・`\<a>`・`前<br>後`'
+        mock: なし
+        expected: '`\<a\_b>`・`\\\<a>`・`前<br>後`'
+      - name: test_escape_format_marks_when_kept
+        case: 正常
+        summary: 変えない記載
+        condition: '`https://example.com/a_b_c`・`www.example.com/a_b`・`a_b@example.com`・`mailto:a_b@example.com`・`<https://example.com/a_b>`・`<!-- a_b -->`・行内のコードの `**/*.md`・コードブロックの中の `__init__`・`* 項目`'
+        mock: なし
+        expected: どれも変わらない
+      - name: test_escape_format_marks_when_after_url
+        case: 正常
+        summary: URL の後ろの記号と、URL でない文字列
+        condition: '`https://example.com/a_b、**z**`・`(https://example.com/a_b)**z**`・`"https://example.com/a_b"**z**`・`https://example.com/(a_b)c_d|e_f`・`http://(?:127\.0|localhost)`'
+        mock: なし
+        expected: '`https://example.com/a_b、\*\*z\*\*`・`(https://example.com/a_b)\*\*z\*\*`・`"https://example.com/a_b"\*\*z\*\*`・`https://example.com/(a_b)c_d|e_f`・`http://(?:127\\.0|localhost)`'
+      - name: test_escape_format_marks_when_link
+        case: 正常
+        summary: リンクと画像の文字
+        condition: '`[a_b](https://example.com/a_b)`・`[\_x\_](id:MOD-1#a_b)`・`![a*b](./a_b.png "c_d")`・行内のコード `x_y` を文字に持つリンク'
+        mock: なし
+        expected: '`[a\_b](https://example.com/a_b)`・`[\_x\_](id:MOD-1#a_b)`・`![a\*b](./a_b.png "c_d")` になり、行内のコードを文字に持つリンクは変わらない'
+      - name: test_escape_format_marks_when_star_line
+        case: 正常
+        summary: '`*` で始まる行'
+        condition: '`* a_b` と `* **/x` の 2 行の値・`* * *`・`** a`'
+        mock: なし
+        expected: '`* a\_b` と `* \*\*/x` の 2 行・`\* \* \*`・`\*\* a`'
+  - name: escape_format_lines
+    title: 書式の行のエスケープ
+    kind: 関数
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    role: 変換
+    summary: スキーマが Markdown と定めていない値を、ブロックとして配置しても文字が消えない Markdown にする
+    scope: public
+    thread_safe: true
+    args:
+      - name: text
+        title: 文字列
+        type: str
+        required: true
+        passing: positional
+        description: 本文・行の詳細・箇条書きの要素になる値
+    returns:
+      type: str
+      description: 書式の記号・山括弧と、文字が消える行の記号をエスケープした文字列
+    process: |-
+      1. 書式の記号のエスケープにかける
+      2. コードブロックの外で、`LINE_MARK` に該当する位置に `\` を入れる
+    unit_tests:
+      - name: test_escape_format_lines
+        case: 正常
+        summary: 記号のみの値と `>` で始まる値
+        condition: '`*`・`-`・`+`・`#`・`>`・`1.`・`2)`・`---`・`- -`・`>= 0` と、`a` の次の行が `---` の値・`a` の次の行が `=` の値'
+        mock: なし
+        expected: '`\*`・`\-`・`\+`・`\#`・`\>`・`1\.`・`2\)`・`\---`・`\- -`・`\>= 0` になり、次の行が `\---` と `\=` になる'
+      - name: test_escape_format_lines_when_text_follows
+        case: 正常
+        summary: 後ろに空白と文字が続く行
+        condition: '`- a_b`・`1. a`・`# a`・`> a`・コードブロックの中の `-` のみの行'
+        mock: なし
+        expected: '`- a\_b`・`1. a`・`# a`・`> a` になり、コードブロックの中は変わらない'
 tags:
   - name: action:変換
     main: true
   - name: topic:markdown
   - name: topic:図
   - name: topic:issue
+  - name: topic:リンク
+  - name: tool:github
+  - name: topic:文字列
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `rewrite_images`（本文の画像の書き換え） | 画像・相対パス・リンクの解決・書き換え | 本文の書き換え（`rewrite_text`）、リンク先の引き方（`link_target`）、画面の相対リンクの解決（`doc-body.tsx`） | 別途新規作成。`rewrite_text` はスキーマ駆動の値のみを通り、Markdown の本文の文書には画像のみを書き換えるため、単独で呼べる関数にし、`rewrite_text` からも呼ぶ。`link_target` は文書の ID を引く処理で、ファイルのパスには使えない |
+    | `IMAGE_LINK` | 画像・正規表現・リンク | `ID_LINK` | 別途新規作成。先頭の `!` とパスの形式が違う |
+    | `link_target` の配信元をまたぐ解決 | 配信元をまたぐ・リンク先 | `link_target` | 既存を広げる。図の `click` も同じ関数を通るため、解決の規則を 1 か所に保つ |
+    | `rewrite_unserved_links`（本文の配信していない先へのリンクの書き換え） | リンク・相対パス・GitHub・書き換え・解決 | `rewrite_images`（本文の画像の書き換え）、`link_target`（リンク先の引き方）、画面の相対リンクの解決（`doc-body.tsx`） | 別途新規作成。`rewrite_images` と解決の基準は同じだが、対象（画像とリンク）・照合（配信している文書）・出力（本文の画像の取得の URL と GitHub の URL）が違う。広げると種類で切り替える引数が増えるため分ける。コードの外を処理する `_outside_code` は使用する |
+    | `RELATIVE_LINK` | リンク・正規表現 | `IMAGE_LINK`・`ID_LINK` | 別途新規作成。`IMAGE_LINK` は先頭の `!` を持つ画像、`ID_LINK` は `id:` のスキームのリンクのみを対象にする |
+    | `rewrite_links`（本文のリンクと画像の書き換え） | リンク・画像・書き換え・変換スクリプト | `rewrite_text`（本文の書き換え）、`rewrite_images`、`rewrite_unserved_links` | 既存から切り出す。`rewrite_text` は図・Issue 番号などの記法も書き換え、変換スクリプトの出力には適用できない。リンクと画像の手順を関数に分け、`rewrite_text` からも呼ぶ |
+    | `CODE_FENCE`・`INLINE_CODE` | コードブロック・囲み・行内のコード・バッククォート | `CODE_SPAN`、変換の `FENCE`、条件の照合の `FENCE`（`features/filter/fields.py`） | `CODE_SPAN` を置き換える。3 つのバッククォートの対のみを判定し、4 つ以上の囲みと `~~~` を扱えない。`FENCE` は 0〜3 桁の字下げの囲みから見出しを判定するもので、リストの中や 4 桁以上の字下げの囲みに該当しない |
+    | `CODE_FENCE_END`・`_opening_mark` | 閉じ・囲み・コードブロック | `CODE_FENCE`、見出しの一覧の `FENCE` | 別途新規作成。閉じの行は箇条書き・番号の記号を前に持てず、`CODE_FENCE` とは該当する行が違う。`FENCE` は 4 桁以上の字下げと引用の中の囲みに該当しない |
+    | `CODE_MASK` | マスク・置き換え・退避・プレースホルダー | 該当なし | 別途新規作成 |
+    | `_split_code_blocks`・`_outside_inline_code` | コードブロック・分割・行内のコード・囲み | `_outside_code`（コードの外の書き換え）、`embed.py` の `_markers`（埋め込みの行の取り出し） | 既存から切り出す。1 つの正規表現では囲みの記号と長さを照合できないため、`_outside_blocks` が使用するコードブロックの分割と、`_outside_code` が使用する行内のコードの除外に分ける。`_markers` は埋め込みの行を返却し、`FENCE` の囲みのみを対象にする |
+    | `escape_angle_brackets`（山括弧のエスケープ） | 山括弧・エスケープ・HTML タグ・`escape` | `_escape`（リンクの文字の `[`・`]`）、markdown.py の `_escape_cell`（セルの縦線と改行） | 別途新規作成。対象の文字と、コード・HTML コメントを除く判定が違う。`_escape_cell`・`link_reference`・`rewrite_text`・見出しから呼び、判定を 1 か所に保つ |
+    | `_outside_blocks`（コードブロックの外の書き換え） | コードブロック・囲み・外・`outside`・`fence` | `_outside_code`（コードブロックと行内のコードの外の書き換え）、embed.py の `_markers`、headings.py の `list_headings`（どちらも `FENCE` で行をたどる） | 既存から切り出す。コードブロックの判定は `_split_code_blocks` を使用し、`_outside_code` と `escape_angle_brackets` から呼ぶ。`escape_angle_brackets` は HTML コメントを行内のコードより先に判定するため、`_outside_code` をそのまま使用できない |
+    | `escape_format_marks`（書式の記号のエスケープ） | 記号・書式・強調・エスケープ・`escape` | `escape_angle_brackets`（山括弧のエスケープ）、`_escape`（リンクの文字の `[`・`]`）、`_escape_cell`（セルの縦線と改行） | 別途新規作成。スキーマが Markdown と定めた値には山括弧のみのエスケープが要るため、`escape_angle_brackets` は広げずに呼ぶ。コードの範囲は `_outside_code` を使用する |
+    | `escape_format_lines`（書式の行のエスケープ） | 行頭・箇条書き・記号のみ・エスケープ | `escape_format_marks`、markdown.py の `BLOCK_START`（値の先頭がブロックの記法かの判定） | 別途新規作成。表のセル・見出し・リンクの文字では行頭の記号が消えないため、`escape_format_marks` と分ける。`BLOCK_START` は後ろに空白が続く記号に該当し、記号のみの行に該当しない |
+    | `_escape_symbol`・`_escape_format_mark` | 記号・エスケープ・`re.Match`・`_escape` | `_escape`（リンクの文字の `[`・`]`）、`escape_angle_brackets` の中の `replace`（山括弧の一致の置き換え） | 別途新規作成。`FORMAT_MARK` と `LINK_TEXT_MARK` の一致を同じ方法で置き換えるため、`escape_format_marks` から呼ぶ関数に分ける。`replace` は `<` の前の記号の数で結果が変わる処理のため、使用できない |
+    | `FORMAT_MARK`・`LINK_TEXT_MARK`・`LINE_MARK` | 記号・正規表現・`re.compile` | `ANGLE_BRACKET`、`RELATIVE_LINK`・`IMAGE_LINK`（リンクと画像の書き換え） | 別途新規作成。`RELATIVE_LINK`・`IMAGE_LINK` はパスを書き換える相手を 1 種類ずつ取り出すもので、ほかの範囲と先に現れた順に判定できない |
+    | `AUTO_LINK`・`AUTO_LINK_STOP` | URL・自動リンク・メールアドレス・`https?://` | `ANGLE_BRACKET` の `<https?://…>`、`URL_SCHEME`（パスのスキームの判定） | 別途新規作成。山括弧で囲まない URL の範囲を判定するものが無い |
+    | `ANGLE_BRACKET` | 山括弧・正規表現・`re.compile` | `INLINE_CODE` | 別途新規作成。行内のコードの範囲は `INLINE_CODE` を組み込んで使用する |

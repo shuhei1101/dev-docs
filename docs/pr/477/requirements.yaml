@@ -1,0 +1,26 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: 配信元の文書を参照する流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: changed
+    detail: 設計書の値にある山括弧の文字列を、画面で記載どおりに参照できる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: コメントを送信する流れは変わらない。コメントを付ける本文の表示に影響するため、既存のシナリオを実行して確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 本文の編集と直コミットの流れは変わらない。編集する文書の本文とプレビューの表示に影響するため、既存のシナリオを実行して確認する
+    depends_on: []
+scope_out:
+  - item: 変換スクリプト（converters）の出力と Markdown の本文の文書にある山括弧の表示
+    reason: 要望は設計書の YAML の値が対象。これらは記載した人とスクリプトが HTML を使用できる Markdown で、山括弧を文字として表示する箇所は記載する側で行内のコードにする
+    plan: none
+docs: []

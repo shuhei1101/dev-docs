@@ -1,5 +1,7 @@
 import { useRef } from "react";
 
+import classes from "@/features/docs/doc-view/components/markdown-preview.module.css";
+
 import { type MdmarkCommentStore, useMdmark } from "@/features/docs/doc-view/hooks/use-mdmark";
 
 /** プレビューはコメントを持たない */
@@ -22,5 +24,5 @@ export const MarkdownPreview = ({ markdown, docId }: Props) => {
     commentStore: NO_COMMENTS,
     config: { features: { "side-toc": false, "back-to-top": false } },
   });
-  return <div ref={ref} className="min-w-0" />;
+  return <div ref={ref} className={classes["preview"]} />;
 };

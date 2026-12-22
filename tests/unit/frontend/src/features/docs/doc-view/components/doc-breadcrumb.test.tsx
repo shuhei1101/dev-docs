@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 
 import { DocBreadcrumb } from "@/features/docs/doc-view/components/doc-breadcrumb";
+import breadcrumbClasses from "@/features/docs/doc-view/components/doc-breadcrumb.module.css";
 import { group, page } from "@tests/helpers/fixtures";
 import { renderInRouter } from "@tests/helpers/render";
 
@@ -21,9 +22,7 @@ const renderBreadcrumb = (emptyTab: unknown, groups: string[] = ["設計"]) =>
   );
 
 const crumbLabels = (nav: HTMLElement) =>
-  within(nav)
-    .getAllByRole("listitem")
-    .map((item) => item.textContent);
+  Array.from(nav.querySelectorAll(`.${breadcrumbClasses["item"]}`), (item) => item.textContent);
 
 test("test_doc_breadcrumb", async () => {
   renderBreadcrumb(null);

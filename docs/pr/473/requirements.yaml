@@ -1,0 +1,41 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: 配信元の文書を参照する流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: changed
+    detail: 配信元の変換を使用する文書でも、本文のリンクから文書・項目・GitHub のファイルを開き、本文の画像を参照できる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: コメントを送信する流れは変わらない。コメントを付ける本文の組み立てに影響するため、既存のシナリオを実行して確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 本文の編集と直コミットの流れは変わらない。編集する文書の取得に影響するため、既存のシナリオを実行して確認する
+    depends_on: []
+docs:
+  - page: docs/guide/画面で参照する.md
+    new: false
+    change: 「別の配信元の文書へのリンクと画像を記載する」に、変換スクリプトを使用する文書でもリンクと画像を使用できることと、項目を指すリンクの記載方法を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:13:44.440181+00:00'
+  - page: docs/guide/用語集.md
+    new: false
+    change: 用語「変換スクリプト」を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:03:40.051651+00:00'
+scope_out:
+  - item: Markdown の本文の文書（.md）の id のリンクの解決
+    reason: 要望は変換スクリプトを使用する文書が対象。各リポジトリの PR ドキュメント（docs/pr/ の .md）に id のリンクの使用箇所があるが、ai-monitor の規約『参照リンク』は PR ドキュメントのリンクを dev-docs の画面か GitHub の URL で記載すると定めており、id での記載はその決まりからの逸脱に該当する。docs/pr/ 以外の .md に使用箇所は無い
+    plan: none
+  - item: 変換スクリプトの出力の Mermaid の click にある id の参照の解決
+    reason: 要望は本文のリンクが対象で、コードブロックの中は書き換えない。変換スクリプトを使用する文書で使用しているのは、記載方法を説明する ai-monitor の規約のみ
+    plan: none

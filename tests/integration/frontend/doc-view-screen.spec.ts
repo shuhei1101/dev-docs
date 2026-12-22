@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
 import { boxOf, viewportOf } from "./support/geometry";
@@ -91,6 +91,31 @@ const unlisted = (extra: Record<string, unknown> = {}): Overrides => ({
 });
 const UNLISTED_URL = "/sample/memo/m1";
 const DECISION = { name: "D-1", kindTitle: null };
+
+/** ID に `#` を含む文書 2 件をサイドバーに並べ、その 2 件以外のパスには 404 を返却する */
+const HASH_DOCS = [
+  { title: "ルール 0", path: "rules/rules.yaml#0" },
+  { title: "ルール 1", path: "rules/rules.yaml#1" },
+];
+const withHashDocs: Overrides = {
+  document: ({ path }) => {
+    const doc = HASH_DOCS.find((item) => item.path === path);
+    if (!doc) return problem(404, { missing: "doc", value: path });
+    return {
+      body: documentResponse({
+        path,
+        name: doc.title,
+        tabs: [
+          {
+            title: "ルール索引",
+            active: true,
+            items: HASH_DOCS.map((item) => ({ kind: "page" as const, ...item, items: [], change: null })),
+          },
+        ],
+      }),
+    };
+  },
+};
 
 const seed = async (page: Page, rows: SeedComment[]) => {
   await page.addInitScript((value) => {
@@ -259,14 +284,27 @@ test.describe("トップバー", () => {
     await expect(page.getByRole("dialog", { name: "文書の一覧" })).toBeVisible();
   });
 
-  // `colorSchemeToggle` で明暗を切り替え、ブラウザに保存する（正常系）
+  // `colorSchemeToggle` で明暗を OS に従う → ライト → ダーク → OS に従うの順で切り替え、ブラウザに保存する（正常系）
   test("topbar_color_scheme_toggle", async ({ page }) => {
+    // 準備（OS の明暗をダークにして、OS に従う状態とライト・ダークに固定した状態を区別する）
+    await page.emulateMedia({ colorScheme: "dark" });
     await openDoc(page);
-    const toggle = page.getByRole("button", { name: "明暗を固定する" });
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
-    const stored = await page.evaluate(() => localStorage.getItem("dev-docs:v1:shared:preferences"));
-    expect(stored).toContain('"colorScheme":"dark"');
+    const banner = page.getByRole("banner");
+    const html = page.locator("html");
+    const stored = () =>
+      page.evaluate(() => localStorage.getItem("dev-docs:v1:shared:preferences"));
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
+    // 実行・検証
+    await banner.getByRole("button", { name: "明暗: OS に従う（押すとライト）" }).click();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "light");
+    expect(await stored()).toContain('"colorScheme":"light"');
+    await banner.getByRole("button", { name: "明暗: ライト（押すとダーク）" }).click();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
+    expect(await stored()).toContain('"colorScheme":"dark"');
+    await banner.getByRole("button", { name: "明暗: ダーク（押すと OS に従う）" }).click();
+    await expect(banner.getByRole("button", { name: "明暗: OS に従う（押すとライト）" })).toBeVisible();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
+    expect(await stored()).toContain('"colorScheme":"auto"');
   });
 
   // 配信中の配信元だけをメニューに並べ、書き込み権限を添える（正常系）
@@ -362,6 +400,30 @@ test.describe("文書の一覧", () => {
     await expect(page).toHaveURL(/\/sample\/docs\/doc-2\?rev=develop&base=7c0aa11$/);
   });
 
+  // page のクリックで、ID に `#` を含む文書を開く（正常系）
+  test("sidebar_click_when_path_has_hash", async ({ page }) => {
+    // 準備
+    const api = await openDoc(page, "/sample/rules/rules.yaml%230", withHashDocs);
+    // 実行
+    await page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "ルール 1" }).click();
+    // 検証
+    await expect(page).toHaveURL(/\/sample\/rules\/rules\.yaml%231$/);
+    await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "ルール 1" })).toBeVisible();
+    expect(api.callsOf("document").at(-1)?.request.path).toBe("rules/rules.yaml#1");
+  });
+
+  // ID に `#` を含む文書の URL を直接開くと、その文書を出して現在地にする（正常系）
+  test("open_url_when_path_has_hash", async ({ page }) => {
+    // 実行
+    const api = await openDoc(page, "/sample/rules/rules.yaml%230", withHashDocs);
+    // 検証
+    await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "ルール 0" })).toBeVisible();
+    await expect(
+      page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "ルール 0" }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(api.callsOf("document")[0]?.request.path).toBe("rules/rules.yaml#0");
+  });
+
   // 削除された page は rev を base にして base を解除した文書を開く（正常系）
   test("sidebar_click_when_deleted", async ({ page }) => {
     await openDoc(page, "/sample/docs/doc-1?rev=develop&base=7c0aa11", { document: withDiff });
@@ -385,7 +447,7 @@ test.describe("文書の変化のマーカー", () => {
     await expect(list.getByRole("img", { name: "変更" })).toHaveCount(1);
     await expect(list.getByRole("img", { name: "追加" })).toHaveCount(1);
     await expect(list.getByRole("img", { name: "削除" })).toHaveCount(1);
-    await expect(list.getByText("文書 3")).toHaveClass(/line-through/);
+    await expect(list.getByText("文書 3")).toHaveCSS("text-decoration-line", "line-through");
   });
 
   // base が無いときは出さない（正常系）
@@ -697,7 +759,7 @@ test.describe("パンくず", () => {
   test("breadcrumb", async ({ page }) => {
     await openDoc(page);
     const crumb = page.getByRole("navigation", { name: "パンくず" });
-    await expect(crumb.getByRole("listitem")).toHaveText(["sample", "規約", "設計", "文書 1"]);
+    await expect(crumb.locator(".mantine-Breadcrumbs-breadcrumb")).toHaveText(["sample", "規約", "設計", "文書 1"]);
     await expect(crumb.getByRole("link")).toHaveText(["sample", "規約"]);
     await expect(crumb.getByText("文書 1")).toHaveAttribute("aria-current", "page");
   });
@@ -720,7 +782,7 @@ test.describe("パンくず", () => {
   test("breadcrumb_when_nested_group", async ({ page }) => {
     await openDoc(page, "/sample/docs/deep", { document: withGroups });
     const crumb = page.getByRole("navigation", { name: "パンくず" });
-    await expect(crumb.getByRole("listitem")).toHaveText(["sample", "規約", "L1", "L2", "L3", "L4", "深い文書"]);
+    await expect(crumb.locator(".mantine-Breadcrumbs-breadcrumb")).toHaveText(["sample", "規約", "L1", "L2", "L3", "L4", "深い文書"]);
     await expect(crumb.getByRole("link")).toHaveText(["sample", "規約"]);
     await expect(crumb.getByText("深い文書")).toHaveAttribute("aria-current", "page");
   });
@@ -732,7 +794,7 @@ test.describe("パンくず", () => {
     });
     await page.getByRole("button", { name: "空" }).click();
     const crumb = page.getByRole("navigation", { name: "パンくず" });
-    await expect(crumb.getByRole("listitem")).toHaveText(["sample", "空"]);
+    await expect(crumb.locator(".mantine-Breadcrumbs-breadcrumb")).toHaveText(["sample", "空"]);
     await expect(crumb.getByRole("link")).toHaveText(["sample"]);
     await expect(crumb.getByText("空")).toHaveAttribute("aria-current", "page");
   });
@@ -741,7 +803,7 @@ test.describe("パンくず", () => {
   test("breadcrumb_when_unlisted", async ({ page }) => {
     await openDoc(page, UNLISTED_URL, unlisted());
     const crumb = page.getByRole("navigation", { name: "パンくず" });
-    await expect(crumb.getByRole("listitem")).toHaveText(["sample", "メモ", "メモ 1"]);
+    await expect(crumb.locator(".mantine-Breadcrumbs-breadcrumb")).toHaveText(["sample", "メモ", "メモ 1"]);
     await expect(crumb.getByRole("link")).toHaveText(["sample"]);
     await expect(crumb.getByText("メモ 1")).toHaveAttribute("aria-current", "page");
   });
@@ -750,7 +812,7 @@ test.describe("パンくず", () => {
   test("breadcrumb_when_no_kind_title", async ({ page }) => {
     await openDoc(page, "/sample/_decisions/D-1", unlisted(DECISION));
     const crumb = page.getByRole("navigation", { name: "パンくず" });
-    await expect(crumb.getByRole("listitem")).toHaveText(["sample", "D-1"]);
+    await expect(crumb.locator(".mantine-Breadcrumbs-breadcrumb")).toHaveText(["sample", "D-1"]);
     await expect(crumb.getByText("D-1")).toHaveAttribute("aria-current", "page");
   });
 });
@@ -801,7 +863,7 @@ test.describe("文書の情報", () => {
     const main = page.getByRole("main");
     await expect(main.locator("header").getByText("規約", { exact: true })).toBeVisible();
     await expect(main.locator("header code")).toHaveText("docs/doc-1");
-    await expect(main.locator("header code")).toHaveClass(/font-mono/);
+    await expect(main.locator("header code")).toHaveCSS("font-family", /monospace/);
     const time = main.locator("time");
     await expect(time).toHaveText("更新 10/26 14:40 JST");
     await expect(time).toHaveAttribute("datetime", "2026-10-26T05:40:00Z");
@@ -864,8 +926,8 @@ test.describe("差分の案内", () => {
   test("diff_banner_visible", async ({ page }) => {
     await openDoc(page, "/sample/docs/doc-1?base=7c0aa11", { document: withDiff });
     const banner = page.getByRole("region", { name: "差分" });
-    await expect(banner.getByRole("combobox", { name: "比較元" })).toContainText("7c0aa11");
-    await expect(banner.getByRole("combobox", { name: "比較先" })).toContainText("develop");
+    await expect(banner.getByRole("combobox", { name: "比較元" })).toHaveValue(/7c0aa11/);
+    await expect(banner.getByRole("combobox", { name: "比較先" })).toHaveValue(/develop/);
     await expect(banner.getByRole("button", { name: "差分の強調を解除" })).toBeVisible();
   });
 
@@ -914,7 +976,7 @@ test.describe("比較先の選択", () => {
   test("head_select", async ({ page }) => {
     await openDoc(page, "/sample/docs/doc-1?base=7c0aa11", { document: withDiff });
     const select = page.getByRole("combobox", { name: "比較先" });
-    await expect(select).toContainText("develop");
+    await expect(select).toHaveValue(/develop/);
     await select.click();
     await page.getByRole("option", { name: "v0.1.0" }).click();
     await expect(page).toHaveURL(/rev=v0\.1\.0/);
@@ -1257,6 +1319,48 @@ test.describe("本文", () => {
     expect(await page.evaluate(() => (window as unknown as { __spa?: boolean }).__spa)).toBe(true);
   });
 
+  // 別の配信元の文書へのリンクは、画面を再読み込みせず、rev と base を引き継がずにその配信元の文書を開く（正常系）
+  test("body_foreign_link", async ({ page }) => {
+    // 準備
+    const markdown = ["# 文書 1", "", "## 概要", "", "[plain の文書](/plain/docs/p1.yaml)", ""].join("\n");
+    const api = await openRendered(page, "/sample/docs/doc-1?rev=develop&base=old", {
+      document: ({ source, path }) => ({
+        body: documentResponse({
+          source,
+          path,
+          ...(source === "plain" ? { name: "plain の文書 1" } : { markdown }),
+        }),
+      }),
+    });
+    await page.evaluate(() => {
+      (window as unknown as { __spa: boolean }).__spa = true;
+    });
+    // 実行
+    await page.getByRole("link", { name: "plain の文書", exact: true }).click();
+    // 検証
+    await expect(page).toHaveURL(/\/plain\/docs\/p1\.yaml$/);
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText("plain の文書 1");
+    const requested = api.callsOf("document").at(-1)?.request;
+    expect(requested?.source).toBe("plain");
+    expect(requested?.query.get("ref")).toBeNull();
+    expect(requested?.query.get("diff")).toBeNull();
+    expect(await page.evaluate(() => (window as unknown as { __spa?: boolean }).__spa)).toBe(true);
+  });
+
+  // 画面の API（/_api/）を指す本文のリンクでは、画面を移らない（正常系）
+  test("body_api_link", async ({ page }) => {
+    // 準備
+    const markdown = ["# 文書 1", "", "## 概要", "", "[画像](/_api/sources/sample/files/docs/a.png)", ""].join("\n");
+    await openRendered(page, "/sample/docs/doc-1?rev=develop", {
+      document: ({ source, path }) => ({ body: documentResponse({ source, path, markdown }) }),
+    });
+    // 実行
+    await page.getByRole("link", { name: "画像", exact: true }).click();
+    // 検証
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-1\?rev=develop$/);
+    await expect(page.getByRole("heading", { level: 2, name: "概要" })).toBeVisible();
+  });
+
   // 外の URL は別のタブで開く（正常系）
   test("body_external_link", async ({ page, context }) => {
     // 準備
@@ -1269,6 +1373,26 @@ test.describe("本文", () => {
     await page.getByRole("link", { name: "公式" }).click();
     // 検証
     expect((await popup).url()).toBe("https://example.com/");
+  });
+
+  // 文書の取得が GitHub の URL に書き換えた、配信していない先への相対リンクは別のタブで開き、文書の画面はそのままにする（正常系）
+  test("body_unserved_link", async ({ page, context }) => {
+    // 準備
+    const url = "https://github.com/shuhei1101/dev-docs/blob/0123456789abcdef0123456789abcdef01234567/project-index.yaml";
+    await context.route("https://github.com/**", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<title>github</title>" }),
+    );
+    const markdown = ["# 文書 1", "", "## 概要", "", `[配信元の設定ファイル](${url})`, ""].join("\n");
+    await openRendered(page, "/sample/docs/doc-1?rev=develop", {
+      document: ({ source, path }) => ({ body: documentResponse({ source, path, markdown }) }),
+    });
+    // 実行
+    const popup = page.waitForEvent("popup");
+    await page.getByRole("main").getByRole("link", { name: "配信元の設定ファイル" }).click();
+    // 検証
+    expect((await popup).url()).toBe(url);
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-1\?rev=develop$/);
+    await expect(page.getByRole("heading", { level: 2, name: "概要" })).toBeVisible();
   });
 
   // mdmark が Mermaid の図の click のノードをリンクにしたものも、本文のリンクと同じく rev を保って開く（正常系）
@@ -1345,6 +1469,169 @@ test.describe("本文", () => {
     await expect(page.locator(".mdmark .mdmark-pin")).not.toHaveCount(0);
     await expect(page.locator(".mdmark .is-pinned-col")).toHaveCount(0);
     await expect(page.locator('.mdmark .mdmark-pin[aria-pressed="true"]')).toHaveCount(0);
+  });
+});
+
+const FILLER = "段落の本文。\n\n".repeat(60);
+const DOC_2_URL = "/sample/docs/doc-2";
+
+/**
+ * 項目の見出しへの移動を確認する文書 2 件。
+ * 文書 2 は変換スクリプトの文書で、分類の見出し `詳細の手順` と項目 `detail-01` の見出しが同じ文字になる
+ */
+const withItemHeadings: Overrides = {
+  document: ({ path, query }) => ({
+    body:
+      path === "docs/doc-2"
+        ? documentResponse({
+            path,
+            ref: query.get("ref") ?? "develop",
+            name: "文書 2",
+            markdown: [
+              "# 文書 2",
+              "",
+              "## 詳細の手順",
+              "",
+              "### 準備",
+              "",
+              "[同じ文書の項目](./doc-2#detail-01)",
+              "",
+              FILLER,
+              "[同じ文書の無い項目](./doc-2#none)",
+              "",
+              "### 詳細の手順",
+              "",
+              FILLER,
+              "## 閉じた節",
+              '<!-- section: {"open": false} -->',
+              "",
+              "### 閉じた項目",
+              "",
+              "閉じた項目の本文",
+              "",
+              FILLER,
+            ].join("\n"),
+            itemAnchors: {
+              "prepare-01": "準備",
+              "detail-01": "詳細の手順-1",
+              "closed-01": "閉じた項目",
+            },
+          })
+        : documentResponse({
+            path,
+            ref: query.get("ref") ?? "develop",
+            markdown: [
+              "# 文書 1",
+              "",
+              "## 概要",
+              "",
+              FILLER,
+              "[別の文書の項目](./doc-2#detail-01)",
+              "",
+              `[別の文書の見出し](./doc-2#${encodeURIComponent("詳細の手順-1")})`,
+              "",
+              "[別の文書の無い項目](./doc-2#none)",
+              "",
+            ].join("\n"),
+          }),
+  }),
+};
+
+const bodyArea = (page: Page) => page.locator('[data-scroll-restoration-id="doc-body"]');
+const bodyTop = (page: Page) => bodyArea(page).evaluate((element) => element.scrollTop);
+/** 見出しの ID で本文の見出しを引く */
+const headingOf = (page: Page, id: string) => page.locator(`.mdmark [id="${id}"]`);
+/** URL の `#` 以降（デコードした値） */
+const hashOf = (page: Page) => decodeURIComponent(new URL(page.url()).hash.slice(1));
+const historyLength = (page: Page) => page.evaluate(() => window.history.length);
+
+test.describe("本文の見出しへの移動", () => {
+  // 項目を指すリンクで別の文書を開くと、rev を保ち、履歴を 1 件だけ増やして、その項目の見出しへ移る（正常系）
+  test("body_item_link", async ({ page }) => {
+    // 準備
+    await openRendered(page, "/sample/docs/doc-1?rev=develop", withItemHeadings);
+    const before = await historyLength(page);
+    // 実行
+    await page.getByRole("link", { name: "別の文書の項目", exact: true }).click();
+    // 検証
+    await expect.poll(() => hashOf(page)).toBe("詳細の手順-1");
+    expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(`${DOC_2_URL}?rev=develop`);
+    await expect(headingOf(page, "詳細の手順-1")).toBeInViewport();
+    await expect(headingOf(page, "詳細の手順")).not.toBeInViewport();
+    expect(await historyLength(page)).toBe(before + 1);
+  });
+
+  // 見出しの ID を指すリンクで別の文書を開くと、`#` 以降を保ってその見出しへ移る（正常系）
+  test("body_heading_link", async ({ page }) => {
+    // 準備
+    await openRendered(page, "/sample/docs/doc-1", withItemHeadings);
+    // 実行
+    await page.getByRole("link", { name: "別の文書の見出し", exact: true }).click();
+    // 検証
+    await expect(headingOf(page, "詳細の手順-1")).toBeInViewport();
+    await expect(headingOf(page, "詳細の手順")).not.toBeInViewport();
+    expect(new URL(page.url()).pathname).toBe(DOC_2_URL);
+    expect(hashOf(page)).toBe("詳細の手順-1");
+  });
+
+  // 開いている文書の別の項目を指すリンクでも、その項目の見出しへ移る（正常系）
+  test("body_item_link_when_same_doc", async ({ page }) => {
+    // 準備
+    await openDoc(page, DOC_2_URL, withItemHeadings);
+    await expect(headingOf(page, "準備")).toBeInViewport();
+    await expect(headingOf(page, "詳細の手順-1")).not.toBeInViewport();
+    // 実行
+    await page.getByRole("link", { name: "同じ文書の項目", exact: true }).click();
+    // 検証
+    await expect.poll(() => hashOf(page)).toBe("詳細の手順-1");
+    await expect(headingOf(page, "詳細の手順-1")).toBeInViewport();
+    await expect(headingOf(page, "準備")).not.toBeInViewport();
+  });
+
+  // 項目を指す URL を直接開くと、履歴を増やさずに、囲む閉じた節を開いてその項目の見出しへ移る（正常系）
+  test("open_url_when_item_in_closed_section", async ({ page }) => {
+    // 準備
+    await openRendered(page, "/sample/docs/doc-1", withItemHeadings);
+    const before = await historyLength(page);
+    // 実行
+    await page.goto(`${DOC_2_URL}#closed-01`);
+    // 検証
+    await expect.poll(() => hashOf(page)).toBe("閉じた項目");
+    await expect(headingOf(page, "閉じた項目")).toBeInViewport();
+    await expect(page.getByText("閉じた項目の本文", { exact: true })).toBeVisible();
+    expect(await historyLength(page)).toBe(before + 1);
+  });
+
+  // 指す見出しが無いリンクで別の文書を開くと、その文書の先頭を出す（正常系）
+  test("body_item_link_when_missing", async ({ page }) => {
+    // 準備
+    await openRendered(page, "/sample/docs/doc-1", withItemHeadings);
+    const link = page.getByRole("link", { name: "別の文書の無い項目", exact: true });
+    await link.scrollIntoViewIfNeeded();
+    expect(await bodyTop(page)).toBeGreaterThan(0);
+    // 実行
+    await link.click();
+    // 検証
+    await expect(headingOf(page, "準備")).toBeInViewport();
+    await expect.poll(() => bodyTop(page)).toBe(0);
+    expect(new URL(page.url()).pathname).toBe(DOC_2_URL);
+    expect(hashOf(page)).toBe("none");
+  });
+
+  // 開いている文書の無い見出しを指すリンクでは、位置を変えない（正常系）
+  test("body_item_link_when_missing_in_same_doc", async ({ page }) => {
+    // 準備
+    await openDoc(page, DOC_2_URL, withItemHeadings);
+    const link = page.getByRole("link", { name: "同じ文書の無い項目", exact: true });
+    await link.scrollIntoViewIfNeeded();
+    const before = await bodyTop(page);
+    expect(before).toBeGreaterThan(0);
+    // 実行
+    await link.click();
+    // 検証
+    await expect.poll(() => hashOf(page)).toBe("none");
+    await expect(link).toBeInViewport();
+    expect(await bodyTop(page)).toBe(before);
   });
 });
 
@@ -1664,6 +1951,54 @@ test.describe("目次", () => {
     const bottom = await tabsBottom(page);
     expect((await boxOf(page.locator(".mdmark-side-toc"))).y).toBeGreaterThanOrEqual(bottom);
   });
+
+  /** 本文の最初に置くブロック */
+  const FIRST_BLOCKS = {
+    heading: "## 導入",
+    paragraph: "文書の画面から本文を編集する決まりを定め、本文を編集するときに参照する。編集のボタンは見出しの右に並べます。",
+    table: "| 項目 | 本文を編集するときに確認する人 |\n| --- | --- |\n| 変更履歴 | planner |",
+  } as const;
+
+  /** 要素の中の文字の矩形（文字のノードごとの `Range.getClientRects()`） */
+  const textRectsOf = (locator: Locator) =>
+    locator.evaluate((element) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const rects: { x: number; y: number; width: number; height: number }[] = [];
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        if (node.textContent?.trim() === "") continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) {
+          if (rect.width > 0 && rect.height > 0) rects.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+        }
+      }
+      return rects;
+    });
+
+  // 画面幅が 48rem 未満では、本文の最初のブロックが見出し・段落・表のどれでも、目次を出すボタンを本文の文字に重ねない（正常系）
+  for (const [kind, first] of Object.entries(FIRST_BLOCKS)) {
+    test(`toc_toggle_not_over_text_when_narrow_${kind}`, async ({ page }) => {
+      // 準備
+      await page.setViewportSize({ width: 390, height: 844 });
+      // 実行
+      await openDoc(page, "/sample/docs/doc-1", {
+        document: ({ path }) => ({ body: documentResponse({ path, markdown: `${first}\n\n## 概要\n\n文書 1 の本文です。\n` }) }),
+      });
+      await expect(page.getByRole("heading", { level: 2, name: "概要" })).toBeVisible();
+      // 検証
+      const toggle = await boxOf(page.locator(".mdmark-side-toc-toggle"));
+      const rects = await textRectsOf(page.locator(".mdmark > .mdmark-content > :first-child").first());
+      expect(rects.length).toBeGreaterThan(0);
+      const overlapped = rects.filter(
+        (rect) =>
+          rect.x < toggle.x + toggle.width &&
+          toggle.x < rect.x + rect.width &&
+          rect.y < toggle.y + toggle.height &&
+          toggle.y < rect.y + rect.height,
+      );
+      expect(overlapped).toEqual([]);
+    });
+  }
 });
 
 test.describe("コメントの追加", () => {
@@ -1777,6 +2112,49 @@ test.describe("コメントのパネルを閉じる", () => {
     await openDoc(page);
     const toggle = page.getByRole("button", { name: /^コメント \d+ 件$/ });
     await toggle.click();
+    await expect(panel(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toHaveCount(0);
+    await expect(toggle).toBeFocused();
+  });
+
+  // ポインターを乗せたボタンのツールチップが出ていても、Esc 1 回でパネルを閉じる（正常系）
+  test("panel_close_by_escape_with_hover_tooltip", async ({ page }) => {
+    await openDoc(page);
+    const toggle = page.getByRole("button", { name: /^コメント \d+ 件$/ });
+    await toggle.click();
+    await expect(panel(page)).toBeVisible();
+    await expect(page.getByRole("tooltip", { name: "コメント" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toHaveCount(0);
+    await expect(toggle).toBeFocused();
+  });
+
+  // キーボードで開き、フォーカスによるツールチップが出ていても、Esc 1 回でパネルを閉じる（正常系）
+  test("panel_close_by_escape_with_focus_tooltip", async ({ page }) => {
+    await openDoc(page);
+    const toggle = page.getByRole("button", { name: /^コメント \d+ 件$/ });
+    // キーボードの操作の後のフォーカスにする（ツールチップは :focus-visible のときに出る）
+    await page.keyboard.press("Tab");
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(panel(page)).toBeVisible();
+    await expect(page.getByRole("tooltip", { name: "コメント" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toHaveCount(0);
+    await expect(toggle).toBeFocused();
+  });
+
+  // フォーカスがパネルの中にあり、ボタンのツールチップが出ていても、Esc 1 回でパネルを閉じる（正常系）
+  test("panel_close_by_escape_in_panel_with_tooltip", async ({ page }) => {
+    await openDoc(page);
+    const toggle = page.getByRole("button", { name: /^コメント \d+ 件$/ });
+    await toggle.click();
+    await panel(page).getByRole("button", { name: "閉じる" }).focus();
+    // ボタンからフォーカスが外れるとツールチップが閉じるため、ポインターを乗せ直して出す
+    await page.mouse.move(0, 0);
+    await toggle.hover();
+    await expect(page.getByRole("tooltip", { name: "コメント" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(panel(page)).toHaveCount(0);
     await expect(toggle).toBeFocused();
@@ -2448,6 +2826,35 @@ test.describe("レビュー中のボタン", () => {
     await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);
   });
+
+  // ツールチップが CSS で非表示の画面幅でも、ツールチップの遅延の後の Esc 1 回でパネルを閉じる（正常系）
+  test("open_pending_panel_with_hidden_tooltip", async ({ page }) => {
+    await openDoc(page);
+    const button = page.getByRole("button", { name: /^レビュー中( \d+ 件)?$/ });
+    await button.click();
+    const panel = page.getByRole("dialog", { name: "レビュー中" });
+    await expect(panel).toBeVisible();
+    const tooltip = page.getByRole("tooltip", { includeHidden: true });
+    await expect(tooltip).toHaveCount(1);
+    await expect(tooltip).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(button).toBeFocused();
+  });
+
+  // ツールチップが表示される画面幅でも、Esc 1 回でパネルを閉じる（正常系）
+  test("open_pending_panel_with_tooltip", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 800 });
+    await openDoc(page);
+    const button = page.getByRole("button", { name: /^レビュー中( \d+ 件)?$/ });
+    await button.click();
+    const panel = page.getByRole("dialog", { name: "レビュー中" });
+    await expect(panel).toBeVisible();
+    await expect(page.getByRole("tooltip", { name: "レビュー中" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(button).toBeFocused();
+  });
 });
 
 test.describe("検索から除外のマーカー", () => {
@@ -2579,14 +2986,14 @@ const openEditable = async (
   await page.route("**/_api/sources/sample/commits", async (route) => {
     const body = route.request().postDataJSON() as Record<string, unknown>;
     env.commits.push(body);
-    const edits = (body.edits as { key: string }[]) ?? [];
+    const edits = (body["edits"] as { key: string }[]) ?? [];
     await route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        applied: body.dryRun !== true,
+        applied: body["dryRun"] !== true,
         results: edits.map((item) => ({ key: item.key, status: "updated", version: "v2", diff: `+${item.key}` })),
-        commit: body.dryRun === true ? null : { sha: "0a1b2c3d4e5f", branch: "develop", retried: false },
+        commit: body["dryRun"] === true ? null : { sha: "0a1b2c3d4e5f", branch: "develop", retried: false },
       }),
     });
   });
@@ -2634,10 +3041,10 @@ test.describe("編集の方式の切り替え", () => {
   // YAML の文書は 2 つの方式を出し、今の方式を押した状態にして、押すと方式を切り替える（正常系）
   test("edit_mode_toggle", async ({ page }) => {
     await openEditable(page, `${RULE_URL}?edit=fields`);
-    const group = page.getByRole("group", { name: "編集の方式" });
-    await expect(group.getByRole("button", { name: "表示した場所で修正" })).toHaveAttribute("aria-pressed", "true");
-    await expect(group.getByRole("button", { name: "ファイル全体" })).toHaveAttribute("aria-pressed", "false");
-    await group.getByRole("button", { name: "ファイル全体" }).click();
+    const group = page.getByRole("radiogroup", { name: "編集の方式" });
+    await expect(group.getByRole("radio", { name: "表示した場所で修正" })).toBeChecked();
+    await expect(group.getByRole("radio", { name: "ファイル全体" })).not.toBeChecked();
+    await group.getByText("ファイル全体", { exact: true }).click();
     await expect(page).toHaveURL(/edit=file/);
     await expect(page.getByRole("textbox", { name: "docs/rule/rule-sample.yaml" })).toBeVisible();
   });
@@ -2646,15 +3053,15 @@ test.describe("編集の方式の切り替え", () => {
   test("edit_mode_toggle_disabled", async ({ page }) => {
     await openEditable(page, `${RULE_URL}?edit=fields`);
     await editInline(page, "説明", "修正後の説明");
-    const group = page.getByRole("group", { name: "編集の方式" });
-    await expect(group.getByRole("button", { name: "ファイル全体" })).toBeDisabled();
+    const group = page.getByRole("radiogroup", { name: "編集の方式" });
+    await expect(group.getByRole("radio", { name: "ファイル全体" })).toBeDisabled();
     await expect(page.getByText("表示した場所で修正の変更をコミットするか元に戻すと切り替えられます。")).toBeVisible();
   });
 
   // Markdown の文書には方式の切り替えを出さない（正常系）
   test("edit_mode_toggle_markdown", async ({ page }) => {
     await openEditable(page, `${GUIDE_URL}?edit=file`);
-    await expect(page.getByRole("group", { name: "編集の方式" })).toHaveCount(0);
+    await expect(page.getByRole("radiogroup", { name: "編集の方式" })).toHaveCount(0);
   });
 });
 
@@ -2733,6 +3140,30 @@ test.describe("表のセルの入力欄", () => {
   });
 });
 
+/** 下から出し終える（パネルの下端が画面の下端にそろう）まで待つ */
+const waitSlidIn = async (page: Page, sheet: Locator) =>
+  expect
+    .poll(async () => {
+      const box = await boxOf(sheet);
+      return Math.abs(box.y + box.height - viewportOf(page).height) <= 1;
+    })
+    .toBe(true);
+
+/**
+ * 狭い幅の Markdown の項目のパネルが、見出しの行を上限（画面の高さの 75%）に収める最も低い画面の高さ。
+ * 高い画面で開いて、パネルの高さからスクロールする本文の領域の高さを除いた見出しの行の高さから求める
+ */
+const fieldPanelSwitchHeight = async (page: Page) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
+  const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
+  await expect(sheet.getByRole("textbox", { name: "本文" })).toBeVisible();
+  const fixed = (await boxOf(sheet)).height - (await boxOf(sheet.locator(".mantine-Drawer-body"))).height;
+  await sheet.getByRole("button", { name: "閉じる" }).click();
+  await expect(sheet).toHaveCount(0);
+  return Math.ceil(fixed / 0.75);
+};
+
 test.describe("Markdown の項目のパネル", () => {
   // Markdown の項目はパネルのエディタで修正し、プレビューを出し、元に戻すで取り消して、Esc で閉じる（正常系）
   test("markdown_field_panel", async ({ page }) => {
@@ -2755,6 +3186,21 @@ test.describe("Markdown の項目のパネル", () => {
     await expect(open).toBeFocused();
   });
 
+  // トップバーのボタンのツールチップが出ていても、エディタで押した Esc 1 回でパネルを閉じる（正常系）
+  test("markdown_field_panel_close_with_tooltip", async ({ page }) => {
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    const open = page.getByRole("button", { name: "overview の 本文 を編集" });
+    await open.click();
+    const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
+    await expect(sheet.getByRole("textbox", { name: "本文" })).toBeFocused();
+    // 項目の編集ボタンはパネルに覆われるため、覆われないトップバーのボタンにポインターを乗せる
+    await page.getByRole("button", { name: /^コメント \d+ 件$/ }).hover();
+    await expect(page.getByRole("tooltip", { name: "コメント" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(open).toBeFocused();
+  });
+
   // 画面幅が 48rem 未満では画面の高さの 75% 以内で、見出しを残してエディタとプレビューをスクロールする（正常系）
   test("markdown_field_panel_narrow", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -2762,6 +3208,7 @@ test.describe("Markdown の項目のパネル", () => {
     await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
     const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
     await expect(sheet.getByRole("textbox", { name: "本文" })).toBeVisible();
+    await waitSlidIn(page, sheet);
     const box = await boxOf(sheet);
     expect(box.height).toBeLessThanOrEqual(844 * 0.75 + 1);
     expect(box.y + box.height).toBeGreaterThanOrEqual(843);
@@ -2770,15 +3217,40 @@ test.describe("Markdown の項目のパネル", () => {
     expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   });
 
+  // コードブロックを持つ長い値をプレビューしても、見出しの下の領域だけをスクロールし、パネル全体の縦のスクロールバーを出さない（正常系）
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`markdown_field_panel_scroll_${String(viewport.width)}`, async ({ page }) => {
+      // 準備
+      await page.setViewportSize(viewport);
+      await openEditable(page, `${RULE_URL}?edit=fields`);
+      await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
+      const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
+      // 実行
+      await sheet
+        .getByRole("textbox", { name: "本文" })
+        .fill(`${"本文の段落です。\n\n".repeat(60)}\`\`\`python\nprint(1)\n\`\`\`\n`);
+      await expect(sheet.locator(".mdmark-code-status")).toBeAttached();
+      // 検証
+      const overflow = (locator: Locator) => locator.evaluate((el) => el.scrollHeight - el.clientHeight);
+      await expect.poll(() => overflow(sheet.locator(".mantine-Drawer-body"))).toBeGreaterThan(0);
+      expect(await overflow(sheet)).toBeLessThanOrEqual(1);
+    });
+  }
+
   // 見出しが 75% に収まる最も低い高さでは、パネル全体をスクロールせずに見出しを残す（境界値）
   test("markdown_field_panel_above_switch", async ({ page }) => {
     await openEditable(page, `${RULE_URL}?edit=fields`);
-    await page.setViewportSize({ width: 390, height: 104 });
+    const height = (await fieldPanelSwitchHeight(page)) + 1;
+    await page.setViewportSize({ width: 390, height });
     await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
     const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
     await expect(sheet).toBeAttached();
+    await waitSlidIn(page, sheet);
     const box = await boxOf(sheet);
-    expect(box.height).toBeLessThanOrEqual(104 * 0.75 + 1);
+    expect(box.height).toBeLessThanOrEqual(height * 0.75 + 1);
     const title = await boxOf(sheet.getByRole("heading", { name: "overview の 本文 の編集" }));
     expect(title.y).toBeGreaterThanOrEqual(box.y - 1);
     expect(title.y + title.height).toBeLessThanOrEqual(box.y + box.height + 1);
@@ -2788,10 +3260,11 @@ test.describe("Markdown の項目のパネル", () => {
   // 見出しだけで 75% に収まらない高さでは、パネル全体をスクロールしてエディタへ届く（境界値）
   test("markdown_field_panel_below_switch", async ({ page }) => {
     await openEditable(page, `${RULE_URL}?edit=fields`);
-    await page.setViewportSize({ width: 390, height: 103 });
+    await page.setViewportSize({ width: 390, height: (await fieldPanelSwitchHeight(page)) - 2 });
     await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
     const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
     await expect(sheet).toBeAttached();
+    await waitSlidIn(page, sheet);
     expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
     const editor = sheet.getByRole("textbox", { name: "本文" });
     await editor.scrollIntoViewIfNeeded();
@@ -2885,11 +3358,30 @@ test.describe("レビュー中のパネル（文書の画面）", () => {
 });
 
 test.describe("本文のスクロール", () => {
-  /** 画面より長い本文 */
+  /** 画面より長く、末尾の近くにコードブロック（mdmark が絶対配置で読み上げ用の文字を描く）を持つ本文 */
   const LONG_BODY = `# 文書 1\n\n${Array.from(
     { length: 30 },
     (_, index) => `## 節 ${index + 1}\n\n${"本文の段落です。".repeat(40)}\n`,
-  ).join("\n")}`;
+  ).join("\n")}\n\`\`\`python\nprint(1)\n\`\`\`\n\n末尾の段落です。\n`;
+
+  /** 文書を開いて本文を末尾までスクロールし、末尾の段落を返却する */
+  const openAtEnd = async (page: Page, markdown: string) => {
+    await openDoc(page, "/sample/docs/doc-1", {
+      document: ({ path }) => ({ body: documentResponse({ path, markdown }) }),
+    });
+    const last = page.getByText("末尾の段落です。", { exact: true });
+    await expect(last).toBeAttached();
+    const scroll = page.locator("#doc-scroll");
+    await expect
+      .poll(() =>
+        scroll.evaluate((element) => {
+          element.scrollTo(0, element.scrollHeight);
+          return element.scrollTop > 0 && element.scrollHeight - element.clientHeight - element.scrollTop <= 1;
+        }),
+      )
+      .toBe(true);
+    return last;
+  };
 
   // 画面を表示領域の高さに収め、本文を末尾までスクロールしても画面全体の縦のスクロールバーを出さない（正常系）
   for (const viewport of [
@@ -2910,6 +3402,7 @@ test.describe("本文のスクロール", () => {
       await expect(
         page.getByRole("heading", { level: 2, name: /^節 1 / }),
       ).toBeVisible();
+      await expect(page.locator("#doc-scroll .mdmark-code-status")).toBeAttached();
       // 実行
       await scroll.evaluate((element) =>
         element.scrollTo(0, element.scrollHeight),
@@ -2930,7 +3423,38 @@ test.describe("本文のスクロール", () => {
         page.getByRole("navigation", { name: "文書の種類" }),
       ).toBeInViewport();
     });
+
+    // 本文を末尾までスクロールしても、「先頭へ戻る」ボタンを末尾の行より下に出し、行の長さによらず文字に重ねない（正常系）
+    test(`back_to_top_below_last_line_${String(viewport.width)}`, async ({ page }) => {
+      // 準備
+      await page.setViewportSize(viewport);
+      // 実行
+      const last = await openAtEnd(page, LONG_BODY);
+      // 検証
+      const button = page.getByRole("button", { name: "先頭へ戻る" });
+      await expect(button).toBeVisible();
+      const line = await boxOf(last);
+      expect(line.y + line.height).toBeLessThanOrEqual((await boxOf(button)).y);
+    });
   }
+
+  // 文書のマーカーで「先頭へ戻る」ボタンをオフにしても、末尾の余白を変えない（正常系）
+  test("body_bottom_space_without_back_to_top", async ({ page }) => {
+    // 準備
+    const bottomSpace = async (last: Locator) => {
+      const line = await boxOf(last);
+      const area = await boxOf(page.locator("#doc-scroll"));
+      return area.y + area.height - (line.y + line.height);
+    };
+    const body = LONG_BODY.replace("# 文書 1\n", "");
+    const expected = await bottomSpace(await openAtEnd(page, body));
+    await expect(page.getByRole("button", { name: "先頭へ戻る" })).toBeVisible();
+    // 実行
+    const last = await openAtEnd(page, `<!-- features: {"back-to-top": false} -->\n${body}`);
+    // 検証
+    await expect(page.locator(".mdmark-back-to-top")).toHaveCount(0);
+    expect(Math.abs((await bottomSpace(last)) - expected)).toBeLessThanOrEqual(1);
+  });
 });
 
 test.describe("文書の一覧の長い名前", () => {
@@ -3066,6 +3590,71 @@ test.describe("本文のスクロール位置", () => {
     await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
     await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBe(600);
   });
+
+  /** 項目へのリンクで開いた文書を、項目の見出しより上の 200px までスクロールする */
+  const openItemAndScrollUp = async (page: Page) => {
+    await openRendered(page, "/sample/docs/doc-1", withItemHeadings);
+    await page.getByRole("link", { name: "別の文書の項目", exact: true }).click();
+    await expect.poll(() => hashOf(page)).toBe("詳細の手順-1");
+    await expect(headingOf(page, "詳細の手順-1")).toBeInViewport();
+    // ルーターはスクロールのイベントを受けた領域の位置だけを保存するので、イベントが届くまで待つ
+    await bodyArea(page).evaluate(
+      (element) =>
+        new Promise<void>((resolve) => {
+          element.addEventListener("scroll", () => { resolve(); }, { once: true });
+          element.scrollTo({ top: 200 });
+        }),
+    );
+    await expect(headingOf(page, "詳細の手順-1")).not.toBeInViewport();
+  };
+
+  // 項目へのリンクで開いた文書に戻ると、URL が指す見出しより上にある、離れる前の位置に戻す（正常系）
+  test("body_scroll_restored_on_back_when_item_link", async ({ page }) => {
+    // 準備
+    await openItemAndScrollUp(page);
+    await page
+      .getByRole("navigation", { name: "文書の一覧" })
+      .getByRole("link", { name: "文書 1", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
+    await expect(page.getByRole("heading", { level: 2, name: "概要" })).toBeInViewport();
+    // 実行
+    await page.goBack();
+    // 検証
+    await expect(headingOf(page, "準備")).toBeAttached();
+    await expect.poll(() => bodyTop(page)).toBe(200);
+    await expect(headingOf(page, "詳細の手順-1")).not.toBeInViewport();
+    expect(hashOf(page)).toBe("詳細の手順-1");
+  });
+
+  // 項目へのリンクで開いた文書へ進んだときも、URL が指す見出しより、離れる前の位置を優先する（正常系）
+  test("body_scroll_restored_on_forward_when_item_link", async ({ page }) => {
+    // 準備
+    await openItemAndScrollUp(page);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
+    await expect(page.getByRole("link", { name: "別の文書の項目", exact: true })).toBeAttached();
+    // 実行
+    await page.goForward();
+    // 検証
+    await expect(headingOf(page, "準備")).toBeAttached();
+    await expect.poll(() => bodyTop(page)).toBe(200);
+    await expect(headingOf(page, "詳細の手順-1")).not.toBeInViewport();
+    expect(hashOf(page)).toBe("詳細の手順-1");
+  });
+
+  // 項目へのリンクで開いた文書を再読み込みしても、URL が指す見出しより、読み込む前の位置を優先する（正常系）
+  test("body_scroll_restored_on_reload_when_item_link", async ({ page }) => {
+    // 準備
+    await openItemAndScrollUp(page);
+    // 実行
+    await page.reload();
+    // 検証
+    await expect(headingOf(page, "準備")).toBeAttached();
+    await expect.poll(() => bodyTop(page)).toBe(200);
+    await expect(headingOf(page, "詳細の手順-1")).not.toBeInViewport();
+    expect(hashOf(page)).toBe("詳細の手順-1");
+  });
 });
 
 test.describe("離脱の警告", () => {
@@ -3097,5 +3686,182 @@ test.describe("離脱の警告", () => {
     await page.close({ runBeforeUnload: true });
 
     await expect.poll(() => dialogs).toContain("beforeunload");
+  });
+});
+
+/** 300 文字の値（画面設計の `overflow.unbounded` の要素に入れる長い値） */
+const LONG_300 = "長".repeat(300);
+
+/** 画面全体が横にはみ出していないか */
+const noPageOverflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+test.describe("文書のタイトル（狭い幅と長い値）", () => {
+  // 長いタイトル（300 文字）は折り返して全文を出し、画面を横にはみ出さない（正常系）
+  test("doc_title_when_long", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDoc(page, UNLISTED_URL, unlisted({ name: LONG_300 }));
+    const title = page.getByRole("main").getByRole("heading", { level: 1 });
+    await expect(title).toHaveText(LONG_300);
+    const box = await boxOf(title);
+    expect(box.height).toBeGreaterThan(100);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewportOf(page).width);
+    expect(await noPageOverflow(page)).toBe(true);
+  });
+
+  /** 390px で、編集していない文書の見出しの行のタイトルと `編集` のボタンが同じ行にあり、ボタンを縮めず 1 行で出すことを確かめる */
+  const expectTitleRowOneLine = async (page: Page) => {
+    const title = await boxOf(page.getByRole("main").getByRole("heading", { level: 1 }));
+    const button = page.getByRole("button", { name: "編集", exact: true });
+    const box = await boxOf(button);
+    expect(box.y).toBeLessThan(title.y + title.height);
+    expect(box.x).toBeGreaterThan(title.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewportOf(page).width);
+    // ボタンの文字が折り返さず 1 行で、ボタンの中に収まる
+    // アイコン（SVG）の矩形は数えず、文字のノードの行のみを数える
+    const lines = await button.evaluate((el) => {
+      const tops = new Set<number>();
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) if (rect.width > 0) tops.add(Math.round(rect.top));
+      }
+      return tops.size;
+    });
+    expect(lines).toBe(1);
+    expect(await button.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await noPageOverflow(page)).toBe(true);
+  };
+
+  // 390px の編集していない状態は、タイトルと `編集` のボタンを同じ行に並べ、ボタンを縮めず 1 行で出す（正常系）
+  test("doc_title_row_when_narrow", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openEditable(page, RULE_URL);
+    await expectTitleRowOneLine(page);
+  });
+
+  // 長いタイトル（300 文字）でも `編集` のボタンを縮めずタイトルと同じ行に残す（正常系）
+  test("doc_title_row_when_narrow_and_long", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDoc(page, UNLISTED_URL, unlisted({ name: LONG_300, edit: ruleEdit() }));
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText(LONG_300);
+    await expectTitleRowOneLine(page);
+  });
+
+  // 見出しの幅が 36rem 未満の編集中は、タイトルの行の下に操作の行を分け、操作を 1 行に並べる（正常系）
+  for (const mode of ["fields", "file"] as const) {
+    test(`doc_title_row_when_narrow_editing_${mode}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openEditable(page, `${RULE_URL}?edit=${mode}`);
+      const title = await boxOf(page.getByRole("main").getByRole("heading", { level: 1 }));
+      const toggle = await boxOf(page.getByRole("radiogroup", { name: "編集の方式" }));
+      const finish = await boxOf(page.getByRole("button", { name: "編集を終了" }));
+      expect(toggle.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
+      expect(Math.abs(toggle.y + toggle.height / 2 - (finish.y + finish.height / 2))).toBeLessThanOrEqual(2);
+      expect(finish.x + finish.width).toBeLessThanOrEqual(viewportOf(page).width);
+      expect(await noPageOverflow(page)).toBe(true);
+    });
+  }
+
+  // 広い幅の編集中は、タイトルと操作を同じ行に並べる（正常系）
+  test("doc_title_row_when_wide_editing", async ({ page }) => {
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    const title = await boxOf(page.getByRole("main").getByRole("heading", { level: 1 }));
+    const finish = await boxOf(page.getByRole("button", { name: "編集を終了" }));
+    expect(finish.y).toBeLessThan(title.y + title.height);
+    expect(finish.x).toBeGreaterThan(title.x);
+  });
+});
+
+test.describe("差分の案内（狭い幅と長い値）", () => {
+  const banner = (page: Page) => page.getByRole("region", { name: "差分" });
+  /** 要素の縦の中心 */
+  const middle = async (locator: Locator) => {
+    const box = await boxOf(locator);
+    return box.y + box.height / 2;
+  };
+
+  // 390px では `比較元`・`比較先` のラベルを出さず、2 つの選択欄と解除のボタンを 1 行に収める（正常系）
+  test("diff_banner_single_row_when_narrow", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDoc(page, "/sample/docs/doc-1?base=7c0aa11", { document: withDiff });
+    const region = banner(page);
+    await expect(region.getByText("比較元", { exact: true })).toBeHidden();
+    await expect(region.getByText("比較先", { exact: true })).toBeHidden();
+    const base = await middle(region.getByRole("combobox", { name: "比較元" }));
+    const head = await middle(region.getByRole("combobox", { name: "比較先" }));
+    const clear = await middle(region.getByRole("button", { name: "差分の強調を解除" }));
+    expect(Math.abs(base - head)).toBeLessThanOrEqual(2);
+    expect(Math.abs(base - clear)).toBeLessThanOrEqual(2);
+    expect(await region.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await noPageOverflow(page)).toBe(true);
+  });
+
+  // 広い幅ではラベルと文字の解除ボタンを出す（正常系）
+  test("diff_banner_labels_when_wide", async ({ page }) => {
+    await openDoc(page, "/sample/docs/doc-1?base=7c0aa11", { document: withDiff });
+    const region = banner(page);
+    await expect(region.getByText("比較元", { exact: true })).toBeVisible();
+    await expect(region.getByText("比較先", { exact: true })).toBeVisible();
+    await expect(region.getByRole("button", { name: "差分の強調を解除" })).toHaveText("差分の強調を解除");
+  });
+
+  // 狭い案内の解除はアイコンのみのボタンで、ホバーでツールチップを出し、押すと差分を解除する（正常系）
+  test("diff_clear_icon_only_when_narrow", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDoc(page, "/sample/docs/doc-1?base=7c0aa11", { document: withDiff });
+    const clear = banner(page).getByRole("button", { name: "差分の強調を解除" });
+    await expect(clear).toHaveText("");
+    await clear.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("差分の強調を解除");
+    await page.mouse.move(0, 0);
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+    await clear.focus();
+    await expect(page.getByRole("tooltip")).toHaveText("差分の強調を解除");
+    await clear.click();
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
+    await expect(banner(page)).toHaveCount(0);
+  });
+
+  // 長いリビジョンの名前（300 文字）は選択欄の中で省略し、案内を 1 行に保ち、全文は開いた選択肢で確認できる（正常系）
+  test("diff_select_when_long_ref", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDoc(page, `/sample/docs/doc-1?base=${LONG_300}`, { document: withDiff });
+    const region = banner(page);
+    const select = region.getByRole("combobox", { name: "比較元" });
+    await expect(select).toHaveValue(LONG_300);
+    expect(await select.evaluate((el) => getComputedStyle(el).textOverflow)).toBe("ellipsis");
+    expect(Math.abs((await middle(select)) - (await middle(region.getByRole("button", { name: "差分の強調を解除" }))))).toBeLessThanOrEqual(2);
+    expect(await noPageOverflow(page)).toBe(true);
+    await select.click();
+    await expect(page.getByRole("option", { name: LONG_300 })).toHaveCount(1);
+  });
+});
+
+test.describe("コメントのパネル（読み上げ名の時点）", () => {
+  // パネルの要素が DOM に入った時点から、見出しを指す読み上げ名を持つ（正常系）
+  test("panel_name_when_opening", async ({ page }) => {
+    await page.addInitScript(() => {
+      const recorded: (string | null)[] = [];
+      (window as unknown as { __dialogLabels: (string | null)[] }).__dialogLabels = recorded;
+      new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+          for (const node of mutation.addedNodes) {
+            if (!(node instanceof Element)) continue;
+            // mdmark が本文の中に描くダイアログ（表の設定など）は除外する
+            const dialog = node.matches('[role="dialog"]') ? node : node.querySelector('[role="dialog"]:not(.mdmark [role="dialog"])');
+            if (dialog !== null && dialog.closest(".mdmark") === null) recorded.push(dialog.getAttribute("aria-labelledby"));
+          }
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await seed(page, TWO_COMMENTS);
+    await openDoc(page);
+    await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
+    await expect(panel(page)).toBeVisible();
+    const first = await page.evaluate(() => (window as unknown as { __dialogLabels: (string | null)[] }).__dialogLabels[0] ?? null);
+    expect(first).not.toBeNull();
+    await expect(page.locator(`[id="${first as string}"]`)).toContainText("コメント");
   });
 });

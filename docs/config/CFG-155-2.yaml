@@ -66,9 +66,9 @@ settings:
     title: mdmark のバージョン
     file: settings.yaml
     type: str
-    default: develop
-    description: 画面が jsDelivr から読み込む mdmark のバージョン。既定は mdmark の develop の最新で、mdmark の develop の変更で画面が壊れたときは、タグか commit を記載して固定する
-    missing: 既定の `develop` を使用する
+    default: '`mdmark-version.ini` の 1 行目のタグ'
+    description: 画面が jsDelivr から読み込む mdmark のバージョン。既定は dev-docs が追従している mdmark のタグで、別のバージョンを使用する場合に記載する。タグは npm のパッケージ `@shuhei_nishikawa/mdmark`、`develop` と commit の SHA は GitHub のリポジトリの配布物を読み込む
+    missing: リポジトリの直下の `mdmark-version.ini` の 1 行目のタグを使用する。ファイルが無いか、1 行目がタグの形式（`v{x}.{y}.{z}`）でない場合は、起動が終了コード 2 で終わる
     reload: restart
     allowed: '`develop`・タグ（`v{x}.{y}.{z}`）・commit の SHA（7〜40 桁の 16 進数）'
   - key: sources

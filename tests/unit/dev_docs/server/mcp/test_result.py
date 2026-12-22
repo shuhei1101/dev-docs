@@ -67,7 +67,7 @@ def test_tool_error_when_validation() -> None:
     """引数の誤り（正常系）。"""
     # 準備
     with pytest.raises(ValidationError) as exc_info:
-        FormatRequest(format="x")  # type: ignore[arg-type]
+        FormatRequest(format="x")  # pyright: ignore[reportArgumentType]
     # 実行
     result = tool_error(exc_info.value)
     # 検証

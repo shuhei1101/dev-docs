@@ -6,6 +6,7 @@ import { DocBody } from "@/features/docs/doc-view/components/doc-body";
 import { docIdOf, useCommentStore } from "@/features/docs/shared/comments/comment-store";
 import { documentResponse } from "@tests/helpers/fixtures";
 import { renderInRouter } from "@tests/helpers/render";
+import { defined } from "@tests/helpers/defined";
 
 const mount = vi.hoisted(() => vi.fn());
 const savedScroll = vi.hoisted(() => vi.fn<() => { scrollX: number; scrollY: number } | undefined>(() => undefined));
@@ -61,14 +62,14 @@ test("test_doc_body", async () => {
   );
 
   await waitFor(() => expect(mount).toHaveBeenCalled());
-  const options = mount.mock.calls[0][1] as { markdown: string };
+  const options = mount.mock.calls[0]?.[0] as { markdown: string };
   expect(options.markdown).not.toContain("# A");
   expect(options.markdown).toContain('"columns":{"備考":{"hidden":true}}');
 });
 
 test("test_doc_body_when_internal_link", async () => {
-  mount.mockImplementation((element: HTMLElement) => {
-    element.innerHTML = '<a href="./b.md">B</a>';
+  mount.mockImplementation(({ el }: { el: HTMLElement }) => {
+    el.innerHTML = '<a href="./b.md">B</a>';
     return { update: vi.fn(), destroy: vi.fn() };
   });
   const { router } = renderInRouter(
@@ -85,8 +86,8 @@ test("test_doc_body_when_internal_link", async () => {
 });
 
 test("test_doc_body_when_body_path", async () => {
-  mount.mockImplementation((element: HTMLElement) => {
-    element.innerHTML = '<a href="./b.md">B</a>';
+  mount.mockImplementation(({ el }: { el: HTMLElement }) => {
+    el.innerHTML = '<a href="./b.md">B</a>';
     return { update: vi.fn(), destroy: vi.fn() };
   });
   const document = documentResponse({ path: "notes/files/a", bodyPath: "notes/a.md" });
@@ -103,6 +104,82 @@ test("test_doc_body_when_body_path", async () => {
   expect(router.state.location.search).toMatchObject({ rev: "v1" });
 });
 
+test("test_doc_body_when_foreign_link", async () => {
+  mount.mockImplementation(({ el }: { el: HTMLElement }) => {
+    el.innerHTML = '<a href="/plain/docs/p1.yaml">P</a>';
+    return { update: vi.fn(), destroy: vi.fn() };
+  });
+  const { router } = renderInRouter(
+    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    "/s/a.md?rev=v1&base=v0",
+  );
+
+  await act(async () => {
+    await userEvent.click(await screen.findByRole("link", { name: "P" }));
+  });
+
+  await waitFor(() => expect(router.state.location.pathname).toBe("/plain/docs/p1.yaml"));
+  expect(router.state.location.search).toEqual({});
+});
+
+test("test_doc_body_when_api_link", async () => {
+  mount.mockImplementation(({ el }: { el: HTMLElement }) => {
+    el.innerHTML = '<a href="/_api/sources/s/files/a.png">画像</a>';
+    return { update: vi.fn(), destroy: vi.fn() };
+  });
+  const { router } = renderInRouter(
+    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    "/s/a.md?rev=v1",
+  );
+
+  await act(async () => {
+    await userEvent.click(await screen.findByRole("link", { name: "画像" }));
+  });
+
+  expect(router.state.location.pathname).toBe("/s/a.md");
+});
+
+test("test_doc_body_when_link_hash", async () => {
+  mount.mockImplementation(({ el }: { el: HTMLElement }) => {
+    el.innerHTML = '<a href="./c.yaml#items%5B%E6%89%8B%E9%A0%86%5D">C</a>';
+    return { update: vi.fn(), destroy: vi.fn() };
+  });
+  const { router } = renderInRouter(
+    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    "/s/a.md?rev=v1",
+  );
+
+  await act(async () => {
+    await userEvent.click(await screen.findByRole("link", { name: "C" }));
+  });
+
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe("/s/c.yaml");
+  });
+  expect(router.state.location.search).toMatchObject({ rev: "v1" });
+  expect(router.state.location.hash).toBe("items[手順]");
+});
+
+test("test_doc_body_when_link_hash_malformed", async () => {
+  mount.mockImplementation(({ el }: { el: HTMLElement }) => {
+    el.innerHTML = '<a href="./c.yaml#100%">C</a>';
+    return { update: vi.fn(), destroy: vi.fn() };
+  });
+  const { router } = renderInRouter(
+    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    "/s/a.md",
+  );
+
+  await act(async () => {
+    await userEvent.click(await screen.findByRole("link", { name: "C" }));
+  });
+
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe("/s/c.yaml");
+  });
+  expect(router.state.location.hash).toBe("100%");
+});
+
 test("test_doc_body_when_base", async () => {
   const document = documentResponse({ tableKeys: ["t1"], columns: { t1: ["備考"] } });
   const baseMarkdown = {
@@ -116,7 +193,7 @@ test("test_doc_body_when_base", async () => {
   );
 
   await waitFor(() => expect(mount).toHaveBeenCalled());
-  const options = mount.mock.calls[0][1] as { baseMarkdown: string };
+  const options = mount.mock.calls[0]?.[0] as { baseMarkdown: string };
   expect(options.baseMarkdown).not.toContain("# A");
   expect(options.baseMarkdown).toContain('"columns":{"備考":{"hidden":true}}');
 });
@@ -151,7 +228,7 @@ test("test_doc_body_when_locating", async () => {
 
   await waitFor(() => expect(current.focusComment).toHaveBeenCalledWith("c1"));
   expect(current.reloadComments.mock.invocationCallOrder[0]).toBeLessThan(
-    current.focusComment.mock.invocationCallOrder[0],
+    defined(current.focusComment.mock.invocationCallOrder[0]),
   );
   expect(current.focusComment).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(onLocated).toHaveBeenCalledTimes(1));

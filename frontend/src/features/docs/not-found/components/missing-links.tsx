@@ -1,13 +1,14 @@
-import { Link } from "@tanstack/react-router";
+import { Group } from "@mantine/core";
 
+import classes from "@/features/docs/not-found/components/missing-links.module.css";
 import type { MissingDescription } from "@/features/docs/not-found/missing";
 import type { ServingSource } from "@/features/docs/shared/serving-sources";
-import { buttonVariants } from "@/shared/components/ui/button";
+import { AnchorLink, ButtonLink } from "@/shared/components/router-link/router-link";
 
 type Props = {
   missing: MissingDescription;
-  source?: string;
-  rev?: string;
+  source?: string | undefined;
+  rev?: string | undefined;
   serving: ServingSource[];
 };
 
@@ -18,37 +19,29 @@ export const MissingLinks = ({ missing, source, rev, serving }: Props) => {
     (missing.kind === "doc" || missing.kind === "ref") && source !== undefined;
   return (
     <>
-      <div className="flex flex-wrap gap-2">
+      <Group gap="xs">
         {hasTop && (
-          <Link
+          <ButtonLink
+            variant="filled"
+            size="sm"
             to="/$source"
             params={{ source }}
             search={missing.kind === "doc" ? { rev } : {}}
-            className={buttonVariants()}
           >
             {source} のトップを開く
-          </Link>
+          </ButtonLink>
         )}
-        <Link
-          to="/_settings"
-          className={buttonVariants({
-            variant: primary ? "default" : "outline",
-          })}
-        >
+        <ButtonLink variant={primary ? "filled" : "default"} size="sm" to="/_settings">
           設定を開く
-        </Link>
-      </div>
+        </ButtonLink>
+      </Group>
       {primary && serving.length > 0 && (
-        <ul aria-label="配信中の配信元" className="flex flex-wrap gap-2">
+        <ul aria-label="配信中の配信元" className={classes["sources"]}>
           {serving.map((item) => (
             <li key={item.id}>
-              <Link
-                to="/$source"
-                params={{ source: item.id }}
-                className="font-mono text-sm text-primary hover:underline"
-              >
+              <AnchorLink to="/$source" params={{ source: item.id }} size="sm" className={classes["mono"]}>
                 {item.id}
-              </Link>
+              </AnchorLink>
             </li>
           ))}
         </ul>

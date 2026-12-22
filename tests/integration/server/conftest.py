@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import TextIO
+from typing import TextIO, override
 from urllib.parse import parse_qs, unquote, urlsplit
 
 import pytest
@@ -139,7 +139,11 @@ def _problem_json(status: int, keys: PlainDict) -> PlainDict:
 
 @dataclass
 class IndexSource:
-    """モックが配信する配信元 1 つ。`docs` はリビジョン（`None` は既定）→ 文書の並び。"""
+    """モックが配信する配信元 1 つ。`docs` はリビジョン（`None` は既定）→ 文書の並び。
+
+    `files` はリビジョン（`None` は既定）→ 配信元の直下からのパス → 中身のバイト列で、本物の project-index へ
+    配置するときに、そのリビジョンの文書と同じ commit に書き込む（画像などの文書でないファイル）。
+    """
 
     documents: list[PlainDict] = field(default_factory=lambda: [row("sample", ["docs/*.yaml"])])
     docs: dict[str | None, list[PlainDict]] = field(default_factory=dict)
@@ -155,6 +159,9 @@ class IndexSource:
     refs: PlainMapping | None = None
     errors: list[dict[str, str]] = field(default_factory=list)
     config_version: dict[str, str] | None = None
+    files: dict[str | None, dict[str, bytes]] = field(default_factory=dict)
+    # 配信元の設定の `github.repository`（`None` は `github` を持たない）
+    github: str | None = None
 
     def config(self, *, schemas: bool) -> PlainDict:
         """`GET /sources/{source}/config` の応答（IF-23）。"""
@@ -164,7 +171,9 @@ class IndexSource:
                 {**item, "schema": f"schemas/{item['id']}.schema.yaml"} for item in self.documents
             ],
             "decisions": {"folders": self.decision_folders},
-            "github": None,
+            "github": None
+            if self.github is None
+            else {"repository": self.github, "issueLabels": []},
             "diff": {"ignore_keys": ["updated"]},
             "directCommit": {"metadataOnlyKinds": []},
             "schemas": (
@@ -262,6 +271,7 @@ class MockIndex:
 
             do_GET = do_POST = do_PUT = _answer
 
+            @override
             def log_message(self, format: str, *args: object) -> None:
                 return
 
@@ -729,7 +739,15 @@ def write_steps(migrations_root: Path) -> Callable[..., None]:
 
 
 REPO_ROOT = Path(__file__).parents[3]
-CLONE_FILES = ("src", "content", "templates", "pyproject.toml", "uv.lock", ".python-version")
+CLONE_FILES = (
+    "src",
+    "content",
+    "templates",
+    "pyproject.toml",
+    "uv.lock",
+    ".python-version",
+    "mdmark-version.ini",
+)
 
 
 @dataclass
@@ -887,10 +905,10 @@ def wait_for_restart(started_count: Callable[[Path], int]) -> Callable[..., None
     return _wait
 
 
-# 結合テストの相手にする本物の project-index（shuhei1101/project-index の develop の 9c4e5e9）。パッケージとして入れるとクローンの
+# 結合テストの相手にする本物の project-index（shuhei1101/project-index の develop の b8af890）。パッケージとして入れるとクローンの
 # `templates/`・`content/` が見つからないため、クローンを用意してそこから起動する
 PROJECT_INDEX_REPOSITORY = "https://github.com/shuhei1101/project-index"
-PROJECT_INDEX_COMMIT = "9c4e5e988bc0270b2c67b3890526a102922c7c2b"
+PROJECT_INDEX_COMMIT = "b8af89087b8be2ce47b767747ac5a0cb6a0a2657"
 # 起動の待ち受けを待つ上限。2026-11-13 の実測で 1 回 4〜6 秒。負荷の高いときの dev-docs の起動
 # （SERVE_WAIT_SEC）と同じ 60 秒にする
 REAL_INDEX_WAIT_SEC = 60
@@ -1002,6 +1020,8 @@ def _config(source_id: str, source: IndexSource, documents: Sequence[PlainMappin
         config["nav"] = source.nav
     if source.decision_folders:
         config["decisions"] = {"folders": source.decision_folders}
+    if source.github is not None:
+        config["github"] = {"repository": source.github}
     if converters:
         failing = any("failure" in extra for extra in source.details.values())
         script = "convert_fail.py" if failing else "convert.py"
@@ -1038,7 +1058,14 @@ def materialize(root: Path, source_id: str, source: IndexSource) -> Path:
         _write(repo, "scripts/convert.py", CONVERTER_ECHO)
         _write(repo, "scripts/convert_fail.py", CONVERTER_FAIL)
 
-    def write_files(documents: Sequence[PlainMapping], *, commit: bool) -> None:
+    def write_files(
+        documents: Sequence[PlainMapping], *, commit: bool, ref: str | None = None
+    ) -> None:
+        # 文書でないファイル: 最初の commit に入るよう、文書より先に書き込む
+        for path, content in source.files.get(ref, {}).items():
+            target = repo / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
         files = _files(source, documents)
         for when in sorted({updated for _, updated in files.values()}):
             for path, (text, updated) in files.items():
@@ -1061,7 +1088,7 @@ def materialize(root: Path, source_id: str, source: IndexSource) -> Path:
             if ref is None:
                 continue
             _git(repo, "checkout", "-q", "-b", ref, base)
-            write_files(documents, commit=True)
+            write_files(documents, commit=True, ref=ref)
         _git(repo, "checkout", "-q", source.default_ref)
         write_files(default_docs, commit=True)
     for decision_id, count in source.decisions.items():
@@ -1311,6 +1338,7 @@ def metadata_source(
     source_id: str = "sample",
     write_api_kinds: list[str] | None = None,
     rule_index: bool = True,
+    rule_ids: bool = True,
     rule_tags: list[PlainDict] | None = None,
     on_conflict: list[str] | None = None,
 ) -> DirectSource:
@@ -1319,6 +1347,8 @@ def metadata_source(
     文書 n1（タグ `topic:a`）・用語 `source`・`old-name`・索引のエントリ r1・r2・管理用の YAML の行 1 件。
     `rule_tags` を指定すると、`metadata: {tags: tags[].name}` の種類 `rule` と文書 rules/r1.yaml を足し、
     `direct_commit.kinds` に `rule` を加える。
+    `rule_ids=False` を指定すると、索引のスキーマとエントリが ID のキーを持たず（ほかのキーを許可しない）、
+    `rule_index` の直コミットを許可する。
     """
     text = {"type": "string"}
     strings = {"type": "array", "items": {"type": "string"}}
@@ -1409,6 +1439,34 @@ def metadata_source(
             },
             ensure_ascii=False,
         )
+    # 索引のエントリが ID のキーを持たない配信元: スキーマとエントリを置き換え、直コミットを許可する
+    # project-index は `records` の種類のスキーマから要素のスキーマを取り出し、ID のキーを持つかを判定する
+    if not rule_ids:
+        files["schemas/rule_index.schema.yaml"] = json.dumps(
+            {
+                "type": "object",
+                "properties": {
+                    "rules": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": ["rule"],
+                            "properties": {"rule": text, "paths": strings, "tools": strings},
+                            "additionalProperties": False,
+                        },
+                    }
+                },
+            }
+        )
+        files["rules.yaml"] = json.dumps(
+            {
+                "rules": [
+                    {"rule": "docs/rule/a.yaml", "paths": ["src/**/*.py"]},
+                    {"rule": "docs/rule/b.yaml", "paths": ["docs/**"]},
+                ]
+            }
+        )
+        kinds.append("rule_index")
     if rule_tags is not None:
         documents.append(
             {

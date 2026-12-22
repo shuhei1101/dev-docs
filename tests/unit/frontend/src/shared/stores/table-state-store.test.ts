@@ -14,6 +14,6 @@ test("test_create_table_state_store", () => {
 
   const restored = createTableStateStore(NAME);
 
-  expect(restored.getState().states.terms).toEqual(state);
+  expect(restored.getState().states["terms"]).toEqual(state);
   expect(localStorage.getItem(NAME)).not.toBeNull();
 });

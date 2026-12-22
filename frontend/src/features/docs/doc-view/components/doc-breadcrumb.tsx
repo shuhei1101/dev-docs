@@ -1,15 +1,10 @@
-import { Link } from "@tanstack/react-router";
-import { Fragment } from "react";
+import { Breadcrumbs, Text } from "@mantine/core";
 
 import { firstPagePath, type ActivePage } from "@/features/docs/doc-view/nav";
 import type { DocViewSearch } from "@/features/docs/doc-view/search";
 import type { NavTab } from "@/shared/api/generated/model";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbSeparator,
-} from "@/shared/components/ui/breadcrumb";
+import classes from "@/features/docs/doc-view/components/doc-breadcrumb.module.css";
+import { AnchorLink } from "@/shared/components/router-link/router-link";
 
 type Props = {
   source: string;
@@ -38,60 +33,43 @@ export const DocBreadcrumb = ({ source, active, emptyTab, kindTitle, docName, se
       : [...active.groups, active.page?.title ?? null].filter(
           (item): item is string => item !== null,
         );
-  return (
-    <Breadcrumb aria-label="パンくず">
-      <BreadcrumbList>
-        <BreadcrumbItem>
-          <Link
-            to="/$source"
-            params={{ source }}
-            search={query}
-            className="hover:text-foreground"
+  const last = (label: string) => (
+    <Text key={`last:${label}`} component="span" size="sm" aria-current="page">
+      {label}
+    </Text>
+  );
+  const middle = (label: string, key: string) => (
+    <Text key={key} component="span" size="sm" c="dimmed">
+      {label}
+    </Text>
+  );
+  const tabItem = emptyTab
+    ? last(emptyTab.title)
+    : tabPath === null
+      ? middle(active.tab.title, "tab")
+      : (
+          <AnchorLink
+            key="tab"
+            to="/$source/$"
+            params={{ source, _splat: tabPath }}
+            search={{ ...query, tab: search.tab }}
+            size="sm"
+            c="dimmed"
           >
-            {source}
-          </Link>
-        </BreadcrumbItem>
-        {!unlisted && (
-          <>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              {emptyTab ? (
-                <span aria-current="page" className="font-normal text-foreground">
-                  {emptyTab.title}
-                </span>
-              ) : tabPath === null ? (
-                <span>{active.tab.title}</span>
-              ) : (
-                <Link
-                  to="/$source/$"
-                  params={{ source, _splat: tabPath }}
-                  search={{ ...query, tab: search.tab }}
-                  className="hover:text-foreground"
-                >
-                  {active.tab.title}
-                </Link>
-              )}
-            </BreadcrumbItem>
-          </>
+            {active.tab.title}
+          </AnchorLink>
+        );
+  return (
+    <nav aria-label="パンくず">
+      <Breadcrumbs classNames={{ root: classes["root"], breadcrumb: classes["item"] }}>
+        <AnchorLink key="source" to="/$source" params={{ source }} search={query} size="sm" c="dimmed">
+          {source}
+        </AnchorLink>
+        {!unlisted && tabItem}
+        {trail.map((label, index) =>
+          index === trail.length - 1 ? last(label) : middle(label, `${index}:${label}`),
         )}
-        {trail.map((label, index) => (
-          <Fragment key={`${index}:${label}`}>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              {index === trail.length - 1 ? (
-                <span
-                  aria-current="page"
-                  className="font-normal text-foreground"
-                >
-                  {label}
-                </span>
-              ) : (
-                <span>{label}</span>
-              )}
-            </BreadcrumbItem>
-          </Fragment>
-        ))}
-      </BreadcrumbList>
-    </Breadcrumb>
+      </Breadcrumbs>
+    </nav>
   );
 };

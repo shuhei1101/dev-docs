@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 
@@ -10,6 +10,7 @@ import type { DocumentEdit, EditBlock } from "@/shared/api/generated/model";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import { docEdit, editBlock } from "@tests/helpers/fixtures";
 import { installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
+import { renderWithTheme } from "@tests/helpers/render";
 
 installFakeMdmarkElements();
 
@@ -27,9 +28,9 @@ const lastMarkdown = () => rendered.at(-1) ?? "";
 beforeEach(() => {
   mount.mockReset();
   rendered.length = 0;
-  mount.mockImplementation((_element: unknown, options: { markdown: string }) => {
+  mount.mockImplementation((options: { markdown: string }) => {
     rendered.push(options.markdown);
-    return { update: vi.fn((markdown: string) => rendered.push(markdown)), destroy: vi.fn() };
+    return { update: vi.fn(({ markdown }: { markdown: string }) => rendered.push(markdown)), destroy: vi.fn() };
   });
   usePendingEditsStore.setState({ bySource: {}, baseCommitBySource: {} });
 });
@@ -37,7 +38,7 @@ beforeEach(() => {
 const edit = docEdit() as unknown as DocumentEdit;
 
 const renderEditor = (target: DocumentEdit = edit, onMarkdownOpen = vi.fn()) =>
-  render(
+  renderWithTheme(
     <DocFieldEditor
       source="s"
       docId="s@main:notes/n1"
@@ -47,7 +48,7 @@ const renderEditor = (target: DocumentEdit = edit, onMarkdownOpen = vi.fn()) =>
   );
 
 const pendingValues = () =>
-  (usePendingEditsStore.getState().bySource.s ?? []).map((item) => item.values);
+  (usePendingEditsStore.getState().bySource["s"] ?? []).map((item) => item.values);
 
 test("test_doc_field_editor", async () => {
   renderEditor();
@@ -198,7 +199,7 @@ test("test_doc_field_editor_when_value_has_dollar", async () => {
 });
 
 test("test_editable_title", async () => {
-  render(
+  renderWithTheme(
     <EditableTitle
       source="s"
       edit={edit}

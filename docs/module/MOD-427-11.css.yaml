@@ -1,0 +1,48 @@
+id: MOD-427-11
+title: 画面 / 文書の画面 / doc-field-editor.module.css
+lead: 表示した場所で修正（doc-field-editor.tsx）のスタイルを受け持ち、doc-field-editor.module.css を修正するときに参照する。
+styles:
+  - name: docFieldEditor
+    title: 表示した場所で修正のスタイル
+    container: features/docs/doc-view/components/doc-field-editor.module.css
+    usecase: 文書の本文を編集する
+    role: スタイル
+    summary: '`DocFieldEditor` の部品に付ける CSS Modules のクラス'
+    values:
+      - class_name: block
+        target: '`div`'
+        value: '`padding: var(--mantine-spacing-xs); border-radius: var(--mantine-radius-sm)`'
+        notes: '`&:hover, &:focus-within` の中は `background-color: var(--mantine-color-default-hover)`'
+      - class_name: blockBody
+        target: '`div`'
+        value: '`flex: 1; min-width: 0; overflow-wrap: anywhere`'
+      - class_name: actions
+        target: '`Group`'
+        value: '`flex-shrink: 0`'
+      - class_name: table
+        target: '`div`'
+        value: '`min-width: 0`'
+      - class_name: textInput
+        target: '`TextInput` の `root`'
+        value: '`flex: 1; min-width: 0`'
+      - class_name: enumInput
+        target: '`Select` の `root`'
+        value: '`width: 100%`'
+        notes: '`@media (min-width: $mantine-breakpoint-sm)` の中は `width: rem(240px)`'
+      - class_name: titleRow
+        target: '`Group`'
+        value: '`flex: 1 1 rem(240px); min-width: 0`'
+      - class_name: title
+        target: '`h1`'
+        value: '`min-width: 0; margin: 0; font-size: calc(var(--mdmark-font-size, var(--mantine-font-size-sm)) * 1.9); font-weight: var(--mdmark-heading-weight, 700); line-height: 1.3; overflow-wrap: anywhere`'
+        notes: 文書のタイトルと同じ大きさ（文書のヘッダーのタイトル）
+refs:
+  - to: MOD-155-232
+    type: change_together
+    when: クラスを追加する・名前を変えるときに、doc-field-editor.tsx の `classes` の参照と突き合わせる。
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:文書
+  - name: topic:画面

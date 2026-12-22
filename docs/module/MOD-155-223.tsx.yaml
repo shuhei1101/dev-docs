@@ -35,21 +35,21 @@ components:
 
       | プロパティ | 値 |
       | --- | --- |
-      | `columns` | 種類の列の並び。`key` は列の ID、`title` は列名、`editable` は列の `editable`。`editable` が `false` の列は `addInput: false`。最初の列は `pinned: true`。`docPath` を持つ種類の文書・ファイルの列は `render` で文書の画面への `Link` を描く。最後に `key` が `actions`・`title` が `操作` の列（`sortable: false`・`addInput: false`）を追加し、`render` で削除・元に戻すのボタンを描く |
+      | `columns` | 種類の列の並び。`key` は列の ID、`title` は列名、`editable` は列の `editable`。`editable` が `false` の列と、種類 `rules` の `rule` の列は `addInput: false`。最初の列は `pinned: true`。`docPath` を持つ種類の文書・ファイルの列は `render` で文書の画面への `Link` を描く。最後に `key` が `actions`・`title` が `操作` の列（`sortable: false`・`addInput: false`）を追加し、`render` で削除・元に戻すのボタンを描く |
       | `rows` | 種類の行に編集中の変更（`update` の値・`delete`・`add` の行）を重ね、`query` で絞り込んだ行。`key` は行の ID、`values` は列の値（`list` の列は値を `, ` でつないだ文字列。mdmark の表は文字列の配列の列の編集を始めない）。修正できない行・削除した行は `editable: false`、削除した行は `className: "is-deleted"`、変えた値のセルは `cellClassNames` に `is-dirty` |
-      | `features` | `{columns: {}, reorder: {}}`。追加できる種類だけ `add` に `keyTitle: "ID"`・`emptyKeyMessage: "ID を入力してください"`・`duplicateKeyMessage: "この ID は使用されています。別の ID を入力してください"`・`validateKey` を追加する |
+      | `features` | `{columns: {}, reorder: {}}`。追加できる種類だけ `add` に `keyTitle: "ID"`・`emptyKeyMessage: "ID を入力してください"`・`duplicateKeyMessage: "この ID は使用されています。別の ID を入力してください"`・`validateKey` を追加する。種類 `rules` の `add` は `keyTitle: "規約"`・`emptyKeyMessage: "規約を入力してください"`・`validateKey`（`validateRule`）のみにする。行のキーは規約の値ではなく `rules.yaml#{番号}`・`new-{番号}` のため、同じ規約の行を追加できる。重なりの文言（`duplicateKeyMessage`）は指定しない |
       | `editCaret` | `pointer` |
       | `state` | 表の状態のストアの `states[kind.id]`。種類（`kind.id`）を描き始めるときに 1 回だけ代入し、`mdmark-table-state` の後にはもう一度代入しない（無ければ代入しない） |
 
       | イベント | 処理 |
       | --- | --- |
       | `mdmark-cell-edit` | 編集中の変更のストアに `update`（`docPath` は行の `docPath`、`baseCommit` を指定）を追加する。`list` の列は `, ` で区切って配列にする |
-      | `mdmark-row-add` | 空でない値だけを持つ `add` を追加する（`list` の列は配列にする） |
+      | `mdmark-row-add` | 空でない値だけを持つ `add` を追加する（`list` の列は配列にする）。種類 `rules` は、`key` の前後の空白を除いた値を `rule` の値にし、`docId` に編集中の追加の変更の番号の最大値の次の番号で `new-{番号}` を振る |
       | `mdmark-table-state` | 表の状態のストアの `save(kind.id, detail)` |
 
-      `columns` は `kind` で、`features` は `canAdd` で `useMemo` し、表に関係しない状態で描き直しても同じ値を保つ。`validateKey` は `useCallback` で 1 回だけ作り、最新の行と編集中の追加の行を `ref` から参照する。
+      `columns` は `kind` で、`features` は `kind.id` と `canAdd` で `useMemo` し、表に関係しない状態で描き直しても同じ値を保つ。`validateKey` は `useCallback` で 1 回だけ作り、最新の行と編集中の追加の行を `ref` から参照する。
 
-      `validateKey` は英小文字・数字・ハイフンでない ID に `ID は英小文字・数字・ハイフンで入力してください` を返却し、絞り込みで `rows` に無い行と編集中の追加の行も含めて ID が重なれば重なりの文言を返却する（mdmark の重なりの確認は代入した `rows` だけが対象）。件数の表示（`role="status"`）は表の外に配置し、`query` が空なら `{全体の行数} 件`、空でなければ `{rows の行数} / {全体の行数} 件`。`locate` が変わったら、プロパティを代入した後のマイクロタスクで `focusRow(locate.docId)` を呼ぶ。行の名前（編集中の変更の `label`・削除の読み上げ名）は、`name`・`rule`・`path` の列のうち種類が持つ最初の列の値（値が空なら行の ID）で、編集しても変わらない。絞り込みは NFKC と小文字化してどれかの列に含む行を残す
+      `validateKey` は英小文字・数字・ハイフンでない ID に `ID は英小文字・数字・ハイフンで入力してください` を返却し、絞り込みで `rows` に無い行と編集中の追加の行も含めて ID が重なれば重なりの文言を返却する（mdmark の重なりの確認は代入した `rows` だけが対象）。種類 `rules` の `validateRule` は、空白のみの規約に `規約を入力してください` を返却する（mdmark は空文字のみを空と判定する）。件数の表示（`role="status"`）は表の外に配置し、`query` が空なら `{全体の行数} 件`、空でなければ `{rows の行数} / {全体の行数} 件`。`locate` が変わったら、プロパティを代入した後のマイクロタスクで `focusRow(locate.docId)` を呼ぶ。行の名前（編集中の変更の `label`・削除の読み上げ名）は、`name`・`rule`・`path` の列のうち種類が持つ最初の列の値（値が空なら行の ID）で、編集しても変わらない。絞り込みは NFKC と小文字化してどれかの列に含む行を残す
     unit_tests:
       - name: test_metadata_table_when_edited
         case: 正常
@@ -137,8 +137,33 @@ components:
         condition: 描いた後に、編集中の変更のストアへ別の種類の変更を追加して描き直す
         mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`<mdmark-table>`（`columns`・`features` の代入を数える偽物）
         expected: 要素の `columns`・`features` の代入がどちらも 1 回のまま
+      - name: test_metadata_table_when_rule_add_input
+        case: 正常
+        summary: 索引の行の追加の入力欄
+        condition: '`canAdd` が `true` の種類 `rules` を描く'
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: '要素の `features.add` が `keyTitle: "規約"`・`emptyKeyMessage: "規約を入力してください"` を持ち、`duplicateKeyMessage` を持たない。`columns` の `rule` が `addInput: false` で、`paths`・`tools` は `addInput` を持たない'
+      - name: test_metadata_table_when_rule_added
+        case: 正常
+        summary: 索引の行を追加する
+        condition: 種類 `rules` の要素から `mdmark-row-add`（`key` が前後に空白を付けた `docs/rule/c.yaml`、`paths` が `**/*.ts, **/*.tsx`、`tools` が空）を送信する
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 'ストアに、`docId` が `new-1`、`docKind` が `rule_index`、`values` が `{rule: docs/rule/c.yaml, paths: [**/*.ts, **/*.tsx]}` の `add` が 1 件'
+      - name: test_metadata_table_when_rule_added_same
+        case: 正常
+        summary: 同じ規約の行を続けて追加する
+        condition: 編集中の変更に `docId` が `new-2`・規約が `docs/rule/c.yaml` の `add` がある状態で、同じ規約の `mdmark-row-add` を送信する
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: ストアの `add` が 2 件で、追加した変更の `docId` が `new-3`
+      - name: test_metadata_table_when_rule_blank
+        case: 異常
+        summary: 空白のみの規約
+        condition: 半角空白 3 つと `docs/rule/c.yaml` を、種類 `rules` の `validateKey` に指定する
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 半角空白 3 つは `規約を入力してください`、`docs/rule/c.yaml` は `null`
+        exception: 入力チェック
     notes:
-      ツールチップ: 行の削除・元に戻すのアイコンだけのボタンは、shadcn/ui の `Tooltip` で読み上げ名と同じ文言を出す
+      ツールチップ: 行の削除・元に戻すのアイコンだけのボタンは、Mantine の `Tooltip` で読み上げ名と同じ文言を出す
       表の状態のストア: '`createTableStateStore("dev-docs:v2:metadata:table-state")` をモジュールの定数で 1 つ作り、全ての種類の表で共用する'
     refs:
       - to: MOD-155-240
@@ -152,6 +177,9 @@ refs:
   - to: SCR-155-4
     type: requires
     when: 表の要素と振る舞いを変えるときに、メタデータの画面の要素と突き合わせる。
+  - to: MOD-427-26
+    type: change_together
+    when: '`classes` のクラスの参照を変えるときに、metadata-table.module.css のクラスと突き合わせる。'
 tags:
   - name: topic:メタデータ
   - name: topic:画面
@@ -168,3 +196,7 @@ notes:
     | `TableStatus`（絞り込みで行が無いことの表示と件数の表示）・`TableLoadFailed`（表の部品を読み込めなかったことの表示） | `role="status"`・`件`・`読み込めませんでした` | 無い | 新規作成する。ESLint の `complexity` 15 に収めるため、同じファイルに分ける |
     | `toTableRows`・`matchRows`（絞り込みと編集中の変更を重ねた行） | `normalize`・`rows.filter`・絞り込み | 同じファイルの描画の中の処理 | 別に新規作成する。`rows` を `useMemo` するため、描画の外の関数にする |
     | 定数 `ID_TITLE`・`EMPTY_ID_MESSAGE`・`INVALID_ID_MESSAGE`・`DUPLICATE_ID_MESSAGE`・`DIRTY_CLASS`・`DELETED_CLASS`・`ACTIONS_COLUMN` | `ID を入力してください`・`is-dirty`・`actions` | 同じファイルの `idError` の文言（この PR で除く） | 既存の文言を定数に移す |
+    | 定数 `RULES_KIND`・`RULE_COLUMN`・`RULE_TITLE`・`EMPTY_RULE_MESSAGE` | `"rules"`・`"rule"`・`規約`・`を入力してください` | `NAME_COLUMNS`（行の名前に使用する列の並び）・`EMPTY_ID_MESSAGE`（ID の文言） | 別に新規作成する。索引の行の追加のみで使用する値で、既存の定数と意味が違う |
+    | `nextRuleId`・定数 `NEW_RULE_ID`（索引の追加の変更の `docId`） | `Math.max`・`crypto.randomUUID`・`nextId`・採番・連番 | `toast.tsx`・`comment-store.ts` の `crypto.randomUUID()` | 別に新規作成する。`docId` は表の行のキーと、値が無い場合の変更の名前に出るため、読み取れる連番にする |
+    | `validateRule`（規約の入力チェック） | `validateKey`・`trim() === ""`・空白のみ | 同じファイルの `validateKey`（ID の文字の種類と重なりを確認する）・`form.ts` の空の確認（設定画面のスキーマの中） | 別に新規作成する。確認する内容が違い、`validateKey` を広げると種類の分岐が増える |
+    | `hasAddInput`（追加の行に列の入力欄を出すか）・`addedValues`（追加の変更の `docId` と値） | `addInput`・`mdmark-row-add`・`fromText` | 同じファイルの `columns`・`add` の中の処理 | 別に新規作成する。種類 `rules` の分岐を、部品の描画から分けた関数にまとめ、ESLint の `complexity` 15 に収める |

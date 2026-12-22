@@ -5,6 +5,7 @@ import {
   columnTableKeys,
   findTables,
 } from "@/features/docs/doc-view/tables";
+import { defined } from "@tests/helpers/defined";
 
 /** 1 行の表のマーカーの JSON の引数を返す */
 const markerArgs = (line: string): unknown =>
@@ -50,7 +51,7 @@ test("test_apply_hidden_columns", () => {
     columns: { t1: ["a"], t2: ["備考"] },
   });
 
-  expect(markerArgs(result.split("\n")[4])).toEqual({
+  expect(markerArgs(defined(result.split("\n")[4]))).toEqual({
     kind: "data",
     features: { columns: {} },
     columns: { 備考: { hidden: true } },
@@ -139,8 +140,8 @@ test("test_find_tables_when_json_marker", () => {
   });
 
   expect(tables.map((table) => table.columns)).toEqual([true, true, false, false]);
-  expect(tables[1].marker?.start).toBe(8);
-  expect(tables[1].marker?.end).toBe(10);
+  expect(tables[1]?.marker?.start).toBe(8);
+  expect(tables[1]?.marker?.end).toBe(10);
 });
 
 test("test_apply_hidden_columns_when_json_marker", () => {
@@ -174,9 +175,9 @@ test("test_apply_hidden_columns_when_json_marker", () => {
   const markers = result.split("\n").filter((line) => line.startsWith("<!-- table:"));
 
   expect(markers).toHaveLength(2);
-  expect(markerArgs(markers[0])).toEqual({
+  expect(markerArgs(defined(markers[0]))).toEqual({
     kind: "data",
     columns: { 説明: { width: { mode: "nowrap" } }, 備考: { hidden: true } },
   });
-  expect(markerArgs(markers[1])).toEqual({ kind: "data", features: { columns: {} } });
+  expect(markerArgs(defined(markers[1]))).toEqual({ kind: "data", features: { columns: {} } });
 });

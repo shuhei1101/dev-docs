@@ -34,6 +34,7 @@ direct_commit:
     - {id: frontend, body: false}
     - {id: tests, body: false}
     - prompts
+    - rule_index
 documents:
   - id: architecture
     title: アーキテクチャ図
@@ -284,7 +285,7 @@ documents:
   - id: root
     title: リポジトリの設定とスクリプト
     paths: [files.yaml]
-    exclude: [.git, "docs/**/README.md", package-lock.json, uv.lock]
+    exclude: [.git, .basedpyright/baseline.json, "docs/**/README.md", package-lock.json, uv.lock]
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
@@ -329,6 +330,18 @@ documents:
       name: name
       description: description
       tags: tags
+  - id: rule_index
+    title: ルール索引のエントリ
+    paths: [rules.yaml]
+    schema:
+      source: rule-inject
+      path: src/rule_inject/features/index/check/index.schema.yaml
+      ref: v0.3.0
+    records: rules
+    validators: [rule_index_entry]
+validators:
+  - id: rule_index_entry
+    run: [rule-inject-validate-entry, --index, rules.yaml]
 converters:
   - id: prompt-doc
     run: [project-index, prompt-doc]

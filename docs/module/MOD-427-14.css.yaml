@@ -1,0 +1,45 @@
+id: MOD-427-14
+title: 画面 / 文書の画面 / doc-sidebar.module.css
+lead: 文書の一覧（doc-sidebar.tsx）のスタイルを受け持ち、doc-sidebar.module.css を修正するときに参照する。
+styles:
+  - name: docSidebar
+    title: 文書の一覧のスタイル
+    container: features/docs/doc-view/components/doc-sidebar.module.css
+    usecase: 文書を参照する
+    role: スタイル
+    summary: '`DocSidebar` の部品に付ける CSS Modules のクラス'
+    values:
+      - class_name: list
+        target: '`ul`'
+        value: '`margin: 0; padding: 0; list-style: none`'
+      - class_name: group
+        target: '`NavLink` の `root`'
+        value: '`margin-top: var(--mantine-spacing-sm); padding-block: rem(4px); color: var(--mantine-color-dimmed)`'
+      - class_name: groupLabel
+        target: '`NavLink` の `label`'
+        value: '`display: block; overflow: hidden; font-size: var(--mantine-font-size-xs); font-weight: 600; text-overflow: ellipsis; white-space: nowrap`'
+      - class_name: page
+        target: '`NavLinkLink` の `root`'
+        value: '`padding-block: rem(4px); border-radius: var(--mantine-radius-sm)`'
+        notes: '`&[data-active]` の中は `font-weight: 500`。`&[data-excluded]` の中は `color: var(--mantine-color-dimmed)`'
+      - class_name: pageLabel
+        target: '`NavLinkLink` の `label`'
+        value: '`display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap`'
+        notes: '`.page[data-change="deleted"] &` の中は `text-decoration: line-through`'
+      - class_name: marks
+        target: マーカーを並べる `span`
+        value: '`display: flex; align-items: center; gap: rem(4px)`'
+      - class_name: marker
+        target: 変化のマーカーのアイコン（lucide-react の `Plus`・`Circle`・`Minus`）
+        value: '`flex-shrink: 0`'
+        notes: '`&[data-change="added"]` の中は `color: var(--mantine-color-green-filled)`。`&[data-change="modified"]` の中は `color: var(--mantine-color-yellow-filled); fill: currentcolor`。`&[data-change="deleted"]` の中は `color: var(--mantine-color-error)`'
+refs:
+  - to: MOD-155-14
+    type: change_together
+    when: クラスを追加する・名前を変えるときに、doc-sidebar.tsx の `classes` の参照と突き合わせる。
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:文書
+  - name: topic:画面

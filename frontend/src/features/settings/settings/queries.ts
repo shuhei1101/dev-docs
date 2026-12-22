@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/shared/lib/toast";
 
 import { useSettingsPutSettingsSources } from "@/shared/api/generated/settings/settings";
 import type { SourceEntry } from "@/shared/api/generated/model";

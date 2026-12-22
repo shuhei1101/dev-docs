@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 
@@ -7,6 +7,7 @@ import {
   toProjectIndexUnreachable,
 } from "@/shared/components/project-index-unreachable";
 import { AppError } from "@/shared/core/app-error";
+import { renderWithTheme } from "@tests/helpers/render";
 
 const ADDRESS = "http://127.0.0.1:8786";
 
@@ -52,7 +53,7 @@ test.each([
   ["timeout", "project-index から応答がありませんでした"],
   ["failed", "project-index が要求を処理できませんでした"],
 ] as const)("test_project_index_unreachable_alert %s", (kind, title) => {
-  render(
+  renderWithTheme(
     <ProjectIndexUnreachableAlert
       kind={kind}
       address={ADDRESS}
@@ -68,7 +69,7 @@ test.each([
 
 test("test_project_index_unreachable_alert_when_reload", async () => {
   const onReload = vi.fn();
-  render(
+  renderWithTheme(
     <ProjectIndexUnreachableAlert
       address={ADDRESS}
       reason="理由の本文"

@@ -1,15 +1,6 @@
+import { Button, Group, Modal, Text, getDefaultZIndex } from "@mantine/core";
 import { type ReactNode, createContext, useContext, useState } from "react";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/components/ui/alert-dialog";
 
 export type ConfirmRequest = {
   title: string;
@@ -44,28 +35,30 @@ export const ConfirmDialogProvider = ({
   return (
     <ConfirmContext.Provider value={confirm}>
       {children}
-      <AlertDialog
-        open={pending !== null}
-        onOpenChange={(open) => !open && close(false)}
+      {/* 確認のダイアログは外側のクリックで閉じず、Esc で閉じる */}
+      <Modal
+        opened={pending !== null}
+        onClose={() => close(false)}
+        title={pending?.request.title}
+        closeOnClickOutside={false}
+        withCloseButton={false}
+        // ほかのダイアログの上で開く
+        zIndex={getDefaultZIndex("modal") + 1}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{pending?.request.title}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {pending?.request.description}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>キャンセル</AlertDialogCancel>
-            <AlertDialogAction
-              variant={pending?.request.destructive ? "destructive" : "default"}
-              onClick={() => close(true)}
-            >
-              {pending?.request.confirmLabel}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        <Text size="sm" c="dimmed" component="div">
+          {pending?.request.description}
+        </Text>
+        <Group justify="flex-end" mt="lg">
+          <Button onClick={() => close(false)}>キャンセル</Button>
+          <Button
+            variant="filled"
+            color={pending?.request.destructive ? "red" : undefined}
+            onClick={() => close(true)}
+          >
+            {pending?.request.confirmLabel}
+          </Button>
+        </Group>
+      </Modal>
     </ConfirmContext.Provider>
   );
 };

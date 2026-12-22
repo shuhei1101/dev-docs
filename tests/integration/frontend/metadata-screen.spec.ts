@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page, Route } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
+import { boxOf } from "./support/geometry";
 import { expect, test } from "./support/test";
 
 const SOURCE = "sample";
@@ -53,7 +54,21 @@ const row = (id: string, values: Row["values"], overrides: Partial<Row> = {}): R
   ...overrides,
 });
 
-const metadataResponse = (overrides: { rulesServed?: boolean; baseCommit?: string; tags?: string[] } = {}) => ({
+/** 行を追加・編集できる索引の種類（エントリは ID のキーを持たず、行の ID は `rules.yaml#{番号}`） */
+const editableRules = (rules: string[]) =>
+  kind("rules", "rule-inject の索引", {
+    columns: [column("rule", "規約"), column("paths", "適用するパス", { type: "list" }), column("tools", "ツール", { type: "list" })],
+    canAdd: true,
+    canDelete: true,
+    createKind: "rule_index",
+    rows: rules.map((rule, index) =>
+      row(`rules.yaml#${String(index)}`, { rule, paths: ["**/*.py"], tools: [] }, { docKind: "rule_index", docPath: "rules.yaml" }),
+    ),
+  });
+
+const metadataResponse = (
+  overrides: { rulesServed?: boolean; baseCommit?: string; tags?: string[]; rules?: ReturnType<typeof kind> } = {},
+) => ({
   source: SOURCE,
   branch: "develop",
   baseCommit: overrides.baseCommit ?? BASE_COMMIT,
@@ -76,12 +91,13 @@ const metadataResponse = (overrides: { rulesServed?: boolean; baseCommit?: strin
       columns: [column("path", "文書", { editable: false }), column("tags", "タグ", { type: "list" })],
       rows: [row("n1", { path: "docs/note/n1.yaml", tags: overrides.tags ?? ["topic:a"] })],
     }),
-    overrides.rulesServed === false
+    overrides.rules ??
+    (overrides.rulesServed === false
       ? kind("rules", "rule-inject の索引", { served: false, hint: "documents:\n  - id: rule_index\n    paths: [rules.yaml]\n    records: rules" })
       : kind("rules", "rule-inject の索引", {
           columns: [column("rule", "規約"), column("paths", "適用するパス", { type: "list" })],
           rows: [row("r1", { rule: "docs/rule/a.yaml", paths: ["**/*.py"] }, { docKind: "rule_index", docPath: "rules.yaml", editable: false })],
-        }),
+        })),
     kind("config", "配信元の設定", {
       columns: [column("id", "種類", { editable: false })],
       rows: [row("note", { id: "note" }, { docKind: null, docPath: null, version: null, editable: false })],
@@ -121,7 +137,7 @@ const open = async (
   await page.route(`**${COMMITS_PATH}`, async (route: Route) => {
     const body = route.request().postDataJSON() as Record<string, unknown>;
     commits.push(body);
-    const reply = (options.commit ?? committed)(body.dryRun === true);
+    const reply = (options.commit ?? committed)(body["dryRun"] === true);
     await route.fulfill({
       status: reply.status,
       contentType: reply.status >= 400 ? "application/problem+json" : "application/json",
@@ -201,7 +217,8 @@ test.describe("絞り込み", () => {
     await expect(table).toContainText("旧称");
     await expect(table).not.toContainText("配信元");
     await filter.fill("存在しない");
-    await expect(page.getByText("「存在しない」に一致する行はありません。")).toBeVisible();
+    // 選んでいない種類のタブの中身は描いたまま隠れているため、選んでいるタブの中で探す
+    await expect(page.getByRole("tabpanel").getByText("「存在しない」に一致する行はありません。")).toBeVisible();
   });
 });
 
@@ -286,6 +303,61 @@ test.describe("編集・差分確認・コミット", () => {
     await expect(page.getByRole("button", { name: "レビュー中", exact: true })).toBeVisible();
   });
 
+  // 索引の行の追加は、ID の代わりに規約を入力し、識別用の ID の変更として送信する（正常系）
+  test("add_rule_row", async ({ page }) => {
+    // 準備
+    const api = await open(page, { metadata: metadataResponse({ rules: editableRules(["docs/rule/a.yaml"]) }) });
+    await page.getByRole("tab", { name: /rule-inject の索引/ }).click();
+    // 実行（追加の行を開く）
+    await page.getByRole("button", { name: "行追加" }).click();
+    // 検証（入力欄）
+    const rule = page.getByRole("textbox", { name: "規約", exact: true });
+    await expect(rule).toBeFocused();
+    await expect(rule).toHaveValue("");
+    await expect(page.getByRole("textbox", { name: "ID", exact: true })).toHaveCount(0);
+    // 実行（追加と差分確認）
+    await rule.fill("  docs/rule/c.yaml  ");
+    await page.getByRole("textbox", { name: "適用するパス", exact: true }).fill("**/*.ts, **/*.tsx");
+    await page.getByRole("button", { name: "追加", exact: true }).click();
+    await expect(kindTable(page, "rule-inject の索引").getByRole("cell", { name: "docs/rule/c.yaml", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "レビュー中 1 件" }).click();
+    await panel(page).getByRole("button", { name: "差分確認" }).click();
+    // 検証（送信した変更）
+    await expect.poll(() => api.commits.length).toBe(1);
+    expect(api.commits[0]?.["edits"]).toMatchObject([
+      {
+        kind: "rules",
+        op: "add",
+        docId: "new-1",
+        docKind: "rule_index",
+        values: { rule: "docs/rule/c.yaml", paths: ["**/*.ts", "**/*.tsx"] },
+      },
+    ]);
+  });
+
+  // 空と空白のみの規約は入力欄の下に入力エラーを出し、変更にしない（異常系）
+  test("add_rule_row_blank", async ({ page }) => {
+    // 準備
+    await open(page, { metadata: metadataResponse({ rules: editableRules(["docs/rule/a.yaml"]) }) });
+    await page.getByRole("tab", { name: /rule-inject の索引/ }).click();
+    await page.getByRole("button", { name: "行追加" }).click();
+    const rule = page.getByRole("textbox", { name: "規約", exact: true });
+    const error = page.getByText("規約を入力してください", { exact: true });
+    // 実行・検証（空）
+    await page.getByRole("button", { name: "追加", exact: true }).click();
+    await expect(error).toBeVisible();
+    // 実行・検証（空白のみ）
+    await rule.fill("   ");
+    await page.getByRole("button", { name: "追加", exact: true }).click();
+    await expect(error).toBeVisible();
+    await expect(page.getByRole("button", { name: "レビュー中", exact: true })).toBeVisible();
+    // 検証（エラーの位置と、文字のコントラスト）
+    const input = await boxOf(rule);
+    expect((await boxOf(error)).y).toBeGreaterThanOrEqual(input.y + input.height);
+    const result = await new AxeBuilder({ page }).include("mdmark-table").withRules(["color-contrast"]).analyze();
+    expect(result.violations.map((violation) => violation.id)).toEqual([]);
+  });
+
   // 編集中の変更を再読み込みしても残す（正常系）
   test("keep_edits_on_reload", async ({ page }) => {
     await open(page);
@@ -355,7 +427,7 @@ test.describe("送信の失敗", () => {
     await expect(dropped).toContainText("タグ: docs/note/n1.yaml");
     await expect(dropped).toContainText("最新の値を確認して、もう一度編集してください。");
     expect(api.metadataRefs).toContain(null);
-    expect(api.commits[0]?.baseCommit).toBe(BASE_COMMIT);
+    expect(api.commits[0]?.["baseCommit"]).toBe(BASE_COMMIT);
   });
 
   // 衝突してブランチに残した結果を出し、編集中の変更を空にしてメタデータを再取得する（正常系）
@@ -397,7 +469,7 @@ test.describe("送信の失敗", () => {
     await expect(page.getByRole("button", { name: "レビュー中", exact: true })).toBeVisible();
     await expect.poll(() => api.metadataCalls()).toBeGreaterThan(before);
     expect(api.commits[0]).toMatchObject({ baseCommit: BASE_COMMIT });
-    expect(api.commits[0]?.edits).toEqual([expect.objectContaining({ docPath: "docs/note/n1.yaml" })]);
+    expect(api.commits[0]?.["edits"]).toEqual([expect.objectContaining({ docPath: "docs/note/n1.yaml" })]);
   });
 
   // 差分確認が衝突を返却したら、コミットすると衝突することと変更ごとの理由を出す（正常系）
@@ -594,6 +666,21 @@ test.describe("本文の幅", () => {
     expect(table.width).toBeLessThanOrEqual(1920 - 32);
   });
 
+  // 201 行目以降の切れ目の無い長い値は、セルの中で折り返して隣の列に重ねない（正常系）
+  test("long_value_after_measured_rows", async ({ page }) => {
+    // 準備
+    const long = `docs/rule/${"r".repeat(600)}.yaml`;
+    const rules = [...Array.from({ length: 200 }, (_, index) => `docs/rule/${String(index)}.yaml`), long];
+    await open(page, { metadata: metadataResponse({ rules: editableRules(rules) }) });
+    // 実行
+    await page.getByRole("tab", { name: /rule-inject の索引/ }).click();
+    const cell = kindTable(page, "rule-inject の索引").getByRole("cell", { name: long, exact: true });
+    await cell.scrollIntoViewIfNeeded();
+    // 検証
+    const overflow = await cell.evaluate((element) => element.scrollWidth - element.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
   // 絞り込みの入力欄は 24rem までの幅にする（正常系）
   test("filter_width", async ({ page }) => {
     await open(page);
@@ -604,7 +691,79 @@ test.describe("本文の幅", () => {
   });
 });
 
+/** 用語集の行を `count` 件にしたメタデータ（画面全体を縦にスクロールさせる） */
+const manyTerms = (count: number) => {
+  const metadata = metadataResponse();
+  const [terms] = metadata.kinds;
+  if (terms === undefined) throw new Error("メタデータの応答に種類がありません");
+  metadata.kinds[0] = {
+    ...terms,
+    rows: Array.from({ length: count }, (_, index) =>
+      row(`term-${index}`, { name: `用語 ${index}`, aliases: [], description: `用語 ${index} の説明` }, { docKind: "terms", docPath: "glossary.yaml" }),
+    ),
+  };
+  return metadata;
+};
+
+/** 画面を一番下までスクロールし、表の見出しの行の上端とトップバーの下端の差を返却する関数を返却する */
+const headerGapAfterScroll = async (page: Page, table: ReturnType<typeof kindTable>) => {
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  return async () => {
+    const header = await table.locator("th").first().boundingBox();
+    const topbar = await page.getByRole("banner").boundingBox();
+    if (header === null || topbar === null) throw new Error("表の見出しの行かトップバーが画面に出ていません");
+    return Math.abs(header.y - (topbar.y + topbar.height));
+  };
+};
+
+test.describe("表の見出しの行の位置", () => {
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    // 画面全体をスクロールした後も、種類の表の見出しの行をトップバーの下端に留める（正常系）
+    test(`table_header_below_topbar_${viewport.width}`, async ({ page }) => {
+      // 準備
+      await page.setViewportSize(viewport);
+      await open(page, { metadata: manyTerms(80) });
+      const table = kindTable(page, "用語集");
+      await expect(table.getByRole("cell", { name: "用語 79", exact: true })).toBeAttached();
+      // 実行
+      const gap = await headerGapAfterScroll(page, table);
+      // 検証（mdmark はスクロールの後の描画で見出しの行を移すため、移るのを待つ）
+      await expect.poll(gap).toBeLessThanOrEqual(1);
+    });
+  }
+});
+
 test.describe("狭い幅とアクセシビリティ", () => {
+  // 狭い幅で種類のタブを折り返さず、タブの行の高さをタブ 1 つ分に収める（正常系）
+  test("kind_tabs_single_row", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const list = await page.getByRole("tablist").boundingBox();
+    const tab = await page.getByRole("tab", { name: /用語集/ }).boundingBox();
+    if (list === null || tab === null) throw new Error("種類のタブが画面に出ていません");
+
+    expect(Math.abs(list.height - tab.height)).toBeLessThanOrEqual(1);
+  });
+
+  // 狭い幅で行に収まらない種類を選んで開くと、そのタブをタブの行の中の見える位置へ移す（正常系）
+  test("selected_kind_tab_in_view", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, { url: `/${SOURCE}/_metadata?tab=files` });
+    const tab = page.getByRole("tab", { name: /管理用の YAML/, selected: true });
+    await expect(tab).toBeVisible();
+
+    const list = await page.getByRole("tablist").boundingBox();
+    const box = await tab.boundingBox();
+    if (list === null || box === null) throw new Error("種類のタブが画面に出ていません");
+    expect(box.x).toBeGreaterThanOrEqual(list.x - 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(list.x + list.width + 1);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   // 狭い幅で画面を横にスクロールさせず、表の領域だけを横にスクロールする（正常系）
   test("narrow_viewport", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -681,7 +840,7 @@ test.describe("文書の本文の変更", () => {
     });
     const documents: string[] = [];
     await page.route("**/_api/sources/sample/docs/**", async (route) => {
-      documents.push(new URL(route.request().url()).pathname);
+      documents.push(decodeURIComponent(new URL(route.request().url()).pathname));
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -711,7 +870,7 @@ test.describe("文書の本文の変更", () => {
     await expect(dropped).toContainText("最新の内容と食い違うため、次の変更を取り消しました");
     await expect(dropped).toContainText("説明（docs/rule/rule-sample.yaml）");
     expect(documents.some((path) => path.endsWith("/docs/docs/rule/rule-sample.yaml"))).toBe(true);
-    expect(api.commits[0]?.edits).toMatchObject([{ kind: "body", values: { description: "修正後の説明" } }]);
+    expect(api.commits[0]?.["edits"]).toMatchObject([{ kind: "body", values: { description: "修正後の説明" } }]);
   });
 });
 
@@ -729,6 +888,31 @@ test.describe("絞り込みの URL", () => {
 
     await expect(page).toHaveURL(/[?&]q=%E9%85%8D%E4%BF%A1%E5%85%83/);
     await expect(table).toContainText("配信元");
+  });
+});
+
+test.describe("トップバーの明暗", () => {
+  // `colorSchemeToggle` で明暗を OS に従う → ライト → ダーク → OS に従うの順で切り替え、ブラウザに保存する（正常系）
+  test("topbar_color_scheme_toggle", async ({ page }) => {
+    // 準備（OS の明暗をダークにして、OS に従う状態とライト・ダークに固定した状態を区別する）
+    await page.emulateMedia({ colorScheme: "dark" });
+    await open(page);
+    const banner = page.getByRole("banner");
+    const html = page.locator("html");
+    const stored = () =>
+      page.evaluate(() => localStorage.getItem("dev-docs:v1:shared:preferences"));
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
+    // 実行・検証
+    await banner.getByRole("button", { name: "明暗: OS に従う（押すとライト）" }).click();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "light");
+    expect(await stored()).toContain('"colorScheme":"light"');
+    await banner.getByRole("button", { name: "明暗: ライト（押すとダーク）" }).click();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
+    expect(await stored()).toContain('"colorScheme":"dark"');
+    await banner.getByRole("button", { name: "明暗: ダーク（押すと OS に従う）" }).click();
+    await expect(banner.getByRole("button", { name: "明暗: OS に従う（押すとライト）" })).toBeVisible();
+    await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
+    expect(await stored()).toContain('"colorScheme":"auto"');
   });
 });
 
@@ -750,6 +934,21 @@ test.describe("検索とショートカットの一覧", () => {
 
     await page.keyboard.press("Shift+/");
     await expect(page.getByRole("dialog", { name: "キーボードのショートカット" })).toBeVisible();
+  });
+});
+
+test.describe("レビュー中のパネルを閉じる", () => {
+  // トップバーのボタンのツールチップが出ていても、Esc 1 回でパネルを閉じる（正常系）
+  test("pending_panel_close_with_tooltip", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 800 });
+    await open(page);
+    const button = page.getByRole("button", { name: "レビュー中", exact: true });
+    await button.click();
+    await expect(panel(page)).toBeVisible();
+    await expect(page.getByRole("tooltip", { name: "レビュー中" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toHaveCount(0);
+    await expect(button).toBeFocused();
   });
 });
 

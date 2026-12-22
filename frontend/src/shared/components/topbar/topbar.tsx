@@ -1,9 +1,9 @@
-import { Link } from "@tanstack/react-router";
+import { ActionIcon, Button, Group, Kbd, Menu, Text, Tooltip } from "@mantine/core";
 import {
   BookOpen,
+  ChevronDown,
   Database,
   FilePen,
-  ChevronDown,
   GitBranch,
   GitCompare,
   MessageSquare,
@@ -12,49 +12,43 @@ import {
   Search,
   Settings,
   Sun,
+  SunMoon,
 } from "lucide-react";
 
 import type { RefsResponse } from "@/shared/api/generated/model";
-import { Button } from "@/shared/components/ui/button";
-import { Kbd } from "@/shared/components/ui/kbd";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/shared/components/ui/dropdown-menu";
+import classes from "@/shared/components/topbar/topbar.module.css";
 import type { ScreenId } from "@/shared/core/shortcuts";
 import type { ColorScheme } from "@/shared/stores/preferences";
+import { ActionIconLink, ButtonLink, UnstyledLink } from "@/shared/components/router-link/router-link";
 
 type Props = {
   screen: ScreenId;
   sources?: { id: string; writable: boolean }[];
-  currentSource?: string;
-  refs?: RefsResponse;
-  currentRef?: string;
+  currentSource?: string | undefined;
+  refs?: RefsResponse | undefined;
+  currentRef?: string | undefined;
   commentCount?: number;
   /** 開いている配信元の編集中の変更の件数 */
-  pendingEditCount?: number;
+  pendingEditCount?: number | undefined;
   colorScheme: ColorScheme;
   onSourceSelect?: (id: string) => void;
   onRefSelect?: (ref: string) => void;
   onCompareStart?: () => void;
   onSearchOpen?: () => void;
   onCommentPanelToggle?: () => void;
-  onPendingPanelToggle?: () => void;
+  onPendingPanelToggle?: (() => void) | undefined;
   onSidebarOpen?: () => void;
   onColorSchemeToggle: () => void;
 };
 
-/** 配信元・リビジョンのメニューを、ボタンの幅を下限・画面の使用できる幅を上限にした中身の幅で開く */
-const MENU_CONTENT_WIDTH =
-  "w-auto min-w-(--anchor-width) max-w-(--available-width)";
+/** 明暗の状態ごとの、ボタンのアイコンと読み上げ・ツールチップの文言（押すと次の状態へ進む） */
+const SCHEME_BUTTON = {
+  auto: { icon: SunMoon, label: "明暗: OS に従う（押すとライト）" },
+  light: { icon: Sun, label: "明暗: ライト（押すとダーク）" },
+  dark: { icon: Moon, label: "明暗: ダーク（押すと OS に従う）" },
+} as const satisfies Record<ColorScheme, { icon: typeof Sun; label: string }>;
 
-/** メニューの項目を折り返さず 1 行で出す */
-const MENU_ITEM_NOWRAP = "text-nowrap";
+const ICON_SIZE = 16;
 
 type SourceMenuProps = Pick<
   Props,
@@ -66,46 +60,40 @@ const SourceMenu = ({
   currentSource,
   onSourceSelect,
 }: SourceMenuProps) => (
-  <DropdownMenu>
-    <DropdownMenuTrigger
-      render={
-        <Button
-          variant="outline"
-          size="sm"
-          className="px-1.5 md:px-2.5"
-          aria-label={`配信元を切り替える${currentSource ? `。今は ${currentSource}` : ""}`}
-        />
-      }
-    >
-      <span className="max-w-16 truncate md:max-w-24 font-mono text-xs">
-        {currentSource ?? "配信元"}
-      </span>
-      <ChevronDown className="hidden md:block" />
-    </DropdownMenuTrigger>
-    <DropdownMenuContent className={MENU_CONTENT_WIDTH}>
-      <DropdownMenuGroup>
-        <DropdownMenuLabel>配信元</DropdownMenuLabel>
-        {sources.map((source) => (
-          <DropdownMenuItem
-            key={source.id}
-            className={MENU_ITEM_NOWRAP}
-            aria-current={source.id === currentSource ? "true" : undefined}
-            onClick={() => onSourceSelect?.(source.id)}
-          >
-            <span className="truncate font-mono text-xs" title={source.id}>
-              {source.id}
-            </span>
-            <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+  <Menu classNames={{ itemLabel: classes["itemLabel"] }} withInitialFocusPlaceholder={false}>
+    <Menu.Target>
+      <Button
+        aria-label={`配信元を切り替える${currentSource ? `。今は ${currentSource}` : ""}`}
+        className={`${classes["compact"]} ${classes["shrinkable"]}`}
+        rightSection={<ChevronDown size={ICON_SIZE} className={classes["wideOnly"]} />}
+        classNames={{ inner: classes["inner"], label: classes["sourceLabel"], section: classes["collapsibleSection"] }}
+      >
+        <span className={classes["truncate"]}>{currentSource ?? "配信元"}</span>
+      </Button>
+    </Menu.Target>
+    <Menu.Dropdown className={`${classes["menu"]} ${classes["scrollMenu"]}`}>
+      <Menu.Label>配信元</Menu.Label>
+      {sources.map((source) => (
+        <Menu.Item
+          key={source.id}
+          aria-current={source.id === currentSource ? "true" : undefined}
+          rightSection={
+            <Text size="xs" c="dimmed" className={classes["nowrap"]}>
               {source.writable ? "読み書き" : "読み取りだけ"}
-            </span>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuGroup>
-    </DropdownMenuContent>
-  </DropdownMenu>
+            </Text>
+          }
+          onClick={() => onSourceSelect?.(source.id)}
+        >
+          <span className={classes["mono"]} title={source.id}>
+            {source.id}
+          </span>
+        </Menu.Item>
+      ))}
+    </Menu.Dropdown>
+  </Menu>
 );
 
-type RefMenuProps = Required<Pick<Props, "refs" | "screen">> &
+type RefMenuProps = Required<Pick<Props, "screen">> & { refs: RefsResponse } &
   Pick<Props, "currentRef" | "onRefSelect" | "onCompareStart">;
 
 const RefMenu = ({
@@ -123,105 +111,86 @@ const RefMenu = ({
   const tags = refs.tags ?? [];
   const commits = refs.commits ?? [];
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="outline"
-            size="sm"
-            className="px-1.5 md:px-2.5"
-            aria-label={`リビジョンを切り替える。今は ${current}`}
-          />
-        }
-      >
-        <GitBranch />
-        <span className="hidden font-mono text-xs md:inline">
-          {currentRef ?? refs.defaultRef}
-        </span>
-        <ChevronDown className="hidden md:block" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        className={`${MENU_CONTENT_WIDTH} max-h-96 overflow-y-auto`}
-      >
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>ブランチ</DropdownMenuLabel>
-          {branches.map((name) => (
-            <DropdownMenuItem
-              key={`b:${name}`}
-              className={MENU_ITEM_NOWRAP}
-              aria-current={name === current ? "true" : undefined}
-              onClick={() => onRefSelect?.(name)}
-            >
-              <span className="truncate font-mono text-xs" title={name}>
-                {name}
-              </span>
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
+    <Menu classNames={{ itemLabel: classes["itemLabel"] }} withInitialFocusPlaceholder={false}>
+      <Menu.Target>
+        <Button
+          aria-label={`リビジョンを切り替える。今は ${current}`}
+          className={`${classes["compact"]} ${classes["shrinkable"]}`}
+          leftSection={<GitBranch size={ICON_SIZE} />}
+          rightSection={<ChevronDown size={ICON_SIZE} className={classes["wideOnly"]} />}
+          classNames={{ inner: classes["inner"], label: classes["refLabel"], section: classes["collapsibleSection"] }}
+        >
+          <span className={classes["truncate"]}>{current}</span>
+        </Button>
+      </Menu.Target>
+      <Menu.Dropdown className={`${classes["menu"]} ${classes["scrollMenu"]}`}>
+        <Menu.Label>ブランチ</Menu.Label>
+        {branches.map((name) => (
+          <Menu.Item
+            key={`b:${name}`}
+            aria-current={name === current ? "true" : undefined}
+            onClick={() => onRefSelect?.(name)}
+          >
+            <span className={classes["mono"]} title={name}>
+              {name}
+            </span>
+          </Menu.Item>
+        ))}
         {tags.length > 0 && (
-          <DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel>タグ</DropdownMenuLabel>
+          <>
+            <Menu.Divider />
+            <Menu.Label>タグ</Menu.Label>
             {tags.map((tag) => (
-              <DropdownMenuItem
+              <Menu.Item
                 key={`t:${tag.name}`}
-                className={MENU_ITEM_NOWRAP}
                 aria-current={tag.name === current ? "true" : undefined}
                 onClick={() => onRefSelect?.(tag.name)}
               >
-                <span className="truncate font-mono text-xs" title={tag.name}>
+                <span className={classes["mono"]} title={tag.name}>
                   {tag.name}
                 </span>
-              </DropdownMenuItem>
+              </Menu.Item>
             ))}
-          </DropdownMenuGroup>
+          </>
         )}
         {commits.length > 0 && (
-          <DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel>最近の commit</DropdownMenuLabel>
+          <>
+            <Menu.Divider />
+            <Menu.Label>最近の commit</Menu.Label>
             {commits.map((commit) => (
-              <DropdownMenuItem
+              <Menu.Item
                 key={`c:${commit.commit}`}
-                className={MENU_ITEM_NOWRAP}
                 aria-current={commit.commit === current ? "true" : undefined}
                 onClick={() => onRefSelect?.(commit.commit)}
               >
-                <span className="shrink-0 font-mono text-xs">
-                  {commit.commit}
+                <span className={classes["commit"]}>
+                  <span className={classes["mono"]}>{commit.commit}</span>
+                  <Text component="span" size="xs" c="dimmed" className={classes["subject"]} title={commit.subject}>
+                    {commit.subject}
+                  </Text>
                 </span>
-                <span
-                  className="ml-2 truncate text-xs text-muted-foreground"
-                  title={commit.subject}
-                >
-                  {commit.subject}
-                </span>
-              </DropdownMenuItem>
+              </Menu.Item>
             ))}
-          </DropdownMenuGroup>
+          </>
         )}
         {screen === "doc-view" && (
-          <DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className={MENU_ITEM_NOWRAP}
-              onClick={onCompareStart}
-            >
-              <GitCompare />
+          <>
+            <Menu.Divider />
+            <Menu.Item leftSection={<GitCompare size={ICON_SIZE} />} onClick={onCompareStart}>
               別のリビジョンと比較
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
+            </Menu.Item>
+          </>
         )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </Menu.Dropdown>
+    </Menu>
   );
 };
 
 type MetadataButtonsProps = {
   screen: ScreenId;
-  currentSource?: string;
-  pendingEditCount?: number;
-  onPendingPanelToggle?: () => void;
+  currentSource?: string | undefined;
+  pendingEditCount?: number | undefined;
+  onPendingPanelToggle?: (() => void) | undefined;
 };
 
 /** 文書の画面とメタデータの画面で出す、メタデータの画面を開くボタンとレビュー中のパネルを開くボタン */
@@ -235,60 +204,55 @@ const MetadataButtons = ({
   if (currentSource === undefined) return null;
   return (
     <>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="px-1.5 md:px-2.5"
-        aria-label="メタデータ"
-        aria-current={screen === "metadata" ? "page" : undefined}
-        render={
-          <Link to="/$source/_metadata" params={{ source: currentSource }} />
-        }
-        nativeButton={false}
-      >
-        <Database />
-        <span className="hidden md:inline">メタデータ</span>
-      </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="px-1.5 md:px-2.5"
-        aria-label={pendingEditCount > 0 ? `レビュー中 ${pendingEditCount} 件` : "レビュー中"}
-        onClick={onPendingPanelToggle}
-      >
-        <FilePen />
-        <span className="hidden md:inline">レビュー中</span>
-        {pendingEditCount > 0 && (
-          <span className="text-xs">{pendingEditCount}</span>
-        )}
-      </Button>
+      <Tooltip label="メタデータ" hiddenFrom="md">
+        <ButtonLink
+          variant="subtle"
+          color="gray"
+          aria-label="メタデータ"
+          className={classes["compact"]}
+          aria-current={screen === "metadata" ? "page" : undefined}
+          to="/$source/_metadata"
+          params={{ source: currentSource }}
+          leftSection={<Database size={ICON_SIZE} />}
+          classNames={{ section: classes["iconSection"], label: classes["wideOnly"] }}
+        >
+          メタデータ
+        </ButtonLink>
+      </Tooltip>
+      <Tooltip label="レビュー中" hiddenFrom="md">
+        <Button
+          variant="subtle"
+          color="gray"
+          aria-label={pendingEditCount > 0 ? `レビュー中 ${pendingEditCount} 件` : "レビュー中"}
+          className={classes["compact"]}
+          leftSection={<FilePen size={ICON_SIZE} />}
+          rightSection={pendingEditCount > 0 ? <Text size="xs">{pendingEditCount}</Text> : undefined}
+          classNames={{ section: classes["iconSection"], label: classes["wideOnly"] }}
+          onClick={onPendingPanelToggle}
+        >
+          レビュー中
+        </Button>
+      </Tooltip>
     </>
   );
 };
 
-const HOME_CLASS =
-  "flex shrink-0 items-center gap-1.5 font-semibold tracking-tight whitespace-nowrap";
-
 const HomeLabel = () => (
   <>
-    <BookOpen className="size-4" aria-hidden="true" />
-    <span className="sr-only md:not-sr-only">dev-docs</span>
+    <BookOpen size={ICON_SIZE} aria-hidden="true" />
+    <span className={classes["homeName"]}>dev-docs</span>
   </>
 );
 
-const HomeLink = ({ currentSource }: { currentSource?: string }) =>
+const HomeLink = ({ currentSource }: { currentSource?: string | undefined }) =>
   currentSource !== undefined ? (
-    <Link
-      to="/$source"
-      params={{ source: currentSource }}
-      className={HOME_CLASS}
-    >
+    <UnstyledLink to="/$source" params={{ source: currentSource }} className={classes["home"]}>
       <HomeLabel />
-    </Link>
+    </UnstyledLink>
   ) : (
-    <Link to="/" className={HOME_CLASS}>
+    <UnstyledLink to="/" className={classes["home"]}>
       <HomeLabel />
-    </Link>
+    </UnstyledLink>
   );
 
 /** 3 画面に共通のトップバー。配信元・リビジョンの切り替え、検索、コメント、設定、明暗の切り替え */
@@ -298,50 +262,55 @@ export const Topbar = (props: Props) => {
   const settings = screen === "settings";
   const showRefs =
     !settings && currentSource !== undefined && refs?.git === true;
+  const scheme = SCHEME_BUTTON[colorScheme];
+  const SchemeIcon = scheme.icon;
   return (
-    <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-border bg-background px-2 md:gap-2 md:px-3">
+    <header className={classes["topbar"]}>
       {screen === "doc-view" && (
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="文書の一覧を開く"
-          className="md:hidden"
-          onClick={props.onSidebarOpen}
-        >
-          <PanelLeft />
-        </Button>
+        <Tooltip label="文書の一覧を開く">
+          <ActionIcon aria-label="文書の一覧を開く" hiddenFrom="sm" onClick={props.onSidebarOpen}>
+            <PanelLeft size={ICON_SIZE} />
+          </ActionIcon>
+        </Tooltip>
       )}
       <HomeLink currentSource={currentSource} />
-      {settings && <span className="text-sm text-muted-foreground">設定</span>}
+      {settings && (
+        <Text size="sm" c="dimmed">
+          設定
+        </Text>
+      )}
       {!settings && <SourceMenu {...props} />}
       {showRefs && refs && <RefMenu {...props} refs={refs} />}
-      <div className="ml-auto flex items-center gap-1">
+      <Group gap="xs" wrap="nowrap" className={classes["actions"]}>
         {!settings && (
           <Button
-            variant="outline"
-            size="sm"
             aria-label="検索 Ctrl K"
             aria-keyshortcuts="Control+K /"
+            className={classes["compact"]}
+            leftSection={<Search size={ICON_SIZE} />}
+            rightSection={<Kbd size="xs">Ctrl K</Kbd>}
+            classNames={{ label: classes["wideOnly"], section: classes["collapsibleSection"] }}
             onClick={props.onSearchOpen}
           >
-            <Search />
-            <span className="hidden text-muted-foreground md:inline">検索</span>
-            <Kbd className="hidden text-foreground md:inline-flex">Ctrl K</Kbd>
+            <Text component="span" size="xs" c="dimmed">
+              検索
+            </Text>
           </Button>
         )}
         {screen === "doc-view" && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="px-1.5 md:px-2.5"
-            aria-label={`コメント ${commentCount} 件`}
-            onClick={props.onCommentPanelToggle}
-          >
-            <MessageSquare />
-            {commentCount > 0 && (
-              <span className="text-xs">{commentCount}</span>
-            )}
-          </Button>
+          <Tooltip label="コメント">
+            <Button
+              variant="subtle"
+              color="gray"
+              aria-label={`コメント ${commentCount} 件`}
+              className={classes["compact"]}
+              leftSection={<MessageSquare size={ICON_SIZE} />}
+              classNames={{ section: classes["iconSection"] }}
+              onClick={props.onCommentPanelToggle}
+            >
+              {commentCount > 0 ? commentCount : null}
+            </Button>
+          </Tooltip>
         )}
         <MetadataButtons
           screen={screen}
@@ -350,26 +319,18 @@ export const Topbar = (props: Props) => {
           onPendingPanelToggle={props.onPendingPanelToggle}
         />
         {!settings && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="設定"
-            render={<Link to="/_settings" />}
-            nativeButton={false}
-          >
-            <Settings />
-          </Button>
+          <Tooltip label="設定">
+            <ActionIconLink aria-label="設定" to="/_settings">
+              <Settings size={ICON_SIZE} />
+            </ActionIconLink>
+          </Tooltip>
         )}
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="明暗を固定する"
-          aria-pressed={colorScheme !== "system"}
-          onClick={props.onColorSchemeToggle}
-        >
-          {colorScheme === "dark" ? <Sun /> : <Moon />}
-        </Button>
-      </div>
+        <Tooltip label={scheme.label}>
+          <ActionIcon aria-label={scheme.label} onClick={props.onColorSchemeToggle}>
+            <SchemeIcon size={ICON_SIZE} />
+          </ActionIcon>
+        </Tooltip>
+      </Group>
     </header>
   );
 };

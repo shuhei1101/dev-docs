@@ -8,7 +8,7 @@ components:
     container: app/providers.tsx
     usecase: 起動
     role: Provider
-    summary: ErrorBoundary・QueryClientProvider・明暗の反映・TooltipProvider・ConfirmDialogProvider・Toaster（sonner）を外から順に重ねる
+    summary: ErrorBoundary・QueryClientProvider・テーマの Provider（`AppThemeProvider`）・ConfirmDialogProvider を外から順に重ねる
     props:
       - name: queryClient
         type: QueryClient
@@ -18,8 +18,42 @@ components:
         type: ReactNode
         required: true
         description: ルーター
-    description: 明暗は設定のストアの `colorScheme` を参照し、`system` のときは `prefers-color-scheme` に合わせて `<html>` の `dark` クラスを付け除外しする
+    description: '`AppThemeProvider` を `forceColorScheme` を指定せずに使用する。明暗の保存と OS の明暗への追従は Mantine の `MantineProvider` と `colorSchemeManager` が受け持つ'
+  - name: AppThemeProvider
+    title: テーマの Provider
+    kind: コンポーネント
+    container: app/providers.tsx
+    usecase: 起動
+    role: Provider
+    summary: Mantine のテーマ・明暗・通知を与える（画面と Storybook で共通）
+    props:
+      - name: forceColorScheme
+        type: '"light" | "dark"'
+        required: false
+        description: 利用者の選択によらず使用する明暗（Storybook のツールバーで切り替える明暗）
+      - name: children
+        type: ReactNode
+        required: true
+        description: 中身
+    description: '`MantineProvider` に `theme`・`cssVariablesResolver`（MOD-427-1）・`defaultColorScheme="auto"`・`colorSchemeManager`（MOD-427-3 の `preferencesColorSchemeManager()` をモジュールで 1 回作る）・`forceColorScheme` を指定し、中に `MdmarkColorScheme` と `Notifications`（`position="bottom-right"`）を配置する'
+    unit_tests:
+      - name: test_app_theme_provider
+        case: 正常
+        summary: mdmark の明暗
+        condition: '`forceColorScheme="dark"` で描き、続けて `light` で描き直す'
+        mock: なし
+        expected: '`<html>` が `mdmark-theme-dark` を持ち、描き直すと `mdmark-theme-light` だけを持つ'
+  - name: MdmarkColorScheme
+    title: mdmark の明暗の反映
+    kind: コンポーネント
+    container: app/providers.tsx
+    usecase: 起動
+    role: Provider
+    summary: 画面の明暗（OS に従うときは OS の明暗）を、mdmark が参照する `<html>` のクラスに反映する（何も描かない）
+    description: '`useComputedColorScheme("light")` の値が変わるたびに、`<html>` の `mdmark-theme-light`・`mdmark-theme-dark` を除外してから今の明暗のクラスを付ける（`MDMARK_THEME_CLASS`）'
 tags:
   - name: topic:ルート
     main: true
   - name: tool:react
+test_files:
+  - tests/unit/frontend/src/app/providers.test.tsx

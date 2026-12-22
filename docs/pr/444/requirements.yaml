@@ -1,0 +1,72 @@
+docs:
+  - page: docs/library/LIB-155-35.yaml
+    new: false
+    change: 設定の一覧に reportAny・enableTypeIgnoreComments・reportIgnoreCommentWithoutRule・reportUnnecessaryTypeIgnoreComment・reportImplicitOverride・reportUnreachable・reportMissingTypeStubs を加え、ベースラインを書き換えずに照合して新規の違反のみで失敗させるコマンドと、検証の記録を今の設定へ更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T07:03:11.708030+00:00'
+  - page: docs/library/LIB-155-37.yaml
+    new: false
+    change: lint.select の説明に PGH003・FBT を加え、既存の違反を per-file-ignores へ記録する方法と検証の記録を更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T07:03:11.708030+00:00'
+  - page: docs/library/LIB-155-2.yaml
+    new: false
+    change: typescript-eslint の strictTypeChecked（型情報つき）・switch-exhaustiveness-check・consistent-type-assertions と、eslint-suppressions.json の一括の抑止（--suppress-all・--prune-suppressions）の利用方法を加える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T07:03:11.708030+00:00'
+  - page: docs/library/LIB-155-26.yaml
+    new: false
+    change: tsconfig に加える 8 つの検査のオプションを設定の一覧に加え、検証の記録を更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T07:03:11.708030+00:00'
+  - page: docs/test-procedure/TP-155-1.yaml
+    new: false
+    change: lint の層（TL-7）の全件実行を、ベースラインを書き換えない basedpyright の実行と、抑止の一覧つきの ESLint に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T07:03:11.708030+00:00'
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: リポジトリの直下に配置する eslint-suppressions.json の行を加える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T07:03:11.708030+00:00'
+  - page: docs/library/LIB-155-11.yaml
+    new: false
+    change: 生成するモックの応答に undefined を入れない output.override.mock.required の設定を加える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T07:22:47.876670+00:00'
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 画面の型検査を厳しくして型の違反を修正するため、文書の画面の参照が今までどおり動くかを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: 画面の型検査を厳しくして型の違反を修正するため、メタデータの画面の参照が今までどおり動くかを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-2.yaml
+    impact: run_only
+    detail: パッケージの定義の検査の設定を変えるため、利用者の入れ方で入れて起動できるかを確認する
+    depends_on: []
+scope_out:
+  - item: ty の型検査の導入
+    reason: 規約『スタイル』で ty は合否に使用しない試験的な検査で、要望に含まれないため
+    plan: none
+  - item: コメントのパネル（SidePanel）のダイアログの名前（axe の aria-dialog-name）
+    reason: アクセシビリティ（axe）の違反で、型検査の設定をそろえる今回の要望に含まれないため
+    plan: '#445'
+  - item: 検索ダイアログの読み上げ用の説明が「全文を表示できない省略」として検出される
+    reason: 省略した文字は全文を表示できる手段を持つ規約の検出で、今回の要望に含まれないため
+    plan: '#446'
+  - item: '画面のストーリーで出る Impeccable の layout-transition（transition: padding）'
+    reason: レイアウトのプロパティを transition で動かさない規約の検出で、今回の要望に含まれないため
+    plan: '#447'

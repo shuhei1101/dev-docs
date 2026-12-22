@@ -255,3 +255,49 @@ export const EditDiskStorage: Story = {
     ).not.toBeInTheDocument();
   },
 };
+
+/** 画面設計の最大の長さ（状態の 7 文字）の 3 倍の 21 文字 */
+const LONG_TEXT_LENGTH = 21;
+
+/** 長さが `length` の値を持つ配信元（ID・設定ファイルのパス・状態の補足は切れ目の無い文字） */
+const longSource = (length: number) =>
+  ({
+    id: `long-${"a".repeat(length - 5)}`,
+    config: [`/home/u/repo/${"d".repeat(length)}/project-index.yaml`],
+    enabled: true,
+    scope: { read: ["/home/u/repo/**"], write: null },
+    status: "not_served",
+    errors: [{ path: `documents[0].${"p".repeat(length)}`, reason: "必須のキーが無い".repeat(Math.ceil(length / 8)) }],
+    configVersion: { config: "2", server: "3" },
+  }) as unknown as (typeof sourcesWithOutsideReadDisabled)[number];
+
+/** `count` 件の配信元 */
+const manySources = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({
+    ...sources[0],
+    id: `source-${index + 1}`,
+    config: [`/home/u/repo/source-${index + 1}/project-index.yaml`],
+  })) as typeof sourcesWithOutsideReadDisabled;
+
+/** 配信元の一覧は件数の上限が無いため、多い場面は行 500 件 */
+const MANY_COUNT = 500;
+
+/** 長さの上限が無い値（配信元の ID・設定ファイル・状態の補足）に、最大の長さの 3 倍の値を入れる */
+export const LongText: Story = {
+  parameters: { msw: [listed([longSource(LONG_TEXT_LENGTH), ...manySources(2)])] },
+};
+
+/** 配信元が 500 件 */
+export const Many: Story = {
+  parameters: { msw: [listed(manySources(MANY_COUNT))] },
+};
+
+/** 長い値と件数を多いの場面より多くする（値は 2 倍の長さ、配信元は 600 件） */
+export const OverLimit: Story = {
+  parameters: { msw: [listed([longSource(LONG_TEXT_LENGTH * 2), ...manySources(MANY_COUNT + 100)])] },
+};
+
+/** 配信元が 1 件も無い */
+export const Empty: Story = {
+  parameters: { msw: [listed([])] },
+};

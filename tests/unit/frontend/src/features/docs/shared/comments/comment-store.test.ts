@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 
 import { commentsOf, useCommentStore } from "@/features/docs/shared/comments/comment-store";
+import { defined } from "@tests/helpers/defined";
 
 const input = (docId: string, body: string) => ({
   docId,
@@ -42,7 +43,7 @@ const addThree = () => {
 test("test_remove", () => {
   const before = addThree();
 
-  const removed = useCommentStore.getState().remove(before[1].id);
+  const removed = useCommentStore.getState().remove(defined(before[1]).id);
 
   expect(useCommentStore.getState().comments.map((item) => item.body)).toEqual(["1", "3"]);
   expect(removed).toEqual({ comment: before[1], index: 1 });
@@ -59,7 +60,7 @@ test("test_remove_when_missing", () => {
 
 test("test_restore", () => {
   const before = addThree();
-  const removed = useCommentStore.getState().remove(before[1].id);
+  const removed = useCommentStore.getState().remove(defined(before[1]).id);
 
   if (removed) useCommentStore.getState().restore(removed.comment, removed.index);
 
@@ -68,20 +69,20 @@ test("test_restore", () => {
 
 test("test_restore_when_exists", () => {
   const before = addThree();
-  const removed = useCommentStore.getState().remove(before[1].id);
+  const removed = useCommentStore.getState().remove(defined(before[1]).id);
 
   if (removed) {
     useCommentStore.getState().restore(removed.comment, removed.index);
     useCommentStore.getState().restore(removed.comment, removed.index);
   }
 
-  expect(useCommentStore.getState().comments.filter((item) => item.id === before[1].id)).toHaveLength(1);
+  expect(useCommentStore.getState().comments.filter((item) => item.id === before[1]?.id)).toHaveLength(1);
 });
 
 test("test_set_selected_ids", () => {
   const before = addThree();
 
-  useCommentStore.getState().setSelectedIds([before[0].id, "missing"]);
+  useCommentStore.getState().setSelectedIds([defined(before[0]).id, "missing"]);
 
   const after = useCommentStore.getState().comments;
   expect(after.map((item) => item.selected)).toEqual([true, false, false]);

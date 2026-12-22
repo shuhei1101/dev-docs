@@ -1,36 +1,43 @@
+import { Badge, Group, Stack, Text } from "@mantine/core";
 import type { ReactNode } from "react";
 
-import { Badge } from "@/shared/components/ui/badge";
+import classes from "@/features/docs/doc-view/components/doc-header.module.css";
 import { formatJst } from "@/shared/lib/format";
 
 type Props = {
   title: string;
-  kind?: string;
+  kind?: string | undefined;
   path?: string;
   updatedAt?: string;
   /** タイトルの横に出す操作（編集のボタン） */
   actions?: ReactNode;
   /** タイトルの代わりに描く要素（表示した場所で修正するときの、編集のボタンを持つタイトル） */
   titleNode?: ReactNode;
+  /** 編集中か（狭い幅でタイトルの行と操作の行を分ける） */
+  editing?: boolean;
 };
 
 /** 文書のタイトルと情報（種類・パス・更新日時） */
-export const DocHeader = ({ title, kind, path, updatedAt, actions, titleNode }: Props) => (
-  <header className="space-y-2">
-    <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-2">
-      {titleNode ?? <h1 className="min-w-0 text-doc-title font-doc-title wrap-anywhere">{title}</h1>}
-      {actions}
+export const DocHeader = ({ title, kind, path, updatedAt, actions, titleNode, editing = false }: Props) => (
+  <Stack component="header" gap="xs" className={classes["header"]}>
+    <div className={classes["titleRow"]} data-editing={editing || undefined}>
+      {titleNode ?? <h1 className={classes["title"]}>{title}</h1>}
+      {actions !== undefined && actions !== null && <div className={classes["actions"]}>{actions}</div>}
     </div>
     {(kind !== undefined || path !== undefined) && (
-      <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-        {kind !== undefined && <Badge variant="secondary">{kind}</Badge>}
-        {path !== undefined && (
-          <code className="font-mono text-xs">{path}</code>
+      <Group gap="sm">
+        {kind !== undefined && (
+          <Badge variant="light" color="gray" radius="xl" title={kind} className={classes["kind"]}>
+            {kind}
+          </Badge>
         )}
+        {path !== undefined && <code className={classes["path"]}>{path}</code>}
         {updatedAt !== undefined && (
-          <time dateTime={updatedAt}>更新 {formatJst(updatedAt)}</time>
+          <Text component="time" size="sm" c="dimmed" dateTime={updatedAt}>
+            更新 {formatJst(updatedAt)}
+          </Text>
         )}
-      </div>
+      </Group>
     )}
-  </header>
+  </Stack>
 );

@@ -1,0 +1,1131 @@
+# 単体テスト（バック）の Red。実行した commit: f23247c
+# 実装の前から pass した追加テスト: test_schema_to_markdown_when_markdown_declared。Markdown と定めた値の太字を変えない振る舞いは、src/dev_docs/features/convert/markdown.py の _Builder.text と inline.py の rewrite_text が山括弧のみをエスケープする処理で既にある（f5aa97e）。実装の後も変わらないことを確認するテスト
+# ランナーは、test_inline.py が取り込む escape_format_lines が無いため、収集の時点で止まる。ほかのテストの Red は、下の手元の個別実行で確認した
+# 実行: https://github.com/shuhei1101/dev-docs/actions/runs/51046173962
+$ gh workflow run test.yml --ref bug/convert/keep-symbols-in-values -f layer=backend-unit（テスト実行方法 TL-1 の run_runner）
+test	Set up job	﻿2026-12-22T11:30:18.3959809Z Current runner version: '2.338.2'
+test	Set up job	2026-12-22T11:30:18.3978075Z ##[group]Runner Image Provisioner
+test	Set up job	2026-12-22T11:30:18.3978782Z Hosted Compute Agent
+test	Set up job	2026-12-22T11:30:18.3979205Z Version: 20261207.648
+test	Set up job	2026-12-22T11:30:18.3979863Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+test	Set up job	2026-12-22T11:30:18.3980421Z Build Date: 2026-12-07T12:11:09Z
+test	Set up job	2026-12-22T11:30:18.3980916Z Worker ID: {33f305a2-5125-4842-a903-ad04764aac6b}
+test	Set up job	2026-12-22T11:30:18.3981476Z Region: us-west-2
+test	Set up job	2026-12-22T11:30:18.3981871Z Cloud: AWS
+test	Set up job	2026-12-22T11:30:18.3982258Z ##[endgroup]
+test	Set up job	2026-12-22T11:30:18.3983209Z ##[group]Operating System
+test	Set up job	2026-12-22T11:30:18.3983912Z Ubuntu
+test	Set up job	2026-12-22T11:30:18.3984301Z 26.04.1
+test	Set up job	2026-12-22T11:30:18.3984665Z LTS
+test	Set up job	2026-12-22T11:30:18.3985288Z ##[endgroup]
+test	Set up job	2026-12-22T11:30:18.3985710Z ##[group]Runner Image
+test	Set up job	2026-12-22T11:30:18.3986153Z Image: ubuntu-26.04
+test	Set up job	2026-12-22T11:30:18.3986571Z Version: 20261214.36.1
+test	Set up job	2026-12-22T11:30:18.3987311Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+test	Set up job	2026-12-22T11:30:18.3988533Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+test	Set up job	2026-12-22T11:30:18.3989217Z ##[endgroup]
+test	Set up job	2026-12-22T11:30:18.3990013Z ##[group]GITHUB_TOKEN Permissions
+test	Set up job	2026-12-22T11:30:18.3991725Z Contents: read
+test	Set up job	2026-12-22T11:30:18.3992183Z Metadata: read
+test	Set up job	2026-12-22T11:30:18.3992580Z ##[endgroup]
+test	Set up job	2026-12-22T11:30:18.3994117Z Secret source: Actions
+test	Set up job	2026-12-22T11:30:18.3995037Z Cache mode: write
+test	Set up job	2026-12-22T11:30:18.3995588Z Prepare workflow directory
+test	Set up job	2026-12-22T11:30:18.4261052Z Prepare all required actions
+test	Set up job	2026-12-22T11:30:18.4297703Z Getting action download info
+test	Set up job	2026-12-22T11:30:18.9354331Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+test	Set up job	2026-12-22T11:30:19.8807951Z Download action repository 'actions/setup-node@v7' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+test	Set up job	2026-12-22T11:30:20.2717887Z Download action repository 'astral-sh/setup-uv@v10.3.3' (SHA:68559e99cc807c1eb7e9238fd43a15bba460eec2)
+test	Set up job	2026-12-22T11:30:20.6196814Z Download action repository 'actions/cache@v6' (SHA:55cc8345863c7cc4c66a329aec7e433d2d1c52a9)
+test	Set up job	2026-12-22T11:30:20.7952596Z Download action repository 'actions/upload-artifact@v7' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+test	Set up job	2026-12-22T11:30:20.9948181Z Complete job name: test
+test	ブランチを取得する	﻿2026-12-22T11:30:21.0536668Z ##[group]Run actions/checkout@v7
+test	ブランチを取得する	2026-12-22T11:30:21.0537215Z with:
+test	ブランチを取得する	2026-12-22T11:30:21.0537480Z   repository: shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-22T11:30:21.0539539Z   token: ***
+test	ブランチを取得する	2026-12-22T11:30:21.0539967Z   ssh-strict: true
+test	ブランチを取得する	2026-12-22T11:30:21.0540235Z   ssh-user: git
+test	ブランチを取得する	2026-12-22T11:30:21.0540534Z   persist-credentials: true
+test	ブランチを取得する	2026-12-22T11:30:21.0540817Z   clean: true
+test	ブランチを取得する	2026-12-22T11:30:21.0541094Z   sparse-checkout-cone-mode: true
+test	ブランチを取得する	2026-12-22T11:30:21.0541398Z   fetch-depth: 1
+test	ブランチを取得する	2026-12-22T11:30:21.0541682Z   fetch-tags: false
+test	ブランチを取得する	2026-12-22T11:30:21.0541982Z   show-progress: true
+test	ブランチを取得する	2026-12-22T11:30:21.0542245Z   lfs: false
+test	ブランチを取得する	2026-12-22T11:30:21.0542488Z   submodules: false
+test	ブランチを取得する	2026-12-22T11:30:21.0542797Z   set-safe-directory: true
+test	ブランチを取得する	2026-12-22T11:30:21.0543097Z   allow-unsafe-pr-checkout: false
+test	ブランチを取得する	2026-12-22T11:30:21.0543532Z env:
+test	ブランチを取得する	2026-12-22T11:30:21.0543792Z   UV_PYTHON_PREFERENCE: only-managed
+test	ブランチを取得する	2026-12-22T11:30:21.0544092Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T11:30:21.1296102Z Syncing repository: shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-22T11:30:21.1297793Z ##[group]Getting Git version info
+test	ブランチを取得する	2026-12-22T11:30:21.1298271Z Working directory is '/home/runner/work/dev-docs/dev-docs'
+test	ブランチを取得する	2026-12-22T11:30:21.1298921Z [command]/usr/bin/git version
+test	ブランチを取得する	2026-12-22T11:30:21.1299206Z git version 2.56.1
+test	ブランチを取得する	2026-12-22T11:30:21.1300358Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T11:30:21.1303799Z Temporarily overriding HOME='/home/runner/work/_temp/26abf1fc-50c1-42a8-a56f-73c668f0c34f' before making global git config changes
+test	ブランチを取得する	2026-12-22T11:30:21.1304447Z Adding repository directory to the temporary git global config as a safe directory
+test	ブランチを取得する	2026-12-22T11:30:21.1306947Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dev-docs/dev-docs
+test	ブランチを取得する	2026-12-22T11:30:21.1713090Z Deleting the contents of '/home/runner/work/dev-docs/dev-docs'
+test	ブランチを取得する	2026-12-22T11:30:21.1719882Z ##[group]Determining repository object format
+test	ブランチを取得する	2026-12-22T11:30:21.1720646Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T11:30:21.1721394Z ##[group]Initializing the repository
+test	ブランチを取得する	2026-12-22T11:30:21.1721924Z [command]/usr/bin/git init /home/runner/work/dev-docs/dev-docs
+test	ブランチを取得する	2026-12-22T11:30:21.2456046Z hint: Using 'master' as the name for the initial branch. This default branch name
+test	ブランチを取得する	2026-12-22T11:30:21.2456866Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+test	ブランチを取得する	2026-12-22T11:30:21.2457464Z hint: to use in all of your new repositories, which will suppress this warning,
+test	ブランチを取得する	2026-12-22T11:30:21.2458189Z hint: call:
+test	ブランチを取得する	2026-12-22T11:30:21.2458428Z hint:
+test	ブランチを取得する	2026-12-22T11:30:21.2458783Z hint: 	git config --global init.defaultBranch <name>
+test	ブランチを取得する	2026-12-22T11:30:21.2459134Z hint:
+test	ブランチを取得する	2026-12-22T11:30:21.2459448Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+test	ブランチを取得する	2026-12-22T11:30:21.2460059Z hint: 'development'. The just-created branch can be renamed via this command:
+test	ブランチを取得する	2026-12-22T11:30:21.2460456Z hint:
+test	ブランチを取得する	2026-12-22T11:30:21.2460708Z hint: 	git branch -m <name>
+test	ブランチを取得する	2026-12-22T11:30:21.2461002Z hint:
+test	ブランチを取得する	2026-12-22T11:30:21.2461380Z hint: Disable this message with "git config set advice.defaultBranchName false"
+test	ブランチを取得する	2026-12-22T11:30:21.2487091Z Initialized empty Git repository in /home/runner/work/dev-docs/dev-docs/.git/
+test	ブランチを取得する	2026-12-22T11:30:21.2495766Z [command]/usr/bin/git remote add origin https://github.com/shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-22T11:30:21.2557591Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T11:30:21.2558276Z ##[group]Disabling automatic garbage collection
+test	ブランチを取得する	2026-12-22T11:30:21.2560157Z [command]/usr/bin/git config --local gc.auto 0
+test	ブランチを取得する	2026-12-22T11:30:21.2581517Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T11:30:21.2582214Z ##[group]Setting up auth
+test	ブランチを取得する	2026-12-22T11:30:21.2582743Z Removing SSH command configuration
+test	ブランチを取得する	2026-12-22T11:30:21.2586312Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	ブランチを取得する	2026-12-22T11:30:21.2608355Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	ブランチを取得する	2026-12-22T11:30:21.4680988Z Removing HTTP extra header
+test	ブランチを取得する	2026-12-22T11:30:21.4685763Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	ブランチを取得する	2026-12-22T11:30:21.4709658Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	ブランチを取得する	2026-12-22T11:30:21.4887545Z Removing includeIf entries pointing to credentials config files
+test	ブランチを取得する	2026-12-22T11:30:21.4891750Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	ブランチを取得する	2026-12-22T11:30:21.4922157Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	ブランチを取得する	2026-12-22T11:30:21.5098258Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-cd39048a-bc54-48da-bbcd-9e3ecdc5fea5.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+test	ブランチを取得する	2026-12-22T11:30:21.5123662Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path /home/runner/work/_temp/git-credentials-cd39048a-bc54-48da-bbcd-9e3ecdc5fea5.config
+test	ブランチを取得する	2026-12-22T11:30:21.5144548Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-cd39048a-bc54-48da-bbcd-9e3ecdc5fea5.config
+test	ブランチを取得する	2026-12-22T11:30:21.5170707Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-cd39048a-bc54-48da-bbcd-9e3ecdc5fea5.config
+test	ブランチを取得する	2026-12-22T11:30:21.5194150Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-cd39048a-bc54-48da-bbcd-9e3ecdc5fea5.config
+test	ブランチを取得する	2026-12-22T11:30:21.5212171Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T11:30:21.5213107Z ##[group]Fetching the repository
+test	ブランチを取得する	2026-12-22T11:30:21.5217427Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +f23247c98b0bb18436c3020aad6745e2c343d271:refs/remotes/origin/bug/convert/keep-symbols-in-values
+test	ブランチを取得する	2026-12-22T11:30:24.3835624Z From https://github.com/shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-22T11:30:24.3836501Z  * [new ref]         f23247c98b0bb18436c3020aad6745e2c343d271 -> origin/bug/convert/keep-symbols-in-values
+test	ブランチを取得する	2026-12-22T11:30:24.3842927Z [command]/usr/bin/git branch --list --remote origin/bug/convert/keep-symbols-in-values
+test	ブランチを取得する	2026-12-22T11:30:24.3862219Z   origin/bug/convert/keep-symbols-in-values
+test	ブランチを取得する	2026-12-22T11:30:24.3868645Z [command]/usr/bin/git rev-parse refs/remotes/origin/bug/convert/keep-symbols-in-values
+test	ブランチを取得する	2026-12-22T11:30:24.3883555Z f23247c98b0bb18436c3020aad6745e2c343d271
+test	ブランチを取得する	2026-12-22T11:30:24.3886767Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T11:30:24.3887316Z ##[group]Determining the checkout info
+test	ブランチを取得する	2026-12-22T11:30:24.3887828Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T11:30:24.3890214Z [command]/usr/bin/git sparse-checkout disable
+test	ブランチを取得する	2026-12-22T11:30:24.3943077Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+test	ブランチを取得する	2026-12-22T11:30:24.3958442Z ##[group]Checking out the ref
+test	ブランチを取得する	2026-12-22T11:30:24.3960900Z [command]/usr/bin/git checkout --progress --force -B bug/convert/keep-symbols-in-values refs/remotes/origin/bug/convert/keep-symbols-in-values
+test	ブランチを取得する	2026-12-22T11:30:24.8140776Z Switched to a new branch 'bug/convert/keep-symbols-in-values'
+test	ブランチを取得する	2026-12-22T11:30:24.8148704Z branch 'bug/convert/keep-symbols-in-values' set up to track 'origin/bug/convert/keep-symbols-in-values'.
+test	ブランチを取得する	2026-12-22T11:30:24.8163717Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T11:30:24.8214581Z [command]/usr/bin/git log -1 --format=%H
+test	ブランチを取得する	2026-12-22T11:30:24.8233328Z f23247c98b0bb18436c3020aad6745e2c343d271
+test	Node.js を入れる	﻿2026-12-22T11:30:24.8422299Z ##[group]Run actions/setup-node@v7
+test	Node.js を入れる	2026-12-22T11:30:24.8422563Z with:
+test	Node.js を入れる	2026-12-22T11:30:24.8422757Z   node-version: 24
+test	Node.js を入れる	2026-12-22T11:30:24.8422951Z   check-latest: false
+test	Node.js を入れる	2026-12-22T11:30:24.8423176Z   allow-alpha: false
+test	Node.js を入れる	2026-12-22T11:30:24.8425370Z   token: ***
+test	Node.js を入れる	2026-12-22T11:30:24.8425564Z   package-manager-cache: true
+test	Node.js を入れる	2026-12-22T11:30:24.8425802Z env:
+test	Node.js を入れる	2026-12-22T11:30:24.8426005Z   UV_PYTHON_PREFERENCE: only-managed
+test	Node.js を入れる	2026-12-22T11:30:24.8426254Z ##[endgroup]
+test	Node.js を入れる	2026-12-22T11:30:25.0753307Z Found in cache @ /opt/hostedtoolcache/node/24.24.0/x64
+test	Node.js を入れる	2026-12-22T11:30:27.0113677Z ##[group]Environment details
+test	Node.js を入れる	2026-12-22T11:30:29.8308028Z node: v24.24.0
+test	Node.js を入れる	2026-12-22T11:30:29.8308377Z npm: 11.21.3
+test	Node.js を入れる	2026-12-22T11:30:29.8308571Z yarn: 1.22.22
+test	Node.js を入れる	2026-12-22T11:30:29.8309188Z ##[endgroup]
+test	uv を入れる	﻿2026-12-22T11:30:29.8457119Z ##[group]Run astral-sh/setup-uv@v10.3.3
+test	uv を入れる	2026-12-22T11:30:29.8457354Z with:
+test	uv を入れる	2026-12-22T11:30:29.8457512Z   enable-cache: false
+test	uv を入れる	2026-12-22T11:30:29.8457693Z   activate-environment: false
+test	uv を入れる	2026-12-22T11:30:29.8457884Z   no-project: false
+test	uv を入れる	2026-12-22T11:30:29.8458101Z   working-directory: /home/runner/work/dev-docs/dev-docs
+test	uv を入れる	2026-12-22T11:30:29.8460309Z   github-token: ***
+test	uv を入れる	2026-12-22T11:30:29.8460777Z   cache-dependency-glob: **/*requirements*.txt
+test	uv を入れる	**/*requirements*.in
+test	uv を入れる	**/*constraints*.txt
+test	uv を入れる	**/*constraints*.in
+test	uv を入れる	**/pyproject.toml
+test	uv を入れる	**/uv.lock
+test	uv を入れる	**/*.py.lock
+test	uv を入れる	
+test	uv を入れる	2026-12-22T11:30:29.8461232Z   restore-cache: true
+test	uv を入れる	2026-12-22T11:30:29.8461413Z   save-cache: auto
+test	uv を入れる	2026-12-22T11:30:29.8461581Z   prune-cache: false
+test	uv を入れる	2026-12-22T11:30:29.8461751Z   cache-python: false
+test	uv を入れる	2026-12-22T11:30:29.8461945Z   ignore-nothing-to-cache: false
+test	uv を入れる	2026-12-22T11:30:29.8462147Z   ignore-empty-workdir: false
+test	uv を入れる	2026-12-22T11:30:29.8462351Z   download-from-astral-mirror: true
+test	uv を入れる	2026-12-22T11:30:29.8462561Z   add-problem-matchers: true
+test	uv を入れる	2026-12-22T11:30:29.8462751Z   quiet: false
+test	uv を入れる	2026-12-22T11:30:29.8462999Z   resolution-strategy: highest
+test	uv を入れる	2026-12-22T11:30:29.8463195Z env:
+test	uv を入れる	2026-12-22T11:30:29.8463357Z   UV_PYTHON_PREFERENCE: only-managed
+test	uv を入れる	2026-12-22T11:30:29.8463555Z ##[endgroup]
+test	uv を入れる	2026-12-22T11:30:29.9740008Z Trying to find version for uv in: /home/runner/work/dev-docs/dev-docs/uv.toml
+test	uv を入れる	2026-12-22T11:30:29.9740544Z Could not find file: /home/runner/work/dev-docs/dev-docs/uv.toml
+test	uv を入れる	2026-12-22T11:30:29.9741226Z Trying to find version for uv in: /home/runner/work/dev-docs/dev-docs/pyproject.toml
+test	uv を入れる	2026-12-22T11:30:29.9741709Z Could not determine uv version from uv.toml or pyproject.toml. Falling back to latest.
+test	uv を入れる	2026-12-22T11:30:29.9743396Z Fetching manifest data from https://releases.astral.sh/github/versions/main/v1/uv.ndjson ...
+test	uv を入れる	2026-12-22T11:30:30.0305039Z Downloading uv from "https://releases.astral.sh/github/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz" ...
+test	uv を入れる	2026-12-22T11:30:30.1651454Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/e499ae88-332e-4214-a254-bea43649d4bc -f /home/runner/work/_temp/b0ca27cc-0bb4-4f2c-99e0-448df64a2215
+test	uv を入れる	2026-12-22T11:30:30.3615862Z Added /home/runner/.local/bin to the path
+test	uv を入れる	2026-12-22T11:30:30.3616680Z Added /opt/hostedtoolcache/uv/0.14.0/x86_64 to the path
+test	uv を入れる	2026-12-22T11:30:30.3617371Z Set UV_PYTHON_INSTALL_DIR to /home/runner/work/_temp/uv-python-dir
+test	uv を入れる	2026-12-22T11:30:30.3618002Z Added /home/runner/work/_temp/uv-python-dir to the path
+test	uv を入れる	2026-12-22T11:30:30.3623011Z Successfully installed uv version 0.14.0
+test	uv のフォルダを取得する	﻿2026-12-22T11:30:30.4832253Z ##[group]Run echo "cache=$(uv cache dir)" >> "$GITHUB_OUTPUT"
+test	uv のフォルダを取得する	2026-12-22T11:30:30.4832665Z ^[[36;1mecho "cache=$(uv cache dir)" >> "$GITHUB_OUTPUT"^[[0m
+test	uv のフォルダを取得する	2026-12-22T11:30:30.4832953Z ^[[36;1mecho "python=$(uv python dir)" >> "$GITHUB_OUTPUT"^[[0m
+test	uv のフォルダを取得する	2026-12-22T11:30:30.9245562Z shell: /usr/bin/bash -e {0}
+test	uv のフォルダを取得する	2026-12-22T11:30:30.9245877Z env:
+test	uv のフォルダを取得する	2026-12-22T11:30:30.9246061Z   UV_PYTHON_PREFERENCE: only-managed
+test	uv のフォルダを取得する	2026-12-22T11:30:30.9246328Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	uv のフォルダを取得する	2026-12-22T11:30:30.9246589Z ##[endgroup]
+test	Python と依存のキャッシュを復元する	﻿2026-12-22T11:30:30.9932678Z ##[group]Run actions/cache@v6
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:30.9932899Z with:
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:30.9933146Z   path: .venv
+test	Python と依存のキャッシュを復元する	/home/runner/.cache/uv
+test	Python と依存のキャッシュを復元する	/home/runner/work/_temp/uv-python-dir
+test	Python と依存のキャッシュを復元する	
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:30.9933593Z   key: python-uv-deps-Linux-1c02f2170eeb4cf4968927a1f419ec717685883ab6925c8cebd16f1b918c8186
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:30.9933975Z   enableCrossOsArchive: false
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:30.9934173Z   fail-on-cache-miss: false
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:30.9934363Z   lookup-only: false
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:30.9934522Z   save-always: false
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:30.9934671Z env:
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:30.9935018Z   UV_PYTHON_PREFERENCE: only-managed
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:30.9935290Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:30.9935527Z ##[endgroup]
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:31.3608939Z Cache hit for: python-uv-deps-Linux-1c02f2170eeb4cf4968927a1f419ec717685883ab6925c8cebd16f1b918c8186
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:32.7060410Z Received 0 of 127603265 (0.0%), 0.0 MBs/sec
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:33.7071864Z Received 71303168 of 127603265 (55.9%), 34.0 MBs/sec
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:34.2248780Z Received 127603265 of 127603265 (100.0%), 48.3 MBs/sec
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:34.2249762Z Cache Size: ~122 MB (127603265 B)
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:34.2311987Z [command]/usr/bin/tar -xf /home/runner/work/_temp/78e2103c-7264-450f-be30-faaa80fc0eab/cache.tzst -P -C /home/runner/work/dev-docs/dev-docs --use-compress-program unzstd
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:34.9128631Z Cache restored successfully
+test	Python と依存のキャッシュを復元する	2026-12-22T11:30:34.9230875Z Cache restored from key: python-uv-deps-Linux-1c02f2170eeb4cf4968927a1f419ec717685883ab6925c8cebd16f1b918c8186
+test	層の全件を回す	﻿2026-12-22T11:30:34.9393247Z ##[group]Run : > test.log
+test	層の全件を回す	2026-12-22T11:30:34.9393572Z ^[[36;1m: > test.log^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9393779Z ^[[36;1m# 結果の行を test.log と step の標準出力の両方に出す^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9394028Z ^[[36;1msay() { echo "$1" | tee -a test.log; }^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9394262Z ^[[36;1mcase "$LAYER" in^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9394465Z ^[[36;1m  backend-unit) limit=7 ;;^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9394734Z ^[[36;1m  backend-integration) limit=62; dir=tests/integration/ ;;^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9395329Z ^[[36;1m  frontend-unit) limit=19 ;;^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9395741Z ^[[36;1m  frontend-integration) limit=75; dir=tests/integration/frontend/ ;;^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9396119Z ^[[36;1mesac^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9396317Z ^[[36;1m# paths は結合テストの層の、層の結合テストのフォルダの下のパスだけを受け付ける^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9396675Z ^[[36;1mif [ -n "$PATHS" ]; then^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9396878Z ^[[36;1m  if [ -z "${dir:-}" ]; then^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9397108Z ^[[36;1m    say "paths は結合テストの層でだけ指定できる: layer=$LAYER"^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9397338Z ^[[36;1m    exit 1^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9397538Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9397781Z ^[[36;1m  if ! printf '%s' "$PATHS" | grep -Eq '^[A-Za-z0-9_./ -]+$'; then^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9398122Z ^[[36;1m    say "paths に許可しない文字がある（英数字・_・.・/・-・空白だけを許可する）: $PATHS"^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9398370Z ^[[36;1m    exit 1^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9398536Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9398698Z ^[[36;1m  for p in $PATHS; do^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9398904Z ^[[36;1m    case "$p" in^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9399121Z ^[[36;1m      *..*) say "paths の値が .. を含む: $p"; exit 1 ;;^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9399347Z ^[[36;1m    esac^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9399509Z ^[[36;1m    case "$p" in^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9399690Z ^[[36;1m      "$dir"*) ;;^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9399936Z ^[[36;1m      *) say "paths の値が層の結合テストのフォルダ（$dir）の外: $p"; exit 1 ;;^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9400184Z ^[[36;1m    esac^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9400382Z ^[[36;1m    if [ "$LAYER" = backend-integration ]; then^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9400619Z ^[[36;1m      case "$p" in^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9401037Z ^[[36;1m        tests/integration/frontend/*) say "paths の値が層の結合テストのフォルダの外（tests/integration/frontend/ は frontend-integration の層）: $p"; exit 1 ;;^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9401465Z ^[[36;1m      esac^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9401634Z ^[[36;1m    fi^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9401785Z ^[[36;1m  done^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9401932Z ^[[36;1mfi^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9402085Z ^[[36;1mcase "$LAYER" in^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9402317Z ^[[36;1m  backend-unit) cmd="uv run pytest tests/unit/ -v" ;;^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9402653Z ^[[36;1m  backend-integration) cmd="uv run pytest ${PATHS:-$dir} -v" ;;^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9403059Z ^[[36;1m  frontend-unit) cmd="npx vitest run --config frontend/vitest.config.ts --reporter=verbose" ;;^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9403603Z ^[[36;1m  frontend-integration) cmd="npx playwright test --config tests/integration/frontend/playwright.config.ts $PATHS" ;;^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9403987Z ^[[36;1mesac^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9404163Z ^[[36;1m# テストを裏で起動し、出力を test.log と step の標準出力の両方に出す^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9404460Z ^[[36;1msetsid -w bash -c "set -o pipefail; $cmd 2>&1 | tee -a test.log" &^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9404725Z ^[[36;1mpid=$!^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9405100Z ^[[36;1mlast=-1^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9405262Z ^[[36;1midle=0^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9405454Z ^[[36;1m# test.log の大きさを 1 秒ごとに確認し、無出力の時間が上限を超えたらテストを止める^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9405712Z ^[[36;1mwhile kill -0 "$pid" 2> /dev/null; do^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9405924Z ^[[36;1m  sleep 1^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9406106Z ^[[36;1m  size=$(stat -c %s test.log)^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9406316Z ^[[36;1m  if [ "$size" = "$last" ]; then^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9406534Z ^[[36;1m    idle=$((idle + 1))^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9406719Z ^[[36;1m  else^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9406877Z ^[[36;1m    idle=0^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9407038Z ^[[36;1m    last=$size^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9407204Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9407368Z ^[[36;1m  if [ "$idle" -gt "$limit" ]; then^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9407579Z ^[[36;1m    kill -- "-$pid"^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9407883Z ^[[36;1m    say "出力が ${limit} 秒変わらなかったため、テストを止めた"^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9408092Z ^[[36;1m    exit 1^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9408263Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9408411Z ^[[36;1mdone^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9408566Z ^[[36;1mwait "$pid"^[[0m
+test	層の全件を回す	2026-12-22T11:30:34.9437432Z shell: /usr/bin/bash -e {0}
+test	層の全件を回す	2026-12-22T11:30:34.9437682Z env:
+test	層の全件を回す	2026-12-22T11:30:34.9437860Z   UV_PYTHON_PREFERENCE: only-managed
+test	層の全件を回す	2026-12-22T11:30:34.9438139Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	層の全件を回す	2026-12-22T11:30:34.9438401Z   LAYER: backend-unit
+test	層の全件を回す	2026-12-22T11:30:34.9438568Z   PATHS: 
+test	層の全件を回す	2026-12-22T11:30:34.9438724Z   PYTHONUNBUFFERED: 1
+test	層の全件を回す	2026-12-22T11:30:34.9438899Z ##[endgroup]
+test	層の全件を回す	2026-12-22T11:30:35.0064906Z    Building dev-docs @ file:///home/runner/work/dev-docs/dev-docs
+test	層の全件を回す	2026-12-22T11:30:35.3352586Z       Built dev-docs @ file:///home/runner/work/dev-docs/dev-docs
+test	層の全件を回す	2026-12-22T11:30:35.3366099Z Uninstalled 1 package in 0.21ms
+test	層の全件を回す	2026-12-22T11:30:35.3371225Z Installed 1 package in 0.48ms
+test	層の全件を回す	2026-12-22T11:30:36.0918664Z ============================= test session starts ==============================
+test	層の全件を回す	2026-12-22T11:30:36.0919347Z platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0 -- /home/runner/work/dev-docs/dev-docs/.venv/bin/python
+test	層の全件を回す	2026-12-22T11:30:36.0926678Z cachedir: .pytest_cache
+test	層の全件を回す	2026-12-22T11:30:36.0927073Z rootdir: /home/runner/work/dev-docs/dev-docs
+test	層の全件を回す	2026-12-22T11:30:36.0927402Z configfile: pyproject.toml
+test	層の全件を回す	2026-12-22T11:30:36.0927788Z plugins: platformdirs-4.14.9, anyio-4.15.1, typeguard-4.7.0
+test	層の全件を回す	2026-12-22T11:30:38.4053994Z collecting ... collected 800 items / 1 error
+test	層の全件を回す	2026-12-22T11:30:38.4554694Z 
+test	層の全件を回す	2026-12-22T11:30:38.4556305Z ==================================== ERRORS ====================================
+test	層の全件を回す	2026-12-22T11:30:38.4566563Z _____ ERROR collecting tests/unit/dev_docs/features/convert/test_inline.py _____
+test	層の全件を回す	2026-12-22T11:30:38.4568211Z ImportError while importing test module '/home/runner/work/dev-docs/dev-docs/tests/unit/dev_docs/features/convert/test_inline.py'.
+test	層の全件を回す	2026-12-22T11:30:38.4569630Z Hint: make sure your test modules/packages have valid Python names.
+test	層の全件を回す	2026-12-22T11:30:38.4570428Z Traceback:
+test	層の全件を回す	2026-12-22T11:30:38.4571173Z tests/unit/dev_docs/features/convert/test_inline.py:5: in <module>
+test	層の全件を回す	2026-12-22T11:30:38.4572034Z     from dev_docs.features.convert.inline import (
+test	層の全件を回す	2026-12-22T11:30:38.4573759Z E   ImportError: cannot import name 'escape_format_lines' from 'dev_docs.features.convert.inline' (/home/runner/work/dev-docs/dev-docs/src/dev_docs/features/convert/inline.py)
+test	層の全件を回す	2026-12-22T11:30:38.4575571Z =========================== short test summary info ============================
+test	層の全件を回す	2026-12-22T11:30:38.4576491Z ERROR tests/unit/dev_docs/features/convert/test_inline.py
+test	層の全件を回す	2026-12-22T11:30:38.4577439Z !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+test	層の全件を回す	2026-12-22T11:30:38.4578374Z =============================== 1 error in 2.36s ===============================
+test	層の全件を回す	2026-12-22T11:30:38.9735319Z ##[error]Process completed with exit code 2.
+test	ログを成果物に上げる	﻿2026-12-22T11:30:38.9787143Z ##[group]Run actions/upload-artifact@v7
+test	ログを成果物に上げる	2026-12-22T11:30:38.9787384Z with:
+test	ログを成果物に上げる	2026-12-22T11:30:38.9787536Z   name: test-log
+test	ログを成果物に上げる	2026-12-22T11:30:38.9787701Z   path: test.log
+test	ログを成果物に上げる	2026-12-22T11:30:38.9787865Z   if-no-files-found: ignore
+test	ログを成果物に上げる	2026-12-22T11:30:38.9788052Z   compression-level: 6
+test	ログを成果物に上げる	2026-12-22T11:30:38.9788221Z   overwrite: false
+test	ログを成果物に上げる	2026-12-22T11:30:38.9788398Z   include-hidden-files: false
+test	ログを成果物に上げる	2026-12-22T11:30:38.9788583Z   archive: true
+test	ログを成果物に上げる	2026-12-22T11:30:38.9788732Z env:
+test	ログを成果物に上げる	2026-12-22T11:30:38.9788891Z   UV_PYTHON_PREFERENCE: only-managed
+test	ログを成果物に上げる	2026-12-22T11:30:38.9789155Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+test	ログを成果物に上げる	2026-12-22T11:30:38.9789403Z ##[endgroup]
+test	ログを成果物に上げる	2026-12-22T11:30:39.0902452Z With the provided path, there will be 1 file uploaded
+test	ログを成果物に上げる	2026-12-22T11:30:39.0903262Z Artifact name is valid!
+test	ログを成果物に上げる	2026-12-22T11:30:39.0903656Z Root directory input is valid!
+test	ログを成果物に上げる	2026-12-22T11:30:39.5015140Z Uploading artifact: test-log.zip
+test	ログを成果物に上げる	2026-12-22T11:30:39.5041651Z Beginning upload of artifact content to blob storage
+test	ログを成果物に上げる	2026-12-22T11:30:39.8577702Z Uploaded bytes 684
+test	ログを成果物に上げる	2026-12-22T11:30:39.9454658Z Finished uploading artifact content to blob storage!
+test	ログを成果物に上げる	2026-12-22T11:30:39.9455902Z SHA256 digest of uploaded artifact is a3211e08d49d8838040f9e7a15608439b0138ac5f6c238238ea9f8573b844080
+test	ログを成果物に上げる	2026-12-22T11:30:39.9456297Z Finalizing artifact upload
+test	ログを成果物に上げる	2026-12-22T11:30:40.4734764Z Artifact test-log successfully finalized. Artifact ID 17541942627
+test	ログを成果物に上げる	2026-12-22T11:30:40.4735695Z Artifact test-log has been successfully uploaded! Final size is 684 bytes. Artifact ID is 17541942627
+test	ログを成果物に上げる	2026-12-22T11:30:40.4738647Z Artifact download URL: https://github.com/shuhei1101/dev-docs/actions/runs/51046173962/artifacts/17541942627
+test	Post ブランチを取得する	﻿2026-12-22T11:30:40.4886043Z Post job cleanup.
+test	Post ブランチを取得する	2026-12-22T11:30:40.5556287Z [command]/usr/bin/git version
+test	Post ブランチを取得する	2026-12-22T11:30:40.5587774Z git version 2.56.1
+test	Post ブランチを取得する	2026-12-22T11:30:40.5610186Z Temporarily overriding HOME='/home/runner/work/_temp/475d4f50-fa75-42f9-8399-8a2302bde309' before making global git config changes
+test	Post ブランチを取得する	2026-12-22T11:30:40.5610925Z Adding repository directory to the temporary git global config as a safe directory
+test	Post ブランチを取得する	2026-12-22T11:30:40.5614257Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dev-docs/dev-docs
+test	Post ブランチを取得する	2026-12-22T11:30:40.5638602Z Removing SSH command configuration
+test	Post ブランチを取得する	2026-12-22T11:30:40.5642970Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	Post ブランチを取得する	2026-12-22T11:30:40.5668465Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	Post ブランチを取得する	2026-12-22T11:30:40.5862902Z Removing HTTP extra header
+test	Post ブランチを取得する	2026-12-22T11:30:40.5866823Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	Post ブランチを取得する	2026-12-22T11:30:40.5891760Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	Post ブランチを取得する	2026-12-22T11:30:40.6070370Z Removing includeIf entries pointing to credentials config files
+test	Post ブランチを取得する	2026-12-22T11:30:40.6074275Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	Post ブランチを取得する	2026-12-22T11:30:40.6092717Z includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path
+test	Post ブランチを取得する	2026-12-22T11:30:40.6093219Z includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-22T11:30:40.6093748Z includeif.gitdir:/github/workspace/.git.path
+test	Post ブランチを取得する	2026-12-22T11:30:40.6094134Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-22T11:30:40.6098737Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path
+test	Post ブランチを取得する	2026-12-22T11:30:40.6114567Z /home/runner/work/_temp/git-credentials-cd39048a-bc54-48da-bbcd-9e3ecdc5fea5.config
+test	Post ブランチを取得する	2026-12-22T11:30:40.6121159Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-cd39048a\-bc54\-48da\-bbcd\-9e3ecdc5fea5\.config
+test	Post ブランチを取得する	2026-12-22T11:30:40.6146360Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-22T11:30:40.6165550Z /home/runner/work/_temp/git-credentials-cd39048a-bc54-48da-bbcd-9e3ecdc5fea5.config
+test	Post ブランチを取得する	2026-12-22T11:30:40.6171260Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-cd39048a\-bc54\-48da\-bbcd\-9e3ecdc5fea5\.config
+test	Post ブランチを取得する	2026-12-22T11:30:40.6193651Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+test	Post ブランチを取得する	2026-12-22T11:30:40.6209155Z /github/runner_temp/git-credentials-cd39048a-bc54-48da-bbcd-9e3ecdc5fea5.config
+test	Post ブランチを取得する	2026-12-22T11:30:40.6213120Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-cd39048a\-bc54\-48da\-bbcd\-9e3ecdc5fea5\.config
+test	Post ブランチを取得する	2026-12-22T11:30:40.6234533Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-22T11:30:40.6250234Z /github/runner_temp/git-credentials-cd39048a-bc54-48da-bbcd-9e3ecdc5fea5.config
+test	Post ブランチを取得する	2026-12-22T11:30:40.6255495Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-cd39048a\-bc54\-48da\-bbcd\-9e3ecdc5fea5\.config
+test	Post ブランチを取得する	2026-12-22T11:30:40.6279238Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	Post ブランチを取得する	2026-12-22T11:30:40.6457037Z Removing credentials config '/home/runner/work/_temp/git-credentials-cd39048a-bc54-48da-bbcd-9e3ecdc5fea5.config'
+test	Complete job	﻿2026-12-22T11:30:40.6564160Z Cleaning up orphan processes
+
+$ uv run pytest tests/unit/dev_docs/features/convert --ignore=tests/unit/dev_docs/features/convert/test_inline.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-keep-symbols-in-values/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-convert-keep-symbols-in-values
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 182 items
+
+tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id PASSED [  0%]
+tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[other] PASSED [  1%]
+tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[outside] PASSED [  1%]
+tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[lowercase] PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_class_missing PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_class_unused PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_default_node_kind_missing PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_default_line_in_lines PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_extra_key PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[actor] PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[external] PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[process] PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[system] PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[store] PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[start] PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[question] PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[action] PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[result] PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[none] PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_hint_and_tip PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unknown_line PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[flowchart] PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[dataflow] PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[architecture] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[dataflow-td] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_frame PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unsafe_id PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state_representative PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state_without_representative PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_er PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_er_relation_dropped PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_marker_text PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unknown_kind PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_er_table_titles PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_er_table_titles_when_duplicated_or_untitled PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[flowchart] PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[graph] PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[er] PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[state-v2] PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[state] PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_not_mappable PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_clicks PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_clicks_unsafe_id PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_id_click PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_id_click_not_flowchart PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_embed_paths PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_in_code_block PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_missing PASSED [ 29%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_angle_brackets PASSED [ 29%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_symbols FAILED [ 30%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_list_headings PASSED [ 30%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_list_headings_when_follows_heading PASSED [ 31%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_list_headings_when_code_block PASSED [ 31%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_list_headings_when_used_shared PASSED [ 32%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors PASSED [ 32%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_follows_heading PASSED [ 33%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_not_rendered PASSED [ 34%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_same_name PASSED [ 34%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_no_target PASSED [ 35%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_multiple_arrays PASSED [ 35%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_many PASSED [ 36%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown PASSED [ 36%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections PASSED [ 37%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_no_schema PASSED [ 37%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_title_and_lead PASSED [ 38%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_hidden PASSED [ 39%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_attributes PASSED [ 39%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_multiline PASSED [ 40%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections_markdown_body PASSED [ 40%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections_single_child PASSED [ 41%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections_attributes PASSED [ 41%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections_mapping PASSED [ 42%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[bullet] PASSED [ 42%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[ordered] PASSED [ 43%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[heading] PASSED [ 43%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[quote] PASSED [ 44%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[negative_number] PASSED [ 45%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[issue_number] PASSED [ 45%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[comparison] PASSED [ 46%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_diagram PASSED [ 46%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_er PASSED [ 47%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading PASSED [ 47%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_section PASSED [ 48%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_not_heading PASSED [ 48%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_nested_brackets PASSED [ 49%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[unclosed] PASSED [ 50%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[extra_close] PASSED [ 50%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[reversed] PASSED [ 51%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[name_after_close] PASSED [ 51%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[empty_name] PASSED [ 52%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order[order] PASSED [ 52%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order[same_value_first] PASSED [ 53%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[over] PASSED [ 53%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[zero] PASSED [ 54%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[no_element] PASSED [ 54%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[superscript] PASSED [ 55%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[key] PASSED [ 56%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[title] PASSED [ 56%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[missing] PASSED [ 57%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_consecutive_brackets PASSED [ 57%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[name] PASSED [ 58%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[dict_key] PASSED [ 58%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[inside_empty] PASSED [ 59%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[name] PASSED [ 59%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[dict_key] PASSED [ 60%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[inside_hidden] PASSED [ 60%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors PASSED [ 61%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_other_item PASSED [ 62%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_text_heading PASSED [ 62%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_code_block PASSED [ 63%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_hidden PASSED [ 63%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_not_atx PASSED [ 64%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_closing_hashes PASSED [ 64%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_tilde_fence PASSED [ 65%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_same_as_title PASSED [ 65%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_test_files PASSED [ 66%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_examples PASSED [ 67%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key PASSED [ 67%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key_physical_name PASSED [ 68%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key_duplicate_heading PASSED [ 68%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table PASSED [ 69%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_no_table_key_markers PASSED [ 69%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_objects PASSED [ 70%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_physical_name PASSED [ 70%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_closed_and_hidden PASSED [ 71%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_decisions PASSED [ 71%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_wide FAILED [ 72%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_decisions PASSED [ 73%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes FAILED [ 73%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes_when_long FAILED [ 74%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_item_ranges PASSED [ 74%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_no_table_key_markers PASSED [ 75%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_angle_brackets PASSED [ 75%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_angle_brackets PASSED [ 76%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_foreign_key_angle_brackets PASSED [ 76%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes_when_angle_brackets FAILED [ 77%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_symbols FAILED [ 78%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_markdown_declared PASSED [ 78%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_symbols FAILED [ 79%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes_when_symbols FAILED [ 79%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_of_when_not_mapping PASSED [ 80%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_title_or[title] PASSED [ 80%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_title_or[empty] PASSED [ 81%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_title_or[missing] PASSED [ 81%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_heading_or[heading] PASSED [ 82%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_heading_or[title] PASSED [ 82%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_heading_or[key] PASSED [ 83%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_properties PASSED [ 84%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_properties_when_missing[missing] PASSED [ 84%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_properties_when_missing[null] PASSED [ 85%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown[markdown] FAILED [ 85%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown[html] FAILED [ 86%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown[string] FAILED [ 86%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown[missing] FAILED [ 87%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_all_of[only] FAILED [ 87%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_all_of[with_title] FAILED [ 88%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_all_of[nested] FAILED [ 89%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_additional_properties[additional] FAILED [ 89%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_additional_properties[declared_key] FAILED [ 90%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_additional_properties[not_allowed] FAILED [ 90%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render PASSED [ 91%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_converter PASSED [ 91%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_failure PASSED [ 92%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_markdown PASSED [ 92%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_records PASSED [ 93%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_id_link PASSED [ 93%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_id_link_duplicate PASSED [ 94%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_foreign_link PASSED [ 95%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_image PASSED [ 95%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_unserved_link PASSED [ 96%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_converter_link PASSED [ 96%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_link_to_converted PASSED [ 97%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish PASSED [ 97%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish_when_table_marker PASSED [ 98%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish_when_embed PASSED [ 98%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_item_anchors PASSED [ 99%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_item_anchors_when_schema_driven PASSED [100%]
+
+=================================== FAILURES ===================================
+_______________________ test_expand_embeds_when_symbols ________________________
+
+    def test_expand_embeds_when_symbols() -> None:
+        """書式の記号を持つ表・箇条書き・スカラー（正常系）。"""
+        # 準備
+        markdown = "<!-- embed: a.yaml#rows -->\n\n<!-- embed: a.yaml#names -->\n\n<!-- embed: a.yaml#text -->\n"
+        value = {
+            "rows": [{"key": "**/a/**"}],
+            "names": ["__init__.py", "*"],
+            "text": r"re:a\.py$",
+        }
+        # 実行
+        result = expand_embeds(markdown, {"a.yaml": value})
+        # 検証
+>       assert r"| \*\*/a/\*\* |" in result
+E       assert '| \\*\\*/a/\\*\\* |' in '<!-- dev-docs-table: embed:a.yaml#rows -->\n<!-- table: {"kind": "data"} -->\n| key |\n| --- |\n| **/a/** |\n<!-- /table -->\n\n- __init__.py\n- *\n\nre:a\\.py$\n'
+
+tests/unit/dev_docs/features/convert/test_embed.py:84: AssertionError
+_________________________ test_render_table_when_wide __________________________
+
+    def test_render_table_when_wide() -> None:
+        """説明の列（正常系）。"""
+        # 準備
+        schema = {"properties": {"name": {"title": "名前"}, "description": {"title": "説明"}}}
+        rows = [{"name": "a", "description": "長い説明"}]
+        # 実行
+        result = render_table(rows, SchemaNode.of(schema), table_key="d:items", context=CONTEXT)
+        # 検証
+>       assert (
+            '<!-- table: {"kind": "data", "columns": {"説明": {"width": {"mode": "nowrap"}}}} -->'
+            in result
+        )
+E       assert '<!-- table: {"kind": "data", "columns": {"説明": {"width": {"mode": "nowrap"}}}} -->' in '<!-- dev-docs-table: d:items -->\n<!-- table: {"kind": "data", "columns": {"description": {"width": {"mode": "nowrap"}}}} -->\n| name | description |\n| --- | --- |\n| a | 長い説明 |\n<!-- /table -->'
+
+tests/unit/dev_docs/features/convert/test_markdown.py:1072: AssertionError
+____________________________ test_render_attributes ____________________________
+
+    def test_render_attributes() -> None:
+        """項目と値（正常系）。"""
+        # 実行
+>       result = render_attributes(
+            [("種類", "A", NO_SCHEMA), ("必須", True, NO_SCHEMA), ("上限", 3, NO_SCHEMA)], CONTEXT, HEAD
+        )
+
+tests/unit/dev_docs/features/convert/test_markdown.py:1095: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pairs = [('種類', 'A', SchemaNode(raw={})), ('必須', True, SchemaNode(raw={})), ('上限', 3, SchemaNode(raw={}))]
+context = RenderContext(links={}, issue_url=None, path='rules/doc-1.yaml', anchors={}, table_titles={}, item_anchor=<function Re...s=None, table_key_markers=True, foreign_links={}, source='', image_ref=None, repository=None, served_paths=frozenset())
+head = DiagramHead(title='図', scope='文書', updated='-')
+
+    def render_attributes(
+        pairs: Sequence[tuple[str, PlainValue]], context: RenderContext, head: DiagramHead
+    ) -> str:
+        """名前と値の組を「項目 / 値」の 2 列の表にし、長い値は行の詳細に入れる。"""
+        rows: list[str] = []
+        details: list[str] = []
+>       for position, (name, value) in enumerate(pairs, start=1):
+                      ^^^^^^^^^^^^^
+E       ValueError: too many values to unpack (expected 2, got 3)
+
+src/dev_docs/features/convert/markdown.py:215: ValueError
+_______________________ test_render_attributes_when_long _______________________
+
+    def test_render_attributes_when_long() -> None:
+        """長い値（正常系）。"""
+        # 準備
+        long_value = "あ" * 120
+        # 実行
+>       result = render_attributes(
+            [("長い", long_value, NO_SCHEMA), ("複数行", "1 行目\n2 行目", NO_SCHEMA)], CONTEXT, HEAD
+        )
+
+tests/unit/dev_docs/features/convert/test_markdown.py:1110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pairs = [('長い', 'ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ', SchemaNode(raw={})), ('複数行', '1 行目\n2 行目', SchemaNode(raw={}))]
+context = RenderContext(links={}, issue_url=None, path='rules/doc-1.yaml', anchors={}, table_titles={}, item_anchor=<function Re...s=None, table_key_markers=True, foreign_links={}, source='', image_ref=None, repository=None, served_paths=frozenset())
+head = DiagramHead(title='図', scope='文書', updated='-')
+
+    def render_attributes(
+        pairs: Sequence[tuple[str, PlainValue]], context: RenderContext, head: DiagramHead
+    ) -> str:
+        """名前と値の組を「項目 / 値」の 2 列の表にし、長い値は行の詳細に入れる。"""
+        rows: list[str] = []
+        details: list[str] = []
+>       for position, (name, value) in enumerate(pairs, start=1):
+                      ^^^^^^^^^^^^^
+E       ValueError: too many values to unpack (expected 2, got 3)
+
+src/dev_docs/features/convert/markdown.py:215: ValueError
+__________________ test_render_attributes_when_angle_brackets __________________
+
+    def test_render_attributes_when_angle_brackets() -> None:
+        """山括弧を持つ値と長い値（正常系）。"""
+        # 準備
+        long_value = "<cmd>" + "あ" * 93 + "<br>" + "い" * 18
+        # 実行
+>       result = render_attributes(
+            [("型", "Promise<void>", NO_SCHEMA), ("説明", long_value, NO_SCHEMA)], CONTEXT, HEAD
+        )
+
+tests/unit/dev_docs/features/convert/test_markdown.py:1291: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pairs = [('型', 'Promise<void>', SchemaNode(raw={})), ('説明', '<cmd>あああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ<br>いいいいいいいいいいいいいいいいいい', SchemaNode(raw={}))]
+context = RenderContext(links={}, issue_url=None, path='rules/doc-1.yaml', anchors={}, table_titles={}, item_anchor=<function Re...s=None, table_key_markers=True, foreign_links={}, source='', image_ref=None, repository=None, served_paths=frozenset())
+head = DiagramHead(title='図', scope='文書', updated='-')
+
+    def render_attributes(
+        pairs: Sequence[tuple[str, PlainValue]], context: RenderContext, head: DiagramHead
+    ) -> str:
+        """名前と値の組を「項目 / 値」の 2 列の表にし、長い値は行の詳細に入れる。"""
+        rows: list[str] = []
+        details: list[str] = []
+>       for position, (name, value) in enumerate(pairs, start=1):
+                      ^^^^^^^^^^^^^
+E       ValueError: too many values to unpack (expected 2, got 3)
+
+src/dev_docs/features/convert/markdown.py:215: ValueError
+_____________________ test_schema_to_markdown_when_symbols _____________________
+
+make_document = <function make_document.<locals>._make at 0x70c7367a1a60>
+
+    def test_schema_to_markdown_when_symbols(make_document: Callable[..., Document]) -> None:
+        """書式の記号を持つ見出し・本文・箇条書き（正常系）。"""
+        # 準備
+        schema: PlainDict = {
+            "properties": {
+                "title": {"type": "string"},
+                "lead": {"type": "string"},
+                "rules": {
+                    "type": "array",
+                    "x-heading": "ルール",
+                    "x-shape": "sections",
+                    "x-key": "name",
+                    "items": {
+                        "type": "object",
+                        "properties": {"name": {"type": "string"}, "paths": {"type": "array"}},
+                    },
+                },
+                "log": {"type": "string", "x-heading": "ログ"},
+            }
+        }
+        document = make_document(
+            data={
+                "title": "__main__.py",
+                "lead": "a_b_ を押す",
+                "rules": [{"name": "**/a/**", "paths": ["**/src/**/*.ts", "*"]}],
+                "log": "~~x~~",
+            }
+        )
+        # 実行
+        result = schema_to_markdown(document, schema, CONTEXT)
+        # 検証
+>       assert result.startswith("# \\_\\_main\\_\\_.py\n\na\\_b\\_ を押す\n")
+E       AssertionError: assert False
+E        +  where False = <built-in method startswith of str object at 0x70c7368ff130>('# \\_\\_main\\_\\_.py\n\na\\_b\\_ を押す\n')
+E        +    where <built-in method startswith of str object at 0x70c7368ff130> = '# __main__.py\n\na_b_ を押す\n\n## ルール\n\n### **/a/**\n\n**paths**\n\n- **/src/**/*.ts\n- *\n\n## ログ\n\n~~x~~\n'.startswith
+
+tests/unit/dev_docs/features/convert/test_markdown.py:1331: AssertionError
+________________________ test_render_table_when_symbols ________________________
+
+    def test_render_table_when_symbols() -> None:
+        """宣言の有無によるセルの書式の記号（正常系）。"""
+        # 準備
+        schema = SchemaNode.of({"properties": {"v": {}, "m": {"contentMediaType": "text/markdown"}}})
+        rows: list[PlainDict] = [
+            {"v": r"re:\|\s*x$", "m": "**重要**"},
+            {"v": ["__a__", "*"]},
+            {"v": "-"},
+            {"v": {"a_": "__b__"}},
+        ]
+        # 実行
+        result = render_table(rows, schema, table_key="k", context=CONTEXT)
+        # 検証
+>       assert (
+            "| re:\\\\\\|\\\\s\\*x$ | **重要** |\n"
+            "| \\_\\_a\\_\\_・\\* |  |\n"
+            "| - |  |\n"
+            "| a\\_: \\_\\_b\\_\\_ |  |\n"
+        ) in result
+E       assert '| re:\\\\\\|\\\\s\\*x$ | **重要** |\n| \\_\\_a\\_\\_・\\* |  |\n| - |  |\n| a\\_: \\_\\_b\\_\\_ |  |\n' in '<!-- dev-docs-table: k -->\n<!-- table: {"kind": "data"} -->\n| v | m |\n| --- | --- |\n| re:\\\\|\\s*x$ | **重要** |\n| __a__・* |  |\n| - |  |\n| a_: __b__ |  |\n<!-- /table -->'
+
+tests/unit/dev_docs/features/convert/test_markdown.py:1389: AssertionError
+_____________________ test_render_attributes_when_symbols ______________________
+
+    def test_render_attributes_when_symbols() -> None:
+        """書式の記号を持つ値と長い値（正常系）。"""
+        # 準備
+        long_value = "**/b/**" + "あ" * 113
+        # 実行
+>       result = render_attributes(
+            [
+                ("パス", "**/a/**", NO_SCHEMA),
+                ("長い", long_value, NO_SCHEMA),
+                ("説明", "**重要**", MARKDOWN_SCHEMA),
+            ],
+            CONTEXT,
+            HEAD,
+        )
+
+tests/unit/dev_docs/features/convert/test_markdown.py:1402: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pairs = [('パス', '**/a/**', SchemaNode(raw={})), ('長い', '**/b/**あああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ...あああああああああああああああああああああああ', SchemaNode(raw={})), ('説明', '**重要**', SchemaNode(raw={'contentMediaType': 'text/markdown'}))]
+context = RenderContext(links={}, issue_url=None, path='rules/doc-1.yaml', anchors={}, table_titles={}, item_anchor=<function Re...s=None, table_key_markers=True, foreign_links={}, source='', image_ref=None, repository=None, served_paths=frozenset())
+head = DiagramHead(title='図', scope='文書', updated='-')
+
+    def render_attributes(
+        pairs: Sequence[tuple[str, PlainValue]], context: RenderContext, head: DiagramHead
+    ) -> str:
+        """名前と値の組を「項目 / 値」の 2 列の表にし、長い値は行の詳細に入れる。"""
+        rows: list[str] = []
+        details: list[str] = []
+>       for position, (name, value) in enumerate(pairs, start=1):
+                      ^^^^^^^^^^^^^
+E       ValueError: too many values to unpack (expected 2, got 3)
+
+src/dev_docs/features/convert/markdown.py:215: ValueError
+__________________________ test_is_markdown[markdown] __________________________
+
+raw = {'contentMediaType': 'text/markdown'}, expected = True
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            pytest.param({"contentMediaType": "text/markdown"}, True, id="markdown"),
+            pytest.param({"contentMediaType": "text/html"}, False, id="html"),
+            pytest.param({"type": "string"}, False, id="string"),
+            pytest.param({}, False, id="missing"),
+        ],
+    )
+    def test_is_markdown(raw: PlainValue, expected: bool) -> None:
+        """定義そのものの宣言（正常系）。"""
+        # 準備
+        node = SchemaNode.of(raw)
+        # 実行
+>       result = node.is_markdown
+                 ^^^^^^^^^^^^^^^^
+E       AttributeError: 'SchemaNode' object has no attribute 'is_markdown'
+
+tests/unit/dev_docs/features/convert/test_schema_node.py:98: AttributeError
+____________________________ test_is_markdown[html] ____________________________
+
+raw = {'contentMediaType': 'text/html'}, expected = False
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            pytest.param({"contentMediaType": "text/markdown"}, True, id="markdown"),
+            pytest.param({"contentMediaType": "text/html"}, False, id="html"),
+            pytest.param({"type": "string"}, False, id="string"),
+            pytest.param({}, False, id="missing"),
+        ],
+    )
+    def test_is_markdown(raw: PlainValue, expected: bool) -> None:
+        """定義そのものの宣言（正常系）。"""
+        # 準備
+        node = SchemaNode.of(raw)
+        # 実行
+>       result = node.is_markdown
+                 ^^^^^^^^^^^^^^^^
+E       AttributeError: 'SchemaNode' object has no attribute 'is_markdown'
+
+tests/unit/dev_docs/features/convert/test_schema_node.py:98: AttributeError
+___________________________ test_is_markdown[string] ___________________________
+
+raw = {'type': 'string'}, expected = False
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            pytest.param({"contentMediaType": "text/markdown"}, True, id="markdown"),
+            pytest.param({"contentMediaType": "text/html"}, False, id="html"),
+            pytest.param({"type": "string"}, False, id="string"),
+            pytest.param({}, False, id="missing"),
+        ],
+    )
+    def test_is_markdown(raw: PlainValue, expected: bool) -> None:
+        """定義そのものの宣言（正常系）。"""
+        # 準備
+        node = SchemaNode.of(raw)
+        # 実行
+>       result = node.is_markdown
+                 ^^^^^^^^^^^^^^^^
+E       AttributeError: 'SchemaNode' object has no attribute 'is_markdown'
+
+tests/unit/dev_docs/features/convert/test_schema_node.py:98: AttributeError
+__________________________ test_is_markdown[missing] ___________________________
+
+raw = {}, expected = False
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            pytest.param({"contentMediaType": "text/markdown"}, True, id="markdown"),
+            pytest.param({"contentMediaType": "text/html"}, False, id="html"),
+            pytest.param({"type": "string"}, False, id="string"),
+            pytest.param({}, False, id="missing"),
+        ],
+    )
+    def test_is_markdown(raw: PlainValue, expected: bool) -> None:
+        """定義そのものの宣言（正常系）。"""
+        # 準備
+        node = SchemaNode.of(raw)
+        # 実行
+>       result = node.is_markdown
+                 ^^^^^^^^^^^^^^^^
+E       AttributeError: 'SchemaNode' object has no attribute 'is_markdown'
+
+tests/unit/dev_docs/features/convert/test_schema_node.py:98: AttributeError
+______________________ test_is_markdown_when_all_of[only] ______________________
+
+raw = {'allOf': [{'properties': {'items': {'items': {'properties': {...}}}}}]}
+title = 'body'
+
+    @pytest.mark.parametrize(
+        ("raw", "title"),
+        [
+            pytest.param(
+                {"allOf": [_items_schema({"contentMediaType": "text/markdown"})]}, "body", id="only"
+            ),
+            pytest.param(
+                {
+                    **_items_schema({"title": "本文"}),
+                    "allOf": [_items_schema({"contentMediaType": "text/markdown"})],
+                },
+                "本文",
+                id="with_title",
+            ),
+            pytest.param(
+                {"allOf": [{"allOf": [_items_schema({"contentMediaType": "text/markdown"})]}]},
+                "body",
+                id="nested",
+            ),
+        ],
+    )
+    def test_is_markdown_when_all_of(raw: PlainValue, title: str) -> None:
+        """allOf の要素の宣言（正常系）。"""
+        # 準備
+        node = SchemaNode.of(raw)
+        # 実行
+        body = node.child("items").element.child("body")
+        # 検証
+>       assert body.is_markdown is True
+               ^^^^^^^^^^^^^^^^
+E       AttributeError: 'SchemaNode' object has no attribute 'is_markdown'
+
+tests/unit/dev_docs/features/convert/test_schema_node.py:136: AttributeError
+___________________ test_is_markdown_when_all_of[with_title] ___________________
+
+raw = {'properties': {'items': {'items': {'properties': {'body': {'title': '本文'}}}}}, 'allOf': [{'properties': {'items': {'items': {'properties': {...}}}}}]}
+title = '本文'
+
+    @pytest.mark.parametrize(
+        ("raw", "title"),
+        [
+            pytest.param(
+                {"allOf": [_items_schema({"contentMediaType": "text/markdown"})]}, "body", id="only"
+            ),
+            pytest.param(
+                {
+                    **_items_schema({"title": "本文"}),
+                    "allOf": [_items_schema({"contentMediaType": "text/markdown"})],
+                },
+                "本文",
+                id="with_title",
+            ),
+            pytest.param(
+                {"allOf": [{"allOf": [_items_schema({"contentMediaType": "text/markdown"})]}]},
+                "body",
+                id="nested",
+            ),
+        ],
+    )
+    def test_is_markdown_when_all_of(raw: PlainValue, title: str) -> None:
+        """allOf の要素の宣言（正常系）。"""
+        # 準備
+        node = SchemaNode.of(raw)
+        # 実行
+        body = node.child("items").element.child("body")
+        # 検証
+>       assert body.is_markdown is True
+               ^^^^^^^^^^^^^^^^
+E       AttributeError: 'SchemaNode' object has no attribute 'is_markdown'
+
+tests/unit/dev_docs/features/convert/test_schema_node.py:136: AttributeError
+_____________________ test_is_markdown_when_all_of[nested] _____________________
+
+raw = {'allOf': [{'allOf': [{'properties': {'items': {...}}}]}]}, title = 'body'
+
+    @pytest.mark.parametrize(
+        ("raw", "title"),
+        [
+            pytest.param(
+                {"allOf": [_items_schema({"contentMediaType": "text/markdown"})]}, "body", id="only"
+            ),
+            pytest.param(
+                {
+                    **_items_schema({"title": "本文"}),
+                    "allOf": [_items_schema({"contentMediaType": "text/markdown"})],
+                },
+                "本文",
+                id="with_title",
+            ),
+            pytest.param(
+                {"allOf": [{"allOf": [_items_schema({"contentMediaType": "text/markdown"})]}]},
+                "body",
+                id="nested",
+            ),
+        ],
+    )
+    def test_is_markdown_when_all_of(raw: PlainValue, title: str) -> None:
+        """allOf の要素の宣言（正常系）。"""
+        # 準備
+        node = SchemaNode.of(raw)
+        # 実行
+        body = node.child("items").element.child("body")
+        # 検証
+>       assert body.is_markdown is True
+               ^^^^^^^^^^^^^^^^
+E       AttributeError: 'SchemaNode' object has no attribute 'is_markdown'
+
+tests/unit/dev_docs/features/convert/test_schema_node.py:136: AttributeError
+___________ test_is_markdown_when_additional_properties[additional] ____________
+
+raw = {'properties': {'a': {'type': 'string'}}, 'additionalProperties': {'title': '本文', 'contentMediaType': 'text/markdown'}}
+key = '補足', expected = True
+
+    @pytest.mark.parametrize(
+        ("raw", "key", "expected"),
+        [
+            pytest.param(
+                {
+                    "properties": {"a": {"type": "string"}},
+                    "additionalProperties": {"title": "本文", "contentMediaType": "text/markdown"},
+                },
+                "補足",
+                True,
+                id="additional",
+            ),
+            pytest.param(
+                {
+                    "properties": {"a": {"type": "string"}},
+                    "additionalProperties": {"title": "本文", "contentMediaType": "text/markdown"},
+                },
+                "a",
+                False,
+                id="declared_key",
+            ),
+            pytest.param({"additionalProperties": False}, "補足", False, id="not_allowed"),
+        ],
+    )
+    def test_is_markdown_when_additional_properties(raw: PlainValue, key: str, expected: bool) -> None:
+        """additionalProperties の宣言（正常系）。"""
+        # 準備
+        node = SchemaNode.of(raw)
+        # 実行
+        child = node.child(key)
+        # 検証
+>       assert child.is_markdown is expected
+               ^^^^^^^^^^^^^^^^^
+E       AttributeError: 'SchemaNode' object has no attribute 'is_markdown'
+
+tests/unit/dev_docs/features/convert/test_schema_node.py:171: AttributeError
+__________ test_is_markdown_when_additional_properties[declared_key] ___________
+
+raw = {'properties': {'a': {'type': 'string'}}, 'additionalProperties': {'title': '本文', 'contentMediaType': 'text/markdown'}}
+key = 'a', expected = False
+
+    @pytest.mark.parametrize(
+        ("raw", "key", "expected"),
+        [
+            pytest.param(
+                {
+                    "properties": {"a": {"type": "string"}},
+                    "additionalProperties": {"title": "本文", "contentMediaType": "text/markdown"},
+                },
+                "補足",
+                True,
+                id="additional",
+            ),
+            pytest.param(
+                {
+                    "properties": {"a": {"type": "string"}},
+                    "additionalProperties": {"title": "本文", "contentMediaType": "text/markdown"},
+                },
+                "a",
+                False,
+                id="declared_key",
+            ),
+            pytest.param({"additionalProperties": False}, "補足", False, id="not_allowed"),
+        ],
+    )
+    def test_is_markdown_when_additional_properties(raw: PlainValue, key: str, expected: bool) -> None:
+        """additionalProperties の宣言（正常系）。"""
+        # 準備
+        node = SchemaNode.of(raw)
+        # 実行
+        child = node.child(key)
+        # 検証
+>       assert child.is_markdown is expected
+               ^^^^^^^^^^^^^^^^^
+E       AttributeError: 'SchemaNode' object has no attribute 'is_markdown'
+
+tests/unit/dev_docs/features/convert/test_schema_node.py:171: AttributeError
+___________ test_is_markdown_when_additional_properties[not_allowed] ___________
+
+raw = {'additionalProperties': False}, key = '補足', expected = False
+
+    @pytest.mark.parametrize(
+        ("raw", "key", "expected"),
+        [
+            pytest.param(
+                {
+                    "properties": {"a": {"type": "string"}},
+                    "additionalProperties": {"title": "本文", "contentMediaType": "text/markdown"},
+                },
+                "補足",
+                True,
+                id="additional",
+            ),
+            pytest.param(
+                {
+                    "properties": {"a": {"type": "string"}},
+                    "additionalProperties": {"title": "本文", "contentMediaType": "text/markdown"},
+                },
+                "a",
+                False,
+                id="declared_key",
+            ),
+            pytest.param({"additionalProperties": False}, "補足", False, id="not_allowed"),
+        ],
+    )
+    def test_is_markdown_when_additional_properties(raw: PlainValue, key: str, expected: bool) -> None:
+        """additionalProperties の宣言（正常系）。"""
+        # 準備
+        node = SchemaNode.of(raw)
+        # 実行
+        child = node.child(key)
+        # 検証
+>       assert child.is_markdown is expected
+               ^^^^^^^^^^^^^^^^^
+E       AttributeError: 'SchemaNode' object has no attribute 'is_markdown'
+
+tests/unit/dev_docs/features/convert/test_schema_node.py:171: AttributeError
+=========================== short test summary info ============================
+FAILED tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_symbols
+FAILED tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_wide
+FAILED tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes
+FAILED tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes_when_long
+FAILED tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes_when_angle_brackets
+FAILED tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_symbols
+FAILED tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_symbols
+FAILED tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes_when_symbols
+FAILED tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown[markdown]
+FAILED tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown[html]
+FAILED tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown[string]
+FAILED tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown[missing]
+FAILED tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_all_of[only]
+FAILED tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_all_of[with_title]
+FAILED tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_all_of[nested]
+FAILED tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_additional_properties[additional]
+FAILED tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_additional_properties[declared_key]
+FAILED tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_additional_properties[not_allowed]
+======================== 18 failed, 164 passed in 0.97s ========================

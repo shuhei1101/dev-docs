@@ -96,7 +96,8 @@ export const ViewGetDocumentDefaultResponse = zod.object({
 }).describe('表示した場所で修正できる項目 1 つ。'),zod.null()])
 }).describe('文書の取得の `edit`（文書の画面で本文を編集するときの元の内容と項目）。'),zod.null()]).optional(),
   "name": zod.string(),
-  "kindTitle": zod.union([zod.string(),zod.null()])
+  "kindTitle": zod.union([zod.string(),zod.null()]),
+  "itemAnchors": zod.record(zod.string(), zod.string()).optional()
 }).describe('GET `/_api/sources/{source}/docs[/{path}]` の応答。')
 
 /**
@@ -189,7 +190,8 @@ export const ViewGetDocumentResponse = zod.object({
 }).describe('表示した場所で修正できる項目 1 つ。'),zod.null()])
 }).describe('文書の取得の `edit`（文書の画面で本文を編集するときの元の内容と項目）。'),zod.null()]).optional(),
   "name": zod.string(),
-  "kindTitle": zod.union([zod.string(),zod.null()])
+  "kindTitle": zod.union([zod.string(),zod.null()]),
+  "itemAnchors": zod.record(zod.string(), zod.string()).optional()
 }).describe('GET `/_api/sources/{source}/docs[/{path}]` の応答。')
 
 /**
@@ -218,6 +220,21 @@ export const ViewPostPreviewResponse = zod.object({
 }).describe('文書の取得の `conversion_error`（変換の失敗と同じフィールド）。'),zod.null()]),
   "fallback": zod.boolean()
 }).describe('POST `/_api/sources/{source}/preview` の 200 の応答。')
+
+/**
+ * 本文の画像を返却し、見つからなかったときは何が無いかを追加した 404 にする。
+ * @summary Get File
+ */
+export const ViewGetFileParams = zod.object({
+  "source": zod.string(),
+  "path": zod.string()
+})
+
+export const ViewGetFileQueryParams = zod.object({
+  "ref": zod.union([zod.string(),zod.null()]).optional()
+})
+
+export const ViewGetFileResponse = zod.unknown()
 
 /**
  * @summary Search Page

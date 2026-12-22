@@ -15,6 +15,12 @@ diagrams:
         class ショートカットの登録
         class 好みのストア
         class トップバー
+        class 明暗の切り替え
+        class 明暗の保存先
+        class 通知
+        class 横のパネル
+        class リンクの部品
+        class テーマ
         class ショートカットの一覧
         APIのクライアント --> AppError : fromResponse
         AppError --> 問題のスキーマ
@@ -22,10 +28,15 @@ diagrams:
         ショートカットの登録 --> ショートカットの定義
         ショートカットの登録 --> 好みのストア : singleKey
         ショートカットの一覧 --> ショートカットの定義
-        トップバー --> 好みのストア : colorScheme
+        明暗の切り替え --> 明暗の保存先 : colorSchemeManager
+        明暗の保存先 --> 好みのストア : colorScheme
+        失敗の通知 --> 通知
+        トップバー --> リンクの部品
+        横のパネル --> テーマ : breakpoints.sm
       ```
 notes:
   依存の向き: '`shared/` は `features/`・`app/`・`routes/` を import しない（eslint-plugin-boundaries で検査する）'
+  スタイル: 部品の見た目は Mantine のテーマ（`shared/styles/theme.ts`）と、部品の横の `{部品}.module.css` だけで記載する。CSS Modules は `postcss.config.mjs` の `postcss-preset-mantine` と `postcss-simple-vars`（ブレークポイントの変数）で変換する
 tags:
   - name: topic:ユーティリティ
     main: true

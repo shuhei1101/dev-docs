@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, ClassVar, Literal, cast
 
 from dev_docs.features.convert.embed import embed_paths
 from dev_docs.features.convert.markdown import HEADING_KEYS
-from dev_docs.features.convert.schema_node import SchemaNode
+from dev_docs.features.convert.schema_node import MARKDOWN_MEDIA_TYPE, SchemaNode
 from dev_docs.features.convert.service import ConvertService
 from dev_docs.features.convert.types import ConvertFailure
 from dev_docs.features.documents.fields import is_markdown_body
@@ -46,8 +46,6 @@ if TYPE_CHECKING:
 WHOLE_FILE_PATH = "@file"
 # 本文のプレビュー全体を打ち切る秒数（文書の取得と同じ非機能要件の document_fetch_timeout）
 PREVIEW_TIMEOUT_SEC: float = 70
-# Markdown の文字列の項目のスキーマの `contentMediaType`
-MARKDOWN_MEDIA_TYPE = "text/markdown"
 # 本文のファイルが Markdown の文書の拡張子
 MARKDOWN_SUFFIX = ".md"
 
@@ -440,13 +438,19 @@ async def _preview(
         return PreviewResponse(
             markdown=None, conversion_error=_invalid_yaml(document, problem), fallback=fallback
         )
+    # 文書の取得（document.py）がこのモジュールを読み込むため、呼ぶときに読み込む
+    from dev_docs.features.view.document import collect_foreign_sources
+
     rewritten = dataclasses.replace(detail.document or document, data=dict(value))
+    foreign = await collect_foreign_sources(handlers, view.id, rewritten.data)
     rendered = await asyncio.to_thread(
         handlers.converter.render,
         view,
         DocumentDetail(document=rewritten),
         listed.documents,
         linkable=(),
+        foreign=foreign,
+        image_ref=None,
     )
     if isinstance(rendered, ConvertFailure):
         return PreviewResponse(

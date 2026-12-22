@@ -1,0 +1,71 @@
+id: MOD-427-24
+title: 画面 / 文書の画面 / search-dialog.module.css
+lead: 検索のダイアログ（search-dialog.tsx）のスタイルを受け持ち、search-dialog.module.css を修正するときに参照する。
+styles:
+  - name: searchDialog
+    title: 検索のダイアログのスタイル
+    container: features/docs/shared/search-dialog/search-dialog.module.css
+    usecase: 文書を探す
+    role: スタイル
+    summary: '`SearchDialog` の部品に付ける CSS Modules のクラス'
+    values:
+      - class_name: content
+        target: '`Modal` の `content`'
+        value: '`display: flex; flex-direction: column`'
+      - class_name: body
+        target: '`Modal` の `body`'
+        value: '`display: flex; flex: 1; flex-direction: column; min-height: 0`'
+      - class_name: filters
+        target: '`div`'
+        value: '`display: flex; flex-wrap: wrap; align-items: center; gap: var(--mantine-spacing-xs) var(--mantine-spacing-md); padding: var(--mantine-spacing-xs) 0; border-bottom: rem(1px) solid var(--mantine-color-default-border)`'
+      - class_name: segment
+        target: '`Group`'
+        value: '`min-width: 0`'
+      - class_name: switchLabel
+        target: '`Switch` の `label`'
+        value: '`color: var(--mantine-color-dimmed); font-size: var(--mantine-font-size-xs)`'
+      - class_name: status
+        target: '`Text`'
+        value: '`padding: var(--mantine-spacing-xs) 0`'
+        notes: '`&:empty` の中は `display: none`'
+      - class_name: failures
+        target: '`ul`'
+        value: '`margin: 0 0 var(--mantine-spacing-xs); padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm); border: rem(1px) solid var(--mantine-color-error); border-radius: var(--mantine-radius-sm); font-size: var(--mantine-font-size-xs); list-style: none; overflow-wrap: anywhere`'
+      - class_name: results
+        target: '`Box`'
+        value: '`flex: 1; min-height: 0; overflow-y: auto`'
+      - class_name: option
+        target: '`Combobox.Option`'
+        value: '`display: flex; flex-direction: column; gap: rem(2px); min-width: 0; padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm); border-bottom: rem(1px) solid var(--mantine-color-default-border); border-radius: 0; font-size: var(--mantine-font-size-sm)`'
+        notes: '`&[data-combobox-selected]` の中は `background-color: var(--mantine-primary-color-light); color: var(--mantine-color-text)`'
+      - class_name: line
+        target: '`span`'
+        value: '`display: flex; align-items: center; gap: var(--mantine-spacing-xs); min-width: 0`'
+      - class_name: name
+        target: '`span`'
+        value: '`min-width: 0; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap`'
+      - class_name: count
+        target: '`Text`'
+        value: '`flex-shrink: 0; margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap`'
+      - class_name: path
+        target: '`code`'
+        value: '`min-width: 0; overflow: hidden; color: var(--mantine-color-dimmed); font-family: var(--mantine-font-family-monospace); font-size: var(--mantine-font-size-xs); text-overflow: ellipsis; white-space: nowrap`'
+      - class_name: snippet
+        target: '`Text`'
+        value: '`min-width: 0; overflow-wrap: anywhere`'
+      - class_name: mono
+        target: '`span`・`Badge`'
+        value: '`font-family: var(--mantine-font-family-monospace)`'
+      - class_name: noShrink
+        target: '`Text`・`Badge`'
+        value: '`flex-shrink: 0`'
+refs:
+  - to: MOD-155-38
+    type: change_together
+    when: クラスを追加する・名前を変えるときに、search-dialog.tsx の `classes` の参照と突き合わせる。
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:文書
+  - name: topic:画面

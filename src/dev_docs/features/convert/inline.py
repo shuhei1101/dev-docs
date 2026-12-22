@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import posixpath
 import re
-from collections.abc import Callable, Sequence
-from urllib.parse import quote
+from collections.abc import Callable, Iterator, Sequence
+from urllib.parse import quote, unquote
 
 from dev_docs.features.convert.decisions import DECISION_PAGE_PREFIX
 from dev_docs.features.convert.diagrams import render_mermaid
-from dev_docs.features.convert.types import DiagramHead, RenderContext
+from dev_docs.features.convert.types import DiagramHead, DocumentLink, RenderContext
 from dev_docs.shared.plain_value import PlainValue
 
 TREE_LINE = re.compile(r"^(\S.*|(│   |\|   |    )*(├── |└── |\|-- |`-- ).+)$")
@@ -21,21 +21,75 @@ TREE_MIN_LINES = 2
 MERMAID_BLOCK = re.compile(r"```mermaid\n(.*?)\n```", re.S)
 PLAIN_BLOCK = re.compile(r"^```\n(.*?)\n```$", re.S | re.M)
 STEP_LINE = re.compile(r"^\d+\. ")
-# Issue 番号・id のリンクを書き換えない、コードブロックと行内のコード
-CODE_SPAN = re.compile(r"```.*?```|`[^`\n]*`", re.S)
+# 書き換えないコードブロックを開く行。字下げの桁数によらず、引用・箇条書き・番号の記号の後ろの囲みも含める
+CODE_FENCE = re.compile(
+    r"^(?:[ \t]|>|[-*+][ \t]|\d{1,9}[.)][ \t])*(?P<mark>`{3,}|~{3,})(?P<info>.*)$"
+)
+# 書き換えないコードブロックを閉じる行。前に持てるのは字下げと引用の記号だけで、後ろは空白だけ
+CODE_FENCE_END = re.compile(r"^(?:[ \t]|>)*(?P<mark>`{3,}|~{3,})[ \t]*$")
+# 書き換えない行内のコード。開きと同じ数のバッククォートまでを 1 つにする
+INLINE_CODE = re.compile(r"(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`)")
+# 書き換える間だけ行内のコード 1 つの代わりに配置する文字。Markdown の本文には現れない
+CODE_MASK = "\0"
+# 変えない範囲（HTML コメント・行内のコード・`<br>`・URL のリンク）か、HTML として解釈される `<`。後者のみ直前の `\` の並び（`slashes`）を持つ
+ANGLE_BRACKET = re.compile(
+    rf"<!--.*?-->|{INLINE_CODE.pattern}|<br\s*/?>|<https?://[^\s<>]+>"
+    r"|(?P<slashes>\\*)<(?=[a-z/!?])(?!br\s*/?>|!--.*?-->|https?://[^\s<>]+>)",
+    re.S | re.I,
+)
+# 自動リンクの URL が手前で終わる文字（空白・山括弧・行内のコードの代わりの文字・全角の句読点と括弧）。文字の集合の中に記載する形式で並べる
+AUTO_LINK_STOP = r"\s<>\0、。，．・：；！？「」『』（）【】〔〕｛｝《》〈〉［］…―｜"
+# mdmark が自動でリンクにする URL（対の無い半角の括弧・引用符の手前まで）とメールアドレス
+AUTO_LINK = (
+    r"(?:(?:https?|ftp)://(?=[^\W_])|mailto:|(?<![\w.])www\.)"
+    rf"""(?:[^{AUTO_LINK_STOP}()\[\]{{}}"']"""
+    rf"|\([^{AUTO_LINK_STOP}()]*\)|\[[^{AUTO_LINK_STOP}\[\]]*\]|\{{[^{AUTO_LINK_STOP}{{}}]*\}}"
+    rf"""|"[^{AUTO_LINK_STOP}"]*"|'[^{AUTO_LINK_STOP}']+'|'(?=[^\W_]))+"""
+    r"|(?<![\w.+-])[\w.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+"
+)
+# 変えない範囲（HTML コメント・URL のリンク・自動リンク・後ろに文字が続く行頭の `*`）か、リンクと画像（`text` だけをエスケープする）か、書式の記号（`symbol`）
+FORMAT_MARK = re.compile(
+    r"<!--.*?-->|<https?://[^\s<>]+>"
+    r"|(?P<open>!?\[)(?P<text>(?:\\.|[^\]\\])*)"
+    r'(?P<close>\]\([^)\s\0]+(?:\s+"[^"]*")?\))'
+    rf"|{AUTO_LINK}"
+    r"|^[ \t]*\*(?=[ \t])(?![* \t]*$)"
+    r"|(?P<symbol>\\|[*_~]|={2,}|\^(?=\[))",
+    re.S | re.M | re.I,
+)
+# 値に記載されたリンクの文字の書式の記号（`symbol`）。エスケープ済みの記号は `\` と一緒に取り出して変えない
+LINK_TEXT_MARK = re.compile(r"\\.|(?P<symbol>[*_~]|={2,}|\^(?=\[))", re.S)
+# 全体が箇条書き・番号・見出し・引用・区切り線の記号だけの行と、`>` の直後に空白以外が続く行の、`\` を入れる位置。番号は数字の後ろ（`lead`）に入れる
+LINE_MARK = re.compile(
+    r"^(?P<lead>[ \t]*(?:\d{1,9}(?=[.)][ \t]*$))?)"
+    r"(?=(?:[-+=]|#{1,6}|-(?:[ \t]*-)+|>(?:[ \t]*>)*|[.)])[ \t]*$|>[^\s])",
+    re.M,
+)
 # 本文の `[名前](id:{文書の ID})`・`[名前](id:{文書の ID}#{項目のパス})`
-ID_LINK = re.compile(r"\[(?P<name>[^\]]*)\]\(id:(?P<id>[^)#\s]+)(?:#(?P<item>[^)]+))?\)")
+ID_LINK = re.compile(r"\[(?P<name>[^\]]*)\]\(id:(?P<id>[^)#\s\0]+)(?:#(?P<item>[^)\0]+))?\)")
+# 本文の `![{代替テキスト}]({パス})` の画像。後ろの `"{タイトル}"` はそのまま残す
+IMAGE_LINK = re.compile(r'!\[(?P<alt>[^\]]*)\]\((?P<path>[^)\s\0]+)(?P<rest>(?:\s+"[^"]*")?)\)')
+# 本文の `[{文字}]({パス})` のリンク（画像を除く）。文字はエスケープした `[`・`]` を含め、後ろの `"{タイトル}"` はそのまま残す
+RELATIVE_LINK = re.compile(
+    r'(?<!!)\[(?P<text>(?:\\.|[^\]\\])*)\]\((?P<path>[^)\s\0]+)(?P<rest>(?:\s+"[^"]*")?)\)'
+)
+# リンク・画像のパスを対象と後ろ（`#`・`?` 以降）に分ける
+PATH_SUFFIX = re.compile(r"[#?]")
+# 画像のパスのスキーム（`https:` など）。スキームを持つ画像は書き換えない
+URL_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:")
 # 見出しのアンカーで落とす記号（mdmark の見出しの `id` と同じ）
 ANCHOR_DROP = re.compile(r"[^\w\- ]")
 
 
-def _choices(text: str) -> str | None:
+def _choices(text: str, *, is_markdown: bool) -> str | None:
     """値の全体が値の選択肢なら、値ごとのバッジと説明の行を返却する。"""
     parts = text.split(CHOICE_SEPARATOR)
     matches = [CHOICE.match(part.strip()) for part in parts]
     if not all(matches):
         return None
-    return "\n".join(f"- `badge:{m.group(1)}` {m.group(2)}" for m in matches if m)
+    # Markdown と定めた値の記号は書式のまま残し、山括弧だけをエスケープする
+    escape = escape_angle_brackets if is_markdown else escape_format_marks
+    return "\n".join(f"- `badge:{m.group(1)}` {escape(m.group(2))}" for m in matches if m)
 
 
 def _tree(match: re.Match[str]) -> str:
@@ -57,16 +111,109 @@ def _is_steps(text: str) -> bool:
     return all(STEP_LINE.match(line) or line.startswith((" ", "\t")) for line in lines)
 
 
+def _opening_mark(line: str) -> str | None:
+    """コードブロックを開く行なら、囲みの記号の並びを返却する。"""
+    matched = CODE_FENCE.match(line)
+    if matched is None:
+        return None
+    mark = matched.group("mark")
+    # バッククォートの囲みで後ろにもバッククォートがある: 行内のコード
+    if mark[0] == "`" and "`" in matched.group("info"):
+        return None
+    return mark
+
+
+def _split_code_blocks(text: str) -> Iterator[tuple[str, bool]]:
+    """本文を、コードブロックの外と中の並びに分け、それぞれにコードブロックかを添える。"""
+    part: list[str] = []
+    fence: str | None = None
+    for line in text.splitlines(keepends=True):
+        content = line.rstrip("\r\n")
+        # 囲みの外: 開きの行の前までを分ける
+        if fence is None:
+            mark = _opening_mark(content)
+            if mark is not None:
+                yield "".join(part), False
+                part = []
+                fence = mark
+            part.append(line)
+            continue
+        part.append(line)
+        closed = CODE_FENCE_END.match(content)
+        # 囲みの中: 開きと同じ記号が同じ長さ以上続く行で閉じる
+        if closed and closed.group("mark").startswith(fence):
+            yield "".join(part), True
+            part = []
+            fence = None
+    # 閉じの行が無い囲みは末尾まで
+    yield "".join(part), fence is not None
+
+
+def _outside_blocks(text: str, rewrite: Callable[[str], str]) -> str:
+    """コードブロックの外の部分だけを `rewrite` で書き換える。"""
+    return "".join(part if is_code else rewrite(part) for part, is_code in _split_code_blocks(text))
+
+
+def _outside_inline_code(text: str, rewrite: Callable[[str], str]) -> str:
+    """行内のコードを 1 文字に置き換えて `rewrite` にかけ、書き換えた後に元へ戻す。
+
+    リンクの名前に行内のコードがあっても、`rewrite` は 1 つのリンクとして扱える。
+    `rewrite` は `CODE_MASK` の数と順番を変えない。
+    """
+    # 本文が置き換えに使用する文字を持つ: CommonMark と同じく U+FFFD にする
+    text = text.replace(CODE_MASK, "\ufffd")
+    codes = [code.group(0) for code in INLINE_CODE.finditer(text)]
+    parts = rewrite(INLINE_CODE.sub(CODE_MASK, text)).split(CODE_MASK)
+    # 部分の間に、行内のコードを 1 つずつ戻す
+    return parts[0] + "".join(code + part for code, part in zip(codes, parts[1:], strict=True))
+
+
 def _outside_code(text: str, rewrite: Callable[[str], str]) -> str:
     """コードブロック・行内のコードの外の部分だけを `rewrite` で書き換える。"""
-    parts: list[str] = []
-    position = 0
-    for code in CODE_SPAN.finditer(text):
-        parts.append(rewrite(text[position : code.start()]))
-        parts.append(code.group(0))
-        position = code.end()
-    parts.append(rewrite(text[position:]))
-    return "".join(parts)
+    return _outside_blocks(text, lambda part: _outside_inline_code(part, rewrite))
+
+
+def escape_angle_brackets(text: str) -> str:
+    """HTML として解釈される山括弧の前に `\\` を付け、文字として表示する Markdown にする。"""
+
+    def replace(match: re.Match[str]) -> str:
+        slashes = match.group("slashes")
+        # 変えない範囲か、直前の `\` が奇数個（エスケープ済み）: そのまま残す
+        if slashes is None or len(slashes) % 2:
+            return match.group(0)
+        # HTML として解釈される `<`: 前に `\` を 1 つ加える
+        return f"{slashes}\\<"
+
+    return _outside_blocks(text, lambda block: ANGLE_BRACKET.sub(replace, block))
+
+
+def _escape_symbol(match: re.Match[str]) -> str:
+    """書式の記号の一致なら 1 文字ごとに前へ `\\` を付け、それ以外の一致はそのまま返却する。"""
+    symbol: str | None = match.group("symbol")
+    return match.group(0) if symbol is None else "".join(f"\\{char}" for char in symbol)
+
+
+def _escape_format_mark(match: re.Match[str]) -> str:
+    """`FORMAT_MARK` の一致 1 つをエスケープする。"""
+    # リンクか画像: 文字の部分だけをエスケープする
+    if match.group("open") is not None:
+        text = LINK_TEXT_MARK.sub(_escape_symbol, match.group("text"))
+        return f"{match.group('open')}{text}{match.group('close')}"
+    return _escape_symbol(match)
+
+
+def escape_format_marks(text: str) -> str:
+    """書式の記号と山括弧の前に `\\` を付け、文字として表示する Markdown にする。"""
+    escaped = _outside_code(text, lambda part: FORMAT_MARK.sub(_escape_format_mark, part))
+    # 山括弧を後にかける（先にかけると、山括弧の前に付けた `\\` をもう一度エスケープする）
+    return escape_angle_brackets(escaped)
+
+
+def escape_format_lines(text: str) -> str:
+    """ブロックとして配置しても文字が消えないように、書式の記号と記号だけの行をエスケープする。"""
+    return _outside_blocks(
+        escape_format_marks(text), lambda block: LINE_MARK.sub(r"\g<lead>\\", block)
+    )
 
 
 def heading_anchor(text: str) -> str:
@@ -74,26 +221,59 @@ def heading_anchor(text: str) -> str:
     return ANCHOR_DROP.sub("", text.strip().lower()).replace(" ", "-")
 
 
-def _target(document_id: str, item: str, context: RenderContext) -> str | None:
-    """文書の ID と項目のパスから、リンク先の相対パスとアンカー（リンク先に無ければ `None`）を返却する。"""
+def _foreign_link(document_id: str, context: RenderContext) -> tuple[str, DocumentLink] | None:
+    """`{配信元の ID}/{文書の ID}` を、別の配信元の ID とその文書へのリンクにする（無ければ `None`）。"""
+    source, separator, foreign_id = document_id.partition("/")
+    links = context.foreign_links.get(source) if separator else None
+    link = None if links is None else links.get(foreign_id)
+    return None if link is None else (source, link)
+
+
+def _link_title(document_id: str, context: RenderContext) -> str | None:
+    """リンク先の文書のタイトル（同じ配信元にも別の配信元にも無ければ `None`）を返却する。"""
     link = context.links.get(document_id)
-    if link is None:
-        return None
-    folder = posixpath.dirname(context.path) or "."
-    relative = quote(posixpath.relpath(link.path, folder), safe="/")
+    if link is not None:
+        return link.title
+    foreign = _foreign_link(document_id, context)
+    return None if foreign is None else foreign[1].title
+
+
+def _target(document_id: str, item: str, context: RenderContext) -> str | None:
+    """文書の ID と項目のパスから、リンク先のパスとアンカー（リンク先に無ければ `None`）を返却する。
+
+    同じ配信元の文書は相対パス、別の配信元の文書は画面のパス `/{配信元の ID}/{パス}` にする。
+    """
+    link = context.links.get(document_id)
+    if link is not None:
+        converted = link.converted
+        folder = posixpath.dirname(context.path) or "."
+        path = quote(posixpath.relpath(link.path, folder), safe="/")
+    else:
+        foreign = _foreign_link(document_id, context)
+        if foreign is None:
+            return None
+        source, foreign_document = foreign
+        converted = foreign_document.converted
+        path = f"/{quote(source, safe='')}/{quote(foreign_document.path, safe='/')}"
+    # 変換スクリプトを使用する文書の項目: リンク先の画面が見出しに読み替えるため、項目のパスを付ける
+    if converted and item:
+        return f"{path}#{quote(item, safe='')}"
     anchor = context.item_anchor(document_id, item) if item else None
     # 項目が見出しになる: その見出しのアンカーを付ける
-    return f"{relative}#{anchor}" if anchor else relative
+    return f"{path}#{anchor}" if anchor else path
 
 
 def link_target(value: str, context: RenderContext) -> str | None:
-    """`{文書の ID}#{項目のパス}` を、同じ配信元の文書の相対パスとアンカーにする（引き先に無ければ `None`）。"""
+    """`{文書の ID}#{項目のパス}` を、リンク先の文書のパスとアンカーにする（引き先に無ければ `None`）。
+
+    文書の ID が同じ配信元に無く `{配信元の ID}/{文書の ID}` の形式なら、別の配信元の文書として引く。
+    """
     document_id, _, item = value.partition("#")
     return _target(document_id, item, context)
 
 
 def _link_ids(text: str, context: RenderContext) -> str:
-    """`id:` のリンクを、同じ配信元の文書への相対パスのリンクにする（引き先に無ければそのまま）。"""
+    """`id:` のリンクを、リンク先の文書へのリンクにする（引き先に無ければそのまま）。"""
 
     def replace(match: re.Match[str]) -> str:
         target = _target(match.group("id"), match.group("item") or "", context)
@@ -102,9 +282,12 @@ def _link_ids(text: str, context: RenderContext) -> str:
     return ID_LINK.sub(replace, text)
 
 
-def rewrite_text(text: str, context: RenderContext, head: DiagramHead) -> str:
-    """文字列の値の中の図・ファイルツリー・手順・Issue 番号・値の選択肢・id のリンクを mdmark の記法に書き換える。"""
-    choices = _choices(text)
+def rewrite_text(text: str, context: RenderContext, head: DiagramHead, *, is_markdown: bool) -> str:
+    """文字列の値の中の図・ファイルツリー・手順・Issue 番号・値の選択肢・id のリンクを mdmark の記法に書き換え、山括弧を文字にする。
+
+    `is_markdown` が偽（スキーマが Markdown と定めていない値）なら、書式の記号も文字にする。
+    """
+    choices = _choices(text, is_markdown=is_markdown)
     if choices is not None:
         return choices
     text = MERMAID_BLOCK.sub(
@@ -119,12 +302,89 @@ def rewrite_text(text: str, context: RenderContext, head: DiagramHead) -> str:
     issue_url = context.issue_url
     if issue_url is not None:
         text = _outside_code(text, lambda part: ISSUE_NUMBER.sub(rf"[#\1]({issue_url}\1)", part))
-    return _outside_code(text, lambda part: _link_ids(part, context))
+    # リンクを書き換えた後にかける（先にかけると、`id:` の項目のパスに `\` が入ってリンク先を特定できない）
+    escape = escape_angle_brackets if is_markdown else escape_format_lines
+    return escape(rewrite_links(text, context))
+
+
+def _image_url(path: str, context: RenderContext) -> str | None:
+    """画像の相対パスを本文の画像の取得の URL にする（書き換えない画像は `None`）。"""
+    if URL_SCHEME.match(path) or path.startswith(("/", "#")):
+        return None
+    folder = posixpath.dirname(context.path)
+    resolved = posixpath.normpath(posixpath.join(folder, unquote(path)))
+    # 配信元のフォルダの外へ出るパスは書き換えない
+    if resolved == ".." or resolved.startswith("../"):
+        return None
+    url = f"/_api/sources/{quote(context.source, safe='')}/files/{quote(resolved, safe='/')}"
+    if context.image_ref is None:
+        return url
+    return f"{url}?ref={quote(context.image_ref, safe='')}"
+
+
+def rewrite_images(text: str, context: RenderContext) -> str:
+    """Markdown の本文の相対パスの画像を、本文の画像の取得の URL に書き換える。"""
+    if not context.source:
+        return text
+
+    def replace(match: re.Match[str]) -> str:
+        url = _image_url(match.group("path"), context)
+        if url is None:
+            return match.group(0)
+        return f"![{match.group('alt')}]({url}{match.group('rest')})"
+
+    return _outside_code(text, lambda part: IMAGE_LINK.sub(replace, part))
+
+
+def _github_url(path: str, ref: str, context: RenderContext) -> str | None:
+    """配信している文書を指さない相対リンクのパスを GitHub の URL にする（書き換えないリンクは `None`）。"""
+    if URL_SCHEME.match(path) or path.startswith(("/", "#")):
+        return None
+    # 対象と後ろ（`#`・`?` 以降）に分け、後ろは URL の末尾にそのまま残す
+    split = PATH_SUFFIX.search(path)
+    target, suffix = (path[: split.start()], path[split.start() :]) if split else (path, "")
+    folder = posixpath.dirname(context.path)
+    resolved = posixpath.normpath(posixpath.join(folder, unquote(target)))
+    # 配信元のフォルダの外へ出るパスは書き換えない
+    if resolved == ".." or resolved.startswith("../"):
+        return None
+    # 配信している文書と、検討事項のリンクの書き換えが作るリンクは画面で開くため書き換えない
+    if resolved in context.served_paths or resolved.startswith(DECISION_PAGE_PREFIX):
+        return None
+    kind = "tree" if target.endswith("/") else "blob"
+    # リビジョンは URL のパスの一部になるため、`/` を残してセグメントごとにエンコードする
+    base = f"https://github.com/{context.repository}/{kind}/{quote(ref, safe='/')}"
+    # 配信元の直下（`.`）はパスを付けない
+    if resolved == ".":
+        return f"{base}{suffix}"
+    return f"{base}/{quote(resolved, safe='/')}{suffix}"
+
+
+def rewrite_unserved_links(text: str, context: RenderContext) -> str:
+    """Markdown の本文の、配信している文書を指さない相対リンクを GitHub のファイル・フォルダの URL に書き換える。"""
+    # 配信元・GitHub のリポジトリ・リビジョンのどれかが無い: 書き換えない
+    ref = context.image_ref
+    if not context.source or context.repository is None or ref is None:
+        return text
+
+    def replace(match: re.Match[str]) -> str:
+        url = _github_url(match.group("path"), ref, context)
+        if url is None:
+            return match.group(0)
+        return f"[{match.group('text')}]({url}{match.group('rest')})"
+
+    return _outside_code(text, lambda part: RELATIVE_LINK.sub(replace, part))
+
+
+def rewrite_links(text: str, context: RenderContext) -> str:
+    """Markdown の id のリンク・相対パスの画像・配信していない先へのリンクを、画面で開ける URL に書き換える。"""
+    text = _outside_code(text, lambda part: _link_ids(part, context))
+    return rewrite_unserved_links(rewrite_images(text, context), context)
 
 
 def _escape(text: str) -> str:
-    """リンクの文字列の `[`・`]` をエスケープする。"""
-    return text.replace("[", "\\[").replace("]", "\\]")
+    """リンクの文字列の書式の記号・山括弧と `[`・`]` をエスケープする。"""
+    return escape_format_marks(text).replace("[", "\\[").replace("]", "\\]")
 
 
 def link_reference(value: str, context: RenderContext) -> str | None:
@@ -133,7 +393,7 @@ def link_reference(value: str, context: RenderContext) -> str | None:
     if target is None:
         return None
     document_id, _, item = value.partition("#")
-    name = context.links[document_id].title
+    name = _link_title(document_id, context) or document_id
     title = f"{name} / {item}" if item else name
     return f"[{_escape(title)}]({target})"
 

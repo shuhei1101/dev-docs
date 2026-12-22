@@ -4,7 +4,7 @@ import type { DocViewSearch } from "@/features/docs/doc-view/search";
 import type { DocComment } from "@/features/docs/shared/comments/comment-store";
 import type { RefsResponse } from "@/shared/api/generated/model";
 
-type Target = { splat: string; rev?: string; base?: string };
+type Target = { splat: string; rev?: string | undefined; base?: string | undefined };
 
 /** 比較を始めるときの比較元（開いているのが既定のリビジョン以外なら既定、既定なら最近の commit の 2 件目） */
 export const compareBase = (

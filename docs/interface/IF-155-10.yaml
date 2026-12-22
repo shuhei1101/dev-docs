@@ -311,10 +311,13 @@ flows:
         description: なし
         notes: '-'
       - name: 図と属性を持つ文書
-        description: 'sample に、`x-shape: diagram`・`x-diagram: flowchart` の項目（ノード 2 つ・辺 1 つ）、`x-shape: diagram`・`x-diagram: state` の項目、`sequenceDiagram` を記載した Mermaid の文字列の項目、`flowchart` を記載した Mermaid の文字列の項目、スカラーが 3 つ以上並ぶオブジェクト、改行を含む値、`x-hidden: true` の項目、説明の列を持つ表の項目を持つスキーマと、その文書 6 を配置する'
+        description: 'sample に、`x-shape: diagram`・`x-diagram: flowchart` の項目（ノード 2 つ・辺 1 つ）、`x-shape: diagram`・`x-diagram: state` の項目、`sequenceDiagram` を記載した Mermaid の文字列の項目、`flowchart` を記載した Mermaid の文字列の項目、スカラーが 3 つ以上並ぶオブジェクト、改行を含む値、`x-hidden: true` の項目、説明の列を持つ表の項目、`x-shape: sections`・`x-key: name` の項目を持つスキーマと、その文書 6 を配置する'
         notes: 文書 6 の `title`・`lead` は見出しとリードに使用する
       - name: フローチャートと状態遷移
         description: '`x-diagram: flowchart` の項目は、`kind: question`・`hint` を持つノード `q` と `kind: result` のノード `r`、`label`・`line: read`・`tip` を持つ `q` から `r` への辺、`q`・`r` を囲む `frame`（`label: 判定`）を持つ。`x-diagram: state` の項目は、状態 `下書き`・`公開` と `下書き` から `公開` への遷移、`initial: 下書き`・`final: [公開]` を持つ'
+        notes: '-'
+      - name: セクションの要素
+        description: '`x-shape: sections`・`x-key: name` の項目は、`body`（`contentMediaType: text/markdown`）のみを持ち `body` が `- ` で始まる 1 行の要素 `a` と、`- ` で始まる 1 行の `body` と `contentMediaType` を持たない文字列 `note` を持つ要素 `b` を持つ。`x-shape: sections` を持つ辞書項目はキー `前提` を持ち、値は `- ` で始まる 1 行にする'
         notes: '-'
     flow: |-
       ```mermaid
@@ -335,6 +338,7 @@ flows:
       - 改行を含む値の `**{title}**` が値と別の行にある
       - '`title`・`lead` の値が見出しとリードの後に `**…**:` の行で出ず、`x-hidden: true` の項目の値が `markdown` に無い'
       - 説明の列を持つ表のマーカーの `columns` の説明の列の `width.mode` が `nowrap`
+      - '要素 `a` の見出し直後のブロックが `- ` で始まる箇条書きで、`body` の `title` ラベルが無い。要素 `b` の `body` は `**{title}**` を独立した行にした次のブロックで箇条書きになり、`note` は `**{title}**: {値}` の段落で出る。辞書では見出し `前提` の直後のブロックが箇条書きで、`**前提**` が無い'
     test: test_normal_when_schema_document_drawn
   - name: 正常系（map で描かない Mermaid を残す）
     summary: 1 行目が map で描けない種類の Mermaid の文字列は、Mermaid のコードブロックのまま返却する
@@ -399,7 +403,7 @@ flows:
         description: なし
         notes: '-'
       - name: mdmark の CLI
-        description: '結合テストが実行時に `npx -y github:shuhei1101/mdmark#{参照}` で取る mdmark の CLI（参照の既定は `develop`）'
+        description: '結合テストが実行時に `npx -y github:shuhei1101/mdmark#{タグ}` で取る mdmark の CLI（タグは `mdmark-version.ini` の 1 行目）'
         notes: 返った `markdown` を `mdmark check --text -` の標準入力に指定し、`--config` に画面が `mount` に指定するのと同じ map の設定（`map.kinds`・`map.lines`）のファイルを指定する。CLI が無いときはテストを失敗にする
       - name: フロー図を持つ文書
         description: 'sample に、`x-shape: diagram`・`x-diagram: flowchart` の項目・`x-diagram: state` の項目・`flowchart` を記載した Mermaid の文字列の項目を持つスキーマと、その文書 9 を配置する'
@@ -677,11 +681,11 @@ flows:
         participant E as GET /_api/sources/{source}/docs/{path}
 
         C->>E: GET /_api/sources/sample/docs
-        E->>E: 共通のキーは文書のメタデータ、対応付けたキーは対応付けた列から値を取得し、値ごとの group にする
+        E->>E: 共通のキーは文書のメタデータ、対応付けたキーは対応付けた列から値を取得し、値ごとの group にする（主題のタグは接頭辞を除いた値）
         E-->>C: 200（tabs）
       ```
     expected:
-      - タブ `主題` の `items` が group `topic:a`（文書 1）・group `topic:b`（文書 2）・group `その他`（文書 3）
+      - タブ `主題` の `items` が group `a`（文書 1）・group `b`（文書 2）・group `その他`（文書 3）
       - タブ `分類` の `items` が group `x`（文書 1・文書 2）・group `その他`（文書 3）
     test: test_normal_when_nav_grouped_by_common_keys
   - name: 正常系（文書の一覧を保持から使用する）
@@ -1002,6 +1006,464 @@ flows:
     expected:
       - タブ `PR` の `items` が group `1`（文書 1・文書 2）・group `2`（文書 2）・group `その他`（文書 3）
     test: test_normal_when_nav_grouped_by_tag_prefix
+  - name: 正常系（配信元をまたぐ id のリンクを解決する）
+    summary: 本文と図の `id:{配信元の ID}/{文書の ID}` を、リンク先の配信元の `default_ref` の文書の画面のパスへのリンクにする
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 配信元をまたぐリンクを持つ文書
+        description: sample の文書 1 の Markdown の文字列の値に、`[plain の文書](id:plain/{plain の文書の ID})`・`[plain の項目](id:plain/{plain の文書の ID}#{見出しの項目のパス})`・`[無い配信元](id:no-such-source/{plain の文書の ID})`・`[無い文書](id:plain/no-such-doc)` と、`click A href "id:plain/{plain の文書の ID}"` を持つ `flowchart` の Mermaid を配置する
+        notes: plain は正常系（nav が無い）の配信元
+      - name: 古い commit
+        description: 正常系（リビジョンを指す）の古い commit と同じ sample の commit
+        notes: 古い commit の文書 1 も、配信元をまたぐリンクを持つ文書のリンクと Mermaid を持つ
+      - name: 配信元をまたぐデータの図
+        description: 'sample の文書 9（文書 6 と同じスキーマ）の `x-diagram: flowchart` の項目に、`q` へ `href` が `id:plain/{plain の文書の ID}` の `clicks` の要素を配置する'
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/sample/docs/{文書 1 のパス}?ref={古い commit}
+        E->>PI: plain のリビジョンの一覧と文書の一覧（default_ref）を問い合わせる
+        PI-->>E: plain の文書の一覧
+        E->>E: 配信元をまたぐ id のリンクを、plain の文書の画面のパスに書き換える
+        E-->>C: 200（文書 1）
+        C->>E: GET /_api/sources/sample/docs/{文書 9 のパス}
+        E-->>C: 200（文書 9）
+      ```
+    expected:
+      - '`markdown` に、`/plain/{plain の文書のパス}` を指す `[plain の文書](…)` があり、リンク先に `ref`（古い commit）を含まない'
+      - '`markdown` に、`/plain/{plain の文書のパス}#{見出し}` を指す `[plain の項目](…)` がある'
+      - 文書 1 の map の範囲の Mermaid に `click A href "/plain/{plain の文書のパス}"` の行がある
+      - 文書 9 の flowchart の map の範囲の Mermaid に `click q "/plain/{plain の文書のパス}"` の行がある
+      - '`[無い配信元](id:no-such-source/…)` と `[無い文書](id:plain/no-such-doc)` は書き換わらず、`conversionError` が `null`'
+      - 同じ配信元の `id:` のリンクは、正常系（本文の id のリンクを解決する）と同じ相対パスのまま
+    test: test_normal_when_cross_source_id_link_resolved
+  - name: 正常系（本文の画像のパスを解決する）
+    summary: 本文の画像の相対パスを、文書のファイル（本文のファイル）を基準に配信元の直下からのパスへ解決し、本文の画像の取得の URL にする
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 画像を指す文書
+        description: sample の文書 1（`docs/doc-1.yaml`）の Markdown の文字列の値に、`![構成図](./assets/doc-1/wide.png)`・`![外の画像](https://example.com/a.png)`・`![配信元の外](../../outside.png)` と、行内のコード `` `![コード](./assets/doc-1/wide.png)` `` を配置する。管理用の YAML の行の文書 a の本文のファイル `notes/a.md` に `![図](./assets/a/fig.png)` を配置する
+        notes: 文書 a は正常系（本文のファイルのパスで引く）の文書
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+
+        C->>E: GET /_api/sources/sample/docs/{文書 1 のパス}?ref=main
+        E->>E: 本文の画像の相対パスを、main を解決した commit の本文の画像の取得の URL に書き換える
+        E-->>C: 200（文書 1）
+        C->>E: GET /_api/sources/sample/docs/notes/a.md
+        E-->>C: 200（文書 a）
+      ```
+    expected:
+      - 文書 1 の `markdown` に `![構成図](/_api/sources/sample/files/docs/assets/doc-1/wide.png?ref={main を解決した commit（リビジョンの一覧の `main` の `commit`）})` がある
+      - '`https://` で始まる画像、配信元のフォルダの外を指す画像、行内のコードの中の画像は書き換わらない'
+      - 文書 a の `markdown` に `![図](/_api/sources/sample/files/notes/assets/a/fig.png?ref={commit})` がある
+      - '`conversionError` が `null`'
+    test: test_normal_when_image_path_resolved
+  - name: 正常系（Git 管理外の配信元の本文の画像）
+    summary: リビジョンの一覧の `git` が `false` の配信元は、本文の画像の URL に `ref` を付けない
+    setup:
+      - name: Mock
+        description: '正常系（commit に解決できない配信元）と同じ、`git: false` を返却する配信元 `notes` の project-index の読み取り API のモック'
+        notes: '-'
+      - name: 画像を指す文書
+        description: notes の文書 n1（`docs/n1.yaml`）の Markdown の文字列の値に `![図](./assets/n1/fig.png)` を配置する
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/notes/docs/docs/n1
+        E->>PI: リビジョンの一覧・文書の一覧・文書
+        PI-->>E: git: false・n1
+        E->>E: 本文の画像の相対パスを、ref を付けない本文の画像の取得の URL に書き換える
+        E-->>C: 200（n1）
+      ```
+    expected:
+      - '`markdown` に `![図](/_api/sources/notes/files/docs/assets/n1/fig.png)` があり、URL に `ref` が無い'
+    test: test_normal_when_image_path_resolved_without_git
+  - name: 正常系（本文の配信していない先へのリンクを GitHub の URL にする）
+    summary: 本文の相対リンクを文書のファイル（本文のファイル）を基準に解決し、配信している文書を指さないリンクを、配信元リポジトリの GitHub のファイル・フォルダの URL にする
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: GitHub のリポジトリ
+        description: sample の `project-index.yaml` の `github.repository` に `example/sample` を記載する
+        notes: '-'
+      - name: リポジトリ直下の README
+        description: 'sample の直下の `README.md` と管理用の YAML `files.yaml` と、`project-index.yaml` の行 `root`（`paths: [files.yaml]`・`records: files`・`body_file: path`）。`README.md` に `[文書 2](docs/doc-2.yaml)`・`[設定](project-index.yaml)`・`[フォルダ](docs/)`・`[無い文書の項目](docs/no-such.md#sec)`・`[見出し](#readme)`・`[外部のページ](https://example.com/)`・`[配信元の外](../outside.md)`・`![図](docs/assets/readme/fig.png)` と、行内のコード `` `[コード](project-index.yaml)` `` を配置する'
+        notes: SC-155-7 の正常シナリオ（リポジトリ直下の README の本文のリンクと画像を開く）と同じ配置
+      - name: 管理用の YAML の行の文書
+        description: 文書 a の本文のファイル `notes/a.md` に `[B](./b.md)`・`[設定](../project-index.yaml)` を配置する
+        notes: 文書 a は正常系（本文のファイルのパスで引く）の文書
+      - name: スキーマ駆動の文書
+        description: sample の文書 1（`docs/doc-1.yaml`）の Markdown の文字列の値に `[設定](../project-index.yaml)` を配置する
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+
+        C->>E: GET /_api/sources/sample/docs/README.md?ref=main
+        E->>E: 本文の相対リンクを本文のファイルのパスを基準に解決し、main の文書の一覧と照合する
+        E->>E: 配信している文書を指さないリンクを、main を解決した commit の GitHub の URL に書き換える
+        E-->>C: 200（README）
+        C->>E: GET /_api/sources/sample/docs/notes/a.md?ref=main
+        E-->>C: 200（文書 a）
+        C->>E: GET /_api/sources/sample/docs/docs/doc-1.yaml?ref=main
+        E-->>C: 200（文書 1）
+      ```
+    expected:
+      - README の `markdown` の `[文書 2](docs/doc-2.yaml)` は書き換わらない
+      - README の `markdown` に `[設定](https://github.com/example/sample/blob/{main を解決した commit}/project-index.yaml)` がある
+      - README の `markdown` に `[フォルダ](https://github.com/example/sample/tree/{main を解決した commit}/docs)` がある
+      - README の `markdown` に `[無い文書の項目](https://github.com/example/sample/blob/{main を解決した commit}/docs/no-such.md#sec)` がある
+      - '`#readme`・`https://example.com/`・配信元のフォルダの外を指す `../outside.md`・画像・行内のコードの中のリンクは GitHub の URL に書き換わらない（画像は本文の画像の制約のとおり本文の画像の取得の URL になる）'
+      - 文書 a の `markdown` の `[B](./b.md)` は書き換わらず、`[設定](https://github.com/example/sample/blob/{commit}/project-index.yaml)` がある
+      - 文書 1 の `markdown` に `[設定](https://github.com/example/sample/blob/{commit}/project-index.yaml)` がある
+      - '`conversionError` が `null`'
+    test: test_normal_when_unserved_link_rewritten_to_github
+  - name: 正常系（GitHub のリポジトリか commit を持たない配信元の本文のリンク）
+    summary: '`github` を持たない配信元と、リビジョンの一覧の `git` が `false` の配信元は、配信している文書を指さない相対リンクを書き換えない'
+    setup:
+      - name: Mock
+        description: '正常系（commit に解決できない配信元）と同じ、`git: false` を返却する配信元 `notes` の project-index の読み取り API のモック'
+        notes: notes の `project-index.yaml` は `github.repository` を持つ
+      - name: github を持たない配信元の文書
+        description: plain の `docs/` 直下の文書の Markdown の文字列の値に `[設定](../project-index.yaml)` を配置する
+        notes: plain は `project-index.yaml` に `github` を持たない
+      - name: Git 管理外の配信元の文書
+        description: notes の文書 n1（`docs/n1.yaml`）の Markdown の文字列の値に `[設定](../project-index.yaml)` を配置する
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+
+        C->>E: GET /_api/sources/plain/docs/{docs/ 直下の文書のパス}
+        E->>E: github が無いため、相対リンクを書き換えない
+        E-->>C: 200
+        C->>E: GET /_api/sources/notes/docs/docs/n1
+        E->>E: commit が無いため、相対リンクを書き換えない
+        E-->>C: 200（n1）
+      ```
+    expected:
+      - plain の文書の `markdown` に `[設定](../project-index.yaml)` がそのままある
+      - n1 の `markdown` に `[設定](../project-index.yaml)` がそのままある
+      - '`conversionError` が `null`'
+    test: test_normal_when_unserved_link_kept_without_github
+  - name: 正常系（変換が作るリンクと URL エンコードしたパスのリンクを GitHub の URL にしない）
+    summary: '`id:` のリンクを書き換えた相対パス・検討事項のリンクと、配信している日本語のファイル名の文書を URL エンコードしたパスで指すリンクを、GitHub の URL に書き換えない'
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: GitHub のリポジトリ
+        description: 正常系（本文の配信していない先へのリンクを GitHub の URL にする）と同じ sample の `github.repository`
+        notes: '-'
+      - name: 日本語のファイル名の文書
+        description: sample の `notes/files.yaml` の `files[]` に `手順.md` の行を加え、`notes/手順.md` を配置する（文書 c）
+        notes: 行 `notes` は正常系（本文のファイルのパスで引く）の行
+      - name: id のリンクとエンコードしたパスのリンクを持つ文書
+        description: sample の文書 1（`docs/doc-1.yaml`）の Markdown の文字列の値に `[文書 2](id:{文書 2 の ID})`・`[手順](id:{文書 c の ID})`・`[手順のパス](../notes/%E6%89%8B%E9%A0%86.md)`・`[手順の生のパス](../notes/手順.md)` を配置する
+        notes: '-'
+      - name: decisions を持つ文書
+        description: '正常系（decisions を検討事項のリンクにする）と同じ話し合いの記録のフォルダと、`decisions: [D-1, D-2, D-3]` を持つ文書 6'
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+
+        C->>E: GET /_api/sources/sample/docs/docs/doc-1.yaml?ref=main
+        E->>E: id のリンクを相対パスにし、配信していない先へのリンクの書き換えの対象から除く
+        E->>E: 相対リンクの URL エンコードを戻して文書の一覧と照合する
+        E-->>C: 200（文書 1）
+        C->>E: GET /_api/sources/sample/docs/{文書 6 のパス}?ref=main
+        E-->>C: 200（文書 6）
+      ```
+    expected:
+      - 文書 1 の `markdown` の `[文書 2](…)` と `[手順](…)` が、正常系（本文の id のリンクを解決する）と同じ文書の相対パスを指し、`https://github.com/` を含まない
+      - 文書 1 の `markdown` の `[手順のパス](../notes/%E6%89%8B%E9%A0%86.md)` と `[手順の生のパス](../notes/手順.md)` は書き換わらない
+      - 文書 6 の `markdown` の `[D-1](…)` が `_decisions/D-1` への相対パスのままで、`https://github.com/` を含まない
+      - '`conversionError` が `null`'
+    test: test_normal_when_generated_link_kept
+  - name: 正常系（管理用の YAML の行の文書をフォルダでまとめる）
+    summary: "`group_by: '@folder'` の `auto` が、管理用の YAML の行の文書を、並べる文書に共通するフォルダを起点にフォルダごとの group に分ける"
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 管理用の YAML の行の文書
+        description: 'sample に、`paths: [code/files.yaml]`・`records: files`・`body_file: path` の行 `code` を追加し、本文のファイルが `code/top.py`・`code/app/main.py`・`code/app/api/route.py`・`code/lib/util.py` の 4 件の文書を配置する'
+        notes: 文書の ID は本文のファイルのパスと同じにする
+      - name: nav のフォルダのグループ化
+        description: "sample の `nav` に、`{auto: {document: code, group_by: '@folder'}}` のタブ `コード` と、同じ `auto` に `filter: {field: id, op: prefix, values: [code/app/]}` を加えたタブ `アプリ` を追加する"
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+
+        C->>E: GET /_api/sources/sample/docs
+        E->>E: auto が並べる文書に共通する最も深いフォルダを起点にする
+        E->>E: 起点からの本文のファイルのフォルダごとの group にする
+        E-->>C: 200（tabs）
+      ```
+
+      <!-- /map -->
+    expected:
+      - タブ `コード` の `items` が、`code/top.py` の文書の page・group `app`・group `lib` の順に並ぶ
+      - group `app` の中が `code/app/main.py` の文書の page・group `api` の順に並び、group `api` に `code/app/api/route.py` の文書、group `lib` に `code/lib/util.py` の文書が入る
+      - タブ `アプリ` の `items` が、`code/app/main.py` の文書の page・group `api` の順に並び、group `app` を作らない
+    test: test_normal_when_nav_files_index_grouped_by_folder
+  - name: 正常系（nav を主題のタグの項目のパスでまとめる）
+    summary: '`group_by` に主題のタグの項目のパスを指定した `auto` が、接頭辞を除いた名前の group を作り、同じ名前になるタグの文書を 1 つの group にまとめる'
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 主題のタグ
+        description: "sample の行に `metadata: {tags: 'tags[].name', main_tags: 'tags[main].name'}` を追加し、主題のタグ（`tags` のうち `main: true` を持つ要素の `name`）を、文書 1 は `topic:a`、文書 2 は `action:a`、文書 3 は接頭辞の無い `b` にする"
+        notes: '-'
+      - name: nav の主題のタグのグループ化
+        description: "sample の `nav` に、`{auto: {group_by: 'tags[main].name'}}` のタブ `主題のタグ` を追加する"
+        notes: '-'
+    flow: |
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+
+        C->>E: GET /_api/sources/sample/docs
+        E->>E: 主題のタグから接頭辞を除き、除いた値ごとの group にする
+        E-->>C: 200（tabs）
+      ```
+    expected:
+      - タブ `主題のタグ` の `items` が group `a`（文書 1・文書 2）・group `b`（文書 3）
+    test: test_normal_when_nav_grouped_by_main_tag_path
+  - name: 正常系（変換スクリプトの出力のリンクと画像を書き換える）
+    summary: '`converters[]` の出力の `id:` のリンク・画像・配信していない先へのリンクを、スキーマ駆動の変換の本文と同じ規則で書き換える'
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 項目を見出しにする変換
+        description: custom の `converters[]` に、文書の `items[]` の `group` と `name` を見出し、`body` を本文にし（続く項目の `group` が同じなら、`group` の見出しは最初の 1 回のみ）、`related[]` の文書の ID を `[{ID}](id:{ID})` のリンクの一覧にするスクリプトを追加し、種類 `notes` がそれを指す。`project-index.yaml` の `github.repository` に `example/custom` を記載する
+        notes: 'custom は正常系（配信元の変換を使う）の配信元。`notes` のスキーマの `items` は `x-shape: sections`・`x-key: name` で、`group` は `x-hidden: true`'
+      - name: リンクと画像を持つ文書
+        description: 種類 `notes` の文書 10 の `items[]` の `body` に、`[文書 11](id:{文書 11 の ID})`・`[項目](id:{文書 11 の ID}#detail-01)`・`[無い文書](id:no-such-doc)`・`[設定](../project-index.yaml)`・`![図](./assets/fig.png)` を配置し、`related[]` に `plain/{plain の文書の ID}` を記載する
+        notes: plain は正常系（nav が無い）の配信元。文書 11 は種類 `notes` の、`id` が `detail-01` の項目を持つ文書
+      - name: 記述例のコード
+        description: 文書 10 の `body` に、行内のコード `` `[コード](id:{文書 11 の ID})` `` と、`[ブロック](id:{文書 11 の ID})` を記載した 3 つのバッククォートのコードブロックを中に持つ、4 つのバッククォートのコードブロックを配置する
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/custom/docs/{文書 10 のパス}
+        E->>PI: 文書の取得
+        PI-->>E: スクリプトが出した Markdown
+        E->>PI: スクリプトの Markdown が指す別の配信元 plain の文書の一覧の取得
+        E->>E: スクリプトの Markdown のリンクと画像を書き換える
+        E-->>C: 200（文書 10）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`markdown` に、文書 11 の相対パスを指す `[文書 11](…)` がある'
+      - '`markdown` に、文書 11 の相対パスに `#detail-01` を付けた `[項目](…#detail-01)` がある'
+      - スクリプトが `related[]` から組み立てたリンクが `/plain/{plain の文書のパス}` を指す
+      - '`[設定](…)` が `https://github.com/example/custom/blob/{既定のブランチの commit}/project-index.yaml` を指す'
+      - '`![図](…)` が `/_api/sources/custom/files/docs/assets/fig.png?ref={既定のブランチの commit}` を指す'
+      - '`[無い文書](id:no-such-doc)` と、行内のコードと 4 つのバッククォートのコードブロックの中のリンクは書き換わらない'
+    test: test_normal_when_custom_converter_link_resolved
+  - name: 正常系（変換スクリプトの文書の項目の見出しを返却する）
+    summary: '`converters[]` を指す種類の文書の項目の `id` から、本文の見出しの ID への対応を返却する'
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 見出しが重なる文書
+        description: 文書 11 の名前を `準備` にし、`items[]` に、`id` が `prepare-01`・`group` が `詳細の手順`・`name` が `準備` の項目、`id` が `detail-01`・`group` と `name` がどちらも `詳細の手順` の項目、`id` が `check-01`・`group` と `name` がどちらも `確認` で `group` の見出しの直後に項目の見出しが続く項目を、この順に配置する
+        notes: 文書 11 は正常系（変換スクリプトの出力のリンクと画像を書き換える）の文書。見出し `詳細の手順` と `確認` は、それぞれ `group` と項目の 2 か所に出る。見出し `準備` は、先頭の見出し 1 と項目の 2 か所に出る
+      - name: 見出しにならない項目
+        description: スクリプトは、`id` が `hidden-01` の項目を出力しない。文書 11 の `prepare-01` と `detail-01` の間に、`name` が `確認` の `hidden-01` を配置する
+        notes: '`hidden-01` の `name` は、`detail-01` より後ろの見出し `確認` と一致する'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/custom/docs/{文書 11 のパス}
+        E->>PI: 文書の取得
+        PI-->>E: 文書の値とスクリプトが出した Markdown
+        E->>E: 項目の並びと Markdown の見出しの並びを照合する
+        E-->>C: 200（itemAnchors つき）
+        C->>E: GET /_api/sources/sample/docs/{文書 1 のパス}
+        E-->>C: 200（itemAnchors は空）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`itemAnchors` が、`prepare-01` を `準備`、`detail-01` を `詳細の手順-1`、`check-01` を `確認-1` に対応させる'
+      - '`itemAnchors` に `hidden-01` が無く、その後ろの `detail-01` の対応が欠けない'
+      - スキーマ駆動で変換する sample の文書 1 の `itemAnchors` が空
+    test: test_normal_when_item_anchors_returned
+  - name: 正常系（値にある山括弧を文字として出力する）
+    summary: スキーマ駆動の変換が、値にある山括弧をエスケープし、`<br>`・HTML コメント・URL のリンク・コードの中は変えずに Markdown を返却する
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 山括弧を持つ文書
+        description: 'sample に、`converters[]` を持たない種類の文書を配置する。表のセルに `<cmd>+<alt>+q` と `<table>`、「項目 / 値」の表の値に `Promise<void>`、同じ表の 100 文字を超える値（先頭の 100 文字の中）・Markdown の文字列の値・箇条書きの要素に `<cmd>` を記載し、`x-shape: sections` の要素の `x-key` の値を `<mdmark-table>` にする'
+        notes: Markdown の文字列の値には、エスケープ済みの `\<alt>` も記載する
+      - name: 変えない記載
+        description: '同じ文書の Markdown の文字列の値に、`前<br>後`・`<https://example.com/>`・`<!-- table: {"kind": "plain"} -->` で囲んだ表と、`<ctrl>` を記載した行内のコード（1 つのバッククォートと 2 つのバッククォートで囲んだもの）、`<shift>` を記載した 3 つのバッククォートのコードブロックを中に持つ 4 つのバッククォートのコードブロックを配置する'
+        notes: 2 つのバッククォートで囲んだコードは、中に 1 つのバッククォートを含む
+      - name: 見出しを指す文書
+        description: sample の別の文書の Markdown の文字列の値に、`<mdmark-table>` の要素を指す `id:` のリンクを、型 `ref` の項目に、同じ要素を指す `{文書の ID}#{項目のパス}` を記載する
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/sample/docs/{山括弧を持つ文書のパス}
+        E->>PI: 文書の一覧の取得
+        PI-->>E: 文書の値
+        E->>E: 値にある山括弧をエスケープして Markdown にする
+        E-->>C: 200（山括弧を持つ文書）
+        C->>E: GET /_api/sources/sample/docs/{見出しを指す文書のパス}
+        E->>E: 項目のパスから見出しのアンカーを求める
+        E-->>C: 200（見出しを指す文書）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`markdown` の表のセルが `\<cmd>+\<alt>+q` と `\<table>` になる'
+      - '`markdown` の「項目 / 値」の表の値が `Promise\<void>` になり、100 文字を超える値のセルと行の詳細・本文・箇条書きの `<cmd>` が `\<cmd>` になる'
+      - エスケープ済みの `\<alt>` は、`\` が増えずに `\<alt>` のままになる
+      - '`markdown` に見出し `\<mdmark-table>` がある'
+      - '`前<br>後`・`<https://example.com/>`・表のマーカーと、行内のコードとコードブロックの中の `<ctrl>`・`<shift>` が値のまま変わらない'
+      - 見出しを指す文書の `id:` のリンクと型 `ref` の項目のリンクが、どちらも `#mdmark-table` で終わり、型 `ref` の項目のリンクの文字に `\<mdmark-table>` がある
+    test: test_normal_when_angle_brackets_in_value
+  - name: 正常系（値にある書式の記号を文字として出力する）
+    summary: スキーマ駆動の変換が、スキーマが Markdown と定めていない値にある書式の記号をエスケープし、スキーマが Markdown と定めた値・リンク・URL・コードの中は変えずに Markdown を返却する
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 記号を持つ文書
+        description: 'sample に、`converters[]` を持たない種類の文書を配置する。スキーマが Markdown と定めていない値として、表のセルと箇条書きの要素に `**/src/**/*.ts`・`__main__.py`・`re:\|\s*x\.py$`・`~~old~~.log`・`a==b and c==d`・`^[a-z]+$`・`*` を 1 つずつ、箇条書きの要素に `-`・`1.`・`>= 0` も 1 つずつ、「項目 / 値」の表の値に `re:\|\s*x\.py$`、同じ表の 100 文字を超える値（先頭の 100 文字の中）と本文の段落に `**/src/**/*.ts` を記載し、`x-shape: sections` の要素の `x-key` の値を `__main__.py` にする'
+        notes: 表は、スキーマが Markdown と定めた列も持つ
+      - name: Markdown と定めた値
+        description: '同じ文書の、`contentMediaType: text/markdown` を持つ項目・表の列と、`additionalProperties` の定義が `contentMediaType: text/markdown` を持つオブジェクトのキーと、スキーマの最上位の `allOf` の要素のみが `contentMediaType: text/markdown` を持つ項目に、`**重要**` と `a \| b` を記載する'
+        notes: '`allOf` の項目は、最上位の `properties` に定義が無いものと、`title` のみの定義があるものの 2 つにする'
+      - name: 変えない記載
+        description: 同じ文書の、スキーマが Markdown と定めていない別々の値に、`https://example.com/a_b_c`・`www.example.com/a_b`・`a_b@example.com`・`[a_b](https://example.com/a_b)`・行内のコードの `**/*.md` を記載する
+        notes: '-'
+      - name: 見出しを指す文書
+        description: sample の別の文書の Markdown の文字列の値に、`__main__.py` の要素を指す `id:` のリンクを、型 `ref` の項目に、同じ要素を指す `{文書の ID}#{項目のパス}` を記載する
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/sample/docs/{記号を持つ文書のパス}
+        E->>PI: 文書の一覧の取得
+        PI-->>E: 文書の値とスキーマ
+        E->>E: スキーマが Markdown と定めていない値の記号をエスケープして Markdown にする
+        E-->>C: 200（記号を持つ文書）
+        C->>E: GET /_api/sources/sample/docs/{見出しを指す文書のパス}
+        E->>E: 項目のパスから見出しのアンカーを求める
+        E-->>C: 200（見出しを指す文書）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`markdown` の箇条書きの要素が `\*\*/src/\*\*/\*.ts`・`\_\_main\_\_.py`・`re:\\|\\s\*x\\.py$`・`\~\~old\~\~.log`・`a\=\=b and c\=\=d`・`\^[a-z]+$`・`\*`・`\-`・`1\.`・`\>= 0` になる'
+      - '`markdown` の表のセルが、箇条書きの要素と同じエスケープの後に `|` を `\|` にした文字列になる（`re:\|\s*x\.py$` は `re:\\\|\\s\*x\\.py$`）'
+      - 「項目 / 値」の表の値・100 文字を超える値のセルと行の詳細・本文の段落の記号も、同じくエスケープされる
+      - '`markdown` に見出し `\_\_main\_\_.py` がある'
+      - スキーマが Markdown と定めた項目・表の列・`additionalProperties` のキー・`allOf` の要素で定めた項目の `**重要**` が値のまま変わらず、表の列以外の `a \| b` も値のまま変わらない
+      - '`https://example.com/a_b_c`・`www.example.com/a_b`・`a_b@example.com`・行内のコードの `**/*.md` が値のまま変わらず、`[a_b](https://example.com/a_b)` が `[a\_b](https://example.com/a_b)` になる'
+      - 見出しを指す文書の `id:` のリンクと型 `ref` の項目のリンクが、どちらも `#__main__py` で終わり、型 `ref` の項目のリンクの文字に `\_\_main\_\_.py` がある
+    test: test_normal_when_symbols_in_value
+  - name: 正常系（フォルダの階層の数を制限する）
+    summary: "`folder_depth` を指定した `group_by: '@folder'` の `auto` が、上限より深いフォルダの文書を上限の階層の group に入れる"
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 管理用の YAML の行の文書
+        description: 'sample に、`paths: [code/files.yaml]`・`records: files`・`body_file: path` の行 `code` を追加し、本文のファイルが `code/top.py`・`code/app/main.py`・`code/app/api/route.py`・`code/lib/util.py` の 4 件の文書を配置する'
+        notes: 文書の ID は本文のファイルのパスと同じにする
+      - name: nav のフォルダの階層の数
+        description: "sample の `nav` に、`{auto: {document: code, group_by: '@folder', folder_depth: 1}}` のタブ `コード` を追加する"
+        notes: '-'
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/sample/docs
+        E->>PI: 配信元の設定の取得
+        PI-->>E: 200（nav の auto の folder_depth は 1）
+        E->>E: 起点から 1 階層までの group にし、より深いフォルダの文書を 1 階層目の group に入れる
+        E-->>C: 200（tabs）
+      ```
+
+      <!-- /map -->
+    expected:
+      - タブ `コード` の `items` が、`code/top.py` の文書の page・group `app`・group `lib` の順に並ぶ
+      - group `app` の中が `code/app/api/route.py` の文書の page・`code/app/main.py` の文書の page の順に並び、group `api` を作らない
+      - group `lib` に `code/lib/util.py` の文書が入る
+    test: test_normal_when_nav_folder_depth_limited
 lead: '配信元の文書を変換した Markdown とタブ・サイドバー・差分の項目・画面の状態を返却する文書の取得の入出力を定め、文書の取得を修正するときに参照する。'
 identifier: get_document
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
@@ -1200,6 +1662,10 @@ response:
     type: str | None
     description: 返却した文書の行（`documents[]` の 1 行）の `title`
     notes: '`title` を持たない行は行の ID（`nav` が無いときのタブの名前と同じ）、文書の行を持たない検討事項の文書は `null`、YAML を読み込めない文書は `conversionError.kind` の行の `title`（行が無ければ `conversionError.kind`）。画面は `nav` に並べていない文書のパンくずと文書の情報の種類に出す'
+  - name: itemAnchors
+    type: dict[str, str]
+    description: 項目の `id` から、本文でその項目の見出しに付く ID（`#` を除く）への対応
+    notes: 制約「項目の見出しの対応」。`converters[]` を指さない種類の文書と、`markdown` が `null` の応答は空
 response_notes: '本文の描画（mdmark）・リンクの組み立て・コメント・本文の差分の強調は画面が持つ。差分の強調は、`ref` を `diff.base` にして取った `markdown` を mdmark の `baseMarkdown` に指定して付ける。'
 status_codes:
   - code: '200'
@@ -1237,10 +1703,10 @@ constraints:
     constraint: '`path` を画面のパスで取得し、該当しなければ文書のファイルか本文のファイルのパスが `path` と同じ最初の文書を返却する'
     notes: 管理の MCP の `try_convert` と同じ取得方法。同じ本文のファイルを複数の行が指すときは最初の文書に該当する
   - item: nav の auto のフォルダのグループ化
-    constraint: "`auto` の `group_by` が `'@folder'` のとき、文書が該当した行の `paths` の glob（複数当たるときは `paths` で先に並ぶ glob）のうちワイルドカードより前のフォルダを起点に、起点からのフォルダごとにフォルダ名の group を作り、入れ子のフォルダは入れ子の group にする。起点の直下の文書は group に入れない。各階層で page（フォルダの `index.yaml` の文書が先頭、残りはページのパスの順）を先に、入れ子の group をフォルダ名の順に後に並べる。管理用の YAML の行（`records`）の文書は束ねず、そのまま並べる。`'@folder'` 以外の `group_by` は、共通のキー（`main_tags`・`tags` 等）なら文書のメタデータ、行の `metadata` で対応付けたキー（`category` 等）なら対応付けた列、それ以外（`kind`・`tags.lang` 等）は今と同じく文書の YAML の項目のパスの値で、値（配列は要素ごと、無ければ `その他`）ごとの group にする。`tags.{接頭辞}` で項目のパスの値が無いときは、文書のメタデータの `tags` のうち `{接頭辞}:` で始まる文字列の最初の `:` より後ろの値を並べた配列（空の値は除く）を値にする（`tags: [topic:pr, pr:3930]` と `group_by: tags.pr` なら group `3930`）"
+    constraint: "`auto` の `group_by` が `'@folder'` のとき、文書が該当した行の `paths` の glob（複数当たるときは `paths` で先に並ぶ glob）のうちワイルドカードより前のフォルダを起点に、起点からのフォルダごとにフォルダ名の group を作り、入れ子のフォルダは入れ子の group にする。起点の直下の文書は group に入れない。各階層で page（フォルダの `index.yaml` の文書が先頭、残りはページのパスの順）を先に、入れ子の group をフォルダ名の順に後に並べる。管理用の YAML の行（`records`）の文書は、`paths` の代わりに本文のファイル（`body_file` が指すファイル）のパスで同じように group に分け、`auto` が並べる同じ行の文書の全てに共通する最も深いフォルダを起点にする。本文のファイルを持たない文書は、起点の決定に含めず、group にも入れない。`'@folder'` 以外の `group_by` は、共通のキー（`main_tags`・`tags` 等）なら文書のメタデータ、行の `metadata` で対応付けたキー（`category` 等）なら対応付けた列、それ以外（`kind`・`tags.lang` 等）は今と同じく文書の YAML の項目のパスの値で、値（配列は要素ごと、無ければ `その他`）ごとの group にする。主題のタグを指す `group_by`（`main_tags` 等）の group の名前は「nav の auto の主題のタグの見出し」に従う。`tags.{接頭辞}` で項目のパスの値が無いときは、文書のメタデータの `tags` のうち `{接頭辞}:` で始まる文字列の最初の `:` より後ろの値を並べた配列（空の値は除く）を値にする（`tags: [topic:pr, pr:3930]` と `group_by: tags.pr` なら group `3930`）"
     notes: "`nav` が無い配信元は、種類ごとのタブを `group_by: '@folder'` の `auto` として組み立てる"
   - item: スキーマ駆動の Markdown の表し方
-    constraint: '`converters[]` を持たない種類の文書は、図を mdmark の map の範囲（`<!-- map: {"title": …} -->` 〜 `<!-- /map -->`）に Mermaid のコードブロックと補足（`<!-- map-data -->`）で、スカラーが並ぶオブジェクトを「項目 / 値」の表で返却する。`x-diagram` の flow 系は `flowchart`、`state` は `stateDiagram-v2`、`er` は `erDiagram` にする。1 行目が `flowchart`（`graph`）・`sequenceDiagram`・`erDiagram`・`stateDiagram-v2`（`stateDiagram`）の Mermaid の文字列はそのまま map の範囲に入れ、それ以外の Mermaid の文字列は `` ```mermaid `` のまま返す。`x-diagram` の flow 系の `clicks` は `click` の行にし、`clicks` と、map の範囲に入れる `flowchart`（`graph`）と `` ```mermaid `` のまま返却する Mermaid の文字列の `click` の行の `id:{文書の ID}#{項目のパス}` は、本文の `id:` のリンクと同じ相対パスとアンカーにする。どの文書の ID にも該当しない `id:` の行と、図に無いノードを指す `clicks` の要素は出さない。図の元データの表は閉じた表にする。スキーマに `x-hidden: true` を持つ項目と、見出し・リードに使用した項目は本文に出さない'
+    constraint: '`converters[]` を持たない種類の文書は、図を mdmark の map の範囲（`<!-- map: {"title": …} -->` 〜 `<!-- /map -->`）に Mermaid のコードブロックと補足（`<!-- map-data -->`）で、スカラーが並ぶオブジェクトを「項目 / 値」の表で返却する。`x-diagram` の flow 系は `flowchart`、`state` は `stateDiagram-v2`、`er` は `erDiagram` にする。1 行目が `flowchart`（`graph`）・`sequenceDiagram`・`erDiagram`・`stateDiagram-v2`（`stateDiagram`）の Mermaid の文字列はそのまま map の範囲に入れ、それ以外の Mermaid の文字列は `` ```mermaid `` のまま返す。`x-diagram` の flow 系の `clicks` は `click` の行にし、`clicks` と、map の範囲に入れる `flowchart`（`graph`）と `` ```mermaid `` のまま返却する Mermaid の文字列の `click` の行の `id:{文書の ID}#{項目のパス}` は、本文の `id:` のリンクと同じ相対パスとアンカーにする。どの文書の ID にも該当しない `id:` の行と、図に無いノードを指す `clicks` の要素は出さない。図の元データの表は閉じた表にする。スキーマに `x-hidden: true` を持つ項目と、見出し・リードに使用した項目は本文に出さない。`x-shape: sections` の配列要素で本文に出す子（`x-key`・`x-hidden: true`・値が空の項目を除く）が `x-heading` を持たないスカラー 1 つのみの場合と、`x-shape: sections` を持つ辞書の子は、`**{title}**` のラベルを付けずに見出しの下へブロックで配置する。ラベルを付ける値のうち、改行を含む値と、箇条書き・番号付きリスト・見出し・引用・囲みのコードブロック・HTML コメントで始まる値は、ラベルを独立した行にして次のブロックに配置する'
     notes: 表し方は knowledge の規約『表し方の優先順位』に沿う
   - item: データの図のフロー図
     constraint: '`x-diagram` の flow 系（`flowchart`・`dataflow`・`architecture`）は、ノードの `kind` を Mermaid のクラスにする（`actor`・`external` は `external`、`process`・`system` は `script`、`store` は `data`、`start`・`question`・`action`・`result` は同じ値。`kind` が無いノードは `process`）。ノードの `hint` と辺の `tip` は補足の `notes`、辺の `line`（`flow` 以外）は補足の `layout` の `line` に入れる。`direction` が無ければ `flowchart` は `TD`、`dataflow`・`architecture` は `LR`。`frame` は中のノードを入れた `subgraph` にする。`state` は、`initial` を `[*] -->`、`final` を `--> [*]` にし、`全状態` の元・`元の状態` の先の遷移は `representative` の状態との 1 本にする。遷移のラベルは `{trigger} [{condition}]`'
@@ -1249,8 +1715,8 @@ constraints:
     constraint: '`x-diagram: er` の実体を `erDiagram` の実体にする。`columns` を持たない実体は、同じ文書の `tables[]` のうち `title` が実体の `name` に該当するテーブルの `columns` から列（`name`・`type`・主キー・外部キー）を作る。関連は `from_cardinality`・`to_cardinality`（`1`・`0..1`・`1..n`・`0..n`）を両端の多重度にし、`to_column` の列のコメントを `参照: {from の実体}.{from_column}` にして線をその列につなぐ。列の説明は補足の `notes` に入れる'
     notes: 両端の列のどちらかが実体の列に無い関連と、多重度が 4 つの値に無い関連は `erDiagram` に出さず、図の元データの表にだけ残す。mdmark は関連の端の列を、コメントが `参照:` の FK の列から先に選ぶ
   - item: 本文の id のリンク
-    constraint: 'スキーマ駆動の変換で、Markdown の文字列の値のうちコードブロック・行内のコードの外の `[名前](id:{文書の ID})` を、同じ配信元のその文書への相対パスのリンクにする。`[名前](id:{文書の ID}#{項目のパス})` は、項目のパスがリンク先の文書で見出しになる項目（`x-heading` を持つ項目、`x-shape: sections` の要素）を指すとき、その見出しのアンカーを付ける。型 `ref` の値のリンクも同じアンカーを付ける'
-    notes: どの文書の ID にも該当しないリンクは書き換えず、警告も出さない。見出しにならない項目を指すリンクはアンカーを付けずに文書を指す。`converters[]` の出力と Markdown の本文の文書は書き換えない
+    constraint: 'スキーマ駆動の変換の Markdown の文字列の値と、`converters[]` の出力の、コードブロック・行内のコードの外の `[名前](id:{文書の ID})` を、同じ配信元のその文書への相対パスのリンクにする。`[名前](id:{文書の ID}#{項目のパス})` は、項目のパスがリンク先の文書で見出しになる項目（`x-heading` を持つ項目、`x-shape: sections` の要素）を指すとき、その見出しのアンカーを付ける。型 `ref` の値のリンクも同じアンカーを付ける'
+    notes: どの文書の ID にも該当しないリンクは書き換えず、警告も出さない。見出しにならない項目を指すリンクはアンカーを付けずに文書を指す。Markdown の本文の文書は書き換えない。`converters[]` の出力の Mermaid の `click` の `id:` は、コードブロックの中のため書き換えない
   - item: 手で記載した page と auto の重なり
     constraint: 同じタブの中で、手で記載した `page`（`group` の中を含む）が指す文書を `auto` の結果から除く。手で記載した `group`・`page` の並びは変えない
     notes: '-'
@@ -1285,6 +1751,36 @@ constraints:
   - item: 編集の情報の問い合わせ
     constraint: '`edit` を返却する要求では、端末の設定（`GET /settings/sources`）を、配信元の設定・リビジョン・文書の一覧と同時に問い合わせる。`edit.baseCommit` はリビジョンの一覧の `defaultRef` の行の `commit`、`edit.version` は文書の一覧の同じ文書の `version` にし、文書はそのコミットをリビジョンにして取得する'
     notes: '`edit.source`・`blocks[].value` と `edit.baseCommit` を同じコミットの内容にする'
+  - item: 配信元をまたぐ id のリンク
+    constraint: 本文の id のリンク（`converters[]` の出力では、スクリプトが組み立てたリンクを含む）と図の `id:` のうち、`id:` の後ろが `{配信元の ID}/{文書の ID}` で、`/` より前が配信中の配信元の ID に該当するものを、その配信元の `default_ref` の文書の一覧から文書のパスを検索し、`/{配信元の ID}/{文書のパス}`（項目のパスは同じ配信元と同じ規則のアンカーを付ける）のリンクにする。リンク先にリビジョンを付けない。文書の一覧は文書の一覧の保持を使用する
+    notes: 配信中でない配信元・無い文書を指すリンクは書き換えず、警告も出さない。`/` より前が配信元の ID に該当しない `id:` は同じ配信元の文書の ID として今のまま解決する。リンク先の配信元への問い合わせは、本文に配信元をまたぐ `id:` がある場合のみ送信し、文書の取得の制限時間に含める。その問い合わせが失敗しても、リンクを書き換えずに 200 を返却する
+  - item: 本文の画像
+    constraint: スキーマ駆動の変換の Markdown の文字列の値と、`converters[]` の出力と、Markdown の本文の文書の、コードブロック・行内のコードの外の `![{代替テキスト}]({相対パス})` を、文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダを基準に配信元の直下からのパスへ解決し、`/_api/sources/{source}/files/{パス}?ref={commit}` にする。`{commit}` はリビジョンを解決した commit（リビジョンの一覧の `commit` の値。解決できない場合は指したリビジョン）。リビジョンの一覧の `git` が `false` の配信元（Git 管理外・読み書きの方法が `disk`）は `?ref=` を付けない
+    notes: スキーム（`https:` など）を持つパス・`/` で始まるパス・配信元のフォルダの外へ出るパスは書き換えない。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit にする
+  - item: 本文の配信していない先へのリンク
+    constraint: スキーマ駆動の変換の Markdown の文字列の値と、`converters[]` の出力と、Markdown の本文の文書の、コードブロック・行内のコードの外の `[{文字}]({相対パス})`（画像を除く）を、文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダを基準に配信元の直下からのパスへ解決し、同じリビジョンの文書の一覧の文書のパス・本文のファイルのパスのどれにも一致しなければ `https://github.com/{github.repository}/{種類}/{commit}/{パス}` にする。`{種類}` はリンクのパスが `/` で終われば `tree`（`{パス}` の末尾の `/` を除く）、それ以外は `blob`。`{commit}` は本文の画像と同じリビジョンを解決した commit。リンクの `#` 以降は URL の末尾に残し、照合は `#`・`?` より前のパスを、本文の画像と同じく URL エンコードを戻してから行う
+    notes: 配信元に `github.repository` が無い場合と、リビジョンの一覧の `git` が `false` の配信元は書き換えない。スキーム（`https:`・`id:` など）を持つリンク・`/` または `#` で始まるリンク・配信元のフォルダの外へ出るリンクは書き換えない。配信している文書を指すリンクは画面が文書の画面で開くため書き換えない。`/` で終わらないフォルダのパスは `blob` になり、GitHub がフォルダの画面へ移す。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit と文書の一覧にする。変換が作るリンク（`id:` のリンクを書き換えた相対パスと、`decisions` の検討事項の `_decisions/{ID}` へのリンク）は書き換えない
+  - item: nav の auto のフォルダの階層の数
+    constraint: "`auto` の `folder_depth`（1 以上の整数）は、`group_by` が `'@folder'` のときに、起点から数えて作る group の入れ子の階層の数の上限にする。上限より深いフォルダの文書は、上限の階層の group に入れる。省いたときと、1 以上の整数でない値のときは、階層の数を制限しない（値の検査は project-index が行う）。ファイル 1 つが 1 文書の種類にも同じように使用する"
+    notes: 起点を指定するキーは持たない。起点は `paths` の glob か、`filter` で絞った文書に共通するフォルダから決定する。契約の原本は、shuhei1101/project-index のインターフェース定義 IF-23（配信元の設定の取得）
+  - item: nav の auto の主題のタグの見出し
+    constraint: '`auto` の `group_by` が主題のタグを指す場合、タグの最初の `:` までの接頭辞を除いた値を group の名前にする（`topic:文書` なら group `文書`）。主題のタグを指すのは、`main_tags` と、文書の行の `metadata` で `main_tags` に対応付けた項目のパス（`tags[main].name` など）。`:` を含まないタグはそのまま名前にし、接頭辞の後ろが空のタグは値に含めない。接頭辞を除くと同じ名前になるタグ（`topic:公開` と `action:公開`）の文書は、1 つの group にまとめる'
+    notes: 主題のタグ以外を指す `group_by`（全てのタグを指す `tags` を含む）の値は変えない。`tags.{接頭辞}` の値は「nav の auto のフォルダのグループ化」のとおり
+  - item: 値にある山括弧
+    constraint: スキーマ駆動の変換で、値から `markdown` に出力する文字列（表のセル・「項目 / 値」の表・行の詳細・本文・箇条書き・見出し・リンクの文字）のうち、HTML として解釈される `<`（直後が英字・`/`・`!`・`?`）の前に `\` を付け、文字として表示する。`<br>`（`<br/>`・`<br />` を含む）・HTML コメント（`<!--` から `-->` まで）・`<https://…>` と `<http://…>` の形式のリンク・コードブロックと行内のコードの中は変えない。スキーマが Markdown と定めた値では、直前に奇数個の `\` がある `<` は、エスケープ済みのため変えない。それ以外の値の `\` は「値にある書式の記号」のとおり文字として表示する
+    notes: HTML に実在するタグと同じ文字列（`<table>` など）も文字として表示する。変換が出力する `<br>`・マーカーと、図の値は対象に含めない。見出しのアンカーは `\` と山括弧を除いて決めるため、`\` を付けても変わらない。`edit` の値は元の値のまま返却する。`converters[]` の出力と Markdown の本文の文書は変えない。ただし、埋め込みのマーカーの場所に入る値（表のセル・箇条書き・スカラー）は、同じくエスケープする
+  - item: 書き換えないコードの範囲
+    constraint: 値にある山括弧・値にある書式の記号・本文の id のリンク・本文の画像・本文の配信していない先へのリンクで書き換えないコードブロックは、開きの行と同じ記号（バッククォートか `~`）が同じ数以上続く行までにする。4 つ以上の記号の囲みの中にある 3 つの記号の囲みも、外側の囲みの中として扱う。リストの中などで字下げした囲みも、字下げの桁数によらずコードブロックとして扱う。行内のコードは、開きと同じ数のバッククォートまでにする
+    notes: 閉じの行が無い囲みは、本文の末尾までをコードブロックとして扱う。箇条書き・番号の記号の後ろの囲みは、閉じの行として扱わない。リンクの名前と画像の代替テキストが行内のコードを含む場合は、行内のコードを保ってリンク・画像を書き換える
+  - item: 変換スクリプトの文書の項目へのリンク
+    constraint: '`id:{文書の ID}#{項目のパス}` のリンク先が `converters[]` を指す種類の文書の場合、スキーマ駆動の変換の見出しのアンカーを使用せず、項目のパスを URL エンコードして `#` の後ろに付ける。別の配信元の文書へのリンク・型 `ref` の値のリンク・図の `id:` も同じ'
+    notes: リンク先の本文を取得せずにリンクを作る。画面が、リンク先の文書の `itemAnchors` で見出しに読み替える。`itemAnchors` に無い項目を指すリンクは、文書の先頭を開く
+  - item: 項目の見出しの対応
+    constraint: '`converters[]` を指す種類の文書は、`itemAnchors` に、項目の `id` から本文の見出しの ID への対応を返却する。対象の項目は、文書の直下の配列のうち、スキーマが `x-shape: sections` と `x-key` を持つ配列の、空でない文字列の `id` を持つ要素。要素は、`x-key` の値を見出しの ID の規則で変換した値が一致する見出しに対応させる。本文を挟まずに続く同じ値の見出しは、対応させる前に、最後の 1 つにまとめる。対応は、要素の並びと見出しの並びの順番を保ち、対応する要素の数が最大になる組み合わせにする。数が同じ組み合わせが複数ある場合は、対応する見出しの位置を前から順に比べ、最初に違う位置が手前にある組み合わせを使用する。見出しの ID は、`markdown` の先頭の見出し 1 を除いた全ての見出しに mdmark が付ける ID（同じ値の 2 つ目以降は `-1`・`-2` を付ける）'
+    notes: 対応する見出しが無い要素は `itemAnchors` に入れない。スクリプトが見出しを付けない要素が後ろの別の見出しと一致しても、ほかの要素の対応を欠かさないために、数が最大の組み合わせにする。配列が複数ある場合は、配列ごとに本文の全ての見出しと対応させる。同じ `id` の要素は最初の要素を使用する。画面が先頭の見出し 1 を除いて描くため、本文の id のリンクに付ける見出しのアンカーも、同じく先頭の見出し 1 を除いて決める
+  - item: 値にある書式の記号
+    constraint: スキーマ駆動の変換で、スキーマが Markdown と定めていない値から `markdown` に出力する文字列（表のセル・「項目 / 値」の表・行の詳細・本文・箇条書き）と、見出し・型 `ref` の値から作るリンクの文字のうち、`\`・`*`・`_`・`~`・2 つ以上続く `=`・直後が `[` の `^` の前に `\` を付け、文字として表示する。スキーマが Markdown と定めた値は、項目の定義（`properties` に無いキーは `additionalProperties` の定義、配列の要素は `items` の定義）の `contentMediaType` が `text/markdown` の値とする。定義が `allOf` を持つ場合は、その定義と `allOf` の全ての要素から項目の定義を探し、どれか 1 つの `contentMediaType` が `text/markdown` なら該当するものとする。定義の無い値と、埋め込みのマーカーの場所に入る値は、Markdown と定めていない値として扱う。コードブロックと行内のコード・`[{文字}]({パス})` のリンクと画像のパス・`<https://…>` と `<http://…>` の形式のリンク・HTML コメント・mdmark が自動でリンクにする文字列（`https://`・`http://`・`ftp://`・`mailto:`・`www.` で始まる URL とメールアドレス）は変えない
+    notes: スキーマが Markdown と定めた値の記号は、記載した人が書式として使用するため変えない。値に記載されたリンクの文字では、`\` とエスケープ済みの記号を変えない。値を書き換えた後に変換が出力する記法（`<br>`・表のセルの `\|`・マーカー・リンク・バッジ・ラベルの太字）と、図の値は対象に含めない。行の先頭の箇条書き・番号・見出し・引用の記号（`*` を含む）は、後ろに空白と文字が続く場合のみ変えない。表のセルの外で、行の全体がこれらの記号か区切り線の記号のみ（`*`・`-`・`+`・`>`・`#`・`1.`・`---` など）の場合は、空の箇条書き・区切り線などになって記号が消えるため、記号の前（番号は数字の後ろの `.`・`)` の前）にも `\` を付ける。行の先頭の `>` の直後に空白以外の文字が続く場合（`>= 0` など）も、引用になって `>` が消えるため、同じく `\` を付ける。見出しのアンカーは `\` を除いて決めるため、`\` を付けても変わらない。`edit` の値は元の値のまま返却する。`converters[]` の出力と Markdown の本文の文書は変えない
 refs:
   - to: SC-155-10
     item: scenarios[異常シナリオ（project-index につながらない）]
@@ -1301,6 +1797,11 @@ callers:
   - SC-155-7#scenarios[正常シナリオ（差分つきの文書を続けて開く）]
   - SC-155-15#scenarios[正常シナリオ（文書の画面で本文を編集する）]
   - SC-155-15#scenarios[正常シナリオ（編集できない文書には編集のボタンを出さない）]
+  - SC-155-7#scenarios[正常シナリオ（リポジトリ直下の README の本文のリンクと画像を開く）]
+  - SC-155-7#scenarios[正常シナリオ（GitHub のリポジトリを持たない配信元の本文のリンクを開く）]
+  - SC-155-7#scenarios[正常シナリオ（変換スクリプトを使用する文書でリンクと画像を開く）]
+  - SC-155-7#scenarios[正常シナリオ（値にある山括弧文字列を参照する）]
+  - SC-155-7#scenarios[正常シナリオ（値にある glob と正規表現の記号を参照する）]
 notes:
   補足: '`path` を省くと一番左のタブのサイドバーの一番上の文書を返却する。'
 tags:
@@ -1313,3 +1814,8 @@ tags:
   - name: topic:タブ
   - name: topic:サイドバー
   - name: topic:タグ
+  - name: topic:リンク
+  - name: tool:github
+  - name: topic:フォルダ
+  - name: topic:文字列
+  - name: topic:ナビゲーション

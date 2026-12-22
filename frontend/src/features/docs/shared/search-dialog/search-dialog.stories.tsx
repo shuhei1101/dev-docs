@@ -242,7 +242,7 @@ export const ManyResults: Story = {
 
 /** 並び順を名前の順に切り替えたとき */
 export const SortedByName: Story = {
-  parameters: ManyResults.parameters,
+  parameters: { ...ManyResults.parameters },
   play: async (context) => {
     await typeQuery(context);
     const body = within(context.canvasElement.ownerDocument.body);
@@ -268,7 +268,7 @@ export const AllSources: Story = {
     msw: [
       http.get(SEARCH, ({ params }) =>
         HttpResponse.json(
-          params.source === "notes"
+          params["source"] === "notes"
             ? { totalCount: 1, items: notesItems }
             : { totalCount: 2, items },
         ),
@@ -295,7 +295,7 @@ export const AllSourcesPartialFailure: Story = {
       },
     ],
   },
-  parameters: AllSources.parameters,
+  parameters: { ...AllSources.parameters },
   play: async (context) => {
     await typeQuery(context);
     const body = within(context.canvasElement.ownerDocument.body);
@@ -312,7 +312,7 @@ export const AllSourcesPending: Story = {
   parameters: {
     msw: [
       http.get(SEARCH, async ({ params }) => {
-        if (params.source === "notes") await delay("infinite");
+        if (params["source"] === "notes") await delay("infinite");
         return HttpResponse.json({ totalCount: 2, items });
       }),
     ],
@@ -333,7 +333,7 @@ export const AllSourcesSearchFailed: Story = {
   parameters: {
     msw: [
       http.get(SEARCH, ({ params }) =>
-        params.source === "notes"
+        params["source"] === "notes"
           ? HttpResponse.json(
               {
                 type: "about:blank",

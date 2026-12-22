@@ -1,0 +1,56 @@
+id: MOD-427-25
+title: 画面 / メタデータの画面 / metadata-screen.module.css
+lead: メタデータの画面（metadata-screen.tsx）のスタイルを受け持ち、metadata-screen.module.css を修正するときに参照する。
+styles:
+  - name: metadataScreen
+    title: メタデータの画面のスタイル
+    container: features/metadata/metadata/metadata-screen.module.css
+    usecase: メタデータを画面で参照する
+    role: スタイル
+    summary: '`MetadataScreen` の部品に付ける CSS Modules のクラス'
+    values:
+      - class_name: screen
+        target: '`div`'
+        value: '`--mdmark-sticky-top: var(--mantine-topbar-height); min-height: 100dvh`'
+        notes: 画面全体がスクロールするため、mdmark の表の見出しの行をトップバーの下端に留める
+      - class_name: main
+        target: '`Stack`'
+        value: '`min-width: 0; outline: none`'
+      - class_name: title
+        target: '`Title`'
+        value: '`overflow-wrap: anywhere`'
+      - class_name: filter
+        target: '`TextInput`'
+        value: '`max-width: rem(384px)`'
+      - class_name: tabs
+        target: '`Tabs`'
+        value: '`min-width: 0`'
+      - class_name: tabList
+        target: '`Tabs` の `list`'
+        value: '`flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin`'
+        notes: 種類のタブを折り返さず、収まらない幅ではタブの行の中で横にスクロールさせ、細いスクロールバーを出す
+      - class_name: tab
+        target: '`Tabs` の `tab`'
+        value: '`flex-shrink: 0; white-space: nowrap`'
+      - class_name: tab:focus-visible
+        target: フォーカスしたタブ
+        value: '`outline-offset: rem(-2px)`'
+        notes: 横スクロールの行はタブの外へ出るフォーカスの枠を切るため、枠をタブの内側に描く
+      - class_name: panel
+        target: '`Tabs.Panel`'
+        value: '`min-width: 0`'
+refs:
+  - to: MOD-155-225
+    type: change_together
+    when: クラスを追加する・名前を変えるときに、metadata-screen.tsx の `classes` の参照と突き合わせる。
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:メタデータ
+  - name: topic:画面
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | クラス `tabList`・`tab`・`tab:focus-visible` | `flex-wrap: nowrap`・`overflow-x`・横スクロール・タブ | 文書の画面の種類のタブの `doc-tabs.module.css`（MOD-427-15）の `tabs`・`tab`（リンクを Mantine の Tabs の見た目にそろえて並べ、横にスクロールする） | 別に新規作成する。役割は似ているが、向ける先がリンクの並びと Mantine の `Tabs` の `list`・`tab` で異なり、同じ見た目のコードは 2 か所で 3 か所目にならない |

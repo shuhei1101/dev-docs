@@ -89,7 +89,7 @@ test("test_apply_source_when_edit", () => {
 
   const result = applySource(sources, values({ id: "a", write: "" }), 0);
 
-  expect(result[0].scope).not.toHaveProperty("write");
+  expect(result[0]?.scope).not.toHaveProperty("write");
 });
 
 test("test_remove_source", () => {

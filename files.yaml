@@ -16,6 +16,12 @@ files:
   name: ルールの索引
   description: rule-inject がファイルの操作の前に案内するルールの索引を受け持ち、このリポジトリに固有のルールを登録するときに参照する。
   tags: [topic:設定]
+- path: mdmark.config.yaml
+  name: 図のノードと線の種類の設定
+  description: mdmark の図で使用するノードの種類（色・アイコン・形状）と線の種類の設定を受け持ち、図の種類の見た目を修正するときに参照する。
+  tags: [tool:mdmark, topic:設定, topic:図, topic:ノード, topic:線]
+  related:
+  - {to: LIB-155-9, type: see_also}
 - path: pyproject.toml
   name: サーバーのパッケージの定義
   description: 開発ドキュメントサーバーの Python のパッケージ・依存・コマンド・検査の設定を受け持ち、依存や lint の設定を修正するときに参照する。
@@ -32,16 +38,20 @@ files:
   tags: [tool:npm, topic:ビルド]
   related:
   - {to: CMD-155-1, type: see_also}
-- path: components.json
-  name: shadcn の設定
-  description: shadcn が部品を追加するときのスタイル・パスの別名・アイコンの設定を受け持ち、部品の追加の先や見た目の既定を修正するときに参照する。
-  tags: [tool:shadcn, topic:部品]
-  related:
-  - {to: LIB-155-18, type: see_also}
+- path: stylelint.config.mjs
+  name: 画面の CSS の lint の設定
+  description: 画面の CSS Modules と index.css の stylelint の規則（色・大きさは Mantine の CSS 変数と rem()）を受け持ち、画面の CSS の lint の規則を修正するときに参照する。
+  tags: [tool:stylelint, topic:lint, topic:css]
 - path: eslint.config.js
   name: 画面の lint の設定
   description: 画面のコードの eslint の規則と import の向きの検査の設定を受け持ち、画面の lint の規則を修正するときに参照する。
   tags: [tool:eslint, topic:lint]
+  related:
+  - {to: LIB-155-2, type: see_also}
+- path: eslint-suppressions.json
+  name: 画面の lint の既存の違反の抑止
+  description: eslint の既存の違反をファイルと規則ごとの件数で記録した一括の抑止を受け持ち、画面の lint の違反を修正して抑止を減らすときに参照する。
+  tags: [tool:eslint, topic:lint, topic:抑止, topic:ベースライン]
   related:
   - {to: LIB-155-2, type: see_also}
 - path: lefthook.yml
@@ -66,6 +76,10 @@ files:
   name: 追従している AI Monitor のバージョン
   description: このリポジトリが追従している AI Monitor の配布物のバージョンを受け持ち、AI Monitor の配布物へ追従するときに参照する。
   tags: [topic:バージョン]
+- path: mdmark-version.ini
+  name: 追従している mdmark のタグ
+  description: このリポジトリが追従し、サーバー・画面・スクリプト・テストが使用する mdmark のタグを受け持ち、mdmark の配布物へ追従する際に参照する。
+  tags: [topic:バージョン, tool:mdmark]
 - path: .claude-plugin/marketplace.json
   name: プラグインのマーケットプレイスの定義
   description: 管理用プラグインを配るマーケットプレイスの定義を受け持ち、プラグインの配布の名前やバージョンを修正するときに参照する。
@@ -127,6 +141,12 @@ files:
   name: 再起動の後のサーバーの待ち
   description: サーバーの再起動の反映作業が、再起動の後の新しいサーバーが待ち受けるまで待つ共通の処理を受け持ち、反映作業のサーバーの待ちを修正するときに参照する。
   tags: [topic:再起動, topic:サーバー]
+- path: scripts/project-index-on-conflict.sh
+  name: 衝突した場合の PR の作成
+  description: 直コミットの衝突で project-index が残したブランチをリモートへプッシュし、PR を作成する処理を受け持ち、衝突した場合の PR の作成を修正するときに参照する。
+  tags: [topic:直コミット, topic:pr, topic:ブランチ, tool:project-index, tool:github]
+  related:
+  - {to: MOD-266-2, type: implements}
 - path: templates/settings.yaml
   name: 端末の設定の雛形
   description: global-setup が端末の設定にする雛形を受け持ち、端末の設定の既定の値を修正するときに参照する。

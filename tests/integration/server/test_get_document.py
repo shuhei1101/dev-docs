@@ -16,6 +16,7 @@ import httpx
 import pytest
 
 from dev_docs.features.view.document_lists import DOCUMENT_LIST_CACHE_SIZE
+from dev_docs.shared.mdmark_version import read_mdmark_version
 from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_mapping, as_sequence
 from dev_docs.shared.yaml_io import load_yaml
 
@@ -89,6 +90,17 @@ properties:
     x-shape: table
     items:
       properties: {name: {title: 名前}, description: {title: 説明}}
+  rules:
+    title: 規則
+    x-heading: 規則
+    x-shape: sections
+    x-key: name
+    items:
+      properties:
+        name: {type: string, title: 名前}
+        body: {type: string, title: 本文, contentMediaType: text/markdown}
+        note: {type: string, title: 備考}
+  notes: {type: object, title: 補足, x-heading: 補足, x-shape: sections}
 """
 DRAWN_DOC = """\
 id: doc-6
@@ -127,6 +139,10 @@ command: |-
   ```
 items:
   - {name: 項目 1, description: 説明 1}
+rules:
+  - {name: a, body: '- 本文 a'}
+  - {name: b, body: '- 本文 b', note: 備考 b}
+notes: {前提: '- 前提の本文'}
 """
 UNMAPPABLE_CLASS = "classDiagram\n  class 文書\n  文書 : +id"
 UNMAPPABLE_DOC = (
@@ -317,8 +333,6 @@ chart: |-
     c --> a
   ```
 """
-# 文書の取得の結合テストで図を点検する mdmark の CLI の参照（既定は develop の最新。固定するときはタグか commit の SHA に書き換える）
-MDMARK_REF = "develop"
 # 画面が `mount` に指定する map の設定（`map.kinds`・`map.lines`）を持つ図の種類の定義
 DIAGRAM_KINDS = REPO_ROOT / "src" / "dev_docs" / "features" / "convert" / "diagram_kinds.json"
 # `mdmark check --text -` の標準出力の、ずれ 1 つの行（`-:{行}: {種類}: {内容}`）の種類
@@ -332,6 +346,103 @@ MAP_BLOCK = re.compile(
     r"<!-- map: \{.*?\} -->\n\n```mermaid\n(.*?)\n```(?:\n\n<!-- map-data: (\{.*?\}) -->)?\n\n<!-- /map -->",
     re.S,
 )
+ANGLE_SCHEMA = """\
+type: object
+title: 山括弧の文書
+properties:
+  id: {type: string, title: ID}
+  name: {type: string, title: 名前}
+  keys:
+    title: キー
+    x-heading: キー
+    x-shape: table
+    items:
+      properties: {key: {title: 操作}, value: {title: 値}}
+  spec:
+    type: object
+    title: 仕様
+    x-heading: 仕様
+    x-shape: attributes
+    properties: {type: {title: 型}, detail: {title: 詳細}}
+  body: {type: string, title: 本文, x-heading: 本文, contentMediaType: text/markdown}
+  notes: {type: array, title: 補足, x-heading: 補足, x-shape: list}
+  rules:
+    title: 規則
+    x-heading: 規則
+    x-shape: sections
+    x-key: name
+    items:
+      properties: {name: {type: string, title: 名前}, detail: {type: string, title: 説明}}
+"""
+# 値のまま変わらない記載（`<br>`・URL のリンク・表のマーカー・行内のコード・コードブロック）
+ANGLE_KEPT = """\
+前<br>後
+
+<https://example.com/>
+
+<!-- table: {"kind": "plain"} -->
+
+| 列 |
+| --- |
+| 値 |
+
+<!-- /table -->
+
+`<ctrl>` と `` `x` <ctrl> `` を押す
+
+````text
+```text
+<shift>
+```
+<shift>
+````"""
+# 100 文字を超える値の、`<cmd>` の後ろの文字列
+ANGLE_LONG_TAIL = " を押す" + "あ" * 120
+SYMBOL_SCHEMA = """\
+type: object
+title: 記号の文書
+properties:
+  id: {type: string, title: ID}
+  name: {type: string, title: 名前}
+  keys:
+    title: キー
+    x-heading: キー
+    x-shape: table
+    items:
+      properties:
+        key: {title: 番号}
+        value: {title: 値}
+        remark: {title: 備考, contentMediaType: text/markdown}
+  patterns: {type: array, title: パターン, x-heading: パターン, x-shape: list}
+  spec:
+    type: object
+    title: 仕様
+    x-heading: 仕様
+    x-shape: attributes
+    properties: {pattern: {title: 正規表現}, detail: {title: 詳細}}
+  text: {type: string, title: 段落, x-heading: 段落}
+  kept: {type: array, title: 変えない記載, x-heading: 変えない記載, x-shape: list}
+  body: {type: string, title: 本文, x-heading: 本文, contentMediaType: text/markdown}
+  notes:
+    type: object
+    title: 補足
+    x-heading: 補足
+    additionalProperties: {type: string, contentMediaType: text/markdown}
+  titled: {title: 題名を持つ項目}
+  rules:
+    title: 規則
+    x-heading: 規則
+    x-shape: sections
+    x-key: name
+    items:
+      properties: {name: {type: string, title: 名前}, detail: {type: string, title: 説明}}
+allOf:
+  - properties:
+      titled: {type: string, contentMediaType: text/markdown}
+      untitled: {type: string, contentMediaType: text/markdown}
+"""
+# 100 文字を超える値の、`**/src/**/*.ts` の後ろの文字列
+SYMBOL_LONG_TAIL = " を参照" + "あ" * 120
 
 
 def _maps(markdown: str) -> list[tuple[list[str], PlainDict]]:
@@ -526,6 +637,156 @@ def test_normal_when_custom_converter(
     assert embedded.status_code == 200
     assert "| colA | colB |" in embedded.json()["markdown"]
     assert "embed:" not in embedded.json()["markdown"]
+
+
+# 項目の `group` と `name` を見出し、`body` を本文にし、`related` の文書の ID を `id:` のリンクの一覧にする変換のスクリプト。
+# `group` の見出しは続く項目の中で最初の 1 回だけ出力し、`id` が `hidden-` で始まる項目は出力しない
+ITEMS_CONVERTER = """\
+import json, sys
+
+value = json.loads(sys.stdin.read())
+print(f"# {value['name']}")
+group = None
+for item in value.get("items", []):
+    if item["id"].startswith("hidden-"):
+        continue
+    if item["group"] != group:
+        group = item["group"]
+        print(f"\\n## {group}")
+    print(f"\\n### {item['name']}\\n\\n{item['body']}")
+for target in value.get("related", []):
+    print(f"\\n- [{target}](id:{target})")
+"""
+NOTES_SCHEMA = """\
+type: object
+title: 項目の文書
+properties:
+  id: {type: string, title: ID}
+  name: {type: string, title: 名前}
+  items:
+    type: array
+    title: 項目
+    x-shape: sections
+    x-key: name
+    items:
+      properties:
+        id: {type: string, title: ID}
+        group: {type: string, title: 分類, x-hidden: true}
+        name: {type: string, title: 名前}
+        body: {type: string, title: 本文}
+  related: {type: array, title: 関連}
+"""
+# 書き換える記載と、書き換えない記述例（行内のコードと、3 つのバッククォートの囲みを中に持つ 4 つのバッククォートの囲み）
+CONVERTED_BODY = """\
+[文書 11](id:note-11) と [項目](id:note-11#detail-01) と [無い文書](id:no-such-doc)
+
+[設定](../project-index.yaml) と ![図](./assets/fig.png)
+"""
+CODE_EXAMPLES = """\
+`[コード](id:note-11)`
+
+````md
+```md
+[ブロック](id:note-11)
+```
+[囲みの中](id:note-11)
+````
+"""
+
+
+def _converted_source() -> IndexSource:
+    """項目を見出しにする変換を指す行 notes と、その文書 10・文書 11 を持つ配信元を作る。"""
+    source = _custom_source(
+        github="example/custom",
+        files={
+            None: {
+                "scripts/convert.py": ITEMS_CONVERTER.encode(),
+                "docs/assets/fig.png": b"\x89PNG\r\n\x1a\n",
+            }
+        },
+    )
+    source.documents[0] = row("sample", ["docs/doc-*.yaml"])
+    source.documents.append(
+        row("notes", ["docs/note-*.yaml"], as_mapping(load_yaml(NOTES_SCHEMA)), converter="md")
+    )
+    note_10: PlainDict = {
+        "id": "note-10",
+        "name": "文書 10",
+        "items": [
+            {"id": "link-01", "group": "リンク", "name": "リンクと画像", "body": CONVERTED_BODY},
+            {"id": "code-01", "group": "リンク", "name": "記述例", "body": CODE_EXAMPLES},
+        ],
+        "related": ["plain/doc-1"],
+    }
+    note_11: PlainDict = {
+        "id": "note-11",
+        "name": "準備",
+        "items": [
+            {"id": "prepare-01", "group": "詳細の手順", "name": "準備", "body": "準備の本文"},
+            {"id": "hidden-01", "group": "詳細の手順", "name": "確認", "body": "出力しない本文"},
+            {"id": "detail-01", "group": "詳細の手順", "name": "詳細の手順", "body": "手順の本文"},
+            {"id": "check-01", "group": "確認", "name": "確認", "body": "確認の本文"},
+        ],
+    }
+    source.docs[None] = [
+        *source.docs[None],
+        doc("note-10", "docs/note-10.yaml", kind="notes", data=note_10),
+        doc("note-11", "docs/note-11.yaml", kind="notes", data=note_11),
+    ]
+    return source
+
+
+def test_normal_when_custom_converter_link_resolved(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """変換スクリプトの出力の `id:` のリンク・画像・配信していない先へのリンクを書き換える（正常系）。"""
+    # 準備
+    real_index.serve("plain", IndexSource(docs={None: _sample()}))
+    real_index.serve("custom", _converted_source())
+    env = make_server(real_index)
+    refs = cast(
+        "dict[str, list[dict[str, str]]]",
+        env.client.get("/_api/sources/custom/refs", params={"commits": 0}).json(),
+    )
+    commit = next(branch["commit"] for branch in refs["branches"] if branch["name"] == "develop")
+    # 実行
+    response = env.client.get("/_api/sources/custom/docs/docs/note-10")
+    # 検証
+    markdown = cast("str", response.json()["markdown"])
+    assert response.status_code == 200
+    assert response.json()["conversionError"] is None
+    assert "[文書 11](note-11.yaml)" in markdown
+    assert "[項目](note-11.yaml#detail-01)" in markdown
+    assert "- [plain/doc-1](/plain/docs/doc-1.yaml)" in markdown
+    assert f"[設定](https://github.com/example/custom/blob/{commit}/project-index.yaml)" in markdown
+    assert f"![図](/_api/sources/custom/files/docs/assets/fig.png?ref={commit})" in markdown
+    # 無い文書へのリンクと、コードの中のリンクは書き換わらない
+    assert "[無い文書](id:no-such-doc)" in markdown
+    assert CODE_EXAMPLES in markdown
+
+
+def test_normal_when_item_anchors_returned(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """変換スクリプトの文書の項目の `id` から、本文の見出しの ID への対応を返却する（正常系）。"""
+    # 準備
+    real_index.serve("sample", IndexSource(docs={None: _sample()}))
+    real_index.serve("custom", _converted_source())
+    env = make_server(real_index)
+    # 実行
+    converted = env.client.get("/_api/sources/custom/docs/docs/note-11")
+    schema_driven = env.client.get("/_api/sources/sample/docs/docs/doc-1")
+    # 検証
+    assert converted.status_code == 200
+    assert converted.json()["conversionError"] is None
+    # 見出しにならない `hidden-01` は含めず、その後ろの `detail-01` の対応は欠けない
+    assert converted.json()["itemAnchors"] == {
+        "prepare-01": "準備",
+        "detail-01": "詳細の手順-1",
+        "check-01": "確認-1",
+    }
+    assert schema_driven.status_code == 200
+    assert schema_driven.json()["itemAnchors"] == {}
 
 
 def test_normal_when_conversion_failed(
@@ -822,6 +1083,87 @@ def test_normal_when_nav_grouped_by_folder(
     ]
 
 
+def test_normal_when_nav_files_index_grouped_by_folder(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """group_by: '@folder' の auto が、管理用の YAML の行の文書を、並べる文書に共通するフォルダを起点にフォルダごとの group に分ける（正常系）。"""
+    # 準備
+    auto = {"document": "code", "group_by": "@folder"}
+    app_filter = {"field": "id", "op": "prefix", "values": ["code/app/"]}
+    nav = {
+        "tabs": [
+            {"title": "コード", "items": [{"auto": auto}]},
+            {"title": "アプリ", "items": [{"auto": {**auto, "filter": app_filter}}]},
+        ]
+    }
+    rows = [row("sample", ["docs/*.yaml"]), row("code", ["code/files.yaml"], records="files")]
+    code = [
+        doc(
+            f"code/{path}",
+            "code/files.yaml",
+            kind="code",
+            record_index=index,
+            body_path=f"code/{path}",
+            data={"path": path},
+        )
+        for index, path in enumerate(["top.py", "app/main.py", "app/api/route.py", "lib/util.py"])
+    ]
+    real_index.serve("sample", IndexSource(documents=rows, docs={None: _sample(*code)}, nav=nav))
+    env = make_server(real_index)
+    # 実行
+    response = env.client.get("/_api/sources/sample/docs")
+    # 検証
+    body = cast("PlainMapping", response.json())
+    tabs = {str(tab["title"]): tab for tab in map(as_mapping, as_sequence(body["tabs"]))}
+    assert response.status_code == 200
+    assert _outline(tabs["コード"]["items"]) == [
+        "code/files/code/top.py",
+        (
+            "app",
+            ["code/files/code/app/main.py", ("api", ["code/files/code/app/api/route.py"])],
+        ),
+        ("lib", ["code/files/code/lib/util.py"]),
+    ]
+    assert _outline(tabs["アプリ"]["items"]) == [
+        "code/files/code/app/main.py",
+        ("api", ["code/files/code/app/api/route.py"]),
+    ]
+
+
+def test_normal_when_nav_folder_depth_limited(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """folder_depth を指定した group_by: '@folder' の auto が、上限より深いフォルダの文書を上限の階層の group に入れる（正常系）。"""
+    # 準備
+    auto = {"document": "code", "group_by": "@folder", "folder_depth": 1}
+    nav = {"tabs": [{"title": "コード", "items": [{"auto": auto}]}]}
+    rows = [row("sample", ["docs/*.yaml"]), row("code", ["code/files.yaml"], records="files")]
+    code = [
+        doc(
+            f"code/{path}",
+            "code/files.yaml",
+            kind="code",
+            record_index=index,
+            body_path=f"code/{path}",
+            data={"path": path},
+        )
+        for index, path in enumerate(["top.py", "app/main.py", "app/api/route.py", "lib/util.py"])
+    ]
+    real_index.serve("sample", IndexSource(documents=rows, docs={None: _sample(*code)}, nav=nav))
+    env = make_server(real_index)
+    # 実行
+    response = env.client.get("/_api/sources/sample/docs")
+    # 検証
+    body = cast("PlainMapping", response.json())
+    tabs = {str(tab["title"]): tab for tab in map(as_mapping, as_sequence(body["tabs"]))}
+    assert response.status_code == 200
+    assert _outline(tabs["コード"]["items"]) == [
+        "code/files/code/top.py",
+        ("app", ["code/files/code/app/api/route.py", "code/files/code/app/main.py"]),
+        ("lib", ["code/files/code/lib/util.py"]),
+    ]
+
+
 def test_normal_when_nav_grouped_by_common_keys(
     real_index: RealIndex, make_server: Callable[..., ServerEnv]
 ) -> None:
@@ -865,13 +1207,71 @@ def test_normal_when_nav_grouped_by_common_keys(
     tabs = {tab["title"]: tab for tab in response.json()["tabs"]}
     assert response.status_code == 200
     assert _outline(tabs["主題"]["items"]) == [
-        ("topic:a", ["docs/doc-1"]),
-        ("topic:b", ["docs/doc-2"]),
+        ("a", ["docs/doc-1"]),
+        ("b", ["docs/doc-2"]),
         ("その他", ["docs/doc-3"]),
     ]
     assert _outline(tabs["分類"]["items"]) == [
         ("x", ["docs/doc-1", "docs/doc-2"]),
         ("その他", ["docs/doc-3"]),
+    ]
+
+
+def test_normal_when_nav_grouped_by_main_tag_path(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """group_by に主題のタグの項目のパスを指定した auto が、接頭辞を除いた名前の group を作り、同じ名前になるタグの文書を 1 つの group にまとめる（正常系）。"""
+    # 準備
+    schema = {
+        "type": "object",
+        "title": "サンプル",
+        "properties": {
+            "id": {"type": "string", "title": "ID"},
+            "name": {"type": "string", "title": "名前"},
+            "tags": {
+                "type": "array",
+                "title": "タグ",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string", "title": "名前"},
+                        "main": {"type": "boolean", "title": "主題"},
+                    },
+                },
+            },
+        },
+    }
+    nav = {"tabs": [{"title": "主題のタグ", "items": [{"auto": {"group_by": "tags[main].name"}}]}]}
+    metadata = {"tags": "tags[].name", "main_tags": "tags[main].name"}
+    rows = [row("sample", ["docs/*.yaml"], schema, metadata=metadata)]
+    documents = [
+        doc(
+            "doc-1",
+            "docs/doc-1.yaml",
+            data={"id": "doc-1", "name": "文書 1", "tags": [{"name": "topic:a", "main": True}]},
+        ),
+        doc(
+            "doc-2",
+            "docs/doc-2.yaml",
+            data={"id": "doc-2", "name": "文書 2", "tags": [{"name": "action:a", "main": True}]},
+        ),
+        doc(
+            "doc-3",
+            "docs/doc-3.yaml",
+            data={"id": "doc-3", "name": "文書 3", "tags": [{"name": "b", "main": True}]},
+        ),
+    ]
+    real_index.serve("sample", IndexSource(documents=rows, docs={None: documents}, nav=nav))
+    env = make_server(real_index)
+    # 実行
+    response = env.client.get("/_api/sources/sample/docs")
+    # 検証
+    body = cast("PlainMapping", response.json())
+    tabs = {str(tab["title"]): tab for tab in map(as_mapping, as_sequence(body["tabs"]))}
+    assert response.status_code == 200
+    assert _outline(tabs["主題のタグ"]["items"]) == [
+        ("a", ["docs/doc-1", "docs/doc-2"]),
+        ("b", ["docs/doc-3"]),
     ]
 
 
@@ -973,6 +1373,11 @@ def test_normal_when_schema_document_drawn(
     assert "**全件実行**\n\n```bash\nuv run pytest\n```" in markdown
     assert markdown.startswith("# 図の文書 6\n\n図と表で読む文書\n")
     assert "内部メモの値" not in markdown
+    # 子が 1 つのみの要素 `a` は本文のラベルを持たず、子が複数ある要素 `b` は本文のラベルを独立した行に持つ
+    assert "### a\n\n- 本文 a\n\n### b\n\n**本文**\n\n- 本文 b\n\n**備考**: 備考 b" in markdown
+    # 辞書の子は、見出しと同じ文字列のラベルを持たない
+    assert "### 前提\n\n- 前提の本文" in markdown
+    assert "**前提**" not in markdown
     # 表のマーカーは JSON の記載: 図の元データの表は閉じ、ノードの表は ID の列を隠す
     markers = _table_markers(markdown)
     closed = [marker for marker in markers if marker.get("collapse") == {"open": False}]
@@ -1055,7 +1460,7 @@ def test_normal_when_er_diagram_drawn(
     # 実行
     response = env.client.get("/_api/sources/sample/docs/er/販売")
     # 検証
-    markdown = response.json()["markdown"]
+    markdown = cast("str", response.json()["markdown"])
     maps = _maps(markdown)
     assert response.status_code == 200
     assert len(maps) == 1
@@ -1068,7 +1473,7 @@ def test_normal_when_er_diagram_drawn(
     assert _er_entity(lines, "支払い") == ["bigint id PK", 'bigint customer_id FK "参照: 顧客.id"']
     relations = [line for line in lines if "--" in line]
     assert relations == ['顧客 ||--o{ 注文 : "注文する"', '顧客 ||--o{ 支払い : ""']
-    assert "product_id" in markdown.split("<!-- /map -->")[1]
+    assert r"product\_id" in markdown.split("<!-- /map -->")[1]
     # 図の元データの表は、`collapse.open` が `false` の JSON の表のマーカーで閉じる
     assert any(marker.get("collapse") == {"open": False} for marker in _table_markers(markdown))
 
@@ -1103,7 +1508,7 @@ def test_normal_when_diagrams_checked(
         [
             "npx",
             "-y",
-            f"github:shuhei1101/mdmark#{MDMARK_REF}",
+            f"github:shuhei1101/mdmark#{read_mdmark_version()}",
             "check",
             "--text",
             "-",
@@ -1802,3 +2207,506 @@ def test_normal_when_not_editable(
         assert responses[name].json()["edit"] is None, name
         assert responses[name].json()["markdown"], name
     assert responses["latest"].json()["edit"] is not None
+
+
+FOREIGN_CHART = 'flowchart TD\n  A[受付] --> B[保存]\n  click A href "id:plain/doc-6"'
+FOREIGN_LINKED_DOC = (
+    "id: doc-1\nname: 文書 1\ndescription: |-\n"
+    "  [plain の文書](id:plain/doc-6) と [plain の項目](id:plain/doc-6#flow)\n"
+    "  と [無い配信元](id:no-such-source/doc-6) と [無い文書](id:plain/no-such-doc)\n"
+    "  と [文書 2](id:doc-2)\n\n"
+    "  ```mermaid\n" + "".join(f"  {line}\n" for line in FOREIGN_CHART.splitlines()) + "  ```\n"
+)
+FOREIGN_CLICKED_DOC = DRAWN_DOC.replace(
+    "id: doc-6\ntitle: 図の文書 6", "id: doc-9\ntitle: 図の文書 9"
+).replace(
+    "  frame: {label: 判定, nodes: [q, r]}\n",
+    "  frame: {label: 判定, nodes: [q, r]}\n  clicks:\n    - {id: q, href: 'id:plain/doc-6'}\n",
+)
+IMAGED_DOC = (
+    "id: doc-1\nname: 文書 1\ndescription: |-\n"
+    "  ![構成図](./assets/doc-1/wide.png) と ![外の画像](https://example.com/a.png)\n"
+    "  と ![配信元の外](../../outside.png) と `![コード](./assets/doc-1/wide.png)`\n"
+)
+
+
+def test_normal_when_cross_source_id_link_resolved(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """本文と図の配信元をまたぐ `id:` を、リンク先の配信元の文書の画面のパスへのリンクにする（正常系）。"""
+    # 準備
+    real_index.serve("plain", _drawn_source())
+    source = _drawn_source()
+    linked = doc("doc-1", "docs/doc-1.yaml", data=as_mapping(load_yaml(FOREIGN_LINKED_DOC)))
+    clicked = doc(
+        "doc-9", "drawn/doc-9.yaml", kind="drawn", data=as_mapping(load_yaml(FOREIGN_CLICKED_DOC))
+    )
+    source.docs[None] = [linked, *source.docs[None][1:], clicked]
+    source.docs["old"] = [linked, *source.docs[None][1:]]
+    real_index.serve("sample", source)
+    env = make_server(real_index)
+    # 実行
+    at_old = env.client.get("/_api/sources/sample/docs/docs/doc-1", params={"ref": "old"})
+    drawn = env.client.get("/_api/sources/sample/docs/drawn/doc-9")
+    # 検証
+    markdown = at_old.json()["markdown"]
+    assert at_old.status_code == 200
+    assert "[plain の文書](/plain/drawn/doc-6.yaml)" in markdown
+    assert "[plain の項目](/plain/drawn/doc-6.yaml#処理の流れ)" in markdown
+    assert 'click A href "/plain/drawn/doc-6.yaml"' in _maps(markdown)[0][0]
+    assert "[無い配信元](id:no-such-source/doc-6)" in markdown
+    assert "[無い文書](id:plain/no-such-doc)" in markdown
+    assert "[文書 2](doc-2.yaml)" in markdown
+    assert "old" not in re.findall(r"\]\((/plain/[^)]*)\)", markdown)[0]
+    assert at_old.json()["conversionError"] is None
+    assert drawn.status_code == 200
+    flow = next(lines for lines, _ in _maps(drawn.json()["markdown"]) if lines[0] == "flowchart TD")
+    assert 'click q "/plain/drawn/doc-6.yaml"' in flow
+
+
+def test_normal_when_image_path_resolved(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """本文の画像の相対パスを、本文の画像の取得の URL（解決した commit つき）にする（正常系）。"""
+    # 準備
+    rows = [row("sample", ["docs/*.yaml"]), row("notes", ["notes/files.yaml"], records="files")]
+    imaged = doc("doc-1", "docs/doc-1.yaml", data=as_mapping(load_yaml(IMAGED_DOC)))
+    note = doc(
+        "notes/a.md",
+        "notes/files.yaml",
+        kind="notes",
+        record_index=0,
+        body_path="notes/a.md",
+        body="# A の本文\n\n![図](./assets/a/fig.png)\n",
+        data={"path": "a.md"},
+    )
+    source = IndexSource(
+        documents=rows, default_ref="main", docs={None: [imaged, *_sample()[1:], note]}
+    )
+    real_index.serve("sample", source)
+    env = make_server(real_index)
+    refs = env.client.get("/_api/sources/sample/refs", params={"commits": 0}).json()
+    commit = next(branch["commit"] for branch in refs["branches"] if branch["name"] == "main")
+    # 実行
+    response = env.client.get("/_api/sources/sample/docs/docs/doc-1", params={"ref": "main"})
+    body_doc = env.client.get("/_api/sources/sample/docs/notes/a.md")
+    # 検証
+    markdown = response.json()["markdown"]
+    assert response.status_code == 200
+    assert (
+        f"![構成図](/_api/sources/sample/files/docs/assets/doc-1/wide.png?ref={commit})" in markdown
+    )
+    assert "![外の画像](https://example.com/a.png)" in markdown
+    assert "![配信元の外](../../outside.png)" in markdown
+    assert "`![コード](./assets/doc-1/wide.png)`" in markdown
+    assert response.json()["conversionError"] is None
+    assert body_doc.status_code == 200
+    assert (
+        f"![図](/_api/sources/sample/files/notes/assets/a/fig.png?ref={commit})"
+        in body_doc.json()["markdown"]
+    )
+    assert body_doc.json()["conversionError"] is None
+
+
+def test_normal_when_image_path_resolved_without_git(
+    mock_index: MockIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """Git 管理外の配信元は、本文の画像の URL に ref を付けない（正常系）。"""
+    # 準備
+    n1 = doc(
+        "n1",
+        "docs/n1.yaml",
+        data={"id": "n1", "name": "N1", "description": "![図](./assets/n1/fig.png)"},
+    )
+    mock_index.serve("notes", IndexSource(docs={None: [n1]}, git=False))
+    env = make_server(mock_index)
+    # 実行
+    response = env.client.get("/_api/sources/notes/docs/docs/n1")
+    # 検証
+    assert response.status_code == 200
+    assert "![図](/_api/sources/notes/files/docs/assets/n1/fig.png)" in response.json()["markdown"]
+    assert "?ref=" not in response.json()["markdown"]
+
+
+README_BODY = (
+    "# 概要\n\n"
+    "[文書 2](docs/doc-2.yaml) と [設定](project-index.yaml) と [フォルダ](docs/)\n"
+    "と [無い文書の項目](docs/no-such.md#sec) と [見出し](#readme) と [外部のページ](https://example.com/)\n"
+    "と [配信元の外](../outside.md) と ![図](docs/assets/readme/fig.png) と `[コード](project-index.yaml)`\n"
+)
+
+
+def _readme_source() -> IndexSource:
+    """直下の README・管理用の YAML の行の文書 a・文書 1 に相対リンクを持ち、`github.repository` を持つ配信元を作る。"""
+    rows = [
+        row("sample", ["docs/*.yaml"]),
+        row("root", ["files.yaml"], records="files"),
+        row("notes", ["notes/files.yaml"], records="files"),
+    ]
+    linked = doc(
+        "doc-1",
+        "docs/doc-1.yaml",
+        data={"id": "doc-1", "name": "文書 1", "description": "[設定](../project-index.yaml)"},
+    )
+    readme = doc(
+        "README.md",
+        "files.yaml",
+        kind="root",
+        record_index=0,
+        body_path="README.md",
+        body=README_BODY,
+        data={"path": "README.md"},
+    )
+    note = doc(
+        "notes/a.md",
+        "notes/files.yaml",
+        kind="notes",
+        record_index=0,
+        body_path="notes/a.md",
+        body="# A の本文\n\n[B](./b.md) と [設定](../project-index.yaml)\n",
+        data={"path": "a.md"},
+    )
+    note_b = doc(
+        "notes/b.md",
+        "notes/files.yaml",
+        kind="notes",
+        record_index=1,
+        body_path="notes/b.md",
+        body="# B の本文\n",
+        data={"path": "b.md"},
+    )
+    return IndexSource(
+        documents=rows,
+        default_ref="main",
+        docs={None: [linked, *_sample()[1:], readme, note, note_b]},
+        github="example/sample",
+    )
+
+
+def test_normal_when_unserved_link_rewritten_to_github(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """本文の配信していない先への相対リンクを、GitHub のファイル・フォルダの URL にする（正常系）。"""
+    # 準備
+    real_index.serve("sample", _readme_source())
+    env = make_server(real_index)
+    refs = cast(
+        "dict[str, list[dict[str, str]]]",
+        env.client.get("/_api/sources/sample/refs", params={"commits": 0}).json(),
+    )
+    commit = next(branch["commit"] for branch in refs["branches"] if branch["name"] == "main")
+    blob = f"https://github.com/example/sample/blob/{commit}"
+    # 実行
+    readme = env.client.get("/_api/sources/sample/docs/README.md", params={"ref": "main"})
+    note = env.client.get("/_api/sources/sample/docs/notes/a.md", params={"ref": "main"})
+    linked = env.client.get("/_api/sources/sample/docs/docs/doc-1.yaml", params={"ref": "main"})
+    # 検証
+    markdown = cast("str", readme.json()["markdown"])
+    assert readme.status_code == 200
+    assert "[文書 2](docs/doc-2.yaml)" in markdown
+    assert f"[設定]({blob}/project-index.yaml)" in markdown
+    assert f"[フォルダ](https://github.com/example/sample/tree/{commit}/docs)" in markdown
+    assert f"[無い文書の項目]({blob}/docs/no-such.md#sec)" in markdown
+    assert "[見出し](#readme)" in markdown
+    assert "[外部のページ](https://example.com/)" in markdown
+    assert "[配信元の外](../outside.md)" in markdown
+    assert f"![図](/_api/sources/sample/files/docs/assets/readme/fig.png?ref={commit})" in markdown
+    assert "`[コード](project-index.yaml)`" in markdown
+    assert readme.json()["conversionError"] is None
+    assert note.status_code == 200
+    assert "[B](./b.md)" in note.json()["markdown"]
+    assert f"[設定]({blob}/project-index.yaml)" in note.json()["markdown"]
+    assert linked.status_code == 200
+    assert f"[設定]({blob}/project-index.yaml)" in linked.json()["markdown"]
+    assert linked.json()["conversionError"] is None
+
+
+def test_normal_when_unserved_link_kept_without_github(
+    mock_index: MockIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """`github` を持たない配信元と Git 管理外の配信元は、配信していない先への相対リンクを書き換えない（正常系）。"""
+    # 準備
+    plain = doc(
+        "p1",
+        "docs/p1.yaml",
+        data={"id": "p1", "name": "P1", "description": "[設定](../project-index.yaml)"},
+    )
+    n1 = doc(
+        "n1",
+        "docs/n1.yaml",
+        data={"id": "n1", "name": "N1", "description": "[設定](../project-index.yaml)"},
+    )
+    mock_index.serve("plain", IndexSource(docs={None: [plain]}))
+    mock_index.serve("notes", IndexSource(docs={None: [n1]}, git=False, github="o/r"))
+    env = make_server(mock_index)
+    # 実行
+    plain_response = env.client.get("/_api/sources/plain/docs/docs/p1")
+    notes_response = env.client.get("/_api/sources/notes/docs/docs/n1")
+    # 検証
+    assert plain_response.status_code == 200
+    assert "[設定](../project-index.yaml)" in plain_response.json()["markdown"]
+    assert plain_response.json()["conversionError"] is None
+    assert notes_response.status_code == 200
+    assert "[設定](../project-index.yaml)" in notes_response.json()["markdown"]
+    assert notes_response.json()["conversionError"] is None
+
+
+def test_normal_when_generated_link_kept(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """変換が作るリンクと URL エンコードしたパスのリンクを GitHub の URL にしない（正常系）。"""
+    # 準備
+    decided = _decided_source()
+    linked = doc(
+        "doc-1",
+        "docs/doc-1.yaml",
+        data={
+            "id": "doc-1",
+            "name": "文書 1",
+            "description": (
+                "[文書 2](id:doc-2) と [手順](id:notes/手順.md)"
+                " と [手順のパス](../notes/%E6%89%8B%E9%A0%86.md) と [手順の生のパス](../notes/手順.md)"
+            ),
+        },
+    )
+    steps = doc(
+        "notes/手順.md",
+        "notes/files.yaml",
+        kind="notes",
+        record_index=0,
+        body_path="notes/手順.md",
+        body="# 手順\n",
+        data={"path": "手順.md"},
+    )
+    source = IndexSource(
+        documents=[*decided.documents, row("notes", ["notes/files.yaml"], records="files")],
+        default_ref="main",
+        docs={None: [linked, *decided.docs[None][1:], steps]},
+        nav=decided.nav,
+        decision_folders=decided.decision_folders,
+        decisions=decided.decisions,
+        decision_texts=decided.decision_texts,
+        github="example/sample",
+    )
+    real_index.serve("sample", source)
+    env = make_server(real_index)
+    # 実行
+    linked_response = env.client.get(
+        "/_api/sources/sample/docs/docs/doc-1.yaml", params={"ref": "main"}
+    )
+    decided_response = env.client.get(
+        "/_api/sources/sample/docs/decided/doc-8", params={"ref": "main"}
+    )
+    # 検証
+    markdown = cast("str", linked_response.json()["markdown"])
+    assert linked_response.status_code == 200
+    assert "[文書 2](doc-2.yaml)" in markdown
+    assert "[手順](../notes/files.yaml)" in markdown
+    assert "[手順のパス](../notes/%E6%89%8B%E9%A0%86.md)" in markdown
+    assert "[手順の生のパス](../notes/手順.md)" in markdown
+    assert "https://github.com/" not in markdown
+    assert linked_response.json()["conversionError"] is None
+    assert decided_response.status_code == 200
+    assert "[D-1](../_decisions/D-1)" in decided_response.json()["markdown"]
+    assert "https://github.com/" not in decided_response.json()["markdown"]
+
+
+def _angle_source() -> IndexSource:
+    """山括弧を持つ文書 `angle` と、その見出しを指す文書 `doc-1` を持つ配信元を作る。"""
+    angle = doc(
+        "angle",
+        "angle/angle.yaml",
+        kind="angle",
+        data={
+            "id": "angle",
+            "name": "山括弧",
+            "keys": [
+                {"key": "中止", "value": "<cmd>+<alt>+q"},
+                {"key": "表", "value": "<table>"},
+            ],
+            "spec": {"type": "Promise<void>", "detail": f"<cmd>{ANGLE_LONG_TAIL}"},
+            "body": f"<cmd> と \\<alt> を押す\n\n{ANGLE_KEPT}",
+            "notes": ["<cmd> の補足"],
+            "rules": [{"name": "<mdmark-table>", "detail": "部品"}],
+        },
+    )
+    linked = doc(
+        "doc-1",
+        "docs/doc-1.yaml",
+        data={
+            "id": "doc-1",
+            "name": "文書 1",
+            "description": "[部品](id:angle#rules[<mdmark-table>])",
+            "items": [{"key": "k1", "label": "angle#rules[<mdmark-table>]"}],
+        },
+    )
+    rows = [
+        row("sample", ["docs/*.yaml"]),
+        row("angle", ["angle/*.yaml"], as_mapping(load_yaml(ANGLE_SCHEMA))),
+    ]
+    return IndexSource(documents=rows, docs={None: _sample(angle, doc_1=linked)})
+
+
+def test_normal_when_angle_brackets_in_value(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """値にある山括弧をエスケープし、`<br>`・HTML コメント・URL のリンク・コードの中は変えない（正常系）。"""
+    # 準備
+    real_index.serve("sample", _angle_source())
+    env = make_server(real_index)
+    # 実行
+    angle = env.client.get("/_api/sources/sample/docs/angle/angle")
+    linked = env.client.get("/_api/sources/sample/docs/docs/doc-1")
+    # 検証
+    markdown = cast("str", angle.json()["markdown"])
+    assert angle.status_code == 200
+    # 表のセル
+    assert "| 中止 | \\<cmd>+\\<alt>+q |" in markdown
+    assert "| 表 | \\<table> |" in markdown
+    # 「項目 / 値」の表と、100 文字を超える値のセル・行の詳細
+    assert "| 型 | Promise\\<void> |" in markdown
+    assert re.search(r"^\| 詳細 \| \\<cmd> を押すあ+… \|$", markdown, re.M)
+    assert f"\n\\<cmd>{ANGLE_LONG_TAIL}\n\n<!-- /row-detail -->" in markdown
+    # 本文（エスケープ済みの `\<alt>` は変わらない）・箇条書き・見出し
+    assert "\n\\<cmd> と \\<alt> を押す\n" in markdown
+    assert "\n- \\<cmd> の補足\n" in markdown
+    assert "\n### \\<mdmark-table>\n" in markdown
+    # `<br>`・URL のリンク・表のマーカー・コードの中は、値のまま変わらない
+    assert ANGLE_KEPT in markdown
+    assert angle.json()["conversionError"] is None
+    # 見出しを指す `id:` のリンクと参照の項目
+    linked_markdown = cast("str", linked.json()["markdown"])
+    assert linked.status_code == 200
+    assert "[部品](../angle/angle.yaml#mdmark-table)" in linked_markdown
+    assert (
+        "[山括弧 / rules\\[\\<mdmark-table>\\]](../angle/angle.yaml#mdmark-table)"
+        in linked_markdown
+    )
+    assert linked.json()["conversionError"] is None
+
+
+def _symbol_source() -> IndexSource:
+    """書式の記号を持つ文書 `symbol` と、その見出しを指す文書 `doc-1` を持つ配信元を作る。"""
+    symbol = doc(
+        "symbol",
+        "symbol/symbol.yaml",
+        kind="symbol",
+        data={
+            "id": "symbol",
+            "name": "記号",
+            "keys": [
+                {"key": "glob", "value": "**/src/**/*.ts", "remark": r"**重要** a \| b"},
+                {"key": "file", "value": "__main__.py", "remark": "-"},
+                {"key": "regex", "value": r"re:\|\s*x\.py$", "remark": "-"},
+                {"key": "strike", "value": "~~old~~.log", "remark": "-"},
+                {"key": "mark", "value": "a==b and c==d", "remark": "-"},
+                {"key": "footnote", "value": "^[a-z]+$", "remark": "-"},
+                {"key": "any", "value": "*", "remark": "-"},
+            ],
+            "patterns": [
+                "**/src/**/*.ts",
+                "__main__.py",
+                r"re:\|\s*x\.py$",
+                "~~old~~.log",
+                "a==b and c==d",
+                "^[a-z]+$",
+                "*",
+                "-",
+                "1.",
+                ">= 0",
+            ],
+            "spec": {
+                "pattern": r"re:\|\s*x\.py$",
+                "detail": f"**/src/**/*.ts{SYMBOL_LONG_TAIL}",
+            },
+            "text": "**/src/**/*.ts",
+            "kept": [
+                "https://example.com/a_b_c",
+                "www.example.com/a_b",
+                "a_b@example.com",
+                "[a_b](https://example.com/a_b)",
+                "`**/*.md`",
+            ],
+            "body": r"本文 **重要** a \| b",
+            "notes": {"前提": r"前提 **重要** a \| b"},
+            "titled": r"題名あり **重要** a \| b",
+            "untitled": r"題名なし **重要** a \| b",
+            "rules": [{"name": "__main__.py", "detail": "起動"}],
+        },
+    )
+    linked = doc(
+        "doc-1",
+        "docs/doc-1.yaml",
+        data={
+            "id": "doc-1",
+            "name": "文書 1",
+            "description": "[起動](id:symbol#rules[__main__.py])",
+            "items": [{"key": "k1", "label": "symbol#rules[__main__.py]"}],
+        },
+    )
+    rows = [
+        row("sample", ["docs/*.yaml"]),
+        row("symbol", ["symbol/*.yaml"], as_mapping(load_yaml(SYMBOL_SCHEMA))),
+    ]
+    return IndexSource(documents=rows, docs={None: _sample(symbol, doc_1=linked)})
+
+
+def test_normal_when_symbols_in_value(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """スキーマが Markdown と定めていない値にある書式の記号をエスケープし、Markdown と定めた値・リンク・URL・コードの中は変えない（正常系）。"""
+    # 準備
+    real_index.serve("sample", _symbol_source())
+    env = make_server(real_index)
+    # 実行
+    symbol = env.client.get("/_api/sources/sample/docs/symbol/symbol")
+    linked = env.client.get("/_api/sources/sample/docs/docs/doc-1")
+    # 検証
+    markdown = cast("str", symbol.json()["markdown"])
+    assert symbol.status_code == 200
+    assert symbol.json()["conversionError"] is None
+    lines = markdown.splitlines()
+    # 箇条書き
+    assert r"- \*\*/src/\*\*/\*.ts" in lines
+    assert r"- \_\_main\_\_.py" in lines
+    assert r"- re:\\|\\s\*x\\.py$" in lines
+    assert r"- \~\~old\~\~.log" in lines
+    assert r"- a\=\=b and c\=\=d" in lines
+    assert r"- \^[a-z]+$" in lines
+    assert r"- \*" in lines
+    assert r"- \-" in lines
+    assert r"- 1\." in lines
+    assert r"- \>= 0" in lines
+    # 表のセル（Markdown と定めた列の `**重要**` は変わらない）
+    assert r"| glob | \*\*/src/\*\*/\*.ts | **重要** a " in markdown
+    assert r"| file | \_\_main\_\_.py |" in markdown
+    assert r"| regex | re:\\\|\\s\*x\\.py$ |" in markdown
+    assert r"| strike | \~\~old\~\~.log |" in markdown
+    assert r"| mark | a\=\=b and c\=\=d |" in markdown
+    assert r"| footnote | \^[a-z]+$ |" in markdown
+    assert r"| any | \* |" in markdown
+    # 「項目 / 値」の表と、100 文字を超える値のセル・行の詳細
+    assert r"| 正規表現 | re:\\\|\\s\*x\\.py$ |" in markdown
+    assert r"| 詳細 | \*\*/src/\*\*/\*.ts を参照あ" in markdown
+    assert re.search(r"^\| 詳細 \| .* を参照あ+… \|$", markdown, re.M)
+    assert (rf"\*\*/src/\*\*/\*.ts{SYMBOL_LONG_TAIL}" "\n\n<!-- /row-detail -->") in markdown
+    # 本文の段落・見出し
+    assert r"\*\*/src/\*\*/\*.ts" in lines
+    assert r"### \_\_main\_\_.py" in lines
+    # Markdown と定めた項目・`additionalProperties` のキー・`allOf` の要素で定めた項目
+    assert r"本文 **重要** a \| b" in markdown
+    assert r"前提 **重要** a \| b" in markdown
+    assert r"題名あり **重要** a \| b" in markdown
+    assert r"題名なし **重要** a \| b" in markdown
+    # URL・メールアドレス・行内のコードは変わらず、リンクは文字のみエスケープする
+    assert "- https://example.com/a_b_c" in lines
+    assert "- www.example.com/a_b" in lines
+    assert "- a_b@example.com" in lines
+    assert r"- [a\_b](https://example.com/a_b)" in lines
+    assert "- `**/*.md`" in lines
+    # 見出しを指す `id:` のリンクと参照の項目
+    linked_markdown = cast("str", linked.json()["markdown"])
+    assert linked.status_code == 200
+    assert linked.json()["conversionError"] is None
+    assert "[起動](../symbol/symbol.yaml#__main__py)" in linked_markdown
+    assert r"[記号 / rules\[\_\_main\_\_.py\]](../symbol/symbol.yaml#__main__py)" in linked_markdown

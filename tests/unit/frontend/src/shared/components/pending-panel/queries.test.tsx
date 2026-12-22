@@ -66,7 +66,7 @@ test("test_use_commit_edits", async () => {
 
   await result.current.mutateAsync({ dryRun: false, message: "タグを修正する" });
 
-  expect(usePendingEditsStore.getState().bySource.sample ?? []).toHaveLength(0);
+  expect(usePendingEditsStore.getState().bySource["sample"] ?? []).toHaveLength(0);
   await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
 });
 
@@ -76,7 +76,7 @@ test("test_use_commit_edits_when_dry_run", async () => {
 
   await result.current.mutateAsync({ dryRun: true });
 
-  expect(usePendingEditsStore.getState().bySource.sample).toHaveLength(2);
+  expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
 });
 
 test("test_use_commit_edits_when_rejected", async () => {
@@ -93,7 +93,7 @@ test("test_use_commit_edits_when_rejected", async () => {
   await expect(result.current.mutateAsync({ dryRun: false, message: "m" })).rejects.toBeInstanceOf(AppError);
 
   await waitFor(() => expect(result.current.error).toBeInstanceOf(AppError));
-  expect(usePendingEditsStore.getState().bySource.sample).toHaveLength(2);
+  expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
 });
 
 test("test_use_commit_edits_when_conflict", async () => {
@@ -115,7 +115,7 @@ test("test_use_commit_edits_when_conflict", async () => {
   const response = await result.current.mutateAsync({ dryRun: false, message: "m" });
 
   expect(sent[0]).toMatchObject({ baseCommit: "aaa1111" });
-  expect(usePendingEditsStore.getState().bySource.sample ?? []).toHaveLength(0);
+  expect(usePendingEditsStore.getState().bySource["sample"] ?? []).toHaveLength(0);
   expect(response.conflict).toEqual(conflict);
 });
 
@@ -130,7 +130,7 @@ test("test_use_restart_from_latest", async () => {
         baseCommit: "ccc3333",
         kinds: latest.kinds.map((kind) =>
           kind.id === "tags"
-            ? { ...kind, rows: [{ ...(kind.rows[0] as object), id: "n1", values: { tags: ["topic:a"] } }, { ...(kind.rows[0] as object), id: "n2", values: { tags: ["topic:a"] } }] }
+            ? { ...kind, rows: [{ ...(kind.rows[0] as object | undefined), id: "n1", values: { tags: ["topic:a"] } }, { ...(kind.rows[0] as object | undefined), id: "n2", values: { tags: ["topic:a"] } }] }
             : kind,
         ),
       });
@@ -145,8 +145,8 @@ test("test_use_restart_from_latest", async () => {
   await result.current.mutateAsync();
 
   expect(new URL(urls[0] ?? "", "http://localhost").searchParams.has("ref")).toBe(false);
-  expect(usePendingEditsStore.getState().bySource.sample).toHaveLength(2);
-  expect(usePendingEditsStore.getState().baseCommitBySource.sample).toBe("ccc3333");
+  expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
+  expect(usePendingEditsStore.getState().baseCommitBySource["sample"]).toBe("ccc3333");
 });
 
 const bodyEdit = (docId: string, path: string, before: string): PendingEdit => ({
@@ -193,8 +193,8 @@ test("test_use_restart_from_latest_when_body", async () => {
 
   expect(metadata).not.toHaveBeenCalled();
   expect(new URL(urls[0] ?? "", "http://localhost").searchParams.has("ref")).toBe(false);
-  expect(usePendingEditsStore.getState().bySource.sample).toHaveLength(1);
-  expect(usePendingEditsStore.getState().baseCommitBySource.sample).toBe("ccc3333");
+  expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(1);
+  expect(usePendingEditsStore.getState().baseCommitBySource["sample"]).toBe("ccc3333");
 });
 
 test("test_use_restart_from_latest_when_body_doc_missing", async () => {
@@ -213,6 +213,6 @@ test("test_use_restart_from_latest_when_body_doc_missing", async () => {
   const { dropped } = await result.current.mutateAsync();
 
   expect(dropped.map((item) => item.key)).toEqual(["body:n2:summary"]);
-  expect((usePendingEditsStore.getState().bySource.sample ?? []).map((item) => item.key)).toEqual(["body:n1:summary"]);
-  expect(usePendingEditsStore.getState().baseCommitBySource.sample).toBe("ccc3333");
+  expect((usePendingEditsStore.getState().bySource["sample"] ?? []).map((item) => item.key)).toEqual(["body:n1:summary"]);
+  expect(usePendingEditsStore.getState().baseCommitBySource["sample"]).toBe("ccc3333");
 });

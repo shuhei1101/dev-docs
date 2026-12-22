@@ -113,6 +113,14 @@ class DocumentList:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class FileContent:
+    """project-index のファイルの中身の取得が返却したバイト列と種類。"""
+
+    content: bytes
+    media_type: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class DocumentDetail:
     """`GET /sources/{source}/docs/{path}` の応答。"""
 

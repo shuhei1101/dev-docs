@@ -34,18 +34,19 @@ type Scan = {
 
 /** コードブロックの始まり・中・終わりの行なら状態を進めて true を返却する */
 const scanFence = (scan: Scan, line: string): boolean => {
-  const opened = FENCE.exec(line);
+  // FENCE の 1 つ目のグループは必ず一致する（`{3,}` か `~{3,}`）
+  const marker = FENCE.exec(line)?.[1];
   if (scan.fence !== null) {
     if (
-      opened &&
-      opened[1][0] === scan.fence[0] &&
-      opened[1].length >= scan.fence.length
+      marker !== undefined &&
+      marker[0] === scan.fence[0] &&
+      marker.length >= scan.fence.length
     )
       scan.fence = null;
     return true;
   }
-  if (!opened) return false;
-  scan.fence = opened[1];
+  if (marker === undefined) return false;
+  scan.fence = marker;
   scan.inTable = false;
   scan.lastText = null;
   scan.open = null;
@@ -91,7 +92,7 @@ const parseMarkerArgs = (text: string): MarkerArgs | null => {
 const hasColumnsFeature = (text: string): boolean => {
   const args = parseMarkerArgs(text);
   if (args === null) return false;
-  const feature = args.features?.columns;
+  const feature = args.features?.["columns"];
   if (feature?.enabled === false) return false;
   return (
     feature !== undefined ||
@@ -154,7 +155,7 @@ const replaceHidden = (args: MarkerArgs, hidden: string[]): MarkerArgs => {
   if (Object.keys(columns).length > 0) result.columns = columns;
   // 隠す列が無くなっても、列の表示・非表示の機能を残す（mdmark の tableIndex をずらさない）
   if (hidden.length === 0)
-    result.features = { ...args.features, columns: args.features?.columns ?? {} };
+    result.features = { ...args.features, columns: args.features?.["columns"] ?? {} };
   return result;
 };
 

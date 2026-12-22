@@ -4,7 +4,6 @@ import { useState } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { SourceTable } from "@/features/settings/settings/components/source-table";
-import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { settingsSource } from "@tests/helpers/fixtures";
 import { installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
 import { renderInRouter } from "@tests/helpers/render";
@@ -57,24 +56,19 @@ test("test_source_table_when_outside_read_disabled", async () => {
   const notes = await screen.findAllByText("範囲の外から参照できません");
 
   expect(notes).toHaveLength(1);
-  expect(notes[0].closest("[data-row-key]")).toHaveAttribute("data-row-key", "0");
+  expect(notes[0]?.closest("[data-row-key]")).toHaveAttribute("data-row-key", "0");
 });
 
 test("test_source_table_when_tooltip", async () => {
   renderInRouter(
-    <TooltipProvider>
-      <SourceTable sources={sources as never} onEdit={vi.fn()} onRemove={vi.fn()} />
-    </TooltipProvider>,
+    <SourceTable sources={sources as never} onEdit={vi.fn()} onRemove={vi.fn()} />,
     "/_settings",
   );
   await screen.findByRole("link", { name: "a" });
 
   act(() => screen.getByRole("button", { name: "a を編集" }).focus());
 
-  // Base UI の Tooltip の中身は role を持たないので、shadcn/ui の data-slot で探す
-  await waitFor(() =>
-    expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveTextContent("a を編集"),
-  );
+  expect(await screen.findByRole("tooltip")).toHaveTextContent("a を編集");
 });
 
 test("test_source_table_when_state", async () => {
@@ -91,7 +85,7 @@ test("test_source_table_when_state", async () => {
     table.emit("mdmark-table-state", changed);
   });
 
-  expect(createTableStateStore(STATE_KEY).getState().states.sources).toEqual(changed);
+  expect(createTableStateStore(STATE_KEY).getState().states["sources"]).toEqual(changed);
   expect(table.countOf("state")).toBe(1);
   expect(table.valueOf("state")).toEqual(saved);
 });

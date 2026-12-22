@@ -1,7 +1,9 @@
+import { Alert, Badge, Button, Group, Input, Paper, Stack, Text, Textarea } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { CircleAlert } from "lucide-react";
 import { useDeferredValue, useEffect, useState } from "react";
 
+import classes from "@/features/docs/doc-view/components/whole-file-editor.module.css";
 import { MarkdownPreview } from "@/features/docs/doc-view/components/markdown-preview";
 import {
   PREVIEW_DELAY_MS,
@@ -12,11 +14,6 @@ import {
   usePendingBodyValue,
 } from "@/features/docs/doc-view/edit";
 import type { ConversionError, DocumentEdit } from "@/shared/api/generated/model";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
-import { Badge } from "@/shared/components/ui/badge";
-import { Button } from "@/shared/components/ui/button";
-import { Label } from "@/shared/components/ui/label";
-import { Textarea } from "@/shared/components/ui/textarea";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 
 /** 値が `delayMs` 変わらなかったときの値（入力が止まった後に問い合わせる） */
@@ -52,9 +49,9 @@ const YamlPreview = ({ source, path, docId, initial, content, enabled, onError }
   return (
     <>
       {enabled && preview.data?.fallback && (
-        <p className="mb-2 text-xs text-muted-foreground">
+        <Text size="xs" c="dimmed" mb="xs">
           この種類のプレビューは、配信元の変換を使用できないため標準の変換で表示しています。
-        </p>
+        </Text>
       )}
       <MarkdownPreview markdown={last} docId={docId} />
     </>
@@ -84,42 +81,40 @@ export const WholeFileEditor = ({ source, path, docId, markdown, edit }: Props) 
     upsertBodyEdit(source, edit, { path: WHOLE_FILE, label: "ファイル全体", before: edit.source, value });
   const revert = () => usePendingEditsStore.getState().remove(source, bodyEditKey(edit, WHOLE_FILE));
   return (
-    <div className="@container space-y-3">
+    <Stack gap="sm" className={classes["container"]}>
       {invalid && (
-        <Alert variant="destructive" role="alert">
-          <CircleAlert aria-hidden="true" />
-          <AlertTitle>YAML として解析できません</AlertTitle>
-          <AlertDescription>
-            {error.line} 行 {error.column} 列: {error.detail}。このままでは差分確認とコミットでエラーが発生します。
-          </AlertDescription>
+        <Alert color="red" role="alert" icon={<CircleAlert aria-hidden="true" />} title="YAML として解析できません">
+          {error.line} 行 {error.column} 列: {error.detail}。このままでは差分確認とコミットでエラーが発生します。
         </Alert>
       )}
-      <div className="grid gap-4 @3xl:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <div className="flex min-h-6 items-center gap-2">
-            <Label htmlFor="whole-file" className="min-w-0 wrap-anywhere">
+      <div className={classes["columns"]}>
+        <Stack gap="xs" className={classes["editorColumn"]}>
+          <Group gap="xs" wrap="nowrap">
+            <Input.Label htmlFor="whole-file" className={classes["fileLabel"]}>
               {edit.filePath}
-            </Label>
+            </Input.Label>
             {pending !== undefined && (
               <>
-                <Badge variant="outline" className="shrink-0">
+                <Badge variant="outline" className={classes["noShrink"]}>
                   変更あり
                 </Badge>
-                <Button variant="ghost" size="sm" className="ml-auto shrink-0" onClick={revert}>
+                <Button variant="subtle" className={classes["revert"]} onClick={revert}>
                   元に戻す
                 </Button>
               </>
             )}
-          </div>
+          </Group>
           <Textarea
             id="whole-file"
             value={draft}
-            aria-invalid={invalid}
-            className="min-h-96 font-mono text-base md:text-sm"
+            error={invalid}
+            autosize
+            minRows={20}
+            classNames={{ input: classes["editor"] }}
             onChange={(event) => set(event.target.value)}
           />
-        </div>
-        <section aria-label="プレビュー" className="min-w-0 rounded-md border p-3">
+        </Stack>
+        <Paper component="section" aria-label="プレビュー" withBorder p="sm" className={classes["preview"]}>
           {edit.language === "markdown" ? (
             <MarkdownPreview markdown={deferred} docId={docId} />
           ) : (
@@ -133,8 +128,8 @@ export const WholeFileEditor = ({ source, path, docId, markdown, edit }: Props) 
               onError={setError}
             />
           )}
-        </section>
+        </Paper>
       </div>
-    </div>
+    </Stack>
   );
 };

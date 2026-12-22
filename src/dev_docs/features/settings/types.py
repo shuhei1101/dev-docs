@@ -75,11 +75,12 @@ class TerminalConfig(BaseModel):
     clone: Path
     state_dir: Path
     log_dir: Path
+    # 画面が読み込む mdmark のバージョン（develop・タグ・commit の SHA）
+    mdmark_version: str
     port: int = 8781
     bind: str = "127.0.0.1"
     project_index: str = PROJECT_INDEX_DEFAULT
     leftover_sources: list[str] = Field(default_factory=list)
-    mdmark_version: str = "develop"
 
 
 class SettingsSourcesRequest(ApiModel):

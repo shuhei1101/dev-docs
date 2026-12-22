@@ -54,7 +54,7 @@ request:
     type: str
     required: true
     location: body
-    description: 対象の文書の ID。`add` は新しい文書の ID
+    description: 対象の文書の ID。`add` は新しい文書の ID（`rules` の `add` は画面が振った識別用の値で、project-index へ送信しない）
   - name: edits[].docKind
     type: str
     required: true
@@ -204,7 +204,7 @@ constraints:
   - item: 修正できるキー
     constraint: 'メタデータの種類は、メタデータの取得で `editable: true` の列（IF-155-28 の制約「列と文書のキーの対応」で元のキーへ戻せる列）だけ。`body` は、文書の取得が `edit` を返却する文書（IF-155-10 の制約「本文を編集できる文書」）の、`edit.blocks[].path`・`edit.titleBlock.path` か `@file` だけ。ほかのキーは 400 で断り、project-index へ送信しない'
   - item: 書き込みと削除への変換
-    constraint: '列のキーは共通のキー（IF-155-28 の制約「列と文書のキーの対応」）のまま、値も画面が送信したまま書き込みの操作に入れる。project-index の書き込みの API が、配信元の設定の行の `metadata` の対応で文書の実際のキーへ戻す（`{キー}[].{項目}` の列は、名前の配列から、残る要素の `main` などほかの項目を保った配列にする）。dev-docs は元のキーへ戻せる列かだけを確認し、戻せない列（入れ子のパス・絞り込み）は送信せずに 400 にする。`update` は `write_docs` の `update` 操作（`id`・`expected_version`・`set` に組み立てた最上位のキー）、`add` は `create` 操作（`id`・`kind`・`data`）、`delete` は `deletes[]`（`id`・`expectedVersion`）にし、`edits` の並び順で `writes`・`deletes` に入れる。`body` の変更は、項目のパスのキーを項目のパスのまま `update` 操作の `set` に入れ（`table` の項目は行の配列）、YAML の文書の `@file` は、編集を始めたときの文書の取得（`GET /sources/{source}/docs/{docPath}?ref={baseCommit}&id={docId}`）の `content` が文字列の文書（1 ファイル 1 文書）は書き換えた YAML の文字列のまま `replace` 操作（`id`・`expected_version`・`content`）にし、`content` が `null` の文書（管理用の YAML の `records` の行の文書）は書き換えた YAML を読み込んだ値を `replace` 操作（`id`・`expected_version`・`data`）にし、Markdown の文書の `@file` は `update` 操作の `set` の `@body` にする。YAML として読み込めない `@file` は送信せずに 400（`path` が `@file`、`reason` に行と列）にし、`records` の行の文書の `@file` で JSON の値にできない値（引用符の無い日付など）を持つものも送信せずに 400（`path` が `@file`）にする'
+    constraint: '列のキーは共通のキー（IF-155-28 の制約「列と文書のキーの対応」）のまま、値も画面が送信したまま書き込みの操作に入れる。project-index の書き込みの API が、配信元の設定の行の `metadata` の対応で文書の実際のキーへ戻す（`{キー}[].{項目}` の列は、名前の配列から、残る要素の `main` などほかの項目を保った配列にする）。dev-docs は元のキーへ戻せる列かだけを確認し、戻せない列（入れ子のパス・絞り込み）は送信せずに 400 にする。`update` は `write_docs` の `update` 操作（`id`・`expected_version`・`set` に組み立てた最上位のキー）、`add` は `create` 操作（`id`・`kind`・`data`。`rules` は、索引のエントリのスキーマが ID のキーを持たないため `id` を入れず、project-index が管理用の YAML の配列の末尾へ追加して `{パス}#{要素の番号}` の ID を付ける）、`delete` は `deletes[]`（`id`・`expectedVersion`）にし、`edits` の並び順で `writes`・`deletes` に入れる。`body` の変更は、項目のパスのキーを項目のパスのまま `update` 操作の `set` に入れ（`table` の項目は行の配列）、YAML の文書の `@file` は、編集を始めたときの文書の取得（`GET /sources/{source}/docs/{docPath}?ref={baseCommit}&id={docId}`）の `content` が文字列の文書（1 ファイル 1 文書）は書き換えた YAML の文字列のまま `replace` 操作（`id`・`expected_version`・`content`）にし、`content` が `null` の文書（管理用の YAML の `records` の行の文書）は書き換えた YAML を読み込んだ値を `replace` 操作（`id`・`expected_version`・`data`）にし、Markdown の文書の `@file` は `update` 操作の `set` の `@body` にする。YAML として読み込めない `@file` は送信せずに 400（`path` が `@file`、`reason` に行と列）にし、`records` の行の文書の `@file` で JSON の値にできない値（引用符の無い日付など）を持つものも送信せずに 400（`path` が `@file`）にする'
   - item: project-index への送信
     constraint: '`POST /sources/{source}/commits` を `Origin` を付けずに 1 回だけ呼ぶ。`writes`・`deletes`・`message`・`dryRun`・`baseCommit` を送信し、`branch`・`onReferenced` は送信しない（既定のブランチ・`fail`）'
   - item: 書き込みの API の待ち
@@ -914,6 +914,40 @@ flows:
       - 403 で、`errors` に r2 の変更の `key` と、`row` が読み取り専用である理由がある
       - リモートとワークツリーが変わらない
     test: test_error_when_read_only_kind
+  - name: 正常系（索引の行の追加・修正・削除）
+    summary: ID のキーを持たない索引のエントリの追加・修正・削除を、1 つのコミットにまとめる
+    setup:
+      - name: Mock
+        description: なし（テストの中で起動した project-index）
+      - name: 配信元
+        description: sample の索引の種類 `rule_index` のスキーマが ID のキーを持たず（ほかのキーを許可しない）、エントリが `docs/rule/a.yaml`・`docs/rule/b.yaml` の 2 件ある。`direct_commit.kinds` と端末の設定の `write_api_kinds` に `rule_index` がある
+      - name: 入力
+        description: '`docs/rule/c.yaml` の行の `add`（`docId` は `new-1`）・1 件目の `paths` の `update`・2 件目の `delete` と `message`'
+        notes: '`update`・`delete` の `docId` は、メタデータの取得の行の ID（`rules.yaml#0`・`rules.yaml#1`）'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as POST /_api/sources/{source}/commits
+        participant PI as project-index
+
+        C->>E: edits（rules の add・update・delete）, message
+        E->>PI: 1 件目の項目ごとのバージョンの取得
+        PI-->>E: itemVersions
+        E->>PI: POST /sources/sample/commits（create は id を持たない）
+        PI-->>E: 200 results・commit
+        E-->>C: 200 変更ごとの結果
+      ```
+
+      <!-- /map -->
+    expected:
+      - 200 で `applied` が `true`、`results` に 3 件の変更の `key` と `created`・`updated`・`deleted` がある
+      - リモートの `rules.yaml` のエントリが、`paths` を修正した `docs/rule/a.yaml`・追加した `docs/rule/c.yaml` の順の 2 件で、`docs/rule/b.yaml` が無い
+      - 追加したエントリが、`id` と `new-1` を持たない
+      - リモートのコミットが 1 つ増えている
+    test: test_normal_when_rules_edited
 refs:
   - to: API-155-1
     type: requires

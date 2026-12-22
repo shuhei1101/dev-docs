@@ -1,7 +1,9 @@
+import { rem } from "@mantine/core";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { type CSSProperties, useRef, useState } from "react";
 
+import classes from "@/features/docs/doc-view/doc-view-screen.module.css";
 import { DocMain } from "@/features/docs/doc-view/components/doc-main";
 import { DocSidebar } from "@/features/docs/doc-view/components/doc-sidebar";
 import { DocTabs } from "@/features/docs/doc-view/components/doc-tabs";
@@ -40,9 +42,9 @@ import { Topbar } from "@/shared/components/topbar/topbar";
 import { useLeaveGuard } from "@/shared/hooks/use-leave-guard";
 import { useScrollRestoration } from "@/shared/hooks/use-scroll-restoration";
 import { useShortcut } from "@/shared/hooks/use-shortcut";
+import { useColorSchemeToggle } from "@/shared/hooks/use-color-scheme-toggle";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 
-const NEXT_SCHEME = { system: "dark", dark: "light", light: "dark" } as const;
 
 type BaseDocument = { markdown: string; tableKeys: string[] } | null;
 
@@ -65,7 +67,7 @@ type SidePanel = NonNullable<DocViewSearch["panel"]>;
 export const DocViewScreen = () => {
   const params = useParams({ strict: false }) as {
     source: string;
-    _splat?: string;
+    _splat?: string | undefined;
   };
   const search = useSearch({ strict: false }) as DocViewSearch;
   const { source } = params;
@@ -91,14 +93,13 @@ export const DocViewScreen = () => {
   );
 
   const {
-    colorScheme,
     singleKeyShortcuts,
-    setColorScheme,
     sidebarOpen,
     sidebarWidth,
     setSidebarOpen,
     setSidebarWidth,
   } = usePreferencesStore();
+  const { colorScheme, toggle: toggleColorScheme } = useColorSchemeToggle();
   const commentCount = useCommentStore((state) => state.comments.length);
   const pendingEditCount = usePendingEdits(source).length;
   const navigate = useNavigate();
@@ -159,7 +160,7 @@ export const DocViewScreen = () => {
   );
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden">
+    <div className={classes["screen"]}>
       <SkipLink />
       <Topbar
         screen="doc-view"
@@ -177,9 +178,9 @@ export const DocViewScreen = () => {
         onCommentPanelToggle={() => setSidePanel("comments", search.panel !== "comments")}
         onPendingPanelToggle={() => setSidePanel("edits", search.panel !== "edits")}
         onSidebarOpen={() => open("drawer")}
-        onColorSchemeToggle={() => setColorScheme(NEXT_SCHEME[colorScheme])}
+        onColorSchemeToggle={toggleColorScheme}
       />
-      <div className="shrink-0 bg-background px-3">
+      <div className={classes["tabs"]}>
         <DocTabs
           tabs={doc.tabs}
           currentIndex={
@@ -190,22 +191,23 @@ export const DocViewScreen = () => {
           onEmptyTab={(tab) => setEmpty({ tab, path: doc.path })}
         />
       </div>
-      <div className="flex min-h-0 flex-1 px-4">
+      <div className={classes["columns"]}>
         {sidebarOpen ? (
           <>
             <div
               id="doc-sidebar"
               ref={sidebarRef}
               data-scroll-restoration-id="doc-sidebar"
-              style={{ width: sidebarWidth }}
-              className="hidden shrink-0 overflow-y-auto py-2 md:block"
+              // 幅は利用者がスプリッターで変えた値（CSS px）
+              style={{ "--doc-sidebar-width": rem(sidebarWidth) } as CSSProperties}
+              className={classes["sidebar"]}
             >
-              <div className="flex justify-end">
+              <div className={classes["sidebarHead"]}>
                 <SidebarToggle open onOpenChange={setSidebarOpen} />
               </div>
               {sidebar()}
             </div>
-            <div className="mr-3 hidden md:flex">
+            <div className={classes["resizer"]}>
               <SidebarResizer
                 width={sidebarWidth}
                 onWidthChange={setSidebarWidth}
@@ -213,14 +215,14 @@ export const DocViewScreen = () => {
             </div>
           </>
         ) : (
-          <div className="mr-3 hidden shrink-0 py-2 md:block">
+          <div className={classes["closedToggle"]}>
             <SidebarToggle open={false} onOpenChange={setSidebarOpen} />
           </div>
         )}
         <div
           id="doc-scroll"
           data-scroll-restoration-id="doc-body"
-          className="min-w-0 flex-1 overflow-y-auto"
+          className={classes["scroll"]}
         >
           <DocMain
             doc={doc}

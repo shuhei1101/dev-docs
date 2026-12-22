@@ -25,13 +25,14 @@ import type {
 import {
   getViewGetDocumentDefaultResponseMock,
   getViewGetDocumentResponseMock,
+  getViewGetFileResponseMock,
   getViewListRefsResponseMock,
   getViewPostPreviewResponseMock,
   getViewPutColumnsResponseMock,
   getViewSearchPageResponseMock
 } from './view.faker';
 
-export { getViewGetDocumentDefaultResponseMock, getViewGetDocumentResponseMock, getViewPostPreviewResponseMock, getViewSearchPageResponseMock, getViewListRefsResponseMock, getViewPutColumnsResponseMock } from './view.faker';
+export { getViewGetDocumentDefaultResponseMock, getViewGetDocumentResponseMock, getViewPostPreviewResponseMock, getViewGetFileResponseMock, getViewSearchPageResponseMock, getViewListRefsResponseMock, getViewPutColumnsResponseMock } from './view.faker';
 
 
 export const getViewGetDocumentDefaultMockHandler = (overrideResponse?: DocumentResponse | ((info: Parameters<HttpResponseResolver<{ source: string }>>[0]) => Promise<DocumentResponse> | DocumentResponse), options?: RequestHandlerOptions) => {
@@ -66,6 +67,19 @@ export const getViewPostPreviewMockHandler = (overrideResponse?: PreviewResponse
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getViewPostPreviewResponseMock(),
       { status: 200
+      })
+  }, options)
+}
+
+export const getViewGetFileMockHandler = (overrideResponse?: Blob | ((info: Parameters<HttpResponseResolver<{ source: string; path: string }>>[0]) => Promise<Blob> | Blob), options?: RequestHandlerOptions) => {
+  return http.get<{ source: string; path: string }>('*/_api/sources/:source/files/:path', async (info: Parameters<HttpResponseResolver<{ source: string; path: string }>>[0]) => {
+
+  const binaryBody = overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getViewGetFileResponseMock();
+    return new HttpResponse(binaryBody,
+      { status: 200,
+        headers: { 'Content-Type': 'application/octet-stream' }
       })
   }, options)
 }
@@ -109,6 +123,7 @@ export const getViewMock = () => [
   getViewGetDocumentDefaultMockHandler(),
   getViewGetDocumentMockHandler(),
   getViewPostPreviewMockHandler(),
+  getViewGetFileMockHandler(),
   getViewSearchPageMockHandler(),
   getViewListRefsMockHandler(),
   getViewPutColumnsMockHandler()

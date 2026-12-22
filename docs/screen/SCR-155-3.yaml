@@ -22,11 +22,11 @@ elements:
       - name: screen
         value: '`settings`'
       - name: colorScheme
-        value: ブラウザに保存した明暗（無ければ `system`）
+        value: ブラウザに保存した明暗（無ければ `auto`）
     position: 画面の上
     description: 画面名と明暗の切り替えだけを出す
     visible_when: 常時
-    action: 画面名のクリックで配信中の配信元の先頭のトップを開く。`colorSchemeToggle` で明暗を切り替え、ブラウザに保存する
+    action: 画面名のクリックで配信中の配信元の先頭のトップを開く。`colorSchemeToggle` で明暗を OS に従う → ライト → ダーク → OS に従うの順で切り替え、ブラウザに保存する
     action_ref: SCR-155-1#
   - name: 文書の画面に戻る
     kind: link
@@ -102,6 +102,7 @@ elements:
         - `rows`: `端末の設定の取得.sources[]`。`key` は行の位置、`values` は `id`・`config`（文字列の配列）・`status`
         - `features`: `count`・`columns`・`reorder` を追加する（`sort`・`pin`・`resize` は種類 `data` の既定。`filter` は付けない）
         - `state`: localStorage の `dev-docs:v2:settings:source-table-state` の値（無ければ指定しない）
+      見出しの行: 画面全体と一緒にスクロールするため、スクロールした後も見出しの行をトップバーの下端に留める（mdmark の `--mdmark-sticky-top` にトップバーの高さを指定する）
     narrow:
       action: horizontal_scroll
     table:

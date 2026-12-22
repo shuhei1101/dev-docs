@@ -2,7 +2,7 @@
 
 プラグインを入れ、global-setup で端末の設定と起動を用意して、/mcp につなぐ手順
 
-文書の MCP（検索・書き込み）だけを使用する端末は dev-docs を入れず、project-index だけを入れます（[project-indexを入れる](https://github.com/shuhei1101/project-index/blob/develop/docs/guide/project-index%E3%82%92%E5%85%A5%E3%82%8C%E3%82%8B.md)）。
+文書の MCP（検索・書き込み）だけを使用する端末は dev-docs を入れず、project-index だけを入れます（[Project Index を導入する](https://github.com/shuhei1101/project-index/blob/develop/docs/guide/%E5%B0%8E%E5%85%A5/guide-setup-install.yaml)）。
 画面で文書を参照する端末にだけ、project-index に加えて dev-docs を入れます。
 
 ## 前提

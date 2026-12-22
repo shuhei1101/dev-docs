@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -9,7 +9,7 @@ import type { DocumentEdit } from "@/shared/api/generated/model";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import { docEdit } from "@tests/helpers/fixtures";
 import { server } from "@tests/helpers/msw-server";
-import { createTestQueryClient } from "@tests/helpers/render";
+import { createTestQueryClient, renderWithTheme } from "@tests/helpers/render";
 
 const mount = vi.hoisted(() => vi.fn());
 
@@ -25,9 +25,9 @@ const lastMarkdown = () => rendered.at(-1) ?? "";
 beforeEach(() => {
   mount.mockReset();
   rendered.length = 0;
-  mount.mockImplementation((_element: unknown, options: { markdown: string }) => {
+  mount.mockImplementation((options: { markdown: string }) => {
     rendered.push(options.markdown);
-    return { update: vi.fn((markdown: string) => rendered.push(markdown)), destroy: vi.fn() };
+    return { update: vi.fn(({ markdown }: { markdown: string }) => rendered.push(markdown)), destroy: vi.fn() };
   });
   usePendingEditsStore.setState({ bySource: {}, baseCommitBySource: {} });
 });
@@ -35,7 +35,7 @@ beforeEach(() => {
 const renderEditor = (
   edit: DocumentEdit = docEdit() as unknown as DocumentEdit,
 ) =>
-  render(
+  renderWithTheme(
     <QueryClientProvider client={createTestQueryClient()}>
       <WholeFileEditor
         source="s"
@@ -70,7 +70,7 @@ test("test_whole_file_editor", async () => {
   await userEvent.type(editor, "title: n1{Enter}summary: 修正後の概要");
 
   expect(
-    (usePendingEditsStore.getState().bySource.s ?? []).map((item) =>
+    (usePendingEditsStore.getState().bySource["s"] ?? []).map((item) =>
       Object.keys(item.values),
     ),
   ).toEqual([["@file"]]);

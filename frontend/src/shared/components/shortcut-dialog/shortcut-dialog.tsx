@@ -1,12 +1,7 @@
+import { Group, Kbd, Modal, Stack, Text } from "@mantine/core";
+
+import classes from "@/shared/components/shortcut-dialog/shortcut-dialog.module.css";
 import { type ScreenId, shortcutsFor } from "@/shared/core/shortcuts";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/components/ui/dialog";
-import { Kbd } from "@/shared/components/ui/kbd";
 
 type Props = {
   open: boolean;
@@ -34,31 +29,29 @@ export const ShortcutDialog = ({
   screen,
   singleKey,
 }: Props) => (
-  <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent>
-      <DialogHeader>
-        <DialogTitle>キーボードのショートカット</DialogTitle>
-        <DialogDescription>この画面で使用できるキーです。</DialogDescription>
-      </DialogHeader>
-      <ul className="space-y-2">
-        {shortcutsFor(screen, singleKey).map(({ def, hotkeys }) => (
-          <li
-            key={def.id}
-            className="flex items-center justify-between gap-4 text-sm"
-          >
-            <span>{def.label}</span>
-            <span className="flex items-center gap-2">
-              {hotkeys.map((hotkey) => (
-                <span key={hotkey} className="flex items-center gap-0.5">
-                  {display(hotkey).map((key) => (
-                    <Kbd key={key}>{key}</Kbd>
-                  ))}
-                </span>
-              ))}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </DialogContent>
-  </Dialog>
+  <Modal
+    opened={open}
+    onClose={() => onOpenChange(false)}
+    title="キーボードのショートカット"
+  >
+    <Text size="sm" c="dimmed" mb="md">
+      この画面で使用できるキーです。
+    </Text>
+    <Stack component="ul" gap="xs" className={classes["list"]}>
+      {shortcutsFor(screen, singleKey).map(({ def, hotkeys }) => (
+        <Group key={def.id} component="li" justify="space-between" wrap="nowrap" gap="md">
+          <Text size="sm">{def.label}</Text>
+          <Group gap="xs" wrap="nowrap">
+            {hotkeys.map((hotkey) => (
+              <Group key={hotkey} gap="xs" wrap="nowrap">
+                {display(hotkey).map((key) => (
+                  <Kbd key={key}>{key}</Kbd>
+                ))}
+              </Group>
+            ))}
+          </Group>
+        </Group>
+      ))}
+    </Stack>
+  </Modal>
 );

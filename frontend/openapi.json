@@ -275,6 +275,75 @@
         }
       }
     },
+    "/_api/sources/{source}/files/{path}": {
+      "get": {
+        "tags": [
+          "view"
+        ],
+        "summary": "Get File",
+        "description": "本文の画像を返却し、見つからなかったときは何が無いかを追加した 404 にする。",
+        "operationId": "view-get_file",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ref"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ファイルのバイト列（`Content-Type` は project-index の応答のもの）",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/_api/sources/{source}/search": {
       "get": {
         "tags": [
@@ -1228,6 +1297,13 @@
               }
             ],
             "title": "Kindtitle"
+          },
+          "itemAnchors": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Itemanchors"
           }
         },
         "type": "object",

@@ -17,7 +17,7 @@ import {
   usePendingEditsStore,
 } from "@/shared/stores/pending-edits-store";
 
-export type CommitVariables = { dryRun: boolean; message?: string };
+export type CommitVariables = { dryRun: boolean; message?: string | undefined };
 
 /** 編集中の変更の直コミット。コミットした後（衝突してブランチに残した後も）に編集中の変更を空にし、メタデータと文書を再取得する */
 export const useCommitEdits = (source: string) => {

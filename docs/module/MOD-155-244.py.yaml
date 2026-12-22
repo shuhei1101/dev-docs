@@ -9,7 +9,7 @@ data_models:
     container: features/convert/schema_node.py
     usecase: 共通
     role: DTO
-    summary: 種類のスキーマの 1 つの定義（最上位・`properties` の子・`items`）を包み、`title`・`x-heading`・`x-shape`・`x-key`・`x-hidden`・`properties`・`items` を既定値つきで返却する
+    summary: 種類のスキーマの 1 つの定義（最上位・`properties` の子・`items`）を包み、`title`・`x-heading`・`x-shape`・`x-key`・`x-hidden`・`properties`・`items` を既定値つきで返却し、Markdown と定めた値かを判定する
     description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。変換の markdown.py と画面の API の edit.py が、スキーマの辞書を直接 `get` せずにこの型を参照する。定義が辞書でないとき（`true` など）も空の定義として扱い、変換を失敗にしない。'
     properties:
       - name: raw
@@ -17,6 +17,12 @@ data_models:
         type: PlainMapping
         access: 公開
         description: 包んだ定義そのもの。書き換えない
+      - name: others
+        title: 同じ項目のほかの定義
+        type: tuple[PlainMapping, ...]
+        access: 公開
+        default: ()
+        description: 親の定義の `allOf` の要素と `additionalProperties` から見つけた、同じ項目の `raw` 以外の定義。Markdown と定めた値かの判定にのみ使用し、見出し・列名・表し方には使用しない
     methods:
       - name: of
         title: 定義から作る
@@ -140,7 +146,7 @@ data_models:
         returns:
           type: dict[str, SchemaNode]
           description: '`properties` が無いか辞書でなければ空。辞書でない子の定義は空の定義'
-        process: 1. `mapping_of(raw.get("properties"))` のキーごとに、値を定義から作る（`of`）で包んだ辞書を返却する
+        process: 1. `mapping_of(raw.get("properties"))` のキーごとに、子の定義の引き当て（`child`）の結果を値にした辞書を返却する
         unit_tests:
           - name: test_properties
             case: 正常
@@ -168,8 +174,10 @@ data_models:
             description: '`properties` のキー'
         returns:
           type: SchemaNode
-          description: 無ければ空の定義
-        process: 1. `of(mapping_of(raw.get("properties")).get(key))` を返却する
+          description: '`properties` に無ければ `raw` が空の定義'
+        process: |-
+          1. `mapping_of(raw.get("properties")).get(key)` を、定義から作る（`of`）と同じ規則で子の `raw` にする
+          2. 同じ項目の全ての定義（Markdown と定めた値か（`is_markdown`）の 1 と同じ並び）ごとに、`properties` にキーがあればその値、無ければ `additionalProperties` の値を取り出し、辞書のもの（1 で `raw` にしたものを除く）を子の `others` にして返却する
       - name: element
         title: 配列の要素の定義
         kind: メソッド
@@ -178,7 +186,9 @@ data_models:
         returns:
           type: SchemaNode
           description: 無ければ空の定義
-        process: 1. `of(raw.get("items"))` を返却する
+        process: |-
+          1. `raw.get("items")` を、定義から作る（`of`）と同じ規則で要素の `raw` にする
+          2. 同じ項目の全ての定義ごとの `items` のうち、辞書のもの（1 で `raw` にしたものを除く）を要素の `others` にして返却する
       - name: without_heading
         title: 見出しの指定を除外した定義
         kind: メソッド
@@ -187,7 +197,7 @@ data_models:
         returns:
           type: SchemaNode
           description: '`raw` を複製して `x-heading` を `None` にした定義。元の定義は書き換えない'
-        process: '1. `{**raw, "x-heading": None}` を包んだ定義を返却する'
+        process: '1. `{**raw, "x-heading": None}` を `raw` にし、`others` を引き継いだ定義を返却する'
       - name: get
         title: そのほかのキーの値
         kind: メソッド
@@ -204,10 +214,43 @@ data_models:
           type: PlainValue
           description: 無ければ `None`
         process: 1. `raw.get(key)` を返却する
+      - name: is_markdown
+        title: Markdown と定めた値か
+        kind: メソッド
+        summary: 同じ項目の定義のどれかの `contentMediaType` が `MARKDOWN_MEDIA_TYPE` かを返却する（`property`）
+        scope: public
+        returns:
+          type: bool
+          description: 定義が無い値は `False`
+        process: |-
+          1. 同じ項目の全ての定義（`raw`・`others` と、それぞれの `allOf` の要素のうち辞書のもの。入れ子の `allOf` を含む）を並べる
+          2. どれか 1 つでも `contentMediaType` が `MARKDOWN_MEDIA_TYPE` なら `True` を返却する
+        unit_tests:
+          - name: test_is_markdown
+            case: 正常
+            summary: 定義そのものの宣言
+            condition: '`{contentMediaType: text/markdown}`・`{contentMediaType: text/html}`・`{type: string}`・`{}`'
+            mock: なし
+            expected: '`True`・`False`・`False`・`False`'
+          - name: test_is_markdown_when_all_of
+            case: 正常
+            summary: allOf の要素の宣言
+            condition: '`allOf` の要素が `properties.items.items.properties.body` に `contentMediaType: text/markdown` を持ち、最上位が `properties` を持たないスキーマ・最上位の同じ位置の `body` が `{title: 本文}` のみのスキーマ・宣言が入れ子の `allOf` にあるスキーマで、`child("items").element.child("body")`'
+            mock: なし
+            expected: どれも `True`。`title_or("body")` は、最上位に `title` がある場合のみ `本文` で、ほかは `body`
+          - name: test_is_markdown_when_additional_properties
+            case: 正常
+            summary: additionalProperties の宣言
+            condition: '`additionalProperties` が `{title: 本文, contentMediaType: text/markdown}`、`properties` が `{a: {type: string}}` のスキーマの `child("補足")` と `child("a")`、`additionalProperties: false` のスキーマの `child("補足")`'
+            mock: なし
+            expected: '`True`・`False`・`False`。`child("補足").title_or("補足")` は `補足`'
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `is_markdown`・`others` | Markdown・`contentMediaType`・`allOf`・`additionalProperties`・定義 | edit.py の `_scalar_type`（定義の `contentMediaType` から編集の部品の種類を選ぶ）、共通の schema_check.py（スキーマの検証） | 既存の `SchemaNode` を広げる。`_scalar_type` は `enum` を含む編集の部品の種類を返却し、編集の仕様は変えないため置き換えない |
+    | `_with_all_of`・`_definitions`・`_node` | `allOf`・定義・入れ子・`definition` | 該当なし（`allOf` をたどる処理が無い） | 別途新規作成。`child`・`element`・`is_markdown` が同じ定義の並びを使用するため、並べる処理と包む処理を 1 か所に保つ |
+    | `MARKDOWN_MEDIA_TYPE` | `text/markdown`・`MEDIA_TYPE` | edit.py の `MARKDOWN_MEDIA_TYPE` | 既存を移す。変換は画面の API を参照できないため、edit.py が参照している schema_node.py へ配置する。判定フローチャート『設定値の置き場所』の結果は定数モジュールで、schema_node.py を、スキーマの定義のキーと値を扱う定数の配置先とする。値の意味は `SchemaNode` の判定と一体で、使用する 2 ファイルは既に schema_node.py を参照しているため、この定数のみを持つファイルには分けない |
     | 型 `SchemaNode`（スキーマの定義からキーを既定値つきで取り出す） | スキーマ・`properties`・`title`・`x-heading`・`x-shape`・`x-hidden`・`Schema`・`sub` | markdown.py の `_is_hidden`・`_child_heading`・`sub_of`（内部）、edit.py の `_title_of`・`_is_string_schema`・`_element_properties`（内部）、絞り込みの fields.py（使用できる項目の列挙で `properties`・`items` をたどる）、共通の schema_check.py（スキーマの検証） | 既存を広げる。markdown.py と edit.py の内部の関数が `title`・`properties` の既定値を別々に持つため、この型に集めて両方が使用する。edit.py は既に変換の markdown.py を参照しているため、変換の下に配置する。fields.py は `.get(…) or <リテラル>` を持たず、schema_check.py は jsonschema へ指定する検証で役割が違うため置き換えない |
 tags:
   - name: topic:スキーマ
@@ -218,3 +261,10 @@ tags:
   - name: topic:本文
   - name: action:編集
   - name: topic:既定値
+constants:
+  - name: MARKDOWN_MEDIA_TYPE
+    title: Markdown の値の宣言
+    container: features/convert/schema_node.py
+    usecase: 共通
+    summary: 値が Markdown の本文であることを表す `contentMediaType` の値。スキーマの定義と、画面の API の edit.py が参照する
+    value: '`"text/markdown"`'

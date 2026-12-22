@@ -7,12 +7,12 @@ import logging
 import re
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
-from typing import ClassVar, Literal
+from typing import ClassVar, Literal, override
 
 from pydantic import Field, TypeAdapter, ValidationError, model_validator
 
 from dev_docs.features.convert.service import ConvertService
-from dev_docs.features.metadata.metadata import KIND_SPECS, key_mapping
+from dev_docs.features.metadata.metadata import KIND_SPECS, RULE_INDEX_KIND, key_mapping
 from dev_docs.features.view.edit import WHOLE_FILE_PATH, body_item_paths
 from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.client import ProjectIndexClient, problem_errors
@@ -199,14 +199,17 @@ class EditsRejectedError(DevDocsError):
     problem_title: str | None = None
 
     @property
+    @override
     def name(self) -> str:
         """problem+json の title と type の末尾。"""
         return self.problem_title or type(self).__name__
 
+    @override
     def http_status(self) -> int:
         """problem+json の状態コード。"""
         return self.status_code
 
+    @override
     def details(self) -> PlainDict:
         """problem+json の `errors[]`（値の無い項目は除く）。"""
         return {
@@ -382,7 +385,11 @@ def to_operations(
                     set=values,
                 )
             )
+        elif edit.doc_kind == RULE_INDEX_KIND:
+            # 索引の行の追加: エントリは ID のキーを持たないため、`id` を指定せず、送信の本文にも出さない
+            writes.append(models.CreateOp(op="create", kind=edit.doc_kind, data=values))
         else:
+            # 用語集の行の追加: 入力した ID の文書を作る
             writes.append(
                 models.CreateOp(op="create", id=edit.doc_id, kind=edit.doc_kind, data=values)
             )

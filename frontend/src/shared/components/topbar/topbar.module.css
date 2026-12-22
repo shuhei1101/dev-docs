@@ -1,0 +1,169 @@
+/* 操作の文言・開閉の印は md（62em）以上だけに出し、md 未満はアイコンだけにして 1 行に収める */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  height: var(--mantine-topbar-height);
+  padding: 0 var(--mantine-spacing-xs);
+  border-bottom: rem(1px) solid var(--mantine-color-default-border);
+  background-color: var(--mantine-color-body);
+
+  @media (min-width: $mantine-breakpoint-md) {
+    gap: var(--mantine-spacing-xs);
+    padding: 0 var(--mantine-spacing-sm);
+  }
+}
+
+/* 操作は縮めず、配信元・リビジョンのボタンだけを縮めて名前を省略記号で省略する（全文はメニューと読み上げの名前に出る） */
+.topbar > *,
+.actions > * {
+  flex-shrink: 0;
+}
+
+.topbar > .shrinkable {
+  flex-shrink: 1;
+  min-width: rem(44px);
+}
+
+.inner {
+  min-width: 0;
+}
+
+/* 狭い幅のアイコンだけのボタンは左右の余白を詰める */
+.compact {
+  @mixin smaller-than $mantine-breakpoint-md {
+    padding-inline: rem(6px);
+  }
+}
+
+.home {
+  display: flex;
+  min-width: rem(24px);
+  min-height: rem(24px);
+  align-items: center;
+  gap: rem(6px);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 狭い幅はアイコンだけにし、名前は読み上げにだけ残す */
+.homeName {
+  @mixin smaller-than $mantine-breakpoint-md {
+    position: absolute;
+    width: rem(1px);
+    height: rem(1px);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* 狭い幅ではアイコンだけを出し、文字と開閉の印を隠す */
+.wideOnly {
+  @mixin smaller-than $mantine-breakpoint-md {
+    display: none;
+  }
+}
+
+.iconSection {
+  margin: 0;
+
+  @media (min-width: $mantine-breakpoint-md) {
+    margin-inline-end: rem(6px);
+  }
+}
+
+.collapsibleSection {
+  @mixin smaller-than $mantine-breakpoint-md {
+    &[data-position="right"] {
+      display: none;
+    }
+
+    &[data-position="left"] {
+      margin: 0;
+    }
+  }
+}
+
+.sourceLabel {
+  min-width: 0;
+  max-width: rem(64px);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+
+  @media (min-width: $mantine-breakpoint-md) {
+    max-width: rem(120px);
+  }
+}
+
+.refLabel {
+  min-width: 0;
+  max-width: rem(160px);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+
+  @mixin smaller-than $mantine-breakpoint-md {
+    display: none;
+  }
+}
+
+/* Button のラベルは flex のため、省略記号は中の要素で出す */
+.truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu {
+  max-width: calc(100% - var(--mantine-spacing-md));
+}
+
+/* 長い名前の行は、メニューの幅の中で省略記号つきで省略する（全文は title に出る） */
+.itemLabel {
+  min-width: 0;
+}
+
+.scrollMenu {
+  max-height: rem(384px);
+  overflow-y: auto;
+}
+
+.mono {
+  display: block;
+  overflow: hidden;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.commit {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+
+.subject {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 右側の操作のまとまりを右端に寄せる */
+.actions {
+  margin-left: auto;
+
+  /* 狭い幅はコメントの件数の桁が増えても収まるよう、操作の間を詰める */
+  @mixin smaller-than $mantine-breakpoint-md {
+    gap: 0;
+  }
+}

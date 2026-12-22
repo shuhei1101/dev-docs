@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import posixpath
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
@@ -29,6 +30,8 @@ OTHER_GROUP = "その他"
 FOLDER_GROUP_BY = "@folder"
 # メタデータの文字列のタグを `{接頭辞}:` の値でまとめる `group_by` の頭
 TAG_PREFIX_GROUP_BY = "tags."
+# 主題のタグを指す共通のキー
+MAIN_TAGS_KEY = "main_tags"
 INDEX_FILE = "index.yaml"
 GLOB_CHARS = ("*", "?", "[")
 
@@ -90,9 +93,20 @@ def _columns(rows: Mapping[str, DocumentRow], kind: str) -> Mapping[str, str]:
     return row.metadata if row is not None else {}
 
 
+def _tag_titles(value: PlainValue) -> list[PlainValue]:
+    """主題のタグの値を、最初の `:` までの接頭辞を除いた名前の並びにする。"""
+    tags = value if isinstance(value, list) else [value]
+    # 接頭辞の無いタグはそのまま残し、値が無いか、接頭辞の後ろが空のタグは除く
+    titles = [str(tag).split(":", 1)[-1] for tag in tags if tag]
+    return [title for title in titles if title]
+
+
 def _group_value(document: IndexedDocument, key: str, columns: Mapping[str, str]) -> PlainValue:
     """`group_by` の値を、共通のキー・対応付けた列・文書の YAML の項目のパスの順で取得する。"""
-    # 共通のキー: project-index が組み立てた文書のメタデータから取得する
+    # 主題のタグの共通のキー: 文書のメタデータの値から接頭辞を除く
+    if key == MAIN_TAGS_KEY:
+        return _tag_titles(document.metadata.get(key))
+    # ほかの共通のキー: project-index が組み立てた文書のメタデータから取得する
     if key in METADATA_KEYS:
         return document.metadata.get(key)
     # 行の metadata で対応付けたキー: 対応付けた列から取得する
@@ -102,6 +116,9 @@ def _group_value(document: IndexedDocument, key: str, columns: Mapping[str, str]
     except InvalidArgumentError:
         # 項目のパスが誤っている: 値なしとして扱う
         value = None
+    # 行の metadata で主題のタグに対応付けた項目のパス: 値から接頭辞を除く
+    if path == columns.get(MAIN_TAGS_KEY):
+        return _tag_titles(value)
     # `tags.{接頭辞}` で項目のパスの値が無い: メタデータの文字列のタグのうち
     # `{接頭辞}:` で始まるものの、最初の `:` より後ろの値を並べる
     if value is None and key.startswith(TAG_PREFIX_GROUP_BY):
@@ -112,6 +129,15 @@ def _group_value(document: IndexedDocument, key: str, columns: Mapping[str, str]
         # 値が空のタグ（`{接頭辞}:` だけ）は group にしない
         return [value for value in values if value]
     # それ以外: 項目のパスの値（無ければ「その他」に入る）
+    return value
+
+
+def _folder_depth(spec: PlainMapping) -> int | None:
+    """`auto.folder_depth`（group の階層の数の上限）を取得する。1 以上の整数でなければ `None`。"""
+    value = spec.get("folder_depth")
+    # bool は int の派生のため、整数として扱わない
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        return None
     return value
 
 
@@ -137,7 +163,7 @@ def _auto(
     if not group_by:
         return [_link(document) for document in found]
     if group_by == FOLDER_GROUP_BY:
-        return folder_items(found, rows=rows)
+        return folder_items(found, rows=rows, depth=_folder_depth(spec))
     buckets: dict[str, list[NavItem]] = {}
     for document in found:
         value = _group_value(document, str(group_by), _columns(rows, document.kind))
@@ -172,14 +198,42 @@ class _Folder:
     """フォルダのグループ化の木の 1 階層。"""
 
     pages: list[IndexedDocument] = field(default_factory=list)
+    # このフォルダの直下にある `index.yaml` の文書（階層の上限で入った深いフォルダのものは含めない）
+    index_pages: list[IndexedDocument] = field(default_factory=list)
     children: dict[str, _Folder] = field(default_factory=dict)
 
 
-def _folder_parts(document: IndexedDocument, rows: Mapping[str, DocumentRow]) -> tuple[str, ...]:
-    """文書が属する、行の `paths` の起点からのフォルダの並びを返却する。"""
+def _file_path(document: IndexedDocument) -> str | None:
+    """フォルダ分けに使用するファイルのパス（管理用の YAML の行の文書は本文のファイル）を返却する。"""
+    return document.path if document.record_index is None else document.body_path
+
+
+def _common_folders(documents: Sequence[IndexedDocument]) -> dict[str, PurePosixPath]:
+    """管理用の YAML の行ごとに、本文のファイルの全てに共通する最も深いフォルダを返却する。"""
+    parents: dict[str, list[str]] = {}
+    for document in documents:
+        if document.record_index is not None and document.body_path is not None:
+            parent = PurePosixPath(document.body_path).parent.as_posix()
+            parents.setdefault(document.kind, []).append(parent)
+    return {kind: PurePosixPath(posixpath.commonpath(paths)) for kind, paths in parents.items()}
+
+
+def _folder_parts(
+    document: IndexedDocument,
+    rows: Mapping[str, DocumentRow],
+    common_folders: Mapping[str, PurePosixPath],
+) -> tuple[str, ...]:
+    """文書が属する、起点からのフォルダの並びを返却する。"""
+    # 管理用の YAML の行の文書: 同じ行の文書に共通するフォルダを起点にする
+    if document.record_index is not None:
+        if document.body_path is None:
+            return ()
+        body_path = PurePosixPath(document.body_path)
+        return body_path.relative_to(common_folders[document.kind]).parts[:-1]
     row = rows.get(document.kind)
-    if document.record_index is not None or row is None:
+    if row is None:
         return ()
+    # ファイル 1 つが 1 文書: 該当する glob のワイルドカードより前のフォルダを起点にする
     path = PurePosixPath(document.path)
     for pattern in row.paths:
         if not path.full_match(pattern):
@@ -194,11 +248,8 @@ def _folder_parts(document: IndexedDocument, rows: Mapping[str, DocumentRow]) ->
 
 
 def _folder_nav(folder: _Folder) -> list[NavItem]:
-    """1 階層を、page（`index.yaml` が先頭）・入れ子の group（フォルダ名の順）の順の項目にする。"""
-    pages = sorted(
-        folder.pages,
-        key=lambda d: (PurePosixPath(d.path).name != INDEX_FILE, page_path(d)),
-    )
+    """1 階層を、page（直下の `index.yaml` が先頭）・入れ子の group（フォルダ名の順）の順の項目にする。"""
+    pages = [*sorted(folder.index_pages, key=page_path), *sorted(folder.pages, key=page_path)]
     groups = [
         NavItem(kind="group", title=name, items=_folder_nav(folder.children[name]))
         for name in sorted(folder.children)
@@ -207,15 +258,30 @@ def _folder_nav(folder: _Folder) -> list[NavItem]:
 
 
 def folder_items(
-    documents: Sequence[IndexedDocument], *, rows: Mapping[str, DocumentRow]
+    documents: Sequence[IndexedDocument],
+    *,
+    rows: Mapping[str, DocumentRow],
+    depth: int | None = None,
 ) -> list[NavItem]:
-    """`auto` が選んだ文書を、行の `paths` の起点からのフォルダごとの入れ子の `group` にする。"""
+    """`auto` が選んだ文書を、起点からのフォルダごとの入れ子の `group` にする。
+
+    `depth` は起点から数えて作る `group` の階層の数の上限で、`None` なら制限しない。
+    """
     root = _Folder()
+    common_folders = _common_folders(documents)
     for document in documents:
+        parts = _folder_parts(document, rows, common_folders)
+        # 上限より深いフォルダの文書は、上限の階層の group に入れる
+        kept = parts[:depth]
         node = root
-        for part in _folder_parts(document, rows):
+        for part in kept:
             node = node.children.setdefault(part, _Folder())
-        node.pages.append(document)
+        file_path = _file_path(document)
+        is_index = file_path is not None and PurePosixPath(file_path).name == INDEX_FILE
+        if is_index and kept == parts:
+            node.index_pages.append(document)
+        else:
+            node.pages.append(document)
     return _folder_nav(root)
 
 

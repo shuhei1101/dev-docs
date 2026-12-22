@@ -1,0 +1,96 @@
+# TP-155-1 の TL-7（lint）の全件実行（回したコードの commit: fef625d）
+
+Using CPython 3.14.3
+Creating virtual environment at: .venv
+   Building dev-docs @ file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-ci-uv-cache-without-wheels
+      Built dev-docs @ file:///home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-ci-uv-cache-without-wheels
+Installed 65 packages in 290ms
+All checks passed!
+174 files already formatted
+0 errors, 0 warnings, 0 notes
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 83 files, 232 dependencies.
+------------------------------------
+
+dev_docs の層 KEPT (5 ignored imports)
+
+Contracts: 1 kept, 0 broken.
+Validating marketplace manifest: /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-ci-uv-cache-without-wheels/.claude-plugin/marketplace.json
+
+⚠ Found 3 warnings:
+
+  ❯ description: No marketplace description provided. Adding a description helps users understand what this marketplace offers
+  ❯ plugins[0] plugin.json → version: No version specified. Consider adding a version following semver (e.g., "1.0.0")
+  ❯ plugins[0] plugin.json → author: No author information provided. Consider adding author details for plugin attribution
+
+ℹ Advice (does not change the verdict):
+
+  ❯ /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-ci-uv-cache-without-wheels/README.md: This README has no line that installs "dev-docs" from a marketplace. Add the install line, which works in one step on Claude Code 2.1.275 or later. In it, replace <owner>/<repo> with the repository that holds the marketplace.
+      /plugin install dev-docs --marketplace <owner>/<repo>
+
+✔ Validation passed with warnings
+
+> lint
+> eslint frontend tests/unit/frontend tests/integration/frontend eslint.config.js
+
+
+Oops! Something went wrong! :(
+
+ESLint: 6.4.0.
+
+ESLint couldn't find a configuration file. To set up a configuration file for this project, please run:
+
+    eslint --init
+
+ESLint looked for configuration files in /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-ci-uv-cache-without-wheels/frontend and its ancestors. If it found none, it then looked in your home directory.
+
+If you think you already have a configuration file or if you need more help, please stop by the ESLint chat room: https://gitter.im/eslint/eslint
+
+
+> typecheck
+> node node_modules/typescript-native/bin/tsc --noEmit -p frontend/tsconfig.json
+
+node:internal/modules/cjs/loader:1459
+  throw err;
+  ^
+
+Error: Cannot find module '/home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-ci-uv-cache-without-wheels/node_modules/typescript-native/bin/tsc'
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1456:15)
+    at defaultResolveImpl (node:internal/modules/cjs/loader:1066:19)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1071:22)
+    at Module._load (node:internal/modules/cjs/loader:1242:25)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+
+Node.js v24.14.0
+exit=1
+
+# npm の依存が worktree に無く npm run lint・npm run typecheck が失敗したため、npm ci の後にその 2 つを回し直した
+
+> lint
+> eslint frontend tests/unit/frontend tests/integration/frontend eslint.config.js
+
+lint=0
+
+> typecheck
+> node node_modules/typescript-native/bin/tsc --noEmit -p frontend/tsconfig.json
+
+tc=0

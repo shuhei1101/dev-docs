@@ -29,7 +29,7 @@ flows:
       - '`/` と `/sample/docs/doc-1` が 200 で、本文がビルドの `index.html`、`Content-Type` が `text/html`、`Cache-Control` が `no-cache`'
       - '`/assets/{JS のファイル}` が 200 で、本文がそのファイル、`Content-Type` が JavaScript、`Cache-Control` が `immutable` を含む'
       - '`/_api/sources/sample/docs` は画面ではなく文書の取得の JSON を返却する'
-      - '`index.html` の `<head>` に `<meta name="mdmark-version" content="develop">` がある（端末の設定に `mdmark_version` が無いときの既定）'
+      - '`index.html` の `<head>` に `<meta name="mdmark-version" content="{mdmark-version.ini の 1 行目のタグ}">` がある（端末の設定に `mdmark_version` が無いときの既定）'
     test: test_normal
   - name: 正常系（mdmark のバージョンを固定する）
     summary: 端末の設定の `mdmark_version` の値を、`index.html` の `mdmark-version` の `<meta>` に入れて返却する
@@ -167,7 +167,7 @@ constraints:
   - item: OpenAPI
     constraint: APIのスキーマに含めない
   - item: mdmark のバージョン
-    constraint: 画面のパスに返却する `index.html` の `<head>` に、端末の設定の `mdmark_version`（無ければ `develop`）を `<meta name="mdmark-version" content="{値}">` で 1 つ入れる。画面はこの値で mdmark の読み込み先を組み立てる。ビルドの `index.html` のファイルは書き換えない
+    constraint: 画面のパスに返却する `index.html` の `<head>` に、端末の設定の `mdmark_version`（無ければ `mdmark-version.ini` の 1 行目のタグ）を `<meta name="mdmark-version" content="{値}">` で 1 つ入れる。画面はこの値で mdmark の読み込み先を組み立てる。ビルドの `index.html` のファイルは書き換えない
     decided_by: CFG-155-2#settings[mdmark_version]
 test_file: tests/integration/server/test_serve_screen.py
 notes:

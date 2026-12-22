@@ -8,7 +8,7 @@ components:
     container: features/docs/doc-view/components/doc-breadcrumb.tsx
     usecase: 文書を参照する
     role: 部品
-    summary: '`{配信元の ID}` / `{タブ名}` / `{外側の group}` / … / `{内側の group}` / `{文書の名前}` を shadcn/ui の `Breadcrumb` で並べる（group は `active.groups` の順）。配信元とタブだけをリンクにする。文書の無いタブを選んでいれば `{配信元の ID}` / `{そのタブ名}` だけを並べ、タブ名をリンクにしない末尾の項目（`aria-current="page"`）にする。`active.listed` が false なら `{配信元の ID}` / `{kindTitle}` / `{docName}`（`kindTitle` が null なら `{配信元の ID}` / `{docName}`）を並べ、配信元だけをリンクにする'
+    summary: '`{配信元の ID}` / `{タブ名}` / `{外側の group}` / … / `{内側の group}` / `{文書の名前}` を Mantine の `Breadcrumbs` で並べる（リンクは `AnchorLink`、リンクにしない項目は `Text`）（group は `active.groups` の順）。配信元とタブだけをリンクにする。文書の無いタブを選んでいれば `{配信元の ID}` / `{そのタブ名}` だけを並べ、タブ名をリンクにしない末尾の項目（`aria-current="page"`）にする。`active.listed` が false なら `{配信元の ID}` / `{kindTitle}` / `{docName}`（`kindTitle` が null なら `{配信元の ID}` / `{docName}`）を並べ、配信元だけをリンクにする'
     props:
       - name: source
         type: string
@@ -72,3 +72,7 @@ tags:
   - name: topic:パンくず
 test_files:
   - tests/unit/frontend/src/features/docs/doc-view/components/doc-breadcrumb.test.tsx
+refs:
+  - to: MOD-427-10
+    type: change_together
+    when: '`classes` のクラスの参照を変えるときに、doc-breadcrumb.module.css のクラスと突き合わせる。'

@@ -6,6 +6,8 @@ import { InitialLoading } from "@/app/initial-loading";
 import { AppProviders } from "@/app/providers";
 import { createQueryClient } from "@/app/query-client";
 import { createAppRouter } from "@/app/router";
+import "@mantine/core/styles.layer.css";
+import "@mantine/notifications/styles.layer.css";
 import "@/shared/styles/index.css";
 
 const queryClient = createQueryClient();

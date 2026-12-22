@@ -11,12 +11,12 @@ export type MissingDescription = {
 
 export type MissingContext = {
   /** リビジョンの一覧の `defaultRef` */
-  defaultRef?: string;
+  defaultRef?: string | undefined;
   /** 端末の設定の取得のその配信元の `config` */
-  configs?: string[];
+  configs?: string[] | undefined;
   /** URL の配信元の ID と開こうとしたリビジョン（説明の文言に入れる） */
-  source?: string;
-  ref?: string;
+  source?: string | undefined;
+  ref?: string | undefined;
 };
 
 /** 文書の取得の 404 の `missing` を、見出し・説明・詳細の行にする */

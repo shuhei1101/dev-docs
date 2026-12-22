@@ -9,7 +9,11 @@ import httpx
 import pytest
 
 from dev_docs.features.view import document as document_module
-from dev_docs.features.view.document import get_document, not_found_fields
+from dev_docs.features.view.document import (
+    collect_foreign_sources,
+    get_document,
+    not_found_fields,
+)
 from dev_docs.features.view.types import DocumentResponse, NavItem
 from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.shared.errors import (
@@ -20,7 +24,7 @@ from dev_docs.shared.errors import (
 )
 from dev_docs.shared.plain_value import PlainDict, PlainValue
 
-from ...conftest import RULE_SCHEMA, FakeIndex, config_json, doc_json
+from ...conftest import RULE_SCHEMA, FakeIndex, config_json, doc_json, problem_json
 
 if TYPE_CHECKING:
     from dev_docs.main import Handlers
@@ -651,3 +655,188 @@ def test_get_document_when_edit_other_ref(
     # 検証
     assert response.edit is None
     assert not any(item.url.path == "/settings/sources" for item in fake_index.requests)
+
+
+# 本文の `body` を持つ文書の行のスキーマ
+BODY_SCHEMA: PlainDict = {
+    "title": "rule",
+    "type": "object",
+    "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "body": {"type": "string", "title": "本文"},
+    },
+    "required": ["id", "name"],
+}
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
+
+
+def _serve_other(fake_index: FakeIndex, source: str, documents: list[PlainDict]) -> None:
+    """偽物の project-index に、リンク先にする配信元と既定のリビジョンの文書を配置する。"""
+    fake_index.configs[source] = config_json(source)
+    fake_index.docs[source] = {None: documents}
+
+
+def test_collect_foreign_sources(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """配信元をまたぐ `id:` の配信元（正常系）。"""
+    # 準備
+    fake_index.sources = [
+        {"id": "sample", "status": "serving"},
+        {"id": "plain", "status": "serving"},
+        {"id": "other", "status": "serving"},
+    ]
+    _serve(fake_index, [doc_json("a", "docs/a.yaml")])
+    _serve_other(fake_index, "plain", [doc_json("p1", "docs/p1.yaml")])
+    _serve_other(fake_index, "other", [doc_json("o1", "docs/o1.yaml")])
+    value: PlainDict = {
+        "body": '[P](id:plain/p1) と click A "id:other/o1" と [N](id:no-such/n1) と [S](id:a)'
+    }
+    # 実行
+    result = asyncio.run(collect_foreign_sources(make_handlers(), "sample", value))
+    # 検証
+    assert sorted(result) == ["other", "plain"]
+    assert [document.id for document in result["plain"].documents] == ["p1"]
+    assert [
+        request.url.params.get("ref")
+        for request in fake_index.requests
+        if request.url.path == "/sources/plain/docs"
+    ] == [None]
+
+
+def test_collect_foreign_sources_when_none(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """配信元をまたぐ `id:` が無い（正常系）。"""
+    # 準備
+    value: PlainDict = {"body": "[S](id:a)"}
+    # 実行
+    result = asyncio.run(collect_foreign_sources(make_handlers(), "sample", value))
+    # 検証
+    assert result == {}
+    assert fake_index.requests == []
+
+
+def test_collect_foreign_sources_when_failed(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """リンク先の配信元の取得に失敗する（異常系）。"""
+    # 準備
+    fake_index.sources = [
+        {"id": "sample", "status": "serving"},
+        {"id": "plain", "status": "serving"},
+        {"id": "other", "status": "serving"},
+    ]
+    _serve_other(fake_index, "plain", [doc_json("p1", "docs/p1.yaml")])
+    _serve_other(fake_index, "other", [doc_json("o1", "docs/o1.yaml")])
+    fake_index.responses[("GET", "/sources/other/docs")] = (
+        404,
+        problem_json(404, "RefNotFoundError", missing="ref", value="develop"),
+    )
+    value: PlainDict = {"body": "[P](id:plain/p1) と [O](id:other/o1)"}
+    # 実行
+    result = asyncio.run(collect_foreign_sources(make_handlers(), "sample", value))
+    # 検証
+    assert sorted(result) == ["plain"]
+
+
+def test_get_document_when_foreign_link_and_image(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """配信元をまたぐリンクと本文の画像（正常系）。"""
+    # 準備
+    fake_index.sources = [
+        {"id": "sample", "status": "serving"},
+        {"id": "plain", "status": "serving"},
+    ]
+    document = doc_json(
+        "a",
+        "docs/a.yaml",
+        data={"id": "a", "name": "A", "body": "[P](id:plain/p1) と ![x](./x.png)"},
+    )
+    fake_index.configs["sample"] = config_json(
+        "sample", documents=[{"id": "rules", "paths": ["docs/*.yaml"], "schema": BODY_SCHEMA}]
+    )
+    fake_index.docs["sample"] = {None: [document], COMMIT: [document], "main": [document]}
+    fake_index.configs["plain"] = config_json("plain")
+    plain_document = doc_json("p1", "docs/p1.yaml")
+    fake_index.docs["plain"] = {None: [plain_document], COMMIT: [plain_document]}
+    fake_index.refs_results = _refs("main", {"main": COMMIT})
+    # 実行
+    response = _get(make_handlers(), "docs/a", ref="main")
+    # 検証
+    assert response.markdown is not None
+    assert "[P](/plain/docs/p1.yaml)" in response.markdown
+    assert f"![x](/_api/sources/sample/files/docs/x.png?ref={COMMIT})" in response.markdown
+
+
+def test_get_document_when_image_not_git(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """Git 管理外の配信元の本文の画像（正常系）。"""
+    # 準備
+    document = doc_json("a", "docs/a.yaml", data={"id": "a", "name": "A", "body": "![x](./x.png)"})
+    fake_index.configs["sample"] = config_json(
+        "sample",
+        documents=[{"id": "rules", "paths": ["docs/*.yaml"], "schema": BODY_SCHEMA}],
+        git=False,
+    )
+    fake_index.docs["sample"] = {None: [document]}
+    # 実行
+    response = _get(make_handlers(), "docs/a")
+    # 検証
+    assert response.markdown is not None
+    assert "![x](/_api/sources/sample/files/docs/x.png)" in response.markdown
+
+
+def test_get_document_when_converter_foreign_link(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """変換スクリプトが組み立てた別の配信元へのリンク（正常系）。"""
+    # 準備
+    fake_index.sources = [
+        {"id": "sample", "status": "serving"},
+        {"id": "plain", "status": "serving"},
+    ]
+    _serve(
+        fake_index,
+        [doc_json("a", "docs/a.yaml", data={"id": "a", "name": "A", "related": ["plain/p1"]})],
+        documents=[
+            {
+                "id": "rules",
+                "paths": ["docs/*.yaml"],
+                "schema": BODY_SCHEMA,
+                "converter": "c",
+            }
+        ],
+    )
+    _serve_other(fake_index, "plain", [doc_json("p1", "docs/p1.yaml")])
+    fake_index.details["sample", "docs/a.yaml"] = {"markdown": "[plain/p1](id:plain/p1)\n"}
+    # 実行
+    response = _get(make_handlers(), "docs/a")
+    # 検証
+    assert response.markdown == "[plain/p1](/plain/docs/p1.yaml)\n"
+
+
+def test_get_document_when_item_anchors(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """変換スクリプトを使用する文書の項目の見出し（正常系）。"""
+    # 準備
+    schema: PlainDict = {
+        "title": "rule",
+        "type": "object",
+        "properties": {"items": {"type": "array", "x-shape": "sections", "x-key": "name"}},
+    }
+    data: PlainDict = {"id": "a", "name": "A", "items": [{"id": "step-01", "name": "手順"}]}
+    _serve(
+        fake_index,
+        [doc_json("a", "docs/a.yaml", data=data)],
+        documents=[{"id": "rules", "paths": ["docs/*.yaml"], "schema": schema, "converter": "c"}],
+    )
+    fake_index.details["sample", "docs/a.yaml"] = {"markdown": "## 手順\n"}
+    # 実行
+    response = _get(make_handlers(), "docs/a")
+    # 検証
+    assert response.item_anchors == {"step-01": "手順"}

@@ -1,0 +1,59 @@
+id: MOD-427-5
+title: 画面 / 共通 / router-link.tsx
+lead: Mantine の文中のリンク・ボタン・アイコンのボタン・ナビゲーションの項目を、型つきの TanStack Router のリンクにする部品を受け持ち、共通の router-link.tsx を修正するときに参照する。
+components:
+  - name: AnchorLink
+    title: 文中のリンク
+    kind: コンポーネント
+    container: shared/components/router-link/router-link.tsx
+    usecase: 共通
+    role: 部品
+    summary: Mantine の `Anchor` を `createLink` で TanStack Router のリンクにする（`to`・`params`・`search` の型を保つ）
+    description: '`component={Link}` は `to`・`params`・`search` の型を失うため、`createLink` で型つきのリンクにする。props は Mantine の部品の props と、`<a>` の属性（`color`・`style` を除く）と `ref`'
+    unit_tests:
+      - name: test_router_links
+        case: 正常
+        summary: リンクの行き先
+        condition: 'メモリの履歴のルーターで `AnchorLink`・`ButtonLink`・`NavLinkLink` を `to="/$source"`・`params={{source: "app"}}` で描く'
+        mock: なし（メモリの履歴のルーター）
+        expected: どれも `href="/app"` の `<a>` で、押すとルーターの場所が `/app` になる
+  - name: ButtonLink
+    title: ボタンの見た目のリンク
+    kind: コンポーネント
+    container: shared/components/router-link/router-link.tsx
+    usecase: 共通
+    role: 部品
+    summary: Mantine の `Button`（`component="a"`）を `createLink` で TanStack Router のリンクにする（`to`・`params`・`search` の型を保つ）
+  - name: ActionIconLink
+    title: アイコンだけのボタンの見た目のリンク
+    kind: コンポーネント
+    container: shared/components/router-link/router-link.tsx
+    usecase: 共通
+    role: 部品
+    summary: Mantine の `ActionIcon`（`component="a"`）を `createLink` で TanStack Router のリンクにする（`to`・`params`・`search` の型を保つ）
+  - name: UnstyledLink
+    title: 見た目を持たないリンク
+    kind: コンポーネント
+    container: shared/components/router-link/router-link.tsx
+    usecase: 共通
+    role: 部品
+    summary: Mantine の `UnstyledButton`（`component="a"`）を `createLink` で TanStack Router のリンクにする（`to`・`params`・`search` の型を保つ）
+  - name: NavLinkLink
+    title: ナビゲーションの項目のリンク
+    kind: コンポーネント
+    container: shared/components/router-link/router-link.tsx
+    usecase: 共通
+    role: 部品
+    summary: Mantine の `NavLink`（`component="a"`）を `createLink` で TanStack Router のリンクにする（`to`・`params`・`search` の型を保つ）
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `AnchorLink`・`ButtonLink`・`ActionIconLink`・`UnstyledLink`・`NavLinkLink` | `Link`・`createLink`・リンクの部品 | TanStack Router の `Link`（Mantine の見た目を持たない）。Mantine の `component={Link}`（`to` の型を失う） | 別に新規作成する。見た目の部品ごとに 1 つのリンクにし、トップバー・サイドバー・パンくず・見つからない画面・表のセルで使用する |
+tags:
+  - name: tool:mantine
+  - name: tool:tanstack-router
+  - name: topic:部品
+  - name: topic:リンク
+test_files:
+  - tests/unit/frontend/src/shared/components/router-link/router-link.test.tsx

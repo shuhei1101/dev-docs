@@ -4,8 +4,10 @@ import { useState } from "react";
 import { expect, test } from "vitest";
 
 import { DocSidebar } from "@/features/docs/doc-view/components/doc-sidebar";
+import sidebarClasses from "@/features/docs/doc-view/components/doc-sidebar.module.css";
 import { group, page } from "@tests/helpers/fixtures";
 import { renderInRouter } from "@tests/helpers/render";
+import { defined } from "@tests/helpers/defined";
 
 test("test_doc_sidebar", async () => {
   const tab = {
@@ -104,7 +106,7 @@ test("test_doc_sidebar_when_group_toggled", async () => {
   await userEvent.click(b);
 
   expect(b).toHaveAttribute("aria-expanded", "true");
-  expect(screen.getByRole("link", { name: "B1" })).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: "B1" })).toBeInTheDocument();
 });
 
 test("test_doc_sidebar_when_current_changed", async () => {
@@ -115,7 +117,7 @@ test("test_doc_sidebar_when_current_changed", async () => {
   await userEvent.click(screen.getByRole("button", { name: "移動" }));
 
   expect(b).toHaveAttribute("aria-expanded", "true");
-  expect(screen.getByRole("link", { name: "C" })).toHaveAttribute("aria-current", "page");
+  expect(await screen.findByRole("link", { name: "C" })).toHaveAttribute("aria-current", "page");
 });
 
 test("test_doc_sidebar_when_changed_in_group", async () => {
@@ -131,7 +133,7 @@ test("test_doc_sidebar_when_nested", async () => {
   const nested = (titles: string[]): unknown =>
     titles.length === 0
       ? page("Deep", "deep.md")
-      : { ...group(titles[0], []), items: [nested(titles.slice(1))] };
+      : { ...group(defined(titles[0]), []), items: [nested(titles.slice(1))] };
   const tab = { title: "設計書", active: true, items: [nested(["L1", "L2", "L3", "L4"])] };
 
   renderInRouter(<DocSidebar tab={tab as never} source="s" currentPath="deep.md" search={{}} />);
@@ -192,8 +194,8 @@ test("test_doc_sidebar_when_long_name", async () => {
 
   const groupName = await screen.findByText(longGroup);
   const pageName = screen.getByText(longPage);
-  expect(groupName).toHaveClass("truncate");
+  expect(groupName).toHaveClass(defined(sidebarClasses["groupLabel"]));
   expect(groupName).toHaveAttribute("title", longGroup);
-  expect(pageName).toHaveClass("truncate");
+  expect(pageName).toHaveClass(defined(sidebarClasses["pageLabel"]));
   expect(pageName).toHaveAttribute("title", longPage);
 });

@@ -40,11 +40,12 @@ test.describe("Results", () => {
     expect(await axeViolations(page)).toEqual([]);
   });
 
-  // 検索欄は combobox で、結果の一覧と選んでいる結果を指し、↓ で結果を選ぶ（正常系）
+  // 検索欄は combobox で、結果がある間は展開した状態にし、結果の一覧と選んでいる結果を指し、↓ で結果を選ぶ（正常系）
   test("results_keyboard", async ({ page }) => {
     await openStory(page, "docs-searchdialog--results");
     await expect(dialog(page).getByRole("status")).toHaveText("2 件（リビジョン develop）");
     const input = dialog(page).getByRole("combobox");
+    await expect(input).toHaveAttribute("aria-expanded", "true");
     await expect(input).toHaveAttribute("aria-controls", /.+/);
     await expect(input).toHaveAttribute("aria-activedescendant", /.+/);
     const first = await input.getAttribute("aria-activedescendant");
@@ -103,7 +104,7 @@ test.describe("ExcludedCount", () => {
     await expect(dialog(page).getByRole("option")).toHaveCount(2);
     await expect(
       dialog(page).getByRole("switch", { name: "配信元の設定で検索から除外した文書も含める" }),
-    ).toHaveAttribute("aria-checked", "false");
+    ).not.toBeChecked();
     expect(await axeViolations(page)).toEqual([]);
   });
 });
@@ -115,7 +116,7 @@ test.describe("IncludeExcluded", () => {
     const options = dialog(page).getByRole("option");
     await expect(
       dialog(page).getByRole("switch", { name: "配信元の設定で検索から除外した文書も含める" }),
-    ).toHaveAttribute("aria-checked", "true");
+    ).toBeChecked();
     await expect(options).toHaveCount(3);
     await expect(dialog(page).getByRole("status")).toHaveText("3 件（リビジョン develop）");
     await expect(options.filter({ hasText: "検索から除外" })).toHaveCount(1);
@@ -126,10 +127,12 @@ test.describe("IncludeExcluded", () => {
   // スイッチは Tab で移り、Space で切り替える（正常系）
   test("include_excluded_keyboard", async ({ page }) => {
     await openStory(page, "docs-searchdialog--excluded-count");
+    // 開いたときに検索欄へ移るフォーカスを待ってから、スイッチへ移す
+    await expect(dialog(page).getByRole("combobox")).toBeFocused();
     const toggle = dialog(page).getByRole("switch", { name: "配信元の設定で検索から除外した文書も含める" });
     await toggle.focus();
     await page.keyboard.press("Space");
-    await expect(toggle).toHaveAttribute("aria-checked", "true");
+    await expect(toggle).toBeChecked();
   });
 });
 
@@ -166,7 +169,8 @@ test.describe("ManyResults", () => {
     const options = dialog(page).getByRole("option");
     await expect(options).toHaveCount(30);
     await expect(options.first()).toContainText("一致 42 行");
-    const list = dialog(page).locator("[cmdk-list]");
+    // 一覧の外側の、結果をスクロールする領域
+    const list = dialog(page).getByRole("listbox", { name: "検索の結果" }).locator("..");
     const scrollable = await list.evaluate(
       (element) => element.scrollHeight > element.clientHeight,
     );

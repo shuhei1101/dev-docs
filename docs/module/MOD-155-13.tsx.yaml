@@ -64,7 +64,7 @@ components:
         type: () => void
         required: true
         description: 差分の帯で比較をやめたとき
-    description: 文書の中身は、文書のヘッダー（タイトルはページのタイトル。無ければ `doc.name`。種類は `active.listed` ならタブ名、そうでなければ `doc.kindTitle` で、null なら出さない）、`doc.diff` とリビジョンの一覧があるときの差分の帯、`doc.conversionError` があれば変換の失敗、無ければ本文の順に出す
+    description: 文書の中身は、文書のヘッダー（タイトルはページのタイトル。無ければ `doc.name`。種類は `active.listed` ならタブ名、そうでなければ `doc.kindTitle` で、null なら出さない）、`doc.diff` とリビジョンの一覧があるときの差分の帯、`doc.conversionError` があれば変換の失敗、無ければ本文の順に出す。編集中（`editMode` がある）は文書のヘッダーに `editing` を指定する
     unit_tests:
       - name: test_doc_main
         case: 正常
@@ -103,3 +103,7 @@ tags:
   - name: topic:差分
   - name: topic:パンくず
   - name: topic:タブ
+refs:
+  - to: MOD-427-13
+    type: change_together
+    when: '`classes` のクラスの参照を変えるときに、doc-main.module.css のクラスと突き合わせる。'

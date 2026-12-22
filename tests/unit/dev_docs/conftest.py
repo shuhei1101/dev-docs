@@ -115,12 +115,16 @@ def problem_json(status: int, error: str, detail: str = "", **keys: PlainValue) 
     }
 
 
+# project-index の失敗の応答の `Content-Type`
+PROBLEM_JSON = "application/problem+json"
+
 # 偽物の project-index が 404 で返却する例外の名前（見つからないものごと）
 NOT_FOUND_ERRORS: dict[str, str] = {
     "source": "UnknownSourceError",
     "not_served": "SourceNotServedError",
     "ref": "RefNotFoundError",
     "doc": "DocumentNotFoundError",
+    "file": "SourceFileNotFoundError",
 }
 
 
@@ -174,7 +178,8 @@ class FakeIndex:
     `docs` は配信元 → リビジョン（`None` は既定）→ 文書の並び、
     `details` は（配信元・パス）→ 文書の取得に追加する値（`markdown`・`content`・`failure`・`document`）、
     `unreadable` は配信元 → YAML として読み込めないファイル（文書の取得の `conversionError`）、
-    `responses` は（メソッド・パス）→（ステータス・本文）の上書き。
+    `responses` は（メソッド・パス）→（ステータス・本文）の上書き、
+    `files` は（配信元・パス・リビジョン（`None` は既定））→（中身・`Content-Type`）。
     """
 
     configs: dict[str, PlainDict] = field(default_factory=dict)
@@ -194,12 +199,17 @@ class FakeIndex:
         }
     )
     responses: dict[tuple[str, str], tuple[int, PlainValue]] = field(default_factory=dict)
+    files: dict[tuple[str, str, str | None], tuple[bytes, str]] = field(default_factory=dict)
     refused: bool = False
     requests: list[httpx.Request] = field(default_factory=list)
 
     def _not_found(self, missing: str, value: str) -> httpx.Response:
         error = NOT_FOUND_ERRORS[missing]
-        return httpx.Response(404, json=problem_json(404, error, missing=missing, value=value))
+        return httpx.Response(
+            404,
+            json=problem_json(404, error, missing=missing, value=value),
+            headers={"Content-Type": PROBLEM_JSON},
+        )
 
     def _default_ref(self, source: str) -> str:
         return "develop" if self.configs[source]["_git"] else ""
@@ -302,6 +312,21 @@ class FakeIndex:
             return httpx.Response(200, json={"id": parts[3], "folder": "/talks", "body": text})
         if parts[2] == "search":
             return httpx.Response(200, json=self.search_results)
+        if parts[2] == "files":
+            file = "/".join(parts[3:])
+            found = self.files.get((source, file, ref))
+            if found is None:
+                return self._not_found("file", file)
+            content, media_type = found
+            return httpx.Response(
+                200,
+                content=content,
+                headers={
+                    "Content-Type": media_type,
+                    "X-Content-Type-Options": "nosniff",
+                    "Content-Security-Policy": "sandbox",
+                },
+            )
         if self.refs_results:
             return httpx.Response(200, json=self.refs_results)
         git = self.configs[source]["_git"]
@@ -373,7 +398,10 @@ class FakeIndex:
             status, body = override
             if isinstance(body, str):
                 return httpx.Response(status, text=body)
-            return httpx.Response(status, json=body)
+            # project-index の失敗の本文（`type` を持つ）は problem+json で返却する
+            is_problem = isinstance(body, dict) and "type" in body
+            headers = {"Content-Type": PROBLEM_JSON} if is_problem else None
+            return httpx.Response(status, json=body, headers=headers)
         parts = path.strip("/").split("/")
         if parts == ["sources"]:
             return httpx.Response(200, json={"sources": self.sources})
@@ -416,6 +444,7 @@ def make_terminal_config(tmp_path: Path) -> Callable[..., TerminalConfig]:
             "clone": tmp_path / "clone",
             "state_dir": state_dir,
             "log_dir": state_dir / "logs",
+            "mdmark_version": "v0.16.0",
         }
         values.update(overrides)
         return TerminalConfig.model_validate(values)

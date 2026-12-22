@@ -37,8 +37,8 @@ components:
       - 比較元は、本文と同じく最初の見出し 1 を除き、比較元の `tableKeys` で `columns` の隠す列を書き込んでから `baseMarkdown` に指定する
       - 列の出し入れは `useColumnPersistence` が返却する関数を `onColumnsChange` に指定して保存する
       - コメントの配置先のこの文書のコメント（`id`・`body` の並び）が変わったら、描き終えた本文で `reloadComments()` を呼んでマーカーを再描画する（パネルの修正・削除と、mdmark の追加・修正・削除のどれも同じ経路）
-      - 本文のクリックを取得し、同じ配信元の文書への相対リンクは、`document.bodyPath` があればそれを、無ければ `document.path` を基準に解決して `navigate`（`rev` を保つ）、外の URL は `target="_blank" rel="noopener"` で開く
-      - 描き終えたら、ルーターが持つ本文の領域（`data-scroll-restoration-id="doc-body"`）の位置（`useElementScrollRestoration`）が今の位置より下なら、その位置へもう一度戻す。ルーターは描いた直後に戻すが、本文は mdmark が描き終えるまで高さが無いので、戻る・進むで位置が 0 になる。文書ごとに 1 回だけ戻す
+      - 本文のクリックを取得し（mdmark が Mermaid の `click` のノードを変えた `a[href]` を含む）、スキームを持たないリンクは、`document.bodyPath` があればそれを、無ければ `document.path` を基準に `/{document.source}/` の下で解決する。解決したパスが `/_api/` で始まれば何もしない。それ以外は、先頭のセグメントを遷移先の配信元、残りを文書のパスにして `navigate` する。リンクの `#` 以降は、デコードして `hash` に指定する（デコードできない値は、そのまま指定する）。遷移先の配信元が `document.source` と同じなら `rev`・`base` を保ち、違えば付けない。外の URL は `target="_blank" rel="noopener"` で開く
+      - 描き終えた後の表示位置（スクロール位置の復元と、項目の見出しへの移動）は、`useBodyPosition` に任せる
       - mdmark に指定する文書のタイトル（`docTitle`）は、`nav` の開いている page の名前、無ければ `document.name` にする
       - mdmark の `commentStore` はコメントのストアへつなぐ（`docId` は `{source}@{ref}:{path}`。`update`・`remove` はストアの `update(id, body)`・`remove(id)`）
     unit_tests:
@@ -84,6 +84,30 @@ components:
         condition: ルーターが本文の領域の位置 400 を持ち、本文を描き終える
         mock: mdmark（`mount` を記録する偽物）・`useElementScrollRestoration`（400 を返却する偽物）
         expected: 本文の領域の `scrollTop` が 400
+      - name: test_doc_body_when_foreign_link
+        case: 正常
+        summary: 別の配信元の文書へのリンク
+        condition: '`source` が `s` の文書の本文の `/plain/docs/p1.yaml` を押す（`rev` が `v1`、`base` が `v0`）'
+        mock: mdmark（本文にリンクを描く偽物）
+        expected: ルーターの位置が `/plain/docs/p1.yaml`（`rev`・`base` が無い）になり、ページは再読み込みしない
+      - name: test_doc_body_when_api_link
+        case: 正常
+        summary: 画面の API のパス
+        condition: 本文の `/_api/sources/s/files/a.png` を押す
+        mock: mdmark（本文にリンクを描く偽物）
+        expected: ルーターの位置が変わらない
+      - name: test_doc_body_when_link_hash
+        case: 正常
+        summary: リンクの `#` 以降を引き継ぐ
+        condition: 本文の `./c.yaml#items%5B%E6%89%8B%E9%A0%86%5D` を押す（`rev` が `v1`）
+        mock: mdmark（本文にリンクを描く偽物）
+        expected: ルーターの位置が `/s/c.yaml?rev=v1` で、`location.hash` が `items[手順]`
+      - name: test_doc_body_when_link_hash_malformed
+        case: 正常
+        summary: デコードできない `#` 以降を持つリンク
+        condition: 本文の `./c.yaml#100%` を押す
+        mock: mdmark（本文にリンクを描く偽物）
+        expected: ルーターの位置が `/s/c.yaml` で、`location.hash` が `100%`
 refs:
   - to: SCR-155-1
     item: elements[本文]
@@ -93,8 +117,19 @@ refs:
     item: elements[列の表示のメニュー]
     type: requires
     when: 列の表示のメニューの扱いを変えるときに、文書の画面の振る舞いと突き合わせる。
+  - to: MOD-427-9
+    type: change_together
+    when: '`classes` のクラスの参照を変えるときに、doc-body.module.css のクラスと突き合わせる。'
+  - to: MOD-473-2
+    type: requires
+    when: 描き終えた後の表示位置の扱いを変える際に、本文の表示位置のフックと突き合わせる。
 notes:
   補足: リンク・列の表示・コメントを画面とつなぐ。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `decodeHash` | `decodeURIComponent`・デコード・hash | このファイルの `onClick` にある `decodeURIComponent` の呼び出し（配信元とパス） | 別途新規作成。配信元とパスは不正な値を例外にし、`#` 以降は不正な値をそのまま使用するため、扱いが違う |
+    | `NO_ANCHORS` | 空のオブジェクト・`NO_`・`EMPTY` | `use-mdmark-element.ts` の `NO_EVENTS` | 別途新規作成。空の既定値だが型と意味が違う |
 tags:
   - name: topic:文書
     main: true

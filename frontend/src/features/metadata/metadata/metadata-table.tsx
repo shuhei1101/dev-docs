@@ -1,8 +1,9 @@
-import { Link } from "@tanstack/react-router";
+import { ActionIcon, Alert, Code, Group, Paper, Stack, Text, Tooltip } from "@mantine/core";
 import { Info, Trash2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 
+import classes from "@/features/metadata/metadata/metadata-table.module.css";
 import type {
   MdmarkCellEditDetail,
   MdmarkRowAddDetail,
@@ -13,13 +14,6 @@ import type {
   MdmarkTableState,
 } from "@/shared/adapters/mdmark";
 import type { MetadataColumn, MetadataKind, MetadataRow } from "@/shared/api/generated/model";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
-import { Button } from "@/shared/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/components/ui/tooltip";
 import { useCellContainers, useMdmarkElement } from "@/shared/hooks/use-mdmark-element";
 import {
   type PendingEdit,
@@ -27,6 +21,7 @@ import {
   usePendingEditsStore,
 } from "@/shared/stores/pending-edits-store";
 import { createTableStateStore } from "@/shared/stores/table-state-store";
+import { AnchorLink } from "@/shared/components/router-link/router-link";
 
 type CellValue = string | string[];
 type EditKind = PendingEdit["kind"];
@@ -39,6 +34,15 @@ const ID_TITLE = "ID";
 const EMPTY_ID_MESSAGE = "ID を入力してください";
 const INVALID_ID_MESSAGE = "ID は英小文字・数字・ハイフンで入力してください";
 const DUPLICATE_ID_MESSAGE = "この ID は使用されています。別の ID を入力してください";
+
+/** 行の追加で ID を入力しない種類（索引のエントリは ID のキーを持たない） */
+const RULES_KIND = "rules";
+/** 索引の行の追加で、行のキーの入力欄を使用して入力する列 */
+const RULE_COLUMN = "rule";
+const RULE_TITLE = "規約";
+const EMPTY_RULE_MESSAGE = "規約を入力してください";
+/** 索引の追加の変更の `docId`（`new-{番号}`） */
+const NEW_RULE_ID = /^new-(\d+)$/;
 
 const DIRTY_CLASS = "is-dirty";
 const DELETED_CLASS = "is-deleted";
@@ -58,6 +62,35 @@ const fromText = (column: MetadataColumn, text: string): CellValue =>
         .filter((item) => item !== "")
     : text;
 
+/** 編集中の追加の変更と重ならない、索引の追加の変更の `docId` */
+const nextRuleId = (adds: PendingEdit[]): string => {
+  const used = adds.map((edit) => Number(NEW_RULE_ID.exec(edit.docId)?.[1] ?? 0));
+  return `new-${String(Math.max(0, ...used) + 1)}`;
+};
+
+/** 行の追加の入力行に、列の入力欄を配置するか（索引の規約は、行のキーの入力欄で入力する） */
+const hasAddInput = (kindId: string, column: MetadataColumn): boolean =>
+  column.editable && !(kindId === RULES_KIND && column.key === RULE_COLUMN);
+
+/** 索引の行の追加で入力した規約の検査（空白だけの規約を空と同じ誤りにする） */
+const validateRule = ({ key }: { key: string }): string | null =>
+  key.trim() === "" ? EMPTY_RULE_MESSAGE : null;
+
+/** 追加の変更の `docId` と列の値（索引は、行のキーの入力欄の値を規約にする） */
+const addedValues = (
+  kind: MetadataKind,
+  adds: PendingEdit[],
+  { key, values: texts }: { key: string; values: Record<string, string> },
+): { docId: string; values: Record<string, CellValue> } => {
+  const isRule = kind.id === RULES_KIND;
+  const values: Record<string, CellValue> = isRule ? { [RULE_COLUMN]: key.trim() } : {};
+  for (const column of kind.columns) {
+    const text = texts[column.key] ?? "";
+    if (column.editable && text.trim() !== "") values[column.key] = fromText(column, text);
+  }
+  return { docId: isRule ? nextRuleId(adds) : key, values };
+};
+
 const normalize = (text: string): string => text.normalize("NFKC").toLowerCase();
 
 /** 行の名前に使用する列（種類が持つ最初の列） */
@@ -72,15 +105,13 @@ export const rowLabel = (kind: MetadataKind, row: MetadataRow): string => {
 
 /** 配信していない種類の案内 */
 const KindNotServed = ({ kind }: { kind: MetadataKind }) => (
-  <Alert>
-    <Info />
-    <AlertTitle>{kind.title}を配信していません</AlertTitle>
-    <AlertDescription>
-      <p>
-        配信元の設定（<code>project-index.yaml</code>）に次の行を追加すると、一覧に表示されます。
-      </p>
-      <pre className="mt-2 overflow-x-auto rounded bg-muted p-2 font-mono text-xs">{kind.hint}</pre>
-    </AlertDescription>
+  <Alert icon={<Info aria-hidden="true" />} title={`${kind.title}を配信していません`}>
+    <Stack gap="xs">
+      <Text size="sm">
+        配信元の設定（<Code>project-index.yaml</Code>）に次の行を追加すると、一覧に表示されます。
+      </Text>
+      <Code block>{kind.hint}</Code>
+    </Stack>
   </Alert>
 );
 
@@ -170,7 +201,7 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
   useEffect(() => {
     takenIds.current = new Set([...kind.rows.map((row) => row.id), ...adds.map((e) => e.docId)]);
   });
-  const validateKey = useCallback((key: string): string | null => {
+  const validateKey = useCallback(({ key }: { key: string }): string | null => {
     if (!NEW_ID_PATTERN.test(key)) return INVALID_ID_MESSAGE;
     if (takenIds.current.has(key)) return DUPLICATE_ID_MESSAGE;
     return null;
@@ -183,9 +214,9 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
         title: column.label,
         pinned: index === 0,
         editable: column.editable,
-        ...(column.editable ? {} : { addInput: false }),
+        ...(hasAddInput(kind.id, column) ? {} : { addInput: false }),
         ...(column.key === "path"
-          ? { render: (_value: unknown, row: MdmarkTableRow) => containerOf(row.key, column.key) }
+          ? { render: ({ row }: { row: MdmarkTableRow }) => containerOf(row.key, column.key) }
           : {}),
       })),
       ...(kind.canDelete
@@ -195,12 +226,12 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
               title: "操作",
               sortable: false,
               addInput: false,
-              render: (_value: unknown, row: MdmarkTableRow) => containerOf(row.key, ACTIONS_COLUMN),
+              render: ({ row }: { row: MdmarkTableRow }) => containerOf(row.key, ACTIONS_COLUMN),
             },
           ]
         : []),
     ],
-    [kind.columns, kind.canDelete, containerOf],
+    [kind.id, kind.columns, kind.canDelete, containerOf],
   );
 
   const features = useMemo<MdmarkTableFeatures>(
@@ -209,16 +240,19 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
       reorder: {},
       ...(kind.canAdd
         ? {
-            add: {
-              keyTitle: ID_TITLE,
-              emptyKeyMessage: EMPTY_ID_MESSAGE,
-              duplicateKeyMessage: DUPLICATE_ID_MESSAGE,
-              validateKey,
-            },
+            add:
+              kind.id === RULES_KIND
+                ? { keyTitle: RULE_TITLE, emptyKeyMessage: EMPTY_RULE_MESSAGE, validateKey: validateRule }
+                : {
+                    keyTitle: ID_TITLE,
+                    emptyKeyMessage: EMPTY_ID_MESSAGE,
+                    duplicateKeyMessage: DUPLICATE_ID_MESSAGE,
+                    validateKey,
+                  },
           }
         : {}),
     }),
-    [kind.canAdd, validateKey],
+    [kind.id, kind.canAdd, validateKey],
   );
 
   // 表の状態は種類を描き始めるときに 1 回だけ代入する
@@ -248,23 +282,19 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
     }, baseCommit);
   };
 
-  const add = ({ key, values: texts }: MdmarkRowAddDetail) => {
-    const values: Record<string, CellValue> = {};
-    for (const column of kind.columns) {
-      const text = texts[column.key] ?? "";
-      if (column.editable && text.trim() !== "") values[column.key] = fromText(column, text);
-    }
+  const add = (detail: MdmarkRowAddDetail) => {
+    const { docId, values } = addedValues(kind, adds, detail);
     upsert(source, {
-      key: `${kind.id}:${key}:add`,
+      key: `${kind.id}:${docId}:add`,
       kind: kindId,
       op: "add",
-      docId: key,
+      docId,
       docKind: kind.createKind ?? "",
       expectedVersion: null,
       docPath: null,
       values,
       before: {},
-      label: `${kind.title}: ${toText(Object.values(values)[0]) || key}`,
+      label: `${kind.title}: ${toText(Object.values(values)[0]) || docId}`,
     }, baseCommit);
   };
 
@@ -306,21 +336,23 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
   if (error !== null) return <TableLoadFailed error={error} />;
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <Stack gap="xs" className={classes["root"]}>
       {kind.id === "config" && (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xs" c="dimmed">
           配信元の設定はこの画面では参照のみです。修正するときは project-index.yaml を編集してください。
-        </p>
+        </Text>
       )}
       {kind.id !== "config" && kind.rows.length > 0 && !anyEditable && (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xs" c="dimmed">
           この種類は直コミットを許可していないため、参照のみです。
-        </p>
+        </Text>
       )}
       {total === 0 && (
-        <p className="rounded-md border p-4 text-sm text-muted-foreground">
-          {kind.title}はありません。{kind.canAdd && "「行追加」で追加できます。"}
-        </p>
+        <Paper withBorder p="md">
+          <Text size="sm" c="dimmed">
+            {kind.title}はありません。{kind.canAdd && "「行追加」で追加できます。"}
+          </Text>
+        </Paper>
       )}
       {(total > 0 || kind.canAdd) && (
         <>
@@ -329,7 +361,7 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
             noMatch={words !== "" && matched.length === 0 && kind.rows.length > 0}
             count={words === "" ? `${total} 件` : `${rows.length} / ${total} 件`}
           />
-          <div className="min-w-0">
+          <div className={classes["root"]}>
             <mdmark-table ref={tableRef} aria-label={`${kind.title}の表`} />
           </div>
         </>
@@ -346,33 +378,34 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
             deleted={deleted}
             canDelete={kind.canDelete && row.editable}
             hasPath={kind.columns.some((column) => column.key === "path")}
-            pathText={toText(updates.get(row.id)?.values.path as CellValue | undefined ?? row.values.path)}
+            pathText={toText(updates.get(row.id)?.values["path"] as CellValue | undefined ?? row.values["path"])}
             containerOf={containerOf}
             showActions={kind.canDelete}
             onToggleDelete={() => toggleDelete(row, label)}
           />
         );
       })}
-    </div>
+    </Stack>
   );
 };
 
 /** 表の部品を読み込めなかったことの表示 */
 const TableLoadFailed = ({ error }: { error: unknown }) => (
-  <Alert variant="destructive">
-    <AlertTitle>表の部品を読み込めませんでした</AlertTitle>
-    <AlertDescription>{error instanceof Error ? error.message : String(error)}</AlertDescription>
+  <Alert color="red" title="表の部品を読み込めませんでした">
+    {error instanceof Error ? error.message : String(error)}
   </Alert>
 );
 
 /** 表の上の、絞り込みで行が無いことの表示と件数の表示 */
 const TableStatus = ({ query, noMatch, count }: { query: string; noMatch: boolean; count: string }) => (
-  <div className="flex items-center justify-between gap-2">
-    <p className="text-xs text-muted-foreground">{noMatch && `「${query}」に一致する行はありません。`}</p>
-    <p role="status" className="text-xs text-muted-foreground">
+  <Group justify="space-between" gap="xs">
+    <Text size="xs" c="dimmed">
+      {noMatch && `「${query}」に一致する行はありません。`}
+    </Text>
+    <Text role="status" size="xs" c="dimmed">
       {count}
-    </p>
-  </div>
+    </Text>
+  </Group>
 );
 
 type RowPortalsProps = {
@@ -407,28 +440,21 @@ const RowPortals = ({
       {hasPath &&
         createPortal(
           row.docPath ? (
-            <Link
-              to="/$source/$"
-              params={{ source, _splat: row.docPath }}
-              className="font-mono text-xs underline-offset-2 hover:underline"
-            >
+            <AnchorLink to="/$source/$" params={{ source, _splat: row.docPath }} className={classes["path"]}>
               {pathText}
-            </Link>
+            </AnchorLink>
           ) : (
-            <span className="font-mono text-xs">{pathText}</span>
+            <span className={classes["path"]}>{pathText}</span>
           ),
           containerOf(row.id, "path"),
         )}
       {showActions &&
         canDelete &&
         createPortal(
-          <Tooltip>
-            <TooltipTrigger
-              render={<Button variant="ghost" size="icon-sm" aria-label={name} onClick={onToggleDelete} />}
-            >
-              {deleted ? <Undo2 /> : <Trash2 />}
-            </TooltipTrigger>
-            <TooltipContent>{name}</TooltipContent>
+          <Tooltip label={name}>
+            <ActionIcon aria-label={name} onClick={onToggleDelete}>
+              {deleted ? <Undo2 size={16} /> : <Trash2 size={16} />}
+            </ActionIcon>
           </Tooltip>,
           containerOf(row.id, ACTIONS_COLUMN),
         )}

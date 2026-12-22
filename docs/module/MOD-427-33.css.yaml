@@ -1,0 +1,55 @@
+id: MOD-427-33
+title: 画面 / 共通 / side-panel.module.css
+lead: 横のパネル（side-panel.tsx）のスタイルを受け持ち、side-panel.module.css を修正するときに参照する。
+styles:
+  - name: sidePanel
+    title: 横のパネルのスタイル
+    container: shared/components/side-panel/side-panel.module.css
+    usecase: 共通
+    role: スタイル
+    summary: '`SidePanel` の部品に付ける CSS Modules のクラス'
+    values:
+      - class_name: innerBelowTopbar
+        target: '`Drawer.Root` の `inner`（広い幅のとき）'
+        value: '`top: var(--mantine-topbar-height)`'
+        notes: 広い幅は右に、トップバーの下から出す
+      - class_name: content
+        target: '`Drawer.Root` の `content`'
+        value: '`display: flex; flex-direction: column`'
+      - class_name: header
+        target: '`Drawer.Header`'
+        value: '`flex-shrink: 0; align-items: flex-start; gap: var(--mantine-spacing-xs)`'
+      - class_name: title
+        target: '`Drawer.Title`'
+        value: '`min-width: 0; font-weight: 600; overflow-wrap: anywhere`'
+      - class_name: description
+        target: '`div`'
+        value: '`margin-top: rem(4px); color: var(--mantine-color-dimmed); font-size: var(--mantine-font-size-sm); overflow-wrap: anywhere`'
+      - class_name: body
+        target: '`Drawer.Body`'
+        value: '`position: relative; display: flex; flex: 1; flex-direction: column; gap: var(--mantine-spacing-sm); min-height: 0; overflow-y: auto; padding-bottom: 0`'
+        notes: '`position: relative` は、中に絶対配置で描かれる要素（mdmark のコードブロックの読み上げ用文字など）の包含ブロックを本文の領域にし、パネル全体の高さを広げない'
+      - class_name: footer
+        target: '`div`'
+        value: '`display: flex; flex-shrink: 0; gap: var(--mantine-spacing-xs); padding: var(--mantine-spacing-xs) var(--mantine-spacing-md); border-top: rem(1px) solid var(--mantine-color-default-border)`'
+      - class_name: content[data-position="bottom"][data-height="tall"]
+        target: '`Drawer.Root` の `content`'
+        value: '`max-height: 75dvh`'
+        notes: 狭い幅は下から出し、画面の高さに対する割合を上限にする
+      - class_name: content[data-position="bottom"][data-height="short"]
+        target: '`Drawer.Root` の `content`'
+        value: '`max-height: 25dvh`'
+      - class_name: body
+        target: '`Drawer.Body` の最後の子（`> :last-child`）'
+        value: '`margin-bottom: var(--mantine-spacing-md)`'
+        notes: 下の余白を内側の余白でなく最後の子の外側の余白にし、低い画面で本文の領域の高さを 0 まで縮めて見出しとボタンの行をパネルの中に残す
+refs:
+  - to: MOD-427-6
+    type: change_together
+    when: クラスを追加する・名前を変えるときに、side-panel.tsx の `classes` の参照と突き合わせる。
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:パネル
+  - name: topic:画面

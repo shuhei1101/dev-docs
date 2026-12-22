@@ -13,6 +13,19 @@ files:
   - topic:テスト
   - topic:ci
   - tool:github
+- path: e2e/workflow/test_pages_yml.py
+  name: 公開ページの配信の workflow の E2E テスト
+  description: 公開ページの配信の workflow の直近の実行と成果物を確認する E2E テストを受け持ち、公開ページの配信の振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:テスト
+  - topic:ci
+  - tool:github
+  - tool:github-actions
+  related:
+  - to: .github/workflows/pages.yml
+    type: tests
+  - to: IF-155-27
+    type: see_also
 - path: e2e/workflow/test_test_yml.py
   name: テストの全件実行の workflow の E2E テスト
   description: テストの全件実行の workflow をランナーで起動して結果を確かめる E2E テストを受け持ち、workflow の振る舞いのテストを修正するときに参照する。
@@ -87,9 +100,9 @@ files:
   - topic:部品
   - tool:storybook
   related:
-  - to: frontend/src/shared/components/ui/alert.tsx
-    type: tests
   - to: frontend/src/shared/components/project-index-unreachable.tsx
+    type: tests
+  - to: frontend/src/features/docs/doc-view/components/conversion-error-alert.tsx
     type: tests
 - path: integration/frontend/search-dialog.spec.ts
   name: 検索のダイアログの結合テスト
@@ -308,6 +321,17 @@ files:
   related:
   - to: IF-155-31
     type: see_also
+- path: integration/server/test_get_file.py
+  name: 本文の画像の取得の結合テスト
+  description: 本文の画像の取得の結合テストを受け持ち、配信元・リビジョン・パスの画像を project-index から取得して返却する振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:画像
+  - topic:ファイル
+  - topic:api
+  - tool:project-index
+  related:
+  - to: IF-440-1
+    type: see_also
 - path: integration/server/test_on_conflict_script.py
   name: 衝突したときの PR の作成の結合テスト
   description: 衝突したときのスクリプトの結合テストを受け持ち、衝突したときのブランチをプッシュして PR を作成する振る舞いのテストを修正するときに参照する。
@@ -463,6 +487,16 @@ files:
   - topic:表
   related:
   - to: src/dev_docs/features/convert/embed.py
+    type: tests
+- path: unit/dev_docs/features/convert/test_headings.py
+  name: 見出しの ID の一覧と、項目から見出しへの対応の単体テスト
+  description: 見出しの ID の一覧と、変換スクリプトの文書の項目から見出しへの対応の単体テストを受け持ち、headings.py の振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:markdown
+  - topic:見出し
+  - topic:項目
+  related:
+  - to: src/dev_docs/features/convert/headings.py
     type: tests
 - path: unit/dev_docs/features/convert/test_inline.py
   name: 文字列の値の中の、図・ファイルツリー・手順・参照・Issue 番号・値の選択肢の書き換えの単体テスト
@@ -666,6 +700,18 @@ files:
   related:
   - to: src/dev_docs/features/view/edit.py
     type: tests
+- path: unit/dev_docs/features/view/test_files.py
+  name: 本文の画像の取得の単体テスト
+  description: 本文の画像の取得の単体テストを受け持ち、files.py の振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:画像
+  - topic:ファイル
+  - topic:本文
+  - topic:api
+  - topic:単体テスト
+  related:
+  - to: src/dev_docs/features/view/files.py
+    type: tests
 - path: unit/dev_docs/features/view/test_document_lists.py
   name: 配信元と commit の組ごとの文書の一覧の保持と、リビジョンの commit への解決の単体テスト
   description: 配信元と commit の組ごとの文書の一覧の保持と、リビジョンの commit への解決の単体テストを受け持ち、document_lists.py の振る舞いのテストを修正するときに参照する。
@@ -854,6 +900,16 @@ files:
   related:
   - to: src/dev_docs/shared/hashing.py
     type: tests
+- path: unit/dev_docs/shared/test_mdmark_version.py
+  name: 追従している mdmark のタグの読み込みの単体テスト
+  description: 追従している mdmark のタグの読み込みの単体テストを受け持ち、mdmark_version.py の振る舞いのテストを修正する際に参照する。
+  tags:
+  - topic:ユーティリティ
+  - tool:mdmark
+  - topic:バージョン
+  related:
+  - to: src/dev_docs/shared/mdmark_version.py
+    type: tests
 - path: unit/dev_docs/shared/test_paths.py
   name: パスの正規化の単体テスト
   description: パスの正規化の単体テストを受け持ち、paths.py の振る舞いのテストを修正するときに参照する。
@@ -908,6 +964,12 @@ files:
   tags:
   - topic:単体テスト
   - topic:画面
+- path: unit/frontend/helpers/defined.ts
+  name: 画面の単体テストの前提の値の取り出し
+  description: 添字・索引で取り出した値が undefined ならテストを失敗させる関数を受け持ち、単体テストで取り出した値を前提にするときに参照する。
+  tags:
+  - topic:単体テスト
+  - topic:画面
 - path: unit/frontend/helpers/msw-server.ts
   name: 画面の単体テストの MSW のサーバー
   description: 画面の単体テストで API の応答を差し替える MSW のサーバーを受け持ち、単体テストの API のモックを修正するときに参照する。
@@ -946,6 +1008,17 @@ files:
   related:
   - to: LIB-155-10
     type: see_also
+- path: unit/frontend/src/app/providers.test.tsx
+  name: 画面全体の Provider の単体テスト
+  description: 画面全体の Provider（Mantine のテーマ・明暗・通知）の単体テストを受け持ち、providers.tsx の振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:ルート
+  - tool:react
+  - tool:mantine
+  - topic:テーマ
+  related:
+  - to: frontend/src/app/providers.tsx
+    type: tests
 - path: unit/frontend/src/shared/components/confirm-dialog.test.tsx
   name: 画面共通の確認のダイアログと、それを開くフックの単体テスト
   description: 画面共通の確認のダイアログと、それを開くフックの単体テストを受け持ち、confirm-dialog.tsx の振る舞いのテストを修正するときに参照する。
@@ -1067,6 +1140,27 @@ files:
   related:
   - to: frontend/src/features/docs/doc-view/components/markdown-preview.tsx
     type: tests
+- path: unit/frontend/src/features/docs/doc-view/components/sidebar-resizer.test.tsx
+  name: サイドバーと本文の境目の単体テスト
+  description: サイドバーと本文の境目の単体テストを受け持ち、ドラッグと矢印キーでサイドバーの幅を変える振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:文書
+  - topic:画面
+  - topic:サイドバー
+  - topic:キーボード
+  related:
+  - to: frontend/src/features/docs/doc-view/components/sidebar-resizer.tsx
+    type: tests
+- path: unit/frontend/src/features/docs/doc-view/components/sidebar-toggle.test.tsx
+  name: サイドバーを閉じる・開くボタンの単体テスト
+  description: サイドバーを閉じる・開くボタンの単体テストを受け持ち、ボタンの名前と開閉の状態の振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:文書
+  - topic:画面
+  - topic:サイドバー
+  related:
+  - to: frontend/src/features/docs/doc-view/components/sidebar-toggle.tsx
+    type: tests
 - path: unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx
   name: ファイル全体のエディタとプレビューの単体テスト
   description: ファイル全体のエディタとプレビューの単体テストを受け持ち、whole-file-editor.tsx の振る舞いのテストを修正するときに参照する。
@@ -1148,6 +1242,18 @@ files:
   - topic:画面
   related:
   - to: frontend/src/features/docs/doc-view/doc-view-screen.tsx
+    type: tests
+- path: unit/frontend/src/features/docs/doc-view/hooks/use-body-position.test.tsx
+  name: 描き終えた本文のスクロール位置の復元と、項目の見出しへの移動のフックの単体テスト
+  description: 描き終えた本文のスクロール位置の復元と、項目の見出しへの移動のフックの単体テストを受け持ち、use-body-position.ts の振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:文書
+  - topic:画面
+  - topic:スクロール
+  - topic:見出し
+  - tool:tanstack-router
+  related:
+  - to: frontend/src/features/docs/doc-view/hooks/use-body-position.ts
     type: tests
 - path: unit/frontend/src/features/docs/doc-view/hooks/use-column-persistence.test.ts
   name: mdmark の列の表示のメニューで出し入れした列を保存するフックの単体テスト
@@ -1471,6 +1577,39 @@ files:
   related:
   - to: frontend/src/shared/adapters/mdmark.ts
     type: tests
+- path: unit/frontend/src/shared/components/router-link/router-link.test.tsx
+  name: Mantine の部品のリンクの単体テスト
+  description: Mantine の部品を TanStack Router のリンクにする部品の単体テストを受け持ち、router-link.tsx の振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:部品
+  - topic:リンク
+  - tool:mantine
+  - tool:tanstack-router
+  related:
+  - to: frontend/src/shared/components/router-link/router-link.tsx
+    type: tests
+- path: unit/frontend/src/shared/components/side-panel/side-panel.test.tsx
+  name: 横のパネルの単体テスト
+  description: 画面を操作したまま開いておく横のパネルの単体テストを受け持ち、side-panel.tsx の振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:部品
+  - topic:パネル
+  - topic:レスポンシブ
+  - tool:mantine
+  related:
+  - to: frontend/src/shared/components/side-panel/side-panel.tsx
+    type: tests
+- path: unit/frontend/src/shared/hooks/use-color-scheme-toggle.test.tsx
+  name: 明暗の切り替えのフックの単体テスト
+  description: 明暗を OS に従う → ライト → ダークの順に切り替えるフックの単体テストを受け持ち、use-color-scheme-toggle.ts の振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:フック
+  - topic:テーマ
+  - action:切り替え
+  - tool:mantine
+  related:
+  - to: frontend/src/shared/hooks/use-color-scheme-toggle.ts
+    type: tests
 - path: unit/frontend/src/shared/hooks/use-mdmark-element.test.ts
   name: mdmark のカスタム要素へのプロパティの代入とイベントの受け取りをするフックの単体テスト
   description: mdmark のカスタム要素へのプロパティの代入とイベントの受け取りをするフックの単体テストを受け持ち、use-mdmark-element.ts の振る舞いのテストを修正するときに参照する。
@@ -1480,6 +1619,27 @@ files:
   - tool:react
   related:
   - to: frontend/src/shared/hooks/use-mdmark-element.ts
+    type: tests
+- path: unit/frontend/src/shared/lib/toast.test.tsx
+  name: 画面の右下に出す通知の単体テスト
+  description: 画面の右下に出す通知の単体テストを受け持ち、toast.tsx の振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:通知
+  - topic:ユーティリティ
+  - tool:mantine
+  related:
+  - to: frontend/src/shared/lib/toast.tsx
+    type: tests
+- path: unit/frontend/src/shared/stores/color-scheme-manager.test.ts
+  name: 明暗の保存先の単体テスト
+  description: Mantine の明暗を画面の設定のストアに保存する colorSchemeManager の単体テストを受け持ち、color-scheme-manager.ts の振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:ストア
+  - topic:テーマ
+  - action:保存
+  - tool:mantine
+  related:
+  - to: frontend/src/shared/stores/color-scheme-manager.ts
     type: tests
 - path: unit/frontend/src/shared/stores/table-state-store.test.ts
   name: 表の状態をブラウザに保存するストアの単体テスト
@@ -1558,16 +1718,6 @@ files:
   related:
   - to: frontend/src/shared/hooks/use-delayed-flag.ts
     type: tests
-- path: unit/frontend/src/shared/hooks/use-media-query.test.tsx
-  name: CSS のメディアクエリに今当たっているかを返却するフックの単体テスト
-  description: CSS のメディアクエリに今当たっているかを返却するフックの単体テストを受け持ち、use-media-query.ts の振る舞いのテストを修正するときに参照する。
-  tags:
-  - topic:ユーティリティ
-  - topic:レスポンシブ
-  - topic:css
-  related:
-  - to: frontend/src/shared/hooks/use-media-query.ts
-    type: tests
 - path: unit/frontend/src/shared/hooks/use-shortcut.test.tsx
   name: ショートカットの定義の ID でキーを受けるフックの単体テスト
   description: ショートカットの定義の ID でキーを受けるフックの単体テストを受け持ち、use-shortcut.ts の振る舞いのテストを修正するときに参照する。
@@ -1625,6 +1775,17 @@ files:
   - tool:mdmark
   related:
   - to: scripts/build_pages.py
+    type: tests
+- path: unit/scripts/test_on_conflict_script.py
+  name: 衝突した場合の PR の作成の単体テスト
+  description: 直コミットが衝突した場合に PR を作成するスクリプトの単体テストを受け持ち、project-index-on-conflict.sh の振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:単体テスト
+  - topic:直コミット
+  - topic:pr
+  - tool:github
+  related:
+  - to: scripts/project-index-on-conflict.sh
     type: tests
 - path: unit/scripts/test_restart_resident.py
   name: 常駐サーバーの起動し直しの単体テスト
@@ -1750,6 +1911,26 @@ files:
   - topic:画面
   related:
   - to: frontend/src/shared/stores/legacy-key-storage.ts
+    type: tests
+- path: unit/frontend/src/shared/stores/preferences.test.ts
+  name: ブラウザに保存する画面の設定の単体テスト
+  description: ブラウザに保存する画面の設定の単体テストを受け持ち、サイドバーの幅を範囲に収める振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:ストア
+  - topic:画面
+  - topic:サイドバー
+  related:
+  - to: frontend/src/shared/stores/preferences.ts
+    type: tests
+- path: unit/frontend/src/shared/styles/theme.test.ts
+  name: 画面のテーマの単体テスト
+  description: 画面全体の Mantine のテーマの単体テストを受け持ち、theme.ts の振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:テーマ
+  - topic:スタイル
+  - tool:mantine
+  related:
+  - to: frontend/src/shared/styles/theme.ts
     type: tests
 checkpoint:
   commit: 05915628138ff51e7b1be495775c9f556a2a0825

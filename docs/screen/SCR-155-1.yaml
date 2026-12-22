@@ -33,14 +33,18 @@ elements:
       - name: commentCount
         value: 溜めたコメントの件数
       - name: colorScheme
-        value: ブラウザに保存した明暗（無ければ `system`）
+        value: ブラウザに保存した明暗（無ければ `auto`）
       - name: pendingEditCount
         value: 開いている配信元の編集中の変更の件数
     position: 画面の上
-    description: 配信元・リビジョンの切り替え、検索、コメント、設定、明暗の切り替え。スクロールしても画面に残す
+    description: 配信元・リビジョンの切り替え、検索、コメント、設定、明暗の切り替え。スクロールしても画面に残す。配信元の ID・リビジョンの名前が収まらないときは省略し、全文をメニューとボタンの読み上げ名に出す
     visible_when: 常時
-    action: '`sourceSelect` でその配信元のトップ（`/{配信元の ID}`）を開く。`refSelect` で `rev` を書き換えて同じ文書を再度開く。`compareStart` で `base` に、開いているリビジョンが `defaultRef` 以外なら `defaultRef`、`defaultRef` なら最近の commit の 2 件目を入れて再度開く。`searchOpen` で検索のダイアログ、`commentPanelToggle` でコメントのパネル、`sidebarOpen` で文書の一覧のドロワーを開く。`colorSchemeToggle` で明暗を切り替え、ブラウザに保存する。メタデータのボタンでその配信元のメタデータの画面を開き、`pendingPanelToggle` でこの画面のレビュー中のパネルを開閉する'
+    action: '`sourceSelect` でその配信元のトップ（`/{配信元の ID}`）を開く。`refSelect` で `rev` を書き換えて同じ文書を再度開く。`compareStart` で `base` に、開いているリビジョンが `defaultRef` 以外なら `defaultRef`、`defaultRef` なら最近の commit の 2 件目を入れて再度開く。`searchOpen` で検索のダイアログ、`commentPanelToggle` でコメントのパネル、`sidebarOpen` で文書の一覧のドロワーを開く。`colorSchemeToggle` で明暗を OS に従う → ライト → ダーク → OS に従うの順で切り替え、ブラウザに保存する。メタデータのボタンでその配信元のメタデータの画面を開き、`pendingPanelToggle` でこの画面のレビュー中のパネルを開閉する'
     action_ref: IF-155-6#
+    fixed_area: true
+    overflow:
+      type: truncate
+      unbounded: true
   - name: 種類のタブ
     kind: tabs
     position: トップバーの下
@@ -118,12 +122,16 @@ elements:
   - name: 文書のタイトル
     kind: heading
     position: 本文の上
-    description: 文書の名前（見出し 1）。文書の無いタブではタブ名
+    description: 文書の名前（見出し 1）。文書の無いタブではタブ名。長いタイトルは折り返して全文を出す（テストで入れる値は 300 文字）
     label: '`{文書の名前}`'
     visible_when: 常時
     source: 文書の取得.tabs[].items（開いている page の名前。`nav` のどのタブにも無い文書は文書の取得.name）
     notes:
       見た目: mdmark の見出し 1 と同じ大きさ（本文の文字の 1.9 倍）・太さ（mdmark の見出しの太さ）で、下に区切り線を表示する
+      並べ方: タイトルと操作（編集のボタン・編集の方式の切り替え・編集を終了）を同じ行に並べ、操作は折り返さず縮めない。見出しの幅（画面幅でなく見出しの幅で判定する）が 36rem 未満で編集している場合は、タイトルの行の下に操作の行を分け、操作の行を 1 行に収める
+    overflow:
+      type: wrap
+      unbounded: true
   - name: 文書の情報
     kind: label
     position: 本文の上 > 文書のタイトルの下
@@ -143,16 +151,17 @@ elements:
     kind: label
     position: 本文の上 > 文書の情報の下
     description: 差分を強調していることと、比べている 2 つのリビジョン
-    label: '`比較元` の選択、`→`、`比較先` の選択、`差分の強調を解除`'
+    label: '`比較元` の選択、`→`、`比較先` の選択、`差分の強調を解除`（案内の幅が 42rem 未満では `比較元`・`比較先` のラベルを出さない）'
     visible_when: '`base` があり、Git の配信元のとき'
     source: 文書の取得.diff.base・文書の取得.ref
     notes:
       読み上げ名: '`差分`'
       文字色: '`比較元`・`比較先` のラベルは本文と同じ文字色（`--foreground`）にし、案内の背景（`--muted`）とのコントラストを 4.5:1 以上にする'
+      並べ方: 折り返さず 1 行に並べる。案内の幅（画面幅でなく案内の幅で判定し、最初の描画から判定した並べ方で出す）が 42rem 未満の場合は、`比較元`・`比較先` のラベルを出さず（選択欄の読み上げ名と `→` で区別する）、2 つの選択欄が残りの幅を分け合い、差分の強調を解除をアイコンのみにする。それでも収まらない分は案内の中で横にスクロールする
   - name: 比較元の選択
     kind: select
     position: 差分の案内
-    description: 比べる元のリビジョン
+    description: 比べる元のリビジョン。長いリビジョンの名前は選択欄の中で末尾を `…` で省略し、全文は開いた選択肢で確認する（テストで入れる値は 300 文字）
     label: '`比較元`'
     type: 文字列
     visible_when: 差分の案内を出しているとき
@@ -169,10 +178,13 @@ elements:
         key: base
         save_on: 選び直したとき（履歴に追加する）
         restore_on: 戻る・進むと再読み込み、URL を開いたとき
+    overflow:
+      type: truncate
+      unbounded: true
   - name: 比較先の選択
     kind: select
     position: 差分の案内
-    description: 比べる先のリビジョン。開いているリビジョンと同じ
+    description: 比べる先のリビジョン。開いているリビジョンと同じ。長いリビジョンの名前は選択欄の中で末尾を `…` で省略し、全文は開いた選択肢で確認する（テストで入れる値は 300 文字）
     label: '`比較先`'
     type: 文字列
     visible_when: 差分の案内を出しているとき
@@ -189,6 +201,9 @@ elements:
         key: rev
         save_on: 選び直したとき（履歴に追加する）
         restore_on: 戻る・進むと再読み込み、URL を開いたとき
+    overflow:
+      type: truncate
+      unbounded: true
   - name: 差分の強調を解除
     kind: button
     position: 差分の案内
@@ -197,10 +212,15 @@ elements:
     visible_when: 差分の案内を出しているとき
     action: クリックで `base` を除外した同じ文書を開く。本文の強調・文書の変化のマーカーを削除する
     action_ref: IF-155-10#
-    label_display: text_only
+    label_display: icon_and_text
     confirm: none
     history: push
     resets: '`base`'
+    icon: X
+    accessible_name: '`差分の強調を解除`'
+    tooltip: '`差分の強調を解除`'
+    notes:
+      狭い幅: 差分の案内の幅が 42rem 未満の場合はアイコンのみのボタンにし、読み上げ名とツールチップ（ホバー・フォーカスで出す）に `差分の強調を解除` を出す
   - name: project-index から文書を受け取れないときの表示
     kind: alert
     position: 画面全体（トップバーと本文の代わり）
@@ -246,14 +266,16 @@ elements:
     description: 変換した Markdown を mdmark の `mount` で描いた文書の中身。最初の見出し 1 は文書のタイトルに出すため除いて描く
     visible_when: 文書があり、`conversionError` が `null` のとき
     source: 文書の取得.markdown
-    action: 本文の中の同じ配信元の文書へのリンクは、画面を再読み込みせず `rev` を保って開く（無い文書は見つからない画面）。外の URL は別のタブで開く。Mermaid の図の `click` のノードを mdmark がリンクにしたものも、本文のリンクと同じく開く
+    action: 本文の中の同じ配信元の文書へのリンクは、画面を再読み込みせず `rev` を保って開く（無い文書は見つからない画面）。別の配信元の文書へのリンク（`/{配信元の ID}/{文書のパス}`）は、画面を再読み込みせず、その配信元の既定のリビジョンで開く（`rev`・`base` を引き継がない）。文書へのリンクの `#` 以降は、開いた文書の URL に引き継ぎ、指す見出しへ移る（補足「見出しへの移動」）。画面の API（`/_api/`）を指すリンクでは移らない。外の URL は別のタブで開く。配信している文書を指さない Markdown の相対リンク（フォルダ・設定ファイルなど）は、文書の取得が配信元リポジトリの GitHub のファイル（`blob`）・フォルダ（`tree`）の URL に書き換えるため、外部の URL として別のタブで開き、文書の画面はそのままにする（`github` を持たない配信元・Git 管理外の配信元は書き換えず、同じ配信元の文書へのリンクと同じく開く）。Mermaid の図の `click` のノードを mdmark がリンクにしたものは、配信していない先への読み替えを除き、本文のリンクと同じく開く
     action_ref: IF-155-10#
     notes:
       mdmark に指定する値: '`docId` は `{配信元の ID}:{文書のパス}`、`commentStore` はコメントの配置先の読み書き。`diffSource` は指定せず、mdmark の「変更を見る」を出さない。`config` に `table.pin_default` は指定せず、表は mdmark の既定（描いた直後はどの列も留めない）で描く'
       差分: '`base` があるときは、`ref` を `diff.base` にして取った `markdown` を mdmark の `baseMarkdown` に指定し、変わったブロックと削除したブロックの位置を本文の中で強調する。`base` を除外したら `baseMarkdown` を `null` にして強調を解除する'
-      見た目: 単独の mdmark（画面が読み込むバージョンの `mdmark export` で書き出した HTML）と同じ見た目で描く。画面の基本のスタイル（Tailwind の Preflight と、全ての要素の枠線の色）は本文の範囲に適用せず、mdmark が値を持たない性質はブラウザの既定の値にする。本文の内側の余白は下だけにし、本文の左端の位置をパンくず・文書のタイトルと同じにする
-      スクロール: 画面を表示領域の高さ（`100dvh`）に収め、本文の領域とサイドバーの中だけを縦にスクロールさせる。トップバーと種類のタブはスクロールの領域の外に配置し、本文を末尾までスクロールしても画面全体の縦のスクロールバーを出さない
+      見た目: 単独の mdmark（画面が読み込むバージョンの `mdmark export` で書き出した HTML）と同じ見た目で描く。画面の基本のスタイルは Mantine のグローバルのスタイルだけにし、本文の配色・角丸・文字は mdmark の `--mdmark-*` の変数に Mantine の変数（`--mantine-*`）を指定してそろえ、mdmark が値を持たない性質はブラウザの既定の値にする。本文の内側の余白は下だけにし、本文の左端の位置をパンくず・文書のタイトルと同じにする
+      スクロール: 画面を表示領域の高さ（`100dvh`）に収め、本文の領域とサイドバーの中だけを縦にスクロールさせる。トップバーと種類のタブはスクロールの領域の外に配置し、本文を末尾までスクロールしても画面全体の縦のスクロールバーを出さない。mdmark が絶対配置で描く要素（コードブロックの読み上げ用文字など）も本文の領域に収め、画面全体の高さを広げない
       表の幅: 本文の表の横スクロールの範囲の右端は、mdmark がコメントの余白の列を描かない狭い幅では本文の右端に、余白の列を描く広い幅では mdmark の本文の列の右端にそろえる（余白の列を描くかのしきい値と余白のマーカーの配置は mdmark に従う。[shuhei1101/mdmark#892](https://github.com/shuhei1101/mdmark/issues/892)）。列の合計がその幅を超える表は表の中で横にスクロールさせ、画面全体を横にスクロールさせない
+      末尾の余白: 既定の下の余白を、mdmark の「先頭へ戻る」ボタンの有無（文書ごとの機能のオン・オフと、表示中か）によらず、ボタンの高さ（`--mdmark-back-to-top-size`）と上下の間隔（`--mdmark-back-to-top-gap` を上と下に 1 つずつ）を合計した余白に置き換え、末尾までスクロールした際にボタンが本文の文字に重ならない
+      見出しへの移動: リンクで新規に開いた場合・URL を直接開いた場合・開いている文書の別の項目を指すリンクを押した場合に、URL の `#` 以降が指す見出しへ移る。`#` 以降が文書の取得の `itemAnchors` のキー（項目の ID）に一致する場合は、履歴を追加せずに対応する見出しの ID に置き換える。一致しない場合はそのまま見出しの ID として扱う。指す見出しがあれば、囲む閉じたセクションを開いて画面に入れる。無ければ、別の文書を開いた場合は文書の先頭を出し、同じ文書の中のリンクでは位置を変えない。戻る・進むと再読み込みで、保存した本文の領域のスクロール位置がある場合は、`#` 以降が指す見出しによらず保存した位置に戻す
     width: 画面の幅から左右の余白・サイドバー・間隔を除いた幅（上限なし）
   - name: 列の表示のメニュー
     kind: popover
@@ -286,6 +308,7 @@ elements:
       mdmark に指定する値: '`config` に `side-toc` を指定せず、既定の出し方（`hover`）で描かせる'
       差分: '`base` があるとき、mdmark が本文の `baseMarkdown` から変わったセクションの項目に変更のマーカー（橙の塗った円。読み上げは項目の名前に続けて `（変更）`）を出す。画面は本文と同じ `baseMarkdown` を指定するだけで、目次に別の値を指定しない。`base` を除外して `baseMarkdown` を `null` にするとマーカーが消える'
       固定の位置: mdmark の CSS 変数 `--mdmark-sticky-top` を `0px` にする（本文の領域がスクロールの容器で、その上端がトップバーと種類のタブの下にある）。mdmark はこの値で、右端の線・目次の枠の上端、目次から移った見出しの止まる位置、表の見出し行を留める位置を決める。見出し行は、スクロール連動のアニメーションを持たないブラウザ（iPadOS 18 以前の Safari など）を含め、表の上端がこの位置に達した時に留まり始め、この位置に留まる
+      狭い幅の目次を出すボタン: 本文の領域の幅が 48rem 未満の場合、mdmark が本文の右上の端に留めて配置する目次を出すボタン（`目次を表示`）は、本文の文字（最初の見出し・段落・表を含む）に重ならない。ボタンの位置とボタンの場所の取り方は mdmark が持ち、画面は本文の余白を変えない（[shuhei1101/mdmark#960](https://github.com/shuhei1101/mdmark/issues/960)）
   - name: コメントの追加
     kind: button
     position: 本文 > 選んだ文字列の近く
@@ -320,6 +343,7 @@ elements:
         見出し（`コメント`・件数・閉じるボタン）の行と、コメントの一覧の操作のバー（`すべて選択`・`{件数} 件選択中`・`Issue を作成`・`コピー`）だけをパネルの上に残し、その下のコメントをスクロールする。
         見出しと操作のバーを残すと、下にコメント 1 件分の場所・引用の行を残せない低い画面では、見出しと操作のバーを残さずパネル全体を縦にスクロールし、操作のバーのボタンへスクロールで届くようにする。
         幅 48rem 以上で右に出すときの高さは変えない。
+      読み上げ名の時点: パネルの要素が描かれた時点（開く途中で、一覧を描く前）から、見出しを指す読み上げ名を持つ
   - name: コメントのパネルを閉じる
     kind: button
     position: コメントのパネル > 見出しの右
@@ -647,7 +671,7 @@ elements:
     confirm: none
   - name: 編集の方式の切り替え
     kind: toggle
-    position: 本文の上 > 文書のタイトルの右
+    position: 本文の上 > 文書のタイトルの右（見出しの幅が 36rem 未満の場合はタイトルの下の操作の行）
     description: YAML の文書の編集の方式を切り替える
     label: '`表示した場所で修正`・`ファイル全体` の 2 つのボタン。無効のときはボタンの下に `{もう一方の方式の名前}の変更をコミットするか元に戻すと切り替えられます。` を出す'
     visible_when: 編集していて、`edit.language` が `yaml` のとき
@@ -666,7 +690,7 @@ elements:
         restore_on: 再読み込みしたときと、URL を開いたとき
   - name: 編集を終了
     kind: button
-    position: 本文の上 > 文書のタイトルの右
+    position: 本文の上 > 文書のタイトルの右（見出しの幅が 36rem 未満の場合はタイトルの下の操作の行）
     description: 編集の表示をやめて参照の表示へ戻る
     label: '`編集を終了`'
     visible_when: 編集しているとき
@@ -759,6 +783,7 @@ elements:
         見出し（`{項目の名前} の編集`・項目のパス・閉じるボタン）の行だけをパネルの上に残し、その下のエディタ・`元に戻す`・プレビューをスクロールする。
         残す見出しの行だけで 75% に収まらない低い画面では、見出しを残さずパネル全体を縦にスクロールする。
         幅 48rem 以上で右に出すときの高さは変えない。
+      スクロール: 見出しの下の領域のみを縦にスクロールさせる。プレビューで mdmark が絶対配置で描く要素（コードブロックの読み上げ用文字など）もその領域に収め、パネル全体の縦のスクロールバーを出さない（見出しが収まらない低い画面を除く）
     pane:
       side: right
       narrow: bottom_sheet
@@ -926,6 +951,12 @@ tags:
   - name: topic:タブ
   - name: topic:サイドバー
   - name: topic:パンくず
+  - name: topic:差分
+  - name: topic:編集
+  - name: topic:コメント
+  - name: topic:レスポンシブ
+  - name: topic:リンク
+  - name: tool:github
 screen_type: detail
 leave_guard: unsaved
 retained_state:
@@ -933,7 +964,8 @@ retained_state:
     store: router
     save_on: ルーターの `scrollRestoration` が履歴の項目ごとに保存する（本文の領域は `data-scroll-restoration-id="doc-body"`）
     restore_on: 戻る・進むと再読み込みで同じ文書を開いたとき
-    reset_when: リンクで新規に開いたとき（ルーターの `scrollToTopSelectors` で一番上から表示する）
+    reset_when: リンクで新規に開いたとき（ルーターの `scrollToTopSelectors` で一番上から表示する。URL の `#` 以降が指す見出しがある場合は、その見出しから表示する）
+    precedence: 戻る・進むと再読み込みでは、保存した位置を URL の `#` 以降が指す見出しより優先する。保存した位置が見出しより上にある場合も同じ
   - what: サイドバーのスクロール位置
     store: session_storage
     key: dev-docs:v1:doc-view:sidebar:{source}:{tab}:scroll

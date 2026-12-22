@@ -1,0 +1,142 @@
+id: MOD-440-1
+title: 開発ドキュメントサーバー / 画面のAPI / files.py
+lead: 本文の画像の取得を受け持ち、画面のAPIの files.py を修正するときに参照する。
+test_files:
+  - tests/unit/dev_docs/features/view/test_files.py
+constants:
+  - name: IMMUTABLE_CACHE
+    title: 変わらない画像のキャッシュ
+    container: features/view/files.py
+    usecase: 本文の画像の取得
+    summary: '`ref` が commit で Git の配信元の応答の `Cache-Control`'
+    value: '`"public, max-age=31536000, immutable"`'
+data_models:
+  - name: ImageFile
+    title: 本文の画像
+    container: features/view/files.py
+    usecase: 本文の画像の取得
+    role: DTO
+    summary: 画面の API が返却するファイルの中身と応答のヘッダー
+    description: '`dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: content
+        title: 中身
+        type: bytes
+        access: 公開
+        description: ファイルのバイト列
+      - name: media_type
+        title: 種類
+        type: str
+        access: 公開
+        description: project-index の応答の `Content-Type`
+      - name: cache_control
+        title: キャッシュの指定
+        type: str
+        access: 公開
+        description: '`IMMUTABLE_CACHE` か `no-cache`'
+functions:
+  - name: get_file
+    title: 本文の画像の取得
+    kind: 関数
+    container: features/view/files.py
+    usecase: 本文の画像の取得
+    role: サービス
+    summary: 配信元・リビジョン・パスのファイルを project-index から取得し、キャッシュの指定を決める
+    scope: public
+    is_async: true
+    thread_safe: true
+    args:
+      - name: handlers
+        title: ハンドラ
+        type: Handlers
+        required: true
+        passing: positional
+        description: project-indexの呼び出し
+      - name: source
+        title: 配信元の ID
+        type: str
+        required: true
+        passing: positional
+        description: 取得する配信元
+      - name: path
+        title: ファイルのパス
+        type: str
+        required: true
+        passing: positional
+        description: 配信元のフォルダの直下からのパス（URL エンコードを戻した値）
+      - name: ref
+        title: リビジョン
+        type: str | None
+        required: false
+        default: None
+        passing: keyword
+        description: '`None` は配信元の `default_ref`'
+    returns:
+      type: ImageFile
+      description: ファイルの中身と応答のヘッダー
+    process: |-
+      0. 手順 1〜3 を `asyncio.timeout(DOCUMENT_FETCH_TIMEOUT_SEC)` の中で行い、超えたら文書の取得と同じ `ProjectIndexUnreachableError`（`kind` が `timeout`）を送出する
+      1. `path` を `/` で分けたセグメントに `..`・`.`・空があれば、問い合わせずに `DocumentNotFoundError`（`missing` が `[path]`）を送出する
+      2. `ref` が文書の一覧の保持の commit の形式（`document_lists.COMMIT_PATTERN`、7〜40 桁の 16 進数）に該当すれば、project-indexの呼び出し.ファイルの中身の取得とリビジョンの一覧の取得（`commits=0`）を同時に呼ぶ。それ以外はファイルの中身の取得のみを呼ぶ
+      3. `cache_control` は、`ref` が commit の形式に該当し、リビジョンの一覧の `git` が `True` で、`ref` がその一覧のブランチ・タグの名前に無ければ `IMMUTABLE_CACHE`、それ以外は `no-cache` にする
+    unit_tests:
+      - name: test_get_file_when_commit
+        case: 正常
+        summary: 40 桁の commit
+        condition: '`ref` が 40 桁の commit、リビジョンの一覧が `git: true`'
+        mock: project-indexの呼び出しを差し替える
+        expected: '`cache_control` が `IMMUTABLE_CACHE`、`content`・`media_type` がファイルの中身の取得の値'
+      - name: test_get_file_when_branch
+        case: 正常
+        summary: ブランチの名前
+        condition: '`ref` が `main`'
+        mock: project-indexの呼び出しを差し替え、リビジョンの一覧の呼び出しを数える
+        expected: '`cache_control` が `no-cache` で、リビジョンの一覧を問い合わせていない'
+      - name: test_get_file_when_not_git
+        case: 正常
+        summary: Git 管理外の配信元
+        condition: '`ref` が 40 桁の commit、リビジョンの一覧が `git: false`'
+        mock: project-indexの呼び出しを差し替える
+        expected: '`cache_control` が `no-cache`'
+      - name: test_get_file_when_dot_segment
+        case: 異常
+        summary: 配信元のフォルダの外を指すパス
+        condition: '`path` が `docs/../../outside.txt`・`docs/./a.png`・`docs//a.png`'
+        mock: project-indexの呼び出しを差し替え、呼ばれた回数を数える
+        expected: どれも `DocumentNotFoundError` を送出し、project-index へ問い合わせていない
+      - name: test_get_file_when_total_timeout
+        case: 異常
+        summary: 制限時間を超える
+        condition: ファイルの中身の取得が応答しない、`DOCUMENT_FETCH_TIMEOUT_SEC` を短く差し替える
+        mock: project-indexの呼び出しを差し替える
+        expected: '`ProjectIndexUnreachableError`（`kind` が `timeout`）を送出する'
+      - name: test_get_file_when_short_commit
+        case: 正常
+        summary: 短縮した commit
+        condition: '`ref` が 7 桁の commit（project-index のリビジョンの一覧が返却する形式）、リビジョンの一覧が `git: true`'
+        mock: project-indexの呼び出しを差し替える
+        expected: '`cache_control` が `IMMUTABLE_CACHE`'
+      - name: test_get_file_when_hex_branch
+        case: 正常
+        summary: 16 進数の名前のブランチ
+        condition: '`ref` が `deadbee`、リビジョンの一覧のブランチに `deadbee` がある'
+        mock: project-indexの呼び出しを差し替える
+        expected: '`cache_control` が `no-cache`'
+refs:
+  - to: IF-440-1
+    type: requires
+    when: 本文の画像の取得の入出力・キャッシュ・応答ヘッダーを変える際に、インターフェース定義と突き合わせる。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `get_file`（本文の画像の取得） | ファイル・画像・静的ファイル・配信 | 画面の配信（`server/screen.py`、ビルドの `assets/` を返却） | 別途新規作成。画面の配信は手元のビルドのフォルダを返却し、project-index を問い合わせない |
+    | `ImageFile` | ファイル・応答・キャッシュ | `FileContent`（project-indexの呼び出しの型） | 別途新規作成。応答のキャッシュの指定は画面の API の決めで、project-indexの呼び出しの型に持たせない |
+    | commit の形式の判定 | commit・SHA・16 進数 | 文書の一覧の保持の `COMMIT_PATTERN`（7〜40 桁の 16 進数） | 既存を使用する。文書の取得が本文の画像の URL に入れる commit は project-index のリビジョンの一覧の短縮した SHA のため、40 桁に限らず同じ形式で判定する |
+tags:
+  - name: topic:画像
+    main: true
+  - name: topic:ファイル
+  - name: topic:本文
+  - name: topic:api
+  - name: action:取得

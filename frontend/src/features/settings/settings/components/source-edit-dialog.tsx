@@ -1,9 +1,22 @@
-import { Loader2 } from "lucide-react";
+import {
+  Alert,
+  Anchor,
+  Button,
+  Code,
+  Group,
+  List,
+  Modal,
+  Select,
+  Stack,
+  Switch,
+  Text,
+  TextInput,
+  Textarea,
+} from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 import { type Control, Controller } from "react-hook-form";
 
-import type { ConfirmRequest } from "@/shared/components/confirm-dialog";
-
+import classes from "@/features/settings/settings/components/source-edit-dialog.module.css";
 import { useSourceForm } from "@/features/settings/settings/hooks/use-source-form";
 import { fieldOf } from "@/features/settings/settings/problem-errors";
 import {
@@ -13,31 +26,7 @@ import {
   storedStorage,
 } from "@/features/settings/settings/form";
 import type { SettingsSourceRow } from "@/shared/api/generated/model";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/shared/components/ui/alert";
-import { Button } from "@/shared/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/components/ui/dialog";
-import { Input } from "@/shared/components/ui/input";
-import { Label } from "@/shared/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/components/ui/select";
-import { Switch } from "@/shared/components/ui/switch";
-import { Textarea } from "@/shared/components/ui/textarea";
+import type { ConfirmRequest } from "@/shared/components/confirm-dialog";
 import { useLeaveGuard } from "@/shared/hooks/use-leave-guard";
 
 type Props = {
@@ -46,34 +35,17 @@ type Props = {
   sources: SettingsSourceRow[];
   index: number | null;
   /** 端末の設定の取得の `version`（`useSourceForm` へ渡す） */
-  version?: string | null;
+  version?: string | null | undefined;
 };
 
-type FieldProps = {
-  id: string;
-  label: string;
-  required: boolean;
-  hint?: string;
-  error?: string;
-  children: React.ReactNode;
-};
-
-const Field = ({ id, label, required, hint, error, children }: FieldProps) => (
-  <div className="space-y-1.5">
-    <Label htmlFor={id}>
-      {label}
-      <span className="text-xs font-normal text-muted-foreground">
-        {required ? "必須" : "任意"}
-      </span>
-    </Label>
-    {children}
-    {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-    {error && (
-      <p id={`${id}-error`} className="text-xs text-destructive">
-        {error}
-      </p>
-    )}
-  </div>
+/** 入力欄のラベルと、必須か任意かの表示 */
+const FieldLabel = ({ label, required }: { label: string; required: boolean }) => (
+  <>
+    {label}
+    <Text component="span" size="xs" c="dimmed" ml="xs">
+      {required ? "必須" : "任意"}
+    </Text>
+  </>
 );
 
 type FailureSummaryProps = {
@@ -102,34 +74,31 @@ const FailureSummary = ({
   }, [visible]);
   if (!visible) return null;
   return (
-    <Alert variant="destructive" role="alert" tabIndex={-1} ref={ref}>
-      <AlertTitle>
-        保存できませんでした（{summary.length || invalidCount} 件）
-      </AlertTitle>
+    <Alert
+      color="red"
+      role="alert"
+      tabIndex={-1}
+      ref={ref}
+      title={`保存できませんでした（${summary.length || invalidCount} 件）`}
+    >
       {summary.length > 0 && (
-        <AlertDescription>
-          <ul className="list-disc pl-4">
-            {summary.map((item) => {
-              const name = fieldOf(item.path, rowIndex);
-              return (
-                <li key={`${item.path}:${item.message}`}>
-                  {name ? (
-                    <button
-                      type="button"
-                      className="text-left underline underline-offset-2"
-                      onClick={() => onFocusField(name)}
-                    >
-                      {headline(item.message)}
-                    </button>
-                  ) : (
-                    headline(item.message)
-                  )}{" "}
-                  <code className="font-mono text-xs">{item.path}</code>
-                </li>
-              );
-            })}
-          </ul>
-        </AlertDescription>
+        <List size="sm">
+          {summary.map((item) => {
+            const name = fieldOf(item.path, rowIndex);
+            return (
+              <List.Item key={`${item.path}:${item.message}`}>
+                {name ? (
+                  <Anchor component="button" type="button" size="sm" onClick={() => onFocusField(name)}>
+                    {headline(item.message)}
+                  </Anchor>
+                ) : (
+                  headline(item.message)
+                )}{" "}
+                <Code>{item.path}</Code>
+              </List.Item>
+            );
+          })}
+        </List>
       )}
     </Alert>
   );
@@ -153,39 +122,26 @@ const StorageField = ({ control, stored }: StorageFieldProps) => {
     (option) => stored === null || option.value !== "auto",
   );
   return (
-    <Field
-      id="source-storage"
-      label="読み書きの方法"
-      required={false}
-      hint={
-        stored === null
-          ? "自動は、フォルダが Git の作業ツリーの中なら Git、外ならディスクで読み書きします。コミットしないフォルダはディスクを選択します。"
-          : "Git はコミットから読み、ディスクはフォルダのファイルをそのまま読みます。保存済みの読み書きの方法は自動に戻せません。"
-      }
-    >
-      <Controller
-        control={control}
-        name="storage"
-        render={({ field }) => (
-          <Select
-            items={options}
-            value={field.value ?? "auto"}
-            onValueChange={(next) => next !== null && field.onChange(next)}
-          >
-            <SelectTrigger id="source-storage" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {options.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      />
-    </Field>
+    <Controller
+      control={control}
+      name="storage"
+      render={({ field }) => (
+        <Select
+          id="source-storage"
+          label={<FieldLabel label="読み書きの方法" required={false} />}
+          description={
+            stored === null
+              ? "自動は、フォルダが Git の作業ツリーの中なら Git、外ならディスクで読み書きします。コミットしないフォルダはディスクを選択します。"
+              : "Git はコミットから読み、ディスクはフォルダのファイルをそのまま読みます。保存済みの読み書きの方法は自動に戻せません。"
+          }
+          inputWrapperOrder={["label", "input", "description", "error"]}
+          data={options}
+          allowDeselect={false}
+          value={field.value ?? "auto"}
+          onChange={(next) => next !== null && field.onChange(next)}
+        />
+      )}
+    />
   );
 };
 
@@ -198,15 +154,49 @@ type FooterProps = {
 
 /** キャンセルと、保存を待つ間は回る表示を出す追加・保存のボタン */
 const EditDialogFooter = ({ editing, saving, disabled, onCancel }: FooterProps) => (
-  <DialogFooter>
-    <Button type="button" variant="outline" onClick={onCancel}>
+  <Group justify="flex-end" gap="xs">
+    <Button type="button" onClick={onCancel}>
       キャンセル
     </Button>
-    <Button type="submit" disabled={disabled}>
-      {saving && <Loader2 aria-hidden="true" className="animate-spin" />}
+    <Button type="submit" variant="filled" loading={saving} disabled={disabled}>
       {editing ? "保存" : "追加"}
     </Button>
-  </DialogFooter>
+  </Group>
+);
+
+type SwitchGroupProps = {
+  id: string;
+  control: Control<SourceFormValues>;
+  name: "enabled" | "outsideRead";
+  heading: string;
+  label: string;
+  hint: string;
+};
+
+/** 見出しと、オン・オフのスイッチと補足のまとまり */
+const SwitchGroup = ({ id, control, name, heading, label, hint }: SwitchGroupProps) => (
+  <Stack role="group" aria-labelledby={`${id}-heading`} gap="xs">
+    <Text id={`${id}-heading`} size="sm" className={classes["heading"]}>
+      {heading}
+    </Text>
+    <Controller
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <Switch
+          id={id}
+          label={label}
+          labelPosition="left"
+          checked={field.value}
+          classNames={{ body: classes["switchBody"] }}
+          onChange={(event) => field.onChange(event.currentTarget.checked)}
+        />
+      )}
+    />
+    <Text size="xs" c="dimmed">
+      {hint}
+    </Text>
+  </Stack>
 );
 
 /** 入力したまま画面の中で移る前に出す確認のダイアログの文面 */
@@ -237,186 +227,124 @@ export const SourceEditDialog = ({
   useLeaveGuard(open && form.formState.isDirty, { navigation: LEAVE_CONFIRM });
   // 一覧を取得し直しても見出しの配信元が変わらないよう、開いたときの名前を持つ
   const [name] = useState(() =>
-    index === null ? "" : (sources[index].id ?? ""),
+    index === null ? "" : (sources[index]?.id ?? ""),
   );
-  const idRef = useRef<HTMLInputElement | null>(null);
-  const configRef = useRef<HTMLTextAreaElement | null>(null);
+  // 設定画面は閉じると描画から除くため、描いたときにフォーカスがあった要素へ、除くときに戻す
+  const [returnTo] = useState(() => document.activeElement);
+  useEffect(
+    () => () => {
+      if (returnTo instanceof HTMLElement) window.setTimeout(() => returnTo.focus());
+    },
+    [returnTo],
+  );
   const idField = form.register("id");
   const configField = form.register("config");
   const invalidCount = Object.keys(errors).length;
   // 保存済みの読み書きの方法は、project-index が今の値で埋め直すため自動に戻せない
   const [stored] = useState(() =>
-    index === null ? null : storedStorage(sources[index]),
+    index === null ? null : storedStorage(sources[index] ?? null),
   );
 
   return (
     // 外側のクリックで入力を失わないよう、Esc とキャンセルでだけ閉じる
-    <Dialog open={open} onOpenChange={onOpenChange} disablePointerDismissal>
-      <DialogContent
-        initialFocus={editing ? configRef : idRef}
-        className="max-h-screen overflow-y-auto sm:max-w-lg"
-      >
-        <form onSubmit={submit} noValidate className="space-y-4">
-          <DialogHeader>
-            <DialogTitle>
-              {editing ? "配信元を編集" : "配信元を追加"}
-            </DialogTitle>
-            <DialogDescription>
-              {editing ? `配信元 ${name}` : "端末の設定に配信元を追加します。"}
-            </DialogDescription>
-          </DialogHeader>
+    <Modal
+      opened={open}
+      onClose={() => onOpenChange(false)}
+      title={editing ? "配信元を編集" : "配信元を追加"}
+      closeOnClickOutside={false}
+      size="lg"
+    >
+      <form onSubmit={submit} noValidate>
+        <Stack gap="md">
+          <Text size="sm" c="dimmed">
+            {editing ? `配信元 ${name}` : "端末の設定に配信元を追加します。"}
+          </Text>
           {gone && (
-            <Alert role="alert">
-              <AlertTitle>
-                配信元が削除されたため保存できませんでした
-              </AlertTitle>
-              <AlertDescription>
-                この画面を開いた後に、他のプロセスがこの配信元を端末の設定から削除しました。一覧を確認してください。
-              </AlertDescription>
+            <Alert role="alert" title="配信元が削除されたため保存できませんでした">
+              この画面を開いた後に、他のプロセスがこの配信元を端末の設定から削除しました。一覧を確認してください。
             </Alert>
           )}
           {conflict && !gone && (
-            <Alert role="alert">
-              <AlertTitle>他の変更があったため保存できませんでした</AlertTitle>
-              <AlertDescription>
-                この画面を開いた後に、他のプロセスが端末の設定を変更しました。一覧を最新の内容にしました。入力した内容を確認し、もう一度保存してください。
-              </AlertDescription>
+            <Alert role="alert" title="他の変更があったため保存できませんでした">
+              この画面を開いた後に、他のプロセスが端末の設定を変更しました。一覧を最新の内容にしました。入力した内容を確認し、もう一度保存してください。
             </Alert>
           )}
           <FailureSummary
             summary={summary}
             invalidCount={invalidCount}
             rowIndex={index ?? sources.length}
-            onFocusField={(name) => form.setFocus(name)}
+            onFocusField={(field) => form.setFocus(field)}
           />
           {!editing && (
-            <Field
+            <TextInput
               id="source-id"
-              label="配信元の ID"
-              required
-              hint="画面の URL と文書の MCP の source に使用します。英小文字・数字・ハイフンで入力します。"
+              label={<FieldLabel label="配信元の ID" required />}
+              description="画面の URL と文書の MCP の source に使用します。英小文字・数字・ハイフンで入力します。"
+              inputWrapperOrder={["label", "input", "description", "error"]}
               error={errors.id?.message}
-            >
-              <Input
-                id="source-id"
-                autoComplete="off"
-                aria-invalid={errors.id !== undefined}
-                {...idField}
-                ref={(element) => {
-                  idField.ref(element);
-                  idRef.current = element;
-                }}
-              />
-            </Field>
+              autoComplete="off"
+              data-autofocus
+              {...idField}
+            />
           )}
-          <Field
+          <Textarea
             id="source-config"
-            label="設定ファイル"
-            required
-            hint="1 行に 1 つ。後のファイルが前のファイルの同じキーを上書きします。"
+            label={<FieldLabel label="設定ファイル" required />}
+            description="1 行に 1 つ。後のファイルが前のファイルの同じキーを上書きします。"
+            inputWrapperOrder={["label", "input", "description", "error"]}
             error={errors.config?.message}
-          >
-            <Textarea
-              id="source-config"
-              placeholder="~/repo/sample-docs/project-index.yaml"
-              aria-invalid={errors.config !== undefined}
-              {...configField}
-              ref={(element) => {
-                configField.ref(element);
-                configRef.current = element;
-              }}
-            />
-          </Field>
-          <div
-            role="group"
-            aria-labelledby="source-enabled-heading"
-            className="space-y-1.5"
-          >
-            <p id="source-enabled-heading" className="text-sm font-medium">
-              配信
-            </p>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="source-enabled">配信する</Label>
-              <Controller
-                control={form.control}
-                name="enabled"
-                render={({ field }) => (
-                  <Switch
-                    id="source-enabled"
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                )}
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              オフにすると、設定を残したまま配信を止めます。
-            </p>
-          </div>
-          <Field
+            placeholder="~/repo/sample-docs/project-index.yaml"
+            autosize
+            minRows={2}
+            data-autofocus={editing || undefined}
+            {...configField}
+          />
+          <SwitchGroup
+            id="source-enabled"
+            control={form.control}
+            name="enabled"
+            heading="配信"
+            label="配信する"
+            hint="オフにすると、設定を残したまま配信を止めます。"
+          />
+          <Textarea
             id="source-read"
-            label="読み取りの範囲"
-            required
-            hint="glob を 1 行に 1 つ。当たる作業場所から、この配信元の文書を参照できます。"
+            label={<FieldLabel label="読み取りの範囲" required />}
+            description="glob を 1 行に 1 つ。当たる作業場所から、この配信元の文書を参照できます。"
+            inputWrapperOrder={["label", "input", "description", "error"]}
             error={errors.read?.message}
-          >
-            <Textarea
-              id="source-read"
-              placeholder="~/repo/**"
-              aria-invalid={errors.read !== undefined}
-              {...form.register("read")}
-            />
-          </Field>
-          <div
-            role="group"
-            aria-labelledby="source-outside-read-heading"
-            className="space-y-1.5"
-          >
-            <p id="source-outside-read-heading" className="text-sm font-medium">
-              範囲の外からの参照
-            </p>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="source-outside-read">
-                範囲の外から参照できるようにする
-              </Label>
-              <Controller
-                control={form.control}
-                name="outsideRead"
-                render={({ field }) => (
-                  <Switch
-                    id="source-outside-read"
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                )}
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              オフにすると、読み取りの範囲に当たらない作業場所からは参照できません。
-            </p>
-          </div>
+            placeholder="~/repo/**"
+            autosize
+            minRows={2}
+            {...form.register("read")}
+          />
+          <SwitchGroup
+            id="source-outside-read"
+            control={form.control}
+            name="outsideRead"
+            heading="範囲の外からの参照"
+            label="範囲の外から参照できるようにする"
+            hint="オフにすると、読み取りの範囲に当たらない作業場所からは参照できません。"
+          />
           <StorageField control={form.control} stored={stored} />
-          <Field
+          <Textarea
             id="source-write"
-            label="書き込みの範囲"
-            required={false}
-            hint="glob を 1 行に 1 つ。当たる作業場所から、この配信元の文書へ書き込めます。"
+            label={<FieldLabel label="書き込みの範囲" required={false} />}
+            description="glob を 1 行に 1 つ。当たる作業場所から、この配信元の文書へ書き込めます。"
+            inputWrapperOrder={["label", "input", "description", "error"]}
             error={errors.write?.message}
-          >
-            <Textarea
-              id="source-write"
-              aria-invalid={errors.write !== undefined}
-              {...form.register("write")}
-            />
-          </Field>
+            autosize
+            minRows={2}
+            {...form.register("write")}
+          />
           <EditDialogFooter
             editing={editing}
             saving={saving}
             disabled={saving || gone}
             onCancel={() => onOpenChange(false)}
           />
-        </form>
-      </DialogContent>
-    </Dialog>
+        </Stack>
+      </form>
+    </Modal>
   );
 };

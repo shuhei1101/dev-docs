@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
+
+if TYPE_CHECKING:
+    from dev_docs.integrations.project_index.types import IndexedDocument, SourceView
 
 type Shape = Literal["body", "table", "sections", "list", "diagram", "attributes"]
 type DiagramKind = Literal["flowchart", "dataflow", "architecture", "state", "er"]
@@ -52,15 +55,17 @@ class ItemHeading:
 
 @dataclass(frozen=True)
 class DocumentLink:
-    """本文の参照から張る、同じ配信元の文書へのリンク。"""
+    """本文の参照から張る、文書へのリンク。"""
 
     title: str
     path: str
+    # 変換スクリプトを使用する文書か。項目へのリンクに、見出しのアンカーではなく項目のパスを付ける
+    converted: bool = False
 
 
 @dataclass(frozen=True)
 class RenderContext:
-    """スキーマ駆動の変換が、文書の外から受け取るリンクの引き先と Issue の URL。"""
+    """スキーマ駆動の変換が、文書の外から受け取るリンクの引き先・Issue の URL と、表のキーのマーカーを出力するか。"""
 
     links: Mapping[str, DocumentLink]
     issue_url: str | None
@@ -75,3 +80,25 @@ class RenderContext:
     decisions: frozenset[str] = field(default_factory=frozenset)
     # スキーマ駆動の変換が、組み立てた項目のパスとその項目の Markdown の組を入れるリスト。`None` は記録しない
     item_ranges: list[tuple[str, str]] | None = None
+    # 表の前に表のキーのマーカー `<!-- dev-docs-table: {表のキー} -->` の行を出力するか。画面の外へ出す Markdown は `False` にする
+    table_key_markers: bool = True
+    # 配信元の ID → その配信元の `default_ref` の文書の ID・ファイルのパス → リンク。配信元をまたぐ id のリンクの引き先
+    foreign_links: Mapping[str, Mapping[str, DocumentLink]] = field(
+        default_factory=dict[str, Mapping[str, DocumentLink]]
+    )
+    # 変換する文書の配信元の ID。空なら本文の画像を書き換えない（画面の外へ出す Markdown）
+    source: str = ""
+    # 本文の画像の URL の `?ref=` と、配信していない先へのリンクの GitHub の URL に入れるリビジョン。`None` は付けない（Git 管理外の配信元・プレビュー）
+    image_ref: str | None = None
+    # 配信元の `github.repository`（`{owner}/{name}`）。本文の配信していない先へのリンクを GitHub の URL にする。`None` は書き換えない
+    repository: str | None = None
+    # 同じリビジョンの文書の、文書のファイルと本文のファイルのパス。本文の相対リンクが配信している文書を指すかの照合に使用する
+    served_paths: frozenset[str] = field(default_factory=frozenset[str])
+
+
+@dataclass(frozen=True)
+class ForeignSource:
+    """配信元をまたぐ id のリンクの引き先にする、別の配信元の表示の設定と `default_ref` の文書。"""
+
+    view: SourceView
+    documents: Sequence[IndexedDocument]

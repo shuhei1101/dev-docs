@@ -124,14 +124,7 @@ entries:
                       tracked: 型検査とテストが生成済みのクライアントを import する
               - type: folder
                 name: styles
-                contents: トークン・要素の既定・Tailwind の読み込み
-                children:
-                  - type: file
-                    name: preflight-outside-mdmark.css
-                    contents: Tailwind の preflight を mdmark の本文の外だけに当てるコピー
-                    generated_from:
-                      source: npm:tailwindcss@4.3.3
-                      tracked: 画面のビルドが読み込む
+                contents: Mantine のテーマと、mdmark が描く本文と部品への上書きの CSS
       - type: file
         name: openapi.json
         contents: orval の入力にする画面の API の OpenAPI
@@ -157,6 +150,9 @@ entries:
       - type: file
         name: files.yaml
         contents: 画面のコードの files.yaml の行
+      - type: file
+        name: postcss.config.mjs
+        contents: PostCSS の設定（Mantine の CSS Modules の変換）
   - type: folder
     name: plugins
     contents: Claude Code のプラグイン
@@ -232,7 +228,7 @@ entries:
                 name: project-index.openapi.json
                 contents: project-index の読み取り API・端末の設定の API・書き込みの API の OpenAPI（project-index の `schemas/openapi.json` を手を加えずに複製したもの）
                 generated_from:
-                  source: shuhei1101/project-index@9c4e5e988bc0270b2c67b3890526a102922c7c2b:schemas/openapi.json
+                  source: shuhei1101/project-index@b8af89087b8be2ce47b767747ac5a0cb6a0a2657:schemas/openapi.json
                   tracked: 応答のモデルの生成の入力にする
                   command: CMD-155-1#categories[ビルド・生成]
           - type: folder
@@ -282,6 +278,9 @@ entries:
       - type: file
         name: conftest.py
         contents: 全てのテストの共通の準備
+      - type: folder
+        name: screenshots
+        contents: 画面の比較の基準の画像（ブラウザ・画面の種類・画面ごと）
   - type: folder
     name: tmp
     contents: レビューのスクリーンショットと、Storybook・公開ページのビルドの出力
@@ -305,11 +304,14 @@ entries:
     name: ai-monitor-version.ini
     contents: 追従している AI Monitor の配布物のバージョン
   - type: file
-    name: components.json
-    contents: shadcn/ui の設定
+    name: mdmark-version.ini
+    contents: 追従している mdmark の配布物のバージョン
   - type: file
     name: eslint.config.js
     contents: ESLint の設定
+  - type: file
+    name: eslint-suppressions.json
+    contents: ESLint の既存の違反を記録した一括の抑止
   - type: file
     name: files.yaml
     contents: リポジトリの設定とスクリプトの files.yaml の行
@@ -340,6 +342,9 @@ entries:
   - type: file
     name: version.ini
     contents: dev-docs のバージョン
+  - type: file
+    name: stylelint.config.mjs
+    contents: Stylelint の設定（CSS Modules の検査）
 gitignore:
   - pattern: .venv/
     reason: uv が作る仮想環境

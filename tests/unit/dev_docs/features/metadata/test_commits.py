@@ -182,6 +182,30 @@ def test_to_operations_when_mapped_name() -> None:
     ]
 
 
+def test_to_operations_when_rule_added() -> None:
+    """索引の行の追加は ID を持たない（正常系）。"""
+    # 準備
+    edit = Edit(
+        key="rules:new-1:add",
+        kind="rules",
+        op="add",
+        doc_id="new-1",
+        doc_kind="rule_index",
+        values={"rule": "docs/rule/c.yaml", "paths": ["**/*.py"]},
+    )
+    # 実行
+    writes, _, indexes = to_operations([edit], {}, {})
+    # 検証
+    assert [write.model_dump(exclude_unset=True) for write in writes] == [
+        {
+            "op": "create",
+            "kind": "rule_index",
+            "data": {"rule": "docs/rule/c.yaml", "paths": ["**/*.py"]},
+        }
+    ]
+    assert indexes == [("write", 0, "rules:new-1:add")]
+
+
 def test_commit_edits(
     fake_index: FakeIndex,
     make_client: Callable[..., ProjectIndexClient],

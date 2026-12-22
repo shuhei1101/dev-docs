@@ -1,0 +1,26 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書の画面の本文の上に並ぶ見出し・差分の案内の行が、スマホの幅で 1 行に収まる。参照の手順は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: コメントのパネルを開いた直後から、読み上げでパネルの名前が伝わる。コメントを溜める手順は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 文書の本文の編集を始める・方式を切り替える・終了する操作の行が、スマホの幅で 1 行に収まる。編集の手順は変わらない
+    depends_on: []
+scope_out:
+  - item: パンくずの狭い幅の折り返し
+    reason: 画面設計 SCR-155-1 がパンくずは折り返して名前を省略しないと定めており、#438 の本文が対象外としている
+    plan: none
+  - item: 検索ダイアログの読み上げ用の説明が全文を表示できない省略として検出される事象
+    reason: 同じ axe の検査で見つかった別のダイアログの事象で、要望に含まれない
+    plan: '#446'
+  - item: 狭い幅で本文の右上の列の表示のメニューのボタンが本文の文字に重なる事象
+    reason: 規約『表示の安定』（ui-display-stability）の「文字が他の要素に隠れない」から外れているが、本文の上の行とダイアログの名前を対象にする要望に含まれない。develop でも同じ
+    plan: '#450'

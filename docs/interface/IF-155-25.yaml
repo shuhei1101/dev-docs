@@ -323,8 +323,8 @@ exceptions:
   - name: なし（正常終了）
     condition: 待ち受けを始めた（project-index につながらないときも待ち受ける）
   - name: TerminalConfigInvalidError
-    condition: 端末の設定が無い・スキーマに違反する
-    notes: '標準エラーに `{ファイル}: {キーのパス}: {理由}` を全て出し、終了コード 2 で終わる'
+    condition: 端末の設定が無い・スキーマに違反する。端末の設定に `mdmark_version` が無く、クローンの直下の `mdmark-version.ini` が無いか、1 行目がタグの形式（`v{x}.{y}.{z}`）でない
+    notes: '標準エラーに `{ファイル}: {キーのパス}: {理由}` を全て出し、終了コード 2 で終わる。`mdmark-version.ini` の違反は、`{ファイル}` にそのパス、`{キーのパス}` に `1 行目` を出す。このファイルはリポジトリに同梱するため、違反は結合テストではなく端末の設定の読み込みの単体テストで確認する'
   - name: PortInUseError
     condition: ポートで待ち受けられない
     notes: 標準エラーにポートの番号と、ポートを持っているプロセスの pid（取れなければ取れなかったこと）と `DEV_DOCS_PORT` で変えられることを出し、終了コード 3 で終わる
