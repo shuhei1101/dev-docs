@@ -21,8 +21,18 @@ TREE_MIN_LINES = 2
 MERMAID_BLOCK = re.compile(r"```mermaid\n(.*?)\n```", re.S)
 PLAIN_BLOCK = re.compile(r"^```\n(.*?)\n```$", re.S | re.M)
 STEP_LINE = re.compile(r"^\d+\. ")
-# Issue 番号・id のリンクを書き換えない、コードブロックと行内のコード
-CODE_SPAN = re.compile(r"```.*?```|`[^`\n]*`", re.S)
+# 書き換えないコードブロックを開く・閉じる行（字下げの桁数によらず、行頭の引用・箇条書き・番号の記号の後ろの囲みも該当する）
+CODE_FENCE = re.compile(
+    r"^(?:[ \t]|>|[-*+][ \t]|\d{1,9}[.)][ \t])*(?P<mark>`{3,}|~{3,})(?P<info>.*)$"
+)
+# 書き換えない行内のコード（開きと同じ数のバッククォートまで）
+INLINE_CODE = re.compile(r"(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`)")
+# 変えない範囲（HTML コメント・行内のコード・`<br>`・URL のリンク）か、HTML として解釈される `<`。後者のみ直前の `\` の並び（`slashes`）を持つ
+ANGLE_BRACKET = re.compile(
+    rf"<!--.*?-->|{INLINE_CODE.pattern}|<br\s*/?>|<https?://[^\s<>]+>"
+    r"|(?P<slashes>\\*)<(?=[a-z/!?])(?!br\s*/?>|!--.*?-->|https?://[^\s<>]+>)",
+    re.S | re.I,
+)
 # 本文の `[名前](id:{文書の ID})`・`[名前](id:{文書の ID}#{項目のパス})`
 ID_LINK = re.compile(r"\[(?P<name>[^\]]*)\]\(id:(?P<id>[^)#\s]+)(?:#(?P<item>[^)]+))?\)")
 # 本文の `![{代替テキスト}]({パス})` の画像。後ろの `"{タイトル}"` はそのまま残す
@@ -45,7 +55,9 @@ def _choices(text: str) -> str | None:
     matches = [CHOICE.match(part.strip()) for part in parts]
     if not all(matches):
         return None
-    return "\n".join(f"- `badge:{m.group(1)}` {m.group(2)}" for m in matches if m)
+    return "\n".join(
+        f"- `badge:{m.group(1)}` {escape_angle_brackets(m.group(2))}" for m in matches if m
+    )
 
 
 def _tree(match: re.Match[str]) -> str:
@@ -67,16 +79,61 @@ def _is_steps(text: str) -> bool:
     return all(STEP_LINE.match(line) or line.startswith((" ", "\t")) for line in lines)
 
 
+def _outside_blocks(text: str, rewrite: Callable[[str], str]) -> str:
+    """コードブロックの外の部分だけを `rewrite` で書き換える。"""
+    parts: list[str] = []
+    outside: list[str] = []
+    # 開いているコードブロックの囲みの記号（コードブロックの外なら `None`）
+    fence: str | None = None
+    for line in text.splitlines(keepends=True):
+        opened = CODE_FENCE.match(line.rstrip("\r\n"))
+        mark, info = (opened.group("mark"), opened.group("info")) if opened else ("", "")
+        # コードブロックの中: そのまま残し、同じ記号が同じ長さ以上続いて後ろが空の行で閉じる
+        if fence is not None:
+            parts.append(line)
+            if mark.startswith(fence) and not info.strip():
+                fence = None
+        # 開きの行（バッククォートの囲みは、後ろにバッククォートを含まないもの）: 手前までを書き換えて、コードブロックに入る
+        elif mark and not (mark.startswith("`") and "`" in info):
+            parts.append(rewrite("".join(outside)))
+            outside = []
+            parts.append(line)
+            fence = mark
+        # コードブロックの外: 次のコードブロックまでためる
+        else:
+            outside.append(line)
+    parts.append(rewrite("".join(outside)))
+    return "".join(parts)
+
+
 def _outside_code(text: str, rewrite: Callable[[str], str]) -> str:
     """コードブロック・行内のコードの外の部分だけを `rewrite` で書き換える。"""
-    parts: list[str] = []
-    position = 0
-    for code in CODE_SPAN.finditer(text):
-        parts.append(rewrite(text[position : code.start()]))
-        parts.append(code.group(0))
-        position = code.end()
-    parts.append(rewrite(text[position:]))
-    return "".join(parts)
+
+    def outside_inline(block: str) -> str:
+        parts: list[str] = []
+        position = 0
+        for code in INLINE_CODE.finditer(block):
+            parts.append(rewrite(block[position : code.start()]))
+            parts.append(code.group(0))
+            position = code.end()
+        parts.append(rewrite(block[position:]))
+        return "".join(parts)
+
+    return _outside_blocks(text, outside_inline)
+
+
+def escape_angle_brackets(text: str) -> str:
+    """HTML として解釈される山括弧の前に `\\` を付け、文字として表示する Markdown にする。"""
+
+    def replace(match: re.Match[str]) -> str:
+        slashes = match.group("slashes")
+        # 変えない範囲か、直前の `\` が奇数個（エスケープ済み）: そのまま残す
+        if slashes is None or len(slashes) % 2:
+            return match.group(0)
+        # HTML として解釈される `<`: 前に `\` を 1 つ加える
+        return f"{slashes}\\<"
+
+    return _outside_blocks(text, lambda block: ANGLE_BRACKET.sub(replace, block))
 
 
 def heading_anchor(text: str) -> str:
@@ -141,7 +198,7 @@ def _link_ids(text: str, context: RenderContext) -> str:
 
 
 def rewrite_text(text: str, context: RenderContext, head: DiagramHead) -> str:
-    """文字列の値の中の図・ファイルツリー・手順・Issue 番号・値の選択肢・id のリンクを mdmark の記法に書き換える。"""
+    """文字列の値の中の図・ファイルツリー・手順・Issue 番号・値の選択肢・id のリンクを mdmark の記法に書き換え、山括弧を文字にする。"""
     choices = _choices(text)
     if choices is not None:
         return choices
@@ -158,7 +215,9 @@ def rewrite_text(text: str, context: RenderContext, head: DiagramHead) -> str:
     if issue_url is not None:
         text = _outside_code(text, lambda part: ISSUE_NUMBER.sub(rf"[#\1]({issue_url}\1)", part))
     text = _outside_code(text, lambda part: _link_ids(part, context))
-    return rewrite_unserved_links(rewrite_images(text, context), context)
+    text = rewrite_unserved_links(rewrite_images(text, context), context)
+    # リンクを書き換えた後にかける（先にかけると、`id:` の項目のパスに `\` が入ってリンク先を特定できない）
+    return escape_angle_brackets(text)
 
 
 def _image_url(path: str, context: RenderContext) -> str | None:
@@ -231,8 +290,8 @@ def rewrite_unserved_links(text: str, context: RenderContext) -> str:
 
 
 def _escape(text: str) -> str:
-    """リンクの文字列の `[`・`]` をエスケープする。"""
-    return text.replace("[", "\\[").replace("]", "\\]")
+    """リンクの文字列の山括弧と `[`・`]` をエスケープする。"""
+    return escape_angle_brackets(text).replace("[", "\\[").replace("]", "\\]")
 
 
 def link_reference(value: str, context: RenderContext) -> str | None:
