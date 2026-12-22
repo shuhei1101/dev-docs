@@ -3,7 +3,7 @@
 update と dev-docs migrate で dev-docs を更新し、端末の設定を移し替える手順
 
 画面の側（dev-docs）と索引の側（project-index）は別々に更新します。
-project-index の更新は [project-indexを更新する](https://github.com/shuhei1101/project-index/blob/develop/docs/guide/project-index%E3%82%92%E6%9B%B4%E6%96%B0%E3%81%99%E3%82%8B.md) にあります。
+project-index の更新は [Project Index を更新する](https://github.com/shuhei1101/project-index/blob/develop/docs/guide/%E5%B0%8E%E5%85%A5/guide-setup-update.yaml) にあります。
 
 ## 手順
 
@@ -55,7 +55,7 @@ project-index の更新は [project-indexを更新する](https://github.com/shu
 
 <!-- steps -->
 
-1. project-index を入れ、待ち受けていることを確認する（[project-indexを入れる](https://github.com/shuhei1101/project-index/blob/develop/docs/guide/project-index%E3%82%92%E5%85%A5%E3%82%8C%E3%82%8B.md)）。
+1. project-index を入れ、待ち受けていることを確認する（[Project Index を導入する](https://github.com/shuhei1101/project-index/blob/develop/docs/guide/%E5%B0%8E%E5%85%A5/guide-setup-install.yaml)）。
 2. 管理の MCP の `update` を呼ぶ。`migration_needed: true` が返る。
 3. 適用する手順を確認する。`2: ` で始まる `sources` を project-index へ移す手順が出る。
    ```bash
@@ -71,7 +71,8 @@ project-index の更新は [project-indexを更新する](https://github.com/shu
 
 <!-- /steps -->
 
-配信元の設定（`dev-docs.yaml`）の移し替えと、`project-index.yaml` への改名は project-index で行います（[project-indexを更新する](https://github.com/shuhei1101/project-index/blob/develop/docs/guide/project-index%E3%82%92%E6%9B%B4%E6%96%B0%E3%81%99%E3%82%8B.md)）。
+配信元の設定（`dev-docs.yaml`）の移し替えは project-index で行います（[設定を移し替える](https://github.com/shuhei1101/project-index/blob/develop/docs/guide/%E5%B0%8E%E5%85%A5/guide-setup-migrate-settings.yaml)）。
+`project-index.yaml` への改名の方法は、[配信元を配信する](./配信元を配信する.md) の「今の dev-docs.yaml から移る」にあります。
 
 ## 失敗したとき
 
