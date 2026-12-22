@@ -329,6 +329,18 @@ documents:
       name: name
       description: description
       tags: tags
+  - id: rule_index
+    title: ルール索引のエントリ
+    paths: [rules.yaml]
+    schema:
+      source: rule-inject
+      path: src/rule_inject/features/index/check/index.schema.yaml
+      ref: v0.3.0
+    records: rules
+    validators: [rule_index_entry]
+validators:
+  - id: rule_index_entry
+    run: [rule-inject-validate-entry, --index, rules.yaml]
 converters:
   - id: prompt-doc
     run: [project-index, prompt-doc]
