@@ -4,6 +4,16 @@ use_cases:
     impact: run_only
     detail: 文書を参照する手順は変わらないが、本文のスクロール領域と末尾の余白の変更が参照中の表示を壊しうるため回帰を確認する
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 文書の本文を編集する手順は変わらないが、項目のパネルとレビュー中のパネルのスクロール領域の変更が表示を壊しうるため回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: コメントを溜める手順は変わらないが、コメントのパネルのスクロール領域の変更が表示を壊しうるため回帰を確認する
+    depends_on: []
 docs:
   - page: docs/screen/SCR-155-1.yaml
     new: false
@@ -17,7 +27,11 @@ docs:
     status: todo
   - page: docs/module/MOD-427-9.css.yaml
     new: false
-    change: 「先頭へ戻る」ボタンを持つ本文の下の余白を追加する
+    change: 「先頭へ戻る」ボタンの機能を有効にした本文で、既定の下の余白をボタンの高さと上下の間隔の合計に置き換える指定を追加する
+    status: todo
+  - page: docs/module/MOD-427-33.css.yaml
+    new: false
+    change: 'クラス body の値に position: relative を追加する'
     status: todo
 scope_out:
   - item: メタデータの画面・設定画面・見つからない画面のスクロール
