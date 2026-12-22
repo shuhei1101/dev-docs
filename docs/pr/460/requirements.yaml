@@ -1,0 +1,23 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書を参照する手順は変わらないが、本文のスクロール領域と末尾の余白の変更が参照中の表示を壊しうるため回帰を確認する
+    depends_on: []
+docs:
+  - page: docs/screen/SCR-155-1.yaml
+    new: false
+    change: 要素「本文」に、末尾までスクロールした際に「先頭へ戻る」ボタンが本文の文字に重ならない余白を下に取ることと、本文中の絶対配置の要素が画面全体の高さを広げないことを記載する
+    status: todo
+  - page: docs/module/MOD-427-20.css.yaml
+    new: false
+    change: 'クラス scroll の値に position: relative を追加する'
+    status: todo
+  - page: docs/module/MOD-427-9.css.yaml
+    new: false
+    change: 「先頭へ戻る」ボタンを持つ本文の下の余白を追加する
+    status: todo
+scope_out:
+  - item: メタデータの画面・設定画面・見つからない画面のスクロール
+    reason: '中身が画面より長い場合に画面全体でスクロールする設計（min-height: 100dvh）で、画面全体の縦スクロールバーが出るのは設計どおりのため対応しない'
+    plan: none
