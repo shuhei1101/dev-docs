@@ -754,7 +754,7 @@ test.describe("文書の本文の変更", () => {
     });
     const documents: string[] = [];
     await page.route("**/_api/sources/sample/docs/**", async (route) => {
-      documents.push(new URL(route.request().url()).pathname);
+      documents.push(decodeURIComponent(new URL(route.request().url()).pathname));
       await route.fulfill({
         status: 200,
         contentType: "application/json",

@@ -92,6 +92,31 @@ const unlisted = (extra: Record<string, unknown> = {}): Overrides => ({
 const UNLISTED_URL = "/sample/memo/m1";
 const DECISION = { name: "D-1", kindTitle: null };
 
+/** ID に `#` を含む文書 2 件をサイドバーに並べ、その 2 件以外のパスには 404 を返却する */
+const HASH_DOCS = [
+  { title: "ルール 0", path: "rules/rules.yaml#0" },
+  { title: "ルール 1", path: "rules/rules.yaml#1" },
+];
+const withHashDocs: Overrides = {
+  document: ({ path }) => {
+    const doc = HASH_DOCS.find((item) => item.path === path);
+    if (!doc) return problem(404, { missing: "doc", value: path });
+    return {
+      body: documentResponse({
+        path,
+        name: doc.title,
+        tabs: [
+          {
+            title: "ルール索引",
+            active: true,
+            items: HASH_DOCS.map((item) => ({ kind: "page" as const, ...item, items: [], change: null })),
+          },
+        ],
+      }),
+    };
+  },
+};
+
 const seed = async (page: Page, rows: SeedComment[]) => {
   await page.addInitScript((value) => {
     sessionStorage.setItem("dev-docs:v1:doc-view:comments", value);
@@ -373,6 +398,25 @@ test.describe("文書の一覧", () => {
     await openDoc(page, "/sample/docs/doc-1?rev=develop&base=7c0aa11");
     await page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "文書 2" }).click();
     await expect(page).toHaveURL(/\/sample\/docs\/doc-2\?rev=develop&base=7c0aa11$/);
+  });
+
+  // page のクリックで、ID に `#` を含む文書を開く（正常系）
+  test("sidebar_click_when_path_has_hash", async ({ page }) => {
+    const api = await openDoc(page, "/sample/rules/rules.yaml%230", withHashDocs);
+    await page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "ルール 1" }).click();
+    await expect(page).toHaveURL(/\/sample\/rules\/rules\.yaml%231$/);
+    await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "ルール 1" })).toBeVisible();
+    expect(api.callsOf("document").at(-1)?.request.path).toBe("rules/rules.yaml#1");
+  });
+
+  // ID に `#` を含む文書の URL を直接開くと、その文書を出して現在地にする（正常系）
+  test("open_url_when_path_has_hash", async ({ page }) => {
+    const api = await openDoc(page, "/sample/rules/rules.yaml%230", withHashDocs);
+    await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "ルール 0" })).toBeVisible();
+    await expect(
+      page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "ルール 0" }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(api.callsOf("document")[0]?.request.path).toBe("rules/rules.yaml#0");
   });
 
   // 削除された page は rev を base にして base を解除した文書を開く（正常系）
