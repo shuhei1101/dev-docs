@@ -1,0 +1,20 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: 配信元の文書を参照してコメントを扱う流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: コメントを送信する流れは変わらない。コメントのパネルの閉じ方に影響するため、既存のシナリオを実行して確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 本文の編集と直コミットの流れは変わらない。レビュー中のパネルと Markdown の項目のパネルの閉じ方に影響するため、既存のシナリオを実行して確認する
+    depends_on: []
+scope_out:
+  - item: 文書の一覧のドロワー・検索・設定などのモーダルのダイアログの Esc
+    reason: Mantine の部品が window の capture で Esc を受けるため、同じ原因に該当しない（task-reviewer がドロワーのコードで確認済み）。横のパネルの実装を変更しても影響しない
+    plan: none
