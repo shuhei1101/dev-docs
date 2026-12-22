@@ -14,6 +14,7 @@ from urllib.parse import quote
 from dev_docs.features.convert.decisions import DECISIONS_KEY
 from dev_docs.features.convert.diagrams import er_table_titles, render_diagram
 from dev_docs.features.convert.inline import (
+    escape_angle_brackets,
     heading_anchor,
     link_decisions,
     link_reference,
@@ -91,8 +92,9 @@ def _is_hidden(sub: SchemaNode | None) -> bool:
 
 
 def _escape_cell(text: str) -> str:
-    """セルの `|` をエスケープし、改行を `<br>` にする。"""
-    return text.replace("\r\n", "\n").replace("|", "\\|").replace("\n", "<br>")
+    """セルの山括弧と `|` をエスケープし、改行を `<br>` にする。"""
+    escaped = escape_angle_brackets(text.replace("\r\n", "\n"))
+    return escaped.replace("|", "\\|").replace("\n", "<br>")
 
 
 def _foreign_key(reference: str, context: RenderContext | None) -> str:
@@ -108,12 +110,12 @@ def _foreign_key(reference: str, context: RenderContext | None) -> str:
         if link is None:
             return _escape_cell(reference)
         relative = quote(posixpath.relpath(link.path, folder or "."), safe="/")
-        return f"[{reference}]({relative})"
+        return f"[{escape_angle_brackets(reference)}]({relative})"
     # 同じ文書のテーブル: 物理名でも論理名にしてから、論理名でそのテーブルの見出しのアンカーへのリンク
     anchor = context.anchors.get(context.table_titles.get(name, name))
     if anchor is None:
         return _escape_cell(reference)
-    return f"[{reference}](#{anchor})"
+    return f"[{escape_angle_brackets(reference)}](#{anchor})"
 
 
 def _object_cell(value: PlainMapping, context: RenderContext | None) -> str:
@@ -283,7 +285,8 @@ class _Builder:
         """見出しを配置する（深さは `MAX_HEADING_LEVEL` で止める）。`path` があれば塊の位置を記録する。"""
         if path is not None:
             self.heading_blocks[path] = len(self.blocks)
-        self.blocks.append(f"{'#' * min(level, MAX_HEADING_LEVEL)} {text}")
+        marks = "#" * min(level, MAX_HEADING_LEVEL)
+        self.blocks.append(f"{marks} {escape_angle_brackets(text)}")
 
     def text(self, value: PlainValue, title: str) -> str:
         """スカラーを、参照のリンクか本文の書き換えにかけた文字列にする。"""
@@ -741,7 +744,7 @@ def _assemble(document: IndexedDocument, schema: PlainMapping, context: RenderCo
     lead_key = _first(data, LEAD_KEYS)
     name = str(data[heading_key]) if heading_key else str(document.metadata["name"])
     builder = _Builder(document, context, name)
-    builder.blocks.append(f"# {name}")
+    builder.blocks.append(f"# {escape_angle_brackets(name)}")
     if heading_key:
         builder.record(heading_key, 0)
     if lead_key:

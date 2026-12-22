@@ -347,6 +347,58 @@ MAP_BLOCK = re.compile(
     r"<!-- map: \{.*?\} -->\n\n```mermaid\n(.*?)\n```(?:\n\n<!-- map-data: (\{.*?\}) -->)?\n\n<!-- /map -->",
     re.S,
 )
+ANGLE_SCHEMA = """\
+type: object
+title: 山括弧の文書
+properties:
+  id: {type: string, title: ID}
+  name: {type: string, title: 名前}
+  keys:
+    title: キー
+    x-heading: キー
+    x-shape: table
+    items:
+      properties: {key: {title: 操作}, value: {title: 値}}
+  spec:
+    type: object
+    title: 仕様
+    x-heading: 仕様
+    x-shape: attributes
+    properties: {type: {title: 型}, detail: {title: 詳細}}
+  body: {type: string, title: 本文, x-heading: 本文, contentMediaType: text/markdown}
+  notes: {type: array, title: 補足, x-heading: 補足, x-shape: list}
+  rules:
+    title: 規則
+    x-heading: 規則
+    x-shape: sections
+    x-key: name
+    items:
+      properties: {name: {type: string, title: 名前}, detail: {type: string, title: 説明}}
+"""
+# 値のまま変わらない記載（`<br>`・URL のリンク・表のマーカー・行内のコード・コードブロック）
+ANGLE_KEPT = """\
+前<br>後
+
+<https://example.com/>
+
+<!-- table: {"kind": "plain"} -->
+
+| 列 |
+| --- |
+| 値 |
+
+<!-- /table -->
+
+`<ctrl>` と `` `x` <ctrl> `` を押す
+
+````text
+```text
+<shift>
+```
+<shift>
+````"""
+# 100 文字を超える値の、`<cmd>` の後ろの文字列
+ANGLE_LONG_TAIL = " を押す" + "あ" * 120
 
 
 def _maps(markdown: str) -> list[tuple[list[str], PlainDict]]:
@@ -2213,3 +2265,77 @@ def test_normal_when_generated_link_kept(
     assert decided_response.status_code == 200
     assert "[D-1](../_decisions/D-1)" in decided_response.json()["markdown"]
     assert "https://github.com/" not in decided_response.json()["markdown"]
+
+
+def _angle_source() -> IndexSource:
+    """山括弧を持つ文書 `angle` と、その見出しを指す文書 `doc-1` を持つ配信元を作る。"""
+    angle = doc(
+        "angle",
+        "angle/angle.yaml",
+        kind="angle",
+        data={
+            "id": "angle",
+            "name": "山括弧",
+            "keys": [
+                {"key": "中止", "value": "<cmd>+<alt>+q"},
+                {"key": "表", "value": "<table>"},
+            ],
+            "spec": {"type": "Promise<void>", "detail": f"<cmd>{ANGLE_LONG_TAIL}"},
+            "body": f"<cmd> と \\<alt> を押す\n\n{ANGLE_KEPT}",
+            "notes": ["<cmd> の補足"],
+            "rules": [{"name": "<mdmark-table>", "detail": "部品"}],
+        },
+    )
+    linked = doc(
+        "doc-1",
+        "docs/doc-1.yaml",
+        data={
+            "id": "doc-1",
+            "name": "文書 1",
+            "description": "[部品](id:angle#rules[<mdmark-table>])",
+            "items": [{"key": "k1", "label": "angle#rules[<mdmark-table>]"}],
+        },
+    )
+    rows = [
+        row("sample", ["docs/*.yaml"]),
+        row("angle", ["angle/*.yaml"], as_mapping(load_yaml(ANGLE_SCHEMA))),
+    ]
+    return IndexSource(documents=rows, docs={None: _sample(angle, doc_1=linked)})
+
+
+def test_normal_when_angle_brackets_in_value(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """値にある山括弧をエスケープし、`<br>`・HTML コメント・URL のリンク・コードの中は変えない（正常系）。"""
+    # 準備
+    real_index.serve("sample", _angle_source())
+    env = make_server(real_index)
+    # 実行
+    angle = env.client.get("/_api/sources/sample/docs/angle/angle")
+    linked = env.client.get("/_api/sources/sample/docs/docs/doc-1")
+    # 検証
+    markdown = cast("str", angle.json()["markdown"])
+    assert angle.status_code == 200
+    # 表のセル
+    assert "| 中止 | \\<cmd>+\\<alt>+q |" in markdown
+    assert "| 表 | \\<table> |" in markdown
+    # 「項目 / 値」の表と、100 文字を超える値のセル・行の詳細
+    assert "| 型 | Promise\\<void> |" in markdown
+    assert re.search(r"^\| 詳細 \| \\<cmd> を押すあ+… \|$", markdown, re.M)
+    assert f"\n\\<cmd>{ANGLE_LONG_TAIL}\n\n<!-- /row-detail -->" in markdown
+    # 本文（エスケープ済みの `\<alt>` は変わらない）・箇条書き・見出し
+    assert "\n\\<cmd> と \\<alt> を押す\n" in markdown
+    assert "\n- \\<cmd> の補足\n" in markdown
+    assert "\n### \\<mdmark-table>\n" in markdown
+    # `<br>`・URL のリンク・表のマーカー・コードの中は、値のまま変わらない
+    assert ANGLE_KEPT in markdown
+    assert angle.json()["conversionError"] is None
+    # 見出しを指す `id:` のリンクと参照の項目
+    linked_markdown = cast("str", linked.json()["markdown"])
+    assert linked.status_code == 200
+    assert "[部品](../angle/angle.yaml#mdmark-table)" in linked_markdown
+    assert (
+        "[山括弧 / rules\\[\\<mdmark-table>\\]](../angle/angle.yaml#mdmark-table)"
+        in linked_markdown
+    )
+    assert linked.json()["conversionError"] is None

@@ -1263,6 +1263,49 @@ flows:
     expected:
       - タブ `主題のタグ` の `items` が group `a`（文書 1・文書 2）・group `b`（文書 3）
     test: test_normal_when_nav_grouped_by_main_tag_path
+  - name: 正常系（値にある山括弧を文字として出力する）
+    summary: スキーマ駆動の変換が、値にある山括弧をエスケープし、`<br>`・HTML コメント・URL のリンク・コードの中は変えずに Markdown を返却する
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 山括弧を持つ文書
+        description: 'sample に、`converters[]` を持たない種類の文書を配置する。表のセルに `<cmd>+<alt>+q` と `<table>`、「項目 / 値」の表の値に `Promise<void>`、同じ表の 100 文字を超える値（先頭の 100 文字の中）・Markdown の文字列の値・箇条書きの要素に `<cmd>` を記載し、`x-shape: sections` の要素の `x-key` の値を `<mdmark-table>` にする'
+        notes: Markdown の文字列の値には、エスケープ済みの `\<alt>` も記載する
+      - name: 変えない記載
+        description: '同じ文書の Markdown の文字列の値に、`前<br>後`・`<https://example.com/>`・`<!-- table: {"kind": "plain"} -->` で囲んだ表と、`<ctrl>` を記載した行内のコード（1 つのバッククォートと 2 つのバッククォートで囲んだもの）、`<shift>` を記載した 3 つのバッククォートのコードブロックを中に持つ 4 つのバッククォートのコードブロックを配置する'
+        notes: 2 つのバッククォートで囲んだコードは、中に 1 つのバッククォートを含む
+      - name: 見出しを指す文書
+        description: sample の別の文書の Markdown の文字列の値に、`<mdmark-table>` の要素を指す `id:` のリンクを、型 `ref` の項目に、同じ要素を指す `{文書の ID}#{項目のパス}` を記載する
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/sample/docs/{山括弧を持つ文書のパス}
+        E->>PI: 文書の一覧の取得
+        PI-->>E: 文書の値
+        E->>E: 値にある山括弧をエスケープして Markdown にする
+        E-->>C: 200（山括弧を持つ文書）
+        C->>E: GET /_api/sources/sample/docs/{見出しを指す文書のパス}
+        E->>E: 項目のパスから見出しのアンカーを求める
+        E-->>C: 200（見出しを指す文書）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`markdown` の表のセルが `\<cmd>+\<alt>+q` と `\<table>` になる'
+      - '`markdown` の「項目 / 値」の表の値が `Promise\<void>` になり、100 文字を超える値のセルと行の詳細・本文・箇条書きの `<cmd>` が `\<cmd>` になる'
+      - エスケープ済みの `\<alt>` は、`\` が増えずに `\<alt>` のままになる
+      - '`markdown` に見出し `\<mdmark-table>` がある'
+      - '`前<br>後`・`<https://example.com/>`・表のマーカーと、行内のコードとコードブロックの中の `<ctrl>`・`<shift>` が値のまま変わらない'
+      - 見出しを指す文書の `id:` のリンクと型 `ref` の項目のリンクが、どちらも `#mdmark-table` で終わり、型 `ref` の項目のリンクの文字に `\<mdmark-table>` がある
+    test: test_normal_when_angle_brackets_in_value
 lead: '配信元の文書を変換した Markdown とタブ・サイドバー・差分の項目・画面の状態を返却する文書の取得の入出力を定め、文書の取得を修正するときに参照する。'
 identifier: get_document
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
@@ -1561,6 +1604,12 @@ constraints:
   - item: nav の auto の主題のタグの見出し
     constraint: '`auto` の `group_by` が主題のタグを指す場合、タグの最初の `:` までの接頭辞を除いた値を group の名前にする（`topic:文書` なら group `文書`）。主題のタグを指すのは、`main_tags` と、文書の行の `metadata` で `main_tags` に対応付けた項目のパス（`tags[main].name` など）。`:` を含まないタグはそのまま名前にし、接頭辞の後ろが空のタグは値に含めない。接頭辞を除くと同じ名前になるタグ（`topic:公開` と `action:公開`）の文書は、1 つの group にまとめる'
     notes: 主題のタグ以外を指す `group_by`（全てのタグを指す `tags` を含む）の値は変えない。`tags.{接頭辞}` の値は「nav の auto のフォルダのグループ化」のとおり
+  - item: 値にある山括弧
+    constraint: スキーマ駆動の変換で、値から `markdown` に出力する文字列（表のセル・「項目 / 値」の表・行の詳細・本文・箇条書き・見出し・リンクの文字）のうち、HTML として解釈される `<`（直後が英字・`/`・`!`・`?`）の前に `\` を付け、文字として表示する。`<br>`（`<br/>`・`<br />` を含む）・HTML コメント（`<!--` から `-->` まで）・`<https://…>` と `<http://…>` の形式のリンク・コードブロックと行内のコードの中は変えない。直前に奇数個の `\` がある `<` は、エスケープ済みのため変えない
+    notes: HTML に実在するタグと同じ文字列（`<table>` など）も文字として表示する。変換が出力する `<br>`・マーカーと、図の値は対象に含めない。見出しのアンカーは `\` と山括弧を除いて決めるため、`\` を付けても変わらない。`edit` の値は元の値のまま返却する。`converters[]` の出力と Markdown の本文の文書は変えない。ただし、埋め込みのマーカーの場所に入る値（表のセル・箇条書き・スカラー）は、同じくエスケープする
+  - item: 書き換えないコードの範囲
+    constraint: 値にある山括弧・本文の id のリンク・本文の画像・本文の配信していない先へのリンクで書き換えないコードブロックは、開きの行と同じ記号（バッククォートか `~`）が同じ数以上続く行までにする。4 つ以上の記号の囲みの中にある 3 つの記号の囲みも、外側の囲みの中として扱う。リストの中などで字下げした囲みも、字下げの桁数によらずコードブロックとして扱う。行内のコードは、開きと同じ数のバッククォートまでにする
+    notes: 閉じの行が無い囲みは、本文の末尾までをコードブロックとして扱う
 refs:
   - to: SC-155-10
     item: scenarios[異常シナリオ（project-index につながらない）]
@@ -1579,6 +1628,7 @@ callers:
   - SC-155-15#scenarios[正常シナリオ（編集できない文書には編集のボタンを出さない）]
   - SC-155-7#scenarios[正常シナリオ（リポジトリ直下の README の本文のリンクと画像を開く）]
   - SC-155-7#scenarios[正常シナリオ（GitHub のリポジトリを持たない配信元の本文のリンクを開く）]
+  - SC-155-7#scenarios[正常シナリオ（値にある山括弧文字列を参照する）]
 notes:
   補足: '`path` を省くと一番左のタブのサイドバーの一番上の文書を返却する。'
 tags:
@@ -1594,3 +1644,4 @@ tags:
   - name: topic:リンク
   - name: tool:github
   - name: topic:フォルダ
+  - name: topic:文字列
