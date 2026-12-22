@@ -546,3 +546,27 @@ def test_rewrite_links_when_double_backtick() -> None:
     result = rewrite_links("`` `[A](id:a)` `` [B](id:a)", REWRITE_CONTEXT)
     # 検証
     assert result == "`` `[A](id:a)` `` [B](a.yaml)"
+
+
+def test_rewrite_links_when_code_in_name() -> None:
+    """名前に行内のコードを持つリンクと画像（正常系）。"""
+    # 準備
+    text = "[`x[0]` の](id:a) `[B](id:a)` [`設定`](../project-index.yaml) ![`図`](./x.png)"
+    # 実行
+    result = rewrite_links(text, REWRITE_CONTEXT)
+    # 検証
+    assert result == (
+        "[`x[0]` の](a.yaml) `[B](id:a)`"
+        " [`設定`](https://github.com/o/r/blob/abc/project-index.yaml)"
+        " ![`図`](/_api/sources/sample/files/docs/x.png?ref=abc)"
+    )
+
+
+def test_rewrite_links_when_list_fence_in_code() -> None:
+    """コードブロックの中の箇条書きの記号と囲みの行（正常系）。"""
+    # 準備
+    text = "- a\n\n  ```\n  - ```\n  [A](id:a)\n  ```\n[B](id:a)\n"
+    # 実行
+    result = rewrite_links(text, REWRITE_CONTEXT)
+    # 検証
+    assert result == "- a\n\n  ```\n  - ```\n  [A](id:a)\n  ```\n[B](a.yaml)\n"

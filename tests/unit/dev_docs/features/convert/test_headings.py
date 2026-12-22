@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import time
+
 from dev_docs.features.convert.headings import Heading, list_headings, match_item_anchors
 from dev_docs.shared.plain_value import PlainDict
 
@@ -140,3 +142,19 @@ def test_match_item_anchors_when_multiple_arrays() -> None:
     result = match_item_anchors("## 補足\n\n段落\n\n## 手順\n", data, schema)
     # 検証
     assert result == {"step-01": "手順", "tip-01": "補足"}
+
+
+def test_match_item_anchors_when_many() -> None:
+    """想定する最大の件数（正常系）。"""
+    # 準備
+    markdown = "".join(f"## 項目 {number}\n\n段落\n\n" for number in range(1000))
+    data: PlainDict = {
+        "items": [{"id": f"item-{number}", "name": f"項目 {number}"} for number in range(1000)]
+    }
+    # 実行
+    started = time.process_time()
+    result = match_item_anchors(markdown, data, SECTIONS_SCHEMA)
+    elapsed = time.process_time() - started
+    # 検証
+    assert len(result) == 1000
+    assert elapsed < 1
