@@ -23,6 +23,7 @@ type TableRow = {
   className?: string;
   cellClassNames?: Record<string, string>;
 };
+type RuleAddFeature = AddFeature & { keyTitle: string; emptyKeyMessage: string; duplicateKeyMessage?: string };
 type AddFeature = { validateKey: (args: { key: string; values: Record<string, string> }) => string | null | undefined };
 
 const kindOf = (id: string) => {
@@ -36,6 +37,19 @@ const termsWith = (rows: ReturnType<typeof metadataRow>[]) =>
 
 const termRow = (id: string, name: string, overrides: Record<string, unknown> = {}) =>
   metadataRow(id, { name, aliases: [], description: "" }, { docKind: "terms", docPath: "glossary.yaml", ...overrides });
+
+/** 行を追加できる索引の種類 */
+const rulesKind = () =>
+  metadataKind("rules", "rule-inject の索引", {
+    canAdd: true,
+    createKind: "rule_index",
+    columns: [
+      metadataColumn("rule", "規約"),
+      metadataColumn("paths", "適用するパス", { type: "list" }),
+      metadataColumn("tools", "ツール", { type: "list" }),
+    ],
+    rows: [],
+  }) as never;
 
 const renderTable = (kind: never, query = "", locate: { docId: string; count: number } | null = null) =>
   renderInRouter(
@@ -138,6 +152,90 @@ test("test_metadata_table_when_added", async () => {
   expect(editsOf()).toHaveLength(1);
   expect(editsOf()[0]).toMatchObject({ op: "add", docId: "new-term" });
   expect(editsOf()[0]?.values).toEqual({ aliases: ["topic:a", "topic:b"] });
+});
+
+// 索引の行の追加の入力欄（正常系）
+test("test_metadata_table_when_rule_add_input", async () => {
+  // 準備・実行
+  renderTable(rulesKind());
+  const table = await drawnTable();
+
+  // 検証
+  const { add } = table.valueOf("features") as { add: RuleAddFeature };
+  expect(add).toMatchObject({ keyTitle: "規約", emptyKeyMessage: "規約を入力してください" });
+  expect(add).not.toHaveProperty("duplicateKeyMessage");
+  const [rule, paths, tools] = table.valueOf("columns") as TableColumn[];
+  expect(rule).toMatchObject({ key: "rule", addInput: false });
+  expect(paths?.key).toBe("paths");
+  expect(paths).not.toHaveProperty("addInput");
+  expect(tools?.key).toBe("tools");
+  expect(tools).not.toHaveProperty("addInput");
+});
+
+// 索引の行を追加する（正常系）
+test("test_metadata_table_when_rule_added", async () => {
+  // 準備
+  renderTable(rulesKind());
+  const table = await drawnTable();
+
+  // 実行
+  act(() => {
+    table.emit("mdmark-row-add", {
+      key: "  docs/rule/c.yaml  ",
+      values: { paths: "**/*.ts, **/*.tsx", tools: "" },
+    });
+  });
+
+  // 検証
+  expect(editsOf()).toHaveLength(1);
+  expect(editsOf()[0]).toMatchObject({ op: "add", docId: "new-1", docKind: "rule_index" });
+  expect(editsOf()[0]?.values).toEqual({ rule: "docs/rule/c.yaml", paths: ["**/*.ts", "**/*.tsx"] });
+});
+
+// 同じ規約の行を続けて追加する（正常系）
+test("test_metadata_table_when_rule_added_same", async () => {
+  // 準備
+  usePendingEditsStore.getState().upsert(
+    "sample",
+    {
+      key: "rules:new-2:add",
+      kind: "rules",
+      op: "add",
+      docId: "new-2",
+      docKind: "rule_index",
+      expectedVersion: null,
+      docPath: null,
+      values: { rule: "docs/rule/c.yaml" },
+      before: {},
+      label: "rule-inject の索引: docs/rule/c.yaml",
+    },
+    "aaa1111",
+  );
+  renderTable(rulesKind());
+  const table = await drawnTable();
+
+  // 実行
+  act(() => {
+    table.emit("mdmark-row-add", { key: "docs/rule/c.yaml", values: { paths: "", tools: "" } });
+  });
+
+  // 検証
+  expect(editsOf().map((edit) => edit.docId)).toEqual(["new-2", "new-3"]);
+  expect(editsOf()[1]?.values).toEqual({ rule: "docs/rule/c.yaml" });
+});
+
+// 空白のみの規約（異常系）
+test("test_metadata_table_when_rule_blank", async () => {
+  // 準備
+  renderTable(rulesKind());
+  const table = await drawnTable();
+
+  // 実行
+  const { validateKey } = (table.valueOf("features") as { add: AddFeature }).add;
+
+  // 検証
+  expect(validateKey({ key: "   ", values: {} })).toBe("規約を入力してください");
+  expect(validateKey({ key: "docs/rule/c.yaml", values: {} })).toBeNull();
 });
 
 test("test_metadata_table_when_edited_label", async () => {

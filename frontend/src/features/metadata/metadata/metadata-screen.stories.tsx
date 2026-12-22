@@ -518,3 +518,116 @@ export const OverLimit: Story = {
 export const Empty: Story = {
   parameters: { ...EmptyKind.parameters },
 };
+
+const RULES_PATH = `${METADATA_PATH}?tab=rules`;
+const RULES_PANEL_PATH = `${RULES_PATH}&panel=edits`;
+
+/** 索引の直コミットを許可した配信元（索引の行は `rows`） */
+const withRules = (rows: MetadataKind["rows"]): MetadataResponse => ({
+  ...metadata,
+  kinds: metadata.kinds.map((item) => (item.id === "rules" ? { ...item, canAdd: true, rows } : item)),
+});
+
+const ruleRow = (index: number, values: MetadataKind["rows"][number]["values"]): MetadataKind["rows"][number] => ({
+  id: `rules.yaml#${String(index)}`,
+  docKind: "rule_index",
+  docPath: "rules.yaml",
+  version: `r${String(index)}`,
+  editable: true,
+  values: { tools: [], args: "", ...values },
+});
+
+const rules = [
+  ruleRow(0, { rule: "docs/rule/a.yaml", paths: ["**/*.py"] }),
+  ruleRow(1, { rule: "docs/rule/b.yaml", paths: ["frontend/**/*.tsx", "frontend/**/*.css"], tools: ["Write"] }),
+];
+
+/** `count` 行の索引 */
+const manyRules = (count: number): MetadataKind["rows"] =>
+  Array.from({ length: count }, (_, index) =>
+    ruleRow(index, { rule: `docs/rule/rule-${String(index + 1)}.yaml`, paths: [`src/part-${String(index + 1)}/**`] }),
+  );
+
+/** 索引の行を追加する変更 */
+const ruleAdd = (rule: string, paths: string[]): PendingEdit => ({
+  key: "rules:new-1:add",
+  kind: "rules",
+  op: "add",
+  docId: "new-1",
+  docKind: "rule_index",
+  expectedVersion: null,
+  docPath: null,
+  values: { rule, paths },
+  before: {},
+  label: `rule-inject の索引: ${rule}`,
+});
+
+const openRuleAdd = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  const canvas = within(canvasElement);
+  await userEvent.click(await canvas.findByRole("button", { name: "行追加" }));
+  return canvas;
+};
+
+/** 索引の直コミットを許可した配信元の、索引の行 */
+export const RulesEditable: Story = {
+  parameters: { msw: listed(withRules(rules)), initialPath: RULES_PATH },
+};
+
+/** 索引の行の追加の入力（ID の入力欄を持たず、規約・適用するパス・ツールを入力する） */
+export const RuleAddInput: Story = {
+  parameters: { msw: listed(withRules(rules)), initialPath: RULES_PATH },
+  play: async (context) => {
+    const canvas = await openRuleAdd(context);
+    await userEvent.type(canvas.getByRole("textbox", { name: "規約" }), "docs/rule/c.yaml");
+    await userEvent.type(canvas.getByRole("textbox", { name: "適用するパス" }), "src/**/*.py, tests/**");
+  },
+};
+
+/** 規約を入力せずに追加を押したとき */
+export const RuleAddEmpty: Story = {
+  parameters: { msw: listed(withRules(rules)), initialPath: RULES_PATH },
+  play: async (context) => {
+    const canvas = await openRuleAdd(context);
+    await userEvent.click(canvas.getByRole("button", { name: "追加" }));
+  },
+};
+
+/** 索引の行を追加する変更があり、レビュー中のパネルを開いたとき */
+export const RulePendingAdd: Story = {
+  loaders: [withEdits([ruleAdd("docs/rule/c.yaml", ["src/**/*.py", "tests/**"])])],
+  parameters: { msw: listed(withRules(rules)), initialPath: RULES_PANEL_PATH },
+};
+
+/** 長さが `length` の値（切れ目の無い規約のパス・適用するパス）を持つ索引の行と、同じ長さの追加の変更 */
+const longRule = (length: number) => ({
+  rule: `docs/rule/${"r".repeat(length)}.yaml`,
+  paths: [`src/${"p".repeat(length)}/**`],
+});
+
+/** 索引の長さの上限が無い値（規約・適用するパス）に 600 文字の値を入れる */
+export const RulesLongText: Story = {
+  loaders: [withEdits([ruleAdd(longRule(LONG_TEXT_LENGTH).rule, longRule(LONG_TEXT_LENGTH).paths)])],
+  parameters: {
+    msw: listed(withRules([ruleRow(0, longRule(LONG_TEXT_LENGTH)), ...rules.slice(1)])),
+    initialPath: RULES_PANEL_PATH,
+  },
+};
+
+/** 索引の行が 500 件 */
+export const RulesMany: Story = {
+  parameters: { msw: listed(withRules(manyRules(MANY_COUNT))), initialPath: RULES_PATH },
+};
+
+/** 索引の長い値と件数を多いの場面より多くする（値は 2 倍の 1200 文字、行は 601 件） */
+export const RulesOverLimit: Story = {
+  loaders: [withEdits([ruleAdd(longRule(LONG_TEXT_LENGTH * 2).rule, longRule(LONG_TEXT_LENGTH * 2).paths)])],
+  parameters: {
+    msw: listed(withRules([...manyRules(MANY_COUNT + 100), ruleRow(MANY_COUNT + 100, longRule(LONG_TEXT_LENGTH * 2))])),
+    initialPath: RULES_PANEL_PATH,
+  },
+};
+
+/** 索引の行が 0 件 */
+export const RulesEmpty: Story = {
+  parameters: { msw: listed(withRules([])), initialPath: RULES_PATH },
+};

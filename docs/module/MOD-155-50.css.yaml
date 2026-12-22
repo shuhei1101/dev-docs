@@ -65,11 +65,11 @@ styles:
     container: shared/styles/index.css
     usecase: 共通
     summary: mdmark の部品（本文・表・コメントの一覧）の `--mdmark-*` の変数に、対応する `--mantine-*` の変数を指定する
-    description: 規約『表・ボード・グラフ・図・コメントは mdmark の部品で組む』の `mdmark-parts-03`。Mantine の変数は明暗ごとに値が変わるため、mdmark の部品の明暗も画面の明暗に従う（`<html>` の `mdmark-theme-light`・`mdmark-theme-dark` は `AppThemeProvider` が付ける）
+    description: 規約『表・ボード・グラフ・図・コメントは mdmark の部品で組む』の `mdmark-parts-03`。`--mantine-color-error` はライトで本文のコントラスト（4.5:1）を満たさないため、エラーの文字の色は、満たす濃さの値を明暗ごとに指定する。Mantine の変数は明暗ごとに値が変わるため、mdmark の部品の明暗も画面の明暗に従う（`<html>` の `mdmark-theme-light`・`mdmark-theme-dark` は `AppThemeProvider` が付ける）
     values:
       - class_name: .mdmark, mdmark-table, mdmark-comment-list
         target: mdmark の本文・表・コメントの一覧の CSS 変数
-        value: '`--mdmark-color-bg: var(--mantine-color-body); --mdmark-color-surface: var(--mantine-color-default); --mdmark-color-text: var(--mantine-color-text); --mdmark-color-muted: var(--mantine-color-dimmed); --mdmark-color-border: var(--mantine-color-default-border); --mdmark-color-border-muted: var(--mantine-color-default-border); --mdmark-color-table-head: var(--mantine-color-default-hover); --mdmark-color-accent: var(--mantine-primary-color-filled); --mdmark-color-link: var(--mantine-color-anchor); --mdmark-color-error: var(--mantine-color-error); --mdmark-radius: var(--mantine-radius-sm); --mdmark-font-body: var(--mantine-font-family); --mdmark-font-mono: var(--mantine-font-family-monospace); --mdmark-font-size: var(--mantine-font-size-sm)`'
+        value: '`--mdmark-color-bg: var(--mantine-color-body); --mdmark-color-surface: var(--mantine-color-default); --mdmark-color-text: var(--mantine-color-text); --mdmark-color-muted: var(--mantine-color-dimmed); --mdmark-color-border: var(--mantine-color-default-border); --mdmark-color-border-muted: var(--mantine-color-default-border); --mdmark-color-table-head: var(--mantine-color-default-hover); --mdmark-color-accent: var(--mantine-primary-color-filled); --mdmark-color-link: var(--mantine-color-anchor); --mdmark-color-error: light-dark(var(--mantine-color-red-9), var(--mantine-color-red-4)); --mdmark-radius: var(--mantine-radius-sm); --mdmark-font-body: var(--mantine-font-family); --mdmark-font-mono: var(--mantine-font-family-monospace); --mdmark-font-size: var(--mantine-font-size-sm)`'
     refs:
       - to: SCR-155-1
         item: elements[本文]

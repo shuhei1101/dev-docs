@@ -6,6 +6,7 @@ import subprocess
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -141,6 +142,66 @@ def test_normal(write_index: RealIndex, make_server: Callable[..., ServerEnv]) -
     terms = {str(as_mapping(item)["id"]) for item in as_sequence(glossary["terms"])}
     assert "kind" in terms
     assert "old-name" not in terms
+
+
+def test_normal_when_rules_edited(
+    write_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """ID のキーを持たない索引のエントリの追加・修正・削除を、1 つのコミットにまとめる（正常系）。"""
+    # 準備
+    source = metadata_source(write_index, rule_ids=False, write_api_kinds=["rule_index"])
+    env = make_server(write_index)
+    before = _git(source.bare, "rev-parse", "develop")
+    first = _row(env, "rules", "rules.yaml#0")
+    second = _row(env, "rules", "rules.yaml#1")
+    edits: list[PlainDict] = [
+        {
+            "key": "rules:new-1:add",
+            "kind": "rules",
+            "op": "add",
+            "docId": "new-1",
+            "docKind": "rule_index",
+            "values": {"rule": "docs/rule/c.yaml", "paths": ["tests/**"]},
+        },
+        {
+            "key": "rules:rules.yaml#0:update",
+            "kind": "rules",
+            "op": "update",
+            "docId": "rules.yaml#0",
+            "docKind": "rule_index",
+            "expectedVersion": first["version"],
+            "docPath": first["docPath"],
+            "values": {"paths": ["src/**/*.py", "scripts/*.py"]},
+        },
+        {
+            "key": "rules:rules.yaml#1:delete",
+            "kind": "rules",
+            "op": "delete",
+            "docId": "rules.yaml#1",
+            "docKind": "rule_index",
+            "expectedVersion": second["version"],
+        },
+    ]
+    body = {"edits": edits, "message": "索引を修正する", "baseCommit": _base(env)}
+    # 実行
+    response = env.client.post(URL, json=body, headers=SAME_ORIGIN)
+    # 検証
+    data = as_mapping(cast("PlainValue", response.json()))
+    after = _git(source.bare, "rev-parse", "develop")
+    assert response.status_code == 200, data
+    assert data["applied"] is True
+    results = [as_mapping(item) for item in as_sequence(data["results"])]
+    assert sorted((str(item["key"]), str(item["status"])) for item in results) == [
+        ("rules:new-1:add", "created"),
+        ("rules:rules.yaml#0:update", "updated"),
+        ("rules:rules.yaml#1:delete", "deleted"),
+    ]
+    assert _git(source.bare, "rev-parse", f"{after}~1") == before
+    # 追加したエントリが id と new-1 を持たないことも、値の一致で確認する
+    assert _remote_file(source, "rules.yaml")["rules"] == [
+        {"rule": "docs/rule/a.yaml", "paths": ["src/**/*.py", "scripts/*.py"]},
+        {"rule": "docs/rule/c.yaml", "paths": ["tests/**"]},
+    ]
 
 
 def test_normal_when_dry_run(write_index: RealIndex, make_server: Callable[..., ServerEnv]) -> None:

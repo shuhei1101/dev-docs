@@ -163,7 +163,7 @@ functions:
     process: |-
       1. 変更ごとに、`doc_kind` の `metadata`（`mappings[doc_kind]`）で列のキーを列と文書のキーの対応の解決にかけ、戻せない列は `EditsRejectedError`（400）を送出する。列のキーと値はそのまま入れ、文書の実際のキーへは project-index の書き込みの API が戻す
       2. `body` の変更は、項目のパスのキーをそのまま `models.UpdateOp` の `set` に入れる。`@file` は、YAML の文書（`doc_path` が `.md` で終わらない）なら 共通の YAML の読み込み（`load_yaml`、`file` は `doc_path`）で読み込んだ値を `data` にした `models.ReplaceOp`、Markdown の文書なら `set` を `{"@body": 値}` にした `models.UpdateOp` にする。`YamlLoadError` は `EditsRejectedError`（400、`path` が `@file`、`reason` が `YamlLoadError` の文字列（ファイル・行・列と理由））を送出する
-      3. `update` は `models.UpdateOp`（`id`・`expected_version`・`set`。`expected_version` は `expected_versions[変更の key]` の辞書）、`add` は `models.CreateOp`（`id`・`kind`・`data`）、`delete` は `deletes` の `models.CommitDeleteTarget`（`id`・`expected_version`）にし、変更の並び順で入れる
+      3. `update` は `models.UpdateOp`（`id`・`expected_version`・`set`。`expected_version` は `expected_versions[変更の key]` の辞書）、`add` は `models.CreateOp`（`id`・`kind`・`data`。`doc_kind` が metadata.py の `RULE_INDEX_KIND` の場合は、`id` を引数に指定せずに作り、送信の本文に `id` のキーを出さない）、`delete` は `deletes` の `models.CommitDeleteTarget`（`id`・`expected_version`）にし、変更の並び順で入れる
     unit_tests:
       - name: test_to_operations
         case: 正常
@@ -203,6 +203,12 @@ functions:
         mock: なし
         expected: '`EditsRejectedError`（400）で、`errors[0].path` が `@file`、`reason` に 3 行目'
         exception: 読み込めない `@file`
+      - name: test_to_operations_when_rule_added
+        case: 正常
+        summary: 索引の行の追加は ID を持たない
+        condition: '`kind` が `rules`、`doc_kind` が `rule_index`、`doc_id` が `new-1`、`values` が `{rule: docs/rule/c.yaml, paths: ["**/*.py"]}` の `add`'
+        mock: なし
+        expected: '`writes` が 1 件の `models.CreateOp` で、`model_dump(exclude_unset=True)` が `op`・`kind`・`data` のみを持ち（`id` のキーが無い）、添字の対応が変更の `key`'
   - name: commit_edits
     title: 編集中の変更の直コミット
     kind: 関数
