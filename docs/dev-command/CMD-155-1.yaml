@@ -107,11 +107,11 @@ categories:
       detail: worktree で `npm run build`・`npm run api:generate`・`npm run build-storybook` を実行し、終了コード 0 で成果物ができることを確認した（2026-10-30）。Storybook は、ビルドだけを確認し、ブラウザで開いて描画することは確認していない。`uv run --frozen python scripts/build_pages.py --out tmp/pages` を Node 24 の環境で実行し、終了コード 0 で `tmp/pages/index.html` に文書 14 件（公開ドキュメント 12 件と判定フローチャート 2 件）がまとまることを確認した（2026-11-13）。worktree で project-index のクローンから commit 5b38203（書き込みの API を含む）の `schemas/openapi.json` を `src/dev_docs/schemas/project-index.openapi.json` へ複製して `uv run datamodel-codegen` を実行し、終了コード 0 で `src/dev_docs/integrations/project_index/models.py` に書き込みの API の応答のモデル（`CommitDocumentsResponse` など）が生成され、続けて `uv run datamodel-codegen --check` が終了コード 0 を返却することを確認した（2026-12-11）。同じ手順で commit 9c4e5e9 の `schemas/openapi.json` を複製して `uv run datamodel-codegen` を実行し、終了コード 0 で例外ごとのモデル（`ValidationFailedErrorProblem` など）と、それを `type` で判別する型の別名 `ProblemDetail` が生成され、続けて `uv run datamodel-codegen --check` が終了コード 0 を返却することを確認した（2026-12-11）
   - name: 取り込み前の検査
     commands: |-
-      `frontend/` を変えた commit では、lefthook の pre-commit が画面を再ビルドして `src/dev_docs/screen/` をステージへ戻す。
+      `frontend/` か `mdmark-version.ini` を変えた commit では、lefthook の pre-commit が画面を再ビルドして `src/dev_docs/screen/` をステージへ戻す。
     verification:
       state: 済
-      date: '2026-11-08'
-      detail: worktree で `frontend/` の変更をステージして `npx lefthook run pre-commit` を実行し、`frontend-build` だけが実行されて終了コード 0 になり、lint・型検査が実行されないことを確認した。
+      date: '2026-12-22'
+      detail: worktree で `frontend/` の変更をステージして `npx lefthook run pre-commit` を実行し、`frontend-build` だけが実行されて終了コード 0 になり、lint・型検査が実行されないことを確認した（2026-11-08）。`mdmark-version.ini` のみをステージして同じコマンドを実行し、`frontend-build` が実行されて終了コード 0 になり、`src/dev_docs/screen/` の成果物がステージに追加されることを確認した（2026-12-22）。
   - name: 管理作業
     prerequisites:
       - 1・2 は、127.0.0.1:8781 で dev-docs のサーバーが待ち受けている

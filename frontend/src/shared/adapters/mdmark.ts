@@ -1,13 +1,21 @@
 import type { DetailedHTMLProps, HTMLAttributes, Ref } from "react";
 
-/** mdmark の読み込み先の、バージョンより前の部分（jsDelivr の GitHub。integrity は付けない） */
-export const MDMARK_CDN_BASE = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@";
+import mdmarkVersionIni from "../../../../mdmark-version.ini?raw";
+
+/** タグを読み込む、バージョンより前の部分（jsDelivr の npm。integrity は付けない） */
+export const MDMARK_NPM_BASE = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@";
+
+/** `develop` と commit の SHA を読み込む、バージョンより前の部分（jsDelivr の GitHub。integrity は付けない） */
+export const MDMARK_GITHUB_BASE = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@";
+
+/** npm から読み込む値（タグ `v{x}.{y}.{z}`）の形式 */
+export const MDMARK_TAG = /^v\d+\.\d+\.\d+$/;
 
 /** 画面の配信が `index.html` に入れる、mdmark のバージョンの meta の name */
 export const MDMARK_VERSION_META = "mdmark-version";
 
-/** meta が無いとき（Vite の開発サーバー・単体テスト）に読み込む mdmark のバージョン */
-export const DEFAULT_MDMARK_VERSION = "develop";
+/** meta が無いとき（Vite の開発サーバーなど）に読み込む mdmark のバージョン（追従しているタグ） */
+export const DEFAULT_MDMARK_VERSION = mdmarkVersionIni.split("\n", 1)[0] ?? "";
 
 export type MdmarkTableValue = string | number | null | string[];
 
@@ -121,10 +129,11 @@ export const mdmarkUrls = (doc: Document = document): { js: string; css: string 
     .querySelector<HTMLMetaElement>(`meta[name="${MDMARK_VERSION_META}"]`)
     ?.content.trim();
   const version = content || DEFAULT_MDMARK_VERSION;
-  return {
-    js: `${MDMARK_CDN_BASE}${version}/dist/index.js`,
-    css: `${MDMARK_CDN_BASE}${version}/dist/index.css`,
-  };
+  // npm のバージョンは、タグの先頭の v を除いた値
+  const base = MDMARK_TAG.test(version)
+    ? `${MDMARK_NPM_BASE}${version.slice(1)}`
+    : `${MDMARK_GITHUB_BASE}${version}`;
+  return { js: `${base}/dist/index.js`, css: `${base}/dist/index.css` };
 };
 
 let loading: Promise<MdmarkModule> | null = null;

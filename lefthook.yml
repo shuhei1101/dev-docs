@@ -1,7 +1,9 @@
-# frontend/ が変わった commit で、画面をビルドし直して成果物をステージへ戻す
+# frontend/ か、画面のビルドが取り込む mdmark-version.ini が変わった commit で、画面をビルドし直して成果物をステージへ戻す
 pre-commit:
   jobs:
     - name: frontend-build
-      glob: "frontend/**"
+      glob:
+        - "frontend/**"
+        - "mdmark-version.ini"
       run: npm run build && git add --all src/dev_docs/screen
       stage_fixed: true

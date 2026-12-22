@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import json
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
+from typing import cast
 
 import pytest
 
+from dev_docs.shared.mdmark_version import MdmarkVersionError
 from dev_docs.shared.plain_value import PlainDict, as_mapping, as_sequence
 
 
@@ -57,7 +60,7 @@ def test_main(build_pages: ModuleType, tmp_path: Path, monkeypatch: pytest.Monke
     _flowchart(root, "flowchart-a.yaml", _doc("flowchart-a", "public"))
     recorded: PlainDict = {}
 
-    def _fake_run(config: Path) -> str:
+    def _fake_run(config: Path, *, tag: str) -> str:
         recorded.update(json.loads(config.read_text(encoding="utf-8")))
         recorded["files"] = sorted(p.name for p in config.parent.iterdir())
         (config.parent / build_pages.OUTPUT_HTML).write_text("<html></html>", encoding="utf-8")
@@ -83,8 +86,8 @@ def test_main_when_no_public(
     _write(root / "docs/guide/secret.md", "# secret\n")
     _flowchart(root, "flowchart-a.yaml", _doc("flowchart-a", "internal"))
 
-    def _never(config: Path) -> str:
-        raise AssertionError(config)
+    def _never(config: Path, *, tag: str) -> str:
+        raise AssertionError(config, tag)
 
     monkeypatch.setattr(build_pages, "run_mdmark", _never)
     out = tmp_path / "site"
@@ -106,7 +109,7 @@ def test_main_when_build_failed(
     _guide_files(root, [{"path": "intro.md", "visibility": "public", "category": "はじめに"}])
     _write(root / "docs/guide/intro.md", "# intro\n")
 
-    def _fail(config: Path) -> str:
+    def _fail(config: Path, *, tag: str) -> str:
         raise build_pages.BuildError("mdmark の build が失敗しました")
 
     monkeypatch.setattr(build_pages, "run_mdmark", _fail)
@@ -115,6 +118,38 @@ def test_main_when_build_failed(
 
     assert code == build_pages.EXIT_FAILED
     assert "mdmark の build が失敗しました" in capsys.readouterr().err
+
+
+def test_main_when_version_file_invalid(
+    build_pages: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """準拠バージョンのタグを読み込めなければ `EXIT_FAILED` を返却し、`--out` の中身を残す。"""
+    root = tmp_path / "repo"
+    _guide_files(root, [{"path": "intro.md", "visibility": "public", "category": "はじめに"}])
+    _write(root / "docs/guide/intro.md", "# intro\n")
+    out = tmp_path / "site"
+    _write(out / "old.html", "old")
+
+    def _invalid() -> str:
+        raise MdmarkVersionError(file=tmp_path / "mdmark-version.ini", reason="読み込めません")
+
+    def _never(config: Path, *, tag: str) -> str:
+        raise AssertionError(config, tag)
+
+    monkeypatch.setattr(build_pages, "read_mdmark_version", _invalid)
+    monkeypatch.setattr(build_pages, "run_mdmark", _never)
+
+    main = cast("Callable[[list[str]], int]", build_pages.main)
+    exit_failed = cast("int", build_pages.EXIT_FAILED)
+
+    code = main(["--root", str(root), "--out", str(out)])
+
+    assert code == exit_failed
+    assert "読み込めません" in capsys.readouterr().err
+    assert (out / "old.html").read_text(encoding="utf-8") == "old"
 
 
 # --- list_public_guides ---
@@ -342,10 +377,10 @@ def test_write_bundle_config(build_pages: ModuleType, tmp_path: Path) -> None:
     """並びのとおりの mdmark の設定を書き込む。"""
     from dev_docs.features.convert.diagram_kinds import MDMARK_MAP
 
-    config = build_pages.write_bundle_config(tmp_path, ["a.md", "b.md"])
+    config = build_pages.write_bundle_config(tmp_path, ["a.md", "b.md"], tag="v1.2.3")
 
     assert json.loads(config.read_text(encoding="utf-8")) == {
-        "version": build_pages.MDMARK_REF,
+        "version": "v1.2.3",
         "build": {"include": ["a.md", "b.md"], "entry": "a.md", "out": build_pages.OUTPUT_HTML},
         "map": MDMARK_MAP,
     }
@@ -367,12 +402,12 @@ def test_run_mdmark(
     monkeypatch.setattr(build_pages.subprocess, "run", _fake)
     config = tmp_path / "mdmark.config.yaml"
 
-    assert build_pages.run_mdmark(config) == "built\n"
+    assert build_pages.run_mdmark(config, tag="v1.2.3") == "built\n"
     args, kwargs = calls[0]
     assert args == [
         "npx",
         "-y",
-        f"github:shuhei1101/mdmark#{build_pages.MDMARK_REF}",
+        "github:shuhei1101/mdmark#v1.2.3",
         "build",
         "--config",
         str(config),
@@ -391,7 +426,7 @@ def test_run_mdmark_when_failed(
     monkeypatch.setattr(build_pages.subprocess, "run", _fake)
 
     with pytest.raises(build_pages.BuildError, match=r"終了コード 1(.|\n)*broken"):
-        build_pages.run_mdmark(tmp_path / "mdmark.config.yaml")
+        build_pages.run_mdmark(tmp_path / "mdmark.config.yaml", tag="v1.2.3")
 
 
 def test_run_mdmark_when_npx_missing(
@@ -405,4 +440,4 @@ def test_run_mdmark_when_npx_missing(
     monkeypatch.setattr(build_pages.subprocess, "run", _fake)
 
     with pytest.raises(build_pages.BuildError, match="Node"):
-        build_pages.run_mdmark(tmp_path / "mdmark.config.yaml")
+        build_pages.run_mdmark(tmp_path / "mdmark.config.yaml", tag="v1.2.3")

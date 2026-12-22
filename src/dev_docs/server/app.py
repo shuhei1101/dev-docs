@@ -70,7 +70,7 @@ def route_operation_id(route: APIRoute) -> str:
 
 
 def build_app(
-    handlers: Handlers, *, screen_dir: Path = SCREEN_DIST_DIR, mdmark_version: str = "develop"
+    handlers: Handlers, *, mdmark_version: str, screen_dir: Path = SCREEN_DIST_DIR
 ) -> FastAPI:
     """画面の API・管理の MCP・画面の配信を 1 つの FastAPI のアプリにまとめる。"""
     admin_mcp = build_admin_mcp(handlers)

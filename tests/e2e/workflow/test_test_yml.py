@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-import subprocess
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
@@ -24,7 +23,6 @@ STEPS = (
     "uv のフォルダを取得する",
     "Python と依存のキャッシュを復元する",
     "Python の依存を入れる",
-    "mdmark の参照先の commit を取得する",
     "mdmark のキャッシュを復元する",
     "npm の依存のキャッシュを復元する",
     "npm の依存を入れる",
@@ -43,7 +41,6 @@ CACHE_JOB_STEPS = (
     "uv のフォルダを取得する",
     "Python と依存のキャッシュを復元する",
     "Python の依存を入れる",
-    "mdmark の参照先の commit を取得する",
     "mdmark のキャッシュを復元する",
     "mdmark を取得する",
     "npm の依存のキャッシュを復元する",
@@ -62,7 +59,6 @@ BACKEND_STEPS = {
 
 # backend-integration の層だけが通る mdmark の step
 MDMARK_STEPS = {
-    "mdmark の参照先の commit を取得する": "success",
     "mdmark のキャッシュを復元する": "success",
 }
 
@@ -154,22 +150,10 @@ def _compose(*mutations: Mutation) -> Mutation:
     return _apply
 
 
-def _pin_mdmark_ref(worktree: Path) -> None:
-    """MDMARK_REF を mdmark の develop がその時点で指す commit の SHA に書き換え、mdmark のキャッシュのキーを変える。"""
-    result = subprocess.run(
-        ["git", "ls-remote", "https://github.com/shuhei1101/mdmark", "refs/heads/develop"],
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=True,
-    )
-    sha = result.stdout.split()[0]
-    path = worktree / "tests/integration/server/test_get_document.py"
-    text = path.read_text(encoding="utf-8")
-    assert 'MDMARK_REF = "develop"' in text
-    path.write_text(
-        text.replace('MDMARK_REF = "develop"', f'MDMARK_REF = "{sha}"'), encoding="utf-8"
-    )
+def _drop_mdmark_cache(worktree: Path) -> None:
+    """mdmark-version.ini の末尾に空行を 1 つ追加し、タグを変えずに mdmark のキャッシュのキーを変える。"""
+    path = worktree / "mdmark-version.ini"
+    path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
 
 
 def _push_to_test_branches(worktree: Path) -> None:
@@ -419,7 +403,7 @@ def test_normal_when_cache_job_runs(
 ) -> None:
     """push で起動し、テストを回さずに依存とブラウザを入れてキャッシュを保存し、成功で終わる（正常系）。"""
     # 準備（push で起動する変更と、キャッシュのキーを変える変更を適用して push する）
-    branch = branch_factory(_compose(_push_to_test_branches, _pin_mdmark_ref, _drop_caches))
+    branch = branch_factory(_compose(_push_to_test_branches, _drop_mdmark_cache, _drop_caches))
 
     # 実行
     _, conclusion, steps, jobs = push_run_waiter(WORKFLOW, branch)

@@ -1,0 +1,94 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: changed
+    detail: 文書の本文を描く mdmark の既定のバージョンが、develop の最新から v0.16.0 に変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-10.yaml
+    impact: run_only
+    detail: シナリオの記述は変わらないが、端末の設定に mdmark のバージョンが無い場合の既定が変わり、起動を壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: シナリオの記述は変わらないが、本文のコメントを描く mdmark のバージョンが変わり、コメントの操作を壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: シナリオの記述は変わらないが、メタデータの表と本文のプレビューを描く mdmark のバージョンが変わり、編集の操作を壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: シナリオの記述は変わらないが、メタデータの表を描く mdmark のバージョンが変わり、表の表示と絞り込みを壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: シナリオの記述は変わらないが、設定画面の配信元の一覧を描く mdmark のバージョンが変わり、追加した配信元の表示を壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-11.yaml
+    impact: run_only
+    detail: シナリオの記述は変わらないが、設定画面の配信元の一覧を描く mdmark のバージョンが変わり、無効にした配信元の表示を壊しうる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: シナリオの記述は変わらないが、連鎖する単一ユースケースの画面が読み込む mdmark のバージョンが変わり、全体の流れを壊しうる
+    depends_on: []
+docs:
+  - page: docs/library/LIB-155-9.yaml
+    new: false
+    change: 取得元を npm のパッケージとタグの参照へ変更し、固定の方針・対象のバージョン・使用する API の記載を v0.16.0 に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T10:56:15.346525+00:00'
+  - page: docs/nonfunctional/NFR-155-1.yaml
+    new: false
+    change: NFR-12（mdmark の読み込み元）の決定値・理由・溢れた場合の扱いを、バージョンの固定に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:55:15.757527+00:00'
+  - page: docs/config/CFG-155-2.yaml
+    new: false
+    change: '`mdmark_version` の既定値と説明を変更する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:55:15.757527+00:00'
+  - page: docs/guide/設定.md
+    new: false
+    change: '`mdmark_version` の行の既定値と説明を変更する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:55:15.757527+00:00'
+  - page: docs/test-procedure/TP-155-1.yaml
+    new: false
+    change: 結合テスト（バック）の前提にある `MDMARK_REF` の既定と、mdmark の変更の確認方法を変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T10:22:23.182972+00:00'
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: 直下のファイルに `mdmark-version.ini` を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T10:56:15.346525+00:00'
+  - page: docs/dev-command/CMD-155-1.yaml
+    new: false
+    change: 取り込み前の検査で画面を再ビルドする対象に `mdmark-version.ini` を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T10:46:54.194230+00:00'
+scope_out:
+  - item: '`docs/mock/` の PR #56 のモックが読み込む mdmark（commit `580fae8`）の更新と、位置引数の `mount` の書き換え'
+    reason: 過去の検討の記録で、動作する commit に固定してあり、develop の変更の影響を受けないため
+    plan: none
+  - item: 端末の mdmark の Claude Code プラグインの更新と、MCP の常駐サーバー（`mdmark-mcp`）の再起動
+    reason: 端末の全てのリポジトリが共有する常駐で、dev-docs のリポジトリはプラグインを参照しないため、この作業 PR では扱わない
+    plan: none
+  - item: トップバーのボタンのツールチップが出ている間は、1 回目の `Esc` でコメントのパネルが閉じない不具合の修正
+    reason: 画面設計 `docs/screen/SCR-155-1.yaml` の「コメントのパネルを閉じる」に外れるが、mdmark の参照とは無関係で、base のコードでも発生し、今回の要望に含まれないため
+    plan: '#481'

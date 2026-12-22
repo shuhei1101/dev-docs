@@ -22,6 +22,8 @@ constants:
         value: uv.lock
       - key: '5'
         value: .python-version
+      - key: '6'
+        value: mdmark-version.ini
   - name: UNIT
     title: 起動し直す unit
     container: scripts/dev-docs-restart-resident.sh
@@ -100,6 +102,12 @@ functions:
         condition: '`RECORD_FILE` に前の commit、その後の commit で `uv.lock` を変更'
         mock: '`uv`（0 で終わる）・`systemctl`（1 で終わる）'
         expected: 0 以外で終わり、`RECORD_FILE` は前の commit のまま
+      - name: test_main_when_mdmark_version_changed
+        case: 正常
+        summary: 追従している mdmark のタグだけが変わった
+        condition: '`RECORD_FILE` に前の commit、その後の commit で `mdmark-version.ini` だけを変更'
+        mock: '`uv`・`systemctl`（同上）'
+        expected: 0 で終わり、両方が呼ばれ、`RECORD_FILE` が `HEAD` の SHA になる
 refs:
   - to: ARCH-155-1
     type: references

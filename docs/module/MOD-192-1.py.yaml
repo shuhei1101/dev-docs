@@ -130,12 +130,6 @@ constants:
     usecase: 公開ページのビルド
     summary: これより深い見出しはこの深さで描く
     value: '6'
-  - name: MDMARK_REF
-    title: mdmark のバージョン
-    container: scripts/build_pages.py
-    usecase: 公開ページのビルド
-    summary: '`npx` で呼ぶ mdmark の参照と、`mdmark.config.yaml` の `version`。既定は mdmark の develop の最新で、固定するときはタグか commit の SHA に書き換える（[mdmark](id:LIB-155-9)）'
-    value: '"develop"'
   - name: OUTPUT_HTML
     title: 公開ページの HTML
     container: scripts/build_pages.py
@@ -187,13 +181,14 @@ functions:
       type: int
       description: 成功は 0、公開の文書が無ければ `EXIT_NOT_STARTED`、`BuildError` と予期しない例外は `EXIT_FAILED`
     process: |-
-      1. argparse で `--root`・`--out` を解析する
+      1. argparse で `--root`・`--out` を解析し、使用する mdmark のタグを読み込む（[準拠バージョンの読み込み](id:MOD-479-1#functions[read_mdmark_version])）
+         - タグを読み込めない（`MdmarkVersionError`）場合、メッセージを標準エラーに出して `EXIT_FAILED` を返却する（`--out` は変えない）
       2. 公開ドキュメントの文書を集め（公開ドキュメントの文書の収集）、公開の判定フローチャートを読み込み（公開の判定フローチャートの読み込み）、文書の ID の場所を集める（文書の ID の場所の収集）
          - 公開の文書が 1 つも無い場合、標準エラーに出して `EXIT_NOT_STARTED` を返却する
       3. `--out` のフォルダを削除して再作成する
       4. 一時フォルダに、まとめる文書を `CATEGORIES` の順に並べて配置する。分類ごとに、公開ドキュメントの文書を `files.yml` の行の順にそのままコピーし、分類が `FLOWCHART_CATEGORY` なら続けて公開の判定フローチャートを `{ID}.md` で記載する
          - 判定フローチャートは、先に全てを Markdown にして（ページの描画）項目の見出しの ID を集め（項目の見出しの ID の収集）、その後に参照を書き換える（参照の書き換え）
-      5. mdmark の設定を記載し（mdmark の設定の記載）、mdmark の build を実行して（mdmark の build の実行）、出力の `OUTPUT_HTML` を `--out` のフォルダへコピーする
+      5. タグを指定して mdmark の設定を記載し（mdmark の設定の記載）、mdmark の build を実行して（mdmark の build の実行）、出力の `OUTPUT_HTML` を `--out` のフォルダへコピーする
          - [INFO] mdmark の build の標準出力をそのまま標準出力に出す
       6. 0 を返却する
          - `BuildError` の場合、メッセージを標準エラーに出して `EXIT_FAILED` を返却する
@@ -218,6 +213,12 @@ functions:
         mock: mdmark の build の実行（`BuildError` を送出する）
         expected: '`EXIT_FAILED` を返却し、標準エラーにメッセージが出る'
         exception: mdmark の build の失敗
+      - name: test_main_when_version_file_invalid
+        case: 異常
+        summary: 準拠バージョンのタグを読み込めない
+        condition: public の文書 1 つと、中身のある `--out` のフォルダ
+        mock: 準拠バージョンの読み込み（`MdmarkVersionError` を送出する）・mdmark の build の実行（呼ばれないことを確認する）
+        expected: '`EXIT_FAILED` を返却し、標準エラーにメッセージが出て、`--out` の中身が残る'
   - name: list_public_guides
     title: 公開ドキュメントの文書の収集
     container: scripts/build_pages.py
@@ -532,18 +533,24 @@ functions:
         required: true
         passing: positional
         description: 一時フォルダからのファイル名の並び（1 つ以上）
+      - name: tag
+        title: mdmark のタグ
+        type: str
+        required: true
+        passing: keyword
+        description: '`mdmark.config.yaml` の `version` に記載するタグ'
     returns:
       type: Path
       description: 記載した `mdmark.config.yaml` のパス
     process: |-
-      1. `{"version": MDMARK_REF, "build": {"include": names, "entry": names[0], "out": OUTPUT_HTML}, "map": MDMARK_MAP}` を JSON（YAML として読み込める）で `{workdir}/mdmark.config.yaml` に記載する
+      1. `{"version": tag, "build": {"include": names, "entry": names[0], "out": OUTPUT_HTML}, "map": MDMARK_MAP}` を JSON（YAML として読み込める）で `{workdir}/mdmark.config.yaml` に記載する
     unit_tests:
       - name: test_write_bundle_config
         case: 正常
         summary: 並びのとおりの設定
-        condition: '`names` が `["a.md", "b.md"]`'
+        condition: '`names` が `["a.md", "b.md"]`、`tag` が `v1.2.3`'
         mock: なし（一時ディレクトリ）
-        expected: '`include` が同じ並び、`entry` が `a.md`、`out` が `OUTPUT_HTML`、`version` が `MDMARK_REF`、`map` が `MDMARK_MAP`'
+        expected: '`include` が同じ並び、`entry` が `a.md`、`out` が `OUTPUT_HTML`、`version` が `v1.2.3`、`map` が `MDMARK_MAP`'
   - name: run_mdmark
     title: mdmark の build の実行
     container: scripts/build_pages.py
@@ -561,11 +568,17 @@ functions:
         required: true
         passing: positional
         description: mdmark の設定の記載の結果
+      - name: tag
+        title: mdmark のタグ
+        type: str
+        required: true
+        passing: keyword
+        description: '`npx` で呼ぶ mdmark のタグ'
     returns:
       type: str
       description: mdmark の build の標準出力
     process: |-
-      1. `["npx", "-y", "github:shuhei1101/mdmark#{MDMARK_REF}", "build", "--config", str(config)]` を、`cwd` を設定のフォルダにして `LIMIT_SEC` で打ち切って実行する
+      1. `["npx", "-y", "github:shuhei1101/mdmark#{tag}", "build", "--config", str(config)]` を、`cwd` を設定のフォルダにして `LIMIT_SEC` で打ち切って実行する
          - `npx` が無い場合、Node を入れる案内を添えて `BuildError` を送出する
          - `LIMIT_SEC` で終わらない場合、`BuildError` を送出する
          - 終了コードが 0 でない場合、終了コードと標準エラーを添えて `BuildError` を送出する
@@ -584,9 +597,9 @@ functions:
       - name: test_run_mdmark
         case: 正常
         summary: build の引数
-        condition: '`subprocess.run` が終了コード 0 と標準出力を返却する'
+        condition: '`tag` が `v1.2.3` で、`subprocess.run` が終了コード 0 と標準出力を返却する'
         mock: '`subprocess.run`'
-        expected: 標準出力を返却し、引数が `npx -y github:shuhei1101/mdmark#{MDMARK_REF} build --config {config}` で `cwd` が設定のフォルダ
+        expected: 標準出力を返却し、引数が `npx -y github:shuhei1101/mdmark#v1.2.3 build --config {config}` で `cwd` が設定のフォルダ
       - name: test_run_mdmark_when_failed
         case: 異常
         summary: build の失敗
@@ -617,6 +630,9 @@ refs:
   - to: MOD-155-190
     type: requires
     when: 公開の文書の YAML の読み込みと読み込めないときの扱いを変えるときに、共通の『YAMLの読み込み』と突き合わせる。
+  - to: MOD-479-1
+    type: requires
+    when: 使用する mdmark のタグの取得方法を変える際に、準拠バージョンの読み込みを確認する。
 notes:
   補足: GitHub Actions の Pages のワークフローが呼び、出力のフォルダを Pages へ配信する。
 tags:

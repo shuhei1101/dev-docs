@@ -728,7 +728,15 @@ def write_steps(migrations_root: Path) -> Callable[..., None]:
 
 
 REPO_ROOT = Path(__file__).parents[3]
-CLONE_FILES = ("src", "content", "templates", "pyproject.toml", "uv.lock", ".python-version")
+CLONE_FILES = (
+    "src",
+    "content",
+    "templates",
+    "pyproject.toml",
+    "uv.lock",
+    ".python-version",
+    "mdmark-version.ini",
+)
 
 
 @dataclass

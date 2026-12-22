@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from .conftest import MockIndex, ServerEnv
+from .conftest import REPO_ROOT, MockIndex, ServerEnv
 
 INDEX_HTML = (
     "<!doctype html><html><head><title>dev-docs</title></head>"
@@ -34,6 +34,7 @@ def test_normal(
     """画面のパスに index.html を、assets/ のパスに静的ファイルを返却する（正常系）。"""
     # 準備
     env = make_server(sample_index, screen_dir=_build_dir(tmp_path, with_index=True))
+    tag = (REPO_ROOT / "mdmark-version.ini").read_text(encoding="utf-8").split("\n", 1)[0]
     # 実行
     top = env.client.get("/")
     doc = env.client.get("/sample/docs/doc-1")
@@ -42,7 +43,7 @@ def test_normal(
     # 検証
     for page in (top, doc):
         assert page.status_code == 200
-        assert page.text == _with_meta("develop")
+        assert page.text == _with_meta(tag)
         assert page.headers["content-type"].startswith("text/html")
         assert page.headers["cache-control"] == "no-cache"
     assert asset.status_code == 200
