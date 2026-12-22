@@ -500,11 +500,11 @@ def test_rewrite_text_when_link_in_code() -> None:
     context = RenderContext(
         links={"a": DocumentLink(title="A", path="a.yaml")}, issue_url=None, path="b.yaml"
     )
-    text = "`` ` [A](id:a) ``\n\n````\n```\nx\n```\n[B](id:a)\n````\n\n[C](id:a)"
+    text = "`` `x` [A](id:a) ``\n\n````\n```\nx\n```\n[B](id:a)\n````\n\n[C](id:a)"
     # 実行
     result = rewrite_text(text, context, HEAD)
     # 検証
-    assert result == ("`` ` [A](id:a) ``\n\n````\n```\nx\n```\n[B](id:a)\n````\n\n[C](a.yaml)")
+    assert result == ("`` `x` [A](id:a) ``\n\n````\n```\nx\n```\n[B](id:a)\n````\n\n[C](a.yaml)")
 
 
 def test_link_reference_when_angle_brackets() -> None:
