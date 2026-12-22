@@ -1,0 +1,21 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: 配信元の文書を参照する流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 'サイドバーと URL から文書を開く流れは変わらず、ID に # を含む文書も同じ流れで開けるようになる。全ての文書の取得に影響するため、既存のシナリオを実行して確認する'
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: none
+    detail: メタデータの表の表示は変わらない。索引の行から開く文書の画面は SC-155-7 の変更で開けるようになる
+    depends_on: []
+docs:
+  - page: docs/library/LIB-155-11.yaml
+    new: false
+    change: orval の設定の一覧に、パスの引数をエンコードする output.urlEncodeParameters を追加する
+    status: todo
