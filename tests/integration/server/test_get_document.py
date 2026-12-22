@@ -16,6 +16,7 @@ import httpx
 import pytest
 
 from dev_docs.features.view.document_lists import DOCUMENT_LIST_CACHE_SIZE
+from dev_docs.shared.mdmark_version import read_mdmark_version
 from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_mapping, as_sequence
 from dev_docs.shared.yaml_io import load_yaml
 
@@ -332,8 +333,6 @@ chart: |-
     c --> a
   ```
 """
-# 文書の取得の結合テストで図を点検する mdmark の CLI の参照（既定は develop の最新。固定するときはタグか commit の SHA に書き換える）
-MDMARK_REF = "develop"
 # 画面が `mount` に指定する map の設定（`map.kinds`・`map.lines`）を持つ図の種類の定義
 DIAGRAM_KINDS = REPO_ROOT / "src" / "dev_docs" / "features" / "convert" / "diagram_kinds.json"
 # `mdmark check --text -` の標準出力の、ずれ 1 つの行（`-:{行}: {種類}: {内容}`）の種類
@@ -1430,7 +1429,7 @@ def test_normal_when_diagrams_checked(
         [
             "npx",
             "-y",
-            f"github:shuhei1101/mdmark#{MDMARK_REF}",
+            f"github:shuhei1101/mdmark#{read_mdmark_version()}",
             "check",
             "--text",
             "-",
