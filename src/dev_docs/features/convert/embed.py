@@ -8,6 +8,7 @@ from pathlib import PurePosixPath
 from typing import Final
 
 from dev_docs.features.convert.headings import FENCE
+from dev_docs.features.convert.inline import escape_angle_brackets
 from dev_docs.features.convert.markdown import render_table
 from dev_docs.features.documents.fields import get_field
 from dev_docs.shared.errors import InvalidArgumentError
@@ -47,8 +48,8 @@ def _render(path: str, item: str | None, embedded: Mapping[str, PlainValue]) -> 
         pairs = [{"キー": name, "値": cell} for name, cell in value.items()]
         return render_table(pairs, {}, table_key=key)
     if isinstance(value, list):
-        return "\n".join(f"- {entry}" for entry in value)
-    return "" if value is None else str(value)
+        return "\n".join(f"- {escape_angle_brackets(str(entry))}" for entry in value)
+    return "" if value is None else escape_angle_brackets(str(value))
 
 
 def _markers(markdown: str) -> list[tuple[str, re.Match[str] | None]]:

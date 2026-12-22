@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import pytest
+
 from dev_docs.features.convert.inline import (
+    escape_angle_brackets,
     heading_anchor,
     link_decisions,
     link_reference,
@@ -570,3 +573,149 @@ def test_rewrite_links_when_list_fence_in_code() -> None:
     result = rewrite_links(text, REWRITE_CONTEXT)
     # 検証
     assert result == "- a\n\n  ```\n  - ```\n  [A](id:a)\n  ```\n[B](a.yaml)\n"
+
+
+def _angle_anchor(document_id: str, item: str) -> str | None:
+    """文書 `a` の項目 `rules[<x>]` だけがアンカー `x` を持つ、項目のアンカーの引き方。"""
+    return "x" if (document_id, item) == ("a", "rules[<x>]") else None
+
+
+def test_rewrite_text_when_angle_brackets() -> None:
+    """山括弧を持つ本文と id のリンク（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={"a": DocumentLink(title="A", path="a.yaml")},
+        issue_url=None,
+        path="b.yaml",
+        item_anchor=_angle_anchor,
+    )
+    # 実行
+    result = rewrite_text("<cmd> [A](id:a#rules[<x>])", context, HEAD)
+    # 検証
+    assert result == "\\<cmd> [A](a.yaml#x)"
+
+
+def test_rewrite_text_when_choice_angle_brackets() -> None:
+    """値の選択肢の説明にある山括弧（正常系）。"""
+    # 実行
+    result = rewrite_text("'a'（<x> の値） / 'b'（B）", NO_ISSUE, HEAD)
+    # 検証
+    assert result == "- `badge:a` \\<x> の値\n- `badge:b` B"
+
+
+def test_rewrite_text_when_link_in_code() -> None:
+    """2 つのバッククォートの行内のコードと 4 つのバッククォートの囲みの中のリンク（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={"a": DocumentLink(title="A", path="a.yaml")}, issue_url=None, path="b.yaml"
+    )
+    text = "`` `x` [A](id:a) ``\n\n````\n```\nx\n```\n[B](id:a)\n````\n\n[C](id:a)"
+    # 実行
+    result = rewrite_text(text, context, HEAD)
+    # 検証
+    assert result == ("`` `x` [A](id:a) ``\n\n````\n```\nx\n```\n[B](id:a)\n````\n\n[C](a.yaml)")
+
+
+def test_link_reference_when_angle_brackets() -> None:
+    """項目のパスとタイトルに山括弧を持つ参照（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={"a": DocumentLink(title="Promise<void>", path="a.yaml")},
+        issue_url=None,
+        path="b.yaml",
+        item_anchor=_angle_anchor,
+    )
+    # 実行
+    result = link_reference("a#rules[<x>]", context)
+    # 検証
+    assert result == "[Promise\\<void> / rules\\[\\<x>\\]](a.yaml#x)"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("<cmd>+<alt>+q", "\\<cmd>+\\<alt>+q", id="unknown_tags"),
+        pytest.param("Promise<void>", "Promise\\<void>", id="after_word"),
+        pytest.param("</b>", "\\</b>", id="closing_tag"),
+        pytest.param("<table>", "\\<table>", id="known_tag"),
+        pytest.param("<!DOCTYPE html>", "\\<!DOCTYPE html>", id="declaration"),
+    ],
+)
+def test_escape_angle_brackets(text: str, expected: str) -> None:
+    """HTML として解釈される山括弧（正常系）。"""
+    # 実行
+    result = escape_angle_brackets(text)
+    # 検証
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param("a<br>b<br/>c<br />", id="line_break"),
+        pytest.param("<https://e.example/>", id="https_link"),
+        pytest.param("<http://e.example/a>", id="http_link"),
+        pytest.param("a < b", id="less_than"),
+        pytest.param("a <- b", id="arrow"),
+    ],
+)
+def test_escape_angle_brackets_when_kept(text: str) -> None:
+    """変えない記載（正常系）。"""
+    # 実行
+    result = escape_angle_brackets(text)
+    # 検証
+    assert result == text
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("\\<a>", "\\<a>", id="one_backslash"),
+        pytest.param("\\\\<a>", "\\\\\\<a>", id="two_backslashes"),
+    ],
+)
+def test_escape_angle_brackets_when_escaped(text: str, expected: str) -> None:
+    """直前に `\\` がある山括弧（正常系）。"""
+    # 実行
+    result = escape_angle_brackets(text)
+    # 検証
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param(
+            '<!-- map-data: {"a": "<x> `<y>`"} --> <b>',
+            '<!-- map-data: {"a": "<x> `<y>`"} --> \\<b>',
+            id="closed",
+        ),
+        pytest.param("<!-- x", "\\<!-- x", id="unclosed"),
+    ],
+)
+def test_escape_angle_brackets_when_comment(text: str, expected: str) -> None:
+    """HTML コメントの中（正常系）。"""
+    # 実行
+    result = escape_angle_brackets(text)
+    # 検証
+    assert result == expected
+
+
+def test_escape_angle_brackets_when_inline_code() -> None:
+    """1 つと 2 つのバッククォートの行内のコード（正常系）。"""
+    # 実行
+    result = escape_angle_brackets("`<a>` `` ` <b> `` <c>")
+    # 検証
+    assert result == "`<a>` `` ` <b> `` \\<c>"
+
+
+def test_escape_angle_brackets_when_code_block() -> None:
+    """コードブロックの中（正常系）。"""
+    # 準備
+    text = "````\n```\n<a>\n```\n<b>\n````\n~~~\n<c>\n~~~\n1. ```\n   <d>\n   ```\n<e>"
+    # 実行
+    result = escape_angle_brackets(text)
+    # 検証
+    assert result == (
+        "````\n```\n<a>\n```\n<b>\n````\n~~~\n<c>\n~~~\n1. ```\n   <d>\n   ```\n\\<e>"
+    )

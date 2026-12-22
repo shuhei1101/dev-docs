@@ -1200,3 +1200,89 @@ def test_schema_to_markdown_when_no_table_key_markers(
     assert "<!-- dev-docs-table:" not in result
     assert "<!-- dev-docs-table:" in default
     assert result == re.sub(r"^<!-- dev-docs-table: [^\n]* -->\n", "", default, flags=re.MULTILINE)
+
+
+def test_schema_to_markdown_when_angle_brackets(make_document: Callable[..., Document]) -> None:
+    """山括弧を持つ見出し・本文・箇条書き（正常系）。"""
+    # 準備
+    schema: PlainDict = {
+        "properties": {
+            "title": {"type": "string"},
+            "lead": {"type": "string"},
+            "rules": {
+                "type": "array",
+                "x-heading": "ルール",
+                "x-shape": "sections",
+                "x-key": "name",
+                "items": {
+                    "type": "object",
+                    "properties": {"name": {"type": "string"}, "keys": {"type": "array"}},
+                },
+            },
+        }
+    }
+    document = make_document(
+        data={
+            "title": "Promise<void>",
+            "lead": "<cmd> を押す",
+            "rules": [{"name": "<mdmark-table>", "keys": ["<a>", "前<br>後"]}],
+        }
+    )
+    # 実行
+    result = schema_to_markdown(document, schema, CONTEXT)
+    # 検証
+    assert result.startswith("# Promise\\<void>\n\n\\<cmd> を押す\n")
+    assert "\n### \\<mdmark-table>\n" in result
+    assert "\n- \\<a>\n- 前<br>後\n" in result
+
+
+def test_render_table_when_angle_brackets() -> None:
+    """山括弧を持つセル（正常系）。"""
+    # 準備
+    rows: list[PlainDict] = [
+        {"v": "<cmd>+<alt>+q"},
+        {"v": ["Promise<void>", "<table>"]},
+        {"v": "<a>\nb|c"},
+        {"v": "前<br>後"},
+        {"v": "`<d>`"},
+        {"v": {"a": "<e>"}},
+    ]
+    # 実行
+    result = render_table(rows, {}, table_key="k", context=CONTEXT)
+    # 検証
+    assert (
+        "| \\<cmd>+\\<alt>+q |\n"
+        "| Promise\\<void>・\\<table> |\n"
+        "| \\<a><br>b\\|c |\n"
+        "| 前<br>後 |\n"
+        "| `<d>` |\n"
+        "| a: \\<e> |\n"
+    ) in result
+
+
+def test_render_table_when_foreign_key_angle_brackets() -> None:
+    """山括弧を持つテーブル名への外部キー（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={}, issue_url=None, path="dev/er/タスク.yaml", anchors={"<t>": "t"}
+    )
+    rows: list[PlainDict] = [
+        {"foreign_key": {"table": "<t>.id"}},
+        {"foreign_key": {"table": "<u>.id"}},
+    ]
+    # 実行
+    result = render_table(rows, {}, table_key="k", context=context)
+    # 検証
+    assert "| [\\<t>.id](#t) |\n| \\<u>.id |\n" in result
+
+
+def test_render_attributes_when_angle_brackets() -> None:
+    """山括弧を持つ値と長い値（正常系）。"""
+    # 準備
+    long_value = "<cmd>" + "あ" * 93 + "<br>" + "い" * 18
+    # 実行
+    result = render_attributes([("型", "Promise<void>"), ("説明", long_value)], CONTEXT, HEAD)
+    # 検証
+    assert "| 型 | Promise\\<void> |" in result
+    assert "| 説明 | \\<cmd>" + "あ" * 93 + "\\<b… |" in result
+    assert "\\<cmd>" + "あ" * 93 + "<br>" + "い" * 18 + "\n\n<!-- /row-detail -->" in result

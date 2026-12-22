@@ -10,6 +10,7 @@ diagrams:
         direction TD
         変換 ..> 埋め込みの展開
         埋め込みの展開 ..> 表の組み立て
+        埋め込みの展開 ..> 山括弧のエスケープ
         class 変換 {
           +描画する(配信元, 文書の詳細, 文書) str
           +仕上げる(Markdown, 種類, 埋め込む値) 変換の結果
@@ -17,10 +18,14 @@ diagrams:
         class 表の組み立て {
           <<function>>
         }
+        class 山括弧のエスケープ {
+          <<function>>
+        }
         class 埋め込みの展開 {
           <<function>>
         }
         click 変換 href "id:MOD-155-99#classes[ConvertService]"
+        click 山括弧のエスケープ href "id:MOD-155-96#functions[escape_angle_brackets]"
         click 表の組み立て href "id:MOD-155-97#functions[render_table]"
 constants:
   - name: EMBED_PATTERN
@@ -86,7 +91,7 @@ functions:
       1. コードブロック（見出しの一覧の `FENCE` で開き、同じ記号が同じ長さ以上続く行で閉じる）の外の `EMBED_PATTERN` に該当する行ごとに置き換える
       2. `embedded` の `path` の値が `None` か無い場合は、`> [!WARNING]` の囲みに `埋め込めません: {path}` を配置する
       3. `item` があれば項目の取得で値を取り出す（無ければ同じ囲みで `{path}#{item} がありません`）
-      4. 値がオブジェクトのリストなら表の組み立て（表のキーは `embed:{path}#{item}`）、オブジェクトならキーと値の 2 列の表、スカラーならその値を配置する
+      4. 値がオブジェクトのリストなら表の組み立て（表のキーは `embed:{path}#{item}`）、オブジェクトならキーと値の 2 列の表、それ以外のリストなら要素ごとの箇条書き、スカラーならその値を配置する。箇条書きの要素とスカラーは、山括弧のエスケープにかける（表のセルは表の組み立てがかける）
       5. 埋め込んだ値の中のマーカーは展開しない
     unit_tests:
       - name: test_expand_embeds
@@ -107,6 +112,12 @@ functions:
         condition: '`<!-- embed: none.yaml -->` と、`embedded` の `none.yaml` が `None`'
         mock: なし
         expected: '`埋め込めません: none.yaml` の囲み'
+      - name: test_expand_embeds_when_angle_brackets
+        case: 正常
+        summary: 山括弧を持つ表・箇条書き・スカラー
+        condition: '`embedded` の `a.yaml` が、`rows`（`key` が `<cmd>` の 1 行）・`names`（`<alt>` と `前<br>後` の文字列のリスト）・`text`（`Promise<void>`）を持つ値で、3 つの項目を指すマーカー'
+        mock: なし
+        expected: 表のセルが `\<cmd>`、箇条書きが `- \<alt>` と `- 前<br>後`、スカラーが `Promise\<void>` になる
 tags:
   - name: action:変換
     main: true
