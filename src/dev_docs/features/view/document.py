@@ -203,7 +203,7 @@ async def _foreign_source(handlers: Handlers, source_id: str) -> ForeignSource:
 async def collect_foreign_sources(
     handlers: Handlers, source: str, value: PlainValue
 ) -> dict[str, ForeignSource]:
-    """文書の値が持つ配信元をまたぐ `id:` の配信元ごとに、表示の設定と `default_ref` の文書の一覧を取得する。
+    """文書の値と変換スクリプトの出力が持つ配信元をまたぐ `id:` の配信元ごとに、表示の設定と `default_ref` の文書の一覧を取得する。
 
     取得に失敗した配信元は結果から除く（その配信元へのリンクは書き換えない）。
     """
@@ -451,7 +451,7 @@ async def _get_document(
     else:
         detail, decisions = await detail_task, DecisionIndex(counts={})
     foreign = (
-        await collect_foreign_sources(handlers, view.id, detail.document.data)
+        await collect_foreign_sources(handlers, view.id, [detail.document.data, detail.markdown])
         if detail.document is not None
         else {}
     )
@@ -468,6 +468,7 @@ async def _get_document(
     )
     markdown: str | None = None
     table_keys: list[str] = []
+    item_anchors: dict[str, str] = {}
     conversion_error: ConversionError | None = None
     edit: DocumentEdit | None = None
     if isinstance(rendered, ConvertFailure):
@@ -477,6 +478,9 @@ async def _get_document(
         converted = handlers.converter.finish(rendered, document.kind, embedded)
         markdown = converted.markdown
         table_keys = list(converted.table_keys)
+        item_anchors = await asyncio.to_thread(
+            handlers.converter.item_anchors, view, detail, markdown
+        )
         # 本文を編集できる要求: 項目の範囲も本文と同じく仕上げて、編集の情報を組み立てる
         if settings is not None and edit_commit is not None:
             finished = [
@@ -516,6 +520,7 @@ async def _get_document(
         edit=edit,
         name=document.name,
         kind_title=_kind_title(view, document.kind),
+        item_anchors=item_anchors,
     )
 
 

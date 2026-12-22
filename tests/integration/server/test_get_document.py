@@ -595,6 +595,156 @@ def test_normal_when_custom_converter(
     assert "embed:" not in embedded.json()["markdown"]
 
 
+# 項目の `group` と `name` を見出し、`body` を本文にし、`related` の文書の ID を `id:` のリンクの一覧にする変換のスクリプト。
+# `group` の見出しは続く項目の中で最初の 1 回だけ出力し、`id` が `hidden-` で始まる項目は出力しない
+ITEMS_CONVERTER = """\
+import json, sys
+
+value = json.loads(sys.stdin.read())
+print(f"# {value['name']}")
+group = None
+for item in value.get("items", []):
+    if item["id"].startswith("hidden-"):
+        continue
+    if item["group"] != group:
+        group = item["group"]
+        print(f"\\n## {group}")
+    print(f"\\n### {item['name']}\\n\\n{item['body']}")
+for target in value.get("related", []):
+    print(f"\\n- [{target}](id:{target})")
+"""
+NOTES_SCHEMA = """\
+type: object
+title: 項目の文書
+properties:
+  id: {type: string, title: ID}
+  name: {type: string, title: 名前}
+  items:
+    type: array
+    title: 項目
+    x-shape: sections
+    x-key: name
+    items:
+      properties:
+        id: {type: string, title: ID}
+        group: {type: string, title: 分類, x-hidden: true}
+        name: {type: string, title: 名前}
+        body: {type: string, title: 本文}
+  related: {type: array, title: 関連}
+"""
+# 書き換える記載と、書き換えない記述例（行内のコードと、3 つのバッククォートの囲みを中に持つ 4 つのバッククォートの囲み）
+CONVERTED_BODY = """\
+[文書 11](id:note-11) と [項目](id:note-11#detail-01) と [無い文書](id:no-such-doc)
+
+[設定](../project-index.yaml) と ![図](./assets/fig.png)
+"""
+CODE_EXAMPLES = """\
+`[コード](id:note-11)`
+
+````md
+```md
+[ブロック](id:note-11)
+```
+[囲みの中](id:note-11)
+````
+"""
+
+
+def _converted_source() -> IndexSource:
+    """項目を見出しにする変換を指す行 notes と、その文書 10・文書 11 を持つ配信元を作る。"""
+    source = _custom_source(
+        github="example/custom",
+        files={
+            None: {
+                "scripts/convert.py": ITEMS_CONVERTER.encode(),
+                "docs/assets/fig.png": b"\x89PNG\r\n\x1a\n",
+            }
+        },
+    )
+    source.documents[0] = row("sample", ["docs/doc-*.yaml"])
+    source.documents.append(
+        row("notes", ["docs/note-*.yaml"], as_mapping(load_yaml(NOTES_SCHEMA)), converter="md")
+    )
+    note_10: PlainDict = {
+        "id": "note-10",
+        "name": "文書 10",
+        "items": [
+            {"id": "link-01", "group": "リンク", "name": "リンクと画像", "body": CONVERTED_BODY},
+            {"id": "code-01", "group": "リンク", "name": "記述例", "body": CODE_EXAMPLES},
+        ],
+        "related": ["plain/doc-1"],
+    }
+    note_11: PlainDict = {
+        "id": "note-11",
+        "name": "準備",
+        "items": [
+            {"id": "prepare-01", "group": "詳細の手順", "name": "準備", "body": "準備の本文"},
+            {"id": "hidden-01", "group": "詳細の手順", "name": "確認", "body": "出力しない本文"},
+            {"id": "detail-01", "group": "詳細の手順", "name": "詳細の手順", "body": "手順の本文"},
+            {"id": "check-01", "group": "確認", "name": "確認", "body": "確認の本文"},
+        ],
+    }
+    source.docs[None] = [
+        *source.docs[None],
+        doc("note-10", "docs/note-10.yaml", kind="notes", data=note_10),
+        doc("note-11", "docs/note-11.yaml", kind="notes", data=note_11),
+    ]
+    return source
+
+
+def test_normal_when_custom_converter_link_resolved(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """変換スクリプトの出力の `id:` のリンク・画像・配信していない先へのリンクを書き換える（正常系）。"""
+    # 準備
+    real_index.serve("plain", IndexSource(docs={None: _sample()}))
+    real_index.serve("custom", _converted_source())
+    env = make_server(real_index)
+    refs = cast(
+        "dict[str, list[dict[str, str]]]",
+        env.client.get("/_api/sources/custom/refs", params={"commits": 0}).json(),
+    )
+    commit = next(branch["commit"] for branch in refs["branches"] if branch["name"] == "develop")
+    # 実行
+    response = env.client.get("/_api/sources/custom/docs/docs/note-10")
+    # 検証
+    markdown = cast("str", response.json()["markdown"])
+    assert response.status_code == 200
+    assert response.json()["conversionError"] is None
+    assert "[文書 11](note-11.yaml)" in markdown
+    assert "[項目](note-11.yaml#detail-01)" in markdown
+    assert "- [plain/doc-1](/plain/docs/doc-1.yaml)" in markdown
+    assert f"[設定](https://github.com/example/custom/blob/{commit}/project-index.yaml)" in markdown
+    assert f"![図](/_api/sources/custom/files/docs/assets/fig.png?ref={commit})" in markdown
+    # 無い文書へのリンクと、コードの中のリンクは書き換わらない
+    assert "[無い文書](id:no-such-doc)" in markdown
+    assert CODE_EXAMPLES in markdown
+
+
+def test_normal_when_item_anchors_returned(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """変換スクリプトの文書の項目の `id` から、本文の見出しの ID への対応を返却する（正常系）。"""
+    # 準備
+    real_index.serve("sample", IndexSource(docs={None: _sample()}))
+    real_index.serve("custom", _converted_source())
+    env = make_server(real_index)
+    # 実行
+    converted = env.client.get("/_api/sources/custom/docs/docs/note-11")
+    schema_driven = env.client.get("/_api/sources/sample/docs/docs/doc-1")
+    # 検証
+    assert converted.status_code == 200
+    assert converted.json()["conversionError"] is None
+    # 見出しにならない `hidden-01` は含めず、その後ろの `detail-01` の対応は欠けない
+    assert converted.json()["itemAnchors"] == {
+        "prepare-01": "準備",
+        "detail-01": "詳細の手順-1",
+        "check-01": "確認-1",
+    }
+    assert schema_driven.status_code == 200
+    assert schema_driven.json()["itemAnchors"] == {}
+
+
 def test_normal_when_conversion_failed(
     real_index: RealIndex, make_server: Callable[..., ServerEnv]
 ) -> None:

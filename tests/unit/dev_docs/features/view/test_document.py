@@ -788,3 +788,55 @@ def test_get_document_when_image_not_git(
     # 検証
     assert response.markdown is not None
     assert "![x](/_api/sources/sample/files/docs/x.png)" in response.markdown
+
+
+def test_get_document_when_converter_foreign_link(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """変換スクリプトが組み立てた別の配信元へのリンク（正常系）。"""
+    # 準備
+    fake_index.sources = [
+        {"id": "sample", "status": "serving"},
+        {"id": "plain", "status": "serving"},
+    ]
+    _serve(
+        fake_index,
+        [doc_json("a", "docs/a.yaml", data={"id": "a", "name": "A", "related": ["plain/p1"]})],
+        documents=[
+            {
+                "id": "rules",
+                "paths": ["docs/*.yaml"],
+                "schema": BODY_SCHEMA,
+                "converter": "c",
+            }
+        ],
+    )
+    _serve_other(fake_index, "plain", [doc_json("p1", "docs/p1.yaml")])
+    fake_index.details["sample", "docs/a.yaml"] = {"markdown": "[plain/p1](id:plain/p1)\n"}
+    # 実行
+    response = _get(make_handlers(), "docs/a")
+    # 検証
+    assert response.markdown == "[plain/p1](/plain/docs/p1.yaml)\n"
+
+
+def test_get_document_when_item_anchors(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """変換スクリプトを使用する文書の項目の見出し（正常系）。"""
+    # 準備
+    schema: PlainDict = {
+        "title": "rule",
+        "type": "object",
+        "properties": {"items": {"type": "array", "x-shape": "sections", "x-key": "name"}},
+    }
+    data: PlainDict = {"id": "a", "name": "A", "items": [{"id": "step-01", "name": "手順"}]}
+    _serve(
+        fake_index,
+        [doc_json("a", "docs/a.yaml", data=data)],
+        documents=[{"id": "rules", "paths": ["docs/*.yaml"], "schema": schema, "converter": "c"}],
+    )
+    fake_index.details["sample", "docs/a.yaml"] = {"markdown": "## 手順\n"}
+    # 実行
+    response = _get(make_handlers(), "docs/a")
+    # 検証
+    assert response.item_anchors == {"step-01": "手順"}
