@@ -11,7 +11,8 @@ styles:
     values:
       - class_name: body
         target: '`div`'
-        value: '`min-width: 0`'
+        value: '`min-width: 0; padding-bottom: calc(var(--mdmark-back-to-top-size) + 2 * var(--mdmark-back-to-top-gap))`'
+        notes: 下の余白は、`index.css` の `--mdmark-padding` が定める既定の下の余白を置き換え、末尾までスクロールした際に「先頭へ戻る」ボタンを本文の文字に重ねない。ボタンの機能をオフにした文書でも同じ余白にする。変数は mdmark が `.mdmark` に定め、Stylelint の `referenceFiles` に無いため、この宣言のみ `no-unknown-custom-properties` を理由つきで無効にする
       - class_name: body
         target: '`div` の中の全ての要素と `::before`・`::after`（`:where` で詳細度を `.body` だけにする）'
         value: '`box-sizing: content-box`'
@@ -20,6 +21,14 @@ refs:
   - to: MOD-155-10
     type: change_together
     when: クラスを追加する・名前を変えるときに、doc-body.tsx の `classes` の参照と突き合わせる。
+  - to: SCR-155-1
+    item: elements[本文]
+    type: requires
+    when: 本文の下の余白を変えるときに、補足『末尾の余白』と突き合わせる。
+  - to: MOD-155-50
+    item: styles[mdmark-padding]
+    type: requires
+    when: 本文の下の余白を変えるときに、本文の既定の余白と突き合わせる。
 tags:
   - name: topic:css
   - name: topic:スタイル
