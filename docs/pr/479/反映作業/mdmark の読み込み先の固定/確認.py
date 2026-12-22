@@ -1,61 +1,112 @@
-"""配布先のリポジトリの書き換えの対象の mdmark の参照が全て最新のタグのバージョンを指し、mdmark-version.ini がそのタグかを確認する。"""
+"""リポジトリの直下の mdmark-version.ini が v0.16.0 で、残すと決めた行のほかに、別のバージョンを指す mdmark の参照が無いかを確認する。"""
 
 import sys
 
 sys.dont_write_bytecode = True
 
-from common import COMPLIANCE_FILE, latest_version, pinned, remaining, target_root  # noqa: E402
+from common import COMPLIANCE_FILE, pinned, remaining, target_root  # noqa: E402
+
+VERSION = "0.16.0"
+
+DEVELOP_URL = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist"
+NPM_URL = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@"
+DOC_VIEW_TESTS = "tests/unit/frontend/src/features/docs/doc-view"
+ADAPTER_TEST = "tests/unit/frontend/src/shared/adapters/mdmark.test.ts"
+MODULE_MDMARK = "docs/module/MOD-155-239.ts.yaml"
+MOCK_COMMIT = "cdn.jsdelivr.net/gh/shuhei1101/mdmark@580fae8"
+
+# 残す参照（パスと行の内容）。バージョンごとの URL を検証するテストとその設計書の期待値、develop の URL を差し替えるテスト
+EXPECTED_REMAINING = {
+    (
+        MODULE_MDMARK,
+        f"expected: '`js` が `{NPM_URL}0.13.0/dist/index.js`、`css` が `…@0.13.0/dist/index.css`'",
+    ),
+    (
+        MODULE_MDMARK,
+        f"expected: '`js` が `{DEVELOP_URL}/index.js` と `…mdmark@73ca260/dist/index.js`'",
+    ),
+    (MODULE_MDMARK, f"expected: '`js` が `{NPM_URL}1.2.3/dist/index.js`'"),
+    (
+        "docs/module/MOD-192-1.py.yaml",
+        "expected: 標準出力を返却し、引数が `npx -y github:shuhei1101/mdmark#v1.2.3 build"
+        " --config {config}` で `cwd` が設定のフォルダ",
+    ),
+    (
+        f"{DOC_VIEW_TESTS}/components/doc-body.test.tsx",
+        f'vi.mock("{DEVELOP_URL}/index.js", () => ({{ mount }}));',
+    ),
+    (f"{DOC_VIEW_TESTS}/components/doc-field-editor.test.tsx", f'"{DEVELOP_URL}/index.js",'),
+    (f"{DOC_VIEW_TESTS}/components/markdown-field-panel.test.tsx", f'"{DEVELOP_URL}/index.js",'),
+    (f"{DOC_VIEW_TESTS}/components/markdown-preview.test.tsx", f'"{DEVELOP_URL}/index.js",'),
+    (f"{DOC_VIEW_TESTS}/components/whole-file-editor.test.tsx", f'"{DEVELOP_URL}/index.js",'),
+    (
+        f"{DOC_VIEW_TESTS}/doc-view-screen.test.tsx",
+        f'vi.mock("{DEVELOP_URL}/index.js", () => ({{ mount }}));',
+    ),
+    (
+        f"{DOC_VIEW_TESTS}/hooks/use-mdmark.test.ts",
+        f'const MDMARK_URL = "{DEVELOP_URL}/index.js";',
+    ),
+    (ADAPTER_TEST, f'const MDMARK_URL = "{DEVELOP_URL}/index.js";'),
+    (ADAPTER_TEST, f'const MDMARK_CSS = "{DEVELOP_URL}/index.css";'),
+    ("tests/unit/scripts/test_build_pages.py", '"github:shuhei1101/mdmark#v1.2.3",'),
+}
+
+# 残す commit の参照（パスと参照）。commit で固定したモックと、SHA の URL を検証するテスト
+EXPECTED_PINNED = {
+    ("docs/mock/pages/doc-view/56/a-poc-order/index.html", MOCK_COMMIT),
+    ("docs/mock/pages/doc-view/56/b-examples-first/index.html", MOCK_COMMIT),
+    ("docs/mock/pages/doc-view/56/c-a43/index.html", MOCK_COMMIT),
+    ("docs/mock/refs/56/assets/prompt-doc.js", MOCK_COMMIT),
+    (ADAPTER_TEST, "cdn.jsdelivr.net/gh/shuhei1101/mdmark@73ca260"),
+}
+
+
+def report(step: str, lines: list[str], expected: set[tuple[str, str]]) -> bool:
+    """残すと決めた行とそれ以外の行を分けて出力し、それ以外の行が無いかを返却する。"""
+    unexpected: list[str] = []
+    for line in lines:
+        # `{パス}:{行番号}: {内容}` の行番号は、ほかの変更でずれるため比べない
+        path, _, content = line.split(":", 2)
+        if (path, content.strip()) in expected:
+            print(f"残す行: {line}")
+        else:
+            unexpected.append(line)
+    # 残すと決めていない行があるか
+    if unexpected:
+        # ある: 行を出力して失敗にする
+        print(f"{step}: failed（{len(unexpected)} 行）")
+        for line in unexpected:
+            print(line)
+        return False
+    print(f"{step}: ok（残す行 {len(lines)} 行のみ）")
+    return True
 
 
 def main(argv: list[str]) -> int:
-    """準拠バージョン・残りの参照・手作業で判断する参照を観測する。"""
+    """準拠バージョン・残りの参照・commit の参照を観測する。"""
     try:
         root, _ = target_root(argv)
     except ValueError as error:
         print("対象のリポジトリ: failed")
         print(error)
         return 1
-    try:
-        version = latest_version()
-    except RuntimeError as error:
-        print("mdmark のタグ: failed")
-        print(error)
-        return 1
-    failed = False
     # 準拠バージョンのファイル
     ini = root / COMPLIANCE_FILE
-    first = ini.read_text(encoding="utf-8").splitlines()[0] if ini.exists() else None
-    print(f"{COMPLIANCE_FILE}: {first}")
-    if first == f"v{version}":
-        print("準拠バージョン: ok")
-    else:
-        print("準拠バージョン: failed")
-        failed = True
-    # ほかのバージョンを指す参照
+    first = ini.read_text(encoding="utf-8").partition("\n")[0] if ini.exists() else None
+    passed = first == f"v{VERSION}"
+    print(f"準拠バージョン: {'ok' if passed else 'failed'}（{COMPLIANCE_FILE}: {first}）")
+    # 別のバージョンを指す参照と、commit の参照
     try:
-        rest = remaining(root, version)
+        rest = remaining(root, VERSION)
+        kept = pinned(root, VERSION)
     except RuntimeError as error:
         print("mdmark の参照: failed")
         print(error)
         return 1
-    for line in rest:
-        print(line)
-    if rest:
-        print(f"mdmark の参照: failed（{len(rest)} 行）")
-        failed = True
-    else:
-        print("mdmark の参照: ok")
-    # 書き換えの対象外の参照。残すかを手作業で判断するため、失敗にはしない
-    try:
-        kept = pinned(root, version)
-    except RuntimeError as error:
-        print("手作業で判断する参照（commit の ID・integrity）: failed")
-        print(error)
-        return 1
-    for line in kept:
-        print(line)
-    print(f"手作業で判断する参照（commit の ID・integrity）: ok（{len(kept)} 件）")
-    return 1 if failed else 0
+    passed = report("mdmark の参照", rest, EXPECTED_REMAINING) and passed
+    passed = report("commit の参照", kept, EXPECTED_PINNED) and passed
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":
