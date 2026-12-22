@@ -810,10 +810,11 @@ def test_normal_when_whole_file_has_non_json_value(
         headers=SAME_ORIGIN,
     )
     # 検証
-    data = response.json()
+    data = as_mapping(cast("PlainValue", response.json()))
     assert response.status_code == 200, data
     assert data["applied"] is True
-    assert [(item["key"], item["status"]) for item in data["results"]] == [(edit["key"], "updated")]
+    results = [as_mapping(item) for item in as_sequence(data["results"])]
+    assert [(item["key"], item["status"]) for item in results] == [(edit["key"], "updated")]
     remote = _git(source.bare, "show", "develop:notes/n2.yaml")
     assert remote == written.rstrip("\n")
     assert "# 見直した日を残す" in remote

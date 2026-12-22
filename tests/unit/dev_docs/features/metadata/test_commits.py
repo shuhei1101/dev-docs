@@ -4,7 +4,7 @@ import asyncio
 import json
 import logging
 from collections.abc import Callable
-from typing import Literal, NoReturn
+from typing import Literal, NoReturn, cast
 
 import pytest
 
@@ -24,7 +24,7 @@ from dev_docs.features.metadata.commits import (
 from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.shared.errors import ProjectIndexResponseError, ProjectIndexTimeoutError
-from dev_docs.shared.plain_value import PlainDict
+from dev_docs.shared.plain_value import PlainDict, PlainValue, as_mapping, as_sequence
 
 from ...conftest import FakeIndex, config_json, doc_json, problem_json, value_json
 
@@ -194,7 +194,7 @@ def test_to_operations_when_rule_added() -> None:
         values={"rule": "docs/rule/c.yaml", "paths": ["**/*.py"]},
     )
     # 実行
-    writes, _, indexes = to_operations([edit], {}, {})
+    writes, _, indexes = to_operations([edit], {}, {}, {})
     # 検証
     assert [write.model_dump(exclude_unset=True) for write in writes] == [
         {
@@ -1047,7 +1047,8 @@ def test_commit_edits_when_replaced(
     # 検証
     assert [(item.key, item.status) for item in committed.results] == [("body:n1:@file", "updated")]
     sent = next(item for item in fake_index.requests if item.method == "POST")
-    [write] = json.loads(sent.content)["writes"]
+    body = as_mapping(cast("PlainValue", json.loads(sent.content)))
+    [write] = [as_mapping(item) for item in as_sequence(body["writes"])]
     assert write["op"] == "replace"
     assert write["content"] == whole
     assert "data" not in write
