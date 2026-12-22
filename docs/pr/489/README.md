@@ -1,0 +1,1 @@
+# `gh run watch` が途中で停止しても `run_runner` が実行の終了まで待機し、project-index の旧ガイドへのリンクを移動先へ修正する
