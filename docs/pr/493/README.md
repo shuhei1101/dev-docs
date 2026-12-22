@@ -1,0 +1,1 @@
+# docs/ の目次を index.yaml に一本化し、追従していない README.md を削除する
