@@ -571,3 +571,5 @@ notes:
     | `link_target` の配信元をまたぐ解決 | 配信元をまたぐ・リンク先 | `link_target` | 既存を広げる。図の `click` も同じ関数を通るため、解決の規則を 1 か所に保つ |
     | `rewrite_unserved_links`（本文の配信していない先へのリンクの書き換え） | リンク・相対パス・GitHub・書き換え・解決 | `rewrite_images`（本文の画像の書き換え）、`link_target`（リンク先の引き方）、画面の相対リンクの解決（`doc-body.tsx`） | 別途新規作成。`rewrite_images` と解決の基準は同じだが、対象（画像とリンク）・照合（配信している文書）・出力（本文の画像の取得の URL と GitHub の URL）が違う。広げると種類で切り替える引数が増えるため分ける。コードの外を処理する `_outside_code` は使用する |
     | `RELATIVE_LINK` | リンク・正規表現 | `IMAGE_LINK`・`ID_LINK` | 別途新規作成。`IMAGE_LINK` は先頭の `!` を持つ画像、`ID_LINK` は `id:` のスキームのリンクのみを対象にする |
+    | `rewrite_links`（本文のリンクと画像の書き換え） | リンク・画像・書き換え・変換スクリプト | `rewrite_text`（本文の書き換え）、`rewrite_images`、`rewrite_unserved_links` | 既存から切り出す。`rewrite_text` は図・Issue 番号などの記法も書き換え、変換スクリプトの出力には適用できない。リンクと画像の手順を関数に分け、`rewrite_text` からも呼ぶ |
+    | `CODE_FENCE`・`INLINE_CODE` | コードブロック・囲み・行内のコード・バッククォート | `CODE_SPAN`、変換の `FENCE`、条件の照合の `FENCE`（`features/filter/fields.py`） | `CODE_SPAN` を置き換える。3 つのバッククォートの対のみを判定し、4 つ以上の囲みと `~~~` を扱えない。`FENCE` は 0〜3 桁の字下げの囲みから見出しを判定するもので、リストの中や 4 桁以上の字下げの囲みに該当しない |
