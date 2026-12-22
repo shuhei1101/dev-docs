@@ -35,6 +35,11 @@ LINK_SCHEMA: PlainDict = {
     }
 }
 
+# `x-key` が `name` の `sections` の `items` を持つスキーマ
+SECTIONS_SCHEMA: PlainDict = {
+    "properties": {"items": {"type": "array", "x-shape": "sections", "x-key": "name"}}
+}
+
 # records の行の 1 要素のスキーマ
 RECORD_SCHEMA: PlainDict = {
     "properties": {
@@ -342,6 +347,103 @@ def test_convert_service_render_when_unserved_link(
     assert no_repository_result == "[設定](../project-index.yaml) [A](../docs/a.yaml)\n"
 
 
+def test_convert_service_render_when_converter_link(
+    make_view: Callable[..., SourceView], make_document: Callable[..., IndexedDocument]
+) -> None:
+    """変換スクリプトの出力のリンクと画像（正常系）。"""
+    # 準備
+    construct = cast("Callable[..., DocumentRow]", DocumentRow)
+    view = make_view(
+        documents=[
+            construct(id="rules", paths=["docs/a.yaml"], schema=LINK_SCHEMA, converter="c"),
+            construct(id="designs", paths=["docs/b.yaml"], schema=LINK_SCHEMA),
+        ],
+        github_repository="o/r",
+    )
+    document_a = make_document(
+        id="a", path="docs/a.yaml", data={"name": "A"}, metadata={"id": "a", "name": "A"}
+    )
+    document_b = make_document(
+        id="b",
+        kind="designs",
+        path="docs/b.yaml",
+        data={"name": "B", "flow": "流れ"},
+        metadata={"id": "b", "name": "B"},
+    )
+    foreign_document = make_document(
+        id="p1",
+        source_id="plain",
+        path="docs/p1.yaml",
+        data={"name": "P1"},
+        metadata={"id": "p1", "name": "P1"},
+    )
+    plain_view = make_view(
+        id="plain", documents=[construct(id="rules", paths=["docs/*.yaml"], schema=LINK_SCHEMA)]
+    )
+    markdown = "[B](id:b#flow) [P](id:plain/p1) ![x](./x.png) [設定](../project-index.yaml)\n"
+    # 実行
+    result = ConvertService().render(
+        view,
+        DocumentDetail(document=document_a, markdown=markdown),
+        [document_a, document_b],
+        linkable=[],
+        foreign={"plain": ForeignSource(view=plain_view, documents=[foreign_document])},
+        image_ref="abc",
+    )
+    # 検証
+    assert result == (
+        "[B](b.yaml#処理の流れ) [P](/plain/docs/p1.yaml)"
+        " ![x](/_api/sources/sample/files/docs/x.png?ref=abc)"
+        " [設定](https://github.com/o/r/blob/abc/project-index.yaml)\n"
+    )
+
+
+def test_convert_service_render_when_link_to_converted(
+    make_view: Callable[..., SourceView], make_document: Callable[..., IndexedDocument]
+) -> None:
+    """変換スクリプトを使用する文書の項目へのリンク（正常系）。"""
+    # 準備
+    construct = cast("Callable[..., DocumentRow]", DocumentRow)
+    view = make_view(
+        documents=[
+            construct(id="designs", paths=["docs/a.yaml"], schema=LINK_SCHEMA),
+            construct(id="rules", paths=["docs/c.yaml"], schema=LINK_SCHEMA, converter="c"),
+        ]
+    )
+    document_a = make_document(
+        id="a",
+        kind="designs",
+        path="docs/a.yaml",
+        data={"name": "A", "body": "[C](id:c#detail-01) と [Q](id:plain/q1#detail-01)"},
+        metadata={"id": "a", "name": "A"},
+    )
+    document_c = make_document(
+        id="c", path="docs/c.yaml", data={"name": "C"}, metadata={"id": "c", "name": "C"}
+    )
+    foreign_document = make_document(
+        id="q1",
+        source_id="plain",
+        path="docs/q1.yaml",
+        data={"name": "Q1"},
+        metadata={"id": "q1", "name": "Q1"},
+    )
+    plain_view = make_view(
+        id="plain",
+        documents=[construct(id="rules", paths=["docs/*.yaml"], schema=LINK_SCHEMA, converter="c")],
+    )
+    # 実行
+    result = ConvertService().render(
+        view,
+        DocumentDetail(document=document_a),
+        [document_a, document_c],
+        linkable=[],
+        foreign={"plain": ForeignSource(view=plain_view, documents=[foreign_document])},
+    )
+    # 検証
+    assert isinstance(result, str)
+    assert "[C](c.yaml#detail-01) と [Q](/plain/docs/q1.yaml#detail-01)" in result
+
+
 def test_convert_service_finish() -> None:
     """表のキーを取り出す（正常系）。"""
     # 準備
@@ -381,3 +483,30 @@ def test_convert_service_finish_when_embed() -> None:
     assert "| a |" in result.markdown
     assert "| b |" in result.markdown
     assert "embed:data/list.yaml#items" in result.table_keys
+
+
+def test_convert_service_item_anchors(
+    make_view: Callable[..., SourceView], make_document: Callable[..., IndexedDocument]
+) -> None:
+    """変換スクリプトを使用する文書（正常系）。"""
+    # 準備
+    view = _view(make_view, SECTIONS_SCHEMA, converter="c")
+    document = make_document(data={"items": [{"id": "step-01", "name": "手順"}]})
+    detail = DocumentDetail(document=document, markdown="## 手順\n")
+    # 実行
+    result = ConvertService().item_anchors(view, detail, "## 手順\n")
+    # 検証
+    assert result == {"step-01": "手順"}
+
+
+def test_convert_service_item_anchors_when_schema_driven(
+    make_view: Callable[..., SourceView], make_document: Callable[..., IndexedDocument]
+) -> None:
+    """スキーマ駆動の文書（正常系）。"""
+    # 準備
+    view = _view(make_view, SECTIONS_SCHEMA)
+    document = make_document(data={"items": [{"id": "step-01", "name": "手順"}]})
+    # 実行
+    result = ConvertService().item_anchors(view, DocumentDetail(document=document), "## 手順\n")
+    # 検証
+    assert result == {}

@@ -1472,6 +1472,169 @@ test.describe("本文", () => {
   });
 });
 
+const FILLER = "段落の本文。\n\n".repeat(60);
+const DOC_2_URL = "/sample/docs/doc-2";
+
+/**
+ * 項目の見出しへの移動を確認する文書 2 件。
+ * 文書 2 は変換スクリプトの文書で、分類の見出し `詳細の手順` と項目 `detail-01` の見出しが同じ文字になる
+ */
+const withItemHeadings: Overrides = {
+  document: ({ path, query }) => ({
+    body:
+      path === "docs/doc-2"
+        ? documentResponse({
+            path,
+            ref: query.get("ref") ?? "develop",
+            name: "文書 2",
+            markdown: [
+              "# 文書 2",
+              "",
+              "## 詳細の手順",
+              "",
+              "### 準備",
+              "",
+              "[同じ文書の項目](./doc-2#detail-01)",
+              "",
+              FILLER,
+              "[同じ文書の無い項目](./doc-2#none)",
+              "",
+              "### 詳細の手順",
+              "",
+              FILLER,
+              "## 閉じた節",
+              '<!-- section: {"open": false} -->',
+              "",
+              "### 閉じた項目",
+              "",
+              "閉じた項目の本文",
+              "",
+              FILLER,
+            ].join("\n"),
+            itemAnchors: {
+              "prepare-01": "準備",
+              "detail-01": "詳細の手順-1",
+              "closed-01": "閉じた項目",
+            },
+          })
+        : documentResponse({
+            path,
+            ref: query.get("ref") ?? "develop",
+            markdown: [
+              "# 文書 1",
+              "",
+              "## 概要",
+              "",
+              FILLER,
+              "[別の文書の項目](./doc-2#detail-01)",
+              "",
+              `[別の文書の見出し](./doc-2#${encodeURIComponent("詳細の手順-1")})`,
+              "",
+              "[別の文書の無い項目](./doc-2#none)",
+              "",
+            ].join("\n"),
+          }),
+  }),
+};
+
+const bodyArea = (page: Page) => page.locator('[data-scroll-restoration-id="doc-body"]');
+const bodyTop = (page: Page) => bodyArea(page).evaluate((element) => element.scrollTop);
+/** 見出しの ID で本文の見出しを引く */
+const headingOf = (page: Page, id: string) => page.locator(`.mdmark [id="${id}"]`);
+/** URL の `#` 以降（デコードした値） */
+const hashOf = (page: Page) => decodeURIComponent(new URL(page.url()).hash.slice(1));
+const historyLength = (page: Page) => page.evaluate(() => window.history.length);
+
+test.describe("本文の見出しへの移動", () => {
+  // 項目を指すリンクで別の文書を開くと、rev を保ち、履歴を 1 件だけ増やして、その項目の見出しへ移る（正常系）
+  test("body_item_link", async ({ page }) => {
+    // 準備
+    await openRendered(page, "/sample/docs/doc-1?rev=develop", withItemHeadings);
+    const before = await historyLength(page);
+    // 実行
+    await page.getByRole("link", { name: "別の文書の項目", exact: true }).click();
+    // 検証
+    await expect.poll(() => hashOf(page)).toBe("詳細の手順-1");
+    expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(`${DOC_2_URL}?rev=develop`);
+    await expect(headingOf(page, "詳細の手順-1")).toBeInViewport();
+    await expect(headingOf(page, "詳細の手順")).not.toBeInViewport();
+    expect(await historyLength(page)).toBe(before + 1);
+  });
+
+  // 見出しの ID を指すリンクで別の文書を開くと、`#` 以降を保ってその見出しへ移る（正常系）
+  test("body_heading_link", async ({ page }) => {
+    // 準備
+    await openRendered(page, "/sample/docs/doc-1", withItemHeadings);
+    // 実行
+    await page.getByRole("link", { name: "別の文書の見出し", exact: true }).click();
+    // 検証
+    await expect(headingOf(page, "詳細の手順-1")).toBeInViewport();
+    await expect(headingOf(page, "詳細の手順")).not.toBeInViewport();
+    expect(new URL(page.url()).pathname).toBe(DOC_2_URL);
+    expect(hashOf(page)).toBe("詳細の手順-1");
+  });
+
+  // 開いている文書の別の項目を指すリンクでも、その項目の見出しへ移る（正常系）
+  test("body_item_link_when_same_doc", async ({ page }) => {
+    // 準備
+    await openDoc(page, DOC_2_URL, withItemHeadings);
+    await expect(headingOf(page, "準備")).toBeInViewport();
+    await expect(headingOf(page, "詳細の手順-1")).not.toBeInViewport();
+    // 実行
+    await page.getByRole("link", { name: "同じ文書の項目", exact: true }).click();
+    // 検証
+    await expect.poll(() => hashOf(page)).toBe("詳細の手順-1");
+    await expect(headingOf(page, "詳細の手順-1")).toBeInViewport();
+    await expect(headingOf(page, "準備")).not.toBeInViewport();
+  });
+
+  // 項目を指す URL を直接開くと、履歴を増やさずに、囲む閉じた節を開いてその項目の見出しへ移る（正常系）
+  test("open_url_when_item_in_closed_section", async ({ page }) => {
+    // 準備
+    await openRendered(page, "/sample/docs/doc-1", withItemHeadings);
+    const before = await historyLength(page);
+    // 実行
+    await page.goto(`${DOC_2_URL}#closed-01`);
+    // 検証
+    await expect.poll(() => hashOf(page)).toBe("閉じた項目");
+    await expect(headingOf(page, "閉じた項目")).toBeInViewport();
+    await expect(page.getByText("閉じた項目の本文", { exact: true })).toBeVisible();
+    expect(await historyLength(page)).toBe(before + 1);
+  });
+
+  // 指す見出しが無いリンクで別の文書を開くと、その文書の先頭を出す（正常系）
+  test("body_item_link_when_missing", async ({ page }) => {
+    // 準備
+    await openRendered(page, "/sample/docs/doc-1", withItemHeadings);
+    const link = page.getByRole("link", { name: "別の文書の無い項目", exact: true });
+    await link.scrollIntoViewIfNeeded();
+    expect(await bodyTop(page)).toBeGreaterThan(0);
+    // 実行
+    await link.click();
+    // 検証
+    await expect(headingOf(page, "準備")).toBeInViewport();
+    await expect.poll(() => bodyTop(page)).toBe(0);
+    expect(new URL(page.url()).pathname).toBe(DOC_2_URL);
+    expect(hashOf(page)).toBe("none");
+  });
+
+  // 開いている文書の無い見出しを指すリンクでは、位置を変えない（正常系）
+  test("body_item_link_when_missing_in_same_doc", async ({ page }) => {
+    // 準備
+    await openDoc(page, DOC_2_URL, withItemHeadings);
+    const link = page.getByRole("link", { name: "同じ文書の無い項目", exact: true });
+    await link.scrollIntoViewIfNeeded();
+    const before = await bodyTop(page);
+    expect(before).toBeGreaterThan(0);
+    // 実行
+    await link.click();
+    // 検証
+    await expect.poll(() => hashOf(page)).toBe("none");
+    await expect(link).toBeInViewport();
+    expect(await bodyTop(page)).toBe(before);
+  });
+});
+
 test.describe("列の表示のメニュー", () => {
   /** 列の表示・非表示の機能を持つ表の、見出し行の右上の表のメニューのボタン（`index` は出る順） */
   const tableMenu = (page: Page, index = 0) => page.getByRole("button", { name: /^表のメニュー/ }).nth(index);
@@ -3339,6 +3502,71 @@ test.describe("本文のスクロール位置", () => {
 
     await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
     await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBe(600);
+  });
+
+  /** 項目へのリンクで開いた文書を、項目の見出しより上の 200px までスクロールする */
+  const openItemAndScrollUp = async (page: Page) => {
+    await openRendered(page, "/sample/docs/doc-1", withItemHeadings);
+    await page.getByRole("link", { name: "別の文書の項目", exact: true }).click();
+    await expect.poll(() => hashOf(page)).toBe("詳細の手順-1");
+    await expect(headingOf(page, "詳細の手順-1")).toBeInViewport();
+    // ルーターはスクロールのイベントを受けた領域の位置だけを保存するので、イベントが届くまで待つ
+    await bodyArea(page).evaluate(
+      (element) =>
+        new Promise<void>((resolve) => {
+          element.addEventListener("scroll", () => { resolve(); }, { once: true });
+          element.scrollTo({ top: 200 });
+        }),
+    );
+    await expect(headingOf(page, "詳細の手順-1")).not.toBeInViewport();
+  };
+
+  // 項目へのリンクで開いた文書に戻ると、URL が指す見出しより上にある、離れる前の位置に戻す（正常系）
+  test("body_scroll_restored_on_back_when_item_link", async ({ page }) => {
+    // 準備
+    await openItemAndScrollUp(page);
+    await page
+      .getByRole("navigation", { name: "文書の一覧" })
+      .getByRole("link", { name: "文書 1", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
+    await expect(page.getByRole("heading", { level: 2, name: "概要" })).toBeInViewport();
+    // 実行
+    await page.goBack();
+    // 検証
+    await expect(headingOf(page, "準備")).toBeAttached();
+    await expect.poll(() => bodyTop(page)).toBe(200);
+    await expect(headingOf(page, "詳細の手順-1")).not.toBeInViewport();
+    expect(hashOf(page)).toBe("詳細の手順-1");
+  });
+
+  // 項目へのリンクで開いた文書へ進んだときも、URL が指す見出しより、離れる前の位置を優先する（正常系）
+  test("body_scroll_restored_on_forward_when_item_link", async ({ page }) => {
+    // 準備
+    await openItemAndScrollUp(page);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
+    await expect(page.getByRole("link", { name: "別の文書の項目", exact: true })).toBeAttached();
+    // 実行
+    await page.goForward();
+    // 検証
+    await expect(headingOf(page, "準備")).toBeAttached();
+    await expect.poll(() => bodyTop(page)).toBe(200);
+    await expect(headingOf(page, "詳細の手順-1")).not.toBeInViewport();
+    expect(hashOf(page)).toBe("詳細の手順-1");
+  });
+
+  // 項目へのリンクで開いた文書を再読み込みしても、URL が指す見出しより、読み込む前の位置を優先する（正常系）
+  test("body_scroll_restored_on_reload_when_item_link", async ({ page }) => {
+    // 準備
+    await openItemAndScrollUp(page);
+    // 実行
+    await page.reload();
+    // 検証
+    await expect(headingOf(page, "準備")).toBeAttached();
+    await expect.poll(() => bodyTop(page)).toBe(200);
+    await expect(headingOf(page, "詳細の手順-1")).not.toBeInViewport();
+    expect(hashOf(page)).toBe("詳細の手順-1");
   });
 });
 

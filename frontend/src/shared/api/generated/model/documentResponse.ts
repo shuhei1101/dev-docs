@@ -9,6 +9,7 @@ import type { ConversionError } from './conversionError';
 import type { DocumentDiff } from './documentDiff';
 import type { DocumentEdit } from './documentEdit';
 import type { DocumentResponseColumns } from './documentResponseColumns';
+import type { DocumentResponseItemAnchors } from './documentResponseItemAnchors';
 import type { GitHubTarget } from './gitHubTarget';
 import type { NavTab } from './navTab';
 
@@ -32,4 +33,5 @@ export interface DocumentResponse {
   edit?: DocumentEdit | null;
   name: string;
   kindTitle: string | null;
+  itemAnchors?: DocumentResponseItemAnchors;
 }

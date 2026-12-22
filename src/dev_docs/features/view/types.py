@@ -108,6 +108,8 @@ class DocumentResponse(ApiModel):
     name: str
     # 文書の行の名前（文書の行を持たない検討事項の文書は `None`）
     kind_title: str | None
+    # 項目の `id` から本文の見出しの ID への対応（変換スクリプトを使用しない文書と、変換に失敗した場合は空）
+    item_anchors: dict[str, str] = Field(default_factory=dict)
 
 
 class ScreenSearchItem(ApiModel):

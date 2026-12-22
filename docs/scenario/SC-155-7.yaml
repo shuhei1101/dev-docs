@@ -1332,6 +1332,101 @@ scenarios:
       - group `lib` に `code/lib/util.py` の文書が入る
       - group `api` の `code/app/api/route.py` の文書を押すと、そのファイルの本文が開き、サイドバーでその文書が選ばれた状態になる
     test: test_normal_when_files_index_grouped_by_folder
+  - name: 正常シナリオ（変換スクリプトを使用する文書でリンクと画像を開く）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 項目を見出しにする変換を持つ配信元
+        description: 正常シナリオ（配信元の変換を使う）の custom の `converters[]` に、文書の `items[]` の `group` と `name` を見出し、`body` を本文にし（続く項目の `group` が同じなら、`group` の見出しは最初の 1 回のみ）、`related[]` の文書の ID を `[{ID}](id:{ID})` のリンクの一覧にするスクリプトを追加し、文書の種類の 1 つがそれを指す。`project-index.yaml` の `github.repository` に `example/custom` を記載する
+        notes: '`items[]` の要素は `id`・`group`・`name`・`body` を持つ。種類のスキーマの `group` は `x-hidden: true`'
+      - name: 変換を使用する文書
+        description: 追加した種類の文書 10 と文書 11 を `docs/` 直下に配置する。文書 11 は、`group` が `詳細の手順`・`name` が `準備` で本文が画面の高さを超える長さの項目と、その後に、`id` が `detail-01`・`group` と `name` がどちらも `詳細の手順` の項目を持つ
+        notes: '見出し `詳細の手順` が、`group` と項目 `detail-01` の 2 か所に出る'
+      - name: 文書 10 の本文
+        description: '`items[]` の `body` に、`[文書 11](id:{文書 11 の ID})`・`[項目](id:{文書 11 の ID}#detail-01)`・`[無い文書](id:no-such-doc)`・`[設定](../project-index.yaml)` のリンクと、画像 `![図](./assets/fig.png)` を配置し、`docs/assets/fig.png` を配置する。`related[]` に `plain/{plain の文書の ID}` を記載する'
+        notes: plain は正常シナリオ（nav が無い）の配信元。`related[]` の値は `id:` を持たず、リンクはスクリプトが組み立てる
+      - name: 記述例のコード
+        description: 文書 10 の `body` に、行内のコード `` `[コード](id:{文書 11 の ID})` `` と、`[ブロック](id:{文書 11 の ID})` を記載した 3 つのバッククォートのコードブロックを中に持つ、4 つのバッククォートのコードブロックを配置する
+        notes: '-'
+      - name: dev-docs
+        description: custom と plain を配信している dev-docs
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+        participant PI as project-index
+        participant GH as GitHub
+
+        U->>UI: custom の文書 10 を開く
+        UI->>API: 文書の取得（文書 10）
+        API->>PI: 文書の取得
+        PI-->>API: スクリプトの Markdown
+        API->>API: スクリプトの Markdown のリンクと画像を、画面で開ける URL に書き換える
+        API-->>UI: 文書 10 の Markdown
+        UI->>API: 本文の画像の取得（docs/assets/fig.png）
+        UI-->>U: doc-view（画像を埋め込んだ文書 10 の本文）
+        U->>UI: リンク 文書 11 を押す
+        UI-->>U: doc-view（文書 11）
+        U->>UI: 文書 10 に戻り、リンク 項目 を押す
+        UI-->>U: doc-view（文書 11 の項目の見出し）
+        U->>UI: 文書 10 に戻り、スクリプトが組み立てた plain の文書のリンクを押す
+        UI-->>U: doc-view（plain の文書）
+        U->>UI: 文書 10 に戻り、リンク 設定 を押す
+        UI->>GH: 別のタブで、表示中のリビジョンの project-index.yaml を開く
+      ```
+
+      <!-- /map -->
+    expected:
+      - リンク `文書 11` を押すと、URL が文書 11 を指すものに変わり、文書 11 の本文が出る
+      - リンク `項目` を押すと、文書 11 が開き、URL のアンカーが項目 `detail-01` の見出し `詳細の手順`（2 つ目）を指し、その見出しが画面に出る。`group` の見出し `詳細の手順`（1 つ目）は画面の外にある
+      - スクリプトが `related[]` から組み立てたリンクを押すと、URL が配信元 plain の文書を指すものに変わり、plain の文書の本文が出る
+      - リンク `設定` の移る先が `https://github.com/example/custom/blob/{表示中のリビジョンの commit の SHA}/project-index.yaml` で、押すと別のタブで開く
+      - 文書 10 の本文の、画像を記載した位置に `fig.png` が画像として出る
+      - '`無い文書` の文字は出て、文書へのリンクにならず、文書 10 の他のリンクと本文は描かれる'
+      - 行内のコードとコードブロックの中の `id:` のリンクは書き換わらず、コードのまま出る
+    test: test_normal_when_custom_converter_link_opened
+  - name: 正常シナリオ（項目へのリンクで開いた文書に戻る）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+        notes: '-'
+      - name: 項目へのリンクを持つ文書
+        description: 正常シナリオ（変換スクリプトを使用する文書でリンクと画像を開く）の custom の文書 10 と文書 11
+        notes: 文書 11 の項目 `detail-01` の手前に、本文が画面の高さを超える項目 `準備` がある
+      - name: dev-docs
+        description: custom を配信している dev-docs
+        notes: '-'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+
+        U->>UI: custom の文書 10 を開き、リンク 項目 を押す
+        UI-->>U: doc-view（文書 11 の項目の見出し）
+        U->>UI: 見出しより上の、項目 準備 の本文の途中までスクロールする
+        U->>UI: サイドバーで文書 10 を開く
+        UI-->>U: doc-view（文書 10）
+        U->>UI: ブラウザの戻るを押す
+        UI-->>U: doc-view（文書 11 の元の位置）
+        U->>UI: 再読み込みする
+        UI-->>U: doc-view（文書 11 の元の位置）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 戻るを押した後の文書 11 は、文書 10 へ移る前にスクロールした位置が表示され、項目 `detail-01` の見出しは画面の外にある
+      - 再読み込みの後も、同じ位置が表示される
+      - どちらの場合も、URL のアンカーは項目 `detail-01` の見出しを指したままになる
+    test: test_normal_when_item_link_document_revisited
   - name: 正常シナリオ（値にある山括弧文字列を参照する）
     setup:
       - name: Mock
@@ -1421,4 +1516,5 @@ tags:
   - name: topic:readme
   - name: topic:リポジトリ
   - name: topic:フォルダ
+  - name: action:変換
   - name: topic:文字列

@@ -1,6 +1,6 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { HttpResponse, http } from "msw";
+import { HttpResponse, delay, http } from "msw";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { usePreferencesStore } from "@/shared/stores/preferences";
@@ -272,4 +272,32 @@ test("test_doc_view_screen_when_scroll_restored", async () => {
     Reflect.deleteProperty(Element.prototype, "scrollTo");
     if (descriptor) Object.defineProperty(Element.prototype, "scrollTop", descriptor);
   }
+});
+
+test("test_doc_view_screen_when_item_link_opened", async () => {
+  mount.mockImplementation(({ el, docId }: { el: HTMLElement; docId: string }) => {
+    el.innerHTML = docId.endsWith(":a.md") ? '<a href="./c.yaml#step-01">C へ</a>' : "<h2 id=\"手順\">手順</h2>";
+    return { update: vi.fn(), destroy: vi.fn() };
+  });
+  useHandlers(documentResponse());
+  server.use(
+    http.get("/_api/sources/:source/docs/c.yaml", async () => {
+      await delay(100);
+      return HttpResponse.json(
+        documentResponse({ path: "c.yaml", name: "C", markdown: "## 手順\n", itemAnchors: { "step-01": "手順" } }),
+      );
+    }),
+  );
+  const { router } = renderApp("/s/a.md");
+  const link = await screen.findByRole("link", { name: "C へ" });
+  const length = router.history.length;
+
+  await userEvent.click(link);
+
+  await screen.findByRole("heading", { level: 2, name: "手順" });
+  await waitFor(() => {
+    expect(router.state.location.hash).toBe("手順");
+  });
+  expect(router.state.location.pathname).toBe("/s/c.yaml");
+  expect(router.history.length).toBe(length + 1);
 });

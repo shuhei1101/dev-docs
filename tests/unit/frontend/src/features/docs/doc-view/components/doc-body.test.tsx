@@ -139,6 +139,47 @@ test("test_doc_body_when_api_link", async () => {
   expect(router.state.location.pathname).toBe("/s/a.md");
 });
 
+test("test_doc_body_when_link_hash", async () => {
+  mount.mockImplementation(({ el }: { el: HTMLElement }) => {
+    el.innerHTML = '<a href="./c.yaml#items%5B%E6%89%8B%E9%A0%86%5D">C</a>';
+    return { update: vi.fn(), destroy: vi.fn() };
+  });
+  const { router } = renderInRouter(
+    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    "/s/a.md?rev=v1",
+  );
+
+  await act(async () => {
+    await userEvent.click(await screen.findByRole("link", { name: "C" }));
+  });
+
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe("/s/c.yaml");
+  });
+  expect(router.state.location.search).toMatchObject({ rev: "v1" });
+  expect(router.state.location.hash).toBe("items[手順]");
+});
+
+test("test_doc_body_when_link_hash_malformed", async () => {
+  mount.mockImplementation(({ el }: { el: HTMLElement }) => {
+    el.innerHTML = '<a href="./c.yaml#100%">C</a>';
+    return { update: vi.fn(), destroy: vi.fn() };
+  });
+  const { router } = renderInRouter(
+    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    "/s/a.md",
+  );
+
+  await act(async () => {
+    await userEvent.click(await screen.findByRole("link", { name: "C" }));
+  });
+
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe("/s/c.yaml");
+  });
+  expect(router.state.location.hash).toBe("100%");
+});
+
 test("test_doc_body_when_base", async () => {
   const document = documentResponse({ tableKeys: ["t1"], columns: { t1: ["備考"] } });
   const baseMarkdown = {

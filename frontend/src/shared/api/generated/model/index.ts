@@ -23,6 +23,7 @@ export * from './documentEdit';
 export * from './documentEditLanguage';
 export * from './documentResponse';
 export * from './documentResponseColumns';
+export * from './documentResponseItemAnchors';
 export * from './edit';
 export * from './editBlock';
 export * from './editBlockType';

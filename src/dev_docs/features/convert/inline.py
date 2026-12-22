@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import posixpath
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from urllib.parse import quote, unquote
 
 from dev_docs.features.convert.decisions import DECISION_PAGE_PREFIX
@@ -21,12 +21,16 @@ TREE_MIN_LINES = 2
 MERMAID_BLOCK = re.compile(r"```mermaid\n(.*?)\n```", re.S)
 PLAIN_BLOCK = re.compile(r"^```\n(.*?)\n```$", re.S | re.M)
 STEP_LINE = re.compile(r"^\d+\. ")
-# 書き換えないコードブロックを開く・閉じる行（字下げの桁数によらず、行頭の引用・箇条書き・番号の記号の後ろの囲みも該当する）
+# 書き換えないコードブロックを開く行。字下げの桁数によらず、引用・箇条書き・番号の記号の後ろの囲みも含める
 CODE_FENCE = re.compile(
     r"^(?:[ \t]|>|[-*+][ \t]|\d{1,9}[.)][ \t])*(?P<mark>`{3,}|~{3,})(?P<info>.*)$"
 )
-# 書き換えない行内のコード（開きと同じ数のバッククォートまで）
+# 書き換えないコードブロックを閉じる行。前に持てるのは字下げと引用の記号だけで、後ろは空白だけ
+CODE_FENCE_END = re.compile(r"^(?:[ \t]|>)*(?P<mark>`{3,}|~{3,})[ \t]*$")
+# 書き換えない行内のコード。開きと同じ数のバッククォートまでを 1 つにする
 INLINE_CODE = re.compile(r"(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`)")
+# 書き換える間だけ行内のコード 1 つの代わりに配置する文字。Markdown の本文には現れない
+CODE_MASK = "\0"
 # 変えない範囲（HTML コメント・行内のコード・`<br>`・URL のリンク）か、HTML として解釈される `<`。後者のみ直前の `\` の並び（`slashes`）を持つ
 ANGLE_BRACKET = re.compile(
     rf"<!--.*?-->|{INLINE_CODE.pattern}|<br\s*/?>|<https?://[^\s<>]+>"
@@ -34,12 +38,12 @@ ANGLE_BRACKET = re.compile(
     re.S | re.I,
 )
 # 本文の `[名前](id:{文書の ID})`・`[名前](id:{文書の ID}#{項目のパス})`
-ID_LINK = re.compile(r"\[(?P<name>[^\]]*)\]\(id:(?P<id>[^)#\s]+)(?:#(?P<item>[^)]+))?\)")
+ID_LINK = re.compile(r"\[(?P<name>[^\]]*)\]\(id:(?P<id>[^)#\s\0]+)(?:#(?P<item>[^)\0]+))?\)")
 # 本文の `![{代替テキスト}]({パス})` の画像。後ろの `"{タイトル}"` はそのまま残す
-IMAGE_LINK = re.compile(r'!\[(?P<alt>[^\]]*)\]\((?P<path>[^)\s]+)(?P<rest>(?:\s+"[^"]*")?)\)')
+IMAGE_LINK = re.compile(r'!\[(?P<alt>[^\]]*)\]\((?P<path>[^)\s\0]+)(?P<rest>(?:\s+"[^"]*")?)\)')
 # 本文の `[{文字}]({パス})` のリンク（画像を除く）。文字はエスケープした `[`・`]` を含め、後ろの `"{タイトル}"` はそのまま残す
 RELATIVE_LINK = re.compile(
-    r'(?<!!)\[(?P<text>(?:\\.|[^\]\\])*)\]\((?P<path>[^)\s]+)(?P<rest>(?:\s+"[^"]*")?)\)'
+    r'(?<!!)\[(?P<text>(?:\\.|[^\]\\])*)\]\((?P<path>[^)\s\0]+)(?P<rest>(?:\s+"[^"]*")?)\)'
 )
 # リンク・画像のパスを対象と後ろ（`#`・`?` 以降）に分ける
 PATH_SUFFIX = re.compile(r"[#?]")
@@ -79,47 +83,66 @@ def _is_steps(text: str) -> bool:
     return all(STEP_LINE.match(line) or line.startswith((" ", "\t")) for line in lines)
 
 
-def _outside_blocks(text: str, rewrite: Callable[[str], str]) -> str:
-    """コードブロックの外の部分だけを `rewrite` で書き換える。"""
-    parts: list[str] = []
-    outside: list[str] = []
-    # 開いているコードブロックの囲みの記号（コードブロックの外なら `None`）
+def _opening_mark(line: str) -> str | None:
+    """コードブロックを開く行なら、囲みの記号の並びを返却する。"""
+    matched = CODE_FENCE.match(line)
+    if matched is None:
+        return None
+    mark = matched.group("mark")
+    # バッククォートの囲みで後ろにもバッククォートがある: 行内のコード
+    if mark[0] == "`" and "`" in matched.group("info"):
+        return None
+    return mark
+
+
+def _split_code_blocks(text: str) -> Iterator[tuple[str, bool]]:
+    """本文を、コードブロックの外と中の並びに分け、それぞれにコードブロックかを添える。"""
+    part: list[str] = []
     fence: str | None = None
     for line in text.splitlines(keepends=True):
-        opened = CODE_FENCE.match(line.rstrip("\r\n"))
-        mark, info = (opened.group("mark"), opened.group("info")) if opened else ("", "")
-        # コードブロックの中: そのまま残し、同じ記号が同じ長さ以上続いて後ろが空の行で閉じる
-        if fence is not None:
-            parts.append(line)
-            if mark.startswith(fence) and not info.strip():
-                fence = None
-        # 開きの行（バッククォートの囲みは、後ろにバッククォートを含まないもの）: 手前までを書き換えて、コードブロックに入る
-        elif mark and not (mark.startswith("`") and "`" in info):
-            parts.append(rewrite("".join(outside)))
-            outside = []
-            parts.append(line)
-            fence = mark
-        # コードブロックの外: 次のコードブロックまでためる
-        else:
-            outside.append(line)
-    parts.append(rewrite("".join(outside)))
-    return "".join(parts)
+        content = line.rstrip("\r\n")
+        # 囲みの外: 開きの行の前までを分ける
+        if fence is None:
+            mark = _opening_mark(content)
+            if mark is not None:
+                yield "".join(part), False
+                part = []
+                fence = mark
+            part.append(line)
+            continue
+        part.append(line)
+        closed = CODE_FENCE_END.match(content)
+        # 囲みの中: 開きと同じ記号が同じ長さ以上続く行で閉じる
+        if closed and closed.group("mark").startswith(fence):
+            yield "".join(part), True
+            part = []
+            fence = None
+    # 閉じの行が無い囲みは末尾まで
+    yield "".join(part), fence is not None
+
+
+def _outside_blocks(text: str, rewrite: Callable[[str], str]) -> str:
+    """コードブロックの外の部分だけを `rewrite` で書き換える。"""
+    return "".join(part if is_code else rewrite(part) for part, is_code in _split_code_blocks(text))
+
+
+def _outside_inline_code(text: str, rewrite: Callable[[str], str]) -> str:
+    """行内のコードを 1 文字に置き換えて `rewrite` にかけ、書き換えた後に元へ戻す。
+
+    リンクの名前に行内のコードがあっても、`rewrite` は 1 つのリンクとして扱える。
+    `rewrite` は `CODE_MASK` の数と順番を変えない。
+    """
+    # 本文が置き換えに使用する文字を持つ: CommonMark と同じく U+FFFD にする
+    text = text.replace(CODE_MASK, "\ufffd")
+    codes = [code.group(0) for code in INLINE_CODE.finditer(text)]
+    parts = rewrite(INLINE_CODE.sub(CODE_MASK, text)).split(CODE_MASK)
+    # 部分の間に、行内のコードを 1 つずつ戻す
+    return parts[0] + "".join(code + part for code, part in zip(codes, parts[1:], strict=True))
 
 
 def _outside_code(text: str, rewrite: Callable[[str], str]) -> str:
     """コードブロック・行内のコードの外の部分だけを `rewrite` で書き換える。"""
-
-    def outside_inline(block: str) -> str:
-        parts: list[str] = []
-        position = 0
-        for code in INLINE_CODE.finditer(block):
-            parts.append(rewrite(block[position : code.start()]))
-            parts.append(code.group(0))
-            position = code.end()
-        parts.append(rewrite(block[position:]))
-        return "".join(parts)
-
-    return _outside_blocks(text, outside_inline)
+    return _outside_blocks(text, lambda part: _outside_inline_code(part, rewrite))
 
 
 def escape_angle_brackets(text: str) -> str:
@@ -165,6 +188,7 @@ def _target(document_id: str, item: str, context: RenderContext) -> str | None:
     """
     link = context.links.get(document_id)
     if link is not None:
+        converted = link.converted
         folder = posixpath.dirname(context.path) or "."
         path = quote(posixpath.relpath(link.path, folder), safe="/")
     else:
@@ -172,7 +196,11 @@ def _target(document_id: str, item: str, context: RenderContext) -> str | None:
         if foreign is None:
             return None
         source, foreign_document = foreign
+        converted = foreign_document.converted
         path = f"/{quote(source, safe='')}/{quote(foreign_document.path, safe='/')}"
+    # 変換スクリプトを使用する文書の項目: リンク先の画面が見出しに読み替えるため、項目のパスを付ける
+    if converted and item:
+        return f"{path}#{quote(item, safe='')}"
     anchor = context.item_anchor(document_id, item) if item else None
     # 項目が見出しになる: その見出しのアンカーを付ける
     return f"{path}#{anchor}" if anchor else path
@@ -214,10 +242,8 @@ def rewrite_text(text: str, context: RenderContext, head: DiagramHead) -> str:
     issue_url = context.issue_url
     if issue_url is not None:
         text = _outside_code(text, lambda part: ISSUE_NUMBER.sub(rf"[#\1]({issue_url}\1)", part))
-    text = _outside_code(text, lambda part: _link_ids(part, context))
-    text = rewrite_unserved_links(rewrite_images(text, context), context)
     # リンクを書き換えた後にかける（先にかけると、`id:` の項目のパスに `\` が入ってリンク先を特定できない）
-    return escape_angle_brackets(text)
+    return escape_angle_brackets(rewrite_links(text, context))
 
 
 def _image_url(path: str, context: RenderContext) -> str | None:
@@ -287,6 +313,12 @@ def rewrite_unserved_links(text: str, context: RenderContext) -> str:
         return f"[{match.group('text')}]({url}{match.group('rest')})"
 
     return _outside_code(text, lambda part: RELATIVE_LINK.sub(replace, part))
+
+
+def rewrite_links(text: str, context: RenderContext) -> str:
+    """Markdown の id のリンク・相対パスの画像・配信していない先へのリンクを、画面で開ける URL に書き換える。"""
+    text = _outside_code(text, lambda part: _link_ids(part, context))
+    return rewrite_unserved_links(rewrite_images(text, context), context)
 
 
 def _escape(text: str) -> str:
