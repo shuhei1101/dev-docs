@@ -24,7 +24,12 @@ def main(argv: list[str]) -> int:
     print(f"対象の公開関数: {', '.join(FUNCTIONS)}")
 
     # 計画: 位置引数の呼び出しの一覧（--dry-run も同じ）
-    calls = positional_calls(root)
+    try:
+        calls = positional_calls(root)
+    except RuntimeError as error:
+        print("位置引数の呼び出し: failed")
+        print(error)
+        return 1
     for call in calls:
         print(call)
     # 呼び出しが無ければ書き換えるものは無い

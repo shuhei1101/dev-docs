@@ -18,7 +18,12 @@ def main(argv: list[str]) -> int:
         return 1
     print(f"対象のリポジトリ: ok（{root}）")
     # 追跡しているファイルを読み取れるか
-    _ = positional_calls(root)
+    try:
+        _ = positional_calls(root)
+    except RuntimeError as error:
+        print("ファイルの読み取り: failed")
+        print(error)
+        return 1
     print("ファイルの読み取り: ok")
     return 0
 

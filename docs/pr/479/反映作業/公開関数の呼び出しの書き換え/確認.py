@@ -15,7 +15,12 @@ def main(argv: list[str]) -> int:
         print("対象のリポジトリ: failed")
         print(error)
         return 1
-    calls = positional_calls(root)
+    try:
+        calls = positional_calls(root)
+    except RuntimeError as error:
+        print("位置引数の呼び出し: failed")
+        print(error)
+        return 1
     for call in calls:
         print(call)
     if calls:

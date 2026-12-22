@@ -3,6 +3,7 @@
 import re
 import subprocess
 from pathlib import Path
+from typing import cast
 
 # 引数がオブジェクト 1 つに変わった公開関数
 FUNCTIONS = (
@@ -37,6 +38,8 @@ MAX_FILE_BYTES = 2_000_000
 # git の 1 回の打ち切り（秒）
 GIT_TIMEOUT_SECONDS = 30
 GIT = "git"
+# 時間切れを表す終了コード（coreutils の timeout と同じ値）
+TIMEOUT_RETURNCODE = 124
 
 # mdmark のモジュールからの名前付きの import（静的な import と、動的な import の分割代入）
 IMPORT = re.compile(
@@ -49,10 +52,19 @@ NAMESPACED = re.compile(rf"\b\w*mdmark\w*\.(?:{'|'.join(FUNCTIONS)})\s*\(\s*(?![
 
 
 def run(command: list[str]) -> subprocess.CompletedProcess[str]:
-    """コマンドを実行して結果を返却する。"""
-    return subprocess.run(
-        command, capture_output=True, text=True, timeout=GIT_TIMEOUT_SECONDS, check=False
-    )
+    """コマンドを実行して結果を返却する。時間切れは終了コード `TIMEOUT_RETURNCODE` の失敗にする。"""
+    try:
+        return subprocess.run(
+            command, capture_output=True, text=True, timeout=GIT_TIMEOUT_SECONDS, check=False
+        )
+    except subprocess.TimeoutExpired as error:
+        return subprocess.CompletedProcess(command, TIMEOUT_RETURNCODE, "", str(error))
+
+
+def failure_detail(result: subprocess.CompletedProcess[str]) -> str:
+    """失敗したコマンドと stderr を、出力に載せる文字列で返却する。"""
+    command = cast("list[str]", result.args)
+    return f"{' '.join(command)}\n{result.stderr}"
 
 
 def target_root(argv: list[str]) -> tuple[Path, bool]:
@@ -66,8 +78,11 @@ def target_root(argv: list[str]) -> tuple[Path, bool]:
         raise ValueError(message)
     root = Path(args[0] if args else ".").resolve()
     probe = run([GIT, "-C", str(root), "rev-parse", "--show-toplevel"])
-    if probe.returncode != 0 or Path(probe.stdout.strip()).resolve() != root:
-        message = f"リポジトリの直下ではありません: {root}\n{probe.stderr}"
+    if probe.returncode != 0:
+        message = f"リポジトリを確認できません: {root}\n{failure_detail(probe)}"
+        raise ValueError(message)
+    if Path(probe.stdout.strip()).resolve() != root:
+        message = f"リポジトリの直下ではありません: {root}"
         raise ValueError(message)
     return root, dry_run
 
@@ -85,8 +100,14 @@ def imported_names(text: str) -> set[str]:
 
 
 def positional_calls(root: Path) -> list[str]:
-    """公開関数を位置引数で呼んでいる行を `{パス}:{行}: {本文}` で返却する。"""
+    """公開関数を位置引数で呼んでいる行を `{パス}:{行}: {本文}` で返却する。
+
+    対象のファイルの一覧を取得できなければ `RuntimeError`。
+    """
     listing = run([GIT, "-C", str(root), "ls-files", "-z"])
+    if listing.returncode != 0:
+        message = f"Git が追跡しているファイルを取得できません: {root}\n{failure_detail(listing)}"
+        raise RuntimeError(message)
     found: list[str] = []
     for name in listing.stdout.split("\0"):
         path = root / name

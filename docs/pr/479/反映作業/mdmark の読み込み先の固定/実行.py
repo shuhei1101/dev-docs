@@ -33,7 +33,12 @@ def main(argv: list[str]) -> int:
     print(f"前提確認: ok（{root}・v{version}）")
 
     # 計画: 書き換えるファイルと差分
-    changes = plan(root, version)
+    try:
+        changes = plan(root, version)
+    except RuntimeError as error:
+        print("計画: failed")
+        print(error)
+        return 1
     if not changes:
         print("読み込み先の固定: skipped")
         return 0

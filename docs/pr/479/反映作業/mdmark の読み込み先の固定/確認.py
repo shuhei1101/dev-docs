@@ -32,7 +32,12 @@ def main(argv: list[str]) -> int:
         print("準拠バージョン: failed")
         failed = True
     # ほかのバージョンを指す参照
-    rest = remaining(root, version)
+    try:
+        rest = remaining(root, version)
+    except RuntimeError as error:
+        print("mdmark の参照: failed")
+        print(error)
+        return 1
     for line in rest:
         print(line)
     if rest:
@@ -41,7 +46,12 @@ def main(argv: list[str]) -> int:
     else:
         print("mdmark の参照: ok")
     # 書き換えの対象外の参照。残すかを手作業で判断するため、失敗にはしない
-    kept = pinned(root, version)
+    try:
+        kept = pinned(root, version)
+    except RuntimeError as error:
+        print("手作業で判断する参照（commit の ID・integrity）: failed")
+        print(error)
+        return 1
     for line in kept:
         print(line)
     print(f"手作業で判断する参照（commit の ID・integrity）: ok（{len(kept)} 件）")

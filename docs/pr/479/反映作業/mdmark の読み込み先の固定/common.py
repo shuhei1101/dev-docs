@@ -36,6 +36,8 @@ RETRY_INTERVAL_SECONDS = 5
 REQUEST_TIMEOUT_SECONDS = 30
 ALLOWED_URL_PREFIX = "https://"
 GIT = "git"
+# 時間切れを表す終了コード（coreutils の timeout と同じ値）
+TIMEOUT_RETURNCODE = 124
 
 # 参照のバージョンの部分（develop・ブランチ名・バージョン）。テンプレートの変数（`${version}` 等）は該当しない
 REF = r"(?:develop|master|main|latest|v?\d+(?:\.\d+){0,2}(?:[-+][\w.]+)?)"
@@ -67,10 +69,19 @@ DEVELOP_LITERAL = re.compile(r"mdmark@[^\s\"'`]*\{\{[^}]*develop|mdmark@[^\s]*\b
 
 
 def run(command: list[str]) -> subprocess.CompletedProcess[str]:
-    """コマンドを実行して結果を返却する。時間切れは `subprocess.TimeoutExpired`。"""
-    return subprocess.run(
-        command, capture_output=True, text=True, timeout=REQUEST_TIMEOUT_SECONDS, check=False
-    )
+    """コマンドを実行して結果を返却する。時間切れは終了コード `TIMEOUT_RETURNCODE` の失敗にする。"""
+    try:
+        return subprocess.run(
+            command, capture_output=True, text=True, timeout=REQUEST_TIMEOUT_SECONDS, check=False
+        )
+    except subprocess.TimeoutExpired as error:
+        return subprocess.CompletedProcess(command, TIMEOUT_RETURNCODE, "", str(error))
+
+
+def failure_detail(result: subprocess.CompletedProcess[str]) -> str:
+    """失敗したコマンドと stderr を、出力に載せる文字列で返却する。"""
+    command = cast("list[str]", result.args)
+    return f"{' '.join(command)}\n{result.stderr}"
 
 
 def target_root(argv: list[str]) -> tuple[Path, bool]:
@@ -84,8 +95,11 @@ def target_root(argv: list[str]) -> tuple[Path, bool]:
         raise ValueError(message)
     root = Path(args[0] if args else ".").resolve()
     probe = run([GIT, "-C", str(root), "rev-parse", "--show-toplevel"])
-    if probe.returncode != 0 or Path(probe.stdout.strip()).resolve() != root:
-        message = f"リポジトリの直下ではありません: {root}\n{probe.stderr}"
+    if probe.returncode != 0:
+        message = f"リポジトリを確認できません: {root}\n{failure_detail(probe)}"
+        raise ValueError(message)
+    if Path(probe.stdout.strip()).resolve() != root:
+        message = f"リポジトリの直下ではありません: {root}"
         raise ValueError(message)
     return root, dry_run
 
@@ -95,19 +109,13 @@ def list_tags() -> str:
     command = [GIT, "ls-remote", "--tags", "--refs", "--", MDMARK_REPO, "refs/tags/v*"]
     last_error = ""
     for attempt in range(RETRY_COUNT):
-        try:
-            result = run(command)
-        except subprocess.TimeoutExpired as error:
-            # 時間切れ: 失敗と同じく再試行する
-            last_error = str(error)
-        else:
-            if result.returncode == 0:
-                return result.stdout
-            last_error = result.stderr
+        result = run(command)
+        if result.returncode == 0:
+            return result.stdout
+        last_error = failure_detail(result)
         if attempt < RETRY_COUNT - 1:
             time.sleep(RETRY_INTERVAL_SECONDS)
-    message = f"{' '.join(command)}\n{last_error}"
-    raise RuntimeError(message)
+    raise RuntimeError(last_error)
 
 
 def latest_version() -> str:
@@ -163,8 +171,11 @@ def published(version: str) -> bool:
 
 
 def tracked_files(root: Path) -> list[Path]:
-    """書き換える対象の候補（Git が追跡しているファイル）を返却する。"""
+    """書き換える対象の候補（Git が追跡しているファイル）を返却する。取得できなければ `RuntimeError`。"""
     listing = run([GIT, "-C", str(root), "ls-files", "-z"])
+    if listing.returncode != 0:
+        message = f"Git が追跡しているファイルを取得できません: {root}\n{failure_detail(listing)}"
+        raise RuntimeError(message)
     files: list[Path] = []
     for name in listing.stdout.split("\0"):
         if not name or name.startswith(EXCLUDED_PREFIXES) or Path(name).name in EXCLUDED_NAMES:
