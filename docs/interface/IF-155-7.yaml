@@ -95,7 +95,7 @@ constraints:
     notes: SessionStart のフックで切り離して起動したプロセスのまま続くため、親を持たないまま残らない。systemd --user の unit で動作している場合も同じプロセス ID のまま続き、unit の `MainPID` は変わらない。再起動した後は『起動』の待ち受けまでの順番に従い、配信元を参照する前に待ち受ける
   - item: 起動に失敗したとき
     constraint: '`dev-docs serve` の終了コードで止まり、次のセッションの SessionStart のフックが再起動する'
-    notes: unit がある端末では、フックが unit を起動する
+    notes: unit がある端末では、終了コード 3 を除いて systemd が再起動し、停止したままの場合はフックが unit を起動する
   - item: タイムアウト
     constraint: 制限なし
   - item: 接続できない時間
