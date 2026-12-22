@@ -45,6 +45,28 @@ test("test_document_query_options", async () => {
   }
 });
 
+// `#` を含むパスを欠落させずに送信する（正常系）
+test("test_document_query_options_when_path_has_hash", async () => {
+  // 準備
+  const urls: string[] = [];
+  server.use(
+    http.get("/_api/sources/s/docs/*", ({ request }) => {
+      urls.push(request.url);
+      return HttpResponse.json(documentResponse());
+    }),
+  );
+
+  // 実行
+  await run(documentQueryOptions("s", "rules/rules.yaml#0", { rev: "v2", base: "v1" }));
+
+  // 検証
+  expect(urls).toHaveLength(1);
+  const url = new URL(defined(urls[0]));
+  expect(url.pathname).toBe("/_api/sources/s/docs/rules%2Frules.yaml%230");
+  expect(url.searchParams.get("ref")).toBe("v2");
+  expect(url.searchParams.get("diff")).toBe("v1");
+});
+
 test("test_base_markdown_query_options", async () => {
   server.use(
     http.get("/_api/sources/s/docs/a.md", ({ request }) =>
@@ -71,6 +93,28 @@ test("test_base_markdown_query_options_when_added", async () => {
   );
 
   expect(await run(baseMarkdownQueryOptions("s", "a.md", "v1"))).toBeNull();
+});
+
+// `#` を含むパスの比較元の本文を取る（正常系）
+test("test_base_markdown_query_options_when_path_has_hash", async () => {
+  // 準備
+  const urls: string[] = [];
+  server.use(
+    http.get("/_api/sources/s/docs/*", ({ request }) => {
+      urls.push(request.url);
+      return HttpResponse.json(documentResponse({ markdown: "# A", tableKeys: ["t1"] }));
+    }),
+  );
+
+  // 実行
+  const result = await run(baseMarkdownQueryOptions("s", "rules/rules.yaml#0", "v1"));
+
+  // 検証
+  expect(urls).toHaveLength(1);
+  const url = new URL(defined(urls[0]));
+  expect(url.pathname).toBe("/_api/sources/s/docs/rules%2Frules.yaml%230");
+  expect(url.searchParams.get("ref")).toBe("v1");
+  expect(result).toEqual({ markdown: "# A", tableKeys: ["t1"] });
 });
 
 test("test_load_document_when_not_found", async () => {

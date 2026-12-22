@@ -73,7 +73,7 @@ export const getViewGetDocumentDefaultUrl = (source: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/_api/sources/${source}/docs?${stringifiedParams}` : `/_api/sources/${source}/docs`
+  return stringifiedParams.length > 0 ? `/_api/sources/${encodeURIComponent(String(source))}/docs?${stringifiedParams}` : `/_api/sources/${encodeURIComponent(String(source))}/docs`
 }
 
 /**
@@ -189,7 +189,7 @@ export const getViewGetDocumentUrl = (source: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/_api/sources/${source}/docs/${path}?${stringifiedParams}` : `/_api/sources/${source}/docs/${path}`
+  return stringifiedParams.length > 0 ? `/_api/sources/${encodeURIComponent(String(source))}/docs/${encodeURIComponent(String(path))}?${stringifiedParams}` : `/_api/sources/${encodeURIComponent(String(source))}/docs/${encodeURIComponent(String(path))}`
 }
 
 /**
@@ -303,7 +303,7 @@ export const getViewPostPreviewUrl = (source: string,) => {
 
 
 
-  return `/_api/sources/${source}/preview`
+  return `/_api/sources/${encodeURIComponent(String(source))}/preview`
 }
 
 /**
@@ -401,7 +401,7 @@ export const useViewPostPreview = <TError = HTTPValidationError,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/_api/sources/${source}/files/${path}?${stringifiedParams}` : `/_api/sources/${source}/files/${path}`
+  return stringifiedParams.length > 0 ? `/_api/sources/${encodeURIComponent(String(source))}/files/${encodeURIComponent(String(path))}?${stringifiedParams}` : `/_api/sources/${encodeURIComponent(String(source))}/files/${encodeURIComponent(String(path))}`
 }
 
 /**
@@ -524,7 +524,7 @@ export const getViewSearchPageUrl = (source: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/_api/sources/${source}/search?${stringifiedParams}` : `/_api/sources/${source}/search`
+  return stringifiedParams.length > 0 ? `/_api/sources/${encodeURIComponent(String(source))}/search?${stringifiedParams}` : `/_api/sources/${encodeURIComponent(String(source))}/search`
 }
 
 /**
@@ -639,7 +639,7 @@ export const getViewListRefsUrl = (source: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/_api/sources/${source}/refs?${stringifiedParams}` : `/_api/sources/${source}/refs`
+  return stringifiedParams.length > 0 ? `/_api/sources/${encodeURIComponent(String(source))}/refs?${stringifiedParams}` : `/_api/sources/${encodeURIComponent(String(source))}/refs`
 }
 
 /**
@@ -746,7 +746,7 @@ export const getViewPutColumnsUrl = (source: string,) => {
 
 
 
-  return `/_api/sources/${source}/columns`
+  return `/_api/sources/${encodeURIComponent(String(source))}/columns`
 }
 
 /**
