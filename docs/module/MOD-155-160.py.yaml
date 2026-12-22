@@ -259,7 +259,7 @@ functions:
          - それ以外は、文書の行（`rows[document.kind]`）の `paths` のうち文書の `path` に `full_match` で該当する最初の glob を取り、`*`・`?`・`[` を含む最初の要素より前の要素を起点にする。`path` の起点より後ろで、ファイル名を除いた要素がフォルダの並びになる。該当する glob が無ければ空の並びにする
          - `depth` があれば、並びの先頭から `depth` 個までにする
       3. フォルダの並びをたどって木に入れ、各階層を次の順で項目にする
-         - `page`: ファイル名が `index.yaml` の文書を先頭にし、残りを文書のページのパスの昇順に並べる
+         - `page`: その階層のフォルダの直下にある、ファイル名が `index.yaml` の文書を先頭にし、残りを文書のページのパスの昇順に並べる。ファイル名は、`record_index` を持つ文書では `body_path`（`None` なら `index.yaml` として扱わない）、それ以外では `path` から取得する。`depth` で並びを短くした文書は、ファイル名が `index.yaml` でも残りの文書として並べる
          - `group`: 入れ子のフォルダをフォルダ名の昇順に、フォルダ名を `title` にした `group` の項目にして並べる
       4. 起点の階層の項目を返却する
     unit_tests:
@@ -278,9 +278,9 @@ functions:
       - name: test_folder_items_when_records
         case: 正常
         summary: 管理用の YAML の行の文書を本文のファイルのフォルダでまとめる
-        condition: '行 `code`（`records: files`、`paths: [src/files.yaml]`）の要素 4 件。`body_path` が `src/app/top.py`・`src/app/api/route.py`・`src/app/api/v1/user.py`・`src/app/lib/util.py`'
+        condition: '行 `code`（`records: files`、`paths: [src/files.yaml]`）の要素 6 件。`body_path` が `src/app/top.py`・`src/app/api/auth.py`・`src/app/api/index.yaml`・`src/app/api/route.py`・`src/app/api/v1/user.py`・`src/app/lib/util.py`'
         mock: なし
-        expected: '`src/app` が起点になり、並びが `top.py`・group `api`（`route.py`・group `v1`（`user.py`））・group `lib`（`util.py`）。`src`・`app` の group を作らない'
+        expected: '`src/app` が起点になり、並びが `top.py`・group `api`（`index.yaml`・`auth.py`・`route.py`・group `v1`（`user.py`））・group `lib`（`util.py`）。`src`・`app` の group を作らない'
       - name: test_folder_items_when_record_without_body
         case: 正常
         summary: 本文のファイルを持たない文書は group に入れない
@@ -296,9 +296,9 @@ functions:
       - name: test_folder_items_when_depth
         case: 正常
         summary: 階層の数を制限する
-        condition: '`depth=1`。行 `rules`（`paths: [rules/**/*.yaml]`）の `rules/a.yaml`・`rules/lang/index.yaml`・`rules/lang/ts.yaml`・`rules/lang/py/style.yaml` と、行 `code` の `src/app/top.py`・`src/app/api/v1/user.py`'
+        condition: '`depth=1`。行 `rules`（`paths: [rules/**/*.yaml]`）の `rules/a.yaml`・`rules/lang/api/index.yaml`・`rules/lang/index.yaml`・`rules/lang/ts.yaml`・`rules/lang/py/style.yaml` と、行 `code` の `src/app/top.py`・`src/app/api/v1/user.py`'
         mock: なし
-        expected: group が `api`（`user.py`）と `lang`（`rules/lang/index`・`rules/lang/py/style`・`rules/lang/ts`）の 2 つで、`v1`・`py` の group を作らない
+        expected: group が `api`（`user.py`）と `lang`（`rules/lang/index`・`rules/lang/api/index`・`rules/lang/py/style`・`rules/lang/ts`）の 2 つで、`v1`・`py` と、`lang` の中の `api` の group を作らない
   - name: row_title
     title: 文書の行の名前
     kind: 関数
@@ -349,7 +349,7 @@ notes:
     | --- | --- | --- | --- |
     | `TAG_PREFIX_GROUP_BY`（`group_by` の `tags.{接頭辞}` を見分ける頭） | `tags.`・`TAG`・`PREFIX`・`group_by`・接頭辞 | `FOLDER_GROUP_BY`（`'@folder'` を見分ける値。役割が似るが値と意味が違う） | 別に新規作成する（`'@folder'` は完全一致で見分ける値で、接頭辞で見分ける `tags.` と意味が違う） |
     | `auto` のキー `folder_depth` と `folder_items` の引数 `depth`（作る group の階層の数の上限） | `folder`・`depth`・階層・深さ・上限 | なし（`trace_related` の `depth` は project-index の関連をたどる深さで、対象が違う） | 別に新規作成する（同じ役割の既存が無い） |
-    | `_folder_depth`（`folder_depth` の値を 1 以上の整数か `None` にする内部の関数） | `int`・整数・`plain_value`・`_of` | `plain_value.py` の `text_of`・`mapping_of`（素の値を型にそろえる。整数の範囲は扱わない）、`prompt_doc/render.py` の引数の型の確認（真偽値を除いた整数かを判定する） | 別に新規作成する（範囲外の値を `None` にする扱いはこのキーに固有で、真偽値を除いた整数の判定は 2 か所目のため共通化しない） |
+    | `_folder_depth`（`folder_depth` の値を 1 以上の整数か `None` にする内部の関数） | `int`・整数・`plain_value`・`_of` | `plain_value.py` の `text_of`・`mapping_of`（素の値を型にそろえる。整数の範囲は扱わない）、`prompt_doc/render.py` の引数の型の確認（真偽値を除いた整数かを判定する）、`documents/aliases.py` の値の確認（真偽値を除いた整数か文字列かを判定する） | 別に新規作成する（範囲外の値を `None` にする扱いはこのキーに固有。整数のみを受け付ける判定は `render.py` に続く 2 か所目で、`aliases.py` は文字列も受け付けて判定する型が違うため共通化しない） |
     | `_common_folders`（文書の行ごとに共通する最も深いフォルダを求める内部の関数） | `common`・`base`・共通・起点・親フォルダ | `_folder_parts`（glob から起点を決定する） | 別に新規作成する（起点を文書 1 件ではなく文書の全てから決定するため入力が違う。共通のパスの計算は標準ライブラリの `posixpath.commonpath` を使用する） |
 constants:
   - name: TAG_PREFIX_GROUP_BY
