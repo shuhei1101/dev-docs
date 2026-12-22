@@ -1,0 +1,32 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: フォルダでまとめるタブで、見出しの階層の数を制限できるようになる。利用者の操作と、制限を指定しない場合の並びは変わらない
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: 文書を画面で参照する流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/guide/設定.md
+    new: false
+    change: '`nav` の表に `….auto.folder_depth` の行を追加する'
+    status: todo
+  - page: docs/external-api/API-155-1.yaml
+    new: false
+    change: 複製した OpenAPI と確認した project-index の commit を `b8af890` に統一する
+    status: todo
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: OpenAPI の複製の `source` を `b8af890` へ変更する
+    status: todo
+  - page: docs/dev-command/CMD-155-1.yaml
+    new: false
+    change: 『ビルド・生成』の確認記録に、`b8af890` での応答モデルの再生成の結果を追加する
+    status: todo
+scope_out:
+  - item: dev-docs など各配信元の `project-index.yaml` に `folder_depth` を記載する変更
+    reason: 要望に含まれない。階層の数の上限は配信元ごとに決める設定で、任意のキーのため記載しなくても今の表示が保たれる
+    plan: none
