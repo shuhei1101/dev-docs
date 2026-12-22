@@ -1,0 +1,65 @@
+$ uv run ruff check .
+All checks passed!
+rc=0
+$ uv run ruff format --check .
+181 files already formatted
+rc=0
+$ t=$(mktemp); cp .basedpyright/baseline.json "$t"; r=0; uv run basedpyright --writebaseline --baselinefile "$t" || r=1; cmp -s "$t" .basedpyright/baseline.json || { echo "basedpyright の今の違反がベースラインと一致しません"; r=1; }; rm -f "$t"; exit $r
+updated undefined with 548 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+rc=0
+$ uv run lint-imports
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 86 files, 247 dependencies.
+------------------------------------
+
+dev_docs の層 KEPT (5 ignored imports)
+
+Contracts: 1 kept, 0 broken.
+rc=0
+$ uv run datamodel-codegen --check
+rc=0
+$ claude plugin validate .
+Validating marketplace manifest: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-nav-folder-depth-response/.claude-plugin/marketplace.json
+
+⚠ Found 3 warnings:
+
+  ❯ description: No marketplace description provided. Adding a description helps users understand what this marketplace offers
+  ❯ plugins[0] plugin.json → version: No version specified. Consider adding a version following semver (e.g., "1.0.0")
+  ❯ plugins[0] plugin.json → author: No author information provided. Consider adding author details for plugin attribution
+
+ℹ Advice (does not change the verdict):
+
+  ❯ /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-nav-folder-depth-response/README.md: This README has no line that installs "dev-docs" from a marketplace. Add the install line, which works in one step on Claude Code 2.1.275 or later. In it, replace <owner>/<repo> with the repository that holds the marketplace.
+      /plugin install dev-docs --marketplace <owner>/<repo>
+
+✔ Validation passed with warnings
+rc=0
+$ npx eslint frontend tests/unit/frontend tests/integration/frontend eslint.config.js stylelint.config.mjs
+rc=0
+$ npx stylelint "frontend/src/**/*.css"
+rc=0
+$ npm run typecheck
+
+> typecheck
+> node node_modules/typescript-native/bin/tsc --noEmit -p frontend/tsconfig.json
+
+rc=0
+$ uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.11.0.1 actionlint
+rc=0
+$ rc=0; for u in $(grep -hoE "^[[:space:]-]*uses:[[:space:]]*[^./][^[:space:]#]*@[^[:space:]#]+" .github/workflows/*.y*ml | sed -E "s/.*uses:[[:space:]]*//" | grep -v "^docker://" | sort -u); do gh api "repos/$(echo "${u%@*}" | cut -d/ -f1-2)/commits/${u##*@}" --silent || { echo "uses のバージョンがありません: $u"; rc=1; }; done; exit $rc
+rc=0
