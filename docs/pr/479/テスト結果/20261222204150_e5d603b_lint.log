@@ -1,0 +1,29 @@
+結合テストのコードの lint（実行していない検査: import-linter・datamodel-codegen・claude plugin validate・actionlint。対象のファイルを変更していないため）
+
+$ uv run ruff check .
+All checks passed!
+rc=0
+
+$ uv run ruff format --check .
+181 files already formatted
+rc=0
+
+$ t=$(mktemp); cp .basedpyright/baseline.json "$t"; uv run basedpyright --writebaseline --baselinefile "$t"; r=$?; cmp "$t" .basedpyright/baseline.json && echo "ベースラインと一致" || r=1; rm -f "$t"; exit $r
+updated undefined with 552 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+ベースラインと一致
+rc=0
+
+$ npm run lint
+
+> lint
+> eslint frontend tests/unit/frontend tests/integration/frontend eslint.config.js stylelint.config.mjs && stylelint "frontend/src/**/*.css"
+
+rc=0
+
+$ npm run typecheck
+
+> typecheck
+> node node_modules/typescript-native/bin/tsc --noEmit -p frontend/tsconfig.json
+
+rc=0
