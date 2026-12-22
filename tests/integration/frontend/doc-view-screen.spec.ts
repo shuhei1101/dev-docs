@@ -2918,6 +2918,29 @@ test.describe("Markdown の項目のパネル", () => {
     expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   });
 
+  // コードブロックを持つ長い値をプレビューしても、見出しの下の領域だけをスクロールし、パネル全体の縦のスクロールバーを出さない（正常系）
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`markdown_field_panel_scroll_${String(viewport.width)}`, async ({ page }) => {
+      // 準備
+      await page.setViewportSize(viewport);
+      await openEditable(page, `${RULE_URL}?edit=fields`);
+      await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
+      const sheet = page.getByRole("dialog", { name: "overview の 本文 の編集" });
+      // 実行
+      await sheet
+        .getByRole("textbox", { name: "本文" })
+        .fill(`${"本文の段落です。\n\n".repeat(60)}\`\`\`python\nprint(1)\n\`\`\`\n`);
+      await expect(sheet.locator(".mdmark-code-status")).toBeAttached();
+      // 検証
+      const overflow = (locator: Locator) => locator.evaluate((el) => el.scrollHeight - el.clientHeight);
+      await expect.poll(() => overflow(sheet.locator(".mantine-Drawer-body"))).toBeGreaterThan(0);
+      expect(await overflow(sheet)).toBeLessThanOrEqual(1);
+    });
+  }
+
   // 見出しが 75% に収まる最も低い高さでは、パネル全体をスクロールせずに見出しを残す（境界値）
   test("markdown_field_panel_above_switch", async ({ page }) => {
     await openEditable(page, `${RULE_URL}?edit=fields`);
@@ -3036,11 +3059,30 @@ test.describe("レビュー中のパネル（文書の画面）", () => {
 });
 
 test.describe("本文のスクロール", () => {
-  /** 画面より長い本文 */
+  /** 画面より長く、末尾の近くにコードブロック（mdmark が絶対配置で読み上げ用の文字を描く）を持つ本文 */
   const LONG_BODY = `# 文書 1\n\n${Array.from(
     { length: 30 },
     (_, index) => `## 節 ${index + 1}\n\n${"本文の段落です。".repeat(40)}\n`,
-  ).join("\n")}`;
+  ).join("\n")}\n\`\`\`python\nprint(1)\n\`\`\`\n\n末尾の段落です。\n`;
+
+  /** 文書を開いて本文を末尾までスクロールし、末尾の段落を返却する */
+  const openAtEnd = async (page: Page, markdown: string) => {
+    await openDoc(page, "/sample/docs/doc-1", {
+      document: ({ path }) => ({ body: documentResponse({ path, markdown }) }),
+    });
+    const last = page.getByText("末尾の段落です。", { exact: true });
+    await expect(last).toBeAttached();
+    const scroll = page.locator("#doc-scroll");
+    await expect
+      .poll(() =>
+        scroll.evaluate((element) => {
+          element.scrollTo(0, element.scrollHeight);
+          return element.scrollTop > 0 && element.scrollHeight - element.clientHeight - element.scrollTop <= 1;
+        }),
+      )
+      .toBe(true);
+    return last;
+  };
 
   // 画面を表示領域の高さに収め、本文を末尾までスクロールしても画面全体の縦のスクロールバーを出さない（正常系）
   for (const viewport of [
@@ -3061,6 +3103,7 @@ test.describe("本文のスクロール", () => {
       await expect(
         page.getByRole("heading", { level: 2, name: /^節 1 / }),
       ).toBeVisible();
+      await expect(page.locator("#doc-scroll .mdmark-code-status")).toBeAttached();
       // 実行
       await scroll.evaluate((element) =>
         element.scrollTo(0, element.scrollHeight),
@@ -3081,7 +3124,38 @@ test.describe("本文のスクロール", () => {
         page.getByRole("navigation", { name: "文書の種類" }),
       ).toBeInViewport();
     });
+
+    // 本文を末尾までスクロールしても、「先頭へ戻る」ボタンを末尾の行より下に出し、行の長さによらず文字に重ねない（正常系）
+    test(`back_to_top_below_last_line_${String(viewport.width)}`, async ({ page }) => {
+      // 準備
+      await page.setViewportSize(viewport);
+      // 実行
+      const last = await openAtEnd(page, LONG_BODY);
+      // 検証
+      const button = page.getByRole("button", { name: "先頭へ戻る" });
+      await expect(button).toBeVisible();
+      const line = await boxOf(last);
+      expect(line.y + line.height).toBeLessThanOrEqual((await boxOf(button)).y);
+    });
   }
+
+  // 文書のマーカーで「先頭へ戻る」ボタンをオフにしても、末尾の余白を変えない（正常系）
+  test("body_bottom_space_without_back_to_top", async ({ page }) => {
+    // 準備
+    const bottomSpace = async (last: Locator) => {
+      const line = await boxOf(last);
+      const area = await boxOf(page.locator("#doc-scroll"));
+      return area.y + area.height - (line.y + line.height);
+    };
+    const body = LONG_BODY.replace("# 文書 1\n", "");
+    const expected = await bottomSpace(await openAtEnd(page, body));
+    await expect(page.getByRole("button", { name: "先頭へ戻る" })).toBeVisible();
+    // 実行
+    const last = await openAtEnd(page, `<!-- features: {"back-to-top": false} -->\n${body}`);
+    // 検証
+    await expect(page.locator(".mdmark-back-to-top")).toHaveCount(0);
+    expect(Math.abs((await bottomSpace(last)) - expected)).toBeLessThanOrEqual(1);
+  });
 });
 
 test.describe("文書の一覧の長い名前", () => {
