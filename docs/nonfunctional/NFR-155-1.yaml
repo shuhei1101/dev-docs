@@ -83,7 +83,7 @@ requirements:
     name: mdmark の読み込み元
     english_name: mdmark_source
     category: 保守性
-    external_constraint: 'jsDelivr は npm のバージョンと GitHub の 40 桁の commit の SHA を 1 年キャッシュし（`cache-control: public, max-age=31536000, s-maxage=31536000, immutable`）、npm の dist-tag（`develop`）と GitHub の短い SHA を CDN で 12 時間、ブラウザで 7 日キャッシュする。mdmark はスプリントの区切りで develop にタグを打ち、同じバージョンを npm に公開する。公開関数の引数は、タグの間の develop で予告なく変わる'
+    external_constraint: 'jsDelivr は npm のバージョンと GitHub の 40 桁の commit の SHA を 1 年キャッシュし（`cache-control: public, max-age=31536000, s-maxage=31536000, immutable`）、npm の dist-tag（`develop`）・GitHub のブランチ・GitHub の短い SHA を CDN で 12 時間、ブラウザで 7 日キャッシュする。mdmark は、develop の配布物を更新するたびに GitHub の `develop` の URL の CDN のキャッシュを削除し、npm の `develop` の URL は削除しない。mdmark はスプリントの区切りで develop にタグを打ち、同じバージョンを npm に公開する。公開関数の引数は、タグの間の develop で予告なく変わる'
     source_kind: ユーザー要望
     source: https://github.com/shuhei1101/dev-docs/issues/476
     value: jsDelivr の mdmark の端末の設定の `mdmark_version`（既定は `mdmark-version.ini` のタグ）の `dist/index.js`・`dist/index.css` を参照し、integrity を付けない
