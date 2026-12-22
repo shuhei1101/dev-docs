@@ -7,7 +7,8 @@ from collections.abc import Mapping
 from pathlib import PurePosixPath
 from typing import Final
 
-from dev_docs.features.convert.markdown import FENCE, render_table
+from dev_docs.features.convert.headings import FENCE
+from dev_docs.features.convert.markdown import render_table
 from dev_docs.features.documents.fields import get_field
 from dev_docs.shared.errors import InvalidArgumentError
 from dev_docs.shared.plain_value import PlainValue

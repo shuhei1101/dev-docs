@@ -13,8 +13,8 @@ from urllib.parse import quote
 
 from dev_docs.features.convert.decisions import DECISIONS_KEY
 from dev_docs.features.convert.diagrams import er_table_titles, render_diagram
+from dev_docs.features.convert.headings import list_headings
 from dev_docs.features.convert.inline import (
-    heading_anchor,
     link_decisions,
     link_reference,
     link_target,
@@ -49,16 +49,8 @@ OBJECT_JOINER = "、"
 NO_DATE = "-"
 # ER 図の実体の列を補うテーブルを持つ、文書のキー
 ER_TABLES_KEY = "tables"
-# 見出しのアンカーの一覧が数える ATX の見出しの行（字下げ 0〜3・`#` が 1〜6 個・後ろが空白か行末）
-ATX_HEADING = re.compile(r"^ {0,3}#{1,6}(?:[ \t]+(?P<text>.*?))?[ \t]*$")
-# ATX の見出しの末尾の閉じの `#` の並び（前が空白か、見出しの文字が `#` だけ）
-ATX_CLOSING = re.compile(r"(?:^|[ \t]+)#+$")
-# 囲みのコードブロックの開きと閉じの行（見出しのアンカーの一覧と埋め込みの展開が使用する）
-FENCE = re.compile(r"^\s{0,3}(?P<mark>`{3,}|~{3,})")
 # ラベルと同じ行に配置すると Markdown として描かれない値の先頭（箇条書き・番号付きリスト・見出し・引用・囲みのコードブロック・HTML コメント）
 BLOCK_START = re.compile(r"(?:[-*+]|\d{1,9}[.)]|#{1,6}|>)[ \t]|`{3}|~{3}|<!--")
-# 見出しの文字から ID を作れないときの ID（mdmark と同じ）
-EMPTY_HEADING_ID = "heading"
 
 
 def _is_empty(value: PlainValue) -> bool:
@@ -779,34 +771,6 @@ def schema_to_markdown(
     return "\n\n".join(block for block in builder.blocks if block) + "\n"
 
 
-def _heading_ids(block: str, used: dict[str, int]) -> list[str]:
-    """塊の中の、囲みのコードブロックの外の ATX の見出しに、mdmark と同じ規則で ID を付けて並べる。"""
-    ids: list[str] = []
-    fence: str | None = None
-    for line in block.splitlines():
-        opened = FENCE.match(line)
-        # 囲みの外で開きの行: 囲みに入る
-        if fence is None and opened:
-            fence = opened.group("mark")
-            continue
-        # 囲みの中: 同じ記号が同じ長さ以上続く行で閉じ、それ以外は数えない
-        if fence is not None:
-            mark = opened.group("mark") if opened else ""
-            if mark[:1] == fence[0] and len(mark) >= len(fence):
-                fence = None
-            continue
-        matched = ATX_HEADING.match(line)
-        if matched is None:
-            continue
-        text = ATX_CLOSING.sub("", (matched.group("text") or "").strip()).strip()
-        base = heading_anchor(text) or EMPTY_HEADING_ID
-        # 使用済みの ID: 出た回数を `-{n}` で付ける
-        count = used.get(base)
-        used[base] = 0 if count is None else count + 1
-        ids.append(base if count is None else f"{base}-{count + 1}")
-    return ids
-
-
 def heading_anchors(document: IndexedDocument, schema: PlainMapping) -> dict[str, str]:
     """文書をスキーマ駆動の変換にかけたときに見出しを配置する組み立てのパスごとに、mdmark が付ける ID を返却する。"""
     context = RenderContext(links={}, issue_url=None, path=document.path)
@@ -818,9 +782,10 @@ def _path_anchors(builder: _Builder) -> dict[str, str]:
     paths = {position: path for path, position in builder.heading_blocks.items()}
     used: dict[str, int] = {}
     anchors: dict[str, str] = {}
-    for position, block in enumerate(builder.blocks):
-        ids = _heading_ids(block, used)
+    # 先頭の塊は文書の名前の見出し 1 で、画面が本文から除いて描くため数えない
+    for position, block in enumerate(builder.blocks[1:], start=1):
+        headings = list_headings(block, used)
         # 組み立てのパスの見出しの塊: その塊の見出しの ID がパスのアンカー
-        if position in paths and ids:
-            anchors[paths[position]] = ids[0]
+        if position in paths and headings:
+            anchors[paths[position]] = headings[0].id
     return anchors

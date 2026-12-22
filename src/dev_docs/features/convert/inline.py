@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import posixpath
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from urllib.parse import quote, unquote
 
 from dev_docs.features.convert.decisions import DECISION_PAGE_PREFIX
@@ -21,8 +21,12 @@ TREE_MIN_LINES = 2
 MERMAID_BLOCK = re.compile(r"```mermaid\n(.*?)\n```", re.S)
 PLAIN_BLOCK = re.compile(r"^```\n(.*?)\n```$", re.S | re.M)
 STEP_LINE = re.compile(r"^\d+\. ")
-# Issue 番号・id のリンクを書き換えない、コードブロックと行内のコード
-CODE_SPAN = re.compile(r"```.*?```|`[^`\n]*`", re.S)
+# 書き換えないコードブロックを開く・閉じる行。字下げの桁数によらず、引用・箇条書き・番号の記号の後ろの囲みも含める
+CODE_FENCE = re.compile(
+    r"^(?:[ \t]|>|[-*+][ \t]|\d{1,9}[.)][ \t])*(?P<mark>`{3,}|~{3,})(?P<info>.*)$"
+)
+# 書き換えない行内のコード。開きと同じ数のバッククォートまでを 1 つにする
+INLINE_CODE = re.compile(r"(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`)")
 # 本文の `[名前](id:{文書の ID})`・`[名前](id:{文書の ID}#{項目のパス})`
 ID_LINK = re.compile(r"\[(?P<name>[^\]]*)\]\(id:(?P<id>[^)#\s]+)(?:#(?P<item>[^)]+))?\)")
 # 本文の `![{代替テキスト}]({パス})` の画像。後ろの `"{タイトル}"` はそのまま残す
@@ -67,16 +71,53 @@ def _is_steps(text: str) -> bool:
     return all(STEP_LINE.match(line) or line.startswith((" ", "\t")) for line in lines)
 
 
-def _outside_code(text: str, rewrite: Callable[[str], str]) -> str:
-    """コードブロック・行内のコードの外の部分だけを `rewrite` で書き換える。"""
+def _split_code_blocks(text: str) -> Iterator[tuple[str, bool]]:
+    """本文を、コードブロックの外と中の並びに分け、それぞれにコードブロックかを添える。"""
+    part: list[str] = []
+    fence: str | None = None
+    for line in text.splitlines(keepends=True):
+        matched = CODE_FENCE.match(line.rstrip("\r\n"))
+        mark = matched.group("mark") if matched else ""
+        info = matched.group("info") if matched else ""
+        # 囲みの外: 開きの行の前までを分ける（バッククォートの囲みは、後ろにバッククォートがあれば行内のコード）
+        if fence is None and mark and not (mark[0] == "`" and "`" in info):
+            yield "".join(part), False
+            part = [line]
+            fence = mark
+            continue
+        part.append(line)
+        # 囲みの中: 同じ記号が同じ長さ以上続き、後ろが空の行で閉じる
+        if (
+            fence is not None
+            and mark[:1] == fence[0]
+            and len(mark) >= len(fence)
+            and not info.strip()
+        ):
+            yield "".join(part), True
+            part = []
+            fence = None
+    # 閉じの行が無い囲みは末尾まで
+    yield "".join(part), fence is not None
+
+
+def _outside_inline_code(text: str, rewrite: Callable[[str], str]) -> str:
+    """行内のコードの外の部分だけを `rewrite` で書き換える。"""
     parts: list[str] = []
     position = 0
-    for code in CODE_SPAN.finditer(text):
+    for code in INLINE_CODE.finditer(text):
         parts.append(rewrite(text[position : code.start()]))
         parts.append(code.group(0))
         position = code.end()
     parts.append(rewrite(text[position:]))
     return "".join(parts)
+
+
+def _outside_code(text: str, rewrite: Callable[[str], str]) -> str:
+    """コードブロック・行内のコードの外の部分だけを `rewrite` で書き換える。"""
+    return "".join(
+        part if is_code else _outside_inline_code(part, rewrite)
+        for part, is_code in _split_code_blocks(text)
+    )
 
 
 def heading_anchor(text: str) -> str:
@@ -108,6 +149,7 @@ def _target(document_id: str, item: str, context: RenderContext) -> str | None:
     """
     link = context.links.get(document_id)
     if link is not None:
+        converted = link.converted
         folder = posixpath.dirname(context.path) or "."
         path = quote(posixpath.relpath(link.path, folder), safe="/")
     else:
@@ -115,7 +157,11 @@ def _target(document_id: str, item: str, context: RenderContext) -> str | None:
         if foreign is None:
             return None
         source, foreign_document = foreign
+        converted = foreign_document.converted
         path = f"/{quote(source, safe='')}/{quote(foreign_document.path, safe='/')}"
+    # 変換スクリプトを使用する文書の項目: リンク先の画面が見出しに読み替えるため、項目のパスを付ける
+    if converted and item:
+        return f"{path}#{quote(item, safe='')}"
     anchor = context.item_anchor(document_id, item) if item else None
     # 項目が見出しになる: その見出しのアンカーを付ける
     return f"{path}#{anchor}" if anchor else path
@@ -157,8 +203,7 @@ def rewrite_text(text: str, context: RenderContext, head: DiagramHead) -> str:
     issue_url = context.issue_url
     if issue_url is not None:
         text = _outside_code(text, lambda part: ISSUE_NUMBER.sub(rf"[#\1]({issue_url}\1)", part))
-    text = _outside_code(text, lambda part: _link_ids(part, context))
-    return rewrite_unserved_links(rewrite_images(text, context), context)
+    return rewrite_links(text, context)
 
 
 def _image_url(path: str, context: RenderContext) -> str | None:
@@ -228,6 +273,12 @@ def rewrite_unserved_links(text: str, context: RenderContext) -> str:
         return f"[{match.group('text')}]({url}{match.group('rest')})"
 
     return _outside_code(text, lambda part: RELATIVE_LINK.sub(replace, part))
+
+
+def rewrite_links(text: str, context: RenderContext) -> str:
+    """Markdown の id のリンク・相対パスの画像・配信していない先へのリンクを、画面で開ける URL に書き換える。"""
+    text = _outside_code(text, lambda part: _link_ids(part, context))
+    return rewrite_unserved_links(rewrite_images(text, context), context)
 
 
 def _escape(text: str) -> str:

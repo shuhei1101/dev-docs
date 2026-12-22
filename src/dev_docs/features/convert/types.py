@@ -55,10 +55,12 @@ class ItemHeading:
 
 @dataclass(frozen=True)
 class DocumentLink:
-    """本文の参照から張る、同じ配信元の文書へのリンク。"""
+    """本文の参照から張る、文書へのリンク。"""
 
     title: str
     path: str
+    # 変換スクリプトを使用する文書か。項目へのリンクに、見出しのアンカーではなく項目のパスを付ける
+    converted: bool = False
 
 
 @dataclass(frozen=True)
