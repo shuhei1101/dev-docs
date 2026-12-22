@@ -1430,6 +1430,40 @@ flows:
       - '`https://example.com/a_b_c`・`www.example.com/a_b`・`a_b@example.com`・行内のコードの `**/*.md` が値のまま変わらず、`[a_b](https://example.com/a_b)` が `[a\_b](https://example.com/a_b)` になる'
       - 見出しを指す文書の `id:` のリンクと型 `ref` の項目のリンクが、どちらも `#__main__py` で終わり、型 `ref` の項目のリンクの文字に `\_\_main\_\_.py` がある
     test: test_normal_when_symbols_in_value
+  - name: 正常系（フォルダの階層の数を制限する）
+    summary: "`folder_depth` を指定した `group_by: '@folder'` の `auto` が、上限より深いフォルダの文書を上限の階層の group に入れる"
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 管理用の YAML の行の文書
+        description: 'sample に、`paths: [code/files.yaml]`・`records: files`・`body_file: path` の行 `code` を追加し、本文のファイルが `code/top.py`・`code/app/main.py`・`code/app/api/route.py`・`code/lib/util.py` の 4 件の文書を配置する'
+        notes: 文書の ID は本文のファイルのパスと同じにする
+      - name: nav のフォルダの階層の数
+        description: "sample の `nav` に、`{auto: {document: code, group_by: '@folder', folder_depth: 1}}` のタブ `コード` を追加する"
+        notes: '-'
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/sample/docs
+        E->>PI: 配信元の設定の取得
+        PI-->>E: 200（nav の auto の folder_depth は 1）
+        E->>E: 起点から 1 階層までの group にし、より深いフォルダの文書を 1 階層目の group に入れる
+        E-->>C: 200（tabs）
+      ```
+
+      <!-- /map -->
+    expected:
+      - タブ `コード` の `items` が、`code/top.py` の文書の page・group `app`・group `lib` の順に並ぶ
+      - group `app` の中が `code/app/api/route.py` の文書の page・`code/app/main.py` の文書の page の順に並び、group `api` を作らない
+      - group `lib` に `code/lib/util.py` の文書が入る
+    test: test_normal_when_nav_folder_depth_limited
 lead: '配信元の文書を変換した Markdown とタブ・サイドバー・差分の項目・画面の状態を返却する文書の取得の入出力を定め、文書の取得を修正するときに参照する。'
 identifier: get_document
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
@@ -1728,7 +1762,7 @@ constraints:
     notes: 配信元に `github.repository` が無い場合と、リビジョンの一覧の `git` が `false` の配信元は書き換えない。スキーム（`https:`・`id:` など）を持つリンク・`/` または `#` で始まるリンク・配信元のフォルダの外へ出るリンクは書き換えない。配信している文書を指すリンクは画面が文書の画面で開くため書き換えない。`/` で終わらないフォルダのパスは `blob` になり、GitHub がフォルダの画面へ移す。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit と文書の一覧にする。変換が作るリンク（`id:` のリンクを書き換えた相対パスと、`decisions` の検討事項の `_decisions/{ID}` へのリンク）は書き換えない
   - item: nav の auto のフォルダの階層の数
     constraint: "`auto` の `folder_depth`（1 以上の整数）は、`group_by` が `'@folder'` のときに、起点から数えて作る group の入れ子の階層の数の上限にする。上限より深いフォルダの文書は、上限の階層の group に入れる。省いたときと、1 以上の整数でない値のときは、階層の数を制限しない（値の検査は project-index が行う）。ファイル 1 つが 1 文書の種類にも同じように使用する"
-    notes: 起点を指定するキーは持たない。起点は `paths` の glob か、`filter` で絞った文書に共通するフォルダから決定する。契約の原本は [配信元の設定の取得に `folder_depth` を追加する Issue](https://github.com/shuhei1101/project-index/issues/408) で、対応した project-index が値を返却するまでは制限しない
+    notes: 起点を指定するキーは持たない。起点は `paths` の glob か、`filter` で絞った文書に共通するフォルダから決定する。契約の原本は、shuhei1101/project-index のインターフェース定義 IF-23（配信元の設定の取得）
   - item: nav の auto の主題のタグの見出し
     constraint: '`auto` の `group_by` が主題のタグを指す場合、タグの最初の `:` までの接頭辞を除いた値を group の名前にする（`topic:文書` なら group `文書`）。主題のタグを指すのは、`main_tags` と、文書の行の `metadata` で `main_tags` に対応付けた項目のパス（`tags[main].name` など）。`:` を含まないタグはそのまま名前にし、接頭辞の後ろが空のタグは値に含めない。接頭辞を除くと同じ名前になるタグ（`topic:公開` と `action:公開`）の文書は、1 つの group にまとめる'
     notes: 主題のタグ以外を指す `group_by`（全てのタグを指す `tags` を含む）の値は変えない。`tags.{接頭辞}` の値は「nav の auto のフォルダのグループ化」のとおり
@@ -1784,3 +1818,4 @@ tags:
   - name: tool:github
   - name: topic:フォルダ
   - name: topic:文字列
+  - name: topic:ナビゲーション

@@ -1130,6 +1130,40 @@ def test_normal_when_nav_files_index_grouped_by_folder(
     ]
 
 
+def test_normal_when_nav_folder_depth_limited(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """folder_depth を指定した group_by: '@folder' の auto が、上限より深いフォルダの文書を上限の階層の group に入れる（正常系）。"""
+    # 準備
+    auto = {"document": "code", "group_by": "@folder", "folder_depth": 1}
+    nav = {"tabs": [{"title": "コード", "items": [{"auto": auto}]}]}
+    rows = [row("sample", ["docs/*.yaml"]), row("code", ["code/files.yaml"], records="files")]
+    code = [
+        doc(
+            f"code/{path}",
+            "code/files.yaml",
+            kind="code",
+            record_index=index,
+            body_path=f"code/{path}",
+            data={"path": path},
+        )
+        for index, path in enumerate(["top.py", "app/main.py", "app/api/route.py", "lib/util.py"])
+    ]
+    real_index.serve("sample", IndexSource(documents=rows, docs={None: _sample(*code)}, nav=nav))
+    env = make_server(real_index)
+    # 実行
+    response = env.client.get("/_api/sources/sample/docs")
+    # 検証
+    body = cast("PlainMapping", response.json())
+    tabs = {str(tab["title"]): tab for tab in map(as_mapping, as_sequence(body["tabs"]))}
+    assert response.status_code == 200
+    assert _outline(tabs["コード"]["items"]) == [
+        "code/files/code/top.py",
+        ("app", ["code/files/code/app/api/route.py", "code/files/code/app/main.py"]),
+        ("lib", ["code/files/code/lib/util.py"]),
+    ]
+
+
 def test_normal_when_nav_grouped_by_common_keys(
     real_index: RealIndex, make_server: Callable[..., ServerEnv]
 ) -> None:

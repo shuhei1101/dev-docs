@@ -903,6 +903,7 @@ class SourceNavAuto(BaseModel):
     )
     document: Annotated[str | None, Field(title="Document")] = None
     group_by: Annotated[str | None, Field(title="Group By")] = None
+    folder_depth: Annotated[int | None, Field(title="Folder Depth")] = None
     filter: Annotated[Condition | Group | None, Field(title="Filter")] = None
 
 
