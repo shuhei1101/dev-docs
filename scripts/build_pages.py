@@ -27,6 +27,7 @@ from urllib.parse import quote
 from ruamel.yaml.error import YAMLError
 
 from dev_docs.features.convert.diagram_kinds import MDMARK_MAP
+from dev_docs.shared.mdmark_version import MdmarkVersionError, read_mdmark_version
 from dev_docs.shared.plain_value import PlainDict, PlainMapping
 from dev_docs.shared.yaml_io import YamlLoadError, load_yaml
 
@@ -66,9 +67,6 @@ GROUP_SEPARATOR = " > "
 # group を持たない項目と、group の 1 つ目のレイヤーの見出しの深さと、見出しの最大の深さ
 ITEM_HEADING_LEVEL = 2
 MAX_HEADING_LEVEL = 6
-
-# npx で呼ぶ mdmark の参照と mdmark.config.yaml の version（既定は develop の最新。固定するときはタグか commit の SHA に書き換える）
-MDMARK_REF = "develop"
 
 # 出力のフォルダに配置する、Pages のトップになる HTML
 OUTPUT_HTML = "index.html"
@@ -126,6 +124,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     out: Path = args.out
 
     try:
+        # 使用する mdmark のタグを、出力のフォルダに触る前に読み込む
+        tag = read_mdmark_version()
         # 公開の文書を集める
         guides = list_public_guides(root)
         flowcharts = load_public_flowcharts(root)
@@ -166,11 +166,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                     names.append(f"{doc_id}.md")
 
             # mdmark の build で 1 枚にまとめ、出力のフォルダへ移す
-            config = write_bundle_config(workdir, names)
-            print(run_mdmark(config).rstrip("\n"))
+            config = write_bundle_config(workdir, names, tag=tag)
+            print(run_mdmark(config, tag=tag).rstrip("\n"))
             shutil.copyfile(workdir / OUTPUT_HTML, out / OUTPUT_HTML)
-    except BuildError as error:
-        print(error.message, file=sys.stderr)
+    except (BuildError, MdmarkVersionError) as error:
+        print(error, file=sys.stderr)
         return EXIT_FAILED
     except Exception:  # noqa: BLE001 - 想定していない例外は traceback を出して終了コードで返却する
         traceback.print_exc()
@@ -384,10 +384,10 @@ def rewrite_references(
     return "\n".join(lines)
 
 
-def write_bundle_config(workdir: Path, names: Sequence[str]) -> Path:
+def write_bundle_config(workdir: Path, names: Sequence[str], *, tag: str) -> Path:
     """一時フォルダに、まとめる文書を並びのとおりまとめる mdmark の設定を記載する。"""
     config = {
-        "version": MDMARK_REF,
+        "version": tag,
         "build": {"include": list(names), "entry": names[0], "out": OUTPUT_HTML},
         "map": MDMARK_MAP,
     }
@@ -397,14 +397,14 @@ def write_bundle_config(workdir: Path, names: Sequence[str]) -> Path:
     return path
 
 
-def run_mdmark(config: Path) -> str:
+def run_mdmark(config: Path, *, tag: str) -> str:
     """npx で mdmark の build を実行し、標準出力を返却する。"""
     try:
         result = subprocess.run(
             [
                 "npx",
                 "-y",
-                f"github:shuhei1101/mdmark#{MDMARK_REF}",
+                f"github:shuhei1101/mdmark#{tag}",
                 "build",
                 "--config",
                 str(config),

@@ -1,5 +1,5 @@
 # テスト実行方法の実行場所が runner の層の全件か、指定した結合テストをランナーで回し、出力を成果物 test-log に上げる
-# develop で依存を固定したファイル・mdmark の参照先が変わったときと定期の起動では、テストを回さずに依存とブラウザを入れてキャッシュを保存する
+# develop で依存を固定したファイルが変わったときと定期の起動では、テストを回さずに依存とブラウザを入れてキャッシュを保存する
 name: test
 
 on:
@@ -26,7 +26,7 @@ on:
       - uv.lock
       - .python-version
       - package-lock.json
-      - tests/integration/server/test_get_document.py
+      - mdmark-version.ini
   # GitHub が 7 日アクセスの無いキャッシュを削除する前に作り直す（日曜と水曜。間隔は最大 4 日）
   schedule:
     - cron: '0 18 * * 0,3'
@@ -84,49 +84,13 @@ jobs:
         if: ${{ startsWith(inputs.layer, 'backend-') && steps.python-cache.outputs.cache-hit != 'true' }}
         run: uv sync --frozen
 
-      # MDMARK_REF（tests/integration/server/test_get_document.py）はブランチ名でバージョンを固定しないため、参照先が今指す commit をキャッシュのキーにする
-      - name: mdmark の参照先の commit を取得する
-        id: mdmark-ref
-        if: ${{ inputs.layer == 'backend-integration' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          ref=$(sed -n 's/^MDMARK_REF = "\(.*\)"$/\1/p' tests/integration/server/test_get_document.py)
-          if [ -z "$ref" ]; then
-            echo "tests/integration/server/test_get_document.py に MDMARK_REF がありません" >&2
-            exit 1
-          fi
-          if [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
-            sha=$ref
-          else
-            # ls-remote のパターンは ref の名前の末尾と照合するため、名前が完全に一致する行だけを使用する
-            lines=$(git ls-remote https://github.com/shuhei1101/mdmark "refs/heads/$ref" "refs/tags/$ref")
-            branch=$(awk -v r="refs/heads/$ref" '$2 == r {print $1}' <<< "$lines")
-            tag=$(awk -v r="refs/tags/$ref^{}" '$2 == r {print $1}' <<< "$lines")
-            if [ -z "$tag" ]; then
-              tag=$(awk -v r="refs/tags/$ref" '$2 == r {print $1}' <<< "$lines")
-            fi
-            if [ -n "$branch" ] && [ -n "$tag" ] && [ "$branch" != "$tag" ]; then
-              echo "MDMARK_REF=$ref がブランチ（$branch）とタグ（$tag）の両方に一致し、commit が 1 つに決定しません" >&2
-              exit 1
-            fi
-            sha=${branch:-$tag}
-            if [ -z "$sha" ]; then
-              echo "MDMARK_REF=$ref に一致するブランチもタグもありません" >&2
-              exit 1
-            fi
-          fi
-          echo "ref=$ref sha=$sha"
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-
-      # npx は ~/.npm/_npx に入れたものがあると参照先が進んでも取得し直さないため、restore-keys で前の commit のキャッシュを復元しない
+      # npx は指定の文字列ごとに ~/.npm/_npx のフォルダを分け、前のタグのキャッシュは使用しないため、restore-keys を指定しない
       - name: mdmark のキャッシュを復元する
         if: ${{ inputs.layer == 'backend-integration' }}
         uses: actions/cache@v6
         with:
           path: ~/.npm/_npx
-          key: mdmark-npx-${{ runner.os }}-node24-${{ steps.mdmark-ref.outputs.ref }}-${{ steps.mdmark-ref.outputs.sha }}
+          key: mdmark-npx-${{ runner.os }}-node24-${{ hashFiles('mdmark-version.ini') }}
 
       - name: npm の依存のキャッシュを復元する
         id: npm-cache
@@ -277,53 +241,25 @@ jobs:
         if: ${{ steps.python-cache.outputs.cache-hit != 'true' }}
         run: uv sync --frozen
 
-      - name: mdmark の参照先の commit を取得する
-        id: mdmark-ref
-        shell: bash
-        run: |
-          set -euo pipefail
-          ref=$(sed -n 's/^MDMARK_REF = "\(.*\)"$/\1/p' tests/integration/server/test_get_document.py)
-          if [ -z "$ref" ]; then
-            echo "tests/integration/server/test_get_document.py に MDMARK_REF がありません" >&2
-            exit 1
-          fi
-          if [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
-            sha=$ref
-          else
-            # ls-remote のパターンは ref の名前の末尾と照合するため、名前が完全に一致する行だけを使用する
-            lines=$(git ls-remote https://github.com/shuhei1101/mdmark "refs/heads/$ref" "refs/tags/$ref")
-            branch=$(awk -v r="refs/heads/$ref" '$2 == r {print $1}' <<< "$lines")
-            tag=$(awk -v r="refs/tags/$ref^{}" '$2 == r {print $1}' <<< "$lines")
-            if [ -z "$tag" ]; then
-              tag=$(awk -v r="refs/tags/$ref" '$2 == r {print $1}' <<< "$lines")
-            fi
-            if [ -n "$branch" ] && [ -n "$tag" ] && [ "$branch" != "$tag" ]; then
-              echo "MDMARK_REF=$ref がブランチ（$branch）とタグ（$tag）の両方に一致し、commit が 1 つに決定しません" >&2
-              exit 1
-            fi
-            sha=${branch:-$tag}
-            if [ -z "$sha" ]; then
-              echo "MDMARK_REF=$ref に一致するブランチもタグもありません" >&2
-              exit 1
-            fi
-          fi
-          echo "ref=$ref sha=$sha"
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-
       - name: mdmark のキャッシュを復元する
         id: mdmark-cache
         uses: actions/cache@v6
         with:
           path: ~/.npm/_npx
-          key: mdmark-npx-${{ runner.os }}-node24-${{ steps.mdmark-ref.outputs.ref }}-${{ steps.mdmark-ref.outputs.sha }}
+          key: mdmark-npx-${{ runner.os }}-node24-${{ hashFiles('mdmark-version.ini') }}
 
       # 指定の文字列は結合テスト（バック）の npx と同じにする（npx は指定の文字列ごとに ~/.npm/_npx のフォルダを分ける）
       - name: mdmark を取得する
         if: ${{ steps.mdmark-cache.outputs.cache-hit != 'true' }}
-        env:
-          MDMARK_REF: ${{ steps.mdmark-ref.outputs.ref }}
-        run: npx -y "github:shuhei1101/mdmark#$MDMARK_REF" --version
+        shell: bash
+        run: |
+          tag=$(head -n 1 mdmark-version.ini)
+          # 空の指定では既定のブランチの mdmark を取得して成功するため、タグの形式でなければ止める
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "mdmark-version.ini の 1 行目がタグ（v{x}.{y}.{z}）ではありません: $tag" >&2
+            exit 1
+          fi
+          npx -y "github:shuhei1101/mdmark#$tag" --version
 
       - name: npm の依存のキャッシュを復元する
         id: npm-cache

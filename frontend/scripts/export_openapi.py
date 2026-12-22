@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 from dev_docs.server.app import build_app
+from dev_docs.shared.mdmark_version import read_mdmark_version
 
 OUTPUT = Path(__file__).parent.parent / "openapi.json"
 
@@ -16,7 +17,7 @@ def main() -> None:
     handlers = MagicMock()
     # MCP のツールの description は文字列でないと登録できない
     handlers.prompts.render.return_value = ""
-    app = build_app(handlers)
+    app = build_app(handlers, mdmark_version=read_mdmark_version())
     schema = app.openapi()
     OUTPUT.write_text(json.dumps(schema, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

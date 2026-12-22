@@ -1,7 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 
 import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { afterEach, beforeEach } from "vitest";
+
+import { MDMARK_VERSION_META } from "@/shared/adapters/mdmark";
 
 // jsdom は相対 URL の fetch を解けないため、画面のオリジンの絶対 URL に変換する
 const originalFetch = globalThis.fetch;
@@ -38,6 +40,15 @@ window.IntersectionObserver ??= class {
   }
 } as unknown as typeof IntersectionObserver;
 Element.prototype.scrollIntoView ??= () => {};
+
+// vi.mock に指定する URL は変数にできないため、読み込み先を develop に固定する
+beforeEach(() => {
+  if (document.head.querySelector(`meta[name="${MDMARK_VERSION_META}"]`)) return;
+  const meta = document.createElement("meta");
+  meta.name = MDMARK_VERSION_META;
+  meta.content = "develop";
+  document.head.append(meta);
+});
 
 afterEach(() => {
   cleanup();
