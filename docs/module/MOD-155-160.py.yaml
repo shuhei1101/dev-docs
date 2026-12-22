@@ -55,7 +55,7 @@ functions:
       2. `nav.tabs[]` ごとに、先にタブの `items[]` を `group` の入れ子までたどって `page` が指す文書を集め、そのタブの `auto` の結果から除く。その上で `items[]` を上から次のように参照する
          - `group` は `kind` が `group` の項目を作り、子の `items[]` を同じ読み方で入れ子にする
          - `page` は、文書の行が 1 ファイルだけならその文書、`{行の id}/{文書の ID}` ならその文書の `kind` が `page` の項目にする。無い文書は飛ばす（`nav` の検査は project-index が行う）
-         - `auto` は、`document` があればその行の文書、無ければ全ての文書のうち、`filter` があれば条件の照合（検索。`fields` は `view.documents` の行の `schema`（project-index が `$ref` を解き、`records` を持つ行は 1 要素にしたもの）の使用できる項目に、行の `metadata`（共通のキー → 列名）のキーを、対応付けた列の型（列がスキーマに無ければ `string`）で加えたもの、`columns` は行の ID → その行の `metadata`、`today` は今日）で該当する文書を、文書のページのパスの昇順で `page` の項目にする。`group_by` が `'@folder'` ならフォルダでまとめる（フォルダのグループ化。`depth` は `folder_depth` の値で、キーが無い場合と、真偽値を除く 1 以上の整数でない場合は `None`）。それ以外の `group_by` があれば、値（`METADATA_KEYS` のキーなら文書の `metadata`、文書の行の `metadata` で対応付けたキーなら `data` の対応付けた列、それ以外は `data` のその項目のパスの値。項目のパスが誤っていれば値なし。`group_by` が `tags.{接頭辞}` で項目のパスの値が無ければ、文書の `metadata` の `tags` のうち `{接頭辞}:` で始まる文字列の、最初の `:` より後ろの値の並び。空の値は除く）（配列は要素ごと、無ければ `その他`）ごとの `group` の項目にする
+         - `auto` は、`document` があればその行の文書、無ければ全ての文書のうち、`filter` があれば条件の照合（検索。`fields` は `view.documents` の行の `schema`（project-index が `$ref` を解き、`records` を持つ行は 1 要素にしたもの）の使用できる項目に、行の `metadata`（共通のキー → 列名）のキーを、対応付けた列の型（列がスキーマに無ければ `string`）で加えたもの、`columns` は行の ID → その行の `metadata`、`today` は今日）で該当する文書を、文書のページのパスの昇順で `page` の項目にする。`group_by` が `'@folder'` ならフォルダでまとめる（フォルダのグループ化。`depth` は `folder_depth` の値で、キーが無い場合と、真偽値を除く 1 以上の整数でない場合は `None`）。それ以外の `group_by` があれば、値（`METADATA_KEYS` のキーなら文書の `metadata`、文書の行の `metadata` で対応付けたキーなら `data` の対応付けた列、それ以外は `data` のその項目のパスの値。項目のパスが誤っていれば値なし。`group_by` が `tags.{接頭辞}` で項目のパスの値が無ければ、文書の `metadata` の `tags` のうち `{接頭辞}:` で始まる文字列の、最初の `:` より後ろの値の並び。空の値は除く。`group_by` が `main_tags` か、文書の行の `metadata` で `main_tags` に対応付けた項目のパスなら、値のタグごとに最初の `:` より後ろ（`:` が無ければタグのまま）にした並び。空の値は除く）（配列は要素ごと、無ければ `その他`）ごとの `group` の項目にする
          - `title` があれば行の名前を上書きする
          - `page` の項目の `excluded` は、その文書の `excluded`（検索から除外される文書か）にする。除外される文書も並びから除かない
       3. `active` を全て `False` にしたタブの並びを返却する
@@ -107,7 +107,7 @@ functions:
         summary: 共通のキーと行の metadata で対応付けたキーでまとめる auto
         condition: '行 `guide`（`records: files`、`metadata: {category: section}`）に要素 `{path: a.md, section: 使い方}`（文書の `metadata` の `main_tags` は `[topic:a]`）・`{path: b.md, section: 使い方}`（`main_tags` は `[topic:b]`）・`{path: c.md}`（`main_tags` なし）。タブ 2 つに `auto: {document: guide, group_by: main_tags}` と `auto: {document: guide, group_by: category}`'
         mock: なし
-        expected: 1 つ目のタブが group `topic:a`（`a.md`）・group `topic:b`（`b.md`）・group `その他`（`c.md`）、2 つ目のタブが group `使い方`（`a.md`・`b.md`）・group `その他`（`c.md`）
+        expected: 1 つ目のタブが group `a`（`a.md`）・group `b`（`b.md`）・group `その他`（`c.md`）、2 つ目のタブが group `使い方`（`a.md`・`b.md`）・group `その他`（`c.md`）
       - name: test_build_nav_when_group_by_yaml_kind
         case: 正常
         summary: 共通のキーでない kind は文書の YAML の値でまとめる auto
@@ -138,6 +138,18 @@ functions:
         condition: 上と同じ文書で、`folder_depth` が `0`・`-1`・`true`・`'1'`・`1.5` のそれぞれ
         mock: なし
         expected: どの値でも group `lang` の中に group `py` があり、`rules/lang/py/style` の `page` が入る
+      - name: test_build_nav_when_group_by_main_tag_path
+        case: 正常
+        summary: main_tags に対応付けた項目のパスでまとめる auto
+        condition: "行 `rules`（`metadata: {tags: 'tags[].name', main_tags: 'tags[main].name'}`）の文書 5 件の主題のタグ（`main: true` の `tags` の要素の `name`）が、パスの順に `topic:a`・`action:a`・`topic:x:y`・`b`・`topic:`。`auto: {document: rules, group_by: 'tags[main].name'}`"
+        mock: なし
+        expected: タブが group `a`（1 件目・2 件目）・group `x:y`（3 件目）・group `b`（4 件目）・group `その他`（5 件目）
+      - name: test_build_nav_when_group_by_all_tags
+        case: 正常
+        summary: 全てのタグでまとめる auto は接頭辞を残す
+        condition: '行 `rules`（`metadata` は上と同じ）の文書 1 件の、文書の `metadata` の `tags` が `[topic:a, action:a]`。`auto: {document: rules, group_by: tags}`'
+        mock: なし
+        expected: タブが group `topic:a`・group `action:a` に分かれ、どちらにも文書が入る
   - name: first_page
     title: タブの最初の文書
     kind: 関数
@@ -352,6 +364,8 @@ notes:
     | `_folder_depth`（`folder_depth` の値を 1 以上の整数か `None` にする内部の関数） | `int`・整数・`plain_value`・`_of` | `plain_value.py` の `text_of`・`mapping_of`（素の値を型にそろえる。整数の範囲は扱わない）、`prompt_doc/render.py` の引数の型の確認（真偽値を除いた整数かを判定する）、`documents/aliases.py` の値の確認（真偽値を除いた整数か文字列かを判定する） | 別に新規作成する（範囲外の値を `None` にする扱いはこのキーに固有。整数のみを受け付ける判定は `render.py` に続く 2 か所目で、`aliases.py` は文字列も受け付けて判定する型が違うため共通化しない） |
     | `_common_folders`（文書の行ごとに共通する最も深いフォルダを求める内部の関数） | `common`・`base`・共通・起点・親フォルダ | `_folder_parts`（glob から起点を決定する） | 別に新規作成する（起点を文書 1 件ではなく文書の全てから決定するため入力が違う。共通のパスの計算は標準ライブラリの `posixpath.commonpath` を使用する） |
     | `_file_path`（`index.yaml` かを判定するファイルのパスを取得する内部の関数） | `body_path`・`file_path`・本文のファイルのパス | `metadata.py`・`convert/service.py`・`edit.py` の `document.body_path or document.path`（本文のファイルが無ければ管理用の YAML のパスにする） | 別に新規作成する（管理用の YAML の行の文書で本文のファイルが無い場合に、`path` ではなく `None` にするため意味が違う） |
+    | `MAIN_TAGS_KEY`（主題のタグの共通のキー） | `main_tags`・`MAIN_TAG`・主題のタグ・共通のキー | `documents/fields.py` の `METADATA_KEYS`・`metadata/metadata.py` の `COMMON_KEYS`（どちらも共通のキーの一覧で、1 つのキーを指さない） | 別に新規作成する（一覧の中の 1 つのキーのみを特別に扱うため役割が違う） |
+    | `_tag_titles`（主題のタグの値を、接頭辞を除いた group の名前の並びにする内部の関数） | 接頭辞・`prefix`・`partition`・タグの名前 | `_group_value` の `tags.{接頭辞}` の処理（指定した 1 つの接頭辞のタグのみを選び、その後ろを値にする） | 別に新規作成する（接頭辞の種類を問わず、`:` の無いタグも残すため意味が違う） |
 constants:
   - name: TAG_PREFIX_GROUP_BY
     title: 接頭辞のタグでまとめる group_by の頭
@@ -359,3 +373,9 @@ constants:
     usecase: 文書の取得
     summary: '`group_by` がこの文字列で始まるとき、残りを接頭辞にしてメタデータの文字列のタグの値でまとめる'
     value: '`tags.`'
+  - name: MAIN_TAGS_KEY
+    title: 主題のタグの共通のキー
+    container: features/view/nav.py
+    usecase: 文書の取得
+    summary: '`group_by` が主題のタグを指すかを、このキーと、文書の行の `metadata` で対応付けた項目のパスから判定する'
+    value: '`main_tags`'

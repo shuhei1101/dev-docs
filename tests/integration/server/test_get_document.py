@@ -927,13 +927,71 @@ def test_normal_when_nav_grouped_by_common_keys(
     tabs = {tab["title"]: tab for tab in response.json()["tabs"]}
     assert response.status_code == 200
     assert _outline(tabs["主題"]["items"]) == [
-        ("topic:a", ["docs/doc-1"]),
-        ("topic:b", ["docs/doc-2"]),
+        ("a", ["docs/doc-1"]),
+        ("b", ["docs/doc-2"]),
         ("その他", ["docs/doc-3"]),
     ]
     assert _outline(tabs["分類"]["items"]) == [
         ("x", ["docs/doc-1", "docs/doc-2"]),
         ("その他", ["docs/doc-3"]),
+    ]
+
+
+def test_normal_when_nav_grouped_by_main_tag_path(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """group_by に主題のタグの項目のパスを指定した auto が、接頭辞を除いた名前の group を作り、同じ名前になるタグの文書を 1 つの group にまとめる（正常系）。"""
+    # 準備
+    schema = {
+        "type": "object",
+        "title": "サンプル",
+        "properties": {
+            "id": {"type": "string", "title": "ID"},
+            "name": {"type": "string", "title": "名前"},
+            "tags": {
+                "type": "array",
+                "title": "タグ",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string", "title": "名前"},
+                        "main": {"type": "boolean", "title": "主題"},
+                    },
+                },
+            },
+        },
+    }
+    nav = {"tabs": [{"title": "主題のタグ", "items": [{"auto": {"group_by": "tags[main].name"}}]}]}
+    metadata = {"tags": "tags[].name", "main_tags": "tags[main].name"}
+    rows = [row("sample", ["docs/*.yaml"], schema, metadata=metadata)]
+    documents = [
+        doc(
+            "doc-1",
+            "docs/doc-1.yaml",
+            data={"id": "doc-1", "name": "文書 1", "tags": [{"name": "topic:a", "main": True}]},
+        ),
+        doc(
+            "doc-2",
+            "docs/doc-2.yaml",
+            data={"id": "doc-2", "name": "文書 2", "tags": [{"name": "action:a", "main": True}]},
+        ),
+        doc(
+            "doc-3",
+            "docs/doc-3.yaml",
+            data={"id": "doc-3", "name": "文書 3", "tags": [{"name": "b", "main": True}]},
+        ),
+    ]
+    real_index.serve("sample", IndexSource(documents=rows, docs={None: documents}, nav=nav))
+    env = make_server(real_index)
+    # 実行
+    response = env.client.get("/_api/sources/sample/docs")
+    # 検証
+    body = cast("PlainMapping", response.json())
+    tabs = {str(tab["title"]): tab for tab in map(as_mapping, as_sequence(body["tabs"]))}
+    assert response.status_code == 200
+    assert _outline(tabs["主題のタグ"]["items"]) == [
+        ("a", ["docs/doc-1", "docs/doc-2"]),
+        ("b", ["docs/doc-3"]),
     ]
 
 
