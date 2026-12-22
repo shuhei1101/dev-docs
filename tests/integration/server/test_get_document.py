@@ -1427,7 +1427,7 @@ def test_normal_when_er_diagram_drawn(
     # 実行
     response = env.client.get("/_api/sources/sample/docs/er/販売")
     # 検証
-    markdown = response.json()["markdown"]
+    markdown = cast("str", response.json()["markdown"])
     maps = _maps(markdown)
     assert response.status_code == 200
     assert len(maps) == 1
