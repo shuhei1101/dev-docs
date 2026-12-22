@@ -136,6 +136,12 @@ constants:
     usecase: 文書の取得
     summary: 囲みのコードブロックを開く・閉じる行に適用する正規表現。見出しのアンカーの一覧と埋め込みの展開が、コードブロックの中を飛ばすのに使用する
     value: '`r"^\s{0,3}(?P<mark>`{3,}|~{3,})"`'
+  - name: BLOCK_START
+    title: ブロックで始まる値の先頭
+    container: features/convert/markdown.py
+    usecase: 文書の取得
+    summary: 値の先頭に適用する正規表現。箇条書き・番号付きリスト・見出し・引用・囲みのコードブロック・HTML コメントで始まる値は、ラベルと同じ行に配置すると Markdown として描かれないため、ラベルを独立した行にする
+    value: '`r"(?:[-*+]|\d{1,9}[.)]|#{1,6}|>)[ \t]|`{3}|~{3}|<!--"`'
 functions:
   - name: schema_to_markdown
     title: スキーマ駆動の変換
@@ -174,10 +180,10 @@ functions:
       2. スキーマの `properties` の順に値を組み立てる（値が空のキーと、スキーマに `x-hidden: true` を持つキーは飛ばす）
          - `x-heading` を持つ値は、深さ 2 から始まる見出し（`x-heading` の文字列、要素なら `x-key` の値）を配置する。深さは `MAX_HEADING_LEVEL` で止める
          - 見出しも `x-shape` も持たないスカラーが `ATTRIBUTE_MIN` 以上続く間は、まとめて属性の表の組み立てにかける
-         - `x-shape` で本文を組み立てる（`Shape`）。`table` は表の組み立て、`diagram` は図の組み立て（見出しの `title` は項目の `title`、`scope` は文書の見出し、`updated` は文書の `updated` の日付。`x-diagram: er` は文書の `tables` の値を `tables` に指定する。`link` は、描画の文脈を指定したリンク先の取得方法）と、値の中のオブジェクトのリストごとの図の元データの表、`sections` は子を 1 つ深い見出しで再帰、`attributes` は属性の表の組み立て
+         - `x-shape` で本文を組み立てる（`Shape`）。`table` は表の組み立て、`diagram` は図の組み立て（見出しの `title` は項目の `title`、`scope` は文書の見出し、`updated` は文書の `updated` の日付。`x-diagram: er` は文書の `tables` の値を `tables` に指定する。`link` は、描画の文脈を指定したリンク先の取得方法）と、値の中のオブジェクトのリストごとの図の元データの表、`sections` は子を 1 つ深い見出しで再帰（値が辞書なら、子を `x-heading` を持つ値と同じく見出しを配置した値として扱い、スカラー・リスト・オブジェクトのどれにも `**{title}**` を付けない）、`attributes` は属性の表の組み立て
          - `TEST_FILE_KEYS` の値は、項目の `title` を列名にした 1 列の閉じた表（`<!-- table: {"kind": "plain", "collapse": {"open": false}} -->`）にし、セルは参照先にあればリンク、無ければ行内のコードにする
          - キーが `EXAMPLE_SUFFIX` で終わる値が続く間は、`<!-- tabs -->` の範囲に、値ごとに今の深さの見出し（項目の `title`）と本文の書き換えにかけた値を配置する
-         - `x-shape` が無いスカラーは、参照のリンクに該当すればそのリンクを、該当しなければ本文の書き換えにかけた値を使用する。改行を含むか ``` で始まる値は `**{title}**` の行の次のブロックに、それ以外は `**{title}**: {値}` の段落にする
+         - `x-shape` が無いスカラーは、参照のリンクに該当すればそのリンクを、該当しなければ本文の書き換えにかけた値を使用する。見出しを配置した値と、`sections` の配列要素で本文に出す子（`x-key`・`x-hidden: true`・値が空の項目を除く）が 1 つのみの値は、`**{title}**` を付けずにブロックで配置する。それ以外で改行を含むか `BLOCK_START` に該当する値は `**{title}**` の行の次のブロックに、それ以外は `**{title}**: {値}` の段落にする
          - 文字列のリストは、要素ごとに参照のリンクか本文の書き換えにかけた箇条書き、オブジェクトは子を順に組み立てる
          - キーが `DECISIONS_KEY` のリストは、先に検討事項のリンクにかけてから組み立てる
       3. 図の元データの表は、閉じた表（`closed=True`）にし、`LABEL_KEYS` の列を先頭へ移し、`DIAGRAM_HIDDEN_KEYS` のうちその表にある列を `hidden` にする
@@ -269,6 +275,36 @@ functions:
         condition: '`x-shape: table` の項目と `x-shape: diagram` の項目を持つ文書を、`table_key_markers` が `False` の文脈と既定の文脈で変換する'
         mock: なし
         expected: '`False` の出力に `<!-- dev-docs-table:` の行が無く、既定の出力にはあり、既定の出力からその行を除いたものと `False` の出力が一致する'
+      - name: test_schema_to_markdown_when_sections_markdown_body
+        case: 正常
+        summary: セクション要素の Markdown 本文
+        condition: '`x-shape: sections`・`x-key: name` のリストに、`body`（`contentMediaType: text/markdown`、値は `- a`）と `x-hidden: true` の `id` のみを持つ要素 `e1` と、`body`（同じスキーマ、値は `- b`）と文字列 `note`（値は `n`）を持つ要素 `e2`'
+        mock: なし
+        expected: '要素 `e1` の見出し直後のブロックが `- a` で、その間に `**{body の title}**` が無い。要素 `e2` の見出し下に、`**{body の title}**` の行、`- b` のブロック、`**{note の title}**: n` の段落がこの順にある'
+      - name: test_schema_to_markdown_when_sections_single_child
+        case: 正常
+        summary: セクション要素の子が 1 つ
+        condition: '`x-shape: sections`・`x-key: name` のリストに、`contentMediaType` を持たない複数行の文字列 `note`（値は `x\ny`）のみを持つ要素 `e1`'
+        mock: なし
+        expected: '要素 `e1` の見出し直後のブロックが `x\ny` で、`**{note の title}**` の行が無い'
+      - name: test_schema_to_markdown_when_sections_attributes
+        case: 正常
+        summary: Markdown の値を含むスカラーの並び
+        condition: '`x-shape: sections`・`x-key: name` のリストに、文字列 `kind`、`description`・`side_effects`（どちらも `contentMediaType: text/markdown`）、文字列 `scope` の順で持つ要素 `e1`'
+        mock: なし
+        expected: '要素 `e1` の見出し下が「項目 / 値」の表 1 つで、4 つの値がそれぞれの `title` と同じ行にある'
+      - name: test_schema_to_markdown_when_sections_mapping
+        case: 正常
+        summary: 辞書セクションの子
+        condition: '`x-shape: sections` を持つ辞書 `notes` に、スキーマの無いキー `前提`（値は `- a`）と、`properties` に `title: 手順の補足` を持つ `steps`（値は文字列のリスト `[x, y]`）を持つ文書'
+        mock: なし
+        expected: 見出し `前提` の直後のブロックが `- a`、見出し `手順の補足` の直後のブロックが `x`・`y` の箇条書きで、`**前提**`・`**手順の補足**` が無い
+      - name: test_schema_to_markdown_when_block_start
+        case: 正常
+        summary: ブロックで始まる 1 行の値
+        condition: 'スカラー 1 つを持つ文書（`x-shape` は無し）の値が、`- a`・`1. a`・`# a`・`> a` の場合と、`-1`・`#1`・`>= 1` の場合（値ごとのパラメーター）'
+        mock: なし
+        expected: '前の 4 つは `**{title}**` を独立した行にし、値を次のブロックに配置する。後の 3 つは `**{title}**: {値}` の段落'
   - name: item_heading
     title: 項目の見出し
     kind: 関数
@@ -638,3 +674,8 @@ tags:
   - name: topic:markdown
   - name: topic:スキーマ
   - name: topic:表
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `BLOCK_START`（値の先頭が Markdown のブロック記法かを判定する正規表現） | ブロックで始まる・箇条書き・行頭・`re.compile`・`startswith` | このファイルにある `_Builder.plain` の直書き（囲みのコードブロックか `<!--` で始まるか）、`FENCE`（コードブロックの囲み行）、`ATX_HEADING`（見出し行）、inline.py の `STEP_LINE`（番号付き手順の行） | 既存を広げる。直書きを定数にして対象の記法を加える。`FENCE`・`ATX_HEADING`・`STEP_LINE` は記法 1 種類の行を取り出すもので、記法の種類を問わない判定とは意味が違うためまとめない |

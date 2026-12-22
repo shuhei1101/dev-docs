@@ -89,6 +89,17 @@ properties:
     x-shape: table
     items:
       properties: {name: {title: 名前}, description: {title: 説明}}
+  rules:
+    title: 規則
+    x-heading: 規則
+    x-shape: sections
+    x-key: name
+    items:
+      properties:
+        name: {type: string, title: 名前}
+        body: {type: string, title: 本文, contentMediaType: text/markdown}
+        note: {type: string, title: 備考}
+  notes: {type: object, title: 補足, x-heading: 補足, x-shape: sections}
 """
 DRAWN_DOC = """\
 id: doc-6
@@ -127,6 +138,10 @@ command: |-
   ```
 items:
   - {name: 項目 1, description: 説明 1}
+rules:
+  - {name: a, body: '- 本文 a'}
+  - {name: b, body: '- 本文 b', note: 備考 b}
+notes: {前提: '- 前提の本文'}
 """
 UNMAPPABLE_CLASS = "classDiagram\n  class 文書\n  文書 : +id"
 UNMAPPABLE_DOC = (
@@ -973,6 +988,11 @@ def test_normal_when_schema_document_drawn(
     assert "**全件実行**\n\n```bash\nuv run pytest\n```" in markdown
     assert markdown.startswith("# 図の文書 6\n\n図と表で読む文書\n")
     assert "内部メモの値" not in markdown
+    # 子が 1 つのみの要素 `a` は本文のラベルを持たず、子が複数ある要素 `b` は本文のラベルを独立した行に持つ
+    assert "### a\n\n- 本文 a\n\n### b\n\n**本文**\n\n- 本文 b\n\n**備考**: 備考 b" in markdown
+    # 辞書の子は、見出しと同じ文字列のラベルを持たない
+    assert "### 前提\n\n- 前提の本文" in markdown
+    assert "**前提**" not in markdown
     # 表のマーカーは JSON の記載: 図の元データの表は閉じ、ノードの表は ID の列を隠す
     markers = _table_markers(markdown)
     closed = [marker for marker in markers if marker.get("collapse") == {"open": False}]

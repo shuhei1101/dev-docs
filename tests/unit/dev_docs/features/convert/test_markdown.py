@@ -161,6 +161,189 @@ def test_schema_to_markdown_when_multiline(make_document: Callable[..., Document
     assert "**全件実行**: ```" not in result
 
 
+def test_schema_to_markdown_when_sections_markdown_body(
+    make_document: Callable[..., Document],
+) -> None:
+    """セクション要素の Markdown 本文（正常系）。"""
+    # 準備
+    schema = {
+        "properties": {
+            "name": {"type": "string"},
+            "items": {
+                "type": "array",
+                "x-heading": "項目",
+                "x-shape": "sections",
+                "x-key": "name",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string", "x-hidden": True},
+                        "name": {"type": "string"},
+                        "body": {
+                            "type": "string",
+                            "title": "本文",
+                            "contentMediaType": "text/markdown",
+                        },
+                        "note": {"type": "string", "title": "補足"},
+                    },
+                },
+            },
+        }
+    }
+    document = make_document(
+        data={
+            "name": "N",
+            "items": [
+                {"id": "i1", "name": "e1", "body": "- a"},
+                {"id": "i2", "name": "e2", "body": "- b", "note": "n"},
+            ],
+        }
+    )
+    # 実行
+    result = schema_to_markdown(document, schema, CONTEXT)
+    # 検証
+    assert "### e1\n\n- a\n\n### e2\n\n**本文**\n\n- b\n\n**補足**: n" in result
+
+
+def test_schema_to_markdown_when_sections_single_child(
+    make_document: Callable[..., Document],
+) -> None:
+    """セクション要素の子が 1 つ（正常系）。"""
+    # 準備
+    schema = {
+        "properties": {
+            "name": {"type": "string"},
+            "items": {
+                "type": "array",
+                "x-heading": "項目",
+                "x-shape": "sections",
+                "x-key": "name",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string"},
+                        "note": {"type": "string", "title": "補足"},
+                    },
+                },
+            },
+        }
+    }
+    document = make_document(data={"name": "N", "items": [{"name": "e1", "note": "x\ny"}]})
+    # 実行
+    result = schema_to_markdown(document, schema, CONTEXT)
+    # 検証
+    assert "### e1\n\nx\ny" in result
+    assert "**補足**" not in result
+
+
+def test_schema_to_markdown_when_sections_attributes(
+    make_document: Callable[..., Document],
+) -> None:
+    """Markdown の値を含むスカラーの並び（正常系）。"""
+    # 準備
+    schema = {
+        "properties": {
+            "name": {"type": "string"},
+            "items": {
+                "type": "array",
+                "x-heading": "関数",
+                "x-shape": "sections",
+                "x-key": "name",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string"},
+                        "kind": {"type": "string", "title": "種別"},
+                        "description": {
+                            "type": "string",
+                            "title": "説明",
+                            "contentMediaType": "text/markdown",
+                        },
+                        "side_effects": {
+                            "type": "string",
+                            "title": "副作用",
+                            "contentMediaType": "text/markdown",
+                        },
+                        "scope": {"type": "string", "title": "公開範囲"},
+                    },
+                },
+            },
+        }
+    }
+    document = make_document(
+        data={
+            "name": "N",
+            "items": [
+                {
+                    "name": "e1",
+                    "kind": "関数",
+                    "description": "説明文",
+                    "side_effects": "書き込む",
+                    "scope": "public",
+                }
+            ],
+        }
+    )
+    # 実行
+    result = schema_to_markdown(document, schema, CONTEXT)
+    # 検証
+    assert result.count("| 項目 | 値 |") == 1
+    assert (
+        "| 種別 | 関数 |\n| 説明 | 説明文 |\n| 副作用 | 書き込む |\n| 公開範囲 | public |" in result
+    )
+
+
+def test_schema_to_markdown_when_sections_mapping(make_document: Callable[..., Document]) -> None:
+    """辞書セクションの子（正常系）。"""
+    # 準備
+    schema = {
+        "properties": {
+            "name": {"type": "string"},
+            "notes": {
+                "type": "object",
+                "x-heading": "補足",
+                "x-shape": "sections",
+                "properties": {"steps": {"type": "array", "title": "手順の補足"}},
+            },
+        }
+    }
+    document = make_document(
+        data={"name": "N", "notes": {"前提": "- a", "steps": ["x", "y"]}},
+    )
+    # 実行
+    result = schema_to_markdown(document, schema, CONTEXT)
+    # 検証
+    assert "### 前提\n\n- a" in result
+    assert "### 手順の補足\n\n- x\n- y" in result
+    assert "**前提**" not in result
+    assert "**手順の補足**" not in result
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        pytest.param("- a", "**値**\n\n- a", id="bullet"),
+        pytest.param("1. a", "**値**\n\n<!-- steps -->\n\n1. a\n\n<!-- /steps -->", id="ordered"),
+        pytest.param("# a", "**値**\n\n# a", id="heading"),
+        pytest.param("> a", "**値**\n\n> a", id="quote"),
+        pytest.param("-1", "**値**: -1", id="negative_number"),
+        pytest.param("#1", "**値**: #1", id="issue_number"),
+        pytest.param(">= 1", "**値**: >= 1", id="comparison"),
+    ],
+)
+def test_schema_to_markdown_when_block_start(
+    make_document: Callable[..., Document], value: str, expected: str
+) -> None:
+    """ブロックで始まる 1 行の値（正常系）。"""
+    # 準備
+    schema = {"properties": {"value": {"type": "string", "title": "値"}}}
+    document = make_document(data={"name": "N", "value": value})
+    # 実行
+    result = schema_to_markdown(document, schema, CONTEXT)
+    # 検証
+    assert result.rstrip().endswith(expected)
+
+
 def test_schema_to_markdown_when_diagram(make_document: Callable[..., Document]) -> None:
     """図と元データの表（正常系）。"""
     # 準備

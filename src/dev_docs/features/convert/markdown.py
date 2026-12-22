@@ -55,6 +55,8 @@ ATX_HEADING = re.compile(r"^ {0,3}#{1,6}(?:[ \t]+(?P<text>.*?))?[ \t]*$")
 ATX_CLOSING = re.compile(r"(?:^|[ \t]+)#+$")
 # 囲みのコードブロックの開きと閉じの行（見出しのアンカーの一覧と埋め込みの展開が使用する）
 FENCE = re.compile(r"^\s{0,3}(?P<mark>`{3,}|~{3,})")
+# ラベルと同じ行に配置すると Markdown として描かれない値の先頭（箇条書き・番号付きリスト・見出し・引用・囲みのコードブロック・HTML コメント）
+BLOCK_START = re.compile(r"(?:[-*+]|\d{1,9}[.)]|#{1,6}|>)[ \t]|`{3}|~{3}|<!--")
 # 見出しの文字から ID を作れないときの ID（mdmark と同じ）
 EMPTY_HEADING_ID = "heading"
 
@@ -301,8 +303,12 @@ class _Builder:
         level: int,
         skip: Sequence[str] = (),
         item_prefix: str | None = None,
+        *,
+        is_section: bool = False,
     ) -> None:
         """オブジェクトの子を、スキーマの `properties` の順に組み立てる。
+
+        `is_section` は、直前に見出しを配置した `sections` の配列の要素かを表す。
 
         `item_prefix` を指定すると、子ごとに項目のパス（最上位は `""` でキーのまま、
         `x-key` を持つ配列の要素は `#{配列のキー}[{x-key の値}]` に続けた `.{キー}`）の Markdown を記録する。
@@ -318,6 +324,8 @@ class _Builder:
         ]
 
         sub_of = schema.child
+        # セクションの要素で、本文に出す子がスカラー 1 つのみ: 要素の見出しで値が決まるため、ラベルを付けない
+        labeled = not (is_section and len(keys) == 1 and _is_scalar(data[keys[0]]))
 
         def is_plain_scalar(key: str) -> bool:
             sub = sub_of(key)
@@ -356,7 +364,13 @@ class _Builder:
             if item_prefix is not None:
                 item = f"{item_prefix}.{key}" if item_prefix else key
             self.value(
-                key, data[key], sub_of(key), f"{path}.{key}" if path else key, level, item=item
+                key,
+                data[key],
+                sub_of(key),
+                f"{path}.{key}" if path else key,
+                level,
+                item=item,
+                labeled=labeled,
             )
             index += 1
 
@@ -387,8 +401,12 @@ class _Builder:
         level: int,
         *,
         item: str | None = None,
+        labeled: bool = True,
     ) -> None:
-        """値 1 つを `x-heading`・`x-shape` に沿って組み立てる。`item` があれば、見出しを除いた範囲を記録する。"""
+        """値 1 つを `x-heading`・`x-shape` に沿って組み立てる。`item` があれば、見出しを除いた範囲を記録する。
+
+        `labeled` が偽なら、`x-heading` が無くても `**{title}**` のラベルを付けない。
+        """
         title = sub.title_or(key)
         heading = sub.heading
         shape = sub.shape
@@ -416,7 +434,7 @@ class _Builder:
             # 辞書だけの配列なので、要素はそのまま表の行になる
             self.table(mappings_of(value), sub, path)
         else:
-            self.plain(title, value, sub, path, content_level, labeled=not heading)
+            self.plain(title, value, sub, path, content_level, labeled=labeled and not heading)
         if item is not None:
             self.record(item, start)
 
@@ -521,6 +539,7 @@ class _Builder:
                         level + 1,
                         skip=[x_key] if x_key else [],
                         item_prefix=prefix,
+                        is_section=True,
                     )
                 elif not _is_empty(element):
                     self.blocks.append(self.text(element, str(index + 1)))
@@ -530,7 +549,14 @@ class _Builder:
             if _is_empty(child) or child_sub.hidden:
                 continue
             self.heading(child_sub.heading_or(key), level, f"{path}.{key}")
-            self.value(key, child, child_sub.without_heading(), f"{path}.{key}", level + 1)
+            self.value(
+                key,
+                child,
+                child_sub.without_heading(),
+                f"{path}.{key}",
+                level + 1,
+                labeled=False,
+            )
 
     def plain(
         self,
@@ -549,7 +575,7 @@ class _Builder:
             if not labeled:
                 self.blocks.append(text)
             # 複数行・ブロックで始まる値: ラベルを独立した行にし、値を次のブロックに配置する
-            elif "\n" in text or text.startswith(("```", "<!--")):
+            elif "\n" in text or BLOCK_START.match(text):
                 self.blocks.append(f"**{title}**")
                 self.blocks.append(text)
             else:
