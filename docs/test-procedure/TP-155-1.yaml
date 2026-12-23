@@ -133,7 +133,21 @@ layers:
     run_all: 未確定
   - id: TL-5
     name: 非機能要件テスト
-    run_all: 未確定
+    run_all: |-
+      ```bash
+      uv run pytest tests/nfr/ -v
+      ```
+    description: pytest で実行する。`dev-docs serve` を子プロセスで起動し、非機能要件の決定値以内に接続を受け付けるかを計測する。project-index は応答を返却しない偽物の HTTP サーバーにする。
+    prerequisites:
+      - '`127.0.0.1` の空きポートが使用できること（子プロセスと偽物の HTTP サーバーが待ち受ける）'
+      - 利用者の端末での起動の時間を測るため、手元で実行する
+    run_one:
+      label: ファイル
+      command: |-
+        ```bash
+        uv run pytest {非機能要件テストファイルパス} -v
+        ```
+    location: local
   - id: TL-6
     name: E2E テスト
     run_all: |-
