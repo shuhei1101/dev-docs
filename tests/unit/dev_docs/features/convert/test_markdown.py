@@ -23,6 +23,15 @@ CONTEXT = RenderContext(links={}, issue_url=None, path="rules/doc-1.yaml")
 HEAD = DiagramHead(title="図", scope="文書", updated="-")
 NO_SCHEMA = SchemaNode.of({})
 MARKDOWN_SCHEMA = SchemaNode.of({"contentMediaType": "text/markdown"})
+LINK_CONTEXT = RenderContext(
+    links={"a": DocumentLink(title="A", path="docs/a_1.yaml")},
+    issue_url=None,
+    path="docs/b.yaml",
+    source="sample",
+    image_ref="abc",
+    repository="o/r",
+    served_paths=frozenset({"docs/a_1.yaml"}),
+)
 
 ITEMS_SCHEMA: PlainDict = {
     "properties": {
@@ -1413,3 +1422,56 @@ def test_render_attributes_when_symbols() -> None:
     assert r"| 長い | \*\*/b/\*\*" + "あ" * 93 + "… |" in result
     assert "| 説明 | **重要** |" in result
     assert "\n\n\\*\\*/b/\\*\\*" + "あ" * 113 + "\n\n<!-- /row-detail -->" in result
+
+
+def test_render_table_when_link() -> None:
+    """リンクと画像を持つセル（正常系）。"""
+    # 準備
+    schema = SchemaNode.of({"properties": {"v": {}, "m": {"contentMediaType": "text/markdown"}}})
+    rows: list[PlainDict] = [
+        {"v": "[A_1](id:a)", "m": "[A](id:a) | <cmd>"},
+        {"v": ["[A](id:a)", "[A](id:a)"], "m": "![図](./x.png)"},
+        {"v": {"k": "[A](id:a)"}, "m": "[設定](../project-index.yaml)"},
+        {"v": "-", "m": "`[A](id:a)`"},
+    ]
+    # 実行
+    result = render_table(rows, schema, table_key="k", context=LINK_CONTEXT)
+    # 検証
+    assert (
+        "| [A\\_1](a_1.yaml) | [A](a_1.yaml) \\| \\<cmd> |\n"
+        "| [A](a_1.yaml)・[A](a_1.yaml)"
+        " | ![図](/_api/sources/sample/files/docs/x.png?ref=abc) |\n"
+        "| k: [A](a_1.yaml) | [設定](https://github.com/o/r/blob/abc/project-index.yaml) |\n"
+        "| - | `[A](id:a)` |\n"
+    ) in result
+
+
+def test_render_table_when_no_context() -> None:
+    """文脈の無い表のリンク（正常系）。"""
+    # 実行
+    result = render_table([{"v": "[A](id:a)"}], NO_SCHEMA, table_key="k")
+    # 検証
+    assert "| [A](id:a) |" in result
+
+
+def test_render_attributes_when_link() -> None:
+    """リンクと画像を持つ値（正常系）。"""
+    # 準備
+    long_link = "あ" * 95 + "[A](id:a)" + "い" * 16
+    long_url = "あ" * 90 + "https://example.com/a_b/c" + "、" + "い" * 14
+    # 実行
+    result = render_attributes(
+        [
+            ("短い", "[A](id:a) ![図](./x.png)", NO_SCHEMA),
+            ("リンク", long_link, NO_SCHEMA),
+            ("URL", long_url, NO_SCHEMA),
+        ],
+        LINK_CONTEXT,
+        HEAD,
+    )
+    # 検証
+    assert "| 短い | [A](a_1.yaml) ![図](/_api/sources/sample/files/docs/x.png?ref=abc) |" in result
+    assert "| リンク | " + "あ" * 95 + "[A](a_1.yaml)… |" in result
+    assert "| URL | " + "あ" * 90 + "https://example.com/a_b/c… |" in result
+    assert "\n\n" + "あ" * 95 + "[A](a_1.yaml)" + "い" * 16 + "\n\n<!-- /row-detail -->" in result
+    assert f"\n\n{long_url}\n\n<!-- /row-detail -->" in result

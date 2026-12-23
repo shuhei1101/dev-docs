@@ -457,7 +457,7 @@ functions:
     1. project-indexの呼び出し.配信元の設定の取得・配信元の表示の設定の取得・文書の詳細の取得（`request.path`、既定のブランチ）と、文書の一覧の取り出し（既定のブランチ）を同時に呼ぶ。文書が無ければ `DocumentNotFoundError`（`missing` に `path`）を送出する
     2. 文書が本文のファイルを持つか、文書の行が Markdownの本文なら `PreviewNotYamlError` を送出する
     3. 共通の YAML の読み込み（`load_yaml`、`file` は文書のファイルのパス）が `YamlLoadError` を送出したら、`markdown` を `None`、`conversion_error` を `reason` が `invalid_yaml`・`file`・`line`・`column` が `YamlLoadError` の値・`detail` が `YamlLoadError` の `reason` の `ConversionError` にして返却する。値がオブジェクトでないときも同じ `reason` で、位置を 1 行 1 列にする
-    4. 文書の値を読み込んだ値に置き換えた文書の詳細（`markdown`・`failure` は `None`）で、変換.描画する（`documents` は文書の一覧、`foreign` は読み込んだ値で文書の取得のリンク先の配信元の取得を呼んだ結果、`image_ref` は `None`）を呼び、文書の取得の手順 7 と同じく埋め込みの値を集めて変換.仕上げる の `markdown` を返却する。`fallback` は、元の文書の詳細が `markdown` を持つ（`converters[]` を指す行）とき `True`
+    4. 文書の値を読み込んだ値に置き換えた文書の詳細（`markdown`・`failure` は `None`）で、変換.描画する（`documents` は文書の一覧、`foreign` は読み込んだ値で文書の取得のリンク先の配信元の取得を呼んだ結果、`image_ref` は `None`）を呼び、文書の取得の手順 7 と同じく、埋め込みの値と、値が指すリンク先の配信元を集め、変換.埋め込みの描画の文脈（`image_ref` は `None`）を指定した変換.仕上げる の `markdown` を返却する。`fallback` は、元の文書の詳細が `markdown` を持つ（`converters[]` を指す行）とき `True`
     5. 配信元のファイルを参照・書き込みせず、結果を記録しない
   exceptions:
   - name: DocumentNotFoundError
@@ -508,6 +508,12 @@ functions:
     condition: '`content` の Markdown の文字列の値に `[P](id:plain/p1)` と `![x](./x.png)`'
     mock: project-indexの呼び出しを差し替える
     expected: '`markdown` に `[P](/plain/{p1 のパス})` と `![x](/_api/sources/sample/files/{文書のフォルダ}/x.png)`（`?ref=` が無い）がある'
+  - name: test_preview_document_when_embedded_link
+    case: 正常
+    summary: 埋め込みの値のリンクと画像
+    condition: '`content` の Markdown の文字列の値に `<!-- embed: data/rows.yaml#rows -->`、`data/rows.yaml` の `rows` のセルが `[P](id:plain/p1)` と `![x](./x.png)`'
+    mock: project-indexの呼び出しを差し替える
+    expected: '`markdown` の表のセルに `[P](/plain/{p1 のパス})` と `![x](/_api/sources/sample/files/data/x.png)`（`?ref=` が無い）がある'
 refs:
 - to: IF-155-10
   type: requires

@@ -20,6 +20,8 @@ class DiagramKinds(BaseModel):
     default_line: str
     # mdmark の設定の `map`（`kinds` はクラスごとの外観、`lines` は既定以外の線の外観）
     map: dict[str, dict[str, dict[str, str]]]
+    # Mermaid の矢印（`-.->` など）ごとの線の外観。設計書の辺の `line` に記載できる種類ではないため、`map` の `lines` と分ける
+    arrows: dict[str, dict[str, str]]
 
 
 def _violations(kinds: DiagramKinds) -> list[str]:
@@ -46,6 +48,10 @@ def _violations(kinds: DiagramKinds) -> list[str]:
     # 線の種類の既定が map の線にあるか（既定の線は補足の layout に入れない）
     if kinds.default_line in lines:
         violations.append(f"default_line の {kinds.default_line} が map の lines にある")
+    # 矢印が map の線にもあるか（どちらの外観か決まらない）
+    violations.extend(
+        f"arrows の {arrow} が map の lines にもある" for arrow in kinds.arrows if arrow in lines
+    )
     return violations
 
 
@@ -70,9 +76,12 @@ DIAGRAM_KINDS = load_diagram_kinds(DIAGRAM_KINDS_PATH)
 NODE_KINDS = DIAGRAM_KINDS.node_kinds
 # `kind` が無いノードと、`NODE_KINDS` に無い `kind` のノードの種類
 DEFAULT_NODE_KIND = DIAGRAM_KINDS.default_node_kind
-# mdmark の設定の `map`
-MDMARK_MAP = DIAGRAM_KINDS.map
+# mdmark の設定の `map`。`lines` は線の名前と矢印の両方を持つ
+MDMARK_MAP = {
+    **DIAGRAM_KINDS.map,
+    "lines": {**DIAGRAM_KINDS.map["lines"], **DIAGRAM_KINDS.arrows},
+}
 # `line` が無い辺と、`LINE_KINDS` に無い `line` の辺の種類
 DEFAULT_LINE = DIAGRAM_KINDS.default_line
 # 辺の `line` に記載できる線の種類。`DEFAULT_LINE` 以外は補足の `layout` の `line` に入れる
-LINE_KINDS = (DEFAULT_LINE, *MDMARK_MAP["lines"])
+LINE_KINDS = (DEFAULT_LINE, *DIAGRAM_KINDS.map["lines"])

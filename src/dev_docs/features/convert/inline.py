@@ -5,6 +5,7 @@ from __future__ import annotations
 import posixpath
 import re
 from collections.abc import Callable, Iterator, Sequence
+from dataclasses import replace
 from urllib.parse import quote, unquote
 
 from dev_docs.features.convert.decisions import DECISION_PAGE_PREFIX
@@ -67,6 +68,13 @@ LINE_MARK = re.compile(
 )
 # 本文の `[名前](id:{文書の ID})`・`[名前](id:{文書の ID}#{項目のパス})`
 ID_LINK = re.compile(r"\[(?P<name>[^\]]*)\]\(id:(?P<id>[^)#\s\0]+)(?:#(?P<item>[^)\0]+))?\)")
+# 長い値を途中で切らない範囲（id のリンク・リンクと画像・URL のリンク・自動でリンクになる文字列）
+LINK_SPAN = re.compile(
+    rf"{ID_LINK.pattern}"
+    r'|!?\[(?:\\.|[^\]\\])*\]\([^)\s\0]+(?:\s+"[^"]*")?\)'
+    rf"|<https?://[^\s<>]+>|{AUTO_LINK}",
+    re.S | re.I,
+)
 # 本文の `![{代替テキスト}]({パス})` の画像。後ろの `"{タイトル}"` はそのまま残す
 IMAGE_LINK = re.compile(r'!\[(?P<alt>[^\]]*)\]\((?P<path>[^)\s\0]+)(?P<rest>(?:\s+"[^"]*")?)\)')
 # 本文の `[{文字}]({パス})` のリンク（画像を除く）。文字はエスケープした `[`・`]` を含め、後ろの `"{タイトル}"` はそのまま残す
@@ -336,18 +344,31 @@ def rewrite_images(text: str, context: RenderContext) -> str:
     return _outside_code(text, lambda part: IMAGE_LINK.sub(replace, part))
 
 
-def _github_url(path: str, ref: str, context: RenderContext) -> str | None:
-    """配信している文書を指さない相対リンクのパスを GitHub の URL にする（書き換えないリンクは `None`）。"""
+def _split_suffix(path: str) -> tuple[str, str]:
+    """リンクのパスを、対象と後ろ（`#`・`?` 以降）に分ける。"""
+    split = PATH_SUFFIX.search(path)
+    return (path[: split.start()], path[split.start() :]) if split else (path, "")
+
+
+def _resolve_link(path: str, base: str) -> str | None:
+    """相対リンクのパスを、`base` のファイルのフォルダを基準に配信元の直下からのパスにする（書き換えないリンクは `None`）。"""
     if URL_SCHEME.match(path) or path.startswith(("/", "#")):
         return None
-    # 対象と後ろ（`#`・`?` 以降）に分け、後ろは URL の末尾にそのまま残す
-    split = PATH_SUFFIX.search(path)
-    target, suffix = (path[: split.start()], path[split.start() :]) if split else (path, "")
-    folder = posixpath.dirname(context.path)
-    resolved = posixpath.normpath(posixpath.join(folder, unquote(target)))
+    target, _ = _split_suffix(path)
+    resolved = posixpath.normpath(posixpath.join(posixpath.dirname(base), unquote(target)))
     # 配信元のフォルダの外へ出るパスは書き換えない
     if resolved == ".." or resolved.startswith("../"):
         return None
+    return resolved
+
+
+def _github_url(path: str, ref: str, context: RenderContext) -> str | None:
+    """配信している文書を指さない相対リンクのパスを GitHub の URL にする（書き換えないリンクは `None`）。"""
+    resolved = _resolve_link(path, context.path)
+    if resolved is None:
+        return None
+    # 後ろ（`#`・`?` 以降）は URL の末尾にそのまま残す
+    target, suffix = _split_suffix(path)
     # 配信している文書と、検討事項のリンクの書き換えが作るリンクは画面で開くため書き換えない
     if resolved in context.served_paths or resolved.startswith(DECISION_PAGE_PREFIX):
         return None
@@ -380,6 +401,41 @@ def rewrite_links(text: str, context: RenderContext) -> str:
     """Markdown の id のリンク・相対パスの画像・配信していない先へのリンクを、画面で開ける URL に書き換える。"""
     text = _outside_code(text, lambda part: _link_ids(part, context))
     return rewrite_unserved_links(rewrite_images(text, context), context)
+
+
+def rewrite_embedded_links(text: str, context: RenderContext, path: str) -> str:
+    """埋め込む値のリンクと画像を、値を持つファイル `path` を基準に解決し、`context` の文書から開ける URL に書き換える。"""
+    value_context = replace(context, path=path)
+    text = rewrite_unserved_links(rewrite_images(text, value_context), value_context)
+    folder = posixpath.dirname(context.path) or "."
+
+    def rebase(match: re.Match[str]) -> str:
+        """配信している文書を指す相対リンクを、`context` の文書のフォルダからの相対パスにする。"""
+        resolved = _resolve_link(match.group("path"), path)
+        if resolved is None or resolved not in context.served_paths:
+            return match.group(0)
+        _, suffix = _split_suffix(match.group("path"))
+        relative = quote(posixpath.relpath(resolved, folder), safe="/")
+        return f"[{match.group('text')}]({relative}{suffix}{match.group('rest')})"
+
+    text = _outside_code(text, lambda part: RELATIVE_LINK.sub(rebase, part))
+    # id のリンクを後に書き換える（先にかけると、`context` の文書からの相対パスを `path` を基準に解決し直す）
+    return _outside_code(text, lambda part: _link_ids(part, context))
+
+
+def _extend(cut: int, spans: Iterator[re.Match[str]]) -> int:
+    """`cut` が途中になる範囲があれば、切る位置をその終わりにする。"""
+    return next((span.end() for span in spans if span.start() < cut < span.end()), cut)
+
+
+def cut_text(text: str, limit: int) -> str:
+    """1 行の先頭の `limit` 文字を、リンク・画像・行内のコードの途中で切らずに取り出す。"""
+    if len(text) <= limit:
+        return text
+    cut = _extend(limit, INLINE_CODE.finditer(text))
+    # 行内のコードの中の記載をリンクとして扱わないように、位置を変えずに置き換える
+    masked = INLINE_CODE.sub(lambda code: CODE_MASK * len(code.group(0)), text)
+    return text[: _extend(cut, LINK_SPAN.finditer(masked))]
 
 
 def _escape(text: str) -> str:

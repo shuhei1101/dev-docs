@@ -840,3 +840,106 @@ def test_get_document_when_item_anchors(
     response = _get(make_handlers(), "docs/a")
     # 検証
     assert response.item_anchors == {"step-01": "手順"}
+
+
+def test_collect_foreign_sources_when_known(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """取得済みの配信元を除く（正常系）。"""
+    # 準備
+    fake_index.sources = [
+        {"id": "sample", "status": "serving"},
+        {"id": "plain", "status": "serving"},
+        {"id": "other", "status": "serving"},
+    ]
+    _serve_other(fake_index, "plain", [doc_json("p1", "docs/p1.yaml")])
+    _serve_other(fake_index, "other", [doc_json("o1", "docs/o1.yaml")])
+    handlers = make_handlers()
+    # 実行
+    known_only = asyncio.run(
+        collect_foreign_sources(handlers, "sample", "[P](id:plain/p1)", known={"plain"})
+    )
+    requests_for_known = list(fake_index.requests)
+    mixed = asyncio.run(
+        collect_foreign_sources(
+            handlers, "sample", "[P](id:plain/p1) と [O](id:other/o1)", known={"plain"}
+        )
+    )
+    # 検証
+    assert known_only == {}
+    assert requests_for_known == []
+    assert list(mixed) == ["other"]
+
+
+def test_get_document_when_embedded_link(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """埋め込みの値の別の配信元へのリンクと画像（正常系）。"""
+    # 準備
+    fake_index.sources = [
+        {"id": "sample", "status": "serving"},
+        {"id": "plain", "status": "serving"},
+    ]
+    document = doc_json(
+        "m",
+        "docs/m.yaml",
+        body_path="guide/a.md",
+        body="# M\n\n<!-- embed: data/rows.yaml#rows -->\n",
+    )
+    fake_index.configs["sample"] = config_json("sample")
+    fake_index.docs["sample"] = {None: [document], COMMIT: [document], "main": [document]}
+    fake_index.details["sample", "data/rows.yaml"] = {
+        "document": doc_json(
+            "rows",
+            "data/rows.yaml",
+            data={"rows": [{"link": "[P](id:plain/p1)", "image": "![x](./x.png)"}]},
+        )
+    }
+    plain_document = doc_json("p1", "docs/p1.yaml")
+    fake_index.configs["plain"] = config_json("plain")
+    fake_index.docs["plain"] = {None: [plain_document], COMMIT: [plain_document]}
+    fake_index.refs_results = _refs("main", {"main": COMMIT})
+    # 実行
+    response = _get(make_handlers(), "guide/a.md", ref="main")
+    # 検証
+    assert response.markdown is not None
+    assert (
+        "| [P](/plain/docs/p1.yaml)"
+        f" | ![x](/_api/sources/sample/files/data/x.png?ref={COMMIT}) |" in response.markdown
+    )
+
+
+def test_get_document_when_embedded_link_editable(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """埋め込みの値を含む項目の範囲（正常系）。"""
+    # 準備
+    _serve_editable(fake_index)
+    schema: PlainDict = {
+        "title": "rule",
+        "type": "object",
+        "properties": {
+            "name": {"type": "string"},
+            "body": {"type": "string", "title": "本文", "contentMediaType": "text/markdown"},
+        },
+    }
+    document = doc_json(
+        "a",
+        "docs/a.yaml",
+        data={"id": "a", "name": "A", "body": "<!-- embed: data/rows.yaml#rows -->"},
+    )
+    fake_index.configs["sample"] = config_json(
+        "sample", documents=[{"id": "rules", "paths": ["docs/*.yaml"], "schema": schema}]
+    )
+    fake_index.docs["sample"] = {None: [document], HEAD_COMMIT: [document]}
+    fake_index.details["sample", "data/rows.yaml"] = {
+        "document": doc_json("rows", "data/rows.yaml", data={"rows": [{"link": "[A](id:a)"}]})
+    }
+    # 実行
+    response = _get(make_handlers(), "docs/a")
+    # 検証
+    assert response.markdown is not None
+    assert response.edit is not None
+    block = next(block for block in response.edit.blocks if block.path == "body")
+    assert "| [A](a.yaml) |" in block.markdown
+    assert block.markdown in response.markdown

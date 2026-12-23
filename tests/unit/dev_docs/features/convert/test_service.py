@@ -4,7 +4,12 @@ from collections.abc import Callable
 from typing import cast
 
 from dev_docs.features.convert.service import ConvertService
-from dev_docs.features.convert.types import ConvertFailure, ForeignSource
+from dev_docs.features.convert.types import (
+    ConvertFailure,
+    DocumentLink,
+    ForeignSource,
+    RenderContext,
+)
 from dev_docs.integrations.project_index.types import (
     DocumentDetail,
     DocumentRow,
@@ -47,6 +52,9 @@ RECORD_SCHEMA: PlainDict = {
         "summary": {"type": "string"},
     }
 }
+
+# 埋め込みの値にリンクの無い文書の描画の文脈
+EMBED_CONTEXT = RenderContext(links={}, issue_url=None, path="rules/doc-1.yaml")
 
 
 def _view(
@@ -452,7 +460,7 @@ def test_convert_service_finish() -> None:
         "段落\n\n| b |\n| --- |\n| 2 |\n"
     )
     # 実行
-    result = ConvertService().finish(markdown, "sample", {})
+    result = ConvertService().finish(markdown, "sample", {}, context=EMBED_CONTEXT)
     # 検証
     assert "dev-docs-table" not in result.markdown
     assert result.table_keys == ["sample:items", "sample:table[1]"]
@@ -467,7 +475,7 @@ def test_convert_service_finish_when_table_marker() -> None:
         "| a |\n| --- |\n| 1 |\n<!-- /table -->\n"
     )
     # 実行
-    result = ConvertService().finish(markdown, "sample", {})
+    result = ConvertService().finish(markdown, "sample", {}, context=EMBED_CONTEXT)
     # 検証
     assert result.table_keys == ["sample:items"]
 
@@ -478,11 +486,78 @@ def test_convert_service_finish_when_embed() -> None:
     markdown = "<!-- embed: data/list.yaml#items -->\n"
     embedded = {"data/list.yaml": {"items": [{"id": "a"}, {"id": "b"}]}}
     # 実行
-    result = ConvertService().finish(markdown, "sample", embedded)
+    result = ConvertService().finish(markdown, "sample", embedded, context=EMBED_CONTEXT)
     # 検証
     assert "| a |" in result.markdown
     assert "| b |" in result.markdown
     assert "embed:data/list.yaml#items" in result.table_keys
+
+
+def _notes_b(make_document: Callable[..., IndexedDocument]) -> IndexedDocument:
+    """本文のファイルが `notes/b.md` の文書を作る。"""
+    return make_document(
+        id="b",
+        path="notes/files.yaml",
+        body_path="notes/b.md",
+        body="# B\n",
+        data={"path": "b.md"},
+        metadata={"id": "b", "name": "B"},
+    )
+
+
+def test_convert_service_finish_when_embed_link(
+    make_view: Callable[..., SourceView], make_document: Callable[..., IndexedDocument]
+) -> None:
+    """埋め込んだ値のリンク（正常系）。"""
+    # 準備
+    document = _notes_b(make_document)
+    target = make_document(
+        id="a", path="docs/a.yaml", data={"name": "A"}, metadata={"id": "a", "name": "A"}
+    )
+    service = ConvertService()
+    context = service.embed_context(
+        make_view(), document, [document, target], foreign={}, image_ref=None
+    )
+    embedded = {"data/list.yaml": {"items": [{"v": "[A](id:a)"}]}}
+    # 実行
+    result = service.finish(
+        "<!-- embed: data/list.yaml#items -->\n", "sample", embedded, context=context
+    )
+    # 検証
+    assert "| [A](../docs/a.yaml) |" in result.markdown
+
+
+def test_convert_service_embed_context(
+    make_view: Callable[..., SourceView], make_document: Callable[..., IndexedDocument]
+) -> None:
+    """Markdown の本文の文書（正常系）。"""
+    # 準備
+    document = _notes_b(make_document)
+    target = make_document(
+        id="a", path="docs/a.yaml", data={"name": "A"}, metadata={"id": "a", "name": "A"}
+    )
+    foreign_document = make_document(
+        id="p1",
+        source_id="plain",
+        path="docs/p1.yaml",
+        data={"name": "P1"},
+        metadata={"id": "p1", "name": "P1"},
+    )
+    foreign = {"plain": ForeignSource(view=make_view(id="plain"), documents=[foreign_document])}
+    # 実行
+    result = ConvertService().embed_context(
+        make_view(github_repository="o/r"),
+        document,
+        [document, target],
+        foreign=foreign,
+        image_ref="abc",
+    )
+    # 検証
+    assert result.path == "notes/b.md"
+    assert result.links["a"] == DocumentLink(title="A", path="docs/a.yaml", converted=False)
+    assert result.foreign_links["plain"]["p1"].path == "docs/p1.yaml"
+    assert {"docs/a.yaml", "notes/b.md"} <= result.served_paths
+    assert (result.repository, result.image_ref) == ("o/r", "abc")
 
 
 def test_convert_service_item_anchors(

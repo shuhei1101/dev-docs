@@ -15,11 +15,13 @@ from dev_docs.features.convert.decisions import DECISIONS_KEY
 from dev_docs.features.convert.diagrams import er_table_titles, render_diagram
 from dev_docs.features.convert.headings import list_headings
 from dev_docs.features.convert.inline import (
+    cut_text,
     escape_angle_brackets,
     escape_format_marks,
     link_decisions,
     link_reference,
     link_target,
+    rewrite_links,
     rewrite_text,
 )
 from dev_docs.features.convert.schema_node import SchemaNode
@@ -91,6 +93,13 @@ def _escape_cell(text: str, *, is_markdown: bool = False) -> str:
     return escaped.replace("|", "\\|").replace("\n", "<br>")
 
 
+def _cell_text(text: str, context: RenderContext | None, *, is_markdown: bool) -> str:
+    """セルの文字列のリンクと画像を書き換えてからエスケープする（文脈が無ければ書き換えない）。"""
+    # リンクを書き換えた後にエスケープする（先にかけると、`id:` の項目のパスに `\` が入ってリンク先を特定できない）
+    rewritten = text if context is None else rewrite_links(text, context)
+    return _escape_cell(rewritten, is_markdown=is_markdown)
+
+
 def _foreign_key(reference: str, context: RenderContext | None) -> str:
     """外部キーの `{分類}/{テーブル}.{カラム}` を、参照先のテーブルへのリンクにする（見つからなければ文字のまま）。"""
     if context is None:
@@ -118,7 +127,7 @@ def _object_cell(value: PlainMapping, context: RenderContext | None, node: Schem
     if isinstance(table, str):
         return _foreign_key(table, context)
     return OBJECT_JOINER.join(
-        f"{_escape_cell(key)}: {_escape_cell(_scalar(item), is_markdown=node.child(key).is_markdown)}"
+        f"{_escape_cell(key)}: {_cell_text(_scalar(item), context, is_markdown=node.child(key).is_markdown)}"
         for key, item in value.items()
     )
 
@@ -138,7 +147,7 @@ def _cell(value: PlainValue, context: RenderContext | None, node: SchemaNode) ->
         link = link_reference(value, context)
         if link is not None:
             return link
-    return _escape_cell(_scalar(value), is_markdown=node.is_markdown)
+    return _cell_text(_scalar(value), context, is_markdown=node.is_markdown)
 
 
 def _table_marker(args: PlainMapping) -> str:
@@ -220,14 +229,14 @@ def render_attributes(
         link = link_reference(text, context) if isinstance(value, str) else None
         # 長い値・複数行の値: セルは最初の行の先頭だけにし、全文は行の詳細に配置する
         if link is None and (len(text) > LONG_VALUE_CHARS or "\n" in text):
-            first_line = text.splitlines()[0][:LONG_VALUE_CHARS]
-            cell = f"{_escape_cell(first_line, is_markdown=is_markdown)}…"
+            first_line = cut_text(text.splitlines()[0], LONG_VALUE_CHARS)
+            cell = f"{_cell_text(first_line, context, is_markdown=is_markdown)}…"
             details.append(
                 f"<!-- row-detail: {json.dumps({'at': position})} -->\n\n"
                 f"{rewrite_text(text, context, head, is_markdown=is_markdown)}\n\n<!-- /row-detail -->"
             )
         else:
-            cell = link if link is not None else _escape_cell(text, is_markdown=is_markdown)
+            cell = link if link is not None else _cell_text(text, context, is_markdown=is_markdown)
         rows.append(f"| {_escape_cell(name)} | {cell} |")
     table = "\n".join(
         [
