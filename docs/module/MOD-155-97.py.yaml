@@ -5,19 +5,19 @@ test_files:
   - tests/unit/dev_docs/features/convert/test_markdown.py
 diagrams:
   - name: 全体
-    diagram: |-
+    diagram: |
       classDiagram
         direction TD
         変換 ..> スキーマ駆動の変換 : converter が無い
-        変換 ..> 項目の見出し : 描画の文脈のアンカーの引き方
-        変換 ..> 見出しのアンカーの一覧 : 描画の文脈のアンカーの引き方
-        見出しのアンカーの一覧 ..> 見出しのアンカー
         スキーマ駆動の変換 ..> 表の組み立て
         スキーマ駆動の変換 ..> 属性の表の組み立て
         スキーマ駆動の変換 ..> 図の組み立て
         スキーマ駆動の変換 ..> テーブルの論理名の引き方
         スキーマ駆動の変換 ..> 本文の書き換え
         表の組み立て ..> 参照のリンク
+        表の組み立て ..> 本文のリンクと画像の書き換え
+        属性の表の組み立て ..> 本文のリンクと画像の書き換え
+        属性の表の組み立て ..> 長い値の切り出し
         スキーマ駆動の変換 ..> 書式の記号のエスケープ
         表の組み立て ..> 書式の記号のエスケープ
         属性の表の組み立て ..> 書式の記号のエスケープ
@@ -43,6 +43,12 @@ diagrams:
         class 本文の書き換え {
           <<function>>
         }
+        class 本文のリンクと画像の書き換え {
+          <<function>>
+        }
+        class 長い値の切り出し {
+          <<function>>
+        }
         class 参照のリンク {
           <<function>>
         }
@@ -55,6 +61,29 @@ diagrams:
         class 埋め込みの展開 {
           <<function>>
         }
+        class テーブルの論理名の引き方 {
+          <<function>>
+        }
+        click 変換 href "id:MOD-155-99#classes[ConvertService]"
+        click 図の組み立て href "id:MOD-155-93#functions[render_diagram]"
+        click テーブルの論理名の引き方 href "id:MOD-155-93#functions[er_table_titles]"
+        click 本文の書き換え href "id:MOD-155-96#functions[rewrite_text]"
+        click 本文のリンクと画像の書き換え href "id:MOD-155-96#functions[rewrite_links]"
+        click 長い値の切り出し href "id:MOD-155-96#functions[cut_text]"
+        click 参照のリンク href "id:MOD-155-96#functions[link_reference]"
+        click 書式の記号のエスケープ href "id:MOD-155-96#functions[escape_format_marks]"
+        click 山括弧のエスケープ href "id:MOD-155-96#functions[escape_angle_brackets]"
+        click 埋め込みの展開 href "id:MOD-155-94#functions[expand_embeds]"
+  - name: 見出しのアンカー
+    diagram: |-
+      classDiagram
+        direction TD
+        変換 ..> 項目の見出し : 描画の文脈のアンカーの引き方
+        変換 ..> 見出しのアンカーの一覧 : 描画の文脈のアンカーの引き方
+        見出しのアンカーの一覧 ..> 見出しのアンカー
+        class 変換 {
+          +描画する(配信元, 文書の詳細, 文書) str
+        }
         class 項目の見出し {
           <<function>>
         }
@@ -64,17 +93,7 @@ diagrams:
         class 見出しのアンカー {
           <<function>>
         }
-        class テーブルの論理名の引き方 {
-          <<function>>
-        }
         click 変換 href "id:MOD-155-99#classes[ConvertService]"
-        click 図の組み立て href "id:MOD-155-93#functions[render_diagram]"
-        click テーブルの論理名の引き方 href "id:MOD-155-93#functions[er_table_titles]"
-        click 本文の書き換え href "id:MOD-155-96#functions[rewrite_text]"
-        click 参照のリンク href "id:MOD-155-96#functions[link_reference]"
-        click 書式の記号のエスケープ href "id:MOD-155-96#functions[escape_format_marks]"
-        click 山括弧のエスケープ href "id:MOD-155-96#functions[escape_angle_brackets]"
-        click 埋め込みの展開 href "id:MOD-155-94#functions[expand_embeds]"
         click 見出しのアンカー href "id:MOD-155-96#functions[heading_anchor]"
 constants:
   - name: MAX_HEADING_LEVEL
@@ -105,7 +124,7 @@ constants:
     title: 長い値の文字数
     container: features/convert/markdown.py
     usecase: 文書の取得
-    summary: '「項目 / 値」の表で、これを超える値と改行を含む値は行の詳細（`<!-- row-detail: {"at": 行の位置} -->`）に入れる'
+    summary: '「項目 / 値」の表で、これを超える値と改行を含む値は行の詳細（`<!-- row-detail: {"at": 行の位置} -->`）に入れる。セルに配置する先頭部分の文字数にも使用する'
     value: '100'
   - name: WIDE_KEYS
     title: 幅を広く取る列のキー
@@ -473,7 +492,7 @@ functions:
         required: false
         default: None
         passing: keyword
-        description: 参照のリンクの参照先と、表のキーのマーカーを出力するか。`None`（埋め込みの展開）なら参照のリンクを張らず、表のキーのマーカーを出力する
+        description: リンクと画像の書き換えの参照先と、表のキーのマーカーを出力するか。`None`（埋め込みの展開）なら、参照のリンクを張らず、リンクと画像を書き換えず、表のキーのマーカーを出力する
       - name: closed
         title: 閉じる
         type: bool
@@ -500,7 +519,7 @@ functions:
       description: '表のキーのマーカー（文脈の `table_key_markers` が `False` なら無し）と、`<!-- table: {"kind": "data", …} -->` で囲んだ表'
     process: |-
       1. 列をスキーマの `properties` の順に決める（要素のどれも値を持たない列と、スキーマに `x-hidden: true` を持つ列は除く）。`first` が列にあれば先頭へ移す
-      2. セルは、真偽の値は `CHECK_MARK` か空、参照のリンクに該当する文字列はリンク、それ以外のスカラーは、列の定義（リストの要素は `element`、オブジェクトの子は `child`）が `is_markdown` なら山括弧のエスケープ、それ以外は書式の記号のエスケープにかけてから `|` をエスケープし、改行を `<br>` にした文字列、文字列のリストは `・` で繋ぐ（列のキーが `DECISIONS_KEY` のリストは、先に検討事項のリンクにかける）。`table` を持つオブジェクト（外部キー）は、`table` の値を最後の `.` でテーブルとカラムに分け、テーブルが `{分類}/{テーブル}` なら同じフォルダの `{分類}.yaml` の文書へのリンク、そうでなければ、テーブル名を `table_titles` で論理名にし（該当しなければテーブル名のまま）、`anchors` でその論理名から取得したアンカーへのリンク（リンクの文字は書式の記号のエスケープにかける。どちらも取得できなければリンクにせず、値をスカラーと同じくエスケープする）、それ以外のオブジェクトはキー（書式の記号のエスケープにかける）と、スカラーと同じくエスケープした値の `{キー}: {値}` を `、` で繋ぎ、オブジェクトのリストは要素ごとのセルを `<br>` で繋ぐ
+      2. セルは、真偽の値は `CHECK_MARK` か空、参照のリンクに該当する文字列はリンク、それ以外のスカラーは、文脈があれば本文のリンクと画像の書き換えにかけた後に、列の定義（リストの要素は `element`、オブジェクトの子は `child`）が `is_markdown` なら山括弧のエスケープ、それ以外は書式の記号のエスケープにかけてから `|` をエスケープし、改行を `<br>` にした文字列（エスケープより後に書き換えると、`id:` の項目のパスに `\` が入り、リンク先を特定できない）、文字列のリストは `・` で繋ぐ（列のキーが `DECISIONS_KEY` のリストは、先に検討事項のリンクにかける）。`table` を持つオブジェクト（外部キー）は、`table` の値を最後の `.` でテーブルとカラムに分け、テーブルが `{分類}/{テーブル}` なら同じフォルダの `{分類}.yaml` の文書へのリンク、そうでなければ、テーブル名を `table_titles` で論理名にし（該当しなければテーブル名のまま）、`anchors` でその論理名から取得したアンカーへのリンク（リンクの文字は書式の記号のエスケープにかける。どちらも取得できなければリンクにせず、値をスカラーと同じくエスケープする）、それ以外のオブジェクトはキー（書式の記号のエスケープにかける）と、スカラーと同じく書き換えてエスケープした値の `{キー}: {値}` を `、` で繋ぎ、オブジェクトのリストは要素ごとのセルを `<br>` で繋ぐ
       3. 表のマーカーの引数は、`{"kind": "data"}` に、`closed` なら `"collapse": {"open": false}`、隠す列と `WIDE_KEYS` の列があれば `"columns"` に列名ごとの `{"hidden": true}`・`{"width": {"mode": "nowrap"}}`（同じ列は 1 つのオブジェクトにまとめる）を加えた JSON を、`json.dumps(..., ensure_ascii=False)` の 1 行で記載する
       4. `<!-- dev-docs-table: {table_key} -->`・表のマーカー・見出しの行・区切りの行・データの行・`<!-- /table -->` の順に配置して返却する。文脈の `table_key_markers` が `False` なら、`<!-- dev-docs-table: {table_key} -->` の行を配置しない
     unit_tests:
@@ -582,6 +601,18 @@ functions:
         condition: '宣言の無い列に `re:\|\s*x$`、`__a__` と `*` の文字列のリスト、`-`、`{a_: __b__}` のオブジェクト、`contentMediaType: text/markdown` の列に `**重要**` を持つ行'
         mock: なし
         expected: '`re:\\\|\\s\*x$`・`\_\_a\_\_・\*`・`-`・`a\_: \_\_b\_\_`・`**重要**` のセルになる'
+      - name: test_render_table_when_link
+        case: 正常
+        summary: リンクと画像を持つセル
+        condition: '宣言の無い列に `[A_1](id:a)`、`contentMediaType: text/markdown` の列に `[A](id:a) \| <cmd>`・`![図](./x.png)`・`[設定](../project-index.yaml)`・行内のコードの `[A](id:a)`、文字列のリストの列に `[A](id:a)` を 2 つ、オブジェクトの列に `{k: "[A](id:a)"}` を持つ行。文脈は `links`・`served_paths` に `a`（パス `docs/a_1.yaml`）、`path` が `docs/b.yaml`、`source` が `sample`、`repository` が `o/r`、`image_ref` が `abc`'
+        mock: なし
+        expected: '`[A\_1](a_1.yaml)`・`[A](a_1.yaml)`・`![図](/_api/sources/sample/files/docs/x.png?ref=abc)`・`[設定](https://github.com/o/r/blob/abc/project-index.yaml)`・`k: [A](a_1.yaml)` のセルになり、`<cmd>` は `\<cmd>`、行内のコードの中は変わらない'
+      - name: test_render_table_when_no_context
+        case: 正常
+        summary: 文脈の無い表のリンク
+        condition: '`context` を省き、`[A](id:a)` の行'
+        mock: なし
+        expected: '`[A](id:a)` のセル'
   - name: render_attributes
     title: 属性の表の組み立て
     kind: 関数
@@ -614,8 +645,8 @@ functions:
       type: str
       description: '`<!-- table: {"kind": "plain"} -->` で囲んだ表と、長い値の行の詳細'
     process: |-
-      1. 列名を `項目`・`値` にし、組ごとに 1 行を配置する。真偽の値は `CHECK_MARK` か空、参照のリンクに該当する値はリンク、それ以外の値は、組の定義に沿って表の組み立てのスカラーのセルと同じくエスケープした文字列にする。項目の名前は書式の記号のエスケープにかける
-      2. `LONG_VALUE_CHARS` を超える値と改行を含む値は、セルに最初の行の先頭 `LONG_VALUE_CHARS` 文字（切り出した後にエスケープする）と `…` を配置し、表の後ろの `<!-- row-detail: {"at": 行の位置} -->` 〜 `<!-- /row-detail -->` に本文の書き換えにかけた値を配置する
+      1. 列名を `項目`・`値` にし、組ごとに 1 行を配置する。真偽の値は `CHECK_MARK` か空、参照のリンクに該当する値はリンク、それ以外の値は、組の定義に沿って表の組み立てのスカラーのセルと同じく、リンクと画像を書き換えてからエスケープした文字列にする。項目の名前は書式の記号のエスケープにかける
+      2. `LONG_VALUE_CHARS` を超える値と改行を含む値は、セルに、最初の行を長い値の切り出し（`LONG_VALUE_CHARS`）にかけて 1 と同じく書き換えとエスケープをした文字列と `…` を配置し、表の後ろの `<!-- row-detail: {"at": 行の位置} -->` 〜 `<!-- /row-detail -->` に本文の書き換えにかけた値を配置する
     unit_tests:
       - name: test_render_attributes
         case: 正常
@@ -641,6 +672,12 @@ functions:
         condition: '宣言の無い `**/a/**`、宣言の無い、先頭が `**/b/**` の 120 文字の値、`contentMediaType: text/markdown` の `**重要**`'
         mock: なし
         expected: セルが `\*\*/a/\*\*`・`\*\*/b/\*\*` で始まり `…` で終わる文字列・`**重要**` になり、行の詳細の全文も `\*\*/b/\*\*` で始まる
+      - name: test_render_attributes_when_link
+        case: 正常
+        summary: リンクと画像を持つ値
+        condition: '`[A](id:a)` と `![図](./x.png)` を持つ短い値、100 文字目をまたぐ `[A](id:a)` を持つ 120 文字の値、100 文字目をまたぐ `https://example.com/a_b/c` を持つ 130 文字の値。文脈は `test_render_table_when_link` と同じ'
+        mock: なし
+        expected: 短い値のセルに `[A](a_1.yaml)` と書き換えた画像の URL がある。長い値のセルが `[A](a_1.yaml)…` と `https://example.com/a_b/c…` で終わり、行の詳細に全文がある
   - name: heading_anchors
     title: 見出しのアンカーの一覧
     kind: 関数
@@ -736,8 +773,11 @@ tags:
   - name: topic:スキーマ
   - name: topic:表
   - name: topic:文字列
+  - name: topic:リンク
+  - name: topic:画像
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `_cell_text`（リンクを書き換えてエスケープしたセルの文字列） | セル・エスケープ・リンク・`_cell`・`_escape_cell` | `_escape_cell`（セルのエスケープ）、`rewrite_links`（本文のリンクと画像の書き換え） | 別途新規作成し、2 つを順に呼ぶ。`_cell`・`_object_cell`・`render_attributes` が同じ順で使用する。`_escape_cell` は、リンクを持たない項目の名前・キーと、外部キーにも使用するため広げない |
     | `BLOCK_START`（値の先頭が Markdown のブロック記法かを判定する正規表現） | ブロックで始まる・箇条書き・行頭・`re.compile`・`startswith` | このファイルにある `_Builder.plain` の直書き（囲みのコードブロックか `<!--` で始まるか）、`FENCE`（コードブロックの囲み行）、`ATX_HEADING`（見出し行）、inline.py の `STEP_LINE`（番号付き手順の行） | 既存を広げる。直書きを定数にして対象の記法を加える。`FENCE`・`ATX_HEADING`・`STEP_LINE` は記法 1 種類の行を取り出すもので、記法の種類を問わない判定とは意味が違うためまとめない |

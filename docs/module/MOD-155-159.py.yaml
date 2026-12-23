@@ -162,14 +162,14 @@ functions:
          - `path` があれば文書のページの特定。無ければ project-indexの呼び出し.文書の詳細の取得（`path` を拡張子を付けずに指定し、`ref`）を呼び、`failure` の `reason` が `invalid_yaml` なら、`markdown` を `None`、`conversion_error` をその `IndexFailure` と同じフィールドの `ConversionError`、`name` を `path`、`kind_title` を `view.documents` の `IndexFailure.kind` の行の文書の行の名前（行が無ければ `IndexFailure.kind`）にして 8 へ進む。それ以外か `DocumentNotFoundError` なら `DocumentNotFoundError`（`missing` に `path`）
       5. project-indexの呼び出し.文書の詳細の取得（文書の `path`・`ref`（`settings_task` を作ったときは `refs_task` の `defaultRef` の行の `commit`）。管理用の YAML の行の文書は `document_id` に文書の ID を指定する）と、`view.decision_folders` があれば project-indexの呼び出し.検討事項の一覧の取得 を同時に呼ぶ
       6. 変換.描画する を `asyncio.to_thread` で呼ぶ（`item_ranges` は空のリスト。`documents` は `listed.documents`、`linkable` は検討事項の一覧の `linkable`、無ければ空。`foreign` は文書の値と文書の詳細の `markdown`（変換スクリプトの出力。スクリプトが値から組み立てた `id:` のリンクを含む）のリストでリンク先の配信元の取得を呼んだ結果。`image_ref` は `view.git` なら文書の取得に使用したリビジョンを解決した commit（解決できなければ指したリビジョン）、そうでなければ `None`）。`ConvertFailure` なら `markdown` を `None`、`conversion_error` を同じフィールドの `ConversionError` にして 8 へ進む
-      7. 埋め込みのパスの取り出しのパスごとに project-indexの呼び出し.文書の詳細の取得（`ref`）を同時に呼び、値（文書が無い・`DocumentNotFoundError` のときは `None`）を集めて、変換.仕上げる で `markdown` と `table_keys` を作る。続けて 変換.項目の見出し を `asyncio.to_thread` で呼び、`item_anchors` にする
+      7. 埋め込みのパスの取り出しのパスごとに project-indexの呼び出し.文書の詳細の取得（`ref`）を同時に呼び、値（文書が無い・`DocumentNotFoundError` のときは `None`）を集める。集めた値でリンク先の配信元の取得（`known` は手順 6 の `foreign` のキー）を呼び、結果に手順 6 の `foreign` を合わせて、変換.埋め込みの描画の文脈（文書の詳細の文書・`listed.documents`・手順 6 と同じ `image_ref`）を作る。変換.仕上げる で `markdown` と `table_keys` を作り、手順 6 の `item_ranges` の Markdown も同じ値と文脈で仕上げる。文脈の作成と仕上げるは `asyncio.to_thread` で呼ぶ。続けて 変換.項目の見出し を `asyncio.to_thread` で呼び、`item_anchors` にする
       8. `diff_ref` があり `view.git` なら、文書の一覧の取り出し（`diff_ref`・手順 1 の `refs_task`・`view_task`）で比較元の文書を取り、`diff` を `DocumentDiff(base=diff_ref, ...)` にする。Git 管理外は `diff` を `None` にする
          - `change` は、比較元に同じ ID の文書が無ければ `added`、`version` が違えば `modified`、同じなら `None`
          - `changed_items` は、`change` が `modified` のとき比較元の同じ ID の文書の `data` と比べた変わったキー（`ignore` は `view.diff_ignore_keys`）のパス。他は空
          - 比較元の文書でタブとサイドバーを組み立て、文書のページのパス → `version` を両方で作って、タブにサイドバーの変化を付ける
       9. 返却した文書を含むタブの `active` を `True` にする
       10. `updated_at` は文書の詳細の文書の `updated`（project-index が Git の配信元は commit の日時、Git 管理外はファイルの更新日時を入れる）。`None` なら今の日時にして `[warning]` 更新日時が無い（配信元・パス）を記載する
-      11. `edit` は、`settings_task` を作り `conversion_error` が `None` のとき、本文の編集の情報の組み立て（`view`・`config_task` の結果・文書の詳細・`settings_task` の結果の `source_id` の行の `directCommit.writeApiKinds`・`refs_task` の `defaultRef` の行の `commit`・`listed` の同じ文書の `version`・手順 6 の `item_ranges`）の結果、それ以外は `None` にする。`body_path` は返却した文書の `body_path`、`name` は返却した文書の文書の名前、`kind_title` は `view.documents` の返却した文書の `kind` の行の文書の行の名前、`ref` は引数の `ref`（省いたときは `view.default_ref`。Git 管理外は `None`）、`github` は `view.github_repository` があれば `github_repository`・`github_issue_labels`、`columns` は表の列の設定.列の設定を読み込む の結果、`aliases` はエイリアスの集め（`view`・`listed.documents`）の `entries` を `AliasItem` にしたもの（手順 6 で変換に失敗したときは空）にして返却する
+      11. `edit` は、`settings_task` を作り `conversion_error` が `None` のとき、本文の編集の情報の組み立て（`view`・`config_task` の結果・文書の詳細・`settings_task` の結果の `source_id` の行の `directCommit.writeApiKinds`・`refs_task` の `defaultRef` の行の `commit`・`listed` の同じ文書の `version`・手順 7 で仕上げた `item_ranges`）の結果、それ以外は `None` にする。`body_path` は返却した文書の `body_path`、`name` は返却した文書の文書の名前、`kind_title` は `view.documents` の返却した文書の `kind` の行の文書の行の名前、`ref` は引数の `ref`（省いたときは `view.default_ref`。Git 管理外は `None`）、`github` は `view.github_repository` があれば `github_repository`・`github_issue_labels`、`columns` は表の列の設定.列の設定を読み込む の結果、`aliases` はエイリアスの集め（`view`・`listed.documents`）の `entries` を `AliasItem` にしたもの（手順 6 で変換に失敗したときは空）にして返却する
     exceptions:
       - name: UnknownSourceError
         condition: 無い配信元
@@ -358,6 +358,18 @@ functions:
         condition: '`markdown` が `## 手順` の文書の詳細と、`id` が `step-01`・`name` が `手順` の `items`、`items` が `x-shape: sections`・`x-key: name` の行'
         mock: project-indexの呼び出しを差し替える
         expected: '`item_anchors` の `step-01` が `手順`'
+      - name: test_get_document_when_embedded_link
+        case: 正常
+        summary: 埋め込みの値の別の配信元へのリンクと画像
+        condition: '本文のファイル `guide/a.md` に `<!-- embed: data/rows.yaml#rows -->` を持ち、本文に `id:` の無い文書。`data/rows.yaml` の `rows` のセルが `[P](id:plain/p1)` と `![x](./x.png)`、`ref` が `main`（commit `c` に解決する）'
+        mock: project-indexの呼び出しを差し替える
+        expected: '`markdown` の表のセルに `[P](/plain/{p1 のパス})` と `![x](/_api/sources/sample/files/data/x.png?ref=c)` がある'
+      - name: test_get_document_when_embedded_link_editable
+        case: 正常
+        summary: 埋め込みの値を含む項目の範囲
+        condition: 既定のブランチを指し、本文を編集できるスキーマ駆動の文書の Markdown の文字列の値に、セルに `[A](id:a)` を持つ値を指すマーカーを配置する
+        mock: project-indexの呼び出しを差し替える
+        expected: '`edit.blocks[]` のその項目の `markdown` が書き換えたリンクを持ち、応答の `markdown` に含まれる'
     is_async: true
   - name: not_found_fields
     title: 見つからなかったもの
@@ -479,12 +491,19 @@ functions:
         type: PlainValue
         required: true
         passing: positional
-        description: 変換する文書の値（書き換えた YAML の値を含む）
+        description: 変換する文書の値（書き換えた YAML の値を含む）か、埋め込みのマーカーが指すファイルの値
+      - name: known
+        title: 取得済みの配信元
+        type: Collection[str]
+        required: false
+        default: ()
+        passing: keyword
+        description: 取得の対象から除く配信元の ID
     returns:
       type: dict[str, ForeignSource]
       description: 配信元の ID からリンク先の配信元。配信元をまたぐ `id:` が無ければ空
     process: |-
-      1. 値を再帰でたどった文字列から、`id:{X}/` の `X`（`id:` の後ろの最初の `/` より前。`ID_LINK` と Mermaid の `click` の `id:` の双方）を集める。無ければ問い合わせずに空を返却する
+      1. 値を再帰でたどった文字列から、`id:{X}/` の `X`（`id:` の後ろの最初の `/` より前。`ID_LINK` と Mermaid の `click` の `id:` の双方）を集め、`known` にあるものを除く。無ければ問い合わせずに空を返却する
       2. project-indexの呼び出し.配信元の一覧の取得のうち、状態が `serving` で `source` でない配信元に該当する `X` を残す
       3. 残った配信元ごとに、配信元の表示の設定の取得と文書の一覧の取り出し（`ref` は `None`）を同時に呼び、`ForeignSource` にする。`DevDocsError` を送出した配信元は結果から除く（その配信元へのリンクは書き換えない）。配信元の一覧の取得が `DevDocsError` を送出した場合は空を返却する
     unit_tests:
@@ -506,6 +525,12 @@ functions:
         condition: '`plain` と `other` を指し、`other` の文書の一覧の取り出しが `RefNotFoundError` を送出する'
         mock: project-indexの呼び出しと文書の一覧の取り出しを差し替える
         expected: キーが `plain` のみで、例外を送出しない
+      - name: test_collect_foreign_sources_when_known
+        case: 正常
+        summary: 取得済みの配信元を除く
+        condition: '`plain` と `other` を指す値と、`known` が `{plain}`。`plain` のみを指す値と、`known` が `{plain}`'
+        mock: project-indexの呼び出しと文書の一覧の取り出しを差し替え、呼ばれた回数を数える
+        expected: 1 つ目はキーが `other` のみ。2 つ目は空で、project-index へ問い合わせていない
 constants:
   - name: DOCUMENT_FETCH_TIMEOUT_SEC
     title: 文書の取得の制限時間

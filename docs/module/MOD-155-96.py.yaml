@@ -9,6 +9,10 @@ diagrams:
       classDiagram
         direction TD
         スキーマ駆動の変換 ..> 本文の書き換え
+        スキーマ駆動の変換 ..> 本文のリンクと画像の書き換え : 表のセル
+        スキーマ駆動の変換 ..> 長い値の切り出し
+        本文の書き換え ..> 本文のリンクと画像の書き換え
+        埋め込みの展開 ..> 埋め込みの値のリンクと画像の書き換え
         スキーマ駆動の変換 ..> 参照のリンク
         本文の書き換え ..> 手で記載する図の組み立て
         本文の書き換え ..> 山括弧のエスケープ : Markdown と定めた値
@@ -23,6 +27,18 @@ diagrams:
           <<function>>
         }
         class 本文の書き換え {
+          <<function>>
+        }
+        class 本文のリンクと画像の書き換え {
+          <<function>>
+        }
+        class 長い値の切り出し {
+          <<function>>
+        }
+        class 埋め込みの展開 {
+          <<function>>
+        }
+        class 埋め込みの値のリンクと画像の書き換え {
           <<function>>
         }
         class 参照のリンク {
@@ -40,6 +56,7 @@ diagrams:
         class 山括弧のエスケープ {
           <<function>>
         }
+        click 埋め込みの展開 href "id:MOD-155-94#functions[expand_embeds]"
         click スキーマ駆動の変換 href "id:MOD-155-97#functions[schema_to_markdown]"
         click 手で記載する図の組み立て href "id:MOD-155-93#functions[render_mermaid]"
 constants:
@@ -145,6 +162,12 @@ constants:
     usecase: 文書の取得
     summary: '`AUTO_LINK` の URL が手前で終わる文字（空白・`<`・`>`・`CODE_MASK`・全角の句読点と括弧）を、正規表現の文字の集合の中に記載する形式で並べたもの'
     value: '`r"\s<>\0、。，．・：；！？「」『』（）【】〔〕｛｝《》〈〉［］…―｜"`'
+  - name: LINK_SPAN
+    title: 途中で切らないリンクと画像
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    summary: 長い値を途中で切らない範囲に適用する正規表現（`re.S`・`re.I`）。id のリンク・リンクと画像・URL のリンク・自動でリンクになる文字列のうち、先に現れたものに該当する
+    value: "`rf'{ID_LINK.pattern}|!?\\[(?:\\\\.|[^\\]\\\\])*\\]\\([^)\\s\\0]+(?:\\s+\"[^\"]*\")?\\)|<https?://[^\\s<>]+>|{AUTO_LINK}'`"
 functions:
   - name: rewrite_text
     title: 本文の書き換え
@@ -618,7 +641,7 @@ functions:
     usecase: 文書の取得
     role: 変換
     summary: Markdown の id のリンク・相対パスの画像・配信していない先へのリンクを、画面で開ける URL に書き換える
-    description: スキーマ駆動の変換の文字列の値と、変換スクリプトの出力の両方に使用する。図・Issue 番号などの記法は書き換えない。
+    description: スキーマ駆動の変換の文字列の値（表のセルを含む）と、変換スクリプトの出力の両方に使用する。図・Issue 番号などの記法は書き換えない。
     scope: public
     thread_safe: true
     args:
@@ -842,6 +865,115 @@ functions:
         condition: '`- a_b`・`1. a`・`# a`・`> a`・コードブロックの中の `-` のみの行'
         mock: なし
         expected: '`- a\_b`・`1. a`・`# a`・`> a` になり、コードブロックの中は変わらない'
+  - name: cut_text
+    title: 長い値の切り出し
+    kind: 関数
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    role: 変換
+    summary: 文字列の先頭を、リンク・画像・行内のコードの途中で切らずに取り出す
+    scope: public
+    thread_safe: true
+    args:
+      - name: text
+        title: 文字列
+        type: str
+        required: true
+        passing: positional
+        description: 改行を含まない 1 行。リンクの書き換えとエスケープの前の値
+      - name: limit
+        title: 文字数
+        type: int
+        required: true
+        passing: positional
+        description: 取り出す文字数
+    returns:
+      type: str
+      description: 先頭の `limit` 文字。境界がリンク・画像・行内のコードの途中なら、その記載の終わりまで
+    process: |-
+      1. 切る位置を `limit` にする。`text` が `limit` 文字以下なら `text` をそのまま返却する
+      2. `INLINE_CODE` に該当する範囲のうち、始まりが切る位置より前で終わりが後ろのものがあれば、切る位置をその終わりにする
+      3. `INLINE_CODE` に該当する範囲を同じ長さの `CODE_MASK` に置き換えた文字列で、`LINK_SPAN` に該当する範囲のうち、始まりが切る位置より前で終わりが後ろのものがあれば、切る位置をその終わりにする。行内のコードを文字に持つリンクは、2 の結果を含む範囲に該当する
+      4. `text` の先頭から切る位置までを返却する
+    unit_tests:
+      - name: test_cut_text
+        case: 正常
+        summary: 境界がどの記載の途中でもない
+        condition: 120 文字の `a` と `limit` の 100、5 文字の値と `limit` の 100、100 文字目で終わるリンクを持つ 120 文字の値
+        mock: なし
+        expected: 先頭の 100 文字・値の全体・先頭の 100 文字
+      - name: test_cut_text_when_link
+        case: 正常
+        summary: 境界がリンクか画像の途中
+        condition: 境界をまたぐ `[A](id:a)`・`[A](id:a#flows[正常 系])`・`[A](./a.yaml "説明")`・`![図](./x.png)` を 1 つずつ持つ値
+        mock: なし
+        expected: どれも、またぐ記載の終わりまで
+      - name: test_cut_text_when_url
+        case: 正常
+        summary: 境界が URL かメールアドレスの途中
+        condition: 境界をまたぐ `https://example.com/very/long/path`・`<https://example.com/very/long/path>`・`user@example.com` を 1 つずつ持ち、後ろに全角の読点が続く値
+        mock: なし
+        expected: どれも、またぐ記載の終わりまで。読点を含まない
+      - name: test_cut_text_when_inline_code
+        case: 正常
+        summary: 境界が行内のコードの途中
+        condition: 境界をまたぐ行内のコード `` `[A](id:a)` `` を持つ値と、文字に行内のコードを持ち、行内のコードの途中が境界になるリンク ``[`x[0]` の](id:a)`` を持つ値
+        mock: なし
+        expected: 行内のコードの終わりまでと、リンクの終わりまで
+  - name: rewrite_embedded_links
+    title: 埋め込みの値のリンクと画像の書き換え
+    kind: 関数
+    container: features/convert/inline.py
+    usecase: 文書の取得
+    role: 変換
+    summary: 埋め込みのマーカーの場所に入る文字列のリンクと画像を、値を持つファイルを基準に解決し、マーカーを持つ文書から開ける URL に書き換える
+    scope: public
+    thread_safe: true
+    args:
+      - name: text
+        title: 文字列
+        type: str
+        required: true
+        passing: positional
+        description: 埋め込む値の文字列
+      - name: context
+        title: 描画の文脈
+        type: RenderContext
+        required: true
+        passing: positional
+        description: マーカーを持つ文書の描画の文脈。`path` は出力する相対パスの起点
+      - name: path
+        title: 値を持つファイル
+        type: str
+        required: true
+        passing: positional
+        description: マーカーが指すファイルの、配信元の直下からのパス。値に記載された相対パスの起点
+    returns:
+      type: str
+      description: リンクと画像を書き換えた文字列
+    process: |-
+      1. `context` の `path` を `path` に替えた文脈で、本文の画像の書き換えと、本文の配信していない先へのリンクの書き換えをこの順にかける
+      2. コードブロック・行内のコードの外で、`RELATIVE_LINK` に該当するリンクのうち、`path` のフォルダを基準に解決したパスが `context.served_paths` にあるものを、`context.path` のフォルダからの相対パス（URL エンコードする）に書き換える。パスの解決と `#`・`?` より後ろの扱いは、本文の配信していない先へのリンクの書き換えの 2・3 と同じ
+      3. `context` のまま、本文のリンクと画像の書き換えの 1 と同じく id のリンクを書き換える。2 より前にかけると、`context.path` からの相対パスになったリンクを 2 が `path` を基準に解決し直す
+    unit_tests:
+      - name: test_rewrite_embedded_links
+        case: 正常
+        summary: id のリンク・画像・相対リンク
+        condition: '`[A](id:a)`・`![図](./x.png)`・`[設定](../project-index.yaml)`・`[B](./b.yaml#sec)`・`[見出し](#h)`、`links` に `a`（パス `docs/a.yaml`）、`served_paths` に `docs/a.yaml`・`data/b.yaml`、文脈の `path` が `guide/intro/a.md`、`path` が `data/rows.yaml`、`source` が `sample`、`repository` が `o/r`、`image_ref` が `abc`'
+        mock: なし
+        expected: '`[A](../../docs/a.yaml)`・`![図](/_api/sources/sample/files/data/x.png?ref=abc)`・`[設定](https://github.com/o/r/blob/abc/project-index.yaml)`・`[B](../../data/b.yaml#sec)`・`[見出し](#h)`'
+      - name: test_rewrite_embedded_links_when_no_repository
+        case: 正常
+        summary: GitHub のリポジトリが無い
+        condition: '`[設定](../project-index.yaml)` と `[B](./b.yaml)`、`repository` が `None`、`served_paths` に `data/b.yaml`、文脈の `path` が `guide/a.md`、`path` が `data/rows.yaml`'
+        mock: なし
+        expected: '`[設定](../project-index.yaml)` は書き換わらず、`[B](../data/b.yaml)` になる'
+      - name: test_rewrite_embedded_links_when_code
+        case: 正常
+        summary: コードの中
+        condition: 行内のコードの `[A](id:a)` と、コードブロックの中の `[B](./b.yaml)`、`links` に `a`、`served_paths` に `data/b.yaml`
+        mock: なし
+        expected: どちらも書き換わらない
 tags:
   - name: action:変換
     main: true
@@ -851,6 +983,7 @@ tags:
   - name: topic:リンク
   - name: tool:github
   - name: topic:文字列
+  - name: topic:画像
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
@@ -872,4 +1005,7 @@ notes:
     | `_escape_symbol`・`_escape_format_mark` | 記号・エスケープ・`re.Match`・`_escape` | `_escape`（リンクの文字の `[`・`]`）、`escape_angle_brackets` の中の `replace`（山括弧の一致の置き換え） | 別途新規作成。`FORMAT_MARK` と `LINK_TEXT_MARK` の一致を同じ方法で置き換えるため、`escape_format_marks` から呼ぶ関数に分ける。`replace` は `<` の前の記号の数で結果が変わる処理のため、使用できない |
     | `FORMAT_MARK`・`LINK_TEXT_MARK`・`LINE_MARK` | 記号・正規表現・`re.compile` | `ANGLE_BRACKET`、`RELATIVE_LINK`・`IMAGE_LINK`（リンクと画像の書き換え） | 別途新規作成。`RELATIVE_LINK`・`IMAGE_LINK` はパスを書き換える相手を 1 種類ずつ取り出すもので、ほかの範囲と先に現れた順に判定できない |
     | `AUTO_LINK`・`AUTO_LINK_STOP` | URL・自動リンク・メールアドレス・`https?://` | `ANGLE_BRACKET` の `<https?://…>`、`URL_SCHEME`（パスのスキームの判定） | 別途新規作成。山括弧で囲まない URL の範囲を判定するものが無い |
+    | `cut_text`（長い値の切り出し） | 切り出し・先頭・途中・`truncate`・`cut` | markdown.py の `render_attributes` の直書きのスライス | 別途新規作成。リンクと行内のコードの範囲を判定して切る処理が無い。範囲の正規表現を持つこのファイルに配置する |
+    | `rewrite_embedded_links`（埋め込みの値のリンクと画像の書き換え） | 埋め込み・リンク・相対パス・起点・書き換え | `rewrite_links`（本文のリンクと画像の書き換え）、`rewrite_images`・`rewrite_unserved_links` | 別途新規作成し、3 つの関数の処理を使用する。`rewrite_links` は解決と出力の起点が同じファイルであることを前提にし、起点を分けると分岐用の引数が増える |
+    | `LINK_SPAN` | リンク・URL・範囲・正規表現 | `FORMAT_MARK`、`ID_LINK`、`AUTO_LINK` | 別途新規作成し、`ID_LINK` と `AUTO_LINK` を組み込む。`FORMAT_MARK` は書式の記号と HTML コメントにも該当し、空白を含む項目のパスの id のリンクに該当しない |
     | `ANGLE_BRACKET` | 山括弧・正規表現・`re.compile` | `INLINE_CODE` | 別途新規作成。行内のコードの範囲は `INLINE_CODE` を組み込んで使用する |
