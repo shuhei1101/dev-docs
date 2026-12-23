@@ -56,7 +56,7 @@ docs:
     updated_at: '2026-12-23T13:19:00.448890+00:00'
   - page: docs/screen/SCR-155-4.yaml
     new: false
-    change: close.outside_click の 3 か所を close か none に書き換える。コミットの確認のダイアログは、設計の「閉じない」を保って none にする
+    change: close.outside_click の 3 か所を、今の実装の動作に合わせて close に書き換える。コミットの確認のダイアログは、設計（閉じない）と実装（閉じる）が食い違っていたため、実装に合わせる
     status: done
     updated_by: planner
     updated_at: '2026-12-23T13:19:00.448890+00:00'
@@ -109,6 +109,6 @@ scope_out:
   - item: リビジョンの差分の表示で、内容が変わっていない画像・GitHub へのリンクを持つブロックが、変更ありとして強調される不具合の修正
     reason: 要望に含まれない既存の不具合。URL に入る commit が比較元と比較先で異なることが原因で、表のセルのリンクと画像の書き換えとは別
     plan: '#507'
-  - item: コミットの確認のダイアログが、画面設計書では外側のクリックで閉じないのに、実装（frontend/src/shared/components/pending-panel/pending-panel.tsx の CommitConfirm）では閉じる食い違いの修正
-    reason: 設計書 SCR-155-4 と実装の食い違いで、修正すると画面の操作が変わる。今回の要望は画面の操作を変えないことを条件にしている
+  - item: コミットの確認・配信元・削除の確認・移動の確認の 4 件のダイアログの閉じ方を、画面設計書と実装の両方で規約に合わせる修正
+    reason: knowledge の規約『表示の安定』（ui-display-stability）の閉じ方の表に反する既存の逸脱。修正すると画面の操作が変わり、画面の操作を変えないとした今回の要件に合わない
     plan: '#509'
