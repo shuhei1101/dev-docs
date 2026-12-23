@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 
 class DiagramKinds(BaseModel):
-    """同じフォルダの `diagram_kinds.json` の中身。変換の定数・画面と公開ページの map の設定の原本。"""
+    """同じフォルダの `diagram_kinds.json` の中身。変換の定数と画面の map の設定の原本。"""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
