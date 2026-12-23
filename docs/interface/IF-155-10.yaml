@@ -1095,6 +1095,7 @@ flows:
       ```
     expected:
       - '`markdown` に `![図](/_api/sources/notes/files/docs/assets/n1/fig.png)` があり、URL に `ref` が無い'
+      - '`linkRef` が `null`'
     test: test_normal_when_image_path_resolved_without_git
   - name: 正常系（本文の配信していない先へのリンクを GitHub の URL にする）
     summary: 本文の相対リンクを文書のファイル（本文のファイル）を基準に解決し、配信している文書を指さないリンクを、配信元リポジトリの GitHub のファイル・フォルダの URL にする
@@ -1545,6 +1546,39 @@ flows:
       - 同じ場所の `[plain の文書](…)` が `/plain/{plain の文書のパス}` を指す
       - 行内のコードの `` `[コード](id:c-1)` ``・コードブロックの `[ブロック](id:c-1)`・値の全体が `c-1` のセルは変わらず、`conversionError` が `null`
     test: test_normal_when_embedded_link_and_image_rewritten
+  - name: 正常系（本文の URL に入れたリビジョンを返却する）
+    summary: 本文の画像の URL と、配信していない先へのリンクの GitHub の URL に入れたリビジョンを `linkRef` で返却する
+    setup:
+      - name: Mock
+        description: なし
+        notes: '-'
+      - name: 画像とリンクを持つ文書
+        description: sample の文書 1（`docs/doc-1.yaml`）の Markdown の文字列の値と表のセルに、`![構成図](./assets/doc-1/wide.png)` と `[設定](../project-index.yaml)` を配置する。`project-index.yaml` の `github.repository` は `example/sample`
+        notes: '-'
+      - name: 2 つの commit
+        description: main の先頭の commit と、文書 1 の画像とリンクが同じ親の commit
+        notes: '-'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+
+        C->>E: GET /_api/sources/sample/docs/{文書 1 のパス}?ref=main
+        E->>E: 本文の画像とリンクを、main を解決した commit の URL に書き換える
+        E-->>C: 200（文書 1 と linkRef）
+        C->>E: GET /_api/sources/sample/docs/{文書 1 のパス}?ref={親の commit}
+        E-->>C: 200（親の commit の文書 1 と linkRef）
+        C->>E: GET /_api/sources/sample/docs/{文書 1 のパス}?ref=main~1
+        E-->>C: 200（親の commit の文書 1 と linkRef）
+      ```
+    expected:
+      - '`ref=main` の `linkRef` が、main を解決した commit になる'
+      - '`ref={親の commit}` の `linkRef` が、親の commit になる'
+      - '`ref=main~1` の `linkRef` が、commit に解決せずに `main~1` のままになる'
+      - どの応答も、`markdown` の画像の URL の `ref` と、GitHub の URL の `blob/` の後ろが `linkRef` と一致する
+      - '`ref=main` と `ref={親の commit}` の `markdown` は、`linkRef` を同じ値に置き換えると、画像とリンクの行が一致する'
+    test: test_normal_when_link_ref_returned
 lead: '配信元の文書を変換した Markdown とタブ・サイドバー・差分の項目・画面の状態を返却する文書の取得の入出力を定め、文書の取得を修正するときに参照する。'
 identifier: get_document
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
@@ -1747,7 +1781,11 @@ response:
     type: dict[str, str]
     description: 項目の `id` から、本文でその項目の見出しに付く ID（`#` を除く）への対応
     notes: 制約「項目の見出しの対応」。`converters[]` を指さない種類の文書と、`markdown` が `null` の応答は空
-response_notes: '本文の描画（mdmark）・リンクの組み立て・コメント・本文の差分の強調は画面が持つ。差分の強調は、`ref` を `diff.base` にして取った `markdown` を mdmark の `baseMarkdown` に指定して付ける。'
+  - name: linkRef
+    type: str | None
+    description: '`markdown` の本文の画像の URL と、配信していない先へのリンクの GitHub の URL に入れたリビジョン'
+    notes: 制約「本文の URL のリビジョン」。Git 管理外の配信元と、`markdown` が `null` の応答は `null`
+response_notes: '本文の描画（mdmark）・リンクの組み立て・コメント・本文の差分の強調は画面が持つ。差分の強調は、`ref` を `diff.base` にして取った `markdown` を制約「本文の URL のリビジョン」のとおり比較先の URL に合わせてから、mdmark の `baseMarkdown` に指定して付ける。'
 status_codes:
   - code: '200'
     condition: 文書を返却した（変換に失敗したとき・YAML を読み込めないときも `conversionError` を入れて 200）
@@ -1837,10 +1875,10 @@ constraints:
     notes: 配信中でない配信元・無い文書を指すリンクは書き換えず、警告も出さない。`/` より前が配信元の ID に該当しない `id:` は同じ配信元の文書の ID として今のまま解決する。リンク先の配信元への問い合わせは、本文か、埋め込みのマーカーが指すファイルの値に配信元をまたぐ `id:` がある場合のみ送信し、文書の取得の制限時間に含める。その問い合わせが失敗しても、リンクを書き換えずに 200 を返却する
   - item: 本文の画像
     constraint: スキーマ駆動の変換の文字列の値（スキーマが Markdown と定めていない値と、表のセル・「項目 / 値」の表の値を含む）と、`converters[]` の出力と、Markdown の本文の文書の、コードブロック・行内のコードの外の `![{代替テキスト}]({相対パス})` を、文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダを基準に配信元の直下からのパスへ解決し、`/_api/sources/{source}/files/{パス}?ref={commit}` にする。`{commit}` はリビジョンを解決した commit（リビジョンの一覧の `commit` の値。解決できない場合は指したリビジョン）。リビジョンの一覧の `git` が `false` の配信元（Git 管理外・読み書きの方法が `disk`）は `?ref=` を付けない
-    notes: スキーム（`https:` など）を持つパス・`/` で始まるパス・配信元のフォルダの外へ出るパスは書き換えない。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit にする
+    notes: スキーム（`https:` など）を持つパス・`/` で始まるパス・配信元のフォルダの外へ出るパスは書き換えない。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit にする。差分を比べる際の扱いは、制約「本文の URL のリビジョン」のとおり
   - item: 本文の配信していない先へのリンク
     constraint: スキーマ駆動の変換の文字列の値（スキーマが Markdown と定めていない値と、表のセル・「項目 / 値」の表の値を含む）と、`converters[]` の出力と、Markdown の本文の文書の、コードブロック・行内のコードの外の `[{文字}]({相対パス})`（画像を除く）を、文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダを基準に配信元の直下からのパスへ解決し、同じリビジョンの文書の一覧の文書のパス・本文のファイルのパスのどれにも一致しなければ `https://github.com/{github.repository}/{種類}/{commit}/{パス}` にする。`{種類}` はリンクのパスが `/` で終われば `tree`（`{パス}` の末尾の `/` を除く）、それ以外は `blob`。`{commit}` は本文の画像と同じリビジョンを解決した commit。リンクの `#` 以降は URL の末尾に残し、照合は `#`・`?` より前のパスを、本文の画像と同じく URL エンコードを戻してから行う
-    notes: 配信元に `github.repository` が無い場合と、リビジョンの一覧の `git` が `false` の配信元は書き換えない。スキーム（`https:`・`id:` など）を持つリンク・`/` または `#` で始まるリンク・配信元のフォルダの外へ出るリンクは書き換えない。配信している文書を指すリンクは画面が文書の画面で開くため書き換えない。`/` で終わらないフォルダのパスは `blob` になり、GitHub がフォルダの画面へ移す。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit と文書の一覧にする。変換が作るリンク（`id:` のリンクを書き換えた相対パスと、`decisions` の検討事項の `_decisions/{ID}` へのリンク）は書き換えない
+    notes: 配信元に `github.repository` が無い場合と、リビジョンの一覧の `git` が `false` の配信元は書き換えない。スキーム（`https:`・`id:` など）を持つリンク・`/` または `#` で始まるリンク・配信元のフォルダの外へ出るリンクは書き換えない。配信している文書を指すリンクは画面が文書の画面で開くため書き換えない。`/` で終わらないフォルダのパスは `blob` になり、GitHub がフォルダの画面へ移す。`diff` を求めた要求の比較元の本文は、比較元のリビジョンの commit と文書の一覧にする。差分を比べる際の扱いは、制約「本文の URL のリビジョン」のとおり。変換が作るリンク（`id:` のリンクを書き換えた相対パスと、`decisions` の検討事項の `_decisions/{ID}` へのリンク）は書き換えない
   - item: nav の auto のフォルダの階層の数
     constraint: "`auto` の `folder_depth`（1 以上の整数）は、`group_by` が `'@folder'` のときに、起点から数えて作る group の入れ子の階層の数の上限にする。上限より深いフォルダの文書は、上限の階層の group に入れる。省いたときと、1 以上の整数でない値のときは、階層の数を制限しない（値の検査は project-index が行う）。ファイル 1 つが 1 文書の種類にも同じように使用する"
     notes: 起点を指定するキーは持たない。起点は `paths` の glob か、`filter` で絞った文書に共通するフォルダから決定する。契約の原本は、shuhei1101/project-index のインターフェース定義 IF-23（配信元の設定の取得）
@@ -1868,6 +1906,9 @@ constraints:
   - item: 埋め込みの値のリンクと画像
     constraint: 埋め込みのマーカーの場所に入る値（表のセル・箇条書き・スカラー）の、コードブロック・行内のコードの外にある `id:` のリンク・画像・配信していない先へのリンクも、本文と同じ URL に書き換える。マーカーを持つ文書が、スキーマ駆動の変換・`converters[]` の出力・Markdown の本文のどれでも書き換える。画像と相対リンクのパスは、値を持つファイル（マーカーが指すファイル）のフォルダを基準に、配信元の直下からのパスへ解決する。`id:` のリンクと、配信している文書を指す相対リンクは、マーカーを持つ文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダからの相対パスにする。値の全体が文書の ID かパスの文字列は、リンクにせず文字のまま出力する
     notes: 値の相対パスは値を持つファイルを基準に記載され、画面は返却された相対リンクをマーカーを持つ文書のファイルを基準に解決するため。`#` で始まるリンクは変えない。項目のアンカー・配信元をまたぐ `id:`・書き換えないリンクの規則は本文と同じ
+  - item: 本文の URL のリビジョン
+    constraint: 変換が作成した URL に入れたリビジョン（リビジョンを解決した commit。解決できない場合は、指したリビジョンか `default_ref` の名前）を、URL エンコードする前の値で `linkRef` に返却する。画面は差分を強調する前に、比較元の `markdown` にある、比較元の `linkRef` を持つ変換が作成した形式の URL を、比較先の `linkRef` を入れた URL に置き換える。置き換えるのは、置き換えた後の URL が比較先の `markdown` にある場合のみにする
+    notes: 比較元にのみある画像とリンクは置き換えず、比較元のリビジョンのまま開く。文書に直接記載された GitHub の URL は、commit が比較元の `linkRef` と異なるため置き換わらず、commit の変更を強調する（文書の内容は、それを含む commit 自身の SHA を持てない）。画像とリンク先のファイルの中身のみが異なる場合は、本文が変わっていないため強調しない
 refs:
   - to: SC-155-10
     item: scenarios[異常シナリオ（project-index につながらない）]
@@ -1920,3 +1961,4 @@ tags:
   - name: topic:ナビゲーション
   - name: topic:画像
   - name: topic:表
+  - name: topic:リビジョン
