@@ -35,7 +35,15 @@ export const documentQueryOptions = (
     placeholderData: keepPreviousData,
   });
 
-/** 本文の差分の強調に使用する、比較元のリビジョンの同じ文書の `markdown` と `tableKeys`。比較元に無いか本文が無ければ null */
+/** 本文の差分の強調に使用する、比較元のリビジョンの文書の値 */
+export type BaseDocument = {
+  markdown: string;
+  tableKeys: string[];
+  /** 本文の URL に入れたリビジョン */
+  linkRef: string | null;
+};
+
+/** 本文の差分の強調に使用する、比較元のリビジョンの同じ文書の値。比較元に無いか本文が無ければ null */
 export const baseMarkdownQueryOptions = (
   source: string,
   path: string,
@@ -47,7 +55,7 @@ export const baseMarkdownQueryOptions = (
     meta: { handleError: false },
     queryFn: async ({
       signal,
-    }): Promise<{ markdown: string; tableKeys: string[] } | null> => {
+    }): Promise<BaseDocument | null> => {
       try {
         const response = await viewGetDocument(
           source,
@@ -56,7 +64,11 @@ export const baseMarkdownQueryOptions = (
           { signal },
         );
         if (response.markdown == null) return null;
-        return { markdown: response.markdown, tableKeys: response.tableKeys };
+        return {
+          markdown: response.markdown,
+          tableKeys: response.tableKeys,
+          linkRef: response.linkRef,
+        };
       } catch (error) {
         if (error instanceof NotFoundError) return null;
         throw error;

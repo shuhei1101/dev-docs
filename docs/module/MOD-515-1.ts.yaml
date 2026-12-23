@@ -106,6 +106,7 @@ notes:
     | --- | --- | --- | --- |
     | `alignBaseLinks` | 比較元・統一・置き換え・`base`・`align`・`replace` | `tables.ts` の `applyHiddenColumns`・`doc-body.tsx` の `withoutFirstH1` | 別途新規作成。どちらも比較の前に比較元の本文を書き換えるが、対象が表のマーカーと見出しで、URL を扱わない |
     | `targetKey` | URL・リビジョン・`github.com`・`decodeURIComponent` | `doc-body.tsx` の `decodeHash`・`comment-format.ts` の起票の URL の組み立て | 別途新規作成。`decodeHash` はデコードできない値をそのまま使用し、こちらは一致しないものとして扱う。起票の URL は組み立てのみで、分解しない |
+    | `LINK_URL`・`IMAGE_URL`・`GITHUB_URL` | 正規表現・`_api/sources`・`github.com`・`](` | `tables.ts` の表のマーカーの正規表現・`doc-body.tsx` のスキームの判定 | 別途新規作成。リンクの URL を取り出す正規表現と、URL をリビジョンの前後に分ける正規表現が無い |
     | `LinkSource` | `markdown`・`linkRef`・`TableSource` | `tables.ts` の `TableSource`・`queries.ts` の `BaseDocument` | 別途新規作成。`TableSource` は表のキーを持ち、`BaseDocument` は比較元の本文のみを表す |
 tags:
   - name: topic:文書
@@ -118,3 +119,22 @@ tags:
   - name: action:比較
 test_files:
   - tests/unit/frontend/src/features/docs/doc-view/base-links.test.ts
+constants:
+  - name: LINK_URL
+    title: リンクと画像の URL
+    container: features/docs/doc-view/base-links.ts
+    usecase: 文書を参照する
+    summary: 本文の Markdown のリンクと画像の URL に一致する正規表現
+    value: '`](` の後ろから、空白か `)` の手前まで'
+  - name: IMAGE_URL
+    title: 本文の画像の取得の URL
+    container: features/docs/doc-view/base-links.ts
+    usecase: 文書を参照する
+    summary: 本文の画像の取得の URL を、リビジョンの前・リビジョン・後ろに分ける正規表現
+    value: '`/_api/sources/{配信元}/files/{パス}?ref={リビジョン}`'
+  - name: GITHUB_URL
+    title: GitHub の URL
+    container: features/docs/doc-view/base-links.ts
+    usecase: 文書を参照する
+    summary: GitHub のファイル・フォルダの URL を、リビジョンの前・リビジョンとパス・`?` か `#` 以降に分ける正規表現
+    value: '`https://github.com/{owner}/{name}/{blob か tree}/{リビジョン}/{パス}`'

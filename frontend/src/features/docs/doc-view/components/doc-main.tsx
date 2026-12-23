@@ -12,6 +12,7 @@ import { EmptyTab } from "@/features/docs/doc-view/components/empty-tab";
 import { WholeFileEditor } from "@/features/docs/doc-view/components/whole-file-editor";
 import { docEditOf } from "@/features/docs/doc-view/edit";
 import type { ActivePage } from "@/features/docs/doc-view/nav";
+import type { BaseDocument } from "@/features/docs/doc-view/queries";
 import type { DocEditMode, DocViewSearch } from "@/features/docs/doc-view/search";
 import { type DocComment, docIdOf } from "@/features/docs/shared/comments/comment-store";
 import type {
@@ -31,8 +32,8 @@ type Props = {
   onCommentSaved: () => void;
   locating: DocComment | null;
   onLocated: () => void;
-  /** 比較元の本文と表のキー（`DocBody` へそのまま指定する） */
-  baseMarkdown?: { markdown: string; tableKeys: string[] } | null;
+  /** 比較元の本文・表のキー・URL に入れたリビジョン（`DocBody` へそのまま指定する） */
+  baseMarkdown?: BaseDocument | null;
   onRetry: () => void;
   onCompare: (rev: string | undefined, base: string) => void;
   onClearDiff: () => void;

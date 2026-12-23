@@ -99,6 +99,8 @@ class DocumentResponse(ApiModel):
     github: GitHubTarget | None
     columns: dict[str, list[str]]
     table_keys: list[str]
+    # `markdown` の画像と GitHub の URL に入れたリビジョン（入れない配信元・本文が無い応答・検討事項の文書は `None`）
+    link_ref: str | None
     aliases: list[AliasItem] = Field(default_factory=list)
     diff: DocumentDiff | None
     updated_at: datetime
