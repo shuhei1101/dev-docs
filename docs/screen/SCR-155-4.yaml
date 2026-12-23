@@ -455,7 +455,7 @@ elements:
     description: コミットせずに閉じる
     label: '`キャンセル`'
     visible_when: コミットの確認のダイアログを開いたとき
-    action: クリックか Esc で閉じ、コミットボタンへフォーカスを戻す
+    action: クリックで、入力済みでも破棄の確認を挟まずに閉じ、コミットボタンへフォーカスを戻す
     label_display: text_only
     confirm: none
   - name: コミットの確定ボタン
@@ -528,10 +528,13 @@ elements:
     visible_when: コミットボタンを押したとき
     modal: true
     close:
-      outside_click: close
-      escape: close
+      outside_click: confirm
+      escape: confirm
     initial_focus: コミットの説明の入力欄
     return_focus: コミットボタン
+    notes:
+      閉じるボタン: 右上の閉じるボタンは、外側のクリック・Esc と同じ扱いにする
+      入力済み: コミットの説明に、空白以外の文字がある状態
   - name: 検索のダイアログ
     kind: dialog
     component: CMP-155-3#
@@ -590,6 +593,19 @@ elements:
       scope: screen
     visible_when: 1 文字のショートカットが有効で、入力欄にフォーカスが無いとき
     action: ショートカットの一覧を開く
+  - name: 破棄の確認のダイアログ
+    kind: dialog
+    position: 画面の中央（コミットの確認のダイアログの上に重ねる）
+    description: コミットの説明を入力したコミットの確認のダイアログを閉じる前に、説明を破棄するかを確認する
+    label: タイトル `入力した内容を破棄して閉じますか?`、説明 `入力したコミットの説明は保存されません。編集中の変更はそのまま残ります。`、ボタン `キャンセル` と `破棄して閉じる`（危険の色）
+    visible_when: コミットの確認のダイアログが入力済みのまま、外側のクリック・Esc・右上の閉じるボタンで閉じようとした場合
+    modal: true
+    close:
+      outside_click: close
+      escape: close
+    initial_focus: '`キャンセル`'
+    return_focus: '`キャンセル` は閉じようとする前にフォーカスしていたコミットの確認のダイアログの要素、`破棄して閉じる` はコミットボタン'
+    action: '`破棄して閉じる` で説明を捨ててコミットの確認のダイアログも閉じ、`キャンセル`・外側のクリック・Esc で説明を残したままコミットの確認のダイアログに戻る'
 input_checks:
   - element: 追加の行の ID の入力欄
     violation: 空

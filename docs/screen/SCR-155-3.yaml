@@ -343,7 +343,7 @@ elements:
     description: 保存せずに閉じる
     label: '`キャンセル`'
     visible_when: 配信元のダイアログを開いたとき
-    action: クリックか Esc で入力を捨てて閉じ、開いたボタンへフォーカスを戻す
+    action: クリックで、入力済みでも破棄の確認を挟まずに入力を捨てて閉じ、開いたボタンへフォーカスを戻す
     label_display: text_only
     confirm: none
   - name: 追加・保存ボタン
@@ -379,7 +379,7 @@ elements:
     label: '`キャンセル`'
     visible_when: 削除の確認のダイアログを開いたとき
     autofocus: true
-    action: クリックか Esc で閉じ、削除ボタンへフォーカスを戻す
+    action: クリックで閉じ、削除ボタンへフォーカスを戻す
     label_display: text_only
     confirm: none
   - name: 削除の確定ボタン
@@ -516,10 +516,14 @@ elements:
     visible_when: 配信元を追加か、その行の編集ボタンを押したとき
     modal: true
     close:
-      outside_click: none
-      escape: close
+      outside_click: confirm
+      escape: confirm
     initial_focus: 追加は配信元の ID の入力欄、編集は設定ファイルの入力欄
     return_focus: 開いたボタン（配信元を追加か、その行の編集ボタン）
+    notes:
+      閉じるボタン: 右上の閉じるボタンは、外側のクリック・Esc と同じ扱いにする
+      入力済み: 追加は初期値から、編集は開いた時の値から、いずれかの入力欄の値が変わっている状態。変えた値を元に戻すと未入力の扱いに戻る
+      保存の応答を待つ間: 外側のクリック・Esc で閉じず、右上の閉じるボタンは押せなくする
   - name: 削除の確認のダイアログ
     kind: dialog
     position: 画面の中央
@@ -527,10 +531,12 @@ elements:
     visible_when: その行の削除ボタンを押したとき
     modal: true
     close:
-      outside_click: none
+      outside_click: close
       escape: close
     initial_focus: 削除のキャンセル
     return_focus: その行の削除ボタン
+    notes:
+      保存の応答を待つ間: 外側のクリック・Esc で閉じない
   - name: ショートカットの一覧を開くキー
     kind: shortcut
     description: ショートカットの一覧を開く
@@ -547,11 +553,24 @@ elements:
     visible_when: 配信元のダイアログの入力を変えたまま、画面の中で移ろうとしたとき
     modal: true
     close:
-      outside_click: none
+      outside_click: close
       escape: close
     initial_focus: '`キャンセル`'
     return_focus: 移る前にフォーカスしていた要素
-    action: '`破棄して移動` で入力を捨てて移り、`キャンセル`・Esc で移らずに配信元のダイアログに戻る'
+    action: '`破棄して移動` で入力を捨てて移り、`キャンセル`・外側のクリック・Esc で移らずに配信元のダイアログに戻る'
+  - name: 破棄の確認のダイアログ
+    kind: dialog
+    position: 画面の中央（配信元のダイアログの上に重ねる）
+    description: 入力済みの配信元のダイアログを閉じる前に、入力を破棄するかを確認する
+    label: タイトル `入力した内容を破棄して閉じますか?`、説明 `配信元のダイアログに入力した内容は保存されていません。`、ボタン `キャンセル` と `破棄して閉じる`（危険の色）
+    visible_when: 配信元のダイアログが入力済みのまま、外側のクリック・Esc・右上の閉じるボタンで閉じようとした場合
+    modal: true
+    close:
+      outside_click: close
+      escape: close
+    initial_focus: '`キャンセル`'
+    return_focus: '`キャンセル` は閉じようとする前にフォーカスしていた配信元のダイアログの要素、`破棄して閉じる` は配信元のダイアログを開いたボタン'
+    action: '`破棄して閉じる` で入力を捨てて配信元のダイアログも閉じ、`キャンセル`・外側のクリック・Esc で入力を残したまま配信元のダイアログに戻る'
 screen: frontend/src/features/settings/settings/settings-screen.tsx
 mock: frontend/src/features/settings/settings/settings-screen.stories.tsx
 lead: '端末の設定の配信元を状態とともに並べ、追加・編集・削除する設定画面の要素と振る舞いを定め、設定画面を修正するときに参照する。'
