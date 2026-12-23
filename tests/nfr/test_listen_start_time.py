@@ -10,6 +10,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -20,13 +21,18 @@ CONNECT_INTERVAL_SEC = 0.05
 STOP_WAIT_SEC = 15
 
 
+def _port_of(sock: socket.socket) -> int:
+    """ソケットが待ち受けるポートを返却する。"""
+    return cast("tuple[str, int]", sock.getsockname())[1]
+
+
 class SilentIndex:
     """接続を受けて、応答を返却しない偽物の project-index。"""
 
     def __init__(self) -> None:
         self._server = socket.create_server(("127.0.0.1", 0))
         self._connections: list[socket.socket] = []
-        self.address = f"http://127.0.0.1:{self._server.getsockname()[1]}"
+        self.address = f"http://127.0.0.1:{_port_of(self._server)}"
         self._thread = threading.Thread(target=self._accept, daemon=True)
         self._thread.start()
 
@@ -34,8 +40,7 @@ class SilentIndex:
         # 閉じると accept が OSError になり、受け付けを終える
         with contextlib.suppress(OSError):
             while True:
-                connection, _ = self._server.accept()
-                self._connections.append(connection)
+                self._connections.append(self._server.accept()[0])
 
     def close(self) -> None:
         """待ち受けと、受けた接続を閉じる。"""
@@ -88,7 +93,7 @@ def _free_port() -> int:
     """今は空いている 127.0.0.1 のポートを返却する。"""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
+        return _port_of(sock)
 
 
 def _wait_for_connection(process: subprocess.Popen[bytes], port: int, limit: float) -> bool:

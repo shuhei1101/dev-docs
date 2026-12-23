@@ -7,6 +7,12 @@ from types import ModuleType
 
 import pytest
 
+from dev_docs.features.convert.diagram_kinds import (
+    DIAGRAM_KINDS_PATH,
+    LINE_KINDS,
+    MDMARK_MAP,
+    load_diagram_kinds,
+)
 from dev_docs.shared.plain_value import PlainDict, PlainValue, as_mapping
 
 
@@ -61,10 +67,10 @@ def _write(tmp_path: Path, definition: PlainDict) -> Path:
     return path
 
 
-def test_load_diagram_kinds(diagram_kinds: ModuleType) -> None:
+def test_load_diagram_kinds() -> None:
     """リポジトリの定義（正常系）。"""
     # 実行
-    kinds = diagram_kinds.load_diagram_kinds(diagram_kinds.DIAGRAM_KINDS_PATH)
+    kinds = load_diagram_kinds(DIAGRAM_KINDS_PATH)
 
     # 検証
     assert set(kinds.node_kinds) == {
@@ -145,7 +151,7 @@ def test_load_diagram_kinds_when_default_line_in_lines(
         diagram_kinds.load_diagram_kinds(path)
 
 
-def test_load_diagram_kinds_when_arrow_in_lines(diagram_kinds: ModuleType, tmp_path: Path) -> None:
+def test_load_diagram_kinds_when_arrow_in_lines(tmp_path: Path) -> None:
     """矢印が map の線にもある（異常系）。"""
     # 準備
     definition = _definition()
@@ -155,18 +161,14 @@ def test_load_diagram_kinds_when_arrow_in_lines(diagram_kinds: ModuleType, tmp_p
 
     # 実行・検証
     with pytest.raises(ValueError, match=r"arrows の -\.-> "):
-        diagram_kinds.load_diagram_kinds(path)
+        load_diagram_kinds(path)
 
 
-def test_load_diagram_kinds_when_constants(diagram_kinds: ModuleType) -> None:
+def test_load_diagram_kinds_when_constants() -> None:
     """矢印を含む定数と含まない定数（正常系）。"""
-    # 実行
-    mdmark_lines = set(diagram_kinds.MDMARK_MAP["lines"])
-    line_kinds = set(diagram_kinds.LINE_KINDS)
-
     # 検証
-    assert mdmark_lines == {"read", "write", "reply", "loop", "-.->", "==>"}
-    assert line_kinds == {"flow", "read", "write", "reply", "loop"}
+    assert set(MDMARK_MAP["lines"]) == {"read", "write", "reply", "loop", "-.->", "==>"}
+    assert set(LINE_KINDS) == {"flow", "read", "write", "reply", "loop"}
 
 
 def test_load_diagram_kinds_when_extra_key(diagram_kinds: ModuleType, tmp_path: Path) -> None:

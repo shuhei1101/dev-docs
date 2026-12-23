@@ -1007,5 +1007,7 @@ notes:
     | `AUTO_LINK`・`AUTO_LINK_STOP` | URL・自動リンク・メールアドレス・`https?://` | `ANGLE_BRACKET` の `<https?://…>`、`URL_SCHEME`（パスのスキームの判定） | 別途新規作成。山括弧で囲まない URL の範囲を判定するものが無い |
     | `cut_text`（長い値の切り出し） | 切り出し・先頭・途中・`truncate`・`cut` | markdown.py の `render_attributes` の直書きのスライス | 別途新規作成。リンクと行内のコードの範囲を判定して切る処理が無い。範囲の正規表現を持つこのファイルに配置する |
     | `rewrite_embedded_links`（埋め込みの値のリンクと画像の書き換え） | 埋め込み・リンク・相対パス・起点・書き換え | `rewrite_links`（本文のリンクと画像の書き換え）、`rewrite_images`・`rewrite_unserved_links` | 別途新規作成し、3 つの関数の処理を使用する。`rewrite_links` は解決と出力の起点が同じファイルであることを前提にし、起点を分けると分岐用の引数が増える |
+    | `_split_suffix`・`_resolve_link` | リンク・相対パス・解決・`#`・起点 | `_github_url`（GitHub の URL の組み立て）の中の処理、`_image_url` | 別途新規作成。`_github_url` の処理を取り出し、`rewrite_embedded_links` と共用する |
+    | `_extend` | 範囲・境界・終わり | 該当なし | 別途新規作成。`cut_text` が行内のコードとリンクの 2 回使用する |
     | `LINK_SPAN` | リンク・URL・範囲・正規表現 | `FORMAT_MARK`、`ID_LINK`、`AUTO_LINK` | 別途新規作成し、`ID_LINK` と `AUTO_LINK` を組み込む。`FORMAT_MARK` は書式の記号と HTML コメントにも該当し、空白を含む項目のパスの id のリンクに該当しない |
     | `ANGLE_BRACKET` | 山括弧・正規表現・`re.compile` | `INLINE_CODE` | 別途新規作成。行内のコードの範囲は `INLINE_CODE` を組み込んで使用する |
