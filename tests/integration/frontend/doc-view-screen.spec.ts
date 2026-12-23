@@ -1253,6 +1253,8 @@ test.describe("本文", () => {
         preFont: style("pre")?.fontFamily,
         boxSizing: style("p, li")?.boxSizing,
         beforeBoxSizing: style("h2", "::before")?.boxSizing,
+        nodeBoxSizing: style(".mdmark-diagram-node")?.boxSizing,
+        buttonBoxSizing: style(".mdmark-code-copy")?.boxSizing,
         hiddenLegend: style(".mdmark-diagram-legend[hidden]")?.display,
       };
     });
@@ -1263,6 +1265,15 @@ test.describe("本文", () => {
     expect(styles.preFont).toBe("monospace");
     expect(styles.boxSizing).toBe("content-box");
     expect(styles.beforeBoxSizing).toBe("content-box");
+    // mdmark が box-sizing を指定する要素は mdmark の値、指定しないボタンはブラウザの既定の値で描く
+    expect(styles.nodeBoxSizing).toBe("border-box");
+    expect(styles.buttonBoxSizing).toBe("border-box");
+    // シーケンス図の参加者のノードは、隣のノードと重ならない
+    const nodes = page.locator(".mdmark .mdmark-diagram-node");
+    await expect(nodes).toHaveCount(2);
+    const left = await boxOf(nodes.filter({ hasText: "画面" }));
+    const right = await boxOf(nodes.filter({ hasText: "サーバー" }));
+    expect(left.x + left.width).toBeLessThanOrEqual(right.x);
     // mdmark が hidden を付けて表示する要素は、mdmark の値で描く（Preflight の [hidden] の !important を当てない）
     expect(styles.hiddenLegend).toBe("flex");
   });
@@ -3320,6 +3331,49 @@ test.describe("ファイル全体のエディタとプレビュー", () => {
     await editor.fill("# 案内\n\n修正後の説明\n");
     await expect(page.getByRole("region", { name: "プレビュー" })).toContainText("修正後の説明");
     expect(env.previews).toEqual([]);
+  });
+
+  // プレビューも本文と同じく、mdmark が box-sizing を指定する要素は mdmark の値、指定しない要素はブラウザの既定の値で描く（正常系）
+  test("whole_file_preview_box_sizing", async ({ page }) => {
+    // 準備
+    const markdown = [
+      "# 案内",
+      "",
+      "## 概要",
+      "",
+      "段落",
+      "",
+      "- 項目 1",
+      "",
+      "```bash",
+      "dev-docs serve",
+      "```",
+      "",
+      '<!-- map: {"title": "フロー"} -->',
+      "",
+      "```mermaid",
+      "sequenceDiagram",
+      "  participant A as 画面",
+      "  participant B as サーバー",
+      "  A->>B: 要求",
+      "```",
+      "",
+      "<!-- /map -->",
+      "",
+    ].join("\n");
+    await openEditable(page, `${GUIDE_URL}?edit=file`);
+    // 実行
+    await page.getByRole("textbox", { name: "guide.md" }).fill(markdown);
+    const preview = page.getByRole("region", { name: "プレビュー" });
+    await expect(preview.locator(".mdmark-diagram-node")).toHaveCount(2);
+    // 検証
+    for (const selector of [".mdmark-diagram-node", ".mdmark-code-copy"]) {
+      await expect(preview.locator(selector).first()).toHaveCSS("box-sizing", "border-box");
+    }
+    for (const selector of ["p", "ul:not([class]) > li"]) {
+      await expect(preview.locator(selector).first()).toHaveCSS("box-sizing", "content-box");
+    }
+    await expect(preview.locator("h2").first()).toHaveCSS("box-sizing", "content-box", { pseudo: "before" });
   });
 });
 
