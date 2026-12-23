@@ -175,7 +175,8 @@ notes:
     | --- | --- | --- | --- |
     | `diagram_kinds.json`（種類の定義） | map・kinds・lines・ノードの種類・線の種類 | 画面の `mdmark-map.json`（`map` だけを持つ）、`diagrams.py` の `NODE_KINDS` などの定数 | 既存を広げる（共通の配置先へ移す）。`mdmark-map.json` に対応と既定を追加して `features/convert/` へ移し、`diagrams.py` の定数をここから作る |
     | `load_diagram_kinds`・`DiagramKinds` | 読み込み・定義・JSON | `features/view/columns.py` の列の JSON の読み込み（利用者ごとの保存先で、意味が違う） | 別に新規作成する（意味の違う知識のため） |
-    | `MDMARK_MAP` | MDMARK_MAP・map の設定 | 画面の `MDMARK_MAP`（`use-mdmark.ts`）、結合テストの `MDMARK_MAP` | 既存を使用する。どちらも同じ JSON の `map` を参照する |
+    | `MDMARK_MAP` | MDMARK_MAP・map の設定 | 画面の `MDMARK_MAP`（`use-mdmark.ts`）、結合テストの `MDMARK_MAP` | 既存を使用する。どちらも同じ JSON の `map` の `lines` に `arrows` を加えた値にする |
+    | `arrows`（矢印の設定） | 矢印・線・`lines`・点線・太線 | `map` の `lines`（線の名前ごとの外観）、`mdmark.config.yaml` の `map.lines` | 別途新規作成。`map` の `lines` のキーは、設計書の辺の `line` の値と一致することを `LINE_KINDS` と knowledge の照合テストが前提にしているため広げない。`mdmark.config.yaml` は mdmark の CLI の設定で、画面のビルドから参照しない |
 tags:
   - name: topic:図
     main: true
