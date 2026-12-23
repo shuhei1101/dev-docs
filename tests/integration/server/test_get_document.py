@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import pytest
 
+from dev_docs.features.convert.diagram_kinds import MDMARK_MAP
 from dev_docs.features.view.document_lists import DOCUMENT_LIST_CACHE_SIZE
 from dev_docs.shared.mdmark_version import read_mdmark_version
 from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_mapping, as_sequence
@@ -333,8 +334,6 @@ chart: |-
     c --> a
   ```
 """
-# 画面が `mount` に指定する map の設定（`map.kinds`・`map.lines`）を持つ図の種類の定義
-DIAGRAM_KINDS = REPO_ROOT / "src" / "dev_docs" / "features" / "convert" / "diagram_kinds.json"
 # `mdmark check --text -` の標準出力の、ずれ 1 つの行（`-:{行}: {種類}: {内容}`）の種類
 CHECK_LINE_KIND = re.compile(r"^-:\d+: (\S+?):", re.M)
 # 表のマーカー（`<!-- table: {JSON} -->`）の JSON の引数
@@ -1484,14 +1483,8 @@ def test_normal_when_diagrams_checked(
     """線がノードを横切りやすい構造の図を、mdmark の点検で書き方の警告が出ない map の範囲にする（正常系）。"""
     # 準備
     config = tmp_path / "mdmark.config.yaml"
-    # JSON は YAML として読める
-    config.write_text(
-        json.dumps(
-            {"map": json.loads(DIAGRAM_KINDS.read_text(encoding="utf-8"))["map"]},
-            ensure_ascii=False,
-        ),
-        encoding="utf-8",
-    )
+    # 画面が `mount` に指定するのと同じ map の設定を指定する（JSON は YAML として読める）
+    config.write_text(json.dumps({"map": MDMARK_MAP}, ensure_ascii=False), encoding="utf-8")
     rows = [
         row("sample", ["docs/*.yaml"]),
         row("drawn", ["drawn/*.yaml"], as_mapping(load_yaml(DRAWN_SCHEMA))),
@@ -2509,6 +2502,223 @@ def test_normal_when_generated_link_kept(
     assert decided_response.status_code == 200
     assert "[D-1](../_decisions/D-1)" in decided_response.json()["markdown"]
     assert "https://github.com/" not in decided_response.json()["markdown"]
+
+
+CELLS_SCHEMA = """\
+type: object
+title: 表を持つ文書
+properties:
+  id: {type: string, title: ID}
+  name: {type: string, title: 名前}
+  items:
+    title: 一覧
+    x-heading: 一覧
+    x-shape: table
+    items:
+      properties:
+        summary_text: {title: 説明, contentMediaType: text/markdown}
+        value: {title: 値}
+        entries: {type: array, title: 並び}
+        target: {type: object, title: 対象}
+  spec:
+    type: object
+    title: 仕様
+    x-heading: 仕様
+    x-shape: attributes
+    properties:
+      short: {title: 短い値}
+      link: {title: リンク}
+      image: {title: 画像}
+      url: {title: URL}
+      angle_url: {title: 山括弧の URL}
+      code: {title: コード}
+"""
+# 100 文字目の手前で終わる 96 文字。後ろの記載が 100 文字目をまたぐ
+CELL_LONG_HEAD = "あ" * 95 + " "
+
+
+def _cells_source() -> IndexSource:
+    """表と「項目 / 値」の表の値にリンクと画像を持つ文書 `cells` を持つ配信元を作る。"""
+    cells = doc(
+        "cells",
+        "docs/cells.yaml",
+        kind="cells",
+        data={
+            "id": "cells",
+            "name": "表を持つ文書",
+            "items": [
+                {
+                    "summary_text": (
+                        "[文書 2](id:doc-2) と [項目](id:doc-6#flow) と ![構成図](./assets/doc-1/wide.png)"
+                        " と [設定](../project-index.yaml) と [plain の文書](id:plain/doc-1)"
+                        " と [無い文書](id:no-such-doc) と <cmd> | `[コード](id:doc-2)`"
+                    ),
+                    "value": "[文書 2](id:doc-2)",
+                    "entries": ["[文書 2](id:doc-2)", "2 つ目"],
+                    "target": {"page": "[文書 2](id:doc-2)"},
+                }
+            ],
+            "spec": {
+                "short": "[文書 2](id:doc-2) と ![構成図](./assets/doc-1/wide.png)",
+                "link": f"{CELL_LONG_HEAD}[文書 2](id:doc-2) の後ろ",
+                "image": f"{CELL_LONG_HEAD}![構成図](./assets/doc-1/wide.png) の後ろ",
+                "url": f"{CELL_LONG_HEAD}https://example.com/very/long/path の後ろ",
+                "angle_url": f"{CELL_LONG_HEAD}<https://example.com/very/long/path> の後ろ",
+                "code": f"{CELL_LONG_HEAD}`[コード](id:doc-2)` の後ろ",
+            },
+        },
+    )
+    drawn = doc("doc-6", "drawn/doc-6.yaml", kind="drawn", data=as_mapping(load_yaml(DRAWN_DOC)))
+    rows = [
+        row("sample", ["docs/doc-*.yaml"]),
+        row("cells", ["docs/cells.yaml"], as_mapping(load_yaml(CELLS_SCHEMA))),
+        row("drawn", ["drawn/*.yaml"], as_mapping(load_yaml(DRAWN_SCHEMA))),
+    ]
+    return IndexSource(
+        documents=rows,
+        default_ref="main",
+        docs={None: _sample(cells, drawn)},
+        github="example/sample",
+    )
+
+
+def test_normal_when_cell_link_and_image_rewritten(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """表のセルと「項目 / 値」の表の値にある `id:` のリンク・画像・配信していない先へのリンクを、表の外の本文と同じ URL に書き換える（正常系）。"""
+    # 準備
+    real_index.serve("plain", IndexSource(docs={None: _sample()}))
+    real_index.serve("sample", _cells_source())
+    env = make_server(real_index)
+    refs = cast(
+        "dict[str, list[dict[str, str]]]",
+        env.client.get("/_api/sources/sample/refs", params={"commits": 0}).json(),
+    )
+    commit = next(branch["commit"] for branch in refs["branches"] if branch["name"] == "main")
+    image = f"![構成図](/_api/sources/sample/files/docs/assets/doc-1/wide.png?ref={commit})"
+    # 実行
+    response = env.client.get("/_api/sources/sample/docs/docs/cells.yaml", params={"ref": "main"})
+    # 検証
+    assert response.status_code == 200
+    assert response.json()["conversionError"] is None
+    lines = cast("str", response.json()["markdown"]).splitlines()
+    # 表の 4 つの列（Markdown と定めた列・定めていない列・文字列の配列・オブジェクト）
+    assert (
+        f"| [文書 2](doc-2.yaml) と [項目](../drawn/doc-6.yaml#処理の流れ) と {image}"
+        f" と [設定](https://github.com/example/sample/blob/{commit}/project-index.yaml)"
+        " と [plain の文書](/plain/docs/doc-1.yaml) と [無い文書](id:no-such-doc)"
+        r" と \<cmd> \| `[コード](id:doc-2)`"
+        " | [文書 2](doc-2.yaml) | [文書 2](doc-2.yaml)・2 つ目 | page: [文書 2](doc-2.yaml) |"
+    ) in lines
+    # 「項目 / 値」の表の短い値
+    assert f"| 短い値 | [文書 2](doc-2.yaml) と {image} |" in lines
+    # 100 文字を超える値は、100 文字目をまたぐ記載の終わりまでをセルに含める
+    assert f"| リンク | {CELL_LONG_HEAD}[文書 2](doc-2.yaml)… |" in lines
+    assert f"| 画像 | {CELL_LONG_HEAD}{image}… |" in lines
+    assert f"| URL | {CELL_LONG_HEAD}https://example.com/very/long/path… |" in lines
+    assert f"| 山括弧の URL | {CELL_LONG_HEAD}<https://example.com/very/long/path>… |" in lines
+    assert f"| コード | {CELL_LONG_HEAD}`[コード](id:doc-2)`… |" in lines
+
+
+# 埋め込みの値に記載する、リンク・画像・行内のコード
+EMBEDDED_TEXT = (
+    "[カスタム 1](id:c-1) と ![図](./assets/fig.png) と [設定](../project-index.yaml)"
+    " と [別の行](./other.yaml) と [plain の文書](id:plain/doc-1) と `[コード](id:c-1)`"
+)
+# 表・箇条書き・スカラーの値を指す埋め込みのマーカー
+EMBED_MARKERS = (
+    "<!-- embed: data/rows.yaml#rows -->\n\n"
+    "<!-- embed: data/rows.yaml#names -->\n\n"
+    "<!-- embed: data/rows.yaml#note -->\n"
+)
+# 埋め込みのマーカーを出力する変換のスクリプト
+EMBED_CONVERTER = f"print({f'# カスタム 1\n\n{EMBED_MARKERS}'!r})\n"
+
+
+def _embedded_source() -> IndexSource:
+    """リンクを持つ値の文書と、そのマーカーを持つ 3 つの形式の文書を持つ配信元を作る。"""
+    rows = [
+        row("sample", ["docs/*.yaml"]),
+        row("custom", ["custom/*.yaml"], converter="md"),
+        row("guide", ["guide/files.yaml"], records="files"),
+        row("data", ["data/*.yaml"], {"type": "object"}),
+    ]
+    marked = doc(
+        "doc-1",
+        "docs/doc-1.yaml",
+        data={"id": "doc-1", "name": "文書 1", "description": EMBED_MARKERS},
+    )
+    custom = doc("c-1", "custom/c-1.yaml", kind="custom", data={"id": "c-1", "name": "カスタム 1"})
+    guide = doc(
+        "guide/intro.md",
+        "guide/files.yaml",
+        kind="guide",
+        record_index=0,
+        body_path="guide/intro.md",
+        body=f"# 案内\n\n{EMBED_MARKERS}",
+        data={"path": "intro.md"},
+    )
+    values = doc(
+        "rows",
+        "data/rows.yaml",
+        kind="data",
+        data={
+            "id": "rows",
+            "rows": [{"ref": "c-1", "text": EMBEDDED_TEXT}],
+            "names": [EMBEDDED_TEXT],
+            "note": f"{EMBEDDED_TEXT}\n\n```text\n[ブロック](id:c-1)\n```",
+        },
+    )
+    other = doc("other", "data/other.yaml", kind="data", data={"id": "other", "name": "別の行"})
+    return IndexSource(
+        documents=rows,
+        docs={None: _sample(custom, guide, values, other, doc_1=marked)},
+        files={None: {"scripts/convert.py": EMBED_CONVERTER.encode()}},
+        github="example/custom",
+    )
+
+
+@pytest.mark.parametrize(
+    ("path", "custom_path"),
+    [
+        pytest.param("guide/intro.md", "../custom/c-1.yaml", id="markdown-body"),
+        pytest.param("docs/doc-1.yaml", "../custom/c-1.yaml", id="schema"),
+        pytest.param("custom/c-1.yaml", "c-1.yaml", id="converter"),
+    ],
+)
+def test_normal_when_embedded_link_and_image_rewritten(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv], path: str, custom_path: str
+) -> None:
+    """埋め込みのマーカーの場所に入る値にある `id:` のリンク・画像・相対リンクを、値を持つファイルを基準に解決して書き換える（正常系）。"""
+    # 準備
+    real_index.serve("plain", IndexSource(docs={None: _sample()}))
+    real_index.serve("custom", _embedded_source())
+    env = make_server(real_index)
+    refs = cast(
+        "dict[str, list[dict[str, str]]]",
+        env.client.get("/_api/sources/custom/refs", params={"commits": 0}).json(),
+    )
+    commit = next(branch["commit"] for branch in refs["branches"] if branch["name"] == "develop")
+    rewritten = (
+        f"[カスタム 1]({custom_path})"
+        f" と ![図](/_api/sources/custom/files/data/assets/fig.png?ref={commit})"
+        f" と [設定](https://github.com/example/custom/blob/{commit}/project-index.yaml)"
+        " と [別の行](../data/other.yaml) と [plain の文書](/plain/docs/doc-1.yaml)"
+        " と `[コード](id:c-1)`"
+    )
+    # 実行
+    response = env.client.get(f"/_api/sources/custom/docs/{path}")
+    # 検証
+    assert response.status_code == 200
+    assert response.json()["conversionError"] is None
+    markdown = cast("str", response.json()["markdown"])
+    lines = markdown.splitlines()
+    # 表のセル（値の全体が文書の ID のセルは変わらない）・箇条書き・スカラー
+    assert f"| c-1 | {rewritten} |" in lines
+    assert f"- {rewritten}" in lines
+    assert rewritten in lines
+    # コードブロックの中は変わらない
+    assert "```text\n[ブロック](id:c-1)\n```" in markdown
 
 
 def _angle_source() -> IndexSource:

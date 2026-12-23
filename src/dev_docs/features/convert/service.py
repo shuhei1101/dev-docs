@@ -229,9 +229,32 @@ class ConvertService:
         )
         return schema_to_markdown(document, schema, context)
 
-    def finish(self, markdown: str, kind: str, embedded: Mapping[str, PlainValue]) -> Converted:
+    def embed_context(
+        self,
+        view: SourceView,
+        document: IndexedDocument,
+        documents: Sequence[IndexedDocument],
+        *,
+        foreign: Mapping[str, ForeignSource],
+        image_ref: str | None,
+    ) -> RenderContext:
+        """埋め込みの値のリンクと画像の書き換えに使用する、マーカーを持つ文書の描画の文脈を作る。"""
+        return replace(
+            self._context(view, document, documents, (), foreign, image_ref),
+            path=document.body_path or document.path,
+        )
+
+    def finish(
+        self,
+        markdown: str,
+        kind: str,
+        embedded: Mapping[str, PlainValue],
+        *,
+        context: RenderContext,
+    ) -> Converted:
         """埋め込みを展開し、表のキーを取り出した変換の結果にする。"""
-        stripped, keys = _strip_table_keys(expand_embeds(markdown, embedded), kind)
+        expanded = expand_embeds(markdown, embedded, context=context)
+        stripped, keys = _strip_table_keys(expanded, kind)
         return Converted(markdown=stripped, table_keys=keys)
 
     def item_anchors(

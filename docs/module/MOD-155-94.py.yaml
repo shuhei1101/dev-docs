@@ -10,12 +10,17 @@ diagrams:
         direction TD
         変換 ..> 埋め込みの展開
         埋め込みの展開 ..> 表の組み立て
+        埋め込みの展開 ..> 埋め込みの値のリンクと画像の書き換え
         埋め込みの展開 ..> 書式の行のエスケープ
         class 変換 {
           +描画する(配信元, 文書の詳細, 文書) str
-          +仕上げる(Markdown, 種類, 埋め込む値) 変換の結果
+          +埋め込みの描画の文脈(配信元, 文書, 文書の一覧) 描画の文脈
+          +仕上げる(Markdown, 種類, 埋め込む値, 描画の文脈) 変換の結果
         }
         class 表の組み立て {
+          <<function>>
+        }
+        class 埋め込みの値のリンクと画像の書き換え {
           <<function>>
         }
         class 書式の行のエスケープ {
@@ -25,6 +30,7 @@ diagrams:
           <<function>>
         }
         click 変換 href "id:MOD-155-99#classes[ConvertService]"
+        click 埋め込みの値のリンクと画像の書き換え href "id:MOD-155-96#functions[rewrite_embedded_links]"
         click 書式の行のエスケープ href "id:MOD-155-96#functions[escape_format_lines]"
         click 表の組み立て href "id:MOD-155-97#functions[render_table]"
 constants:
@@ -84,6 +90,12 @@ functions:
         required: true
         passing: positional
         description: マーカーのパス → project-index が返却した文書の値。取れなかったパスは `None`
+      - name: context
+        title: 描画の文脈
+        type: RenderContext
+        required: true
+        passing: keyword
+        description: マーカーを持つ文書の描画の文脈（変換.埋め込みの描画の文脈の結果）
     returns:
       type: str
       description: マーカーを置き換えた Markdown
@@ -91,8 +103,9 @@ functions:
       1. コードブロック（見出しの一覧の `FENCE` で開き、同じ記号が同じ長さ以上続く行で閉じる）の外の `EMBED_PATTERN` に該当する行ごとに置き換える
       2. `embedded` の `path` の値が `None` か無い場合は、`> [!WARNING]` の囲みに `埋め込めません: {path}` を配置する
       3. `item` があれば項目の取得で値を取り出す（無ければ同じ囲みで `{path}#{item} がありません`）
-      4. 値がオブジェクトのリストなら表の組み立て（表のキーは `embed:{path}#{item}`、要素のスキーマは空の定義）、オブジェクトならキーと値の 2 列の表、それ以外のリストなら要素ごとの箇条書き、スカラーならその値を配置する。箇条書きの要素とスカラーは、書式の行のエスケープにかける（表のセルは表の組み立てがかける）
-      5. 埋め込んだ値の中のマーカーは展開しない
+      4. 値を再帰でたどり、文字列ごとに埋め込みの値のリンクと画像の書き換え（`context`・マーカーの `path`）をかける。オブジェクトのキーは変えない
+      5. 値がオブジェクトのリストなら表の組み立て（表のキーは `embed:{path}#{item}`、要素のスキーマは空の定義。描画の文脈は指定しない。4 で書き換え済みのリンクをもう一度解決せず、値の全体が文書の ID かパスの文字列もリンクにしないため）、オブジェクトならキーと値の 2 列の表、それ以外のリストなら要素ごとの箇条書き、スカラーならその値を配置する。箇条書きの要素とスカラーは、書式の行のエスケープにかける（表のセルは表の組み立てがかける）
+      6. 埋め込んだ値の中のマーカーは展開しない
     unit_tests:
       - name: test_expand_embeds
         case: 正常
@@ -124,8 +137,21 @@ functions:
         condition: '`embedded` の `a.yaml` が、`rows`（`key` が `**/a/**` の 1 行）・`names`（`__init__.py` と `*` の文字列のリスト）・`text`（`re:a\.py$`）を持つ値で、3 つの項目を指すマーカー'
         mock: なし
         expected: 表のセルが `\*\*/a/\*\*`、箇条書きが `- \_\_init\_\_.py` と `- \*`、スカラーが `re:a\\.py$` になる
+      - name: test_expand_embeds_when_link
+        case: 正常
+        summary: リンクと画像を持つ表・箇条書き・スカラー
+        condition: '`embedded` の `data/a.yaml` が、`rows`（`key` が `[A_1](id:a)` の行と `a` の行）・`names`（`![図](./x.png)` の文字列のリスト）・`text`（`[B](./b.yaml)`）・`map`（`{k: "[A](id:a)"}`）を持つ値で、4 つの項目を指すマーカー。文脈は `links` に `a`（パス `docs/a_1.yaml`）、`served_paths` に `data/b.yaml`、`path` が `guide/i.md`、`source` が `sample`、`image_ref` が `abc`'
+        mock: なし
+        expected: 表のセルが `[A\_1](../docs/a_1.yaml)` と `a`（リンクにしない）、箇条書きが `- ![図](/_api/sources/sample/files/data/x.png?ref=abc)`、スカラーが `[B](../data/b.yaml)`、キーと値の表のセルが `[A](../docs/a_1.yaml)`
 tags:
   - name: action:変換
     main: true
   - name: topic:markdown
   - name: topic:表
+  - name: topic:リンク
+  - name: topic:画像
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_rewrite`（埋め込む値の再帰の書き換え） | 再帰・文字列・値・書き換え | `document.py` の `_strings`（値の文字列の並び） | 別途新規作成。`_strings` は文字列を並べるのみで、値の構造を保った書き換えに使用できない |

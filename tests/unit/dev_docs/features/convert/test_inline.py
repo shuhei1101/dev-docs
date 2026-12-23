@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from dev_docs.features.convert.inline import (
+    cut_text,
     escape_angle_brackets,
     escape_format_lines,
     escape_format_marks,
@@ -10,6 +11,7 @@ from dev_docs.features.convert.inline import (
     link_decisions,
     link_reference,
     link_target,
+    rewrite_embedded_links,
     rewrite_images,
     rewrite_links,
     rewrite_text,
@@ -974,3 +976,134 @@ def test_escape_format_lines_when_text_follows(text: str, expected: str) -> None
     result = escape_format_lines(text)
     # 検証
     assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("a" * 120, "a" * 100, id="plain"),
+        pytest.param("abcde", "abcde", id="short"),
+        pytest.param(
+            "あ" * 91 + "[A](id:a)" + "い" * 20, "あ" * 91 + "[A](id:a)", id="link_ends_at_limit"
+        ),
+    ],
+)
+def test_cut_text(text: str, expected: str) -> None:
+    """境界がどの記載の途中でもない（正常系）。"""
+    # 実行
+    result = cut_text(text, 100)
+    # 検証
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        pytest.param("[A](id:a)", id="id_link"),
+        pytest.param("[A](id:a#flows[正常 系])", id="id_link_with_item"),
+        pytest.param('[A](./a.yaml "説明")', id="titled_link"),
+        pytest.param("![図](./x.png)", id="image"),
+    ],
+)
+def test_cut_text_when_link(link: str) -> None:
+    """境界がリンクか画像の途中（正常系）。"""
+    # 実行
+    result = cut_text(f"{'あ' * 95}{link}の後ろの文", 100)
+    # 検証
+    assert result == f"{'あ' * 95}{link}"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        pytest.param("https://example.com/very/long/path", id="url"),
+        pytest.param("<https://example.com/very/long/path>", id="angle_url"),
+        pytest.param("user@example.com", id="mail"),
+    ],
+)
+def test_cut_text_when_url(url: str) -> None:
+    """境界が URL かメールアドレスの途中（正常系）。"""
+    # 実行
+    result = cut_text(f"{'あ' * 94} {url}、後ろの文", 100)
+    # 検証
+    assert result == f"{'あ' * 94} {url}"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param(
+            "あ" * 95 + "`[A](id:a)`の後ろの文", "あ" * 95 + "`[A](id:a)`", id="inline_code"
+        ),
+        pytest.param(
+            "あ" * 97 + "[`x[0]` の](id:a)の後ろの文",
+            "あ" * 97 + "[`x[0]` の](id:a)",
+            id="inline_code_in_link",
+        ),
+    ],
+)
+def test_cut_text_when_inline_code(text: str, expected: str) -> None:
+    """境界が行内のコードの途中（正常系）。"""
+    # 実行
+    result = cut_text(text, 100)
+    # 検証
+    assert result == expected
+
+
+def test_rewrite_embedded_links() -> None:
+    """id のリンク・画像・相対リンク（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={"a": DocumentLink(title="A", path="docs/a.yaml")},
+        issue_url=None,
+        path="guide/intro/a.md",
+        source="sample",
+        image_ref="abc",
+        repository="o/r",
+        served_paths=frozenset({"docs/a.yaml", "data/b.yaml"}),
+    )
+    text = "[A](id:a) ![図](./x.png) [設定](../project-index.yaml) [B](./b.yaml#sec) [見出し](#h)"
+    # 実行
+    result = rewrite_embedded_links(text, context, "data/rows.yaml")
+    # 検証
+    assert result == (
+        "[A](../../docs/a.yaml) ![図](/_api/sources/sample/files/data/x.png?ref=abc)"
+        " [設定](https://github.com/o/r/blob/abc/project-index.yaml)"
+        " [B](../../data/b.yaml#sec) [見出し](#h)"
+    )
+
+
+def test_rewrite_embedded_links_when_no_repository() -> None:
+    """GitHub のリポジトリが無い（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={},
+        issue_url=None,
+        path="guide/a.md",
+        source="sample",
+        image_ref="abc",
+        served_paths=frozenset({"data/b.yaml"}),
+    )
+    # 実行
+    result = rewrite_embedded_links(
+        "[設定](../project-index.yaml) [B](./b.yaml)", context, "data/rows.yaml"
+    )
+    # 検証
+    assert result == "[設定](../project-index.yaml) [B](../data/b.yaml)"
+
+
+def test_rewrite_embedded_links_when_code() -> None:
+    """コードの中（正常系）。"""
+    # 準備
+    context = RenderContext(
+        links={"a": DocumentLink(title="A", path="docs/a.yaml")},
+        issue_url=None,
+        path="guide/a.md",
+        source="sample",
+        served_paths=frozenset({"docs/a.yaml", "data/b.yaml"}),
+    )
+    text = "`[A](id:a)`\n\n```md\n[B](./b.yaml)\n```\n"
+    # 実行
+    result = rewrite_embedded_links(text, context, "data/rows.yaml")
+    # 検証
+    assert result == text

@@ -8,9 +8,10 @@ from pathlib import PurePosixPath
 from typing import Final
 
 from dev_docs.features.convert.headings import FENCE
-from dev_docs.features.convert.inline import escape_format_lines
+from dev_docs.features.convert.inline import escape_format_lines, rewrite_embedded_links
 from dev_docs.features.convert.markdown import render_table
 from dev_docs.features.convert.schema_node import SchemaNode
+from dev_docs.features.convert.types import RenderContext
 from dev_docs.features.documents.fields import get_field
 from dev_docs.shared.errors import InvalidArgumentError
 from dev_docs.shared.plain_value import PlainValue
@@ -26,7 +27,20 @@ def _warning(message: str) -> str:
     return f"> [!WARNING]\n> 埋め込めません: {message}"
 
 
-def _render(path: str, item: str | None, embedded: Mapping[str, PlainValue]) -> str:
+def _rewrite(value: PlainValue, context: RenderContext, path: str) -> PlainValue:
+    """値を再帰でたどり、文字列ごとにリンクと画像を書き換える（オブジェクトのキーは変えない）。"""
+    if isinstance(value, str):
+        return rewrite_embedded_links(value, context, path)
+    if isinstance(value, dict):
+        return {key: _rewrite(item, context, path) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_rewrite(item, context, path) for item in value]
+    return value
+
+
+def _render(
+    path: str, item: str | None, embedded: Mapping[str, PlainValue], context: RenderContext
+) -> str:
     """マーカー 1 つを、指した値の Markdown にする。"""
     data = embedded.get(path)
     if data is None:
@@ -39,6 +53,8 @@ def _render(path: str, item: str | None, embedded: Mapping[str, PlainValue]) -> 
             return _warning(f"{path}#{item}（{error}）")
         if value is MISSING:
             return _warning(f"{path}#{item} がありません")
+    # 値を持つファイルを基準に書き換えるため、表には文脈を指定しない
+    value = _rewrite(value, context, path)
     key = f"embed:{path}#{item}" if item is not None else f"embed:{path}"
     elements = value if isinstance(value, list) else []
     rows = [row for row in elements if isinstance(row, dict)]
@@ -93,13 +109,20 @@ def embed_paths(markdown: str) -> list[str]:
     return paths
 
 
-def expand_embeds(markdown: str, embedded: Mapping[str, PlainValue]) -> str:
-    """Markdown の中の埋め込みのマーカーを、指した文書の値の表に置き換える。"""
+def expand_embeds(
+    markdown: str, embedded: Mapping[str, PlainValue], *, context: RenderContext
+) -> str:
+    """Markdown の中の埋め込みのマーカーを、指した文書の値の表に置き換える。
+
+    `context` は、マーカーを持つ文書の描画の文脈。
+    """
     output: list[str] = []
     for line, matched in _markers(markdown):
         if matched is None:
             output.append(line)
             continue
         ending = "\n" if line.endswith("\n") else ""
-        output.append(_render(matched.group("path"), matched.group("item"), embedded) + ending)
+        output.append(
+            _render(matched.group("path"), matched.group("item"), embedded, context) + ending
+        )
     return "".join(output)

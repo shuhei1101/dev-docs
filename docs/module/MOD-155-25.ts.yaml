@@ -8,8 +8,8 @@ constants:
     title: map の種類の設定
     container: features/docs/doc-view/hooks/use-mdmark.ts
     usecase: 文書を参照する
-    summary: 変換が出す map の範囲の Mermaid のクラス（`external`・`script`・`data`・`start`・`question`・`action`・`result`）の `map.kinds` と、線の名前（`read`・`write`・`reply`・`loop`）の `map.lines`。値は変換の図の種類の定義（`src/dev_docs/features/convert/diagram_kinds.json`）の `map` から参照し、文書の取得の結合テストの mdmark の点検も同じファイルを使用する
-    value: '`diagram_kinds.json` の `map`'
+    summary: 変換が出す map の範囲の Mermaid のクラス（`external`・`script`・`data`・`start`・`question`・`action`・`result`）の `map.kinds` と、線の名前（`read`・`write`・`reply`・`loop`）と Mermaid の矢印（`-.->`・`==>`）の `map.lines`。値は変換の図の種類の定義（`src/dev_docs/features/convert/diagram_kinds.json`）の `map` と `arrows` から参照し、文書の取得の結合テストの mdmark の点検も同じファイルを使用する
+    value: '`diagram_kinds.json` の `map` の `lines` に `arrows` を加えたもの'
 functions:
   - name: useMdmark
     title: mdmark の描画
@@ -88,7 +88,7 @@ functions:
         summary: map の種類の設定を指定する
         condition: 描く
         mock: mdmark（`mount` の引数を記録する偽物）
-        expected: '`mount` の `config.map.kinds` に `question` が、`config.map.lines` に `read` がある'
+        expected: '`mount` の `config.map.kinds` に `question` が、`config.map.lines` に `read` と、`dash` が `dashed` の `-.->`・`width` が `thick` の `==>` がある'
     callees:
       - MOD-155-239#functions[loadMdmark]
   - name: toMdmarkIndex
@@ -135,3 +135,5 @@ tags:
   - name: topic:画面
   - name: tool:mdmark
   - name: tool:react
+  - name: topic:図
+  - name: topic:線

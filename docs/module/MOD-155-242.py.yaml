@@ -10,7 +10,7 @@ data_models:
     usecase: 文書の取得
     role: DTO
     summary: 同じフォルダの `diagram_kinds.json` の中身。変換の定数・画面の map の設定の原本
-    description: '`pydantic.BaseModel`（`extra="forbid"`・`frozen=True`）。読み込んだ後に整合を検査し、違反は `ValueError` にする（`load_diagram_kinds` の処理の 2）。画面（`use-mdmark.ts`）は同じ JSON の `map` を import する。'
+    description: '`pydantic.BaseModel`（`extra="forbid"`・`frozen=True`）。読み込んだ後に整合を検査し、違反は `ValueError` にする（`load_diagram_kinds` の処理の 2）。画面（`use-mdmark.ts`）は同じ JSON の `map` と `arrows` を import する。'
     properties:
       - name: node_kinds
         title: ノードの種類の対応
@@ -32,6 +32,11 @@ data_models:
         type: dict[str, dict[str, dict[str, str]]]
         access: 公開
         description: mdmark の設定の `map`。`kinds` は Mermaid のクラスごとの `label`・`icon`・`shape`・`color`、`lines` は既定以外の線の名前ごとの `dash`・`width`・`head`
+      - name: arrows
+        title: 矢印の設定
+        type: dict[str, dict[str, str]]
+        access: 公開
+        description: 'Mermaid の矢印（`-.->`・`==>`）ごとの `dash`・`width`・`head`。`-.->` は `dash: dashed`・`head: open`、`==>` は `width: thick`。設計書の辺の `line` に記載できる種類ではないため、`map` の `lines` と分けて持つ'
 constants:
   - name: DIAGRAM_KINDS_PATH
     title: 種類の定義のファイル
@@ -61,8 +66,8 @@ constants:
     title: 線の種類
     container: features/convert/diagram_kinds.py
     usecase: 文書の取得
-    summary: 辺の `line` に記載できる線の種類。`DEFAULT_LINE` 以外は補足の `layout` の `line`（`MDMARK_MAP` の `lines` のキー）に入れる
-    value: '`DEFAULT_LINE` と `MDMARK_MAP` の `lines` のキーを並べたタプル'
+    summary: 辺の `line` に記載できる線の種類。`DEFAULT_LINE` 以外は補足の `layout` の `line`（`DIAGRAM_KINDS.map` の `lines` のキー）に入れる
+    value: '`DEFAULT_LINE` と `DIAGRAM_KINDS.map` の `lines` のキーを並べたタプル'
   - name: DEFAULT_LINE
     title: 線の種類の既定
     container: features/convert/diagram_kinds.py
@@ -73,8 +78,8 @@ constants:
     title: map の設定
     container: features/convert/diagram_kinds.py
     usecase: 文書の取得
-    summary: mdmark の設定の `map`。文書の取得の結合テストの mdmark の点検に指定する
-    value: '`DIAGRAM_KINDS.map`'
+    summary: mdmark の設定の `map`。`lines` は線の名前と矢印の両方を持つ。文書の取得の結合テストの mdmark の点検に指定する
+    value: '`DIAGRAM_KINDS.map` の `lines` に `DIAGRAM_KINDS.arrows` を加えたもの'
 functions:
   - name: load_diagram_kinds
     title: 種類の定義の読み込み
@@ -102,6 +107,7 @@ functions:
          - `node_kinds` の値が全て `map` の `kinds` のキーにある
          - `map` の `kinds` のキーが全て `node_kinds` のどれかの値になっている（使用されないクラスを残さない）
          - `default_line` が `map` の `lines` のキーに無い
+         - `arrows` のキーが `map` の `lines` のキーに無い
     exceptions:
       - name: ValueError
         condition: JSON の構造が違う（`pydantic.ValidationError`）か、整合しない
@@ -112,7 +118,7 @@ functions:
         summary: リポジトリの定義
         condition: '`DIAGRAM_KINDS_PATH`'
         mock: なし
-        expected: '`node_kinds` のキーが `actor`・`process`・`store`・`system`・`external`・`start`・`question`・`action`・`result`、`default_node_kind` が `process`、`default_line` が `flow`、`map` の `lines` のキーが `read`・`write`・`reply`・`loop`'
+        expected: '`node_kinds` のキーが `actor`・`process`・`store`・`system`・`external`・`start`・`question`・`action`・`result`、`default_node_kind` が `process`、`default_line` が `flow`、`map` の `lines` のキーが `read`・`write`・`reply`・`loop`、`arrows` のキーが `-.->`・`==>`'
       - name: test_load_diagram_kinds_when_class_missing
         case: 異常
         summary: map の設定に無いクラス
@@ -143,6 +149,18 @@ functions:
         condition: 最上位に知らないキーを持つ JSON
         mock: なし（一時ディレクトリ）
         expected: '`ValueError`'
+      - name: test_load_diagram_kinds_when_arrow_in_lines
+        case: 異常
+        summary: 矢印が map の線にもある
+        condition: '`map` の `lines` と `arrows` に同じキー `-.->` を持つ JSON'
+        mock: なし（一時ディレクトリ）
+        expected: '`ValueError` で、メッセージに `-.->` を含む'
+      - name: test_load_diagram_kinds_when_constants
+        case: 正常
+        summary: 矢印を含む定数と含まない定数
+        condition: モジュールを import する
+        mock: なし
+        expected: '`MDMARK_MAP` の `lines` のキーが `read`・`write`・`reply`・`loop`・`-.->`・`==>`、`LINE_KINDS` が `flow`・`read`・`write`・`reply`・`loop`'
 refs:
   - to: LIB-155-9
     type: requires
@@ -157,7 +175,8 @@ notes:
     | --- | --- | --- | --- |
     | `diagram_kinds.json`（種類の定義） | map・kinds・lines・ノードの種類・線の種類 | 画面の `mdmark-map.json`（`map` だけを持つ）、`diagrams.py` の `NODE_KINDS` などの定数 | 既存を広げる（共通の配置先へ移す）。`mdmark-map.json` に対応と既定を追加して `features/convert/` へ移し、`diagrams.py` の定数をここから作る |
     | `load_diagram_kinds`・`DiagramKinds` | 読み込み・定義・JSON | `features/view/columns.py` の列の JSON の読み込み（利用者ごとの保存先で、意味が違う） | 別に新規作成する（意味の違う知識のため） |
-    | `MDMARK_MAP` | MDMARK_MAP・map の設定 | 画面の `MDMARK_MAP`（`use-mdmark.ts`）、結合テストの `MDMARK_MAP` | 既存を使用する。どちらも同じ JSON の `map` を参照する |
+    | `MDMARK_MAP` | MDMARK_MAP・map の設定 | 画面の `MDMARK_MAP`（`use-mdmark.ts`）、結合テストの `MDMARK_MAP` | 既存を使用する。どちらも同じ JSON の `map` の `lines` に `arrows` を加えた値にする |
+    | `arrows`（矢印の設定） | 矢印・線・`lines`・点線・太線 | `map` の `lines`（線の名前ごとの外観）、`mdmark.config.yaml` の `map.lines` | 別途新規作成。`map` の `lines` のキーは、設計書の辺の `line` の値と一致することを `LINE_KINDS` と knowledge の照合テストが前提にしているため広げない。`mdmark.config.yaml` は mdmark の CLI の設定で、画面のビルドから参照しない |
 tags:
   - name: topic:図
     main: true
