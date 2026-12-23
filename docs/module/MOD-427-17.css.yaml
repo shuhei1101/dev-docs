@@ -14,15 +14,20 @@ styles:
         value: '`min-width: 0`'
       - class_name: preview
         target: '`div` の中の全ての要素と `::before`・`::after`（`:where` で詳細度を `.preview` だけにする）'
-        value: '`box-sizing: content-box`'
+        value: '`@layer mantine` の中で `box-sizing: revert`'
         notes: 本文（doc-body.module.css の `body`）と同じ
 refs:
   - to: MOD-155-234
     type: change_together
     when: クラスを追加する・名前を変えるときに、markdown-preview.tsx の `classes` の参照と突き合わせる。
+  - to: MOD-427-9
+    type: change_together
+    when: '`box-sizing` の指定を変える際に、同じ指定を持つ本文のスタイルも修正する。'
 tags:
   - name: topic:css
   - name: topic:スタイル
   - name: tool:mantine
   - name: topic:文書
   - name: topic:画面
+  - name: tool:mdmark
+  - name: topic:プレビュー
