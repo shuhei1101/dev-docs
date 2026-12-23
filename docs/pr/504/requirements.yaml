@@ -1,0 +1,88 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 文書を画面で参照する流れは変わらない。本文の表示の修正と、本文を描くライブラリの更新の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書の本文で、表の中のリンクと画像を開けるようにし、図の線を描き分け、図の多い文書を待たずに参照できるようにする。操作の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: コメントの表示と操作が、本文を描くライブラリの更新の後も変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: メタデータの表の表示が、表を描くライブラリの更新の後も変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 表の中の編集と直コミットが、表を描くライブラリの更新の後も変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: 設定画面の配信元の一覧の表が、表を描くライブラリの更新の後も変わらないことを確認する
+    depends_on: []
+docs:
+  - page: project-index.yaml
+    new: false
+    change: design-schemas を参照する 23 行の ref を、着手時点の最新のタグ v14.4.0 に統一する
+    status: todo
+  - page: docs/screen/SCR-155-1.yaml
+    new: false
+    change: close.outside_click の 4 か所を、今の実装の動作に合わせて close か none に書き換える
+    status: todo
+  - page: docs/screen/SCR-155-2.yaml
+    new: false
+    change: close.outside_click の 2 か所を、今の実装の動作に合わせて close か none に書き換える
+    status: todo
+  - page: docs/screen/SCR-155-3.yaml
+    new: false
+    change: close.outside_click の 4 か所を、今の実装の動作に合わせて close か none に書き換える
+    status: todo
+  - page: docs/screen/SCR-155-4.yaml
+    new: false
+    change: close.outside_click の 3 か所を、今の実装の動作に合わせて close か none に書き換える
+    status: todo
+  - page: docs/nonfunctional/NFR-155-1.yaml
+    new: false
+    change: NFR-13 の対応テストファイルが実在する状態にし、検証コマンドの違反を解消する
+    status: todo
+  - page: docs/test-procedure/TP-155-1.yaml
+    new: false
+    change: 非機能要件テストの層（TL-5）の未確定の実行コマンドを、NFR-13 のテストの実行方法で確定する
+    status: todo
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: 非機能要件のテストのフォルダ tests/nfr/ のエントリを追加する
+    status: todo
+  - page: docs/library/LIB-155-9.yaml
+    new: false
+    change: mdmark のバージョンと確認した記録を、図の描画時間の修正を含むタグに更新する
+    status: todo
+  - page: files.yaml
+    new: false
+    change: 先頭の $schema のコメントの design-schemas のタグを v9.2.2 から統一するタグに更新する
+    status: todo
+  - page: src/files.yaml
+    new: false
+    change: 先頭の $schema のコメントの design-schemas のタグを v9.2.2 から統一するタグに更新する
+    status: todo
+  - page: frontend/files.yaml
+    new: false
+    change: 先頭の $schema のコメントの design-schemas のタグを v9.2.2 から統一するタグに更新する
+    status: todo
+  - page: tests/files.yaml
+    new: false
+    change: 先頭の $schema のコメントの design-schemas のタグを v9.2.2 から統一するタグに更新し、NFR-13 のテストの行を追加する
+    status: todo
+scope_out:
+  - item: mdmark の図の描画の処理の修正（図ごとの再レイアウトと、画面に入っている図の優先）
+    reason: 原因が mdmark にあり、https://github.com/shuhei1101/mdmark/issues/1041 で起票済みのため、このリポジトリでは対応しない。修正を含むタグへの更新と終了の条件の確認は、この作業 PR で行う
+    plan: none
