@@ -1,0 +1,88 @@
+id: guide-setup-update
+kind: guide
+name: dev-docs を更新する
+description: 管理の MCP でクローンを最新にしてサーバーを再起動し、動作中のバージョンを確認する手順と、更新が停止した場合の対処を示し、dev-docs を新しいバージョンにする際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: Claude Code に依頼して dev-docs のクローンを最新にし、サーバーを再起動します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "更新で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code]
+        server[dev-docs のサーバー]
+        clone[(dev-docs のクローン)]
+      end
+
+      remote[(GitHub のリポジトリ)]
+      admin([dev-docs の管理者])
+
+      user -->|依頼する| cc
+      cc -->|更新を呼び出す| server
+      server -->|最新にする| clone
+      remote -->|変更を提供する| clone
+      remote ---|変更を公開する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 更新では、コードと依存の更新・移し替えの要否の確認・再起動を順に実行する
+    - 設定の移し替えが必要な場合は、再起動せずに停止する
+    - Project Index は別に更新する（[Project Index を更新する](id:project-index/guide-setup-update)）
+prerequisites:
+  - item: dev-docs
+    description: 導入してある（[dev-docs を導入する](id:guide-setup-install)）
+steps:
+  - body: |-
+      Claude Code に、更新を依頼する。
+
+      ```text
+      dev-docs-admin の update で dev-docs を更新してください
+      ```
+  - body: |-
+      結果の `migration_needed` を確認する。
+      `true` の場合は、[設定を移し替える](id:guide-setup-migrate-settings) に進む。
+  - body: 結果の `restarting` が `true` の場合は、`/mcp` を実行して `dev-docs-admin` へ再接続する。
+  - body: |-
+      新しいバージョンで動作し、Project Index につながって配信元が `serving` であることを確認する。
+
+      ```text
+      dev-docs-admin の status で、バージョンと配信元の状態を確認してください
+      ```
+tips:
+  - title: 更新結果の意味
+    body: |-
+      | 結果 | 動作 |
+      | --- | --- |
+      | `updated: false` | 新しいコミットが無いため、何も変更しない |
+      | `migration_needed: false`・`restarting: true` | 結果を返却した後に再起動する |
+      | `migration_needed: true` | 設定が古いため、再起動しない |
+
+      返却する項目は [更新](id:IF-155-13) を参照してください。
+troubleshooting:
+  - problem: '`git pull --ff-only` の失敗が表示される'
+    solution: クローンに、コミットしていない変更か独自のコミットがある。クローンは変更されていない。表示された標準エラーのとおり解消してから、もう一度依頼する
+  - problem: '`uv sync` の失敗が表示される'
+    solution: 依存を入れられず、再起動していない。表示された標準エラーのとおり解消してから、もう一度依頼する
+  - problem: '`RestartInProgressError` が表示される'
+    solution: 再起動か更新の途中である。`/mcp` で再接続してから、もう一度依頼する
+  - problem: 更新の後にサーバーへ接続できない
+    solution: 起動に失敗している。Claude Code の新しいセッションを開始すると、フックが起動する
+tags:
+  - name: scope:使い方
+  - name: topic:更新
+    main: true
+  - name: topic:セットアップ
+  - name: topic:バージョン
+  - name: topic:サーバー
+  - name: topic:再起動
+  - name: tool:git
+  - name: tool:uv
+  - name: action:更新

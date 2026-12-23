@@ -1,0 +1,137 @@
+id: guide-setup-install
+kind: guide
+name: dev-docs を導入する
+description: プラグインを入れ、スキルで端末の設定とサーバーを用意する手順と、再実行の方法を示し、dev-docs を初めて導入する際と端末を移行する際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: Claude Code に dev-docs のプラグインを入れ、文書を画面で参照できるようにします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "導入で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code]
+        plugin[プラグイン]
+        settings[(端末の設定)]
+        server[dev-docs のサーバー]
+        pi[Project Index のサーバー]
+      end
+
+      admin([dev-docs の管理者])
+
+      user -->|実行する| cc
+      cc -->|読み込む| plugin
+      plugin -->|作成する| settings
+      plugin -->|起動する| server
+      server -->|文書を取得する| pi
+      plugin ---|配布する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - dev-docs は文書を画面に表示し、文書の読み込み・検索・書き込みは Project Index が行う
+    - 文書の MCP のみを使用する端末には、dev-docs を入れず Project Index のみを入れる
+    - サーバーが停止していると、次のセッション開始時にプラグインのフックが起動する
+prerequisites:
+  - item: Claude Code
+    description: 端末に入っている
+  - item: uv
+    description: 端末に入っている（サーバーの依存を入れるために使用する）
+  - item: Git
+    description: 端末に入っている（クローンの取得と更新に使用する）
+  - item: Project Index
+    description: 導入してある（[Project Index を導入する](id:project-index/guide-setup-install)）
+steps:
+  - body: |-
+      Claude Code で、マーケットプレイスを登録する。
+
+      ```text
+      /plugin marketplace add shuhei1101/dev-docs
+      ```
+  - body: |-
+      プラグインを入れる。
+      インストールの範囲は、ユーザースコープを選択する。
+
+      ```text
+      /plugin install dev-docs@dev-docs
+      ```
+  - body: |-
+      端末を用意するスキルを、クローンのパスを指定して実行する。
+      クローンが無い場合は、スキルが取得する。
+
+      ```text
+      /dev-docs:global-setup /home/me/repo/dev-docs
+      ```
+  - body: |-
+      端末の設定を配置する場所を質問されたら回答する。
+      既定は `${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml` である。
+  - body: スキルの結果に、端末の設定を配置したパスと接続結果が表示されたことを確認する。
+  - body: '`/mcp` を実行して `dev-docs-admin` へ再接続する。'
+  - body: ブラウザで `http://127.0.0.1:8781/` を開き、画面が表示されることを確認する。
+tips:
+  - title: 続けて配信元を登録する
+    body: |-
+      文書を画面に表示するには、配信元の登録が必要です。
+      [配信元を画面に表示する](id:guide-source-publish) 手順を実行してください。
+  - title: スキル global-setup が用意するもの
+    body: |-
+      | 対象 | 内容 |
+      | --- | --- |
+      | 依存 | クローンで `uv sync` を実行する |
+      | 端末の設定 | 雛形から作成する。`clone` にクローンのパス、`project_index` に Project Index のアドレスを記載する |
+      | Claude Code の env | 端末の設定が既定の場所と違う場合のみ、`settings.json` の `env` に `DEV_DOCS_CONFIG` を記載する |
+      | サーバー | systemd --user を使用できる端末では unit（既定 `dev-docs.service`）を作成して起動する。同じ名前の unit は退避してから書き換える。使用できない端末では、切り離して起動する |
+      | 接続の確認 | Project Index につながっていることを確認する |
+  - title: 再インストール・端末移行・更新の後に再実行する
+    body: |-
+      同じスキルをもう一度実行してください。
+
+      | 端末の設定が持つバージョン | スキルの動作 |
+      | --- | --- |
+      | dev-docs と同じ | 設定を検査し、不足しているキーのみを質問して記載する |
+      | dev-docs より古い | 適用する手順を表示し、了承を得てからバックアップを取って移し替える |
+      | dev-docs より新しい | 何も書き換えず、dev-docs の更新を案内して停止する |
+  - title: プラグインが提供するもの
+    body: |-
+      | 種類 | 内容 |
+      | --- | --- |
+      | MCP サーバー | 管理の MCP（`dev-docs-admin`）。[状態の取得](id:IF-155-14)・[再起動](id:IF-155-7)・[更新](id:IF-155-13) の 3 つのツールを持つ |
+      | セッション開始のフック | 停止しているサーバーを起動する。動作は [セッション開始のフック](id:IF-155-1) を参照 |
+      | スキル | `global-setup`（端末を用意） |
+
+      フックは失敗しても、Claude Code の操作を停止しません。
+      文書の MCP と、配信元を登録するスキルは、Project Index のプラグインが提供します。
+  - title: 待ち受けのポートを変更する
+    body: |-
+      既定のポートは 8781 です。
+      端末の設定で `port` を変更してサーバーを再起動するか、環境変数 `DEV_DOCS_PORT` を指定してください。
+      プラグインの MCP の接続先は `DEV_DOCS_PORT` を参照するため、変更した場合は Claude Code の `env` にも記載してください。
+      設定のキーは [端末の設定](id:CFG-155-2) を参照してください。
+troubleshooting:
+  - problem: '`/mcp` で `dev-docs-admin` に接続できない'
+    solution: サーバーが起動していない。Claude Code の新しいセッションを開始すると、フックが起動する。起動した直後のセッションでは、`/mcp` で再接続する
+  - problem: セッションの開始時に `/dev-docs:global-setup` が案内される
+    solution: 端末の設定・クローン・依存のどれかが無い。案内のとおりスキルを実行する
+  - problem: セッションの開始時に unit の名前と理由が表示される
+    solution: unit の起動に失敗している。`systemctl --user status dev-docs.service` で理由を確認して解消する
+  - problem: ポートが使用中と表示されてサーバーが起動しない
+    solution: 別のプロセスが同じポートを使用している。表示された pid のプロセスを停止するか、ポートを変更する
+tags:
+  - name: scope:使い方
+  - name: topic:セットアップ
+    main: true
+  - name: topic:プラグイン
+  - name: topic:サーバー
+  - name: topic:端末の設定
+  - name: topic:フック
+  - name: tool:claude-code
+  - name: tool:project-index
+  - name: tool:uv
+  - name: tool:systemd
+  - name: action:導入

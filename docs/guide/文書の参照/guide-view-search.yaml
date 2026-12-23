@@ -1,0 +1,87 @@
+id: guide-view-search
+kind: guide
+name: 文書を検索する
+description: 検索のダイアログで単語を含む文書を探して開く手順と、検索の範囲・並び順・除外された文書の扱いを示し、画面で文書を探す際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: 検索のダイアログで、単語を含む文書を探して開きます。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "文書の検索で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        browser[ブラウザの文書の画面]
+        server[dev-docs のサーバー]
+        pi[Project Index のサーバー]
+        docs[(配信元の文書)]
+      end
+
+      admin([配信元の管理者])
+
+      user -->|単語を入力する| browser
+      browser --> server
+      server -->|検索する| pi
+      pi -->|読み込む| docs
+      docs ---|文書を管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 開いている配信元とリビジョンの文書を検索する
+    - 結果は最大 100 件を表示し、一致した箇所を添える
+prerequisites:
+  - item: 配信元
+    description: 画面に表示してある（[配信元を画面に表示する](id:guide-source-publish)）
+steps:
+  - body: |-
+      Ctrl+K（macOS は ⌘K）か `/` を押す。
+      トップバーの「検索」からも開ける。
+
+      ![トップバーの検索のボタン](../../images/view-search-open.png)
+  - body: |-
+      単語を入力し、結果から文書を選択する。
+
+      ![検索のダイアログの入力欄と結果](../../images/view-search-results.png)
+
+      ↑・↓ で選択し、Enter で開く。
+tips:
+  - title: 検索の範囲と並び順を変更する
+    body: |-
+      | 切り替え | 選択肢 | 動作 |
+      | --- | --- | --- |
+      | 検索の範囲 | 全ての配信元 | 配信中の全ての配信元を、それぞれの既定のリビジョンで検索する。検索できなかった配信元は、理由とともに結果の上に並ぶ |
+      | 並び順 | 一致した行の数 | 文書の中で一致した行が多い順に並べる |
+      | 並び順 | 名前 | 文書の名前の順に並べる |
+  - title: 検索から除外された文書も探す
+    body: |-
+      配信元の設定（`search_exclude`）で除外した文書は、結果に出ません。
+      「配信元の設定で検索から除外した文書も含める」をオンにすると、結果に並びます。
+  - title: よく使用する絞り込みをタブにする
+    body: |-
+      `project-index.yaml` の `nav` に、`auto` の `filter` で条件を記載したタブを追加してください。
+      タブを押すと、条件に該当する文書のみがサイドバーに並びます。
+      書式は [設定: 索引のサーバー](id:project-index/CFG-1) を参照してください。
+  - title: ショートカットの一覧を確認する
+    body: |-
+      `?` を押すと一覧が開きます。
+      `/` と `?` の 1 文字のショートカットは、設定画面の「キーボード」で無効にできます。
+troubleshooting:
+  - problem: 「配信元の設定で検索から除外した文書を含めると N 件あります。」と表示される
+    solution: 一致した文書が全て検索から除外されている。スイッチをオンにして表示する
+  - problem: '`/` を押しても検索が開かない'
+    solution: 1 文字のショートカットが無効になっている。Ctrl+K を使用するか、設定画面で有効にする
+tags:
+  - name: scope:使い方
+  - name: topic:検索
+    main: true
+  - name: topic:文書
+  - name: topic:ショートカット
+  - name: topic:キーボード
+  - name: topic:ダイアログ
+  - name: action:検索

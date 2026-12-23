@@ -1,0 +1,98 @@
+id: guide-edit-document
+kind: guide
+name: 文書の本文を編集する
+description: 文書の画面で本文を項目ごとか元のファイルで書き換え、まとめてコミットする手順を示し、画面から文書の本文を修正する際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: 文書の画面で本文を書き換え、まとめてコミットします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "本文の編集で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        browser[ブラウザの文書の画面]
+        server[dev-docs のサーバー]
+        pi[Project Index のサーバー]
+      end
+
+      repo[(配信元のリポジトリ)]
+      admin([配信元の管理者])
+
+      user -->|編集する| browser
+      browser -->|コミットを依頼する| server
+      server -->|書き込みを依頼する| pi
+      pi -->|コミットしてプッシュする| repo
+      repo ---|管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 編集した内容は、メタデータの変更と一緒に「レビュー中」に並ぶ
+    - コミットは Issue と PR を経ずに、配信元のブランチへ直接プッシュする
+prerequisites:
+  - item: 直コミットの許可
+    description: 編集する種類を許可してある（[メタデータを編集する](id:guide-edit-metadata) の Tips「直コミットを許可する」）
+steps:
+  - body: |-
+      文書を既定のリビジョンで開き、タイトルの右の「編集」を押す。
+
+      ![タイトルの右の「編集」のボタン](../../images/edit-document-open.png)
+  - body: |-
+      項目の右の鉛筆のボタンを押し、内容を書き換える。
+
+      ![項目の鉛筆のボタンと「ファイル全体」の切り替え](../../images/edit-document-fields.png)
+
+      Markdown の項目は、画面の横に出るパネルで、プレビューを確認しながら書き換える。
+  - body: |-
+      「編集を終了」を押す。
+      編集した内容は残る。
+  - body: |-
+      トップバーの「レビュー中」を押し、編集した内容を確認する。
+
+      ![トップバーの「レビュー中」のボタンとパネル](../../images/edit-review-open.png)
+
+      変更の右にある矢印のボタンで、その変更のみを取り消せる。
+  - body: |-
+      「差分確認」を押し、ファイルの差分を確認してから「コミット」を押す。
+
+      ![パネルの「差分確認」と「コミット」のボタン](../../images/edit-review-diff.png)
+  - body: |-
+      「コミットの説明」を入力し、「コミット」を押す。
+
+      ![コミットの説明の入力欄と「コミット」のボタン](../../images/edit-review-commit.png)
+
+      変更が 1 つのコミットになって配信元のブランチへプッシュされ、パネルが空になる。
+tips:
+  - title: 元のファイルを書き換える
+    body: |-
+      「ファイル全体」に切り替えると、元のファイルをエディタで書き換え、横のプレビューで確認できます。
+      Markdown の文書は、この方法のみで編集します。
+
+      ![元のファイルのエディタと「編集を終了」のボタン](../../images/edit-document-file.png)
+  - title: 「レビュー中」から文書を開く
+    body: パネルの本文の変更を押すと、その文書が編集できる状態で開きます。
+troubleshooting:
+  - problem: 「編集」のボタンが無い
+    solution: 本文の直コミットを許可していない種類か、既定のブランチ以外を開いている。許可を確認し、リビジョンを既定のブランチに切り替える
+  - problem: 「ファイル全体」に切り替えられない
+    solution: 「表示した場所で修正」で編集した内容が残っている。コミットするか元に戻してから切り替える
+  - problem: エディタの上に行と列と理由が表示される
+    solution: YAML として読み込めない。表示された位置を修正する
+  - problem: コミットできない
+    solution: '[メタデータを編集する](id:guide-edit-metadata) のトラブルシューティングを参照する'
+tags:
+  - name: scope:使い方
+  - name: topic:本文
+    main: true
+  - name: topic:編集
+  - name: topic:直コミット
+  - name: topic:文書
+  - name: topic:プレビュー
+  - name: tool:project-index
+  - name: action:編集

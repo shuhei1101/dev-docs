@@ -8,12 +8,19 @@ dev-docs 自身の `docs/` の文書は、直下の `project-index.yaml` で配�
 ## 導入
 
 Claude Code にプラグイン `dev-docs` をユーザースコープで入れ、`/dev-docs:global-setup` で端末の設定と起動を用意します。
-手順は [dev-docsを導入する](docs/guide/dev-docsを導入する.md) にあります。
+手順は [dev-docs を導入する](docs/guide/導入/guide-setup-install.yaml) にあります。
 
 ## 画面
 
 サーバーを起動したら、ブラウザで `http://127.0.0.1:{port}/` を開きます（既定は `http://127.0.0.1:8781/`）。
-使い方は [画面で参照する](docs/guide/画面で参照する.md) にあります。
+使い方は [文書を参照する](docs/guide/文書の参照/guide-view-document.yaml) にあります。
+ほかの手順は [docs/guide](docs/guide/) に機能ごとに分けてあります。
+
+## 文書の MCP
+
+文書の検索・書き込みのツールは project-index が持ちます。
+引数・既定値・エラーは、project-index の [文書の MCP](https://github.com/shuhei1101/project-index/blob/develop/docs/mcp-server/MCP-1.yaml) から指すツールごとの設計書にあります。
+dev-docs が持つ MCP は、[状態の取得](docs/interface/IF-155-14.yaml)・[再起動](docs/interface/IF-155-7.yaml)・[更新](docs/interface/IF-155-13.yaml) の 3 つのツールのみです。
 
 ## 画面の開発
 
@@ -21,5 +28,3 @@ Claude Code にプラグイン `dev-docs` をユーザースコープで入れ�
 ビルドの成果物は `src/dev_docs/screen/` に置いて commit します。
 開発のコマンドは、直下の `package.json` の npm scripts にあります（[開発コマンド](docs/dev-command/)）。
 lefthook の pre-commit が、`frontend/**` の変更で画面をビルドし直して `src/dev_docs/screen/` をステージへ戻します。
-
-ドキュメント: https://shuhei1101.github.io/dev-docs/

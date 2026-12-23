@@ -1,0 +1,90 @@
+id: guide-edit-link
+kind: guide
+name: リンクと画像を記載する
+description: 文書の本文に、ほかの文書へのリンクと画像を記載する手順と、GitHub と画面の両方で開けるパスの記載方法を示し、文書にリンクや画像を追加する際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: 文書の本文に、画面で開けるリンクと画像を記載します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "リンクと画像で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        browser[ブラウザの文書の画面]
+        server[dev-docs のサーバー]
+        pi[Project Index のサーバー]
+        docs[(配信元の文書)]
+      end
+
+      admin([配信元の管理者])
+
+      user -->|リンクを開く| browser
+      browser --> server
+      server -->|文書と画像を取得する| pi
+      pi -->|読み込む| docs
+      docs ---|文書を管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - リンクと画像のパスは、文書のファイルの場所を基準に解決する
+    - 画像は、表示しているリビジョンのものを表示する
+    - コードブロックと行内のコードの中は、記載したまま表示する
+prerequisites:
+  - item: 配信元
+    description: 画面に表示してある（[配信元を画面に表示する](id:guide-source-publish)）
+steps:
+  - body: |-
+      ほかの文書へのリンクを、文書の ID で記載する。
+
+      ```markdown
+      [文書の名前](id:{文書の ID})
+      [別の配信元の文書](id:{配信元の ID}/{文書の ID})
+      [文書の項目](id:{文書の ID}#{項目のパス})
+      ```
+  - body: |-
+      画像を配信元のフォルダに配置し、相対パスで記載する。
+
+      ```markdown
+      ![画像の説明](./assets/fig.png)
+      ```
+  - body: 文書を画面で開き、リンク先と画像が表示されることを確認する。
+tips:
+  - title: 相対パスで記載したリンクの開き方
+    body: |-
+      | リンク先 | 動作 |
+      | --- | --- |
+      | 配信している文書 | 画面の中で開く |
+      | 配信していないファイル・フォルダ | GitHub の同じリビジョンを別のタブで開く。フォルダは `/` で終わるパスで記載する |
+
+      GitHub で開くには、配信元の設定に `github.repository` の記載が必要です。
+  - title: GitHub でも開けるようにする
+    body: |-
+      リポジトリ直下の `README.md` のリンクと画像は、リポジトリ直下からの相対パスで記載してください。
+      `id:` のリンクは、画面でのみ開けます。
+  - title: 変換スクリプトを使用する文書の項目を指す
+    body: |-
+      `#` の後ろに、項目の `id` を記載してください（例: `[手順](id:guide-setup#step-01)`）。
+      指せるのは、スキーマが `x-shape: sections` と `x-key` を持つ配列の項目です。
+troubleshooting:
+  - problem: リンクが文字のまま表示される
+    solution: 配信していない配信元か、無い文書を指している。配信元と文書の ID を確認する
+  - problem: 項目を指すリンクで、文書の先頭が開く
+    solution: 項目の見出しが本文に無い。項目のパスを確認する
+  - problem: 画像の代わりに説明の文字が表示される
+    solution: 画像が無いか、パスが違う。文書のファイルの場所からの相対パスを確認する。画面で表示しているリビジョンに、画像がコミットされているかも確認する
+tags:
+  - name: scope:使い方
+  - name: topic:リンク
+    main: true
+  - name: topic:画像
+  - name: topic:文書
+  - name: topic:パス
+  - name: tool:github
+  - name: action:記載
