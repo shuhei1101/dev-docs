@@ -47,13 +47,13 @@ steps:
   - body: |-
       表のセルを押して書き換え、Enter で確定する。
 
-      ![編集中の表のセル](../../images/edit-metadata-cell.png)
+      ![編集中の表セル](../../images/edit-metadata-cell.png)
 
-      行は「行追加」で追加し、ごみ箱のボタンで削除する。
+      行は「行追加」で追加し、ごみ箱ボタンで削除する。
   - body: |-
       トップバーの「レビュー中」を押し、編集した内容を確認する。
 
-      ![トップバーの「レビュー中」のボタンとパネル](../../images/edit-review-open.png)
+      ![トップバーの「レビュー中」ボタンとパネル](../../images/edit-review-open.png)
 
       変更の右にある矢印のボタンで、その変更のみを取り消せる。
   - body: |-
@@ -63,18 +63,18 @@ steps:
   - body: |-
       「コミットの説明」を入力し、「コミット」を押す。
 
-      ![コミットの説明の入力欄と「コミット」のボタン](../../images/edit-review-commit.png)
+      ![コミットの説明を入力する欄と「コミット」ボタン](../../images/edit-review-commit.png)
 
       変更が 1 つのコミットになって配信元のブランチへプッシュされ、パネルが空になる。
 tips:
   - title: 直コミットを許可する
     body: |-
-      Project Index の端末の設定と、配信元の設定の両方で種類を許可してください。
+      許可する種類を、次の両方の設定に記載してください。
 
       | 設定 | キー | 内容 |
       | --- | --- | --- |
-      | Project Index の端末の設定 | `sources[].direct_commit.write_api_kinds` | 画面から編集できる種類 |
-      | Project Index の端末の設定 | `sources[].direct_commit.on_conflict.command` | 衝突した場合に、ブランチのプッシュと PR の作成を行うコマンド。標準出力の最後の行に PR の URL を出力する |
+      | Project Index の端末設定 | `sources[].direct_commit.write_api_kinds` | 画面から編集できる種類 |
+      | Project Index の端末設定 | `sources[].direct_commit.on_conflict.command` | 衝突した場合に、ブランチのプッシュと PR の作成を行うコマンド。標準出力の最終行に PR の URL を出力する |
       | 配信元の設定 | `direct_commit.kinds[]` | 直コミットを許可する種類。`body: false` を付けた種類は、本文を編集できない |
       | 配信元の設定 | `direct_commit.branch` | コミットするブランチ |
 
@@ -85,12 +85,12 @@ tips:
       「配信元の設定」は参照のみです。
   - title: 行を追加する場合に入力する項目
     body: |-
-      用語集は `ID`、rule-inject の索引は `規約`（ルールのファイルのパス）を必ず入力してください。
+      用語集は `ID`、rule-inject の索引は `規約`（ルールファイルのパス）を必ず入力してください。
       索引の行に ID の入力は不要です。
 troubleshooting:
   - problem: セルを押しても編集できない
     solution: その種類の直コミットを許可していない。Tips「直コミットを許可する」のとおり設定する
-  - problem: rule-inject の索引のタブに、行を追加する案内が出る
+  - problem: rule-inject 索引のタブに、行を追加する案内が出る
     solution: '配信元の設定に索引の行が無い。案内された `id: rule_index` の行を `documents[]` に追加する'
   - problem: 変更に理由が表示されてコミットできない
     solution: 検査に通らないか、参照した後にほかの変更で文書が変わっている。理由のとおり修正するか取り消してから、もう一度コミットする

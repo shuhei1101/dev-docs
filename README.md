@@ -14,7 +14,7 @@ Claude Code にプラグイン `dev-docs` をユーザースコープで入れ�
 
 サーバーを起動したら、ブラウザで `http://127.0.0.1:{port}/` を開きます（既定は `http://127.0.0.1:8781/`）。
 使い方は [文書を参照する](docs/guide/文書の参照/guide-view-document.yaml) にあります。
-ほかの手順は [docs/guide](docs/guide/) に機能ごとに分けてあります。
+ほかの手順は、機能ごとに分けて [docs/guide](docs/guide/) にあります。
 
 ## 文書の MCP
 
