@@ -27,6 +27,7 @@ export interface DocumentResponse {
   github: GitHubTarget | null;
   columns: DocumentResponseColumns;
   tableKeys: string[];
+  linkRef: string | null;
   aliases?: AliasItem[];
   diff: DocumentDiff | null;
   updatedAt: string;

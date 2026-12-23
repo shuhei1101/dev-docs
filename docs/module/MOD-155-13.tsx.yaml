@@ -49,9 +49,9 @@ components:
         required: true
         description: 本文がコメントの箇所へ移ったとき
       - name: baseMarkdown
-        type: '{markdown: string; tableKeys: string[]} | null'
+        type: 'BaseDocument | null'
         required: false
-        description: 比較元の本文と表のキー（`DocBody` へそのまま指定する）
+        description: 比較元の本文・表のキー・URL に入れたリビジョン（`DocBody` へそのまま指定する）
       - name: onRetry
         type: () => void
         required: true
@@ -107,3 +107,7 @@ refs:
   - to: MOD-427-13
     type: change_together
     when: '`classes` のクラスの参照を変えるときに、doc-main.module.css のクラスと突き合わせる。'
+  - to: MOD-155-27
+    item: data_models[BaseDocument]
+    type: requires
+    when: 比較元の本文の型を変える際に突き合わせる。

@@ -2,10 +2,12 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type MouseEvent, useEffect, useRef } from "react";
 
 import classes from "@/features/docs/doc-view/components/doc-body.module.css";
+import { alignBaseLinks } from "@/features/docs/doc-view/base-links";
 import { useBodyPosition } from "@/features/docs/doc-view/hooks/use-body-position";
 import { useColumnPersistence } from "@/features/docs/doc-view/hooks/use-column-persistence";
 import { useMdmark } from "@/features/docs/doc-view/hooks/use-mdmark";
 import { findActivePage } from "@/features/docs/doc-view/nav";
+import type { BaseDocument } from "@/features/docs/doc-view/queries";
 import { applyHiddenColumns, columnTableKeys } from "@/features/docs/doc-view/tables";
 import {
   type DocComment,
@@ -17,8 +19,8 @@ import type { DocumentResponse } from "@/shared/api/generated/model";
 
 type Props = {
   document: DocumentResponse;
-  /** 比較元の文書の本文と表のキー（差分の強調）。null・省略は強調しない */
-  baseMarkdown?: { markdown: string; tableKeys: string[] } | null | undefined;
+  /** 比較元の文書の本文・表のキー・URL に入れたリビジョン（差分の強調）。null・省略は強調しない */
+  baseMarkdown?: BaseDocument | null | undefined;
   onCommentSaved: () => void;
   /** コメントのパネルで場所を選ばれたコメント。その箇所へ移ったら `onLocated` で戻す */
   locating: DocComment | null;
@@ -90,10 +92,15 @@ export const DocBody = ({
     tableKeys: doc.tableKeys,
     columns: doc.columns,
   });
-  // 比較元にも、本文と同じ見出し 1 の除去と隠す列の書き込みを適用して比べる
+  // 比較元は、URL のリビジョンを本文に合わせ、本文と同じ見出し 1 の除去と隠す列の書き込みを適用して比べる
   const base = baseMarkdown
     ? applyHiddenColumns({
-        markdown: withoutFirstH1(baseMarkdown.markdown),
+        markdown: withoutFirstH1(
+          alignBaseLinks({
+            base: baseMarkdown,
+            head: { markdown: doc.markdown ?? "", linkRef: doc.linkRef },
+          }),
+        ),
         tableKeys: baseMarkdown.tableKeys,
         columns: doc.columns,
       })
