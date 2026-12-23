@@ -27,17 +27,16 @@ mdmark の読み込み先の固定:
   確認方法: '作業ブランチで確認スクリプトを実行し、終了コードが 0 である。位置引数の呼び出しに出る行が docs/mock/refs/56/assets/prompt-doc.js の 1 行のみである'
   状態: todo
 mdmark のプラグインの更新:
-  説明: '端末の Claude Code のプラグイン mdmark を v0.17.0 以降へ更新し、/mdmark:global-setup の手順で端末の設定を確認して、MCP の常駐サーバー mdmark-mcp を v0.17.0 以降のコードで起動し直す。既に更新済みの対象は変更しない'
-  タグ: [プラグイン, 再起動]
+  説明: '端末の Claude Code のプラグイン mdmark のうち、commit が v0.17.0 を含まないスコープのみを claude plugin update で更新する。着手時点の対象は /home/shuhei2441 のプロジェクトスコープの 1 件で、ユーザースコープと常駐の MCP サーバー mdmark-mcp は v0.17.0 以降で動作しているため変更しない。更新の前に、インストールの記録（installed_plugins.json）から対象の行を ~/.local/state/dev-docs/reflection-515/ にバックアップする。更新は次に起動するセッションから有効になる'
+  タグ: [プラグイン]
   実行者: planner
   時期: マージの後
   回数: 1 回限り
-  起動し直す対象: mdmark-mcp
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: mdmark のプラグインの更新/疎通確認.py
+  実行: mdmark のプラグインの更新/実行.py
+  確認: mdmark のプラグインの更新/確認.py
+  切り戻し: mdmark のプラグインの更新/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
-  確認方法: 'インストール済みのプラグイン mdmark の commit が v0.17.0 の commit（ea2fdc36）を含む。端末の設定の version が v0.17.0 以降で、mdmark-mcp の起動時刻が v0.17.0 の公開（2026-12-24 02:23 JST）より後であり、8782 番のポートで待ち受けている'
+  確認方法: 'インストール済みのプラグイン mdmark の全てのスコープの commit が v0.17.0 を含む。mdmark-mcp の実行中のパッケージの version.ini が v0.17.0 以降で、起動時刻が v0.17.0 の commit の時刻より後であり、8782 番のポートで待ち受けている'
   状態: skipped
