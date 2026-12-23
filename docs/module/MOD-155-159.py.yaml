@@ -155,7 +155,7 @@ functions:
          - `view_task`: `refs_task` と `config_task` を待ち、配信元の表示の設定の組み立てで `view` にする
          - `listed_task`: 文書の一覧の取り出し（`ref`・`refs_task`・`view_task`）で `listed` にする。保持に無いときは、配信元の設定の応答を待たずに、リビジョンの一覧の応答の後すぐに文書の一覧を問い合わせる
          - `settings_task`: `ref` が `None` か `refs_task` の `defaultRef` と同じときだけ、project-indexの呼び出し.端末の設定の配信元の行の取得
-      2. `path` が検討事項の文書のパスの読み取りで ID になれば、project-indexの呼び出し.検討事項の文書の取得 の本文を `markdown` にし、`path` を `path`、`body_path`・`diff`・`conversion_error` を `None`、`tabs` をタブとサイドバーの組み立ての結果でどのタブも `active` にしない値、`updated_at` を今の日時、`table_keys`・`item_anchors`・`aliases` を空、`name` を検討事項の ID、`kind_title` を `None` にして返却する（以降の手順は実行しない）。該当するフォルダが 0 個か 2 個以上なら project-index の 404 の `DocumentNotFoundError` がそのまま伝わる
+      2. `path` が検討事項の文書のパスの読み取りで ID になれば、project-indexの呼び出し.検討事項の文書の取得 の本文を `markdown` にし、`path` を `path`、`body_path`・`diff`・`conversion_error` を `None`、`tabs` をタブとサイドバーの組み立ての結果でどのタブも `active` にしない値、`updated_at` を今の日時、`table_keys`・`item_anchors`・`aliases` を空、`name` を検討事項の ID、`kind_title`・`link_ref` を `None` にして返却する（以降の手順は実行しない）。該当するフォルダが 0 個か 2 個以上なら project-index の 404 の `DocumentNotFoundError` がそのまま伝わる
       3. タブとサイドバーの組み立て（`view`・`listed.documents`）をする
       4. 返却する文書を決める
          - `path` が無ければ、一番左のタブのタブの最初の文書。文書が 1 つも無ければ `DocumentNotFoundError`
@@ -169,7 +169,7 @@ functions:
          - 比較元の文書でタブとサイドバーを組み立て、文書のページのパス → `version` を両方で作って、タブにサイドバーの変化を付ける
       9. 返却した文書を含むタブの `active` を `True` にする
       10. `updated_at` は文書の詳細の文書の `updated`（project-index が Git の配信元は commit の日時、Git 管理外はファイルの更新日時を入れる）。`None` なら今の日時にして `[warning]` 更新日時が無い（配信元・パス）を記載する
-      11. `edit` は、`settings_task` を作り `conversion_error` が `None` のとき、本文の編集の情報の組み立て（`view`・`config_task` の結果・文書の詳細・`settings_task` の結果の `source_id` の行の `directCommit.writeApiKinds`・`refs_task` の `defaultRef` の行の `commit`・`listed` の同じ文書の `version`・手順 7 で仕上げた `item_ranges`）の結果、それ以外は `None` にする。`body_path` は返却した文書の `body_path`、`name` は返却した文書の文書の名前、`kind_title` は `view.documents` の返却した文書の `kind` の行の文書の行の名前、`ref` は引数の `ref`（省いたときは `view.default_ref`。Git 管理外は `None`）、`github` は `view.github_repository` があれば `github_repository`・`github_issue_labels`、`columns` は表の列の設定.列の設定を読み込む の結果、`aliases` はエイリアスの集め（`view`・`listed.documents`）の `entries` を `AliasItem` にしたもの（手順 6 で変換に失敗したときは空）にして返却する
+      11. `edit` は、`settings_task` を作り `conversion_error` が `None` のとき、本文の編集の情報の組み立て（`view`・`config_task` の結果・文書の詳細・`settings_task` の結果の `source_id` の行の `directCommit.writeApiKinds`・`refs_task` の `defaultRef` の行の `commit`・`listed` の同じ文書の `version`・手順 7 で仕上げた `item_ranges`）の結果、それ以外は `None` にする。`link_ref` は手順 6 の `image_ref`（`markdown` が `None` の応答は `None`）、`body_path` は返却した文書の `body_path`、`name` は返却した文書の文書の名前、`kind_title` は `view.documents` の返却した文書の `kind` の行の文書の行の名前、`ref` は引数の `ref`（省いたときは `view.default_ref`。Git 管理外は `None`）、`github` は `view.github_repository` があれば `github_repository`・`github_issue_labels`、`columns` は表の列の設定.列の設定を読み込む の結果、`aliases` はエイリアスの集め（`view`・`listed.documents`）の `entries` を `AliasItem` にしたもの（手順 6 で変換に失敗したときは空）にして返却する
     exceptions:
       - name: UnknownSourceError
         condition: 無い配信元
@@ -207,13 +207,13 @@ functions:
         summary: 変換の失敗
         condition: 'project-index が `failure` に `reason: timeout` を入れた文書の詳細を返却する'
         mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
-        expected: '`markdown` が `None` で、`conversion_error.reason` が `timeout`'
+        expected: '`markdown`・`link_ref` が `None` で、`conversion_error.reason` が `timeout`'
       - name: test_get_document_when_yaml_unreadable
         case: 正常
         summary: YAML を読み込めない
         condition: '`path="docs/a"` が文書の一覧に無く、文書の取得（`docs/a`）が `value: null` と `conversionError`（`reason: invalid_yaml`・`file: docs/a.yaml`・`line`・`column`）を返却する'
         mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
-        expected: '`conversion_error` が `invalid_yaml` で、`file` が `docs/a.yaml`、`line`・`column` が参照できなかった位置'
+        expected: '`link_ref` が `None`、`conversion_error` が `invalid_yaml` で、`file` が `docs/a.yaml`、`line`・`column` が参照できなかった位置'
       - name: test_get_document_when_missing
         case: 異常
         summary: 無い文書
@@ -239,7 +239,7 @@ functions:
         summary: 検討事項の文書を返却する
         condition: '`decision_folders` が `[tmp/a, tmp/b]` で、project-index が `D-1` の本文を返却する。`path="_decisions/D-1"`'
         mock: project-indexの呼び出し（`httpx.MockTransport` で project-index の develop の `2588d67` の入出力を返却する偽物）
-        expected: '`markdown` が project-index の本文、`path` が `_decisions/D-1`、`diff`・`body_path` が `None`、どのタブも `active` でない'
+        expected: '`markdown` が project-index の本文、`path` が `_decisions/D-1`、`diff`・`body_path`・`link_ref` が `None`、どのタブも `active` でない'
       - name: test_get_document_when_decision_ambiguous
         case: 異常
         summary: 2 つのフォルダにある検討事項
@@ -345,7 +345,7 @@ functions:
         summary: Git 管理外の配信元の本文の画像
         condition: 'リビジョンの一覧が `git: false` の配信元の文書の値に `![x](./x.png)`'
         mock: project-indexの呼び出しを差し替える
-        expected: 画像の URL に `?ref=` が無い
+        expected: 画像の URL に `?ref=` が無く、`link_ref` が `None`
       - name: test_get_document_when_converter_foreign_link
         case: 正常
         summary: 変換スクリプトが組み立てた別の配信元へのリンク
@@ -370,6 +370,12 @@ functions:
         condition: 既定のブランチを指し、本文を編集できるスキーマ駆動の文書の Markdown の文字列の値に、セルに `[A](id:a)` を持つ値を指すマーカーを配置する
         mock: project-indexの呼び出しを差し替える
         expected: '`edit.blocks[]` のその項目の `markdown` が書き換えたリンクを持ち、応答の `markdown` に含まれる'
+      - name: test_get_document_when_link_ref
+        case: 正常
+        summary: 本文の URL に入れたリビジョン
+        condition: '`git: true` の配信元の文書の値に `![x](./x.png)`。`ref` に、commit `c` に解決する `main` と、commit に解決できない `main~1` を順に指定する'
+        mock: project-indexの呼び出しを差し替える
+        expected: '`link_ref` が `c` と `main~1` になり、画像の URL の `?ref=` の値と一致する'
     is_async: true
   - name: not_found_fields
     title: 見つからなかったもの

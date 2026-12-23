@@ -1,0 +1,118 @@
+id: MOD-515-1
+title: 画面 / 文書の画面 / base-links.ts
+lead: 差分を強調する前に、比較元の本文にある URL のリビジョンを比較先に合わせる関数を受け持ち、文書の画面の base-links.ts を修正する際に参照する。
+functions:
+  - name: alignBaseLinks
+    title: 比較元の URL の統一
+    kind: 関数
+    container: features/docs/doc-view/base-links.ts
+    usecase: 文書を参照する
+    role: 変換
+    summary: 比較元の本文の画像と GitHub の URL のうち、リビジョンのみが異なる URL を、比較先の本文にある URL に置き換える
+    scope: public
+    args:
+      - name: params
+        type: '{base: LinkSource; head: LinkSource}'
+        required: true
+        passing: positional
+        description: '`LinkSource` は `{markdown: string; linkRef: string | null}`。`base` は比較元、`head` は比較先の、文書の取得の `markdown` と `linkRef`'
+    returns:
+      type: string
+      description: URL を置き換えた比較元の Markdown
+    process: |-
+      1. どちらかの `linkRef` が null なら、比較元の `markdown` をそのまま返却する
+      2. 比較先の `markdown` のリンクと画像の URL（`](` の後ろから、空白か `)` の手前まで）ごとに、`linkRef` で対象のキーを求め、キーから URL への対応を作る
+      3. 比較元の `markdown` のリンクと画像の URL ごとに、比較元の `linkRef` で対象のキーを求め、対応に同じキーがあれば、その URL に置き換える。キーが無い URL と、対応に無いキーの URL は変えない
+    unit_tests:
+      - name: test_align_base_links
+        case: 正常
+        summary: リビジョンのみが異なる画像とリンク
+        condition: 比較元の `linkRef` が `c1`、比較先の `linkRef` が `c2`。どちらの本文も、段落と表のセルに `![図](/_api/sources/s/files/docs/a.png?ref={linkRef})`・`[設定](https://github.com/o/r/blob/{linkRef}/conf.yaml#top)`・`[直下](https://github.com/o/r/tree/{linkRef})` を持つ
+        mock: なし
+        expected: 戻り値が比較先の本文と一致する
+      - name: test_align_base_links_when_content_changed
+        case: 正常
+        summary: URL の周りの内容も異なる
+        condition: 比較元が `![旧](…/a.png?ref=c1)`、比較先が `![新](…/a.png?ref=c2)`
+        mock: なし
+        expected: 戻り値が `![旧](…/a.png?ref=c2)` になり、代替テキストは変わらない
+      - name: test_align_base_links_when_removed
+        case: 正常
+        summary: 比較元にのみある画像とリンク
+        condition: 比較元に `a.png?ref=c1` の画像と `blob/c1/old.yaml` のリンクがあり、比較先に無い
+        mock: なし
+        expected: 比較元の本文が変わらない
+      - name: test_align_base_links_when_direct_url
+        case: 正常
+        summary: 文書に直接記載された GitHub の URL
+        condition: 比較元に `https://github.com/o/r/blob/x1/a.py`、比較先に `https://github.com/o/r/blob/x2/a.py`。`linkRef` は `c1` と `c2`
+        mock: なし
+        expected: 比較元の本文が変わらない
+      - name: test_align_base_links_when_encoded_ref
+        case: 正常
+        summary: '`/` と記号を含むリビジョン'
+        condition: 比較元の `linkRef` が `feat/x(1)~1` で、画像の URL が `?ref=feat%2Fx%281%29~1`、GitHub の URL が `blob/feat/x%281%29~1/conf.yaml`。比較先の `linkRef` は `c2`
+        mock: なし
+        expected: どちらの URL も比較先の URL になる
+      - name: test_align_base_links_when_malformed
+        case: 正常
+        summary: デコードできない URL
+        condition: 比較元に `?ref=%zz` の画像の URL と `blob/%zz/a.py` の URL がある
+        mock: なし
+        expected: 例外を送出せず、比較元の本文が変わらない
+      - name: test_align_base_links_when_no_ref
+        case: 正常
+        summary: リビジョンが無い本文
+        condition: 比較元か比較先の `linkRef` が null
+        mock: なし
+        expected: 比較元の本文が変わらない
+  - name: targetKey
+    title: URL の対象のキー
+    kind: 関数
+    container: features/docs/doc-view/base-links.ts
+    usecase: 文書を参照する
+    role: 変換
+    summary: 変換が作成した形式の URL から、リビジョンを除いた対象のキーを求める
+    scope: internal
+    args:
+      - name: params
+        type: '{url: string; linkRef: string}'
+        required: true
+        passing: positional
+        description: '`url` は本文のリンクか画像の URL、`linkRef` はその本文のリビジョン（URL エンコードする前の値）'
+    returns:
+      type: string | null
+      description: リビジョンの部分を除いた URL。変換が作成した形式でない URL と、リビジョンが `linkRef` と異なる URL は null
+    process: |-
+      1. 本文の画像の取得の URL（`/_api/sources/{配信元}/files/{パス}?ref={リビジョン}`）は、`ref` の値をリビジョンにする
+      2. GitHub の URL（`https://github.com/{owner}/{name}/{blob か tree}/{リビジョン}/{パス}`）は、`blob/`・`tree/` の後ろの `#`・`?` より前を `/` で区切り、`linkRef` の区切りの数と同じ数のセグメントをリビジョンにする
+      3. リビジョンの部分を `decodeURIComponent` でデコードした値が `linkRef` と一致すれば、URL からリビジョンの部分を除いた文字列を返却する。一致しない場合とデコードできない場合は null を返却する
+refs:
+  - to: IF-155-10
+    item: constraints[本文の URL のリビジョン]
+    type: requires
+    when: URL を置き換える条件を変える際に、文書の取得の制約と突き合わせる。
+  - to: MOD-155-96
+    item: functions[_image_url]
+    type: change_together
+    when: 本文の画像の取得の URL の形式を変える際に、対象のキーの求め方と突き合わせる。
+  - to: MOD-155-96
+    item: functions[_github_url]
+    type: change_together
+    when: GitHub の URL の形式を変える際に、対象のキーの求め方と突き合わせる。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `alignBaseLinks` | 比較元・統一・置き換え・`base`・`align`・`replace` | `tables.ts` の `applyHiddenColumns`・`doc-body.tsx` の `withoutFirstH1` | 別途新規作成。どちらも比較の前に比較元の本文を書き換えるが、対象が表のマーカーと見出しで、URL を扱わない |
+    | `targetKey` | URL・リビジョン・`github.com`・`decodeURIComponent` | `doc-body.tsx` の `decodeHash`・`comment-format.ts` の起票の URL の組み立て | 別途新規作成。`decodeHash` はデコードできない値をそのまま使用し、こちらは一致しないものとして扱う。起票の URL は組み立てのみで、分解しない |
+    | `LinkSource` | `markdown`・`linkRef`・`TableSource` | `tables.ts` の `TableSource`・`queries.ts` の `BaseDocument` | 別途新規作成。`TableSource` は表のキーを持ち、`BaseDocument` は比較元の本文のみを表す |
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:画面
+  - name: topic:差分
+  - name: topic:リビジョン
+  - name: topic:リンク
+  - name: topic:画像
+  - name: action:比較
