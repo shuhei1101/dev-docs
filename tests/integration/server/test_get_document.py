@@ -1669,6 +1669,7 @@ def test_normal_when_decision_document_returned(
     assert [tab["active"] for tab in body["tabs"]] == [False, False]
     assert datetime.fromisoformat(body["updatedAt"]) >= before
     assert (body["bodyPath"], body["diff"]) == (None, None)
+    assert body["linkRef"] is None
     assert (body["name"], body["kindTitle"]) == ("D-1", None)
     assert ambiguous.status_code == 404
     assert (ambiguous.json()["missing"], ambiguous.json()["value"]) == ("doc", "_decisions/D-2")
@@ -2319,6 +2320,58 @@ def test_normal_when_image_path_resolved_without_git(
     assert response.status_code == 200
     assert "![図](/_api/sources/notes/files/docs/assets/n1/fig.png)" in response.json()["markdown"]
     assert "?ref=" not in response.json()["markdown"]
+    assert response.json()["linkRef"] is None
+
+
+def test_normal_when_link_ref_returned(
+    real_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """本文の画像の URL と、配信していない先へのリンクの GitHub の URL に入れたリビジョンを `linkRef` で返却する（正常系）。"""
+    # 準備
+    linked = "![構成図](./assets/doc-1/wide.png) と [設定](../project-index.yaml)"
+    # 文書 2 より前の日時にし、main の先頭の親の commit にも同じ文書 1 を入れる
+    doc_1 = doc(
+        "doc-1",
+        "docs/doc-1.yaml",
+        data={
+            "id": "doc-1",
+            "name": "文書 1",
+            "description": linked,
+            "items": [{"key": "k1", "label": "名称 1", "notes": linked}],
+        },
+        updated=UPDATED,
+    )
+    real_index.serve(
+        "sample",
+        IndexSource(default_ref="main", docs={None: _sample(doc_1=doc_1)}, github="example/sample"),
+    )
+    env = make_server(real_index)
+    repo = real_index.root / "sources" / "sample"
+    head, parent = subprocess.run(
+        ["git", "rev-parse", "main", "main~1"], cwd=repo, check=True, capture_output=True, text=True
+    ).stdout.split()
+    # 実行
+    at_head = env.client.get("/_api/sources/sample/docs/docs/doc-1", params={"ref": "main"})
+    at_parent = env.client.get("/_api/sources/sample/docs/docs/doc-1", params={"ref": parent})
+    at_name = env.client.get("/_api/sources/sample/docs/docs/doc-1", params={"ref": "main~1"})
+    # 検証
+    assert (at_head.status_code, at_parent.status_code, at_name.status_code) == (200, 200, 200)
+    assert at_head.json()["linkRef"] == head
+    assert at_parent.json()["linkRef"] == parent
+    assert at_name.json()["linkRef"] == "main~1"
+    rewritten = (
+        "![構成図](/_api/sources/sample/files/docs/assets/doc-1/wide.png?ref={ref})"
+        " と [設定](https://github.com/example/sample/blob/{ref}/project-index.yaml)"
+    )
+    head_markdown = cast("str", at_head.json()["markdown"])
+    parent_markdown = cast("str", at_parent.json()["markdown"])
+    name_markdown = cast("str", at_name.json()["markdown"])
+    # 段落と表のセル
+    assert head_markdown.count(rewritten.format(ref=head)) == 2
+    assert parent_markdown.count(rewritten.format(ref=parent)) == 2
+    assert name_markdown.count(rewritten.format(ref="main~1")) == 2
+    # `linkRef` を同じ値にすると、どちらの commit の本文も同じになる
+    assert parent_markdown.replace(parent, head) == head_markdown
 
 
 README_BODY = (
