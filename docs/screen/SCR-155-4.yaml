@@ -140,7 +140,7 @@ elements:
     notes:
       狭い幅: mdmark の表が要素の中で横にスクロールし、画面は横にスクロールさせない
       編集中の行: 変更した値のセル（`is-dirty`）は背景の色を変え、削除した行（`is-deleted`）は取り消し線と半透明で出す。見た目は画面の CSS が決める
-      読み込み: 文書の画面と同じ mdmark の読み込みを待ってから要素を描く。CSS の応答が JS より遅れた場合も、列の幅は、遅れの無い場合と同じになる。読み込めないときは、表の代わりに表の部品の読み込みの失敗を出す
+      読み込み: 文書の画面と同じ mdmark の読み込みを待ってから要素を描く。CSS の応答が JS より遅れた場合も、列幅は、遅れが無い場合と同じになる。読み込めないときは、表の代わりに「表部品の読み込み失敗」を出す
       mdmark とのつなぎ: |-
         mdmark の表のカスタム要素 `<mdmark-table>`（外部ライブラリの設計書『mdmark』）に次を指定する。
         - `columns`: メタデータの取得の `columns[]`（`key` は列のキー、`title` は `label`、`editable` は列の `editable`）。列の `editable` が `false` の列は `addInput: false`。行のキー（`rows[].id`）は列に含まれず、行の追加では `features.add.keyTitle` の入力欄で入れる。種類 `rules` の規約（`rule`）の列は `addInput: false` にし、値をこの入力欄で入れる。先頭の列は `pinned: true`。文書・ファイルの列は `render` で行が指す文書のリンクを返却する。削除の操作を持つ種類は末尾に操作の列（`sortable: false`・`addInput: false`、`render` で行の削除ボタンを返却する）
@@ -590,16 +590,19 @@ elements:
       scope: screen
     visible_when: 1 文字のショートカットが有効で、入力欄にフォーカスが無いとき
     action: ショートカットの一覧を開く
-  - name: 表の部品の読み込みの失敗
+  - name: 表部品の読み込み失敗
     kind: alert
     position: 本文 > 種類の表の代わり
     description: mdmark を読み込めず、種類の表を描けないことと、次にすること
     label: 見出し `表の部品を読み込めませんでした`。続けて説明 `ネットワークの接続を確認してから、再読み込みしてください。` と `原因`（読み込めなかったファイルの URL を含む理由）、ボタン `再読み込み`
-    visible_when: mdmark の CSS か JS を読み込めなかったとき
+    visible_when: 種類の表を出す条件に該当し、mdmark の CSS か JS を読み込めなかった場合
     action: '`再読み込み` のクリックで画面を再読み込みする（編集中の変更は、ブラウザのタブに残る）'
     notes:
       読み上げ: '`role="alert"` で、出たときに読み上げる'
-      長い原因: 原因の欄は、長い URL をスマホ幅でも横にはみ出さずに折り返す
+      長い原因: スマホ幅でも横にはみ出さない
+    overflow:
+      type: wrap
+      unbounded: true
 input_checks:
   - element: 追加の行の ID の入力欄
     violation: 空
