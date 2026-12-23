@@ -1,0 +1,768 @@
+# 結合テスト（フロント）（全 pass。commit 84df5dfc のコード。実行した commit は c20f375c）
+
+実行したコマンド（テスト実行方法の TL-3 の run_runner に範囲を入れたもの）:
+run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=frontend-integration -f paths="tests/integration/frontend/doc-view-screen.spec.ts" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/shuhei1101/dev-docs/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
+  # 上限の 21900 秒は、ジョブに timeout-minutes の指定が無い場合の上限（360 分）に、ランナーの割り当てを待つ 5 分を加えた値
+  end=$(($(date +%s) + 21900))
+  while :; do
+    left=$((end - $(date +%s)))
+    timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
+    result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+    case "$result" in completed*) break ;; esac
+    if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 21900 秒で終わりません" >&2; exit 1; fi
+    sleep 30
+  done
+  n=0
+  until log=$(timeout -k 30 120 gh run view "$run_id" --log); do
+    n=$((n+1))
+    if [ $n -ge 3 ]; then echo "実行 $run_id のログを 3 回取得できません" >&2; exit 1; fi
+    sleep 30
+  done
+  printf '%s\n' "$log"
+  [ "$result" = "completed success" ]
+)
+
+実行: https://github.com/shuhei1101/dev-docs/actions/runs/51407925524
+
+出力:
+test	Set up job	﻿2026-12-23T18:33:19.2808586Z Current runner version: '2.338.2'
+test	Set up job	2026-12-23T18:33:19.2828281Z ##[group]Runner Image Provisioner
+test	Set up job	2026-12-23T18:33:19.2829090Z Hosted Compute Agent
+test	Set up job	2026-12-23T18:33:19.2829537Z Version: 20261207.648
+test	Set up job	2026-12-23T18:33:19.2830068Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+test	Set up job	2026-12-23T18:33:19.2830865Z Build Date: 2026-12-07T12:11:09Z
+test	Set up job	2026-12-23T18:33:19.2831420Z Worker ID: {18bca73e-498a-4100-bdd5-a1ce07a5e958}
+test	Set up job	2026-12-23T18:33:19.2832008Z Region: centralus
+test	Set up job	2026-12-23T18:33:19.2832455Z Cloud: Azure
+test	Set up job	2026-12-23T18:33:19.2832895Z ##[endgroup]
+test	Set up job	2026-12-23T18:33:19.2833888Z ##[group]Operating System
+test	Set up job	2026-12-23T18:33:19.2834403Z Ubuntu
+test	Set up job	2026-12-23T18:33:19.2834843Z 26.04.1
+test	Set up job	2026-12-23T18:33:19.2835242Z LTS
+test	Set up job	2026-12-23T18:33:19.2835930Z ##[endgroup]
+test	Set up job	2026-12-23T18:33:19.2836575Z ##[group]Runner Image
+test	Set up job	2026-12-23T18:33:19.2837065Z Image: ubuntu-26.04
+test	Set up job	2026-12-23T18:33:19.2837558Z Version: 20261214.36.1
+test	Set up job	2026-12-23T18:33:19.2838376Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+test	Set up job	2026-12-23T18:33:19.2839722Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+test	Set up job	2026-12-23T18:33:19.2840458Z ##[endgroup]
+test	Set up job	2026-12-23T18:33:19.2841431Z ##[group]GITHUB_TOKEN Permissions
+test	Set up job	2026-12-23T18:33:19.2843290Z Contents: read
+test	Set up job	2026-12-23T18:33:19.2843794Z Metadata: read
+test	Set up job	2026-12-23T18:33:19.2844240Z ##[endgroup]
+test	Set up job	2026-12-23T18:33:19.2845959Z Secret source: Actions
+test	Set up job	2026-12-23T18:33:19.2846939Z Cache mode: write
+test	Set up job	2026-12-23T18:33:19.2847508Z Prepare workflow directory
+test	Set up job	2026-12-23T18:33:19.3181977Z Prepare all required actions
+test	Set up job	2026-12-23T18:33:19.3221062Z Getting action download info
+test	Set up job	2026-12-23T18:33:19.7073103Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+test	Set up job	2026-12-23T18:33:19.8044105Z Download action repository 'actions/setup-node@v7' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+test	Set up job	2026-12-23T18:33:20.1827010Z Download action repository 'astral-sh/setup-uv@v10.3.3' (SHA:68559e99cc807c1eb7e9238fd43a15bba460eec2)
+test	Set up job	2026-12-23T18:33:20.6221056Z Download action repository 'actions/cache@v6' (SHA:55cc8345863c7cc4c66a329aec7e433d2d1c52a9)
+test	Set up job	2026-12-23T18:33:20.7408796Z Download action repository 'actions/upload-artifact@v7' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+test	Set up job	2026-12-23T18:33:20.9257038Z Complete job name: test
+test	ブランチを取得する	﻿2026-12-23T18:33:21.0032690Z ##[group]Run actions/checkout@v7
+test	ブランチを取得する	2026-12-23T18:33:21.0033674Z with:
+test	ブランチを取得する	2026-12-23T18:33:21.0034335Z   repository: shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-23T18:33:21.0041053Z   token: ***
+test	ブランチを取得する	2026-12-23T18:33:21.0041727Z   ssh-strict: true
+test	ブランチを取得する	2026-12-23T18:33:21.0042426Z   ssh-user: git
+test	ブランチを取得する	2026-12-23T18:33:21.0043112Z   persist-credentials: true
+test	ブランチを取得する	2026-12-23T18:33:21.0043847Z   clean: true
+test	ブランチを取得する	2026-12-23T18:33:21.0044558Z   sparse-checkout-cone-mode: true
+test	ブランチを取得する	2026-12-23T18:33:21.0045372Z   fetch-depth: 1
+test	ブランチを取得する	2026-12-23T18:33:21.0046085Z   fetch-tags: false
+test	ブランチを取得する	2026-12-23T18:33:21.0047032Z   show-progress: true
+test	ブランチを取得する	2026-12-23T18:33:21.0047721Z   lfs: false
+test	ブランチを取得する	2026-12-23T18:33:21.0048418Z   submodules: false
+test	ブランチを取得する	2026-12-23T18:33:21.0049143Z   set-safe-directory: true
+test	ブランチを取得する	2026-12-23T18:33:21.0049978Z   allow-unsafe-pr-checkout: false
+test	ブランチを取得する	2026-12-23T18:33:21.0050960Z env:
+test	ブランチを取得する	2026-12-23T18:33:21.0051626Z   UV_PYTHON_PREFERENCE: only-managed
+test	ブランチを取得する	2026-12-23T18:33:21.0052426Z ##[endgroup]
+test	ブランチを取得する	2026-12-23T18:33:21.0819948Z Syncing repository: shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-23T18:33:21.0822149Z ##[group]Getting Git version info
+test	ブランチを取得する	2026-12-23T18:33:21.0823435Z Working directory is '/home/runner/work/dev-docs/dev-docs'
+test	ブランチを取得する	2026-12-23T18:33:21.0825252Z [command]/usr/bin/git version
+test	ブランチを取得する	2026-12-23T18:33:21.0826173Z git version 2.56.1
+test	ブランチを取得する	2026-12-23T18:33:21.0828879Z ##[endgroup]
+test	ブランチを取得する	2026-12-23T18:33:21.0834579Z Temporarily overriding HOME='/home/runner/work/_temp/ef86d51a-24b8-42c0-bb94-48c6d3dcf59e' before making global git config changes
+test	ブランチを取得する	2026-12-23T18:33:21.0836811Z Adding repository directory to the temporary git global config as a safe directory
+test	ブランチを取得する	2026-12-23T18:33:21.0838498Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dev-docs/dev-docs
+test	ブランチを取得する	2026-12-23T18:33:21.0881256Z Deleting the contents of '/home/runner/work/dev-docs/dev-docs'
+test	ブランチを取得する	2026-12-23T18:33:21.0883218Z ##[group]Determining repository object format
+test	ブランチを取得する	2026-12-23T18:33:21.0884808Z ##[endgroup]
+test	ブランチを取得する	2026-12-23T18:33:21.0885983Z ##[group]Initializing the repository
+test	ブランチを取得する	2026-12-23T18:33:21.0887397Z [command]/usr/bin/git init /home/runner/work/dev-docs/dev-docs
+test	ブランチを取得する	2026-12-23T18:33:21.0988966Z hint: Using 'master' as the name for the initial branch. This default branch name
+test	ブランチを取得する	2026-12-23T18:33:21.0990833Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+test	ブランチを取得する	2026-12-23T18:33:21.0992384Z hint: to use in all of your new repositories, which will suppress this warning,
+test	ブランチを取得する	2026-12-23T18:33:21.0993513Z hint: call:
+test	ブランチを取得する	2026-12-23T18:33:21.0994188Z hint:
+test	ブランチを取得する	2026-12-23T18:33:21.0995034Z hint: 	git config --global init.defaultBranch <name>
+test	ブランチを取得する	2026-12-23T18:33:21.0995960Z hint:
+test	ブランチを取得する	2026-12-23T18:33:21.0997262Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+test	ブランチを取得する	2026-12-23T18:33:21.0998885Z hint: 'development'. The just-created branch can be renamed via this command:
+test	ブランチを取得する	2026-12-23T18:33:21.1000038Z hint:
+test	ブランチを取得する	2026-12-23T18:33:21.1000687Z hint: 	git branch -m <name>
+test	ブランチを取得する	2026-12-23T18:33:21.1001599Z hint:
+test	ブランチを取得する	2026-12-23T18:33:21.1002578Z hint: Disable this message with "git config set advice.defaultBranchName false"
+test	ブランチを取得する	2026-12-23T18:33:21.1004258Z Initialized empty Git repository in /home/runner/work/dev-docs/dev-docs/.git/
+test	ブランチを取得する	2026-12-23T18:33:21.1006828Z [command]/usr/bin/git remote add origin https://github.com/shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-23T18:33:21.1043972Z ##[endgroup]
+test	ブランチを取得する	2026-12-23T18:33:21.1045260Z ##[group]Disabling automatic garbage collection
+test	ブランチを取得する	2026-12-23T18:33:21.1046449Z [command]/usr/bin/git config --local gc.auto 0
+test	ブランチを取得する	2026-12-23T18:33:21.1068354Z ##[endgroup]
+test	ブランチを取得する	2026-12-23T18:33:21.1069703Z ##[group]Setting up auth
+test	ブランチを取得する	2026-12-23T18:33:21.1070593Z Removing SSH command configuration
+test	ブランチを取得する	2026-12-23T18:33:21.1071900Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	ブランチを取得する	2026-12-23T18:33:21.1092381Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	ブランチを取得する	2026-12-23T18:33:21.1391732Z Removing HTTP extra header
+test	ブランチを取得する	2026-12-23T18:33:21.1394895Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	ブランチを取得する	2026-12-23T18:33:21.1414290Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	ブランチを取得する	2026-12-23T18:33:21.1574550Z Removing includeIf entries pointing to credentials config files
+test	ブランチを取得する	2026-12-23T18:33:21.1578594Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	ブランチを取得する	2026-12-23T18:33:21.1601662Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	ブランチを取得する	2026-12-23T18:33:21.1771398Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-5772f84e-cb3b-4bd2-ab08-f9a54b62c7b1.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+test	ブランチを取得する	2026-12-23T18:33:21.1795809Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path /home/runner/work/_temp/git-credentials-5772f84e-cb3b-4bd2-ab08-f9a54b62c7b1.config
+test	ブランチを取得する	2026-12-23T18:33:21.1818661Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-5772f84e-cb3b-4bd2-ab08-f9a54b62c7b1.config
+test	ブランチを取得する	2026-12-23T18:33:21.1845541Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-5772f84e-cb3b-4bd2-ab08-f9a54b62c7b1.config
+test	ブランチを取得する	2026-12-23T18:33:21.1872637Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-5772f84e-cb3b-4bd2-ab08-f9a54b62c7b1.config
+test	ブランチを取得する	2026-12-23T18:33:21.1893173Z ##[endgroup]
+test	ブランチを取得する	2026-12-23T18:33:21.1894873Z ##[group]Fetching the repository
+test	ブランチを取得する	2026-12-23T18:33:21.1898600Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +c20f375c066833dabafa0d4aa7cb1603cfdac79f:refs/remotes/origin/bug/document-screen/mdmark-box-sizing-layer
+test	ブランチを取得する	2026-12-23T18:33:23.5577621Z From https://github.com/shuhei1101/dev-docs
+test	ブランチを取得する	2026-12-23T18:33:23.5578848Z  * [new ref]         c20f375c066833dabafa0d4aa7cb1603cfdac79f -> origin/bug/document-screen/mdmark-box-sizing-layer
+test	ブランチを取得する	2026-12-23T18:33:23.5586708Z [command]/usr/bin/git branch --list --remote origin/bug/document-screen/mdmark-box-sizing-layer
+test	ブランチを取得する	2026-12-23T18:33:23.5607694Z   origin/bug/document-screen/mdmark-box-sizing-layer
+test	ブランチを取得する	2026-12-23T18:33:23.5613303Z [command]/usr/bin/git rev-parse refs/remotes/origin/bug/document-screen/mdmark-box-sizing-layer
+test	ブランチを取得する	2026-12-23T18:33:23.5630515Z c20f375c066833dabafa0d4aa7cb1603cfdac79f
+test	ブランチを取得する	2026-12-23T18:33:23.5632810Z ##[endgroup]
+test	ブランチを取得する	2026-12-23T18:33:23.5633352Z ##[group]Determining the checkout info
+test	ブランチを取得する	2026-12-23T18:33:23.5634561Z ##[endgroup]
+test	ブランチを取得する	2026-12-23T18:33:23.5636758Z [command]/usr/bin/git sparse-checkout disable
+test	ブランチを取得する	2026-12-23T18:33:23.5681487Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+test	ブランチを取得する	2026-12-23T18:33:23.5704136Z ##[group]Checking out the ref
+test	ブランチを取得する	2026-12-23T18:33:23.5706534Z [command]/usr/bin/git checkout --progress --force -B bug/document-screen/mdmark-box-sizing-layer refs/remotes/origin/bug/document-screen/mdmark-box-sizing-layer
+test	ブランチを取得する	2026-12-23T18:33:23.9872728Z Switched to a new branch 'bug/document-screen/mdmark-box-sizing-layer'
+test	ブランチを取得する	2026-12-23T18:33:23.9875584Z branch 'bug/document-screen/mdmark-box-sizing-layer' set up to track 'origin/bug/document-screen/mdmark-box-sizing-layer'.
+test	ブランチを取得する	2026-12-23T18:33:23.9893003Z ##[endgroup]
+test	ブランチを取得する	2026-12-23T18:33:23.9939353Z [command]/usr/bin/git log -1 --format=%H
+test	ブランチを取得する	2026-12-23T18:33:23.9951783Z c20f375c066833dabafa0d4aa7cb1603cfdac79f
+test	Node.js を入れる	﻿2026-12-23T18:33:24.0154635Z ##[group]Run actions/setup-node@v7
+test	Node.js を入れる	2026-12-23T18:33:24.0154887Z with:
+test	Node.js を入れる	2026-12-23T18:33:24.0155072Z   node-version: 24
+test	Node.js を入れる	2026-12-23T18:33:24.0155255Z   check-latest: false
+test	Node.js を入れる	2026-12-23T18:33:24.0155447Z   allow-alpha: false
+test	Node.js を入れる	2026-12-23T18:33:24.0157610Z   token: ***
+test	Node.js を入れる	2026-12-23T18:33:24.0157847Z   package-manager-cache: true
+test	Node.js を入れる	2026-12-23T18:33:24.0158080Z env:
+test	Node.js を入れる	2026-12-23T18:33:24.0158270Z   UV_PYTHON_PREFERENCE: only-managed
+test	Node.js を入れる	2026-12-23T18:33:24.0158465Z ##[endgroup]
+test	Node.js を入れる	2026-12-23T18:33:24.1730539Z Found in cache @ /opt/hostedtoolcache/node/24.24.0/x64
+test	Node.js を入れる	2026-12-23T18:33:24.1731349Z ##[group]Environment details
+test	Node.js を入れる	2026-12-23T18:33:24.4548430Z node: v24.24.0
+test	Node.js を入れる	2026-12-23T18:33:24.4548759Z npm: 11.21.3
+test	Node.js を入れる	2026-12-23T18:33:24.4548931Z yarn: 1.22.22
+test	Node.js を入れる	2026-12-23T18:33:24.4549415Z ##[endgroup]
+test	npm の依存のキャッシュを復元する	﻿2026-12-23T18:33:24.5211816Z ##[group]Run actions/cache@v6
+test	npm の依存のキャッシュを復元する	2026-12-23T18:33:24.5212073Z with:
+test	npm の依存のキャッシュを復元する	2026-12-23T18:33:24.5212285Z   path: node_modules
+test	npm の依存のキャッシュを復元する	2026-12-23T18:33:24.5212642Z   key: npm-deps-Linux-node24-62e5f339517157e91b8a5cfdd86828361e1f4e7844e4f677aaeb3f3b14f7e60b
+test	npm の依存のキャッシュを復元する	2026-12-23T18:33:24.5212978Z   enableCrossOsArchive: false
+test	npm の依存のキャッシュを復元する	2026-12-23T18:33:24.5213190Z   fail-on-cache-miss: false
+test	npm の依存のキャッシュを復元する	2026-12-23T18:33:24.5213382Z   lookup-only: false
+test	npm の依存のキャッシュを復元する	2026-12-23T18:33:24.5213544Z   save-always: false
+test	npm の依存のキャッシュを復元する	2026-12-23T18:33:24.5213697Z env:
+test	npm の依存のキャッシュを復元する	2026-12-23T18:33:24.5213849Z   UV_PYTHON_PREFERENCE: only-managed
+test	npm の依存のキャッシュを復元する	2026-12-23T18:33:24.5214042Z ##[endgroup]
+test	npm の依存のキャッシュを復元する	2026-12-23T18:33:24.7228846Z Cache hit for: npm-deps-Linux-node24-62e5f339517157e91b8a5cfdd86828361e1f4e7844e4f677aaeb3f3b14f7e60b
+test	npm の依存のキャッシュを復元する	2026-12-23T18:33:25.7454188Z Received 102527843 of 102527843 (100.0%), 112.4 MBs/sec
+test	npm の依存のキャッシュを復元する	2026-12-23T18:33:25.7454813Z Cache Size: ~98 MB (102527843 B)
+test	npm の依存のキャッシュを復元する	2026-12-23T18:33:25.7553484Z [command]/usr/bin/tar -xf /home/runner/work/_temp/deb11b94-5121-4e7c-9b29-9ccbb49a7254/cache.tzst -P -C /home/runner/work/dev-docs/dev-docs --use-compress-program unzstd
+test	npm の依存のキャッシュを復元する	2026-12-23T18:33:26.8444368Z Cache restored successfully
+test	npm の依存のキャッシュを復元する	2026-12-23T18:33:26.8533907Z Cache restored from key: npm-deps-Linux-node24-62e5f339517157e91b8a5cfdd86828361e1f4e7844e4f677aaeb3f3b14f7e60b
+test	Chromium のキャッシュを復元する	﻿2026-12-23T18:33:26.9096036Z ##[group]Run actions/cache@v6
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:26.9096639Z with:
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:26.9096818Z   path: ~/.cache/ms-playwright
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:26.9097183Z   key: chromium-Linux-62e5f339517157e91b8a5cfdd86828361e1f4e7844e4f677aaeb3f3b14f7e60b
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:26.9097514Z   enableCrossOsArchive: false
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:26.9097721Z   fail-on-cache-miss: false
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:26.9097910Z   lookup-only: false
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:26.9098110Z   save-always: false
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:26.9098299Z env:
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:26.9098531Z   UV_PYTHON_PREFERENCE: only-managed
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:26.9098733Z ##[endgroup]
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:27.1304673Z Cache hit for: chromium-Linux-62e5f339517157e91b8a5cfdd86828361e1f4e7844e4f677aaeb3f3b14f7e60b
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:28.3058465Z Received 113246208 of 293361572 (38.6%), 107.8 MBs/sec
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:29.3048044Z Received 280778660 of 293361572 (95.7%), 133.8 MBs/sec
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:29.3793495Z Received 293361572 of 293361572 (100.0%), 134.7 MBs/sec
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:29.3794683Z Cache Size: ~280 MB (293361572 B)
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:29.3825481Z [command]/usr/bin/tar -xf /home/runner/work/_temp/161d6838-3ee5-4a96-bcfa-5b3de66cd0ea/cache.tzst -P -C /home/runner/work/dev-docs/dev-docs --use-compress-program unzstd
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:30.1192498Z Cache restored successfully
+test	Chromium のキャッシュを復元する	2026-12-23T18:33:30.1338705Z Cache restored from key: chromium-Linux-62e5f339517157e91b8a5cfdd86828361e1f4e7844e4f677aaeb3f3b14f7e60b
+test	Chromium の OS の依存を入れる	﻿2026-12-23T18:33:30.2789385Z ##[group]Run npx playwright install-deps chromium
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:30.2789759Z ^[[36;1mnpx playwright install-deps chromium^[[0m
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:30.2819174Z shell: /usr/bin/bash -e {0}
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:30.2819410Z env:
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:30.2819607Z   UV_PYTHON_PREFERENCE: only-managed
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:30.2819821Z ##[endgroup]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.1679566Z Installing dependencies...
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.1730656Z Switching to root user to install dependencies...
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.2401670Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.2872374Z Get:6 https://packages.microsoft.com/ubuntu/26.04/prod resolute InRelease [3964 B]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.3014687Z Hit:2 http://azure.archive.ubuntu.com/ubuntu resolute InRelease
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.3032646Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates InRelease [137 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.3199806Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute-backports InRelease [137 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.3298622Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute-security InRelease [137 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.3349866Z Get:15 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main amd64 Packages [247 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.3469387Z Get:7 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 Packages [1091 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.3473327Z Get:8 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main Translation-en [238 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.3547148Z Get:23 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main arm64 Packages [233 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.3775656Z Get:9 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe amd64v3 Packages [818 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.3877494Z Get:10 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe Translation-en [186 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.4173220Z Get:11 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted amd64v3 Packages [790 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.4587589Z Get:12 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted Translation-en [167 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.4594354Z Get:13 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64v3 Packages [34.5 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.5097833Z Get:14 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse Translation-en [6780 B]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.5103779Z Get:16 http://azure.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 Packages [864 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.5368055Z Get:17 http://azure.archive.ubuntu.com/ubuntu resolute-security/main Translation-en [189 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.5815783Z Get:18 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe amd64v3 Packages [628 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.5867955Z Get:19 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe Translation-en [127 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.5874663Z Get:20 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted Translation-en [144 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.5887035Z Get:21 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse amd64v3 Packages [44.6 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:31.5914011Z Get:22 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse Translation-en [8320 B]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:33.8680089Z Fetched 6231 kB in 0s (14.4 MB/s)
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.4141946Z Reading package lists...
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.4557301Z Reading package lists...
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5649832Z Building dependency tree...
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5655467Z Reading state information...
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5933517Z libasound2t64 is already the newest version (1.2.15.3-1ubuntu1.3).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5934345Z libasound2t64 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5934981Z libatk-bridge2.0-0t64 is already the newest version (2.60.4-0ubuntu0.1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5935558Z libatk-bridge2.0-0t64 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5936143Z libatk1.0-0t64 is already the newest version (2.60.4-0ubuntu0.1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5936762Z libatk1.0-0t64 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5937373Z libatspi2.0-0t64 is already the newest version (2.60.4-0ubuntu0.1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5938033Z libatspi2.0-0t64 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5938321Z libcairo2 is already the newest version (1.18.4-3).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5938606Z libcairo2 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5938917Z libcups2t64 is already the newest version (2.4.16-1ubuntu1.6).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5939213Z libcups2t64 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5939600Z libdbus-1-3 is already the newest version (1.16.2-2ubuntu4.1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5939896Z libdbus-1-3 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5940222Z libdrm2 is already the newest version (2.4.134-3~ubuntu0.26.04.1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5940526Z libdrm2 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5940877Z libgbm1 is already the newest version (26.2.4-1ubuntu1~26.04.1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5941151Z libgbm1 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5941450Z libglib2.0-0t64 is already the newest version (2.88.0-1ubuntu0.1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5941763Z libglib2.0-0t64 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5942085Z libnspr4 is already the newest version (2:4.38.2-1ubuntu1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5942367Z libnspr4 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5942647Z libnss3 is already the newest version (2:3.120-1ubuntu2.2).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5942921Z libnss3 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5943220Z libx11-6 is already the newest version (2:1.8.13-1ubuntu0.1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5943495Z libx11-6 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5943779Z libxcb1 is already the newest version (1.17.0-2ubuntu1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5944039Z libxcb1 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5944339Z libxcomposite1 is already the newest version (1:0.4.6-1build1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5944645Z libxcomposite1 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5944926Z libxdamage1 is already the newest version (1:1.1.7-1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5945206Z libxdamage1 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5945486Z libxext6 is already the newest version (2:1.3.4-1build3).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5945762Z libxext6 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5946061Z libxfixes3 is already the newest version (1:6.0.0-2build2).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5946453Z libxfixes3 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5946825Z libxkbcommon0 is already the newest version (1.13.1-1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5947125Z libxkbcommon0 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5947428Z libxrandr2 is already the newest version (2:1.5.4-1build1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5947722Z libxrandr2 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5948011Z xvfb is already the newest version (2:21.1.22-1ubuntu1.3).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5948480Z fonts-noto-color-emoji is already the newest version (2.051-1build1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5948847Z libfontconfig1 is already the newest version (2.17.1-3ubuntu1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5949153Z libfontconfig1 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5949482Z libfreetype6 is already the newest version (2.14.2+dfsg-1ubuntu0.2).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5949792Z libfreetype6 set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5950103Z fonts-liberation is already the newest version (1:2.1.5-3build1).
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.5950408Z fonts-liberation set to manually installed.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.6331413Z Solving dependencies...
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.7119055Z The following additional packages will be installed:
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.7124060Z   libpangocairo-1.0-0 libpangoft2-1.0-0 xfonts-encodings xfonts-utils
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.7130767Z Recommended packages:
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.7131017Z   fonts-ipafont-mincho fonts-tlwg-loma
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.7289652Z The following NEW packages will be installed:
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.7290099Z   fonts-freefont-ttf fonts-ipafont-gothic fonts-tlwg-loma-otf fonts-unifont
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.7295438Z   fonts-wqy-zenhei xfonts-cyrillic xfonts-encodings xfonts-scalable
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.7295715Z   xfonts-utils
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.7300829Z The following packages will be upgraded:
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.7306217Z   libpango-1.0-0 libpangocairo-1.0-0 libpangoft2-1.0-0
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.7454563Z 3 upgraded, 9 newly installed, 0 to remove and 94 not upgraded.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.7454989Z Need to get 22.2 MB of archives.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.7456247Z After this operation, 80.2 MB of additional disk space will be used.
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:34.7457095Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+test	Chromium の OS の依存を入れる	2026-12-23T18:33:35.0441203Z Get:2 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-ipafont-gothic all 00303-23ubuntu1 [3703 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:34:42.0120132Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 fonts-freefont-ttf all 20211204+svn4273-4build1 [5656 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:36:20.7473833Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-tlwg-loma-otf all 1:0.7.3-1build1 [106 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:36:22.6032014Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-unifont all 1:16.0.04-1build1 [3169 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:37:16.6225878Z Get:6 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-wqy-zenhei all 0.9.45-8build1 [7863 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:27.9265043Z Get:7 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libpangocairo-1.0-0 amd64 1.57.0-1ubuntu0.1 [29.3 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:28.5434331Z Get:8 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libpangoft2-1.0-0 amd64 1.57.0-1ubuntu0.1 [52.9 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:29.5608549Z Get:9 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libpango-1.0-0 amd64 1.57.0-1ubuntu0.1 [236 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:34.4062449Z Get:10 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 xfonts-encodings all 1:1.0.5-0ubuntu3 [576 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:44.3317723Z Get:11 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 xfonts-utils amd64 1:7.7+7build1 [97.3 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:45.9910397Z Get:12 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 xfonts-cyrillic all 1:1.0.5+nmu1build1 [384 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:52.3884990Z Get:13 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 xfonts-scalable all 1:1.0.3-1.3build1 [304 kB]
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.5160239Z Fetched 22.2 MB in 6min 23s (58.0 kB/s)
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.5735385Z Selecting previously unselected package fonts-ipafont-gothic.
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.5896897Z (Reading database ... 
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.5897142Z (Reading database ... 5%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.5897348Z (Reading database ... 10%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.5897563Z (Reading database ... 15%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.5897755Z (Reading database ... 20%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.5897943Z (Reading database ... 25%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.5898367Z (Reading database ... 30%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.5898579Z (Reading database ... 35%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.5898770Z (Reading database ... 40%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.5898966Z (Reading database ... 45%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.5899160Z (Reading database ... 50%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.6615299Z (Reading database ... 55%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.7625718Z (Reading database ... 60%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.7906192Z (Reading database ... 65%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.8211501Z (Reading database ... 70%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.8504457Z (Reading database ... 75%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:57.9232006Z (Reading database ... 80%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.1206727Z (Reading database ... 85%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.3062412Z (Reading database ... 90%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.4900771Z (Reading database ... 95%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.4901052Z (Reading database ... 100%
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.4901384Z (Reading database ... 214874 files and directories currently installed.)
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.4939370Z Preparing to unpack .../00-fonts-ipafont-gothic_00303-23ubuntu1_all.deb ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.5013933Z Unpacking fonts-ipafont-gothic (00303-23ubuntu1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.6048312Z Selecting previously unselected package fonts-freefont-ttf.
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.6142120Z Preparing to unpack .../01-fonts-freefont-ttf_20211204+svn4273-4build1_all.deb ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.6150890Z Unpacking fonts-freefont-ttf (20211204+svn4273-4build1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.6985531Z Selecting previously unselected package fonts-tlwg-loma-otf.
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.7075991Z Preparing to unpack .../02-fonts-tlwg-loma-otf_1%3a0.7.3-1build1_all.deb ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.7084844Z Unpacking fonts-tlwg-loma-otf (1:0.7.3-1build1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.7248834Z Selecting previously unselected package fonts-unifont.
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.7333897Z Preparing to unpack .../03-fonts-unifont_1%3a16.0.04-1build1_all.deb ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.7341690Z Unpacking fonts-unifont (1:16.0.04-1build1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.9241645Z Selecting previously unselected package fonts-wqy-zenhei.
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.9330060Z Preparing to unpack .../04-fonts-wqy-zenhei_0.9.45-8build1_all.deb ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:58.9429668Z Unpacking fonts-wqy-zenhei (0.9.45-8build1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.0909083Z Preparing to unpack .../05-libpangocairo-1.0-0_1.57.0-1ubuntu0.1_amd64v3.deb ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.0944586Z Unpacking libpangocairo-1.0-0:amd64 (1.57.0-1ubuntu0.1) over (1.57.0-1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.1234590Z Preparing to unpack .../06-libpangoft2-1.0-0_1.57.0-1ubuntu0.1_amd64v3.deb ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.1257901Z Unpacking libpangoft2-1.0-0:amd64 (1.57.0-1ubuntu0.1) over (1.57.0-1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.1543158Z Preparing to unpack .../07-libpango-1.0-0_1.57.0-1ubuntu0.1_amd64v3.deb ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.1566134Z Unpacking libpango-1.0-0:amd64 (1.57.0-1ubuntu0.1) over (1.57.0-1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.1771770Z Selecting previously unselected package xfonts-encodings.
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.1854228Z Preparing to unpack .../08-xfonts-encodings_1%3a1.0.5-0ubuntu3_all.deb ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.1861252Z Unpacking xfonts-encodings (1:1.0.5-0ubuntu3) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.2046137Z Selecting previously unselected package xfonts-utils.
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.2128331Z Preparing to unpack .../09-xfonts-utils_1%3a7.7+7build1_amd64v3.deb ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.2135500Z Unpacking xfonts-utils (1:7.7+7build1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.2393446Z Selecting previously unselected package xfonts-cyrillic.
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.2474743Z Preparing to unpack .../10-xfonts-cyrillic_1%3a1.0.5+nmu1build1_all.deb ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.2482348Z Unpacking xfonts-cyrillic (1:1.0.5+nmu1build1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.2685102Z Selecting previously unselected package xfonts-scalable.
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.2766823Z Preparing to unpack .../11-xfonts-scalable_1%3a1.0.3-1.3build1_all.deb ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.2775949Z Unpacking xfonts-scalable (1:1.0.3-1.3build1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.3167841Z Setting up libpango-1.0-0:amd64 (1.57.0-1ubuntu0.1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.3191164Z Setting up fonts-wqy-zenhei (0.9.45-8build1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.3308623Z Setting up fonts-freefont-ttf (20211204+svn4273-4build1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.3328799Z Setting up fonts-tlwg-loma-otf (1:0.7.3-1build1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.3348675Z Setting up xfonts-encodings (1:1.0.5-0ubuntu3) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.3370532Z Setting up fonts-ipafont-gothic (00303-23ubuntu1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.3419037Z update-alternatives: using /usr/share/fonts/opentype/ipafont-gothic/ipag.ttf to provide /usr/share/fonts/truetype/fonts-japanese-gothic.ttf (fonts-japanese-gothic.ttf) in auto mode
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.3434627Z Setting up libpangoft2-1.0-0:amd64 (1.57.0-1ubuntu0.1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.3455446Z Setting up libpangocairo-1.0-0:amd64 (1.57.0-1ubuntu0.1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.3475884Z Setting up fonts-unifont (1:16.0.04-1build1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.3496226Z Setting up xfonts-utils (1:7.7+7build1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.3541273Z Setting up xfonts-cyrillic (1:1.0.5+nmu1build1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.3856136Z Setting up xfonts-scalable (1:1.0.3-1.3build1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.4119627Z Processing triggers for libc-bin (2.43-2ubuntu2.8) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.5880766Z Processing triggers for man-db (2.13.1-1build1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.5901107Z Not building database; man-db/auto-update is not 'true'.
+test	Chromium の OS の依存を入れる	2026-12-23T18:39:59.5911935Z Processing triggers for fontconfig (2.17.1-3ubuntu1) ...
+test	Chromium の OS の依存を入れる	2026-12-23T18:40:00.0980360Z 
+test	Chromium の OS の依存を入れる	2026-12-23T18:40:00.0981237Z Running kernel seems to be up-to-date.
+test	Chromium の OS の依存を入れる	2026-12-23T18:40:00.0981868Z 
+test	Chromium の OS の依存を入れる	2026-12-23T18:40:00.0981980Z Restarting services...
+test	Chromium の OS の依存を入れる	2026-12-23T18:40:00.1053529Z 
+test	Chromium の OS の依存を入れる	2026-12-23T18:40:00.1054475Z Service restarts being deferred:
+test	Chromium の OS の依存を入れる	2026-12-23T18:40:00.1056519Z  systemctl restart hosted-compute-agent.service
+test	Chromium の OS の依存を入れる	2026-12-23T18:40:00.1056866Z 
+test	Chromium の OS の依存を入れる	2026-12-23T18:40:00.1057141Z No containers need to be restarted.
+test	Chromium の OS の依存を入れる	2026-12-23T18:40:00.1057338Z 
+test	Chromium の OS の依存を入れる	2026-12-23T18:40:00.1057517Z No user sessions are running outdated binaries.
+test	Chromium の OS の依存を入れる	2026-12-23T18:40:00.1057741Z 
+test	Chromium の OS の依存を入れる	2026-12-23T18:40:00.1058087Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+test	層の全件を回す	﻿2026-12-23T18:40:00.7788074Z ##[group]Run : > test.log
+test	層の全件を回す	2026-12-23T18:40:00.7788413Z ^[[36;1m: > test.log^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7788617Z ^[[36;1m# 結果の行を test.log と step の標準出力の両方に出す^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7788878Z ^[[36;1msay() { echo "$1" | tee -a test.log; }^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7789100Z ^[[36;1mcase "$LAYER" in^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7789294Z ^[[36;1m  backend-unit) limit=7 ;;^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7789566Z ^[[36;1m  backend-integration) limit=62; dir=tests/integration/ ;;^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7789828Z ^[[36;1m  frontend-unit) limit=19 ;;^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7790115Z ^[[36;1m  frontend-integration) limit=75; dir=tests/integration/frontend/ ;;^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7790384Z ^[[36;1mesac^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7790580Z ^[[36;1m# paths は結合テストの層の、層の結合テストのフォルダの下のパスだけを受け付ける^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7790801Z ^[[36;1mif [ -n "$PATHS" ]; then^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7791010Z ^[[36;1m  if [ -z "${dir:-}" ]; then^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7791244Z ^[[36;1m    say "paths は結合テストの層でだけ指定できる: layer=$LAYER"^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7791466Z ^[[36;1m    exit 1^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7791701Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7791921Z ^[[36;1m  if ! printf '%s' "$PATHS" | grep -Eq '^[A-Za-z0-9_./ -]+$'; then^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7792273Z ^[[36;1m    say "paths に許可しない文字がある（英数字・_・.・/・-・空白だけを許可する）: $PATHS"^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7792506Z ^[[36;1m    exit 1^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7792681Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7792848Z ^[[36;1m  for p in $PATHS; do^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7793050Z ^[[36;1m    case "$p" in^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7793276Z ^[[36;1m      *..*) say "paths の値が .. を含む: $p"; exit 1 ;;^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7793493Z ^[[36;1m    esac^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7793665Z ^[[36;1m    case "$p" in^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7793864Z ^[[36;1m      "$dir"*) ;;^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7794103Z ^[[36;1m      *) say "paths の値が層の結合テストのフォルダ（$dir）の外: $p"; exit 1 ;;^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7794375Z ^[[36;1m    esac^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7794591Z ^[[36;1m    if [ "$LAYER" = backend-integration ]; then^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7795171Z ^[[36;1m      case "$p" in^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7795735Z ^[[36;1m        tests/integration/frontend/*) say "paths の値が層の結合テストのフォルダの外（tests/integration/frontend/ は frontend-integration の層）: $p"; exit 1 ;;^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7796144Z ^[[36;1m      esac^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7796477Z ^[[36;1m    fi^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7796657Z ^[[36;1m  done^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7796831Z ^[[36;1mfi^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7797006Z ^[[36;1mcase "$LAYER" in^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7797252Z ^[[36;1m  backend-unit) cmd="uv run pytest tests/unit/ -v" ;;^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7797573Z ^[[36;1m  backend-integration) cmd="uv run pytest ${PATHS:-$dir} -v" ;;^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7797974Z ^[[36;1m  frontend-unit) cmd="npx vitest run --config frontend/vitest.config.ts --reporter=verbose" ;;^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7798504Z ^[[36;1m  frontend-integration) cmd="npx playwright test --config tests/integration/frontend/playwright.config.ts $PATHS" ;;^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7798879Z ^[[36;1mesac^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7799078Z ^[[36;1m# テストを裏で起動し、出力を test.log と step の標準出力の両方に出す^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7799383Z ^[[36;1msetsid -w bash -c "set -o pipefail; $cmd 2>&1 | tee -a test.log" &^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7799656Z ^[[36;1mpid=$!^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7799829Z ^[[36;1mlast=-1^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7800000Z ^[[36;1midle=0^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7800361Z ^[[36;1m# test.log の大きさを 1 秒ごとに確認し、無出力の時間が上限を超えたらテストを止める^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7800711Z ^[[36;1mwhile kill -0 "$pid" 2> /dev/null; do^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7800979Z ^[[36;1m  sleep 1^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7801256Z ^[[36;1m  size=$(stat -c %s test.log)^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7801583Z ^[[36;1m  if [ "$size" = "$last" ]; then^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7801867Z ^[[36;1m    idle=$((idle + 1))^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7802140Z ^[[36;1m  else^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7802357Z ^[[36;1m    idle=0^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7802613Z ^[[36;1m    last=$size^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7802860Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7803115Z ^[[36;1m  if [ "$idle" -gt "$limit" ]; then^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7803416Z ^[[36;1m    kill -- "-$pid"^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7803827Z ^[[36;1m    say "出力が ${limit} 秒変わらなかったため、テストを止めた"^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7804099Z ^[[36;1m    exit 1^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7804350Z ^[[36;1m  fi^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7804575Z ^[[36;1mdone^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7804809Z ^[[36;1mwait "$pid"^[[0m
+test	層の全件を回す	2026-12-23T18:40:00.7825970Z shell: /usr/bin/bash -e {0}
+test	層の全件を回す	2026-12-23T18:40:00.7826480Z env:
+test	層の全件を回す	2026-12-23T18:40:00.7826757Z   UV_PYTHON_PREFERENCE: only-managed
+test	層の全件を回す	2026-12-23T18:40:00.7827052Z   LAYER: frontend-integration
+test	層の全件を回す	2026-12-23T18:40:00.7827406Z   PATHS: tests/integration/frontend/doc-view-screen.spec.ts
+test	層の全件を回す	2026-12-23T18:40:00.7827724Z   PYTHONUNBUFFERED: 1
+test	層の全件を回す	2026-12-23T18:40:00.7827997Z ##[endgroup]
+test	層の全件を回す	2026-12-23T18:40:06.9438089Z 
+test	層の全件を回す	2026-12-23T18:40:06.9453116Z Running 230 tests using 2 workers
+test	層の全件を回す	2026-12-23T18:40:06.9467282Z 
+test	層の全件を回す	2026-12-23T18:40:08.8839242Z   ✓    1 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:192:3 › ページのタイトル › page_title (1.1s)
+test	層の全件を回す	2026-12-23T18:40:09.1063408Z   ✓    2 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:198:3 › ページのタイトル › page_title_when_empty_tab (1.3s)
+test	層の全件を回す	2026-12-23T18:40:09.8922707Z   ✓    3 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:207:3 › ページのタイトル › page_title_when_unlisted (988ms)
+test	層の全件を回す	2026-12-23T18:40:10.3002190Z   ✓    4 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:215:3 › 本文へスキップ › skip_link (1.2s)
+test	層の全件を回す	2026-12-23T18:40:11.1157837Z   ✓    5 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:231:3 › トップバー › topbar_source_select (1.2s)
+test	層の全件を回す	2026-12-23T18:40:11.5416975Z   ✓    6 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:239:3 › トップバー › topbar_ref_select (1.2s)
+test	層の全件を回す	2026-12-23T18:40:12.2430049Z   ✓    7 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:247:3 › トップバー › topbar_compare_start_when_default_ref (1.1s)
+test	層の全件を回す	2026-12-23T18:40:12.7110040Z   ✓    8 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:255:3 › トップバー › topbar_compare_start_when_other_ref (1.2s)
+test	層の全件を回す	2026-12-23T18:40:13.3543544Z   ✓    9 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:263:3 › トップバー › topbar_search_open (1.1s)
+test	層の全件を回す	2026-12-23T18:40:14.1738333Z   ✓   10 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:270:3 › トップバー › topbar_comment_panel_toggle (1.5s)
+test	層の全件を回す	2026-12-23T18:40:14.3488418Z   ✓   11 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:280:3 › トップバー › topbar_sidebar_open (980ms)
+test	層の全件を回す	2026-12-23T18:40:15.4218499Z   ✓   13 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:311:3 › トップバー › topbar_sources_from_settings (1.1s)
+test	層の全件を回す	2026-12-23T18:40:15.5989732Z   ✓   12 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:288:3 › トップバー › topbar_color_scheme_toggle (1.4s)
+test	層の全件を回す	2026-12-23T18:40:16.3724294Z   ✓   14 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:333:3 › 種類のタブ › tabs_order_and_current (939ms)
+test	層の全件を回す	2026-12-23T18:40:16.8500269Z   ✓   15 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:341:3 › 種類のタブ › tabs_click (1.2s)
+test	層の全件を回す	2026-12-23T18:40:17.4396279Z   ✓   16 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:348:3 › 種類のタブ › tabs_click_when_doc_in_two_tabs (1.1s)
+test	層の全件を回す	2026-12-23T18:40:17.7998955Z   ✓   17 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:363:3 › 種類のタブ › tabs_click_when_empty (934ms)
+test	層の全件を回す	2026-12-23T18:40:18.4470071Z   ✓   18 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:371:3 › 種類のタブ › tabs_current_when_unlisted (986ms)
+test	層の全件を回す	2026-12-23T18:40:18.7979960Z   ✓   19 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:379:3 › 種類のタブ › tabs_sidebar_when_unlisted_with_tab (980ms)
+test	層の全件を回す	2026-12-23T18:40:19.6592778Z   ✓   20 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:388:3 › 文書の一覧 › sidebar_groups_and_pages (1.2s)
+test	層の全件を回す	2026-12-23T18:40:20.1928970Z   ✓   21 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:397:3 › 文書の一覧 › sidebar_click_keeps_rev_and_base (1.4s)
+test	層の全件を回す	2026-12-23T18:40:21.0253166Z   ✓   22 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:404:3 › 文書の一覧 › sidebar_click_when_path_has_hash (1.4s)
+test	層の全件を回す	2026-12-23T18:40:21.2071901Z   ✓   23 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:416:3 › 文書の一覧 › open_url_when_path_has_hash (1.0s)
+test	層の全件を回す	2026-12-23T18:40:22.3432520Z   ✓   25 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:435:3 › 文書の一覧 › sidebar_hidden_when_narrow (1.1s)
+test	層の全件を回す	2026-12-23T18:40:22.3831902Z   ✓   24 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:428:3 › 文書の一覧 › sidebar_click_when_deleted (1.3s)
+test	層の全件を回す	2026-12-23T18:40:23.5679632Z   ✓   27 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:454:3 › 文書の変化のマーカー › change_markers_without_base (1.2s)
+test	層の全件を回す	2026-12-23T18:40:23.6152865Z   ✓   26 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:444:3 › 文書の変化のマーカー › change_markers (1.3s)
+test	層の全件を回す	2026-12-23T18:40:24.9759527Z   ✓   29 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:473:3 › 文書の一覧のドロワー › drawer_closes_on_escape (1.3s)
+test	層の全件を回す	2026-12-23T18:40:25.1601539Z   ✓   28 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:464:3 › 文書の一覧のドロワー › drawer_closes_on_navigate (1.6s)
+test	層の全件を回す	2026-12-23T18:40:26.0708680Z   ✓   30 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:512:3 › group の開閉ボタン › group_toggle_initial (1.1s)
+test	層の全件を回す	2026-12-23T18:40:26.5598876Z   ✓   31 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:521:3 › group の開閉ボタン › group_toggle_click (1.4s)
+test	層の全件を回す	2026-12-23T18:40:27.1065624Z   ✓   32 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:536:3 › group の開閉ボタン › group_toggle_keyboard (1.0s)
+test	層の全件を回す	2026-12-23T18:40:27.9089471Z   ✓   33 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:547:3 › group の開閉ボタン › group_opens_when_current_changed (1.3s)
+test	層の全件を回す	2026-12-23T18:40:28.2868816Z   ✓   34 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:563:3 › group の開閉ボタン › group_opens_when_change_appeared (1.2s)
+test	層の全件を回す	2026-12-23T18:40:29.1168918Z   ✓   35 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:576:3 › group の開閉ボタン › group_keeps_closed (1.2s)
+test	層の全件を回す	2026-12-23T18:40:29.2981288Z   ✓   36 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:588:3 › group の開閉ボタン › group_nested (999ms)
+test	層の全件を回す	2026-12-23T18:40:30.2901281Z   ✓   37 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:602:3 › group の開閉ボタン › group_toggle_in_drawer (1.2s)
+test	層の全件を回す	2026-12-23T18:40:30.5964892Z   ✓   38 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:625:3 › サイドバーを閉じるボタン › sidebar_close_button (1.3s)
+test	層の全件を回す	2026-12-23T18:40:31.4468956Z   ✓   40 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:653:3 › サイドバーを閉じるボタン › sidebar_close_hidden_when_narrow (838ms)
+test	層の全件を回す	2026-12-23T18:40:32.0753414Z   ✓   39 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:637:3 › サイドバーを閉じるボタン › sidebar_close (1.8s)
+test	層の全件を回す	2026-12-23T18:40:32.9419153Z   ✓   42 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:684:3 › サイドバーの境目 › separator_initial (847ms)
+test	層の全件を回す	2026-12-23T18:40:33.5131692Z   ✓   41 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:663:3 › サイドバーを開くボタン › sidebar_open_restores_width (2.1s)
+test	層の全件を回す	2026-12-23T18:40:34.7765871Z   ✓   44 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:712:3 › サイドバーの境目 › separator_drag_range (1.3s)
+test	層の全件を回す	2026-12-23T18:40:34.8691535Z   ✓   43 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:693:3 › サイドバーの境目 › separator_drag (1.9s)
+test	層の全件を回す	2026-12-23T18:40:35.9200904Z   ✓   45 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:730:3 › サイドバーの境目 › separator_keyboard (1.1s)
+test	層の全件を回す	2026-12-23T18:40:35.9438557Z   ✓   46 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:746:3 › サイドバーの境目 › separator_double_click (1.1s)
+test	層の全件を回す	2026-12-23T18:40:36.8690317Z   ✓   47 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:759:3 › パンくず › breadcrumb (934ms)
+test	層の全件を回す	2026-12-23T18:40:37.1948463Z   ✓   48 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:768:3 › パンくず › breadcrumb_source_link (1.2s)
+test	層の全件を回す	2026-12-23T18:40:37.9223426Z   ✓   49 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:775:3 › パンくず › breadcrumb_tab_link (1.0s)
+test	層の全件を回す	2026-12-23T18:40:38.0822858Z   ✓   50 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:782:3 › パンくず › breadcrumb_when_nested_group (872ms)
+test	層の全件を回す	2026-12-23T18:40:38.9733078Z   ✓   52 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:803:3 › パンくず › breadcrumb_when_unlisted (880ms)
+test	層の全件を回す	2026-12-23T18:40:39.0159284Z   ✓   51 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:791:3 › パンくず › breadcrumb_when_empty_tab (1.1s)
+test	層の全件を回す	2026-12-23T18:40:39.9454416Z   ✓   53 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:812:3 › パンくず › breadcrumb_when_no_kind_title (959ms)
+test	層の全件を回す	2026-12-23T18:40:39.9903107Z   ✓   54 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:822:3 › 文書のタイトル › doc_title (966ms)
+test	層の全件を回す	2026-12-23T18:40:40.9083235Z   ✓   56 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:853:3 › 文書のタイトル › doc_title_when_unlisted (910ms)
+test	層の全件を回す	2026-12-23T18:40:41.0762164Z   ✓   55 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:828:3 › 文書のタイトル › doc_title_matches_mdmark_h1 (1.1s)
+test	層の全件を回す	2026-12-23T18:40:41.8199571Z   ✓   57 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:861:3 › 文書の情報 › doc_info (902ms)
+test	層の全件を回す	2026-12-23T18:40:41.9590619Z   ✓   58 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:873:3 › 文書の情報 › doc_info_when_unlisted (873ms)
+test	層の全件を回す	2026-12-23T18:40:42.8014300Z   ✓   59 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:881:3 › 文書の情報 › doc_info_when_no_kind_title (973ms)
+test	層の全件を回す	2026-12-23T18:40:45.5263769Z   ✓   60 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:891:3 › 読み込み中の表示 › loading_skeleton (3.6s)
+test	層の全件を回す	2026-12-23T18:40:45.8535218Z   ✓   61 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:906:3 › 読み込み中の表示 › loading_keeps_previous_doc (3.0s)
+test	層の全件を回す	2026-12-23T18:40:46.4784749Z   ✓   62 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:926:3 › 差分の案内 › diff_banner_visible (944ms)
+test	層の全件を回す	2026-12-23T18:40:46.7205369Z   ✓   63 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:935:3 › 差分の案内 › diff_banner_hidden_without_base (856ms)
+test	層の全件を回す	2026-12-23T18:40:47.4469778Z   ✓   64 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:941:3 › 差分の案内 › diff_banner_hidden_when_non_git (958ms)
+test	層の全件を回す	2026-12-23T18:40:48.0094003Z   ✓   65 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:954:3 › 比較元の選択 › base_select (1.3s)
+test	層の全件を回す	2026-12-23T18:40:48.5921862Z   ✓   66 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:976:3 › 比較先の選択 › head_select (1.1s)
+test	層の全件を回す	2026-12-23T18:40:49.1557085Z   ✓   67 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:988:3 › 差分の強調を解除 › diff_clear (1.1s)
+test	層の全件を回す	2026-12-23T18:40:49.7545689Z   ✓   68 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:997:3 › 差分の強調を解除 › diff_clear_body (1.2s)
+test	層の全件を回す	2026-12-23T18:40:50.2112786Z   ✓   69 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1012:3 › 文書の本文の差分 › body_diff_highlight (1.0s)
+test	層の全件を回す	2026-12-23T18:40:50.8414875Z   ✓   70 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1019:3 › 文書の本文の差分 › body_diff_highlight_when_block_deleted (1.1s)
+test	層の全件を回す	2026-12-23T18:40:51.1309188Z   ✓   71 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1038:3 › 文書の本文の差分 › body_diff_highlight_without_base (904ms)
+test	層の全件を回す	2026-12-23T18:40:51.7392259Z   ✓   72 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1053:3 › 変換の失敗 › conversion_error_when_timeout (888ms)
+test	層の全件を回す	2026-12-23T18:40:51.9849800Z   ✓   73 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1069:3 › 変換の失敗 › conversion_error_when_invalid_yaml (846ms)
+test	層の全件を回す	2026-12-23T18:40:52.6549069Z   ✓   74 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1086:3 › 再読み込み › reload_button (906ms)
+test	層の全件を回す	2026-12-23T18:40:53.0795370Z   ✓   75 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1111:3 › 文書が無いことの表示 › empty_tab_message (1.1s)
+test	層の全件を回す	2026-12-23T18:40:53.7069220Z   ✓   76 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1121:3 › 文書が無いことの表示 › empty_tab_message_when_non_git (1.0s)
+test	層の全件を回す	2026-12-23T18:40:54.1082839Z   ✓   77 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1136:3 › 本文 › body_without_first_h1 (1.0s)
+test	層の全件を回す	2026-12-23T18:40:54.7501925Z   ✓   78 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1143:5 › 本文 › body_width_without_upper_limit_1920 (1.0s)
+test	層の全件を回す	2026-12-23T18:40:55.2052769Z   ✓   79 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1143:5 › 本文 › body_width_without_upper_limit_2880 (1.1s)
+test	層の全件を回す	2026-12-23T18:40:55.9225071Z   ✓   80 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1160:5 › 本文 › body_table_right_edge_390 (1.2s)
+test	層の全件を回す	2026-12-23T18:40:56.2926915Z   ✓   81 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1160:5 › 本文 › body_table_right_edge_768 (1.1s)
+test	層の全件を回す	2026-12-23T18:40:57.1117791Z   ✓   82 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1160:5 › 本文 › body_table_right_edge_1280 (1.2s)
+test	層の全件を回す	2026-12-23T18:40:57.9362126Z   ✓   84 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1282:3 › 本文 › frame_keeps_preflight (814ms)
+test	層の全件を回す	2026-12-23T18:40:58.1414951Z   ✓   83 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1209:3 › 本文 › body_without_preflight (1.8s)
+test	層の全件を回す	2026-12-23T18:40:58.9893803Z   ✓   85 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1304:3 › 本文 › body_left_aligned_with_title (1.0s)
+test	層の全件を回す	2026-12-23T18:40:59.4328103Z   ✓   86 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1320:3 › 本文 › body_internal_link (1.3s)
+test	層の全件を回す	2026-12-23T18:41:00.1487780Z   ✓   87 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1334:3 › 本文 › body_foreign_link (1.1s)
+test	層の全件を回す	2026-12-23T18:41:00.3752694Z   ✓   88 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1362:3 › 本文 › body_api_link (929ms)
+test	層の全件を回す	2026-12-23T18:41:01.2695117Z   ✓   89 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1376:3 › 本文 › body_external_link (1.1s)
+test	層の全件を回す	2026-12-23T18:41:01.4375647Z   ✓   90 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1390:3 › 本文 › body_unserved_link (1.0s)
+test	層の全件を回す	2026-12-23T18:41:02.4228544Z   ✓   91 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1410:3 › 本文 › body_mermaid_click_link (1.1s)
+test	層の全件を回す	2026-12-23T18:41:02.5208531Z   ✓   92 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1436:3 › 本文 › body_internal_link_when_missing (1.1s)
+test	層の全件を回す	2026-12-23T18:41:03.5360765Z   ✓   93 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1451:3 › 本文 › body_table_no_pinned_column_initially (1.1s)
+test	層の全件を回す	2026-12-23T18:41:03.7709310Z   ✓   94 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1561:3 › 本文の見出しへの移動 › body_item_link (1.2s)
+test	層の全件を回す	2026-12-23T18:41:04.7315155Z   ✓   95 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1576:3 › 本文の見出しへの移動 › body_heading_link (1.2s)
+test	層の全件を回す	2026-12-23T18:41:04.8551969Z   ✓   96 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1589:3 › 本文の見出しへの移動 › body_item_link_when_same_doc (1.1s)
+test	層の全件を回す	2026-12-23T18:41:06.1268314Z   ✓   98 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1617:3 › 本文の見出しへの移動 › body_item_link_when_missing (1.3s)
+test	層の全件を回す	2026-12-23T18:41:06.6038918Z   ✓   97 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1603:3 › 本文の見出しへの移動 › open_url_when_item_in_closed_section (1.9s)
+test	層の全件を回す	2026-12-23T18:41:07.2343420Z   ✓   99 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1633:3 › 本文の見出しへの移動 › body_item_link_when_missing_in_same_doc (1.1s)
+test	層の全件を回す	2026-12-23T18:41:07.6635480Z   ✓  100 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1661:3 › 列の表示のメニュー › columns_menu_visible (1.0s)
+test	層の全件を回す	2026-12-23T18:41:08.3120233Z   ✓  101 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1669:3 › 列の表示のメニュー › columns_menu_first_column_locked (1.1s)
+test	層の全件を回す	2026-12-23T18:41:08.6681877Z   ✓  102 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1678:3 › 列の表示のメニュー › columns_menu_hidden_columns (994ms)
+test	層の全件を回す	2026-12-23T18:41:09.5010977Z   ✓  103 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1689:3 › 列の表示のメニュー › columns_menu_save (1.2s)
+test	層の全件を回す	2026-12-23T18:41:09.8469170Z   ✓  104 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1705:3 › 列の表示のメニュー › columns_menu_save_failure (1.1s)
+test	層の全件を回す	2026-12-23T18:41:10.7212182Z   ✓  105 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1719:3 › 列の表示のメニュー › columns_menu_save_when_tables_mixed (1.2s)
+test	層の全件を回す	2026-12-23T18:41:10.9942484Z   ✓  106 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1749:3 › 列の表示のメニュー › columns_menu_json_marker (1.1s)
+test	層の全件を回す	2026-12-23T18:41:11.9209011Z   ✓  107 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1791:3 › 目次 › toc_items (1.2s)
+test	層の全件を回す	2026-12-23T18:41:12.1942058Z   ✓  108 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1800:3 › 目次 › toc_change_marker (1.2s)
+test	層の全件を回す	2026-12-23T18:41:13.1939936Z   ✓  109 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1808:3 › 目次 › toc_after_doc_changed (1.3s)
+test	層の全件を回す	2026-12-23T18:41:13.2802054Z   ✓  110 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1833:3 › 目次 › toc_hidden_without_headings (1.1s)
+test	層の全件を回す	2026-12-23T18:41:14.4554661Z   ✓  111 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1844:3 › 目次 › toc_click (1.3s)
+test	層の全件を回す	2026-12-23T18:41:14.5248818Z   ✓  112 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1877:3 › 目次 › toc_below_tabs_when_scrolled (1.2s)
+test	層の全件を回す	2026-12-23T18:41:15.7082573Z   ✓  113 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1936:5 › 目次 › table_head_below_tabs_when_scrolled (1.2s)
+test	層の全件を回す	2026-12-23T18:41:15.7189253Z   ✓  114 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1936:5 › 目次 › table_head_below_tabs_when_scrolled_without_timeline (1.2s)
+test	層の全件を回す	2026-12-23T18:41:16.7603548Z   ✓  116 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1991:5 › 目次 › toc_toggle_not_over_text_when_narrow_heading (1.0s)
+test	層の全件を回す	2026-12-23T18:41:16.8591166Z   ✓  115 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1956:3 › 目次 › toc_below_tabs_when_scrolled_narrow (1.1s)
+test	層の全件を回す	2026-12-23T18:41:17.7618864Z   ✓  117 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1991:5 › 目次 › toc_toggle_not_over_text_when_narrow_paragraph (992ms)
+test	層の全件を回す	2026-12-23T18:41:17.9112591Z   ✓  118 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1991:5 › 目次 › toc_toggle_not_over_text_when_narrow_table (1.0s)
+test	層の全件を回す	2026-12-23T18:41:18.9885790Z   ✓  120 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2031:3 › コメントのパネル › panel_heading (1.1s)
+test	層の全件を回す	2026-12-23T18:41:19.0231947Z   ✓  119 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2017:3 › コメントの追加 › comment_add (1.2s)
+test	層の全件を回す	2026-12-23T18:41:20.1242492Z   ✓  121 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2040:3 › コメントのパネル › panel_lists_other_docs (1.1s)
+test	層の全件を回す	2026-12-23T18:41:20.2232264Z   ✓  122 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2050:3 › コメントのパネルの位置 › panel_position_on_the_right (1.2s)
+test	層の全件を回す	2026-12-23T18:41:21.1936279Z   ✓  123 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2059:3 › コメントのパネルの位置 › panel_position_when_narrow (1.1s)
+test	層の全件を回す	2026-12-23T18:41:21.6117813Z   ✓  124 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2075:5 › コメントのパネルの位置 › panel_height_when_narrow_390x844 (1.4s)
+test	層の全件を回す	2026-12-23T18:41:22.5178728Z   ✓  125 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2075:5 › コメントのパネルの位置 › panel_height_when_narrow_360x640 (1.3s)
+test	層の全件を回す	2026-12-23T18:41:23.0563365Z   ✓  126 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2075:5 › コメントのパネルの位置 › panel_height_when_narrow_390x307 (1.4s)
+test	層の全件を回す	2026-12-23T18:41:23.8788004Z   ✓  127 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2097:3 › コメントのパネルの位置 › panel_height_below_switch (1.4s)
+test	層の全件を回す	2026-12-23T18:41:24.6241746Z   ✓  128 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2112:3 › コメントのパネルを閉じる › panel_close_button (1.6s)
+test	層の全件を回す	2026-12-23T18:41:25.1112472Z   ✓  129 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2122:3 › コメントのパネルを閉じる › panel_close_by_escape (1.2s)
+test	層の全件を回す	2026-12-23T18:41:26.1771514Z   ✓  130 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2133:3 › コメントのパネルを閉じる › panel_close_by_escape_with_hover_tooltip (1.5s)
+test	層の全件を回す	2026-12-23T18:41:26.3201644Z   ✓  131 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2145:3 › コメントのパネルを閉じる › panel_close_by_escape_with_focus_tooltip (1.2s)
+test	層の全件を回す	2026-12-23T18:41:27.7542615Z   ✓  133 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2183:3 › すべて選択 › select_all_state (1.4s)
+test	層の全件を回す	2026-12-23T18:41:27.9958828Z   ✓  132 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2160:3 › コメントのパネルを閉じる › panel_close_by_escape_in_panel_with_tooltip (1.8s)
+test	層の全件を回す	2026-12-23T18:41:28.9779614Z   ✓  135 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2203:3 › すべて選択 › select_all_hidden_when_empty (948ms)
+test	層の全件を回す	2026-12-23T18:41:29.2619102Z   ✓  134 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2192:3 › すべて選択 › select_all_toggle (1.5s)
+test	層の全件を回す	2026-12-23T18:41:30.2413390Z   ✓  137 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2229:3 › コメントの場所 › place_text (974ms)
+test	層の全件を回す	2026-12-23T18:41:30.6133865Z   ✓  136 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2211:3 › コメントの選択 › comment_select (1.6s)
+test	層の全件を回す	2026-12-23T18:41:31.6936138Z   ✓  138 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2237:3 › コメントの場所 › place_click_other_doc (1.4s)
+test	層の全件を回す	2026-12-23T18:41:32.0037293Z   ✓  139 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2257:3 › コメントの場所への移動 › place_scroll_same_doc (1.4s)
+test	層の全件を回す	2026-12-23T18:41:33.4549101Z   ✓  141 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2311:3 › コメントの場所への移動 › place_scroll_other_doc (1.4s)
+test	層の全件を回す	2026-12-23T18:41:34.1461750Z   ✓  140 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2273:3 › コメントの場所への移動 › place_scroll_cleared_when_doc_left (2.4s)
+test	層の全件を回す	2026-12-23T18:41:34.6832481Z   ✓  142 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2329:3 › コメントの引用 › quote_text (1.2s)
+test	層の全件を回す	2026-12-23T18:41:35.3599359Z   ✓  143 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2341:3 › コメントの本文 › comment_body (1.2s)
+test	層の全件を回す	2026-12-23T18:41:36.2881607Z   ✓  144 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2357:3 › コメントの修正 › edit_button (1.6s)
+test	層の全件を回す	2026-12-23T18:41:36.6990406Z   ✓  145 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2365:3 › コメントの修正 › edit_field_focus (1.3s)
+test	層の全件を回す	2026-12-23T18:41:37.7199374Z   ✓  146 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2372:3 › コメントの修正 › edit_save (1.4s)
+test	層の全件を回す	2026-12-23T18:41:38.1459757Z   ✓  147 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2382:3 › コメントの修正 › edit_save_redraws_mark (1.4s)
+test	層の全件を回す	2026-12-23T18:41:39.1667507Z   ✓  148 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2396:3 › コメントの修正 › edit_cancel (1.4s)
+test	層の全件を回す	2026-12-23T18:41:39.5559252Z   ✓  149 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2405:3 › コメントの修正 › edit_cancel_by_escape (1.4s)
+test	層の全件を回す	2026-12-23T18:41:40.5896168Z   ✓  150 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2415:3 › コメントの修正 › edit_save_when_blank (1.4s)
+test	層の全件を回す	2026-12-23T18:41:40.9664219Z   ✓  151 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2427:3 › コメントの削除 › delete_button (1.4s)
+test	層の全件を回す	2026-12-23T18:41:42.0434042Z   ✓  152 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2437:3 › コメントの削除 › delete_button_redraws_mark (1.4s)
+test	層の全件を回す	2026-12-23T18:41:42.1878641Z   ✓  153 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2456:3 › 選択をコピー › copy_button (1.2s)
+test	層の全件を回す	2026-12-23T18:41:43.5773349Z   ✓  154 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2472:3 › 選択をコピー › copy_button_disabled_when_none_selected (1.5s)
+test	層の全件を回す	2026-12-23T18:41:43.6330422Z   ✓  155 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2480:3 › 選択をコピー › copy_button_when_clipboard_denied (1.4s)
+test	層の全件を回す	2026-12-23T18:41:44.7512244Z   ✓  157 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2520:3 › Issue を作成 › issue_button_hidden_without_github (1.1s)
+test	層の全件を回す	2026-12-23T18:41:45.1374591Z   ✓  156 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2500:3 › Issue を作成 › issue_button (1.5s)
+test	層の全件を回す	2026-12-23T18:41:46.2392432Z   ✓  158 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2530:3 › Issue を作成 › issue_button_disabled_when_none_selected (1.5s)
+test	層の全件を回す	2026-12-23T18:41:46.6232147Z   ✓  159 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2537:3 › Issue を作成 › issue_button_when_url_too_long (1.5s)
+test	層の全件を回す	2026-12-23T18:41:47.2786608Z   ✓  160 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2564:3 › コメントが無いことの表示 › comment_empty_message (1.0s)
+test	層の全件を回す	2026-12-23T18:41:47.9223388Z   ✓  161 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2573:3 › 通知 › toast_position (1.3s)
+test	層の全件を回す	2026-12-23T18:41:48.8181215Z   ✓  163 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2604:3 › ショートカットの一覧 › shortcut_dialog (886ms)
+test	層の全件を回す	2026-12-23T18:41:48.8460975Z   ✓  162 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2589:3 › 検索のダイアログ › search_dialog_result_select (1.6s)
+test	層の全件を回す	2026-12-23T18:41:49.8738768Z   ✓  165 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2622:3 › キーボードのショートカット › shortcut_slash (1.0s)
+test	層の全件を回す	2026-12-23T18:41:49.9188275Z   ✓  164 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2615:3 › キーボードのショートカット › shortcut_ctrl_k (1.1s)
+test	層の全件を回す	2026-12-23T18:41:51.0418597Z   ✓  167 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2644:3 › キーボードのショートカット › shortcut_ignored_in_dialog (1.1s)
+test	層の全件を回す	2026-12-23T18:41:51.4414178Z   ✓  166 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2629:3 › キーボードのショートカット › shortcut_ignored_in_input (1.6s)
+test	層の全件を回す	2026-12-23T18:41:52.0716791Z   ✓  168 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2652:3 › キーボードのショートカット › shortcut_single_key_off (1.0s)
+test	層の全件を回す	2026-12-23T18:41:52.8257713Z   ✓  169 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2673:3 › ランドマーク › landmarks_unique (1.4s)
+test	層の全件を回す	2026-12-23T18:41:52.9904638Z   ✓  170 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2706:3 › 本文の用語のツールチップ › term_tooltip (907ms)
+test	層の全件を回す	2026-12-23T18:41:53.8685637Z   ✓  171 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2720:3 › 本文の用語のツールチップ › term_tooltip_when_doc_alias (1.0s)
+test	層の全件を回す	2026-12-23T18:41:53.9719917Z   ✓  172 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2733:3 › 本文の用語のツールチップ › term_tooltip_when_no_aliases (971ms)
+test	層の全件を回す	2026-12-23T18:41:54.7759006Z   ✓  174 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2773:3 › project-index から文書を受け取れないときの表示 › project_index_timeout_alert (797ms)
+test	層の全件を回す	2026-12-23T18:41:55.5301994Z   ✓  175 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2800:3 › project-index から文書を受け取れないときの表示 › project_index_failed_alert (744ms)
+test	層の全件を回す	2026-12-23T18:41:55.6238583Z   ✓  173 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2745:3 › project-index から文書を受け取れないときの表示 › project_index_unreachable_alert (1.7s)
+test	層の全件を回す	2026-12-23T18:41:57.2608463Z   ✓  177 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2842:3 › レビュー中のボタン › open_pending_panel_with_hidden_tooltip (1.6s)
+test	層の全件を回す	2026-12-23T18:41:57.4789406Z   ✓  176 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2829:3 › レビュー中のボタン › open_pending_panel (1.9s)
+test	層の全件を回す	2026-12-23T18:41:58.5253047Z   ✓  179 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2889:3 › 検索から除外のマーカー › sidebar_excluded_marker (1.0s)
+test	層の全件を回す	2026-12-23T18:41:59.0212941Z   ✓  178 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2857:3 › レビュー中のボタン › open_pending_panel_with_tooltip (1.8s)
+test	層の全件を回す	2026-12-23T18:41:59.4999921Z   ✓  180 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3028:3 › 編集のボタン › edit_button_yaml (965ms)
+test	層の全件を回す	2026-12-23T18:42:00.0562357Z   ✓  181 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3036:3 › 編集のボタン › edit_button_markdown (1.0s)
+test	層の全件を回す	2026-12-23T18:42:00.3797575Z   ✓  182 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3044:3 › 編集のボタン › edit_button_hidden (864ms)
+test	層の全件を回す	2026-12-23T18:42:01.1581858Z   ✓  183 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3053:3 › 編集の方式の切り替え › edit_mode_toggle (1.1s)
+test	層の全件を回す	2026-12-23T18:42:01.5070898Z   ✓  184 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3064:3 › 編集の方式の切り替え › edit_mode_toggle_disabled (1.1s)
+test	層の全件を回す	2026-12-23T18:42:02.0581931Z   ✓  185 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3073:3 › 編集の方式の切り替え › edit_mode_toggle_markdown (891ms)
+test	層の全件を回す	2026-12-23T18:42:02.7082801Z   ✓  186 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3081:3 › 編集を終了 › edit_finish (1.2s)
+test	層の全件を回す	2026-12-23T18:42:03.2112979Z   ✓  187 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3093:3 › 項目のブロックとその場の入力欄 › inline_string (1.1s)
+test	層の全件を回す	2026-12-23T18:42:03.9819517Z   ✓  188 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3110:3 › 項目のブロックとその場の入力欄 › inline_revert (1.3s)
+test	層の全件を回す	2026-12-23T18:42:04.2998931Z   ✓  189 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3119:3 › 項目のブロックとその場の入力欄 › inline_enum (1.1s)
+test	層の全件を回す	2026-12-23T18:42:05.0627723Z   ✓  190 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3128:3 › 項目のブロックとその場の入力欄 › inline_title (1.1s)
+test	層の全件を回す	2026-12-23T18:42:05.8729517Z   ✓  191 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3138:3 › 表のセルの入力欄 › table_cells (1.6s)
+test	層の全件を回す	2026-12-23T18:42:06.4023389Z   ✓  192 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3180:3 › Markdown の項目のパネル › markdown_field_panel (1.3s)
+test	層の全件を回す	2026-12-23T18:42:07.4927175Z   ✓  193 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3201:3 › Markdown の項目のパネル › markdown_field_panel_close_with_tooltip (1.6s)
+test	層の全件を回す	2026-12-23T18:42:07.6532460Z   ✓  194 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3216:3 › Markdown の項目のパネル › markdown_field_panel_narrow (1.2s)
+test	層の全件を回す	2026-12-23T18:42:08.7677905Z   ✓  195 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3236:5 › Markdown の項目のパネル › markdown_field_panel_scroll_1280 (1.3s)
+test	層の全件を回す	2026-12-23T18:42:08.9032011Z   ✓  196 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3236:5 › Markdown の項目のパネル › markdown_field_panel_scroll_390 (1.2s)
+test	層の全件を回す	2026-12-23T18:42:10.8374831Z   ✓  197 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3255:3 › Markdown の項目のパネル › markdown_field_panel_above_switch (2.1s)
+test	層の全件を回す	2026-12-23T18:42:11.1501476Z   ✓  198 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3272:3 › Markdown の項目のパネル › markdown_field_panel_below_switch (2.2s)
+test	層の全件を回す	2026-12-23T18:42:12.5841241Z   ✓  199 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3288:3 › ファイル全体のエディタとプレビュー › whole_file_yaml (1.7s)
+test	層の全件を回す	2026-12-23T18:42:12.8147904Z   ✓  200 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3304:3 › ファイル全体のエディタとプレビュー › whole_file_invalid (1.7s)
+test	層の全件を回す	2026-12-23T18:42:13.7202848Z   ✓  202 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3328:3 › ファイル全体のエディタとプレビュー › whole_file_markdown (898ms)
+test	層の全件を回す	2026-12-23T18:42:14.3399137Z   ✓  201 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3319:3 › ファイル全体のエディタとプレビュー › whole_file_fallback (1.7s)
+test	層の全件を回す	2026-12-23T18:42:14.5970612Z   ✓  203 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3337:3 › ファイル全体のエディタとプレビュー › whole_file_preview_box_sizing (868ms)
+test	層の全件を回す	2026-12-23T18:42:16.0989226Z   ✓  204 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3382:3 › レビュー中のパネル（文書の画面） › pending_panel_on_doc_view (1.8s)
+test	層の全件を回す	2026-12-23T18:42:16.2843853Z   ✓  205 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3396:3 › レビュー中のパネル（文書の画面） › refetch_after_commit (1.7s)
+test	層の全件を回す	2026-12-23T18:42:17.1941848Z   ✓  206 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3445:5 › 本文のスクロール › body_scroll_without_page_scrollbar_1280 (1.1s)
+test	層の全件を回す	2026-12-23T18:42:17.4023753Z   ✓  207 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3482:5 › 本文のスクロール › back_to_top_below_last_line_1280 (1.1s)
+test	層の全件を回す	2026-12-23T18:42:18.3318736Z   ✓  208 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3445:5 › 本文のスクロール › body_scroll_without_page_scrollbar_390 (1.1s)
+test	層の全件を回す	2026-12-23T18:42:18.4451062Z   ✓  209 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3482:5 › 本文のスクロール › back_to_top_below_last_line_390 (1.0s)
+test	層の全件を回す	2026-12-23T18:42:19.5478475Z   ✓  211 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3544:3 › 文書の一覧の長い名前 › sidebar_long_names_truncated (1.1s)
+test	層の全件を回す	2026-12-23T18:42:20.4088967Z   ✓  210 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3496:3 › 本文のスクロール › body_bottom_space_without_back_to_top (2.1s)
+test	層の全件を回す	2026-12-23T18:42:21.1008294Z   ✓  212 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3580:3 › 差分の案内の文字色 › diff_banner_label_contrast (1.5s)
+test	層の全件を回す	2026-12-23T18:42:22.0889871Z   ✓  213 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3598:3 › コメントのパネルの URL › comment_panel_in_url (1.7s)
+test	層の全件を回す	2026-12-23T18:42:22.7680733Z   ✓  214 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3612:3 › コメントの削除の取り消し › delete_undo (1.7s)
+test	層の全件を回す	2026-12-23T18:42:23.5199535Z   ✓  215 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3630:3 › 本文のスクロール位置 › body_scroll_restored_on_back (1.4s)
+test	層の全件を回す	2026-12-23T18:42:24.1421610Z   ✓  216 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3666:3 › 本文のスクロール位置 › body_scroll_restored_on_back_when_item_link (1.4s)
+test	層の全件を回す	2026-12-23T18:42:24.8451061Z   ✓  217 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3685:3 › 本文のスクロール位置 › body_scroll_restored_on_forward_when_item_link (1.3s)
+test	層の全件を回す	2026-12-23T18:42:25.9458678Z   ✓  219 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3716:3 › 離脱の警告 › leave_guard_on_unload (1.1s)
+test	層の全件を回す	2026-12-23T18:42:25.9791096Z   ✓  218 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3701:3 › 本文のスクロール位置 › body_scroll_restored_on_reload_when_item_link (1.8s)
+test	層の全件を回す	2026-12-23T18:42:26.9038432Z   ✓  220 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3755:3 › 文書のタイトル（狭い幅と長い値） › doc_title_when_long (949ms)
+test	層の全件を回す	2026-12-23T18:42:27.0694762Z   ✓  221 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3792:3 › 文書のタイトル（狭い幅と長い値） › doc_title_row_when_narrow (1.1s)
+test	層の全件を回す	2026-12-23T18:42:27.9946925Z   ✓  222 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3799:3 › 文書のタイトル（狭い幅と長い値） › doc_title_row_when_narrow_and_long (1.1s)
+test	層の全件を回す	2026-12-23T18:42:28.0358359Z   ✓  223 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3808:5 › 文書のタイトル（狭い幅と長い値） › doc_title_row_when_narrow_editing_fields (957ms)
+test	層の全件を回す	2026-12-23T18:42:28.9668117Z   ✓  224 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3808:5 › 文書のタイトル（狭い幅と長い値） › doc_title_row_when_narrow_editing_file (961ms)
+test	層の全件を回す	2026-12-23T18:42:29.0612722Z   ✓  225 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3822:3 › 文書のタイトル（狭い幅と長い値） › doc_title_row_when_wide_editing (1.0s)
+test	層の全件を回す	2026-12-23T18:42:30.0894602Z   ✓  226 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3840:3 › 差分の案内（狭い幅と長い値） › diff_banner_single_row_when_narrow (1.1s)
+test	層の全件を回す	2026-12-23T18:42:30.1439319Z   ✓  227 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3856:3 › 差分の案内（狭い幅と長い値） › diff_banner_labels_when_wide (1.1s)
+test	層の全件を回す	2026-12-23T18:42:31.3349326Z   ✓  229 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3882:3 › 差分の案内（狭い幅と長い値） › diff_select_when_long_ref (1.2s)
+test	層の全件を回す	2026-12-23T18:42:31.8008603Z   ✓  228 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3865:3 › 差分の案内（狭い幅と長い値） › diff_clear_icon_only_when_narrow (1.7s)
+test	層の全件を回す	2026-12-23T18:42:32.2352751Z   ✓  230 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3898:3 › コメントのパネル（読み上げ名の時点） › panel_name_when_opening (892ms)
+test	層の全件を回す	2026-12-23T18:42:32.3465634Z 
+test	層の全件を回す	2026-12-23T18:42:32.3466513Z   230 passed (2.5m)
+test	ログを成果物に上げる	﻿2026-12-23T18:42:32.4034155Z ##[group]Run actions/upload-artifact@v7
+test	ログを成果物に上げる	2026-12-23T18:42:32.4034441Z with:
+test	ログを成果物に上げる	2026-12-23T18:42:32.4034629Z   name: test-log
+test	ログを成果物に上げる	2026-12-23T18:42:32.4034823Z   path: test.log
+test	ログを成果物に上げる	2026-12-23T18:42:32.4035025Z   if-no-files-found: ignore
+test	ログを成果物に上げる	2026-12-23T18:42:32.4035263Z   compression-level: 6
+test	ログを成果物に上げる	2026-12-23T18:42:32.4035469Z   overwrite: false
+test	ログを成果物に上げる	2026-12-23T18:42:32.4035677Z   include-hidden-files: false
+test	ログを成果物に上げる	2026-12-23T18:42:32.4035935Z   archive: true
+test	ログを成果物に上げる	2026-12-23T18:42:32.4036121Z env:
+test	ログを成果物に上げる	2026-12-23T18:42:32.4036566Z   UV_PYTHON_PREFERENCE: only-managed
+test	ログを成果物に上げる	2026-12-23T18:42:32.4036825Z ##[endgroup]
+test	ログを成果物に上げる	2026-12-23T18:42:32.5209127Z With the provided path, there will be 1 file uploaded
+test	ログを成果物に上げる	2026-12-23T18:42:32.5212424Z Artifact name is valid!
+test	ログを成果物に上げる	2026-12-23T18:42:32.5212899Z Root directory input is valid!
+test	ログを成果物に上げる	2026-12-23T18:42:32.7823940Z Uploading artifact: test-log.zip
+test	ログを成果物に上げる	2026-12-23T18:42:32.7851225Z Beginning upload of artifact content to blob storage
+test	ログを成果物に上げる	2026-12-23T18:42:32.9803622Z Uploaded bytes 5332
+test	ログを成果物に上げる	2026-12-23T18:42:33.0281317Z Finished uploading artifact content to blob storage!
+test	ログを成果物に上げる	2026-12-23T18:42:33.0282714Z SHA256 digest of uploaded artifact is 8a20b1466e3fcd3a868f98003eb73722c7c7b703fe56a9e03bb770320b082936
+test	ログを成果物に上げる	2026-12-23T18:42:33.0283555Z Finalizing artifact upload
+test	ログを成果物に上げる	2026-12-23T18:42:33.4701785Z Artifact test-log successfully finalized. Artifact ID 17696260485
+test	ログを成果物に上げる	2026-12-23T18:42:33.4702359Z Artifact test-log has been successfully uploaded! Final size is 5332 bytes. Artifact ID is 17696260485
+test	ログを成果物に上げる	2026-12-23T18:42:33.4704993Z Artifact download URL: https://github.com/shuhei1101/dev-docs/actions/runs/51407925524/artifacts/17696260485
+test	Post Chromium のキャッシュを復元する	﻿2026-12-23T18:42:33.5279554Z Post job cleanup.
+test	Post Chromium のキャッシュを復元する	2026-12-23T18:42:33.6163612Z Cache hit occurred on the primary key chromium-Linux-62e5f339517157e91b8a5cfdd86828361e1f4e7844e4f677aaeb3f3b14f7e60b, not saving cache.
+test	Post npm の依存のキャッシュを復元する	﻿2026-12-23T18:42:33.6644044Z Post job cleanup.
+test	Post npm の依存のキャッシュを復元する	2026-12-23T18:42:33.7537949Z Cache hit occurred on the primary key npm-deps-Linux-node24-62e5f339517157e91b8a5cfdd86828361e1f4e7844e4f677aaeb3f3b14f7e60b, not saving cache.
+test	Post Node.js を入れる	﻿2026-12-23T18:42:33.7622971Z Post job cleanup.
+test	Post ブランチを取得する	﻿2026-12-23T18:42:33.8499890Z Post job cleanup.
+test	Post ブランチを取得する	2026-12-23T18:42:33.9115800Z [command]/usr/bin/git version
+test	Post ブランチを取得する	2026-12-23T18:42:33.9140993Z git version 2.56.1
+test	Post ブランチを取得する	2026-12-23T18:42:33.9163887Z Temporarily overriding HOME='/home/runner/work/_temp/8322b54e-7dd8-4456-a1e5-c69984186447' before making global git config changes
+test	Post ブランチを取得する	2026-12-23T18:42:33.9164818Z Adding repository directory to the temporary git global config as a safe directory
+test	Post ブランチを取得する	2026-12-23T18:42:33.9168112Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dev-docs/dev-docs
+test	Post ブランチを取得する	2026-12-23T18:42:33.9190075Z Removing SSH command configuration
+test	Post ブランチを取得する	2026-12-23T18:42:33.9195055Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	Post ブランチを取得する	2026-12-23T18:42:33.9219520Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	Post ブランチを取得する	2026-12-23T18:42:33.9405978Z Removing HTTP extra header
+test	Post ブランチを取得する	2026-12-23T18:42:33.9409532Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	Post ブランチを取得する	2026-12-23T18:42:33.9433731Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	Post ブランチを取得する	2026-12-23T18:42:33.9600825Z Removing includeIf entries pointing to credentials config files
+test	Post ブランチを取得する	2026-12-23T18:42:33.9604612Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	Post ブランチを取得する	2026-12-23T18:42:33.9620565Z includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path
+test	Post ブランチを取得する	2026-12-23T18:42:33.9621547Z includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-23T18:42:33.9622279Z includeif.gitdir:/github/workspace/.git.path
+test	Post ブランチを取得する	2026-12-23T18:42:33.9622926Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-23T18:42:33.9626283Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path
+test	Post ブランチを取得する	2026-12-23T18:42:33.9641833Z /home/runner/work/_temp/git-credentials-5772f84e-cb3b-4bd2-ab08-f9a54b62c7b1.config
+test	Post ブランチを取得する	2026-12-23T18:42:33.9648016Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-5772f84e\-cb3b\-4bd2\-ab08\-f9a54b62c7b1\.config
+test	Post ブランチを取得する	2026-12-23T18:42:33.9673377Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-23T18:42:33.9691262Z /home/runner/work/_temp/git-credentials-5772f84e-cb3b-4bd2-ab08-f9a54b62c7b1.config
+test	Post ブランチを取得する	2026-12-23T18:42:33.9697141Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/dev-docs/dev-docs/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-5772f84e\-cb3b\-4bd2\-ab08\-f9a54b62c7b1\.config
+test	Post ブランチを取得する	2026-12-23T18:42:33.9721050Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+test	Post ブランチを取得する	2026-12-23T18:42:33.9737003Z /github/runner_temp/git-credentials-5772f84e-cb3b-4bd2-ab08-f9a54b62c7b1.config
+test	Post ブランチを取得する	2026-12-23T18:42:33.9742097Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-5772f84e\-cb3b\-4bd2\-ab08\-f9a54b62c7b1\.config
+test	Post ブランチを取得する	2026-12-23T18:42:33.9766636Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+test	Post ブランチを取得する	2026-12-23T18:42:33.9783467Z /github/runner_temp/git-credentials-5772f84e-cb3b-4bd2-ab08-f9a54b62c7b1.config
+test	Post ブランチを取得する	2026-12-23T18:42:33.9788002Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-5772f84e\-cb3b\-4bd2\-ab08\-f9a54b62c7b1\.config
+test	Post ブランチを取得する	2026-12-23T18:42:33.9812941Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	Post ブランチを取得する	2026-12-23T18:42:33.9980727Z Removing credentials config '/home/runner/work/_temp/git-credentials-5772f84e-cb3b-4bd2-ab08-f9a54b62c7b1.config'
+test	Complete job	﻿2026-12-23T18:42:34.0097262Z Cleaning up orphan processes
+終了コード: 0
