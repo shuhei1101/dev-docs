@@ -15,8 +15,8 @@ styles:
         notes: 下の余白は、`index.css` の `--mdmark-padding` が定める既定の下の余白を置き換え、末尾までスクロールした際に「先頭へ戻る」ボタンを本文の文字に重ねない。ボタンの機能をオフにした文書でも同じ余白にする。変数は mdmark が `.mdmark` に定め、Stylelint の `referenceFiles` に無いため、この宣言のみ `no-unknown-custom-properties` を理由つきで無効にする
       - class_name: body
         target: '`div` の中の全ての要素と `::before`・`::after`（`:where` で詳細度を `.body` だけにする）'
-        value: '`box-sizing: content-box`'
-        notes: 'Mantine のグローバルのスタイルの `box-sizing: border-box` を本文に当てず、mdmark が値を持たない要素をブラウザの既定の値で描く。mdmark が値を持つ要素は mdmark の値が優先する'
+        value: '`@layer mantine` の中で `box-sizing: content-box`'
+        notes: 'Mantine のグローバルのスタイルの `box-sizing: border-box` を本文に当てず、mdmark が値を持たない要素をブラウザの既定の値で描く。mdmark が値を持つ要素は mdmark の値が優先する。層の優先順は、先に読み込む `mantine` より、実行時に追加される `mdmark` が高い。同じ層の Mantine の値には詳細度で優先する。層に属さない指定にすると、mdmark の値より優先される'
 refs:
   - to: MOD-155-10
     type: change_together
@@ -29,9 +29,18 @@ refs:
     item: styles[mdmark-padding]
     type: requires
     when: 本文の下の余白を変えるときに、本文の既定の余白と突き合わせる。
+  - to: MOD-427-17
+    type: change_together
+    when: '`box-sizing` の指定を変える際に、同じ指定を持つプレビューのスタイルも修正する。'
+  - to: MOD-155-51
+    item: functions[main]
+    type: requires
+    when: '`box-sizing` を入れる層を変える際に、Mantine の CSS を層 `mantine` に入れる読み込みと突き合わせる。'
 tags:
   - name: topic:css
   - name: topic:スタイル
   - name: tool:mantine
   - name: topic:文書
   - name: topic:画面
+  - name: tool:mdmark
+  - name: topic:本文
