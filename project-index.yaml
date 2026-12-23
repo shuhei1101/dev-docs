@@ -27,7 +27,8 @@ direct_commit:
     - dev_command
     - flowchart
     - index
-    - {id: files_guide, body: false}
+    - guide
+    - glossary
     - {id: files_mock, body: false}
     - {id: root, body: false}
     - {id: src, body: false}
@@ -36,6 +37,28 @@ direct_commit:
     - prompts
     - rule_index
 documents:
+  - id: guide
+    title: 手順書
+    paths: ["docs/guide/*/*.yaml"]
+    exclude: [index.yaml]
+    schema:
+      source: knowledge
+      path: schemas/guide.schema.yaml
+      ref: design-schemas/v14.1.0
+    metadata:
+      tags: tags[].name
+      main_tags: tags[main].name
+    converter: guide-markdown
+  - id: glossary
+    title: 用語集
+    paths: ["docs/glossary/*.yaml"]
+    exclude: [index.yaml]
+    schema:
+      source: knowledge
+      path: schemas/design/glossary.schema.yaml
+      ref: design-schemas/v14.1.0
+    records: terms
+    alias_type: term
   - id: architecture
     title: アーキテクチャ図
     paths: ["docs/architecture/*.yaml"]
@@ -234,25 +257,13 @@ documents:
     paths:
       - docs/index.yaml
       - "docs/*/index.yaml"
+      - "docs/guide/*/index.yaml"
     schema:
       source: knowledge
       path: schemas/design/index.schema.yaml
       ref: design-schemas/v12.0.0
     metadata:
       description: summary
-  - id: files_guide
-    title: 公開ドキュメントの Markdown
-    paths: ["docs/guide/files.yml"]
-    exclude: ["*.yaml"]
-    schema:
-      source: knowledge
-      path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v12.0.0
-    records: files
-    body_file: path
-    metadata:
-      visibility: visibility
-      category: category
   - id: files_mock
     title: モックの Markdown
     paths: ["docs/mock/files.yml"]
@@ -343,6 +354,8 @@ validators:
   - id: rule_index_entry
     run: [rule-inject-validate-entry, --index, rules.yaml]
 converters:
+  - id: guide-markdown
+    run: [uv, run, --frozen, python, scripts/guide_markdown.py]
   - id: prompt-doc
     run: [project-index, prompt-doc]
 nav:
@@ -350,21 +363,30 @@ nav:
     - title: はじめに
       items:
         - {page: root/README.md, title: 概要}
-        - group: コアコンセプト
-          items:
-            - page: files_guide/docs/guide/コアコンセプト-配信元と権限.md
-            - page: files_guide/docs/guide/コアコンセプト-管理用プラグイン.md
-            - page: files_guide/docs/guide/コアコンセプト-文書のメタデータ.md
-    - title: 使用方法
+    - title: 使い方
       items:
-        - group: 導入と更新
+        - group: 導入
           items:
-            - page: files_guide/docs/guide/dev-docsを導入する.md
-            - page: files_guide/docs/guide/配信元を配信する.md
-            - page: files_guide/docs/guide/dev-docsを更新する.md
-        - group: 画面
+            - page: guide/guide-setup-install
+            - page: guide/guide-setup-update
+            - page: guide/guide-setup-migrate-settings
+        - group: 配信元
           items:
-            - page: files_guide/docs/guide/画面で参照する.md
+            - page: guide/guide-source-publish
+            - page: guide/guide-source-settings
+        - group: 文書の参照
+          items:
+            - page: guide/guide-view-document
+            - page: guide/guide-view-search
+            - page: guide/guide-view-diagram
+            - page: guide/guide-view-diff
+            - page: guide/guide-view-comment
+        - group: 文書の編集
+          items:
+            - page: guide/guide-edit-metadata
+            - page: guide/guide-edit-document
+            - page: guide/guide-edit-link
+        - auto: {document: guide, group_by: '@folder'}
     - title: 設計書
       items:
         - group: 全体
@@ -430,189 +452,20 @@ nav:
         - group: 判定フローチャート
           items:
             - auto: {document: flowchart}
-    - title: コード
-      items:
-        - group: サーバー
-          items:
-            - group: エントリーポイントと起動
-              items:
-                - auto:
-                    document: src
-                    filter:
-                      or:
-                        - {field: id, op: regex, values: ['\Asrc/dev_docs/[^/]+\Z']}
-                        - and:
-                            - {field: id, op: prefix, values: [src/dev_docs/server/]}
-                            - not: {field: id, op: prefix, values: [src/dev_docs/server/mcp/, src/dev_docs/server/origin.py]}
-            - group: 画面のAPI
-              items:
-                - auto:
-                    document: src
-                    filter: {field: id, op: prefix, values: [src/dev_docs/features/view/]}
-            - group: 変換
-              items:
-                - auto:
-                    document: src
-                    filter: {field: id, op: prefix, values: [src/dev_docs/features/convert/]}
-            - group: 文書
-              items:
-                - auto:
-                    document: src
-                    filter: {field: id, op: prefix, values: [src/dev_docs/features/documents/]}
-            - group: 絞り込み
-              items:
-                - auto:
-                    document: src
-                    filter: {field: id, op: prefix, values: [src/dev_docs/features/filter/]}
-            - group: 変更
-              items:
-                - auto:
-                    document: src
-                    filter: {field: id, op: prefix, values: [src/dev_docs/features/changes/]}
-            - group: メタデータ
-              items:
-                - auto:
-                    document: src
-                    filter: {field: id, op: prefix, values: [src/dev_docs/features/metadata/]}
-            - group: 端末の設定
-              items:
-                - auto:
-                    document: src
-                    filter: {field: id, op: prefix, values: [src/dev_docs/features/settings/]}
-            - group: 設定の移し替え
-              items:
-                - auto:
-                    document: src
-                    filter: {field: id, op: prefix, values: [src/dev_docs/features/migrate/, src/dev_docs/migrations/]}
-            - group: プロンプト
-              items:
-                - auto:
-                    document: src
-                    filter: {field: id, op: prefix, values: [src/dev_docs/features/prompt_doc/]}
-            - group: 再起動と更新
-              items:
-                - auto:
-                    document: src
-                    filter: {field: id, op: prefix, values: [src/dev_docs/features/lifecycle/]}
-            - group: 管理のMCP
-              items:
-                - auto:
-                    document: src
-                    filter: {field: id, op: prefix, values: [src/dev_docs/features/admin/, src/dev_docs/server/mcp/]}
-            - group: project-indexの呼び出し
-              items:
-                - auto:
-                    document: src
-                    filter: {field: id, op: prefix, values: [src/dev_docs/integrations/]}
-            - group: 共通
-              items:
-                - auto:
-                    document: src
-                    filter: {field: id, op: prefix, values: [src/dev_docs/shared/, src/dev_docs/schemas/, src/dev_docs/server/origin.py]}
-        - group: 画面
-          items:
-            - group: アプリとルート
-              items:
-                - auto:
-                    document: frontend
-                    filter: {field: id, op: prefix, values: [frontend/src/app/, frontend/src/routes/, frontend/src/main.tsx]}
-            - group: 文書の画面
-              items:
-                - auto:
-                    document: frontend
-                    filter: {field: id, op: prefix, values: [frontend/src/features/docs/]}
-            - group: メタデータの画面
-              items:
-                - auto:
-                    document: frontend
-                    filter: {field: id, op: prefix, values: [frontend/src/features/metadata/]}
-            - group: 設定画面
-              items:
-                - auto:
-                    document: frontend
-                    filter: {field: id, op: prefix, values: [frontend/src/features/settings/]}
-            - group: 共通の部品
-              items:
-                - auto:
-                    document: frontend
-                    filter: {field: id, op: prefix, values: [frontend/src/shared/components/]}
-            - group: 共通
-              items:
-                - auto:
-                    document: frontend
-                    filter:
-                      and:
-                        - {field: id, op: prefix, values: [frontend/src/shared/]}
-                        - not: {field: id, op: prefix, values: [frontend/src/shared/components/]}
-            - group: ビルドとテストの設定
-              items:
-                - auto:
-                    document: frontend
-                    filter:
-                      or:
-                        - {field: id, op: regex, values: ['\Afrontend/[^/]+\Z']}
-                        - {field: id, op: prefix, values: [frontend/.storybook/, frontend/scripts/, frontend/src/testing/]}
-        - group: テスト
-          items:
-            - group: サーバーの単体テスト
-              items:
-                - auto:
-                    document: tests
-                    filter: {field: id, op: prefix, values: [tests/unit/dev_docs/]}
-            - group: 画面の単体テスト
-              items:
-                - auto:
-                    document: tests
-                    filter: {field: id, op: prefix, values: [tests/unit/frontend/]}
-            - group: プラグイン・スクリプトの単体テスト
-              items:
-                - auto:
-                    document: tests
-                    filter: {field: id, op: prefix, values: [tests/unit/plugins/, tests/unit/scripts/]}
-            - group: サーバーの結合テスト
-              items:
-                - auto:
-                    document: tests
-                    filter: {field: id, op: prefix, values: [tests/integration/server/]}
-            - group: 画面の結合テスト
-              items:
-                - auto:
-                    document: tests
-                    filter: {field: id, op: prefix, values: [tests/integration/frontend/]}
-            - group: プラグインの結合テスト
-              items:
-                - auto:
-                    document: tests
-                    filter: {field: id, op: prefix, values: [tests/integration/plugin/]}
-            - group: E2E
-              items:
-                - auto:
-                    document: tests
-                    filter: {field: id, op: prefix, values: [tests/e2e/]}
-            - group: 共通の設定
-              items:
-                - auto:
-                    document: tests
-                    filter: {field: id, op: regex, values: ['\Atests/[^/]+\Z']}
-        - group: リポジトリの設定とスクリプト
-          items:
-            - auto:
-                document: root
-                filter:
-                  not: {field: id, op: eq, values: [docs/design-policy.md, README.md]}
-        - group: プロンプト
-          items:
-            - auto: {document: prompts, group_by: kind}
     - title: リファレンス
       items:
-        - group: MCP とコマンド
-          items:
-            - page: files_guide/docs/guide/管理のMCP.md
-            - page: files_guide/docs/guide/文書のMCP.md
-            - page: files_guide/docs/guide/CLI.md
         - group: 設定
           items:
-            - page: files_guide/docs/guide/設定.md
-    - title: 用語集
-      items:
-        - page: files_guide/docs/guide/用語集.md
+            - {page: config/CFG-155-2, title: 端末の設定}
+        - group: 管理の MCP
+          items:
+            - page: interface/IF-155-14
+            - page: interface/IF-155-7
+            - page: interface/IF-155-13
+        - group: コマンド
+          items:
+            - page: interface/IF-155-25
+            - page: interface/IF-155-22
+        - group: 用語集
+          items:
+            - auto: {document: glossary}

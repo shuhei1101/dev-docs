@@ -1,0 +1,78 @@
+id: guide-view-comment
+kind: guide
+name: コメントを送信する
+description: 本文の文字列にコメントを付け、まとめてコピーするか GitHub の Issue にする手順を示し、文書への指摘をエージェントや担当者へ伝える際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: 本文の文字列にコメントを付け、まとめてエージェントや GitHub の Issue へ渡します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "コメントの送信で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        browser[ブラウザの文書の画面]
+        clip[(クリップボード)]
+        agent[エージェント]
+      end
+
+      issue[(GitHub の Issue)]
+      admin([文書の担当者])
+
+      user -->|コメントを付ける| browser
+      browser -->|コピーする| clip
+      clip -->|貼り付ける| agent
+      browser -->|作成画面を開く| issue
+      issue ---|対応する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - コメントはブラウザのタブに保存し、サーバーには送信しない
+    - 再読み込みしても残り、タブを閉じると消える
+prerequisites:
+  - item: 配信元
+    description: 画面に表示してある（[配信元を画面に表示する](id:guide-source-publish)）
+steps:
+  - body: |-
+      本文の文字列を選択し、出た「コメント」を押す。
+
+      ![選択した文字列の下に出る「コメント」ボタン](../../images/view-comment-add.png)
+  - body: |-
+      コメントを入力して保存する。
+      コメントのパネルが開き、一覧に加わる。
+  - body: |-
+      パネルで渡すコメントを選択し、「コピー」を押す。
+
+      ![コメントパネルの「コピー」ボタン](../../images/view-comment-panel.png)
+
+      配信元の ID・リビジョン・文書のパス・見出し・引用・コメントがクリップボードに入る。
+  - body: エージェントとの会話に貼り付けて送信する。
+tips:
+  - title: GitHub の Issue にする
+    body: |-
+      パネルの「Issue を作成」を押すと、選択したコメントを本文に入れた Issue の作成画面が、別のタブで開きます。
+      配信元の設定に `github.repository` を記載した配信元のみに出ます。
+      付けるラベルは `github.issue_labels[]` に記載してください。
+  - title: 閉じたパネルを開く
+    body: |-
+      トップバーの吹き出しのボタンを押します。
+      ボタンには、保存しているコメントの件数が出ます。
+troubleshooting:
+  - problem: Issue の本文が途中で切れている
+    solution: URL の長さの上限を超えたため、末尾を省いている。全文はクリップボードに入っているため、本文に貼り付ける
+tags:
+  - name: scope:使い方
+  - name: topic:コメント
+    main: true
+  - name: topic:issue
+  - name: topic:文書
+  - name: topic:パネル
+  - name: tool:github
+  - name: action:送信
+  - name: action:コピー

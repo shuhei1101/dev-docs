@@ -1,0 +1,128 @@
+# 回したコマンド: テスト実行方法 TL-7 の run_all の検査を並列に実行。型検査の 45 件は、手順書の変換のスクリプトが無いことによる
+$ uv run ruff check .
+All checks passed!
+exit=0
+$ uv run ruff format --check .
+180 files already formatted
+exit=0
+$ t=$(mktemp); cp .basedpyright/baseline.json "$t"; uv run basedpyright --writebaseline --baselinefile "$t"; rc=$?; cmp -s "$t" .basedpyright/baseline.json || { echo "basedpyright の今の違反がベースラインと一致しません"; cp "$t" /tmp/devdocs-shots/baseline.new.json; rc=1; }; rm -f "$t"; exit $rc
+updated undefined with 593 errors (went up by 45)
+/home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:16:10 - error: Import "guide_markdown" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:16:32 - error: Type of "main" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:32:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:61:10 - error: Import "guide_markdown" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:61:32 - error: Type of "main" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:66:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:78:10 - error: Import "guide_markdown" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:78:32 - error: Type of "main" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:83:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:95:10 - error: Import "guide_markdown" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:95:32 - error: Type of "main" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:106:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:120:10 - error: Import "guide_markdown" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:120:32 - error: Type of "render_guide" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:137:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:210:10 - error: Import "guide_markdown" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:210:32 - error: Type of "render_guide" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:221:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:247:10 - error: Import "guide_markdown" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:247:32 - error: Type of "render_guide" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:258:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:260:12 - error: Type of "endswith" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:265:10 - error: Import "guide_markdown" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:265:32 - error: Type of "render_guide" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:279:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:350:10 - error: Import "guide_markdown" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:350:32 - error: Type of "GuideDocumentError" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:350:52 - error: Type of "render_guide" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:353:24 - error: Argument type is unknown
+    Argument corresponds to parameter "expected_exception" in function "raises" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:362:10 - error: Import "guide_markdown" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:362:32 - error: Type of "render_steps" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:370:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:391:10 - error: Import "guide_markdown" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:391:32 - error: Type of "render_steps" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:396:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:403:10 - error: Import "guide_markdown" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:403:32 - error: Type of "GuideDocumentError" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:403:52 - error: Type of "render_steps" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:408:24 - error: Argument type is unknown
+    Argument corresponds to parameter "expected_exception" in function "raises" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:417:10 - error: Import "guide_markdown" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:417:32 - error: Type of "render_table" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:425:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:443:10 - error: Import "guide_markdown" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:443:32 - error: Type of "render_table" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/tests/unit/scripts/test_guide_markdown.py:448:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+45 errors, 0 warnings, 0 notes
+basedpyright の今の違反がベースラインと一致しません
+exit=1
+$ uv run lint-imports
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 86 files, 247 dependencies.
+------------------------------------
+
+dev_docs の層 KEPT (5 ignored imports)
+
+Contracts: 1 kept, 0 broken.
+exit=0
+$ uv run datamodel-codegen --check
+exit=0
+$ claude plugin validate .
+Validating marketplace manifest: /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/.claude-plugin/marketplace.json
+
+⚠ Found 3 warnings:
+
+  ❯ description: No marketplace description provided. Adding a description helps users understand what this marketplace offers
+  ❯ plugins[0] plugin.json → version: No version specified. Consider adding a version following semver (e.g., "1.0.0")
+  ❯ plugins[0] plugin.json → author: No author information provided. Consider adding author details for plugin attribution
+
+ℹ Advice (does not change the verdict):
+
+  ❯ /home/shuhei2441/repo/dev-docs/.claude/worktrees/design-docs-guide-folders-and-tabs/README.md: This README has no line that installs "dev-docs" from a marketplace. Add the install line, which works in one step on Claude Code 2.1.275 or later. In it, replace <owner>/<repo> with the repository that holds the marketplace.
+      /plugin install dev-docs --marketplace <owner>/<repo>
+
+✔ Validation passed with warnings
+exit=0
+$ npm run lint
+
+> lint
+> eslint frontend tests/unit/frontend tests/integration/frontend eslint.config.js stylelint.config.mjs && stylelint "frontend/src/**/*.css"
+
+exit=0
+$ npm run typecheck
+
+> typecheck
+> node node_modules/typescript-native/bin/tsc --noEmit -p frontend/tsconfig.json
+
+exit=0
+$ uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.11.0.1 actionlint
+exit=0
+$ rc=0; for u in $(grep -hoE "^[[:space:]-]*uses:[[:space:]]*[^./][^[:space:]#]*@[^[:space:]#]+" .github/workflows/*.y*ml | sed -E "s/.*uses:[[:space:]]*//" | grep -v "^docker://" | sort -u); do gh api "repos/$(echo "${u%@*}" | cut -d/ -f1-2)/commits/${u##*@}" --silent && echo "ok $u" || { echo "uses のバージョンがありません: $u"; rc=1; }; done; exit $rc
+ok actions/cache@v6
+ok actions/checkout@v4
+ok actions/checkout@v7
+ok actions/configure-pages@v5
+ok actions/deploy-pages@v4
+ok actions/setup-node@v4
+ok actions/setup-node@v7
+ok actions/upload-artifact@v7
+ok actions/upload-pages-artifact@v3
+ok astral-sh/setup-uv@v10.3.3
+ok astral-sh/setup-uv@v6
+exit=0

@@ -1,6 +1,6 @@
 id: CFG-155-2
 title: "設定: 端末の設定"
-lead: dev-docs の端末の設定 `settings.yaml` のキーの一覧を定め、端末の設定のキーを追加・修正するときに参照する。
+lead: dev-docs の端末の設定 `settings.yaml` のキーと環境変数の一覧を定め、端末の設定のキーや環境変数を追加・修正するときに参照する。
 files:
   - file: settings.yaml
     manages: dev-docs の待ち受け・クローン・project-index の接続先・状態の配置先
@@ -86,8 +86,31 @@ refs:
     when: 端末の設定のキーを追加するときに、端末の設定の型を確認する。
 notes:
   補足: 原本のスキーマは `src/dev_docs/schemas/settings.schema.yaml`、雛形は `templates/settings.yaml`。配信元の設定（`project-index.yaml`）と端末の設定の `sources[]` は project-index が持つ。
+  環境変数: |
+    環境変数のみで指定する値は次のとおり。`settings[]` のキーを上書きする環境変数は、キーの `env_var` に記載する。空の文字列は、`DEV_DOCS_UNIT` を除いて未設定として扱う
+
+    | 環境変数 | 既定 | 説明 |
+    | --- | --- | --- |
+    | `DEV_DOCS_CONFIG` | `${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml` | 端末の設定のパス |
+    | `XDG_CONFIG_HOME` | `~/.config` | `DEV_DOCS_CONFIG` が無い場合に端末の設定を探すフォルダの親。相対パスは未設定として扱う |
+    | `XDG_STATE_HOME` | `~/.local/state` | `DEV_DOCS_STATE_DIR` と `state_dir` が無い場合の状態の配置先の親。相対パスは未設定として扱う |
+    | `DEV_DOCS_PROMPTS_DIR` | クローンの直下の `content/prompts/` | 管理の MCP のツールの description のプロンプトの YAML を読み込むフォルダ |
+    | `DEV_DOCS_UNIT` | `dev-docs.service` | 管理用プラグインのフックと `/dev-docs:global-setup` が使用する systemd --user の unit の名前。空の文字列は unit を使用しない |
+    | `PROJECT_INDEX_PORT` | `8786` | `dev-docs migrate` で `--project-index` を省いた場合に、`sources` を移す先の project-index のポート |
+  バージョンの比較: |
+    端末の設定の `version` を dev-docs が参照できるバージョンと比べ、結果ごとに次のとおり動作する。配信元の設定の `version` の移し替えは project-index で行う
+
+    | 比較の結果 | 起動 | 対応 |
+    | --- | --- | --- |
+    | `current`（同じ） | 起動する | - |
+    | `old`（古い） | 起動し、管理の MCP の `status` に `old` を出す | `dev-docs migrate` で移し替える |
+    | `newer`（新しい） | スキーマの違反と同じく、終了コード 2 で終わる | dev-docs を更新する。`dev-docs migrate` は終了コード 6 で終わる |
+  雛形の用途: 雛形は `/dev-docs:global-setup` が端末の設定の元にし、原本のスキーマの検証に通る。配信元の設定・管理用の YAML・プロンプトの雛形とスキーマは project-index が持つ
 tags:
   - name: topic:端末の設定
     main: true
   - name: topic:設定
   - name: topic:端末
+  - name: topic:環境変数
+  - name: topic:バージョン
+  - name: topic:移行

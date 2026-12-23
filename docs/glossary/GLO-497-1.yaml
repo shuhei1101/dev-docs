@@ -1,0 +1,59 @@
+id: GLO-497-1
+title: 用語集
+lead: |-
+  dev-docs の画面・端末の設定・管理用プラグインの用語。
+  配信元・文書・検査・変換など、文書の読み込みと書き込みの用語は project-index の用語集が持つ。
+terms:
+  - id: dev-docs-settings
+    name: dev-docs の端末の設定
+    description: 'クローンの場所・待ち受け・project-index の接続先・状態の配置先を持つ、Git 管理外の `${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml`。'
+  - id: management-plugin
+    name: 管理用プラグイン
+    description: 管理の MCP の接続先・セッション開始のフック・スキル `global-setup` を配り、ユーザースコープで入れる Claude Code のプラグイン `dev-docs`。
+  - id: dev-docs-admin-mcp
+    name: dev-docs の管理の MCP
+    description: 'dev-docs のサーバーの状態の取得・再起動・更新のツールを持つ、`/_admin/mcp` の接続先。'
+    aliases:
+      - dev-docs-admin
+  - id: document-screen
+    name: 文書の画面
+    description: '`/{配信元の ID}/{文書のパス}` で、1 文書の本文を種類のタブ・サイドバー・パンくず・目次と一緒に参照し、リビジョンの切り替え・検索・差分・コメント・本文の編集も行う画面。'
+  - id: settings-screen
+    name: 設定画面
+    description: '`/_settings` で、project-index の端末の設定の `sources[]` を配信元ごとの状態とともに並べ、追加・編集・削除を行う画面。'
+    inject_when:
+      field: text
+      op: contains
+      values:
+        - 配信元
+        - 文書の画面
+        - メタデータの画面
+        - _settings
+  - id: metadata-screen
+    name: メタデータの画面
+    description: '`/{配信元の ID}/_metadata` で、配信元の用語集・エイリアス・タグ・rule-inject の索引・配信元の設定・管理用の YAML を種類ごとの表で参照し、行を編集する画面。'
+  - id: not-found-screen
+    name: 見つからない画面
+    description: 無い配信元・リビジョン・文書の URL を開いた場合に、見つからなかったものと次のリンクを、URL を変えずに出す画面。
+    inject_when:
+      field: text
+      op: contains
+      values:
+        - 配信元
+        - 文書の画面
+        - NotFoundScreen
+  - id: pending-changes
+    name: 編集中の変更
+    description: メタデータの画面で編集した行と、文書の画面で編集した文書の本文の、配信元ごとにブラウザのタブに保つ、まだコミットしていない変更。
+    inject_when:
+      field: text
+      op: contains
+      values:
+        - 配信元
+        - メタデータの画面
+        - 文書の画面
+        - 直コミット
+        - レビュー中
+  - id: edit-base-commit
+    name: 編集を始めたときのコミット
+    description: 配信元の編集中の変更の最初の 1 件を追加したときの、既定のブランチのコミット。

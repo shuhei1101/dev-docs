@@ -1,0 +1,97 @@
+id: guide-source-settings
+kind: guide
+name: 設定画面で配信元を管理する
+description: 設定画面で配信元を追加・編集・削除する手順と、状態の意味、保存できない場合の対処を示し、画面に出す配信元を変更する際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: 設定画面で、画面に表示する配信元を追加・編集・削除します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "配信元の管理で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        browser[ブラウザの設定画面]
+        server[dev-docs のサーバー]
+        pi[Project Index のサーバー]
+        settings[(Project Index の端末設定)]
+      end
+
+      admin([Project Index の管理者])
+
+      user -->|入力する| browser
+      browser --> server
+      server -->|保存を依頼する| pi
+      pi -->|書き換える| settings
+      pi ---|提供する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 配信元の一覧は Project Index の端末設定が持ち、保存すると配信元が再度読み込まれる
+    - 削除では配信元の登録のみが無くなり、フォルダと文書は残る
+prerequisites:
+  - item: 配信元の設定
+    description: 配信元のフォルダに `project-index.yaml` を配置してある（[配信元を画面に表示する](id:guide-source-publish)）
+steps:
+  - body: |-
+      トップバーの歯車を押して設定画面を開き、「配信元を追加」を押す。
+
+      ![設定画面の「配信元を追加」ボタン](../../images/source-add-open.png)
+  - body: |-
+      配信元の ID・設定ファイル・読み取りの範囲を入力し、「追加」を押す。
+
+      ![配信元を追加するダイアログの入力欄と「追加」のボタン](../../images/source-add-dialog.png)
+  - body: |-
+      一覧で、追加した配信元の状態が「配信中」であることを確認する。
+      配信元の ID を押すと、その配信元の文書が開く。
+tips:
+  - title: ダイアログの入力項目
+    body: |-
+      | 項目 | 入力する値 |
+      | --- | --- |
+      | 配信元の ID | 英小文字・数字・ハイフン。画面の URL に使用する |
+      | 設定ファイル | `project-index.yaml` のパスを 1 行に 1 つ |
+      | 配信する | オフにすると、設定を残したまま配信を止める |
+      | 読み取りの範囲 | 文書の MCP で参照できる作業場所の glob を 1 行に 1 つ。必須 |
+      | 範囲の外から参照できるようにする | オフにすると、読み取りの範囲に該当しない作業場所から参照できなくなる |
+      | 書き込みの範囲 | 文書の MCP で書き込める作業場所の glob を 1 行に 1 つ。任意 |
+      | 読み書きの方法 | `自動` は、フォルダが Git の作業ツリーの中なら Git、外ならディスクで読み書きする。コミットしないフォルダは `ディスク` を選択する。`Git` か `ディスク` で保存した後は、`自動` に戻せない |
+  - title: 編集・削除する
+    body: 一覧の鉛筆ボタンで編集し、ごみ箱ボタンで削除します。
+  - title: 状態の意味
+    body: |-
+      | 状態 | 意味 |
+      | --- | --- |
+      | 配信中 | 文書を表示できる |
+      | 配信停止 | 配信元の設定が検査に通っていない。理由が状態の下に出る |
+      | 無効 | 「配信する」がオフになっている |
+      | 再読み込み待ち | 登録したが、まだ読み込んでいない |
+troubleshooting:
+  - problem: 「他の変更があったため保存できませんでした」と表示される
+    solution: 画面を開いた後に、ほかのプロセスが設定を変更した。一覧は最新の内容になり、入力した値はダイアログに残るため、確認してもう一度保存する
+  - problem: 「配信元が削除されたため保存できませんでした」と表示される
+    solution: 編集していた配信元を、ほかのプロセスが削除した。必要なら追加し直す
+  - problem: 項目のエラーが表示されて保存できない
+    solution: 入力した値が設定のスキーマに合わない。項目の下に出る理由のとおり修正する
+  - problem: 「project-index に接続できませんでした」と表示される
+    solution: Project Index が停止している。起動してから「再読み込み」を押す
+tags:
+  - name: scope:使い方
+  - name: topic:設定画面
+    main: true
+  - name: topic:配信元
+  - name: topic:端末の設定
+  - name: topic:状態
+  - name: tool:project-index
+  - name: action:追加
+  - name: action:編集
+  - name: action:削除
+  - name: topic:画面
+  - name: topic:設定
+  - name: topic:端末

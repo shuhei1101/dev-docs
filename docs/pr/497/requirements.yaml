@@ -1,0 +1,241 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: 導入から参照・更新までの流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-2.yaml
+    impact: none
+    detail: 導入の操作と結果は変わらない。手順の説明のみを手順書へ移す
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: none
+    detail: 更新と移し替えの操作と結果は変わらない。手順の説明のみを手順書へ移す
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: none
+    detail: 参照の操作は変わらない。配信元 dev-docs のタブとサイドバーに並ぶ項目のみが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: none
+    detail: メタデータの画面の操作は変わらない。用語集の表に配信元 dev-docs の用語が並ぶ
+    depends_on: []
+scope_out:
+  - item: knowledge の docs/guide/導入/guide-setup-docs-mcp.yaml と docs/rule/dev-document-management.yaml にある、削除するページへのリンクの修正
+    reason: 別のリポジトリの文書で、移動先のパスはこの作業 PR で決定するため
+    plan: shuhei1101/knowledge#779
+  - item: ai-monitor の docs/library/LIB-3701-1.yaml にある、公開ページの URL の修正
+    reason: 別のリポジトリの文書で、公開ページの配信の停止により必要になるため
+    plan: shuhei1101/ai-monitor#4117
+  - item: 変更履歴のページの新規作成
+    reason: リリースのタグがまだ無く、記載する変更が無い。規約の tab-01 は、配信元に無いタブと文書を求めていない
+    plan: none
+  - item: guide と glossary 以外の行のスキーマの ref の更新
+    reason: 要望に含まれず、タブとフォルダの構成に影響しないため
+    plan: none
+  - item: 'スキーマ駆動の変換で、表のセルになる Markdown の値の画像が表示されず、id: のリンクも開けない不具合の修正（src/dev_docs/features/convert/markdown.py の _cell）'
+    reason: 文書の取得（IF-155-10）の「本文の画像のパスを解決する」と「本文の id のリンク」に合わない既存の不具合で、今回の要望に含まれない。手順書は変換スクリプトを使用するため影響しない見込み。変換スクリプトを使用しない flowchart-documents-row は、id:project-index/CFG-1 のリンクがマージの後も開けない（変更前のリンクも同じく開けない）
+    plan: '#498'
+docs:
+  - page: README.md
+    new: false
+    change: docs/guide/ の Markdown へのリンクを手順書へのリンクに変更し、文書の MCP の案内を残す。公開ページの URL の行を除く
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: CLAUDE.md
+    new: false
+    change: 使い方の案内を、機能ごとの手順書に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: project-index.yaml
+    new: false
+    change: guide・glossary の行と手順書の変換を追加し、files_guide の行を除き、目次の範囲と nav のタブを変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:35:07.134108+00:00'
+  - page: files.yaml
+    new: false
+    change: 手順書の変換のスクリプトの行を追加し、pages.yml と build_pages.py の行を除く
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:35:07.134108+00:00'
+  - page: tests/files.yaml
+    new: false
+    change: 手順書の変換の単体テストの行を追加し、公開ページの 2 つのテストの行を除く
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:35:07.134108+00:00'
+  - page: docs/index.yaml
+    new: false
+    change: guide/ の行の概要を変更後の内容に合わせ、glossary/ の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/index.yaml
+    new: false
+    change: 機能のフォルダの行にし、概要の分類名を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/files.yml
+    new: false
+    change: Markdown が無くなるため削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:35:07.134108+00:00'
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: docs/guide/ の機能のフォルダと手順書の変換のスクリプトを追加し、pages.yml と build_pages.py のエントリを除く
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T23:59:22.946587+00:00'
+  - page: docs/flowchart/flowchart-documents-row.yaml
+    new: false
+    change: docs/guide/設定.md へのリンクを、documents[] のキーを持つ project-index の設定の設計書へのリンクに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/dev-command/CMD-155-1.yaml
+    new: false
+    change: 公開ページを手元で作る手順を除く
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/library/LIB-155-9.yaml
+    new: false
+    change: 使用箇所から build_pages.py を除く
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/library/LIB-155-33.yaml
+    new: false
+    change: pages.yml を対象にした確認の記述を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:35:07.134108+00:00'
+  - page: docs/library/LIB-155-40.yaml
+    new: false
+    change: 使用箇所から pages.yml を除く
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/glossary/GLO-497-1.yaml
+    new: true
+    change: 用語集.md の用語のうち、dev-docs の用語を用語集の YAML に移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/glossary/index.yaml
+    new: true
+    change: 用語集の目次を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/導入/index.yaml
+    new: true
+    change: 手順書の行を持つ目次を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/導入/guide-setup-install.yaml
+    new: true
+    change: dev-docs を導入する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/導入/guide-setup-update.yaml
+    new: true
+    change: dev-docs を更新する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/導入/guide-setup-migrate-settings.yaml
+    new: true
+    change: 端末の設定を移し替える手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/配信元/index.yaml
+    new: true
+    change: 手順書の行を持つ目次を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/配信元/guide-source-publish.yaml
+    new: true
+    change: 配信元を画面に表示する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/配信元/guide-source-settings.yaml
+    new: true
+    change: 設定画面で配信元を管理する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/文書の参照/index.yaml
+    new: true
+    change: 手順書の行を持つ目次を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/文書の参照/guide-view-document.yaml
+    new: true
+    change: 文書を参照する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/文書の参照/guide-view-search.yaml
+    new: true
+    change: 文書を検索する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/文書の参照/guide-view-diagram.yaml
+    new: true
+    change: 図を操作する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/文書の参照/guide-view-diff.yaml
+    new: true
+    change: 差分を確認する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/文書の参照/guide-view-comment.yaml
+    new: true
+    change: コメントを送信する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/文書の編集/index.yaml
+    new: true
+    change: 手順書の行を持つ目次を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/文書の編集/guide-edit-metadata.yaml
+    new: true
+    change: メタデータを編集する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/文書の編集/guide-edit-document.yaml
+    new: true
+    change: 文書の本文を編集する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'
+  - page: docs/guide/文書の編集/guide-edit-link.yaml
+    new: true
+    change: リンクと画像を記載する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:11:08.520046+00:00'

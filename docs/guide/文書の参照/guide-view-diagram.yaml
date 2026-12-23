@@ -1,0 +1,72 @@
+id: guide-view-diagram
+kind: guide
+name: 図を操作する
+description: 文書の図のグループの中のみを表示する・関係する線を強調する・順に追う操作の手順を示し、大きな図や流れのある図を画面で読む際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: 文書の図で、見たい範囲のみを表示し、つながりを強調して確認します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "図の操作で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        browser[ブラウザの文書の画面]
+        server[dev-docs のサーバー]
+        pi[Project Index のサーバー]
+        docs[(配信元の文書)]
+      end
+
+      admin([配信元の管理者])
+
+      user -->|図を操作する| browser
+      browser --> server
+      server -->|文書を取得する| pi
+      pi -->|読み込む| docs
+      docs ---|文書を管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - フロー図・データフロー・構成図・状態遷移図・ER 図・シーケンス図で操作できる
+    - 操作しても、元の文書は変わらない
+prerequisites:
+  - item: 図のある文書
+    description: 文書の画面で開いてある（[文書を参照する](id:guide-view-document)）
+steps:
+  - body: |-
+      グループのタイトルを押し、グループの中のみを表示する。
+
+      ![図にあるグループのタイトルと、表示の操作を開くボタン](../../images/view-diagram.png)
+
+      図の右上の戻るボタンか Esc で、外へ戻る。
+  - body: |-
+      ノードか線を押し、つながる線を強調する。
+      ほかのノードと線は薄くなる。
+  - body: |-
+      図の右上にあるボタンから操作を開き、「配置と選択を元に戻す」で元の表示に戻す。
+
+      ![図の操作の一覧にある「配置と選択を元に戻す」のボタン](../../images/view-diagram-reset.png)
+tips:
+  - title: 図の種類別にできる操作
+    body: |-
+      | やりたいこと | 操作 |
+      | --- | --- |
+      | グループを閉じる・開く | グループの開閉ボタンを押す |
+      | 状態遷移・シーケンスを順に追う | 図の下にある前へ・次へ・自動で進めるを押す |
+      | ER 図でテーブルの列を畳む | テーブルの開閉ボタンを押す |
+  - title: 図を画像で保存する
+    body: 図の右上にあるボタンから操作を開き、「図を書き出す」で SVG か PNG を選択します。
+tags:
+  - name: scope:使い方
+  - name: topic:図
+    main: true
+  - name: topic:ノード
+  - name: topic:線
+  - name: topic:文書
+  - name: tool:mdmark

@@ -1,0 +1,97 @@
+id: guide-source-publish
+kind: guide
+name: 配信元を画面に表示する
+description: フォルダに配信元の設定を配置して Project Index に登録し、文書を画面で参照できるようにする手順を示し、リポジトリやフォルダの文書を画面に出す際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: リポジトリやフォルダを配信元として登録し、文書を画面に表示します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "配信元の表示で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        config[(配信元の設定)]
+        pi[Project Index のサーバー]
+        server[dev-docs のサーバー]
+        browser[ブラウザ]
+      end
+
+      admin([配信元の管理者])
+
+      user -->|作成する| config
+      pi -->|読み込む| config
+      server -->|文書を取得する| pi
+      user -->|画面を開く| browser
+      browser --> server
+      config ---|文書を管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 配信元は、`project-index.yaml` を配置したフォルダ 1 つである（Git リポジトリのほか、Git 管理外のフォルダも登録できる）
+    - 画面は、配信元の文書・検索・リビジョンを要求ごとに Project Index から取得する
+    - 画面は `127.0.0.1` のみで待ち受け、登録した全ての配信元を表示する
+prerequisites:
+  - item: dev-docs
+    description: 導入してある（[dev-docs を導入する](id:guide-setup-install)）
+steps:
+  - body: |-
+      配信元のフォルダに `project-index.yaml` を配置し、配信する文書の行を `documents[]` に記載する。
+      Git で管理しない設定は `project-index.local.yaml` に分ける。
+
+      ```yaml
+      version: "3"
+      name: knowledge
+      description: どのプロジェクトでも使用するコーディング規約
+      documents:
+        - id: rules
+          paths: [docs/rule/*.yaml]
+          title: 規約
+          schema: schemas/rule.schema.yaml
+      ```
+  - body: '[設定画面で配信元を管理する](id:guide-source-settings) の手順で、配信元を追加する。'
+  - body: ブラウザで `http://127.0.0.1:8781/{配信元の ID}` を開き、文書が表示されることを確認する。
+tips:
+  - title: タブとサイドバーを構成する
+    body: |-
+      `project-index.yaml` の `nav` に、タブとサイドバーに並べる文書を記載します。
+      `nav` が無い場合は、文書の行ごとにタブができ、フォルダ別に並びます。
+      `auto` に `filter` を記載すると、条件に該当する文書のみを並べたタブを作れます。
+      キーは [設定: 索引のサーバー](id:project-index/CFG-1) を参照してください。
+  - title: ソースコードやプロンプトも表示する
+    body: |-
+      登録の方法は、Project Index の手順書を参照してください。
+
+      - [ソースコードを配信する](id:project-index/guide-source-code)
+      - [プロンプトを配信する](id:project-index/guide-source-prompt)
+      - [設定の変更を確認する](id:project-index/guide-source-verify)
+  - title: 本文の表示方法を決める
+    body: |-
+      変換スクリプトの指定が無い YAML の文書は、スキーマに記載したキーワードを参照して表示します。
+      キーワードは [文書の取得](id:IF-155-10#notes[スキーマの表示のキーワード]) を参照してください。
+  - title: 以前の dev-docs.yaml を使用している場合
+    body: |-
+      ファイル名を `project-index.yaml` に変更し、配信元に登録した設定ファイルのパスも合わせてください。
+      中身は、Project Index の [設定を移し替える](id:project-index/guide-setup-migrate-settings) 手順で移し替えます。
+troubleshooting:
+  - problem: 配信元が「配信停止」になる
+    solution: 配信元の設定が検査に通っていない。設定画面で状態の下に出る理由を確認して修正する
+  - problem: 変更した文書が画面に出ない
+    solution: Git の配信元は、`default_ref` のブランチへコミットすると反映される。作業中のブランチにある文書は、トップバーでリビジョンを切り替えて参照する
+tags:
+  - name: scope:使い方
+  - name: topic:配信元
+    main: true
+  - name: topic:配信元の設定
+  - name: topic:画面
+  - name: topic:リビジョン
+  - name: topic:ナビゲーション
+  - name: tool:project-index
+  - name: action:配信
+  - name: topic:設定

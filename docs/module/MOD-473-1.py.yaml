@@ -224,7 +224,7 @@ notes:
     | --- | --- | --- | --- |
     | `headings.py` | 見出し・アンカー・ID・heading・anchor | `markdown.py` の `_heading_ids`・`heading_anchors`、`inline.py` の `heading_anchor` | 別途新規作成し、`_heading_ids` を移す。見出しの ID の規則を、スキーマ駆動の変換と変換スクリプトの出力の両方で使用するため、`markdown.py` から分ける |
     | `list_headings`・`Heading` | 見出しの一覧・ID・ATX | `_heading_ids`（ID のみを返却する） | 既存を広げる。値と、見出しに続くかを加えて `_heading_ids` を置き換える |
-    | `match_item_anchors` | 項目・見出し・対応・`item_anchors` | `item_heading`（項目のパスから見出し）、`scripts/build_pages.py` の `item_anchors` | 別途新規作成。`item_heading` はスキーマ駆動の組み立てのパスを返却し、変換スクリプトの出力を参照しない。`build_pages.py` の `item_anchors` は、そのスクリプトが描いた Markdown の `group` の深さと `overview` の規則を前提にし、任意の変換スクリプトの出力には使用できない |
+    | `match_item_anchors` | 項目・見出し・対応・`item_anchors` | `item_heading`（項目のパスから見出し） | 別途新規作成。`item_heading` はスキーマ駆動の組み立てのパスを返却し、変換スクリプトの出力を参照しない |
     | `FENCE` | 囲み・コードブロック・`re.compile` | `markdown.py` と `service.py` の `FENCE`（同じ正規表現） | 既存を使用する。2 か所の定義をこのファイルへまとめる |
     | `LEADING_TITLE` | 先頭の見出し・H1・`withoutFirstH1` | 画面の `doc-body.tsx` の `withoutFirstH1` | 別途新規作成。言語が違うため共有できず、`refs` で突き合わせる |
     | `_heading_value`・`_merge_repeated`・`_section_items`・`_common_lengths`・`_match` | 照合・部分列・`difflib`・見出し・`id` | `inline.py` の `heading_anchor`、条件の項目名の候補に使用する `difflib.get_close_matches`（`features/filter/filters.py`） | 別途新規作成。`match_item_anchors` の手順を分けた内部の関数で、値の変換には `heading_anchor` を使用する。`difflib.SequenceMatcher` は一致する数が最大の組み合わせを保証しない |

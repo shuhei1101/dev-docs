@@ -156,12 +156,12 @@ response_example: |-
   ```json
   {"previous_version": "0.2.0", "version": "0.3.0", "updated": true, "migration_needed": false, "restarting": true}
   ```
-response_notes: '配信できなかった配信元と、配信元の設定のバージョンの新旧は、再起動した後の `status` の `version_state` で確認する。`migration_needed: true` のときは、利用者が `dev-docs migrate` を実行してから `restart` を呼ぶ。'
+response_notes: 'project-index への接続と配信元の状態は、再起動した後の `status` で確認する。`migration_needed: true` のときは、利用者が `dev-docs migrate` を実行してから `restart` を呼ぶ。'
 exceptions:
   - name: なし（正常終了）
     condition: 新しい commit が無い、または取り込んで依存を再インストールできた
   - name: UpdateFailedError
-    condition: '`git pull --ff-only` か `uv sync` が 0 以外で終わった'
+    condition: '更新で実行するコマンド（`git`・`uv sync`・`migrate --plan`）のどれかが見つからない、0 以外で終わった、または打ち切った'
     notes: '`isError: true` で失敗したコマンドと stderr を返却する。再起動しない'
   - name: RestartInProgressError
     condition: 再起動か更新がまだ終わっていない

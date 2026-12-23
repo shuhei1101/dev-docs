@@ -84,10 +84,6 @@ files:
   name: プラグインのマーケットプレイスの定義
   description: 管理用プラグインを配るマーケットプレイスの定義を受け持ち、プラグインの配布の名前やバージョンを修正するときに参照する。
   tags: [tool:claude-code, topic:プラグイン]
-- path: .github/workflows/pages.yml
-  name: 公開ページの配信の workflow
-  description: develop の公開の文書と判定フローチャートを 1 枚の HTML にして GitHub Pages へ配信する workflow を受け持ち、公開ページの配信を修正するときに参照する。
-  tags: [tool:github, topic:ci, tool:mdmark]
 - path: .github/workflows/test.yml
   name: テストの全件実行の workflow
   description: テスト実行方法の実行場所が runner の層のテストを GitHub Actions のランナーで回し、依存とブラウザのキャッシュを develop で作る workflow を受け持ち、ランナーでのテストの実行やキャッシュを修正するときに参照する。
@@ -125,12 +121,6 @@ files:
   tags: [tool:claude-code, topic:インストール, topic:セットアップ]
   related:
   - {to: SC-155-2, type: see_also}
-- path: scripts/build_pages.py
-  name: 公開ページのビルド
-  description: 公開の Markdown と判定フローチャートを mdmark の `build` で 1 枚の HTML にまとめる処理を受け持ち、公開ページのビルドの build_pages.py を修正するときに参照する。
-  tags: [tool:mdmark, topic:ビルド]
-  related:
-  - {to: MOD-192-1, type: implements}
 - path: scripts/dev-docs-restart-resident.sh
   name: 常駐サーバーの起動し直し
   description: AI Monitor の常駐サーバーの `restart_command` から呼ばれ、依存をそろえてから `dev-docs.service` を起動し直す処理を受け持ち、常駐サーバーの起動し直しを修正するときに参照する。
@@ -141,6 +131,12 @@ files:
   name: 再起動の後のサーバーの待ち
   description: サーバーの再起動の反映作業が、再起動の後の新しいサーバーが待ち受けるまで待つ共通の処理を受け持ち、反映作業のサーバーの待ちを修正するときに参照する。
   tags: [topic:再起動, topic:サーバー]
+- path: scripts/guide_markdown.py
+  name: 手順書の変換
+  description: 手順書の YAML 1 件をテンプレートのセクション順の Markdown にする処理を受け持ち、手順書の表示を修正する際に参照する。
+  tags: [topic:手順書, topic:スクリプト, topic:markdown, tool:mdmark, tool:yaml]
+  related:
+  - {to: MOD-497-1, type: implements}
 - path: templates/settings.yaml
   name: 端末の設定の雛形
   description: global-setup が端末の設定にする雛形を受け持ち、端末の設定の既定の値を修正するときに参照する。

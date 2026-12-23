@@ -36,6 +36,8 @@ packages = ["src/dev_docs"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# scripts/ のスクリプトを、テストからモジュールとして import する
+pythonpath = ["scripts"]
 addopts = ["-ra", "--import-mode=importlib", "--strict-markers", "--strict-config", "-W", "error"]
 
 [tool.ruff]
@@ -73,7 +75,6 @@ known-first-party = ["dev_docs"]
 "tests/unit/dev_docs/features/convert/test_schema_node.py" = ["FBT"]
 "tests/unit/dev_docs/features/documents/test_fields.py" = ["FBT"]
 "tests/unit/dev_docs/features/view/test_document_lists.py" = ["FBT"]
-"tests/unit/scripts/test_build_pages.py" = ["FBT"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -82,6 +83,7 @@ indent-style = "space"
 [tool.pyright]
 pythonVersion = "3.14"
 typeCheckingMode = "strict"
+extraPaths = ["src", "scripts"]
 reportExplicitAny = "error"
 reportAny = "error"
 enableTypeIgnoreComments = false

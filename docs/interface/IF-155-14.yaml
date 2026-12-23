@@ -122,6 +122,7 @@ response:
   - name: terminal.version_state
     type: Literal['current', 'old', 'newer']
     description: 端末の設定の `version` と dev-docs が参照できるバージョンの比較
+    notes: '`newer` は返却されない（`newer` の設定では `dev-docs serve` が終了コード 2 で終わり、待ち受けない）'
   - name: project_index.address
     type: str
     description: 端末の設定の `project_index`
@@ -135,6 +136,7 @@ response:
   - name: sources[].id
     type: str
     description: 配信元の ID
+    notes: 配信元が 0 件の場合は、`sources` を空の並びにする
   - name: sources[].status
     type: Literal['serving', 'not_served', 'disabled', 'loading']
     description: project-index が返却した配信元の状態。`loading` は project-index が読み込みを終えていない配信元
