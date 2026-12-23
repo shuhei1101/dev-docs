@@ -1089,6 +1089,32 @@ test.describe("文書の本文の差分", () => {
     await expect(page.getByRole("img", { name: "構成図" })).toHaveCount(3);
   });
 
+  // URL のリビジョンに加えて周りの内容も異なる段落・表のセル・埋め込みの値は、それぞれ強調する（正常系）
+  test("body_diff_highlight_when_linked_content_changed", async ({ page }) => {
+    const document = revisions((ref, isBase) => {
+      const change = isBase ? "変更前" : "変更後";
+      return [
+        "# 文書 1",
+        "## 概要",
+        `${change}の段落の ${linked(ref)}`,
+        "## 一覧",
+        `| 名前 | 参照 |\n| --- | --- |\n| 同じ行 | ${linked(ref)} |\n| ${change}の行 | ${linked(ref)} |`,
+        "## 埋め込み",
+        `- 同じ項目の ${linked(ref)}\n- ${change}の項目の ${linked(ref)}`,
+        "",
+      ].join("\n\n");
+    });
+    await mockApi(page, { document });
+    await mockImage(page);
+    await page.goto("/sample/docs/doc-1?base=7c0aa11");
+
+    await expect(block(page, "add")).toHaveCount(3);
+    await expect(block(page, "add").filter({ hasText: "変更後の段落" })).toHaveCount(1);
+    await expect(page.locator('tr.mdmark-diff-block[data-kind="add"]')).toContainText("変更後の行");
+    await expect(page.locator('li.mdmark-diff-block[data-kind="add"]')).toContainText("変更後の項目");
+    await expect(changedMarks(page)).toHaveCount(3);
+  });
+
   // 文書に直接記載された GitHub の URL の commit が変わったときは、内容の変更として強調する（正常系）
   test("body_diff_highlight_when_direct_url_changed", async ({ page }) => {
     await openRendered(page, "/sample/docs/doc-1?base=7c0aa11", {
