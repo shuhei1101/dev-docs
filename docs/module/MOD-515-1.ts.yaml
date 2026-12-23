@@ -45,7 +45,7 @@ functions:
       - name: test_align_base_links_when_direct_url
         case: 正常
         summary: 文書に直接記載された GitHub の URL
-        condition: 比較元に `https://github.com/o/r/blob/x1/a.py`、比較先に `https://github.com/o/r/blob/x2/a.py`。`linkRef` は `c1` と `c2`
+        condition: 比較元に `https://github.com/o/r/blob/x1/a.py`、比較先に `https://github.com/o/r/blob/x2/a.py` と `https://github.com/o/r/blob/c2/a.py`。`linkRef` は `c1` と `c2`
         mock: なし
         expected: 比較元の本文が変わらない
       - name: test_align_base_links_when_encoded_ref
@@ -57,7 +57,7 @@ functions:
       - name: test_align_base_links_when_malformed
         case: 正常
         summary: デコードできない URL
-        condition: 比較元に `?ref=%zz` の画像の URL と `blob/%zz/a.py` の URL がある
+        condition: 比較元に `/_api/sources/s/files/a.png?ref=%zz` の画像と `https://github.com/o/r/blob/%zz/a.py` のリンク、比較先に `/_api/sources/s/files/a.png?ref=c2` の画像と `https://github.com/o/r/blob/c2/a.py` のリンクがある。`linkRef` は `c1` と `c2`
         mock: なし
         expected: 例外を送出せず、比較元の本文が変わらない
       - name: test_align_base_links_when_no_ref
