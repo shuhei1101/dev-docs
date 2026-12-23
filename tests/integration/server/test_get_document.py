@@ -2346,10 +2346,12 @@ def test_normal_when_link_ref_returned(
         IndexSource(default_ref="main", docs={None: _sample(doc_1=doc_1)}, github="example/sample"),
     )
     env = make_server(real_index)
-    repo = real_index.root / "sources" / "sample"
-    head, parent = subprocess.run(
-        ["git", "rev-parse", "main", "main~1"], cwd=repo, check=True, capture_output=True, text=True
-    ).stdout.split()
+    refs = cast(
+        "dict[str, list[dict[str, str]]]",
+        env.client.get("/_api/sources/sample/refs", params={"commits": 2}).json(),
+    )
+    head = next(branch["commit"] for branch in refs["branches"] if branch["name"] == "main")
+    parent = refs["commits"][1]["commit"]
     # 実行
     at_head = env.client.get("/_api/sources/sample/docs/docs/doc-1", params={"ref": "main"})
     at_parent = env.client.get("/_api/sources/sample/docs/docs/doc-1", params={"ref": parent})
