@@ -645,6 +645,37 @@ def test_preview_document_when_foreign_link_and_image(
     assert "![x](/_api/sources/sample/files/notes/x.png)" in response.markdown
 
 
+def test_preview_document_when_embedded_link(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """埋め込みの値のリンクと画像（正常系）。"""
+    # 準備
+    _serve_note(fake_index, [doc_json("n1", "notes/n1.yaml", kind="note", data=N1_VALUE)])
+    fake_index.sources = [
+        {"id": "sample", "status": "serving"},
+        {"id": "plain", "status": "serving"},
+    ]
+    fake_index.configs["plain"] = config_json("plain")
+    fake_index.docs["plain"] = {None: [doc_json("p1", "docs/p1.yaml")]}
+    fake_index.details["sample", "data/rows.yaml"] = {
+        "document": doc_json(
+            "rows",
+            "data/rows.yaml",
+            data={"rows": [{"link": "[P](id:plain/p1)", "image": "![x](./x.png)"}]},
+        )
+    }
+    items: list[PlainValue] = [{"id": "i1", "body": "<!-- embed: data/rows.yaml#rows -->"}]
+    content = dump_source({**N1_VALUE, "items": items})
+    # 実行
+    response = _preview(make_handlers(), "notes/n1", content)
+    # 検証
+    assert response.markdown is not None
+    assert (
+        "| [P](/plain/docs/p1.yaml) | ![x](/_api/sources/sample/files/data/x.png) |"
+        in response.markdown
+    )
+
+
 def test_preview_document_when_yaml_invalid(
     fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:

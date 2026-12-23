@@ -222,4 +222,6 @@ test("test_use_mdmark_when_map_config", async () => {
   };
   expect(opts.config.map.kinds).toHaveProperty("question");
   expect(opts.config.map.lines).toHaveProperty("read");
+  expect(opts.config.map.lines["-.->"]).toMatchObject({ dash: "dashed" });
+  expect(opts.config.map.lines["==>"]).toMatchObject({ width: "thick" });
 });

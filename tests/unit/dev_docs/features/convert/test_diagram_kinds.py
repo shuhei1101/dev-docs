@@ -50,6 +50,7 @@ def _definition() -> PlainDict:
             },
             "lines": {"read": {"dash": "dashed", "width": "normal", "head": "open"}},
         },
+        "arrows": {"==>": {"width": "thick"}},
     }
 
 
@@ -80,6 +81,10 @@ def test_load_diagram_kinds(diagram_kinds: ModuleType) -> None:
     assert kinds.default_node_kind == "process"
     assert kinds.default_line == "flow"
     assert set(kinds.map["lines"]) == {"read", "write", "reply", "loop"}
+    assert kinds.arrows == {
+        "-.->": {"dash": "dashed", "head": "open"},
+        "==>": {"width": "thick"},
+    }
 
 
 def test_load_diagram_kinds_when_class_missing(diagram_kinds: ModuleType, tmp_path: Path) -> None:
@@ -138,6 +143,30 @@ def test_load_diagram_kinds_when_default_line_in_lines(
     # 実行・検証
     with pytest.raises(ValueError, match="図の種類の定義が整合しません"):
         diagram_kinds.load_diagram_kinds(path)
+
+
+def test_load_diagram_kinds_when_arrow_in_lines(diagram_kinds: ModuleType, tmp_path: Path) -> None:
+    """矢印が map の線にもある（異常系）。"""
+    # 準備
+    definition = _definition()
+    _set(definition, ("map", "lines", "-.->"), {"dash": "dashed"})
+    _set(definition, ("arrows", "-.->"), {"dash": "dashed"})
+    path = _write(tmp_path, definition)
+
+    # 実行・検証
+    with pytest.raises(ValueError, match=r"arrows の -\.-> "):
+        diagram_kinds.load_diagram_kinds(path)
+
+
+def test_load_diagram_kinds_when_constants(diagram_kinds: ModuleType) -> None:
+    """矢印を含む定数と含まない定数（正常系）。"""
+    # 実行
+    mdmark_lines = set(diagram_kinds.MDMARK_MAP["lines"])
+    line_kinds = set(diagram_kinds.LINE_KINDS)
+
+    # 検証
+    assert mdmark_lines == {"read", "write", "reply", "loop", "-.->", "==>"}
+    assert line_kinds == {"flow", "read", "write", "reply", "loop"}
 
 
 def test_load_diagram_kinds_when_extra_key(diagram_kinds: ModuleType, tmp_path: Path) -> None:
