@@ -467,5 +467,19 @@ async def _preview(
             fallback=fallback,
         )
     embedded = await _embedded(client, view.id, rendered)
-    converted = handlers.converter.finish(rendered, document.kind, embedded)
+    # 埋め込みの値だけが指す配信元を加える
+    embedded_foreign = await collect_foreign_sources(
+        handlers, view.id, list(embedded.values()), known=foreign
+    )
+    embed_context = await asyncio.to_thread(
+        handlers.converter.embed_context,
+        view,
+        rewritten,
+        listed.documents,
+        foreign={**foreign, **embedded_foreign},
+        image_ref=None,
+    )
+    converted = await asyncio.to_thread(
+        handlers.converter.finish, rendered, document.kind, embedded, context=embed_context
+    )
     return PreviewResponse(markdown=converted.markdown, conversion_error=None, fallback=fallback)

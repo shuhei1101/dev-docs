@@ -5,14 +5,15 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-from collections.abc import Awaitable, Iterator, Sequence
+from collections.abc import Awaitable, Collection, Iterator, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal
 
 from dev_docs.features.changes.compare import changed_keys
 from dev_docs.features.convert.decisions import DECISION_PAGE_PREFIX, decision_page_id
 from dev_docs.features.convert.embed import embed_paths
-from dev_docs.features.convert.types import ConvertFailure, ForeignSource
+from dev_docs.features.convert.service import ConvertService
+from dev_docs.features.convert.types import ConvertFailure, ForeignSource, RenderContext
 from dev_docs.features.documents.aliases import collect_aliases
 from dev_docs.features.view.document_lists import CachedDocumentList, resolve_commit
 from dev_docs.features.view.edit import DocumentEdit, build_document_edit
@@ -201,15 +202,16 @@ async def _foreign_source(handlers: Handlers, source_id: str) -> ForeignSource:
 
 
 async def collect_foreign_sources(
-    handlers: Handlers, source: str, value: PlainValue
+    handlers: Handlers, source: str, value: PlainValue, *, known: Collection[str] = ()
 ) -> dict[str, ForeignSource]:
     """文書の値と変換スクリプトの出力が持つ配信元をまたぐ `id:` の配信元ごとに、表示の設定と `default_ref` の文書の一覧を取得する。
 
     取得に失敗した配信元は結果から除く（その配信元へのリンクは書き換えない）。
+    `known` は、取得済みのため対象から除く配信元の ID。
     """
     wanted = {
         match.group("source") for text in _strings(value) for match in FOREIGN_ID.finditer(text)
-    }
+    }.difference(known)
     if not wanted:
         return {}
     try:
@@ -295,6 +297,20 @@ async def _embedded(
 
     values = await asyncio.gather(*(fetch(path) for path in paths))
     return dict(zip(paths, values, strict=True))
+
+
+def _finish_ranges(
+    converter: ConvertService,
+    item_ranges: Sequence[tuple[str, str]],
+    kind: str,
+    embedded: Mapping[str, PlainValue],
+    context: RenderContext,
+) -> list[tuple[str, str]]:
+    """項目の範囲の Markdown を、本文と同じ値と文脈で仕上げる。"""
+    return [
+        (item, converter.finish(text, kind, embedded, context=context).markdown.strip())
+        for item, text in item_ranges
+    ]
 
 
 async def _settings_if_default(
@@ -456,6 +472,7 @@ async def _get_document(
         else {}
     )
     item_ranges: list[tuple[str, str]] = []
+    image_ref = _image_ref(view, refs_task.result(), detail_ref)
     rendered = await asyncio.to_thread(
         handlers.converter.render,
         view,
@@ -464,7 +481,7 @@ async def _get_document(
         linkable=decisions.linkable,
         item_ranges=item_ranges,
         foreign=foreign,
-        image_ref=_image_ref(view, refs_task.result(), detail_ref),
+        image_ref=image_ref,
     )
     markdown: str | None = None
     table_keys: list[str] = []
@@ -475,7 +492,21 @@ async def _get_document(
         conversion_error = _conversion_error(rendered)
     else:
         embedded = await _embedded(handlers, view.id, rendered, ref)
-        converted = handlers.converter.finish(rendered, document.kind, embedded)
+        # 埋め込みの値だけが指す配信元を加える
+        embedded_foreign = await collect_foreign_sources(
+            handlers, view.id, list(embedded.values()), known=foreign
+        )
+        embed_context = await asyncio.to_thread(
+            handlers.converter.embed_context,
+            view,
+            detail.document or document,
+            listed.documents,
+            foreign={**foreign, **embedded_foreign},
+            image_ref=image_ref,
+        )
+        converted = await asyncio.to_thread(
+            handlers.converter.finish, rendered, document.kind, embedded, context=embed_context
+        )
         markdown = converted.markdown
         table_keys = list(converted.table_keys)
         item_anchors = await asyncio.to_thread(
@@ -483,10 +514,14 @@ async def _get_document(
         )
         # 本文を編集できる要求: 項目の範囲も本文と同じく仕上げて、編集の情報を組み立てる
         if settings is not None and edit_commit is not None:
-            finished = [
-                (item, handlers.converter.finish(text, document.kind, embedded).markdown.strip())
-                for item, text in item_ranges
-            ]
+            finished = await asyncio.to_thread(
+                _finish_ranges,
+                handlers.converter,
+                item_ranges,
+                document.kind,
+                embedded,
+                embed_context,
+            )
             edit = build_document_edit(
                 view,
                 config_task.result().value,

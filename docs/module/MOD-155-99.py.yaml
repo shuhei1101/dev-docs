@@ -19,7 +19,8 @@ diagrams:
         }
         class 変換 {
           +描画する(配信元, 文書の詳細, 文書) str
-          +仕上げる(Markdown, 種類, 埋め込む値) 変換の結果
+          +埋め込みの描画の文脈(配信元, 文書, 文書の一覧) 描画の文脈
+          +仕上げる(Markdown, 種類, 埋め込む値, 描画の文脈) 変換の結果
           +項目の見出し(配信元, 文書の詳細, Markdown) dict
         }
         class 本文のリンクと画像の書き換え {
@@ -211,11 +212,17 @@ classes:
             required: true
             passing: positional
             description: 埋め込みのパスの取り出しのパス → 文書の値（取れなかったパスは `None`）
+          - name: context
+            title: 描画の文脈
+            type: RenderContext
+            required: true
+            passing: keyword
+            description: 埋め込みの描画の文脈の結果
         returns:
           type: Converted
           description: Markdown と表のキー
         process: |-
-          1. 埋め込みの展開（`embedded`）をする
+          1. 埋め込みの展開（`embedded`・`context`）をする
           2. コードブロックの外の表を出る順にたどり、直前に `TABLE_KEY_PATTERN` の行（間に `TABLE_MARKER_PATTERN` の行を挟んでもよい）があればそのキー、無ければ `{種類}:table[{n}]`（`n` は本文の中の 0 始まりの順）を表のキーにする。マーカーの行を取り除いた Markdown と表のキーを返却する
         unit_tests:
           - name: test_convert_service_finish
@@ -236,6 +243,12 @@ classes:
             condition: '`<!-- dev-docs-table: sample:items -->` の後に `<!-- table: {"kind": "data", "collapse": {"open": false}} -->` を挟んだ表を持つ Markdown'
             mock: なし
             expected: '`table_keys` が `[sample:items]`'
+          - name: test_convert_service_finish_when_embed_link
+            case: 正常
+            summary: 埋め込んだ値のリンク
+            condition: '本文のファイルが `notes/b.md` の文書の埋め込みの描画の文脈と、`<!-- embed: data/list.yaml#items -->`、`items` の行の値が `[A](id:a)`'
+            mock: なし
+            expected: 表のセルが `[A](../docs/a.yaml)`
       - name: item_anchors
         title: 項目の見出し
         kind: メソッド
@@ -280,6 +293,54 @@ classes:
             condition: '`markdown` が `None` の文書の詳細'
             mock: なし
             expected: 空
+      - name: embed_context
+        title: 埋め込みの描画の文脈
+        kind: メソッド
+        summary: 埋め込みの値のリンクと画像の書き換えに使用する、マーカーを持つ文書の描画の文脈を作る
+        scope: public
+        thread_safe: true
+        args:
+          - name: view
+            title: 配信元の表示の設定
+            type: SourceView
+            required: true
+            passing: positional
+            description: 文書の行・GitHub のリポジトリ
+          - name: document
+            title: マーカーを持つ文書
+            type: IndexedDocument
+            required: true
+            passing: positional
+            description: 返却する文書
+          - name: documents
+            title: 文書
+            type: Sequence[IndexedDocument]
+            required: true
+            passing: positional
+            description: 同じリビジョンの全ての文書
+          - name: foreign
+            title: リンク先の配信元
+            type: Mapping[str, ForeignSource]
+            required: true
+            passing: keyword
+            description: 埋め込みの値にある配信元をまたぐ id のリンクの引き先を含む配信元
+          - name: image_ref
+            title: 画像のリビジョン
+            type: str | None
+            required: true
+            passing: keyword
+            description: 描画するの `image_ref` と同じ値
+        returns:
+          type: RenderContext
+          description: 仕上げるに指定する描画の文脈
+        process: 1. 描画するの手順 4 と同じ描画の文脈を、`path` を `document.body_path`（無ければ `document.path`）、`decisions` を空にして返却する。文書の種類（スキーマ駆動・変換スクリプト・Markdown の本文）によらず同じ文脈にする
+        unit_tests:
+          - name: test_convert_service_embed_context
+            case: 正常
+            summary: Markdown の本文の文書
+            condition: 本文のファイルが `notes/b.md` の文書と、文書 `a`（パス `docs/a.yaml`）を持つ `documents`、`foreign` に `plain`、`view.github_repository` が `o/r`、`image_ref` が `abc`
+            mock: なし
+            expected: '`path` が `notes/b.md`、`links` に `a`、`foreign_links` に `plain`、`served_paths` に `docs/a.yaml`・`notes/b.md`、`repository` が `o/r`、`image_ref` が `abc`'
 constants:
   - name: TABLE_KEY_PATTERN
     title: 表のキーのマーカー
@@ -306,4 +367,5 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `embed_context`（埋め込みの描画の文脈） | 描画の文脈・`context`・リンクの参照先・埋め込み | `_context`（描画の文脈の組み立て）、`render`（描画する） | 別途新規作成し、`_context` を使用する。`render` は Markdown の本文の文書にリンクの参照先を持たない文脈を使用し、結果に文脈を含めないため、`render` からは取得できない |
     | `item_anchors`（項目の見出し） | 項目・見出し・対応・アンカー | `finish`（仕上げる）、項目の見出しの対応（`match_item_anchors`） | 別途新規作成。照合は `match_item_anchors` を使用し、このメソッドは文書の行の取得と、対象でない文書の判定を受け持つ。`finish` は文書の値とスキーマを受け取らず、プレビューからも呼ばれる |

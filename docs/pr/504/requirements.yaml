@@ -1,0 +1,123 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 文書を画面で参照する流れは変わらない。本文の表示の修正と、本文を描くライブラリの更新の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書の本文で、表の中のリンクと画像を開けるようにし、図の線を描き分け、図の多い文書を待たずに参照できるようにする。操作の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: コメントの表示と操作が、本文を描くライブラリの更新の後も変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: メタデータの表の表示が、表を描くライブラリの更新の後も変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 表の中の編集と直コミットが、表を描くライブラリの更新の後も変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: 設定画面の配信元の一覧の表が、表を描くライブラリの更新の後も変わらないことを確認する
+    depends_on: []
+docs:
+  - page: project-index.yaml
+    new: false
+    change: design-schemas を参照する 23 行の ref を、着手時点の最新のタグ v14.4.0 に統一する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T13:19:00.448890+00:00'
+  - page: docs/screen/SCR-155-1.yaml
+    new: false
+    change: close.outside_click の 4 か所を、今の実装の動作に合わせて close か none に書き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T13:19:00.448890+00:00'
+  - page: docs/screen/SCR-155-2.yaml
+    new: false
+    change: close.outside_click の 2 か所を、今の実装の動作に合わせて close か none に書き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T13:19:00.448890+00:00'
+  - page: docs/screen/SCR-155-3.yaml
+    new: false
+    change: close.outside_click の 4 か所を、今の実装の動作に合わせて close か none に書き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T13:19:00.448890+00:00'
+  - page: docs/screen/SCR-155-4.yaml
+    new: false
+    change: close.outside_click の 3 か所を、今の実装の動作に合わせて close に書き換える。コミットの確認のダイアログは、設計（閉じない）と実装（閉じる）が食い違っていたため、実装に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T13:19:00.448890+00:00'
+  - page: docs/nonfunctional/NFR-155-1.yaml
+    new: false
+    change: NFR-13 の対応テストファイルが実在する状態にし、検証コマンドの違反を解消する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T13:30:12.341496+00:00'
+  - page: docs/test-procedure/TP-155-1.yaml
+    new: false
+    change: 非機能要件テストの層（TL-5）の未確定の実行コマンドを、NFR-13 のテストの実行方法で確定する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T13:19:00.448890+00:00'
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: 非機能要件のテストのフォルダ tests/nfr/ のエントリを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T13:19:00.448890+00:00'
+  - page: docs/library/LIB-155-9.yaml
+    new: false
+    change: mdmark のバージョンと確認した記録を、図の描画時間の修正を含むタグに更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T17:39:52.686789+00:00'
+  - page: files.yaml
+    new: false
+    change: 先頭の $schema のコメントの design-schemas のタグを v9.2.2 から統一するタグに更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T13:19:00.448890+00:00'
+  - page: src/files.yaml
+    new: false
+    change: 先頭の $schema のコメントの design-schemas のタグを v9.2.2 から統一するタグに更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T13:19:00.448890+00:00'
+  - page: frontend/files.yaml
+    new: false
+    change: 先頭の $schema のコメントの design-schemas のタグを v9.2.2 から統一するタグに更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T13:19:00.448890+00:00'
+  - page: tests/files.yaml
+    new: false
+    change: 先頭の $schema のコメントの design-schemas のタグを v9.2.2 から統一するタグに更新し、NFR-13 のテストの行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T13:30:12.341496+00:00'
+scope_out:
+  - item: mdmark の図の描画の処理の修正（図ごとの再レイアウトと、画面に入っている図の優先）
+    reason: 原因が mdmark にあり、https://github.com/shuhei1101/mdmark/issues/1041 で起票済みのため、このリポジトリでは対応しない。修正を含むタグへの更新と終了の条件の確認は、この作業 PR で行う
+    plan: none
+  - item: リビジョンの差分の表示で、内容が変わっていない画像・GitHub へのリンクを持つブロックが、変更ありとして強調される不具合の修正
+    reason: 要望に含まれない既存の不具合。URL に入る commit が比較元と比較先で異なることが原因で、表のセルのリンクと画像の書き換えとは別
+    plan: '#507'
+  - item: コミットの確認・配信元・削除の確認・移動の確認の 4 件のダイアログの閉じ方を、画面設計書と実装の両方で規約に合わせる修正
+    reason: knowledge の規約『表示の安定』（ui-display-stability）の閉じ方の表に反する既存の逸脱。修正すると画面の操作が変わり、画面の操作を変えないとした今回の要件に合わない
+    plan: '#509'
+  - item: 文書の画面で、図のノードの幅が広がり、シーケンス図の参加者の枠が隣と重なる不具合の修正
+    reason: 要望に含まれない既存の不具合。原因は本文の全ての要素に指定した box-sizing で、mdmark v0.16.0 でも同じ表示になる
+    plan: '#512'
