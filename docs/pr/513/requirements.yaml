@@ -1,0 +1,32 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 文書を画面で参照する流れは変わらない。本文とプレビューの表示の修正の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書の本文で、シーケンス図の参加者のノードが隣と重ならないようにする。操作の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 本文の編集中のプレビューで、図のノードの大きさを本文と同じにする。編集と直コミットの流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/images/view-diagram.png
+    new: false
+    change: 修正後の画面で図の表示が変わる場合は、手順書『図を操作する』の画像を再撮影する
+    status: todo
+  - page: docs/images/view-diagram-reset.png
+    new: false
+    change: 修正後の画面で図の表示が変わる場合は、手順書『図を操作する』の画像を再撮影する
+    status: todo
+scope_out:
+  - item: mdmark v0.17.0 への追従に伴う、画面の表示の影響の確認
+    reason: 要望に含まれない。この不具合は v0.16.0 でも発生し、修正はバージョンに依存しない
+    plan: '#511'
+  - item: 本文とプレビューの外で使用する mdmark の部品（メタデータの表・コメントの一覧など）の box-sizing
+    reason: content-box の指定は本文とプレビューの 2 ファイルのみにあり、その外では Mantine の値がレイヤー mantine の中にあるため、mdmark の値が優先される
+    plan: none
