@@ -71,7 +71,7 @@ test("test_base_markdown_query_options", async () => {
   server.use(
     http.get("/_api/sources/s/docs/a.md", ({ request }) =>
       new URL(request.url).searchParams.get("ref") === "v1"
-        ? HttpResponse.json(documentResponse({ markdown: "# A", tableKeys: ["t1"] }))
+        ? HttpResponse.json(documentResponse({ markdown: "# A", tableKeys: ["t1"], linkRef: "c1" }))
         : HttpResponse.json(documentResponse()),
     ),
   );
@@ -79,6 +79,7 @@ test("test_base_markdown_query_options", async () => {
   expect(await run(baseMarkdownQueryOptions("s", "a.md", "v1"))).toEqual({
     markdown: "# A",
     tableKeys: ["t1"],
+    linkRef: "c1",
   });
 });
 
@@ -102,7 +103,7 @@ test("test_base_markdown_query_options_when_path_has_hash", async () => {
   server.use(
     http.get("/_api/sources/s/docs/*", ({ request }) => {
       urls.push(request.url);
-      return HttpResponse.json(documentResponse({ markdown: "# A", tableKeys: ["t1"] }));
+      return HttpResponse.json(documentResponse({ markdown: "# A", tableKeys: ["t1"], linkRef: "c1" }));
     }),
   );
 
@@ -114,7 +115,7 @@ test("test_base_markdown_query_options_when_path_has_hash", async () => {
   const url = new URL(defined(urls[0]));
   expect(url.pathname).toBe("/_api/sources/s/docs/rules%2Frules.yaml%230");
   expect(url.searchParams.get("ref")).toBe("v1");
-  expect(result).toEqual({ markdown: "# A", tableKeys: ["t1"] });
+  expect(result).toEqual({ markdown: "# A", tableKeys: ["t1"], linkRef: "c1" });
 });
 
 test("test_load_document_when_not_found", async () => {

@@ -186,6 +186,7 @@ test("test_doc_body_when_base", async () => {
     markdown:
       "# A\n\n<!-- table: {\"kind\": \"data\", \"features\": {\"columns\": {}}} -->\n\n| 名前 | 備考 |\n| --- | --- |\n| x | z |\n\n<!-- /table -->\n",
     tableKeys: ["t1"],
+    linkRef: "c1",
   };
 
   renderInRouter(
@@ -196,6 +197,33 @@ test("test_doc_body_when_base", async () => {
   const options = mount.mock.calls[0]?.[0] as { baseMarkdown: string };
   expect(options.baseMarkdown).not.toContain("# A");
   expect(options.baseMarkdown).toContain('"columns":{"備考":{"hidden":true}}');
+});
+
+// 比較元の URL のリビジョンを比較先に合わせる（正常系）
+test("test_doc_body_when_base_link_ref", async () => {
+  // 準備
+  const document = documentResponse({
+    markdown: "![図](/_api/sources/s/files/a.png?ref=c2)",
+    linkRef: "c2",
+  });
+  const baseMarkdown = {
+    markdown: "![図](/_api/sources/s/files/a.png?ref=c1)",
+    tableKeys: [],
+    linkRef: "c1",
+  };
+
+  // 実行
+  renderInRouter(
+    <DocBody document={document as never} baseMarkdown={baseMarkdown} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+  );
+
+  // 検証
+  await waitFor(() => {
+    expect(mount).toHaveBeenCalled();
+  });
+  const options = mount.mock.calls[0]?.[0] as { markdown: string; baseMarkdown: string };
+  expect(options.markdown).toBe("![図](/_api/sources/s/files/a.png?ref=c2)");
+  expect(options.baseMarkdown).toBe(options.markdown);
 });
 
 test("test_doc_body_when_comments_changed", async () => {
