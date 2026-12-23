@@ -1,0 +1,66 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 文書を画面で参照し、コメントを扱う流れは変わらない。部品の読み込み順序と mdmark の更新の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書の本文の表を、見た目の指定が遅れて届いた場合も正しい列幅で表示する。操作の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: コメントの入力欄が外側の押下でも閉じるようになる。コメントを追加・修正する流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: 種類ごとの表を、見た目の指定が遅れて届いた場合も正しい列幅で表示する。操作の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 表のセルの編集と、本文の編集中のプレビューの影響を確認する。編集と直コミットの流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: 設定画面の配信元の一覧の表を、見た目の指定が遅れて届いた場合も正しい列幅で表示する。追加の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-11.yaml
+    impact: run_only
+    detail: 設定画面の配信元の一覧の表の影響を確認する。除外の流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/library/LIB-155-9.yaml
+    new: false
+    change: バージョンを v0.17.1 に更新し、矢じりの無い線・コメントの入力欄の閉じ方・表の計測の変更の確認結果と、CSS の適用後に JS を実行する読み込み方法を記載する
+    status: todo
+  - page: docs/guide/文書の参照/guide-view-comment.yaml
+    new: false
+    change: コメントの入力欄と編集欄が外側の押下でも閉じることと、記載した内容がある場合に確認が出ることを追加する
+    status: todo
+  - page: docs/images/view-diagram.png
+    new: false
+    change: v0.17.1 で図の表示が変わる場合は、手順書『図を操作する』の画像を再撮影する
+    status: todo
+  - page: docs/images/view-diagram-reset.png
+    new: false
+    change: v0.17.1 で図の表示が変わる場合は、手順書『図を操作する』の画像を再撮影する
+    status: todo
+scope_out:
+  - item: 横スクロールバーが写るため保留した基準の画像 19 枚の更新と、2 枚の追加
+    reason: v0.17.1 にも mdmark の Issue 1066 の横スクロールバーが残り、意図しない差が写るため
+    plan: '#522'
+  - item: 表のメニューのボタンと見出しの重なりのうち、CSS が遅れない場合にも起きるものの修正
+    reason: 原因が mdmark にあり、mdmark の Issue 1062 で扱う。v0.17.1 に修正は含まれない
+    plan: none
+  - item: 端末の Claude Code のプラグイン mdmark の更新
+    reason: 'PR #515 の反映作業で、v0.17.1 を含む commit に更新済みのため'
+    plan: none
+  - item: テストの入力値に残る v0.17.0 の書き換え
+    reason: tests/unit/scripts/test_restart_resident.py の値は一時リポジトリのファイルの内容で、使用中のバージョンを指していない。書き換えても検証する内容が変わらない
+    plan: none

@@ -1,0 +1,15 @@
+mdmark の常駐サーバーの再起動:
+  説明: '常駐の MCP サーバー mdmark-mcp が v0.17.1 より前で動作している場合に、systemctl --user restart で再起動し、v0.17.1 以降にする。着手時点の応答は v0.17.1+develop.8ba79ec のため、実行の時点で v0.17.1 以降なら再起動しない。PR #515 の確認スクリプトは、ディスク上の version.ini を実行中のバージョンとして出力するため流用しない'
+  タグ: [再起動, 配布先]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  起動し直す対象: mdmark-mcp
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: 'http://127.0.0.1:8782/mcp へ initialize を送信し、応答の serverInfo.version が v0.17.1 以降である'
+  状態: skipped
