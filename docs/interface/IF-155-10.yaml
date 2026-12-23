@@ -541,6 +541,7 @@ flows:
       - '`tabs` は sample の `nav` のタブで、どのサイドバーの項目も選ばれていない。`name` が `D-1`、`kindTitle` が `null`'
       - '`updatedAt` が要求した時点の日時で、`bodyPath`・`diff` が `null`'
       - '2 つのフォルダにある `_decisions/D-2` と、どこにも無い `_decisions/D-3` は 404 で、`missing` が `doc`'
+      - '`_decisions/D-1` の `linkRef` が `null`'
     test: test_normal_when_decision_document_returned
   - name: 異常系（project-index につながらない・503）
     summary: project-index の読み取り API につながらないとき、503 とつながらなかった理由を返却する
@@ -1784,7 +1785,7 @@ response:
   - name: linkRef
     type: str | None
     description: '`markdown` の本文の画像の URL と、配信していない先へのリンクの GitHub の URL に入れたリビジョン'
-    notes: 制約「本文の URL のリビジョン」。Git 管理外の配信元と、`markdown` が `null` の応答は `null`
+    notes: 制約「本文の URL のリビジョン」。Git 管理外の配信元・検討事項の文書（`markdown` の URL を書き換えない）・`markdown` が `null` の応答は `null`
 response_notes: '本文の描画（mdmark）・リンクの組み立て・コメント・本文の差分の強調は画面が持つ。差分の強調は、`ref` を `diff.base` にして取った `markdown` を制約「本文の URL のリビジョン」のとおり比較先の URL に合わせてから、mdmark の `baseMarkdown` に指定して付ける。'
 status_codes:
   - code: '200'
@@ -1907,8 +1908,8 @@ constraints:
     constraint: 埋め込みのマーカーの場所に入る値（表のセル・箇条書き・スカラー）の、コードブロック・行内のコードの外にある `id:` のリンク・画像・配信していない先へのリンクも、本文と同じ URL に書き換える。マーカーを持つ文書が、スキーマ駆動の変換・`converters[]` の出力・Markdown の本文のどれでも書き換える。画像と相対リンクのパスは、値を持つファイル（マーカーが指すファイル）のフォルダを基準に、配信元の直下からのパスへ解決する。`id:` のリンクと、配信している文書を指す相対リンクは、マーカーを持つ文書のファイル（本文のファイルを持つ文書は本文のファイル）のフォルダからの相対パスにする。値の全体が文書の ID かパスの文字列は、リンクにせず文字のまま出力する
     notes: 値の相対パスは値を持つファイルを基準に記載され、画面は返却された相対リンクをマーカーを持つ文書のファイルを基準に解決するため。`#` で始まるリンクは変えない。項目のアンカー・配信元をまたぐ `id:`・書き換えないリンクの規則は本文と同じ
   - item: 本文の URL のリビジョン
-    constraint: 変換が作成した URL に入れたリビジョン（リビジョンを解決した commit。解決できない場合は、指したリビジョンか `default_ref` の名前）を、URL エンコードする前の値で `linkRef` に返却する。画面は差分を強調する前に、比較元の `markdown` にある、比較元の `linkRef` を持つ変換が作成した形式の URL を、比較先の `linkRef` を入れた URL に置き換える。置き換えるのは、置き換えた後の URL が比較先の `markdown` にある場合のみにする
-    notes: 比較元にのみある画像とリンクは置き換えず、比較元のリビジョンのまま開く。文書に直接記載された GitHub の URL は、commit が比較元の `linkRef` と異なるため置き換わらず、commit の変更を強調する（文書の内容は、それを含む commit 自身の SHA を持てない）。画像とリンク先のファイルの中身のみが異なる場合は、本文が変わっていないため強調しない
+    constraint: 変換が作成した URL に入れたリビジョン（リビジョンを解決した commit。解決できない場合は、指したリビジョンか `default_ref` の名前）を、URL エンコードする前の値で `linkRef` に返却する。画面は差分を強調する前に、比較元の `markdown` にある変換が作成した形式の URL（本文の画像の取得の URL と、GitHub の `blob`・`tree` の URL）のうち、リビジョンの部分を URL デコードした値が比較元の `linkRef` と一致するものを、比較先の `markdown` にある同じ対象の URL に置き換える。同じ対象の URL は、リビジョンの部分を URL デコードした値が比較先の `linkRef` と一致し、リビジョン以外の部分が同じ URL とする。同じ対象の URL が比較先に無い場合と、どちらかの `linkRef` が `null` の場合は置き換えない
+    notes: '`/` を含むリビジョンは、画像の URL では `%2F`、GitHub の URL では `/` のまま入る。画面はリビジョンをエンコードせず、URL の側をデコードして比べる。デコードできない URL は一致しないものとして扱う。比較元にのみある画像とリンクは置き換えず、比較元のリビジョンのまま開く。文書に直接記載された GitHub の URL は、commit が比較元の `linkRef` と異なるため置き換わらず、commit の変更を強調する（文書の内容は、それを含む commit 自身の SHA を持てない）。画像とリンク先のファイルの中身のみが異なる場合は、本文が変わっていないため強調しない'
 refs:
   - to: SC-155-10
     item: scenarios[異常シナリオ（project-index につながらない）]
@@ -1962,3 +1963,4 @@ tags:
   - name: topic:画像
   - name: topic:表
   - name: topic:リビジョン
+  - name: topic:本文
