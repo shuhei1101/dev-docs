@@ -4,7 +4,7 @@ import sys
 
 sys.dont_write_bytecode = True
 
-from common import REGISTRY, latest_version, published, target_root  # noqa: E402
+from common import REGISTRY, VERSION, has_tag, published, target_root  # noqa: E402
 
 
 def main(argv: list[str]) -> int:
@@ -17,24 +17,28 @@ def main(argv: list[str]) -> int:
         print(error)
         return 1
     print(f"対象のリポジトリ: ok（{root}）")
-    # mdmark のバージョンのタグ
+    # 確認するバージョンのタグがあるか
     try:
-        version = latest_version()
+        is_tagged = has_tag(VERSION)
     except RuntimeError as error:
         print("mdmark のタグ: failed")
         print(error)
         return 1
-    print(f"mdmark のタグ: ok（v{version}）")
+    if not is_tagged:
+        print("mdmark のタグ: failed")
+        print(f"v{VERSION} が見つかりません")
+        return 1
+    print(f"mdmark のタグ: ok（v{VERSION}）")
     # そのバージョンが npm で公開されているか
     try:
-        is_published = published(version)
+        is_published = published(VERSION)
     except RuntimeError as error:
         print("npm の公開: failed")
         print(error)
         return 1
     if not is_published:
         print("npm の公開: failed")
-        print(f"{REGISTRY}/{version} が見つかりません")
+        print(f"{REGISTRY}/{VERSION} が見つかりません")
         return 1
     print("npm の公開: ok")
     return 0

@@ -4,9 +4,7 @@ import sys
 
 sys.dont_write_bytecode = True
 
-from common import COMPLIANCE_FILE, pinned, remaining, target_root  # noqa: E402
-
-VERSION = "0.17.0"
+from common import COMPLIANCE_FILE, VERSION, pinned, remaining, target_root  # noqa: E402
 
 DEVELOP_URL = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist"
 NPM_URL = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@"

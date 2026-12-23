@@ -14,6 +14,8 @@ from typing import cast
 
 # mdmark のリポジトリ（バージョンのタグを取る）
 MDMARK_REPO = "https://github.com/shuhei1101/mdmark.git"
+# 確認するバージョン（先頭の v を除く）。作業中に新しいタグが公開されても変えない
+VERSION = "0.17.0"
 # npm のパッケージ名と registry の URL
 PACKAGE = "@shuhei_nishikawa/mdmark"
 REGISTRY = f"https://registry.npmjs.org/{PACKAGE}"
@@ -104,30 +106,18 @@ def target_root(argv: list[str]) -> tuple[Path, bool]:
     return root, dry_run
 
 
-def list_tags() -> str:
-    """mdmark のタグの一覧を返却する（失敗と時間切れは再試行し、上限に達したら `RuntimeError`）。"""
-    command = [GIT, "ls-remote", "--tags", "--refs", "--", MDMARK_REPO, "refs/tags/v*"]
+def has_tag(version: str) -> bool:
+    """mdmark にそのバージョンのタグがあるかを返却する（失敗と時間切れは再試行し、上限に達したら `RuntimeError`）。"""
+    command = [GIT, "ls-remote", "--tags", "--refs", "--", MDMARK_REPO, f"refs/tags/v{version}"]
     last_error = ""
     for attempt in range(RETRY_COUNT):
         result = run(command)
         if result.returncode == 0:
-            return result.stdout
+            return bool(result.stdout.strip())
         last_error = failure_detail(result)
         if attempt < RETRY_COUNT - 1:
             time.sleep(RETRY_INTERVAL_SECONDS)
     raise RuntimeError(last_error)
-
-
-def latest_version() -> str:
-    """mdmark のバージョンのタグのうち最大のバージョン（先頭の v を除く）を返却する。"""
-    versions = [
-        (int(m.group(1)), int(m.group(2)), int(m.group(3)))
-        for m in re.finditer(r"refs/tags/v(\d+)\.(\d+)\.(\d+)$", list_tags(), re.M)
-    ]
-    if not versions:
-        message = "mdmark のバージョンのタグがありません"
-        raise RuntimeError(message)
-    return ".".join(str(n) for n in max(versions))
 
 
 def http_status(url: str) -> tuple[int, bytes]:
