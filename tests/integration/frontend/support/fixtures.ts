@@ -103,6 +103,7 @@ export const documentResponse = (
   github: { repository: "shuhei1101/dev-docs", issueLabels: ["docs"] },
   columns: {},
   tableKeys: [TABLE_KEY],
+  linkRef: "8b1d4e0",
   diff: null,
   updatedAt: "2026-10-26T05:40:00Z",
   ...overrides,
