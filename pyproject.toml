@@ -36,6 +36,8 @@ packages = ["src/dev_docs"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# scripts/ のスクリプトを、テストからモジュールとして import する
+pythonpath = ["scripts"]
 addopts = ["-ra", "--import-mode=importlib", "--strict-markers", "--strict-config", "-W", "error"]
 
 [tool.ruff]
@@ -82,6 +84,7 @@ indent-style = "space"
 [tool.pyright]
 pythonVersion = "3.14"
 typeCheckingMode = "strict"
+extraPaths = ["src", "scripts"]
 reportExplicitAny = "error"
 reportAny = "error"
 enableTypeIgnoreComments = false
