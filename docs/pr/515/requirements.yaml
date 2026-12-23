@@ -1,0 +1,23 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 文書を画面で参照し、差分を確認する流れは変わらない。差分の強調の修正の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: リビジョンの差分で、内容が変わっていない画像とリンクを持つ箇所を強調しないようにする。操作の流れと、変わった箇所を強調する期待値は変わらない
+    depends_on: []
+docs:
+  - page: docs/library/LIB-155-9.yaml
+    new: false
+    change: v0.17.0 の表示変更（列幅の上限・印刷・図の <br> の改行）が 3 つの画面に与える影響の確認結果を記載する
+    status: todo
+scope_out:
+  - item: 文書の画面で、図のノードの幅が広がり、シーケンス図の参加者の枠が隣と重なる不具合の修正
+    reason: 要望に含まれない既存の不具合。原因は本文の全ての要素に指定した box-sizing で、v0.17.0 の表示変更とは別
+    plan: '#512'
+  - item: テストの入力値と、その設計書（MOD-155-146・MOD-479-1）に残る v0.16.0 の書き換え
+    reason: 一時フォルダのファイルや引数に指定する固定の入力値で、使用中のバージョンを指していない。書き換えても検証する内容が変わらず、バージョンの更新のたびに差分が増えるため対応しない
+    plan: none
