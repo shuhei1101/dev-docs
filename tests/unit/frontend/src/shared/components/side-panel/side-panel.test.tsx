@@ -1,11 +1,12 @@
-import { Tooltip } from "@mantine/core";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { MantineProvider, Tooltip } from "@mantine/core";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useRef } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { SidePanel } from "@/shared/components/side-panel/side-panel";
 import classes from "@/shared/components/side-panel/side-panel.module.css";
+import { theme } from "@/shared/styles/theme";
 import { renderWithTheme } from "@tests/helpers/render";
 
 /** 画面の幅が `min-width: 48em`（テーマの sm）以上かを決めた `matchMedia` の偽物 */
@@ -112,6 +113,32 @@ test("test_side_panel_when_closed", async () => {
   view.rerender(panel(false));
 
   await waitFor(() => expect(screen.getByRole("button", { name: "外部のボタン" })).toHaveFocus());
+});
+
+test("test_side_panel_when_focused_while_closing", async () => {
+  mockWidth(true);
+  // 閉じる途中のパネルが残るよう、動きを止めない Provider で描く
+  const panel = (opened: boolean) => (
+    <MantineProvider theme={theme}>
+      <button type="button">外部のボタン</button>
+      <SidePanel opened={opened} onClose={vi.fn()} title="コメント" size="md" narrowHeight="tall">
+        本文
+      </SidePanel>
+    </MantineProvider>
+  );
+  const view = render(panel(false));
+  const outside = screen.getByRole("button", { name: "外部のボタン" });
+  outside.focus();
+  view.rerender(panel(true));
+  const dialog = await screen.findByRole("dialog", { name: "コメント" });
+  const closeButton = await within(dialog).findByRole("button", { name: "閉じる" });
+
+  outside.blur();
+  view.rerender(panel(false));
+  expect(closeButton).toBeInTheDocument();
+  closeButton.focus();
+
+  expect(outside).toHaveFocus();
 });
 
 test("test_side_panel_when_escape_in_dialog", async () => {
