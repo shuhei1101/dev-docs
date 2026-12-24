@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
+import { CLOSE_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
 import { boxOf, viewportOf } from "./support/geometry";
 import { blankPdfPages, pdfLinks, pdfPageContents } from "./support/pdf";
 import type { Handler, Operation } from "./support/api-mock";
@@ -3505,6 +3506,51 @@ test.describe("レビュー中のパネル（文書の画面）", () => {
     await expect(panel).toBeVisible();
   });
 
+  /** 本文を修正し、レビュー中のパネルから説明を入力したコミットの確認を開く */
+  const openFilledCommit = async (page: Page) => {
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    await editInline(page, "説明", "修正後の説明");
+    await pendingButton(page, 1).click();
+    await page.getByRole("button", { name: "コミット", exact: true }).click();
+    const commitDialog = page.getByRole("dialog", { name: "コミットしますか?", exact: true });
+    const input = commitDialog.getByRole("textbox", { name: /^コミットの説明\s*必須$/ });
+    await expect(input).toBeFocused();
+    await input.fill("説明を修正する");
+    return { commitDialog, input };
+  };
+
+  for (const operation of CLOSE_OPERATIONS) {
+    // 入力済みのコミットの確認を閉じようとすると破棄の確認を出し、取り消すと説明とパネルを残す（正常系）
+    test(`commit_discard_cancel_on_doc_view_${operation}`, async ({ page }) => {
+      // 準備
+      const { commitDialog, input } = await openFilledCommit(page);
+      // 実行
+      await closeBy(commitDialog, operation);
+      // 検証
+      await expect(discardConfirm(page)).toContainText("入力したコミットの説明は保存されません。編集中の変更はそのまま残ります。");
+      await closeBy(discardConfirm(page), "escape");
+      await settle(page);
+      await expect(discardConfirm(page)).toHaveCount(0);
+      await expect(input).toHaveValue("説明を修正する");
+      await expect(focusedBefore(commitDialog, operation, input)).toBeFocused();
+      await expect(page.getByRole("dialog", { name: "レビュー中" })).toBeVisible();
+    });
+  }
+
+  // 「破棄して閉じる」でコミットの確認も閉じ、編集中の変更を残してコミットボタンへフォーカスを戻す（正常系）
+  test("commit_discard_confirm_on_doc_view", async ({ page }) => {
+    // 準備
+    const { commitDialog } = await openFilledCommit(page);
+    await closeBy(commitDialog, "outside");
+    // 実行
+    await discardConfirm(page).getByRole("button", { name: "破棄して閉じる" }).click();
+    // 検証
+    await expect(discardConfirm(page)).toHaveCount(0);
+    await expect(commitDialog).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "コミット", exact: true })).toBeFocused();
+    await expect(pendingButton(page, 1)).toBeVisible();
+  });
+
   // コミットした後は文書を再取得する（正常系）
   test("refetch_after_commit", async ({ page }) => {
     const env = await openEditable(page, `${RULE_URL}?edit=fields`);
@@ -3512,7 +3558,7 @@ test.describe("レビュー中のパネル（文書の画面）", () => {
     await pendingButton(page, 1).click();
     const before = env.documents();
     await page.getByRole("button", { name: "コミット" }).click();
-    const dialog = page.getByRole("dialog", { name: "コミットしますか？" });
+    const dialog = page.getByRole("dialog", { name: "コミットしますか?" });
     await dialog.getByRole("textbox", { name: "コミットの説明" }).fill("説明を修正する");
     await dialog.getByRole("button", { name: "コミット" }).click();
     await expect(page.getByText("develop にコミットしました（0a1b2c3）")).toBeVisible();

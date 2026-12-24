@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page, Route } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
+import { CLOSE_OPERATIONS, DISMISS_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
 import { boxOf } from "./support/geometry";
 import { expect, test } from "./support/test";
 
@@ -182,7 +183,7 @@ const editTag = async (page: Page, tags: string) => {
 /** レビュー中のパネルからコミットの確認を経てコミットする */
 const commitFromPanel = async (page: Page, message: string) => {
   await panel(page).getByRole("button", { name: /^(コミット|再試行)$/ }).click();
-  const dialog = page.getByRole("dialog", { name: "コミットしますか？" });
+  const dialog = page.getByRole("dialog", { name: "コミットしますか?" });
   await dialog.getByRole("textbox", { name: "コミットの説明" }).fill(message);
   await dialog.getByRole("button", { name: "コミット" }).click();
 };
@@ -553,14 +554,14 @@ test.describe("キャンセル", () => {
     });
   }
 
-  // コミットの確認はキャンセルか Esc で閉じ、送信せずにコミットボタンへフォーカスを戻す（正常系）
+  // 未入力のコミットの確認はキャンセルか Esc で閉じ、送信せずにコミットボタンへフォーカスを戻す（正常系）
   for (const how of ["button", "escape"] as const) {
     test(`cancel_commit_${how}`, async ({ page }) => {
       const api = await open(page);
       await editTag(page, "topic:b");
       await page.getByRole("button", { name: "レビュー中 1 件" }).click();
       await panel(page).getByRole("button", { name: "コミット" }).click();
-      const dialog = page.getByRole("dialog", { name: "コミットしますか？" });
+      const dialog = page.getByRole("dialog", { name: "コミットしますか?" });
       await expect(dialog).toBeVisible();
       if (how === "button") await dialog.getByRole("button", { name: "キャンセル" }).click();
       else await page.keyboard.press("Escape");
@@ -570,6 +571,145 @@ test.describe("キャンセル", () => {
       expect(api.commits).toHaveLength(0);
     });
   }
+});
+
+test.describe("コミットの確認のダイアログ", () => {
+  const commitDialog = (page: Page) => page.getByRole("dialog", { name: "コミットしますか?", exact: true });
+  const messageInput = (page: Page) => commitDialog(page).getByRole("textbox", { name: /^コミットの説明\s*必須$/ });
+  const commitButton = (page: Page) => panel(page).getByRole("button", { name: "コミット", exact: true });
+
+  /** タグを修正し、レビュー中のパネルからコミットの確認を開く */
+  const openCommit = async (page: Page) => {
+    await editTag(page, "topic:b");
+    await page.getByRole("button", { name: "レビュー中 1 件" }).click();
+    await commitButton(page).click();
+    await expect(commitDialog(page)).toBeVisible();
+  };
+
+  // 説明の入力欄は `必須` を表示し、空のまま初期フォーカスを持つ（正常系）
+  test("commit_message_initial", async ({ page }) => {
+    await open(page);
+    await openCommit(page);
+    await expect(commitDialog(page).getByRole("heading", { name: "コミットしますか?", exact: true })).toBeVisible();
+    await expect(messageInput(page)).toBeFocused();
+    await expect(messageInput(page)).toHaveValue("");
+  });
+
+  for (const operation of ["outside", "close_button"] as const) {
+    // 説明が空白のみなら未入力の扱いで、確認を挟まずに閉じてコミットボタンへフォーカスを戻す（正常系）
+    test(`commit_close_when_blank_${operation}`, async ({ page }) => {
+      // 準備
+      const api = await open(page);
+      await openCommit(page);
+      await messageInput(page).fill("  ");
+      // 実行
+      await closeBy(commitDialog(page), operation);
+      await settle(page);
+      // 検証
+      await expect(commitDialog(page)).toHaveCount(0);
+      await expect(discardConfirm(page)).toHaveCount(0);
+      await expect(commitButton(page)).toBeFocused();
+      expect(api.commits).toHaveLength(0);
+    });
+  }
+
+  for (const operation of CLOSE_OPERATIONS) {
+    // 入力済みで閉じようとすると破棄の確認を出し、取り消すと説明を残して元の要素へフォーカスを戻す（正常系）
+    test(`commit_discard_cancel_${operation}`, async ({ page }) => {
+      // 準備
+      await open(page);
+      await openCommit(page);
+      await messageInput(page).fill("タグを修正する");
+      // 実行
+      await closeBy(commitDialog(page), operation);
+      // 検証
+      const confirm = discardConfirm(page);
+      await expect(confirm).toContainText("入力したコミットの説明は保存されません。編集中の変更はそのまま残ります。");
+      await expect(confirm.getByRole("button", { name: "破棄して閉じる" })).toBeVisible();
+      await expect(confirm.getByRole("button", { name: "キャンセル" })).toBeFocused();
+      await closeBy(confirm, "cancel_button");
+      await expect(confirm).toHaveCount(0);
+      await expect(messageInput(page)).toHaveValue("タグを修正する");
+      await expect(focusedBefore(commitDialog(page), operation, messageInput(page))).toBeFocused();
+    });
+  }
+
+  for (const operation of DISMISS_OPERATIONS) {
+    // 破棄の確認を取り消した後に続けて Esc を押すと、確認を再び出し、レビュー中のパネルは閉じない（正常系）
+    test(`commit_discard_dismiss_${operation}`, async ({ page }) => {
+      // 準備
+      await open(page);
+      await openCommit(page);
+      await messageInput(page).fill("タグを修正する");
+      await closeBy(commitDialog(page), "escape");
+      await expect(discardConfirm(page)).toBeVisible();
+      // 実行
+      await closeBy(discardConfirm(page), operation);
+      await settle(page);
+      // 検証
+      await expect(discardConfirm(page)).toHaveCount(0);
+      await expect(messageInput(page)).toBeFocused();
+      await closeBy(commitDialog(page), "escape");
+      await expect(discardConfirm(page)).toBeVisible();
+      await settle(page);
+      await expect(commitDialog(page)).toBeVisible();
+      await expect(panel(page)).toBeVisible();
+    });
+  }
+
+  // 「破棄して閉じる」で 2 つとも閉じ、編集中の変更を残してコミットボタンへフォーカスを戻し、次は空から始める（正常系）
+  test("commit_discard_confirm", async ({ page }) => {
+    // 準備
+    const api = await open(page);
+    await openCommit(page);
+    await messageInput(page).fill("タグを修正する");
+    await closeBy(commitDialog(page), "cancel_button");
+    // 実行
+    await discardConfirm(page).getByRole("button", { name: "破棄して閉じる" }).click();
+    // 検証
+    await expect(discardConfirm(page)).toHaveCount(0);
+    await expect(commitDialog(page)).toHaveCount(0);
+    await expect(commitButton(page)).toBeFocused();
+    await expect(page.getByRole("button", { name: "レビュー中 1 件" })).toBeVisible();
+    expect(api.commits).toHaveLength(0);
+    await commitButton(page).click();
+    await expect(messageInput(page)).toHaveValue("");
+  });
+
+  // コミットが失敗した後に開き直しても、説明を空から始める（異常系）
+  test("commit_message_empty_after_failure", async ({ page }) => {
+    // 準備
+    await open(page, {
+      commit: () => problem(422, { title: "EditsRejectedError", detail: "検査に合格しませんでした", errors: [] }) as CommitReply,
+    });
+    await openCommit(page);
+    await messageInput(page).fill("タグを修正する");
+    await commitDialog(page).getByRole("button", { name: "コミット", exact: true }).click();
+    // 実行
+    await panel(page).getByRole("button", { name: "再試行" }).click();
+    // 検証
+    await expect(messageInput(page)).toHaveValue("");
+  });
+
+  // 破棄の確認を開いたままブラウザの戻るを押すと、画面と一緒に確認も閉じる（正常系）
+  test("commit_discard_closed_on_back", async ({ page }) => {
+    // 準備（文書の画面からメタデータの画面へ移り、戻る先を文書の画面にする）
+    await open(page, { url: `/${SOURCE}/_metadata?tab=tags` });
+    await page.getByRole("link", { name: "docs/note/n1.yaml" }).click();
+    await expect(page).toHaveURL(new RegExp(`/${SOURCE}/docs/note/n1\\.yaml`));
+    await page.getByRole("banner").getByRole("link", { name: "メタデータ", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${SOURCE} のメタデータ`);
+    await openCommit(page);
+    await messageInput(page).fill("タグを修正する");
+    await closeBy(commitDialog(page), "escape");
+    await expect(discardConfirm(page)).toBeVisible();
+    // 実行
+    await page.goBack();
+    // 検証
+    await expect(page).toHaveURL(new RegExp(`/${SOURCE}/docs/note/n1\\.yaml`));
+    await expect(discardConfirm(page)).toHaveCount(0);
+    await expect(commitDialog(page)).toHaveCount(0);
+  });
 });
 
 test.describe("project-index から受け取れない", () => {

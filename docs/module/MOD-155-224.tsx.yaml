@@ -41,7 +41,7 @@ components:
         initial: 'false'
         description: コミットの確認のダイアログ
         notes: '`useState`'
-    description: 共通の横のパネル（`SidePanel`、`size="sm"`・`narrowHeight="short"`）で開く。狭い幅は高さを画面の高さの 25% 以内にし、見出しと差分確認・コミットのボタンの行（`footer`）を上下に残して、その間の説明の文・結果・変更の一覧を縦にスクロールさせる。見出しとボタンの行だけで 25dvh に収まらない高さ（`pending-panel.module.css` の `body` の `@media (height <= 24rem)`）では、パネル全体を縦にスクロールさせる。広い幅は右にし、ボタンの行は本文の末尾に並べる。差分確認・コミットは編集中の変更の直コミットを呼ぶ。失敗の Problem Details の `errors[].key` で変更ごとに理由を出し、コミットのボタンを `再試行` にする。`title` が `BaseCommitUnusableError` のときはボタンを `最新の内容で続ける` にし、押すと最新の内容で続けるを呼び、取り消した変更があれば `outcome` を取り消した変更の一覧に、無ければ `null` にする。コミットが `conflict` を持つ 200 を返却したときは、送信した変更を `edits` に記録して衝突の結果（Mantine の `Alert`、`role="status"`）を出し、差分確認が `conflict` を返却したときは差分確認の衝突の注意と `reasons[].key` の変更の下の理由を出す。説明の文は変更が 1 件以上のときだけ出す。本文の変更の行は `label` と、`string`・`enum` の値は `{変更前} → {変更後}`、`markdown`・`table`・`@file` は `差分確認で表示します` を出し、行を押すと `onLocate` を呼ぶ。行の取り消しは Mantine の `ActionIcon`（lucide-react の `Undo2`、`Tooltip` の `元に戻す`）。コミットの確認は Mantine の `Modal` で、コミットの説明（`Textarea`、必須・200 文字）を入力する
+    description: 共通の横のパネル（`SidePanel`、`size="sm"`・`narrowHeight="short"`）で開く。狭い幅は高さを画面の高さの 25% 以内にし、見出しと差分確認・コミットのボタンの行（`footer`）を上下に残して、その間の説明の文・結果・変更の一覧を縦にスクロールさせる。見出しとボタンの行だけで 25dvh に収まらない高さ（`pending-panel.module.css` の `body` の `@media (height <= 24rem)`）では、パネル全体を縦にスクロールさせる。広い幅は右にし、ボタンの行は本文の末尾に並べる。差分確認・コミットは編集中の変更の直コミットを呼ぶ。失敗の Problem Details の `errors[].key` で変更ごとに理由を出し、コミットのボタンを `再試行` にする。`title` が `BaseCommitUnusableError` のときはボタンを `最新の内容で続ける` にし、押すと最新の内容で続けるを呼び、取り消した変更があれば `outcome` を取り消した変更の一覧に、無ければ `null` にする。コミットが `conflict` を持つ 200 を返却したときは、送信した変更を `edits` に記録して衝突の結果（Mantine の `Alert`、`role="status"`）を出し、差分確認が `conflict` を返却したときは差分確認の衝突の注意と `reasons[].key` の変更の下の理由を出す。説明の文は変更が 1 件以上のときだけ出す。本文の変更の行は `label` と、`string`・`enum` の値は `{変更前} → {変更後}`、`markdown`・`table`・`@file` は `差分確認で表示します` を出し、行を押すと `onLocate` を呼ぶ。行の取り消しは Mantine の `ActionIcon`（lucide-react の `Undo2`、`Tooltip` の `元に戻す`）。コミットの確認は `CommitConfirm` で出す
     unit_tests:
       - name: test_pending_panel_when_dry_run
         case: 正常
@@ -107,6 +107,88 @@ components:
         condition: タグの変更と `summary`・`@file` の本文の変更の 3 件で、`summary` の行を押す
         mock: なし
         expected: 3 行が並び、`summary` の行に `{変更前} → {変更後}`、`@file` の行に `差分確認で表示します` が出て、`onLocate` が `summary` の変更で呼ばれる
+  - name: CommitConfirm
+    title: コミットの確認のダイアログ
+    kind: コンポーネント
+    container: shared/components/pending-panel/pending-panel.tsx
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    role: 部品
+    summary: Mantine の `Modal` で、コミットの説明（`Textarea`、必須・200 文字）を入力してコミットを確定する
+    props:
+      - name: open
+        type: boolean
+        required: true
+        description: 開いているか
+      - name: source
+        type: string
+        required: true
+        description: 配信元の ID
+      - name: branch
+        type: string
+        required: true
+        description: コミット先のブランチの表示
+      - name: count
+        type: number
+        required: true
+        description: コミットする変更の件数
+      - name: busy
+        type: boolean
+        required: true
+        description: 差分確認・コミットの応答を待っているか
+      - name: onOpenChange
+        type: '(open: boolean) => void'
+        required: true
+        description: 開閉
+      - name: onCommit
+        type: '(message: string) => void'
+        required: true
+        description: コミットの確定
+    state:
+      - name: message
+        type: string
+        initial: "''"
+        description: コミットの説明
+        notes: '`useState`'
+    description: コミットの説明のラベルは `FieldLabel`（`required`）で出し、`data-autofocus` で初期フォーカスを配置する。閉じる処理とコミットの確定のどちらでも `message` を空に戻し、開くたびに空から始める
+    unit_tests:
+      - name: test_commit_confirm
+        case: 正常
+        summary: 入力欄の初期の状態
+        condition: コミットの確認のダイアログを開く
+        mock: なし
+        expected: タイトルが `コミットしますか?` で、コミットの説明の入力欄が空でフォーカスを持ち、読み上げ名に `必須` が入る
+      - name: test_commit_confirm_when_outside_click
+        case: 正常
+        summary: 未入力なら外側のクリックで閉じる
+        condition: 説明が空の場合と空白のみの場合に、外側をクリックする
+        mock: なし
+        expected: 確認のダイアログを出さずに閉じる
+      - name: test_commit_confirm_when_discard_cancelled
+        case: 正常
+        summary: 入力済みなら破棄を確認し、取り消すと入力が残る
+        condition: 説明を入力し、外側のクリック・Esc・右上の閉じるボタン・`キャンセル` のそれぞれで閉じようとして、破棄の確認の `キャンセル` を押す
+        mock: なし
+        expected: どの操作でも破棄の確認が画面設計の文面で出て、取り消した後はコミットの確認が開いたままで説明が残る
+      - name: test_commit_confirm_when_reopened
+        case: 正常
+        summary: 開くたびに説明を空から始める
+        condition: 説明を入力し、`破棄して閉じる` で閉じた場合と、コミットが 422 で失敗した場合のそれぞれで、再度開く
+        mock: MSW のハンドラ（422）
+        expected: どちらも説明が空で、編集中の変更が 2 件残る
+      - name: test_commit_confirm_when_discard_confirmed
+        case: 正常
+        summary: 破棄を確定すると、フォーカスがコミットボタンへ戻る
+        condition: 説明を入力して外側をクリックし、`破棄して閉じる` を押す
+        mock: なし
+        expected: 2 つのダイアログが閉じ、パネルのコミットボタンにフォーカスがある
+      - name: test_commit_confirm_when_unmounted
+        case: 正常
+        summary: 画面を移ると破棄の確認も閉じる
+        condition: 破棄の確認を開いたまま、パネルを描画から除く
+        mock: なし
+        expected: 破棄の確認が残らない
+    notes:
+      閉じ方: '外側のクリック・Esc・右上の閉じるボタン（`Modal` の `onClose`）と `キャンセル` は、全て `useDiscardGuard` の `requestClose` を呼ぶ。`dirty` は `message` に空白以外の文字があるか、`discard` は画面設計の『破棄の確認のダイアログ』の文面（`destructive: true`）にする。確定と同時に閉じるため、応答を待つ間の閉じ方は持たない'
 refs:
   - to: SCR-155-4
     type: requires

@@ -85,7 +85,9 @@ export const SourceDeleteDialog = ({
       opened={open}
       onClose={() => onOpenChange(false)}
       title={`${target.name} を削除しますか?`}
-      closeOnClickOutside={false}
+      // 応答を待つ間は閉じない
+      closeOnClickOutside={!save.isPending}
+      closeOnEscape={!save.isPending}
       withCloseButton={false}
     >
       <Stack gap="md">

@@ -4,8 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeEach, expect, test, vi } from "vitest";
 
+import { ConfirmDialogProvider } from "@/shared/components/confirm-dialog";
 import { PendingPanel } from "@/shared/components/pending-panel/pending-panel";
 import { type PendingEdit, usePendingEditsStore } from "@/shared/stores/pending-edits-store";
+import { clickOutside, nextTask, waitForClosed } from "@tests/helpers/dialog";
 import { PROBLEM_HEADERS, metadataResponse, problem } from "@tests/helpers/fixtures";
 import { server } from "@tests/helpers/msw-server";
 import { createTestQueryClient, renderWithTheme } from "@tests/helpers/render";
@@ -23,12 +25,21 @@ const edit = (docId: string): PendingEdit => ({
   label: `タグ: ${docId}`,
 });
 
-const renderPanel = () =>
-  renderWithTheme(
-    <QueryClientProvider client={createTestQueryClient()}>
-      <PendingPanel source="sample" branch="develop" open onOpenChange={() => {}} onLocate={() => {}} />
-    </QueryClientProvider>,
+const panel = (onLocate: (edit: PendingEdit) => void = () => {}) => (
+  <PendingPanel source="sample" branch="develop" open onOpenChange={() => {}} onLocate={onLocate} />
+);
+
+/** 画面と同じく、パネルの外側に確認のダイアログの Provider を配置する。`show(false)` はパネルを描画から除く */
+const renderPanel = (onLocate?: (edit: PendingEdit) => void) => {
+  const client = createTestQueryClient();
+  const ui = (shown: boolean) => (
+    <QueryClientProvider client={client}>
+      <ConfirmDialogProvider>{shown && panel(onLocate)}</ConfirmDialogProvider>
+    </QueryClientProvider>
   );
+  const view = renderWithTheme(ui(true));
+  return { show: (shown: boolean) => { view.rerender(ui(shown)); } };
+};
 
 beforeEach(() => {
   usePendingEditsStore.setState({
@@ -74,8 +85,8 @@ test("test_pending_panel_when_rejected", async () => {
   renderPanel();
 
   await userEvent.click(screen.getByRole("button", { name: "コミット" }));
-  const dialog = await screen.findByRole("dialog", { name: "コミットしますか？" });
-  await userEvent.type(within(dialog).getByRole("textbox", { name: "コミットの説明" }), "タグを修正する");
+  const dialog = await screen.findByRole("dialog", { name: "コミットしますか?" });
+  await userEvent.type(within(dialog).getByRole("textbox", { name: /^コミットの説明/ }), "タグを修正する");
   await userEvent.click(within(dialog).getByRole("button", { name: "コミット" }));
 
   expect(await screen.findByText("tags: 使用できないタグです")).toBeInTheDocument();
@@ -89,7 +100,7 @@ test("test_pending_panel_when_message_empty", async () => {
   renderPanel();
 
   await userEvent.click(screen.getByRole("button", { name: "コミット" }));
-  const dialog = await screen.findByRole("dialog", { name: "コミットしますか？" });
+  const dialog = await screen.findByRole("dialog", { name: "コミットしますか?" });
   const confirm = within(dialog).getByRole("button", { name: "コミット" });
   await userEvent.click(confirm);
 
@@ -113,8 +124,8 @@ const conflicted = (script: Record<string, unknown> | null) => ({
 
 const commitWith = async (message = "タグを修正する") => {
   await userEvent.click(screen.getByRole("button", { name: "コミット" }));
-  const dialog = await screen.findByRole("dialog", { name: "コミットしますか？" });
-  await userEvent.type(within(dialog).getByRole("textbox", { name: "コミットの説明" }), message);
+  const dialog = await screen.findByRole("dialog", { name: "コミットしますか?" });
+  await userEvent.type(within(dialog).getByRole("textbox", { name: /^コミットの説明/ }), message);
   await userEvent.click(within(dialog).getByRole("button", { name: "コミット" }));
 };
 
@@ -257,11 +268,7 @@ test("test_pending_panel_when_body", async () => {
     bySource: { sample: [edit("n1"), body("summary", "概要", "修正後の概要"), body("@file", "title: n1\n", "title: n2\n")] },
     baseCommitBySource: { sample: "aaa1111" },
   });
-  renderWithTheme(
-    <QueryClientProvider client={createTestQueryClient()}>
-      <PendingPanel source="sample" branch="develop" open onOpenChange={() => {}} onLocate={onLocate} />
-    </QueryClientProvider>,
-  );
+  renderPanel(onLocate);
 
   await userEvent.click(screen.getByText("summary（notes/n1.yaml）"));
 
@@ -269,4 +276,110 @@ test("test_pending_panel_when_body", async () => {
   expect(screen.getByText("差分確認で表示します")).toBeInTheDocument();
   expect(screen.getByText("タグ: n1")).toBeInTheDocument();
   expect(onLocate).toHaveBeenCalledWith(expect.objectContaining({ key: "body:n1:summary" }));
+});
+
+const COMMIT_TITLE = "コミットしますか?";
+const DISCARD_TITLE = "入力した内容を破棄して閉じますか?";
+
+const openCommitConfirm = async (name = "コミット") => {
+  await userEvent.click(screen.getByRole("button", { name }));
+  return screen.findByRole("dialog", { name: COMMIT_TITLE });
+};
+
+const messageInput = (dialog: HTMLElement) => within(dialog).getByRole("textbox", { name: /^コミットの説明/ });
+
+test("test_commit_confirm", async () => {
+  renderPanel();
+
+  const dialog = await openCommitConfirm();
+
+  const input = within(dialog).getByRole("textbox", { name: /^コミットの説明\s*必須$/ });
+  expect(input).toHaveValue("");
+  await waitFor(() => expect(input).toHaveFocus());
+});
+
+test("test_commit_confirm_when_outside_click", async () => {
+  renderPanel();
+
+  for (const message of ["", "  "]) {
+    const dialog = await openCommitConfirm();
+    if (message !== "") await userEvent.type(messageInput(dialog), message);
+    await clickOutside(dialog);
+    await waitForClosed(COMMIT_TITLE);
+    await nextTask();
+    expect(screen.queryByRole("dialog", { name: DISCARD_TITLE })).not.toBeInTheDocument();
+  }
+});
+
+test("test_commit_confirm_when_discard_cancelled", async () => {
+  renderPanel();
+  const dialog = await openCommitConfirm();
+  await userEvent.type(messageInput(dialog), "タグを修正する");
+  const operations = [
+    () => clickOutside(dialog),
+    () => userEvent.keyboard("{Escape}"),
+    () => userEvent.click(within(dialog).getByRole("button", { name: "閉じる" })),
+    () => userEvent.click(within(dialog).getByRole("button", { name: "キャンセル" })),
+  ];
+
+  for (const operate of operations) {
+    await operate();
+    const confirm = await screen.findByRole("dialog", { name: DISCARD_TITLE });
+    expect(confirm).toHaveTextContent("入力したコミットの説明は保存されません。編集中の変更はそのまま残ります。");
+    expect(within(confirm).getByRole("button", { name: "破棄して閉じる" })).toBeInTheDocument();
+    await userEvent.click(within(confirm).getByRole("button", { name: "キャンセル" }));
+    await waitForClosed(DISCARD_TITLE);
+    expect(messageInput(screen.getByRole("dialog", { name: COMMIT_TITLE }))).toHaveValue("タグを修正する");
+  }
+});
+
+/** 説明を入力してから外側をクリックし、破棄の確認を開く */
+const openDiscardConfirm = async () => {
+  const dialog = await openCommitConfirm();
+  await userEvent.type(messageInput(dialog), "タグを修正する");
+  await clickOutside(dialog);
+  return screen.findByRole("dialog", { name: DISCARD_TITLE });
+};
+
+test("test_commit_confirm_when_reopened", async () => {
+  server.use(
+    http.post("/_api/sources/sample/commits", () =>
+      HttpResponse.json(problem(422, { title: "検査に合格しませんでした" }), { status: 422, headers: PROBLEM_HEADERS }),
+    ),
+  );
+  renderPanel();
+
+  // 破棄して閉じた場合
+  await openDiscardConfirm();
+  await userEvent.click(screen.getByRole("button", { name: "破棄して閉じる" }));
+  await waitForClosed(COMMIT_TITLE);
+  const reopened = await openCommitConfirm();
+  expect(messageInput(reopened)).toHaveValue("");
+
+  // コミットが失敗した場合
+  await userEvent.type(messageInput(reopened), "タグを修正する");
+  await userEvent.click(within(reopened).getByRole("button", { name: "コミット" }));
+  await screen.findByRole("button", { name: "再試行" });
+  expect(messageInput(await openCommitConfirm("再試行"))).toHaveValue("");
+  expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
+});
+
+test("test_commit_confirm_when_discard_confirmed", async () => {
+  renderPanel();
+  await openDiscardConfirm();
+
+  await userEvent.click(screen.getByRole("button", { name: "破棄して閉じる" }));
+
+  await waitForClosed(DISCARD_TITLE);
+  await waitForClosed(COMMIT_TITLE);
+  await waitFor(() => expect(screen.getByRole("button", { name: "コミット" })).toHaveFocus());
+});
+
+test("test_commit_confirm_when_unmounted", async () => {
+  const { show } = renderPanel();
+  await openDiscardConfirm();
+
+  show(false);
+
+  await waitForClosed(DISCARD_TITLE);
 });

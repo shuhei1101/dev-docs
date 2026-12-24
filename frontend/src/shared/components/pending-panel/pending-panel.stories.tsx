@@ -171,7 +171,7 @@ export const Conflict: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement.ownerDocument.body);
     await userEvent.click(await canvas.findByRole("button", { name: "コミット" }));
-    await userEvent.type(await canvas.findByRole("textbox", { name: "コミットの説明" }), "概要を修正する");
+    await userEvent.type(await canvas.findByRole("textbox", { name: /^コミットの説明/ }), "概要を修正する");
     const dialog = await canvas.findByRole("dialog", { name: /コミット/ });
     await userEvent.click(within(dialog).getByRole("button", { name: "コミット" }));
   },
