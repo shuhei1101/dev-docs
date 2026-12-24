@@ -2,7 +2,7 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 
 import type { AliasItem } from "@/shared/api/generated/model";
 import { logger } from "@/shared/lib/logger";
-import { requestMdmark, useMdmarkLoadError } from "@/shared/stores/mdmark-load-store";
+import { onMdmarkRecovered, requestMdmark, useMdmarkLoadError } from "@/shared/stores/mdmark-load-store";
 
 import diagramKinds from "../../../../../../src/dev_docs/features/convert/diagram_kinds.json";
 
@@ -143,11 +143,17 @@ export const useMdmark = (
   useEffect(() => {
     let cancelled = false;
     let handle: MdmarkHandle | null = null;
-    (requestMdmark() as Promise<MdmarkMountModule | null>)
-      .then((module) => {
+    let stopWaiting = () => {};
+    const draw = async () => {
+      try {
+        const module = (await requestMdmark()) as MdmarkMountModule | null;
         const element = ref.current;
-        // 読み込みの失敗は loadError が持つ
-        if (module === null || cancelled || element === null) return;
+        if (cancelled || element === null) return;
+        if (module === null) {
+          // 読み込みの失敗は loadError が持つ。別の部品が再取得に成功したら描く
+          stopWaiting = onMdmarkRecovered(() => void draw());
+          return;
+        }
         const { aliases = [], ...rest } = latest.current;
         const baseMarkdown = rest.baseMarkdown ?? null;
         rendered.current = { markdown: rest.markdown, baseMarkdown };
@@ -173,14 +179,16 @@ export const useMdmark = (
           error: null,
           docId: latest.current.docId,
         });
-      })
-      .catch((error: unknown) => {
+      } catch (error) {
         if (cancelled) return;
         logger.error("mdmark_mount_failed", { error });
         setState({ handle: null, ready: false, error, docId: null });
-      });
+      }
+    };
+    void draw();
     return () => {
       cancelled = true;
+      stopWaiting();
       handle?.destroy();
     };
   }, [options.docId, ref]);

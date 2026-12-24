@@ -30,6 +30,20 @@ export const requestMdmark = async (): Promise<MdmarkModule | null> => {
 /** mdmark の読み込みの失敗を購読する（読み込みは始めない） */
 export const useMdmarkLoadError = (): unknown => useMdmarkLoadStore((state) => state.error);
 
+/** 読み込みの失敗が解消したときに、`listener` を 1 回だけ呼ぶ。失敗していなければすぐに呼ぶ。戻り値で解除する */
+export const onMdmarkRecovered = (listener: () => void): (() => void) => {
+  if (useMdmarkLoadStore.getState().error === null) {
+    listener();
+    return () => {};
+  }
+  const unsubscribe = useMdmarkLoadStore.subscribe((state) => {
+    if (state.error !== null) return;
+    unsubscribe();
+    listener();
+  });
+  return unsubscribe;
+};
+
 /** 描き始めたときと `retryKey` が変わったときに mdmark の読み込みを要求し、読み込みの失敗を返却する */
 export const useMdmarkLoad = (retryKey = ""): unknown => {
   useEffect(() => {
