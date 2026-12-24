@@ -68,7 +68,7 @@ functions:
         summary: 対象でない移動は確認しない
         condition: '`active` が `true` で `navigation` と、`false` を返却する `leaves` を指定し、別のルートへ移る'
         mock: ブラウザの履歴のルーター
-        expected: '`leaves` が移動先のパスを受け、確認のダイアログを出さずに移る'
+        expected: '`leaves` が移動先の search を受け、確認のダイアログを出さずに移る'
       - name: test_use_leave_guard_when_stayed
         case: 正常
         summary: 取りやめた後の処理を呼ぶ
@@ -90,11 +90,12 @@ data_models:
     role: 型
     summary: 画面の中の移動の移動先（`useBlocker` の `next` のうち、判定に使用する値）
     properties:
-      - name: pathname
-        type: string
-        description: 移動先のパス
       - name: search
         type: Record<string, unknown>
         description: 移動先の search パラメータ
 notes:
   複数の箇所での使用: 1 つの画面で複数の部品が呼んでもよい。タブを閉じる・再読み込みの警告は、`active` のものが 1 つでもあれば、ブラウザが 1 回のみ出す
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 型 `LeaveTarget` | 移動先・`next`・`search`・`ShouldBlockFn`・`Location` | `@tanstack/react-router` の `ShouldBlockFn` の引数の `next`、`search.ts` の `DocViewSearch`（文書の画面の search） | 別途新規作成。`next` は登録した全てのルートの型の union で、`panel` など一部のルートのみが持つキーを、ルートごとに絞らずに参照すると型の誤りになる（`tsc` で確認済み）。`next` は `LeaveTarget` に代入できるため、判定に使用する `search` のみを持つ型で受ける。`DocViewSearch` は 1 つの画面の型で、ほかの画面への移動を表せない |

@@ -126,9 +126,9 @@ components:
       - name: test_comment_panel_when_edit_discard_confirmed
         case: 正常
         summary: 破棄を確定すると操作を続ける
-        condition: 修正欄の内容を変え、別のコメントの `mdmark-comment-edit-request` と、修正中のコメントの `mdmark-comment-delete` のそれぞれの後に `破棄` を押す
+        condition: 修正欄の内容を変え、`キャンセル`・修正欄の Esc・別のコメントの `mdmark-comment-edit-request`・修正中のコメントの `mdmark-comment-delete` のそれぞれの後に `破棄` を押す
         mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`@/shared/lib/toast` の `toast`
-        expected: 修正の要求の後は修正欄が別のコメントの本文になり、削除の後は修正欄が消えてコメントが 1 件減る
+        expected: '`キャンセル` と Esc の後は修正欄が消えて元の本文が出て、修正の要求の後は修正欄が別のコメントの本文になり、削除の後は修正欄が消えてコメントが 1 件減る'
       - name: test_comment_panel_when_edit_reverted
         case: 正常
         summary: 元の本文に戻すと変更が無い扱いに戻る

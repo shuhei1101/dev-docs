@@ -40,7 +40,7 @@ functions:
       description: キャンセル・外側のクリック・Esc と、閉じる前に別の確認が開いた場合・呼び出した部品が描画から除かれた場合は false
     process: |-
       1. ConfirmDialogProvider の文脈を参照する（無ければ例外を送信する）
-      2. 返却する関数は Promise を返却し、次のタスク（`setTimeout`）で `modals.openConfirmModal` を呼んで開く（`flushSync` で同期に反映する）。既に開いている確認があれば、次の確認を開いた後に、前の確認を `modals.close` で閉じて Promise を `false` で解決する
+      2. 返却する関数は Promise を返却し、次のタスク（`setTimeout`）で `isOpen` を `true` にし、`modals.openConfirmModal` を呼んで開く（`flushSync` で同期に反映する）。既に開いている確認があれば、次の確認を開いた後に、前の確認を `modals.close` で閉じて Promise を `false` で解決する
       3. ダイアログを閉じる操作（`onConfirm`・`onCancel`・`onClose`）を受けたら、次のタスクで `isOpen` を `false` にして `modals.close` で閉じ、同じタスクの中で Promise を結果で解決する（結果を受けて閉じる下のダイアログと同じ描画で閉じさせるため）。その間に別の確認へ置き換わっていれば何もしない
       4. 呼び出した部品が描画から除かれたら（`useEffect` の後始末）、その部品が開いた確認を `false` で解決して閉じる。次のタスクで開く予定の確認も `false` で解決して開かない。開いた部品は `useId` の値（`owner`）で識別し、ほかの部品が開いた確認は閉じない
     unit_tests:
@@ -142,5 +142,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `useIsConfirmDialogOpen` | 確認・開いている・重なり・`Modal.Stack`・`stackId`・`open` | Mantine の `Modal.Stack` | 別途新規作成。`Modal.Stack` は一番上のダイアログのみが Esc を受けるが、下のダイアログを隠すため、画面設計の「配信元のダイアログの上に重ねる」表示にならない |
-  ModalsProviderで補う動作: '`ModalsProvider` は開いた確認を配列に追加するのみで、別の確認を開いても前の確認を閉じず、結果も返却しない。確認の結果・置き換え・開いた部品が除かれた場合の後始末は、この Provider が持つ。前の確認を閉じる前に次の確認を開くのは、ダイアログが一度閉じて、フォーカスの戻り先が変わることを防ぐため。`openConfirmModal` には `closeOnConfirm`・`closeOnCancel`・`withCloseButton` を `false` で指定する。外側のクリックと Esc は `onCancel` を呼ばず `onClose` のみを呼ぶため、`onClose` でも `false` にする'
+  ModalsProviderで補う動作: '`ModalsProvider` は開いた確認を配列に追加するのみで、別の確認を開いても前の確認を閉じず、結果も返却しない。確認の結果・置き換え・開いた部品が除かれた場合の後始末は、この Provider が持つ。前の確認を閉じる前に次の確認を開くのは、ダイアログが一度閉じて、フォーカスの戻り先が変わることを防ぐため。`openConfirmModal` には `closeOnConfirm`・`closeOnCancel`・`withCloseButton` を `false` で指定する。`confirmProps` には `variant: "filled"` を指定し、`destructive` の場合は `color: "red"` を加える（テーマの `Button` の既定は `variant: "default"` で、`color` のみでは赤にならない）。外側のクリックと Esc は `onCancel` を呼ばず `onClose` のみを呼ぶため、`onClose` でも `false` にする'
   引数の名前: '`ConfirmRequest` の項目は、knowledge の規約『確認ダイアログ』の Options に合わせる。`confirmText` は、確定のボタンを操作の名前にする規約『入力と文言』に従い、省略できないようにする'

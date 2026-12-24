@@ -76,6 +76,7 @@ notes:
     | --- | --- | --- | --- |
     | `theme`・`cssVariablesResolver` | `createTheme`・テーマ・トークン・`@theme` | `index.css`（MOD-155-50）の Tailwind の `@theme inline` と色のトークン（この PR で除く） | 別に新規作成する。Mantine のテーマは TypeScript の `createTheme` で 1 つだけ持つ（規約『Mantine のスタイル』の `theme-01`） |
     | 定数 `NO_TRANSITION`・`CLOSE_BUTTON_PROPS`・`HEADER_NOT_LANDMARK` | `transitionProps`・`aria-label`・`閉じる` | 無い | 新規作成する。複数の部品の既定で同じ値を使用するため定数にする |
+    | CSS 変数 `--mantine-color-alert-anchor` | `anchor`・リンクの色・`blue-9`・`Alert` | Mantine の `--mantine-color-anchor`（画面全体のリンクの色）・`--mantine-color-blue-9` | 別に新規作成する。`--mantine-color-anchor` の値を変えるとアラート以外のリンクも変わる。`Alert` の `styles` は明暗ごとの値を持てないため、明暗ごとの値を持つ変数を `cssVariablesResolver` に追加する（規約『Mantine のスタイル』の `theme-01`） |
     | CSS 変数 `--mantine-topbar-height` | `48px`・`rem(48`・`topbar-height`・トップバーの高さ | `topbar.module.css`（MOD-427-35）の `height: rem(48px)` と `side-panel.module.css`（MOD-427-33）の `top: rem(48px)` に同じ値を別々に記載 | 既存を広げる。`cssVariablesResolver` の `variables` に追加し、トップバー・横のパネル・メタデータの画面・設定画面がこの変数を参照する（規約『Mantine のスタイル』の `theme-01`） |
   アラートの中のリンクの色: '`Alert` の背景は淡い色のため、`primaryShade` の濃さのリンクは、ライトで 4.5:1 に届かない（青で 4.07:1、赤で 4.15:1）。ライトのみ 1 段濃い `blue-9` にすると、青で 4.93:1、赤で 5.03:1 になる。ダークは青（5.28:1）と赤（5.08:1）で満たすため、通常のリンクの色のままにする。緑の `Alert` はダークで 4.45:1 になるが、リンクを持たない。緑の `Alert` にリンクを追加する場合は、ダークの値も見直す'
 tags:
