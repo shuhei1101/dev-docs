@@ -28,7 +28,7 @@ export const MdmarkLoadFailedAlert = ({
       <Text size="sm" className={classes["cause"]}>
         {`原因: ${error instanceof Error ? error.message : String(error)}`}
       </Text>
-      <Button onClick={onReload}>再読み込み</Button>
+      <Button className={classes["reload"]} onClick={onReload}>再読み込み</Button>
     </Stack>
   </Alert>
 );
