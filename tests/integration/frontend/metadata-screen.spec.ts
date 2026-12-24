@@ -697,7 +697,7 @@ test.describe("コミットの確認のダイアログ", () => {
     await open(page, { url: `/${SOURCE}/_metadata?tab=tags` });
     await page.getByRole("link", { name: "docs/note/n1.yaml" }).click();
     await expect(page).toHaveURL(new RegExp(`/${SOURCE}/docs/note/n1\\.yaml`));
-    await page.getByRole("banner").getByRole("button", { name: "メタデータ", exact: true }).click();
+    await page.getByRole("banner").getByRole("link", { name: "メタデータ", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${SOURCE} のメタデータ`);
     await openCommit(page);
     await messageInput(page).fill("タグを修正する");
