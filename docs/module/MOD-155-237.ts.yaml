@@ -21,12 +21,23 @@ functions:
         required: false
         passing: keyword
         description: 画面の中の移動（リンク・ブラウザの戻る・進む）も止めるときの確認のダイアログの文面（`useConfirmDialog` の引数）。省くとタブを閉じる・再読み込みだけを警告する
+      - name: leaves
+        type: '((next: LeaveTarget) => boolean) | undefined'
+        required: false
+        passing: keyword
+        description: 確認の対象にする移動か。省くと、画面の中の全ての移動を対象にする
+      - name: onStay
+        type: '((from: Element | null) => void) | undefined'
+        required: false
+        passing: keyword
+        description: 移動を取りやめた後に呼ぶ処理。`from` は、移動しようとした時点でフォーカスしていた要素
     returns:
       type: void
       description: 何も返却しない
     process: |-
       1. `useBlocker` の `enableBeforeUnload` に `() => active` を指定し、タブを閉じる・再読み込みの前にブラウザの確認を出させる（`window` の `beforeunload` は自分で登録しない）
-      2. `shouldBlockFn` は、`active` で `navigation` があれば `useConfirmDialog` を `navigation` で開き、確定されなければ `true`（移動を止める）を返却する。それ以外は `false`
+      2. `shouldBlockFn` は、`active` で `navigation` があり、`leaves` が `true` を返却する移動なら、`document.activeElement` を控えてから `useConfirmDialog` を `navigation` で開く。それ以外は `false` を返却する
+      3. 確定されなければ、控えた要素を `onStay` に指定して呼び、`true`（移動を止める）を返却する。確定されれば `false` を返却する
     unit_tests:
       - name: test_use_leave_guard_when_active
         case: 正常
@@ -52,6 +63,18 @@ functions:
         condition: 同じ状態で確認のダイアログの確定を押す
         mock: ブラウザの履歴のルーター
         expected: 別のルートへ移る
+      - name: test_use_leave_guard_when_not_leaving
+        case: 正常
+        summary: 対象でない移動は確認しない
+        condition: '`active` が `true` で `navigation` と、`false` を返却する `leaves` を指定し、別のルートへ移る'
+        mock: ブラウザの履歴のルーター
+        expected: '`leaves` が移動先のパスを受け、確認のダイアログを出さずに移る'
+      - name: test_use_leave_guard_when_stayed
+        case: 正常
+        summary: 取りやめた後の処理を呼ぶ
+        condition: '`onStay` を指定し、リンクを押して確認のダイアログの `キャンセル` を押す'
+        mock: ブラウザの履歴のルーター
+        expected: '`onStay` が、リンクの要素で 1 回呼ばれる'
 tags:
   - name: topic:画面
     main: true
@@ -59,3 +82,19 @@ tags:
   - name: topic:編集
 test_files:
   - tests/unit/frontend/src/shared/hooks/use-leave-guard.test.tsx
+data_models:
+  - name: LeaveTarget
+    title: 移動先
+    container: shared/hooks/use-leave-guard.ts
+    usecase: 共通
+    role: 型
+    summary: 画面の中の移動の移動先（`useBlocker` の `next` のうち、判定に使用する値）
+    properties:
+      - name: pathname
+        type: string
+        description: 移動先のパス
+      - name: search
+        type: Record<string, unknown>
+        description: 移動先の search パラメータ
+notes:
+  複数の箇所での使用: 1 つの画面で複数の部品が呼んでもよい。タブを閉じる・再読み込みの警告は、`active` のものが 1 つでもあれば、ブラウザが 1 回のみ出す
