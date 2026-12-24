@@ -37,13 +37,41 @@ styles:
         target: '`div`'
         value: '`position: relative; flex: 1; min-width: 0; overflow-y: auto`'
         notes: '`position: relative` は、mdmark が本文に絶対配置で描く要素（コードブロックの読み上げ用文字など）の包含ブロックを本文の領域にし、画面全体の高さを広げない'
+      - class_name: screen
+        target: '`div`（`@media print` の中）'
+        value: '`display: block; height: auto; overflow: visible`'
+        notes: 画面の高さの固定を解除し、本文を末尾まで複数のページに出力する
+      - class_name: screen
+        target: '`.columns` 以外の直下の要素（`.screen > :not(.columns)`。`@media print` の中）'
+        value: '`display: none`'
+        notes: 本文へのスキップ・トップバー・種類のタブを出力しない。共通の部品のスタイルは変えず、文書の画面の印刷でのみ非表示にする
+      - class_name: screen
+        target: '`<body>` の直下のポータル（`body:has(.screen) > [data-portal]`。`@media print` の中）'
+        value: '`display: none`'
+        notes: Mantine がポータルに描くパネル・ドロワー・ダイアログ・通知・ツールチップを出力しない。`data-portal` は Mantine の `Portal` が付ける属性。`:has(.screen)` で、ほかの画面の印刷を変えない
+      - class_name: columns
+        target: '`div`（`@media print` の中）'
+        value: '`display: block; padding: 0`'
+        notes: 画面の左右の余白を付けない
+      - class_name: columns
+        target: '`.scroll` 以外の直下の要素（`.columns > :not(.scroll)`。`@media print` の中）'
+        value: '`display: none`'
+        notes: サイドバー・サイドバーの境目・サイドバーを開くボタンを出力しない
+      - class_name: scroll
+        target: '`div`（`@media print` の中）'
+        value: '`overflow: visible`'
+        notes: スクロールの領域を解除し、本文を切り取らない
 refs:
   - to: MOD-155-20
     type: change_together
     when: クラスを追加する・名前を変えるときに、doc-view-screen.tsx の `classes` の参照と突き合わせる。
+  - to: SCR-155-1
+    type: requires
+    when: 印刷で出力する部品を変える際に、文書の画面の補足『印刷』と突き合わせる。
 tags:
   - name: topic:css
   - name: topic:スタイル
   - name: tool:mantine
   - name: topic:文書
   - name: topic:画面
+  - name: topic:印刷

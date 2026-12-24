@@ -26,7 +26,7 @@ const useHandlers = (document: Record<string, unknown>) =>
   );
 
 beforeEach(() => {
-  usePreferencesStore.setState({ sidebarOpen: true, sidebarWidth: 240 });
+  usePreferencesStore.setState({ sidebarOpen: true, sidebarWidth: 240, colorScheme: "auto" });
   mount.mockReset();
   mount.mockReturnValue({ update: vi.fn(), destroy: vi.fn() });
 });
@@ -227,6 +227,22 @@ test("test_doc_view_screen_when_leave_guard", async () => {
   act(() => usePendingEditsStore.setState({ bySource: { s: [pendingEdit as never] }, baseCommitBySource: { s: "ccc3333" } }));
 
   expect(fireBeforeUnload().defaultPrevented).toBe(true);
+});
+
+// 印刷の間のみ、ダークの画面をライトの配色にする（正常系）
+test("test_doc_view_screen_when_print", async () => {
+  // 準備
+  usePreferencesStore.setState({ colorScheme: "dark" });
+  useHandlers(documentResponse());
+  renderApp("/s/a.md");
+  await screen.findByRole("heading", { level: 1, name: "A" });
+  const scheme = () => document.documentElement.getAttribute("data-mantine-color-scheme");
+  expect(scheme()).toBe("dark");
+  // 実行・検証
+  window.dispatchEvent(new Event("beforeprint"));
+  expect(scheme()).toBe("light");
+  window.dispatchEvent(new Event("afterprint"));
+  expect(scheme()).toBe("dark");
 });
 
 test("test_doc_view_screen_when_scroll_restored", async () => {
