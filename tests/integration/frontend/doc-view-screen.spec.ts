@@ -4449,22 +4449,44 @@ test.describe("本文の表示の失敗", () => {
       await expect(alertOf(page)).toHaveCount(0);
     });
 
-    // 別の文書を開くと再取得して本文を描き、開いたままのコメントのパネルも一覧に戻す（正常系）
+    // 別の文書を開くと再取得し、本文を描く（正常系）
     test(`load_failed_recovered_by_other_doc_${file}`, async ({ page }) => {
       // 準備
-      await seed(page, TWO_COMMENTS);
       const mdmark = await failMdmarkFile(page, file);
-      await openDoc(page, "/sample/docs/doc-1?panel=comments");
+      await openDoc(page);
       await expect(alertOf(page)).toBeVisible();
-      await expect(panel(page).getByText(COMMENTS_FAILED)).toBeVisible();
       mdmark.recover();
       // 実行
       await page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "文書 2" }).click();
       // 検証
+      await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText("文書 2");
       await expect(overview(page)).toBeVisible();
       await expect(alertOf(page)).toHaveCount(0);
-      await expect(panel(page).getByText(COMMENTS_FAILED)).toHaveCount(0);
+    });
+
+    // 本文が再取得に成功すると、開いたままのコメントのパネルも一覧に戻す（正常系）
+    test(`load_failed_comment_list_recovered_by_body_${file}`, async ({ page }) => {
+      // 準備（文書の一覧のリンクはパネルを閉じるため、パネルを開いた文書を履歴に 2 つ並べる）
+      await seed(page, TWO_COMMENTS);
+      const mdmark = await failMdmarkFile(page, file);
+      await openDoc(page, "/sample/docs/doc-1?panel=comments");
+      await expect(panel(page).getByRole("note")).toContainText(COMMENTS_FAILED);
+      await mdmark.untilRetryFailed(() =>
+        page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "文書 2" }).click(),
+      );
+      await expect(panel(page)).toHaveCount(0);
+      await mdmark.untilRetryFailed(() => toggleComments(page));
+      await expect(panel(page).getByRole("note")).toContainText(COMMENTS_FAILED);
+      mdmark.recover();
+      // 実行
+      await page.goBack();
+      // 検証
+      await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText("文書 1");
+      await expect(overview(page)).toBeVisible();
       await expect(commentCheck(page, "文書 2 の冒頭")).toBeVisible();
+      await expect(panel(page).getByRole("note")).toHaveCount(0);
+      await expect(alertOf(page)).toHaveCount(0);
+      await expect(page).toHaveURL(/panel=comments/);
     });
 
     // コメントのパネルを開くと再取得し、同じ文書の本文を描く（正常系）

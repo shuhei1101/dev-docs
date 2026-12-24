@@ -49,6 +49,11 @@ export const holdStylesheet = async (page: Page) => {
 /** mdmark のファイルへの要求を中断する。`recover` の後の要求には、キャッシュの内容で応答する */
 export const failMdmarkFile = async (page: Page, file: MdmarkFile) => {
   let failing = true;
+  // 失敗のログは、読み込みの結果が確定するたびに 1 件出る
+  let failures = 0;
+  page.on("console", (message) => {
+    if (message.text().includes("mdmark_load_failed")) failures += 1;
+  });
   await page.route(MDMARK_FILES[file], async (route) => {
     if (failing) await route.abort("failed");
     else await route.fallback();
@@ -56,6 +61,12 @@ export const failMdmarkFile = async (page: Page, file: MdmarkFile) => {
   return {
     recover: () => {
       failing = false;
+    },
+    /** `retry` で始まる再取得が失敗に確定するまで待つ（失敗の表示は、再取得の間も前回の失敗を出し続ける） */
+    untilRetryFailed: async (retry: () => Promise<void>) => {
+      const before = failures;
+      await retry();
+      await expect.poll(() => failures).toBeGreaterThan(before);
     },
   };
 };
