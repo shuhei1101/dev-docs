@@ -2513,13 +2513,15 @@ test.describe("コメントの修正", () => {
     await expect(mark).toHaveCount(1);
   });
 
-  // キャンセルで元の本文に戻す（正常系）
+  // 変更が無ければ、キャンセルで確認なしに元の本文に戻す（正常系）
   test("edit_cancel", async ({ page }) => {
     await openPanel(page);
     await panel(page).getByRole("button", { name: "修正" }).first().click();
-    await panel(page).getByRole("textbox", { name: "コメント" }).fill("捨てる本文");
     await panel(page).getByRole("button", { name: "キャンセル" }).click();
     await expect(panel(page).getByText("ページングの数え方を確認したい")).toBeVisible();
+    await expect(panel(page).getByRole("textbox")).toHaveCount(0);
+    await settle(page);
+    await expect(page.getByRole("dialog", { name: "修正した内容を破棄しますか?" })).toHaveCount(0);
   });
 
   // Esc で元の本文に戻す（正常系）
