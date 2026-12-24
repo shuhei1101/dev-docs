@@ -6,6 +6,7 @@ import { expect, test, vi } from "vitest";
 
 import { ConfirmDialogProvider } from "@/shared/components/confirm-dialog";
 import { SourceEditDialog } from "@/features/settings/settings/components/source-edit-dialog";
+import { clickOutside, nextTask, waitForClosed } from "@tests/helpers/dialog";
 import { PROBLEM_HEADERS, problem, settingsSource } from "@tests/helpers/fixtures";
 import { server } from "@tests/helpers/msw-server";
 import { renderInRouter } from "@tests/helpers/render";
@@ -164,21 +165,69 @@ const fireBeforeUnload = () => {
   return event;
 };
 
+const DISCARD_TITLE = "入力した内容を破棄して閉じますか?";
+
+const editDialog = () => screen.getByRole("dialog", { name: /^配信元を(追加|編集)$/ });
+
 test("test_source_edit_dialog_when_outside_click", async () => {
+  const { onOpenChange } = await renderDialog(null);
+
+  await clickOutside(editDialog());
+  await nextTask();
+
+  expect(onOpenChange).toHaveBeenCalledWith(false);
+  expect(screen.queryByRole("dialog", { name: DISCARD_TITLE })).not.toBeInTheDocument();
+});
+
+test("test_source_edit_dialog_when_discard_cancelled", async () => {
+  const { onOpenChange } = await renderDialog(null);
+  await userEvent.type(await screen.findByLabelText(/配信元の ID/), "extra");
+  const operations = [
+    () => clickOutside(editDialog()),
+    () => userEvent.keyboard("{Escape}"),
+    // 右上の閉じるボタンは名前を持たず、見出しの中に 1 つだけある
+    () => userEvent.click(editDialog().querySelector(".mantine-Modal-close") as Element),
+    () => userEvent.click(within(editDialog()).getByRole("button", { name: "キャンセル" })),
+  ];
+
+  for (const operate of operations) {
+    await operate();
+    const confirm = await screen.findByRole("dialog", { name: DISCARD_TITLE });
+    expect(confirm).toHaveTextContent("配信元のダイアログに入力した内容は保存されていません。");
+    expect(within(confirm).getByRole("button", { name: "破棄して閉じる" })).toBeInTheDocument();
+    await userEvent.click(within(confirm).getByRole("button", { name: "キャンセル" }));
+    await waitForClosed(DISCARD_TITLE);
+    expect(screen.getByLabelText(/配信元の ID/)).toHaveValue("extra");
+  }
+  expect(onOpenChange).not.toHaveBeenCalled();
+});
+
+test("test_source_edit_dialog_when_discard_confirmed", async () => {
   const { onOpenChange } = await renderDialog(null);
   await userEvent.type(await screen.findByLabelText(/配信元の ID/), "extra");
 
-  await userEvent.click(document.querySelector('[data-slot="dialog-overlay"]') as Element);
+  await clickOutside(editDialog());
+  await userEvent.click(await screen.findByRole("button", { name: "破棄して閉じる" }));
 
-  // Base UI は閉じる理由を 2 つ目の引数に渡すので、1 つ目の引数だけを比べる
-  expect(onOpenChange.mock.calls.map(([open]) => open)).not.toContain(false);
-  expect(screen.getByRole("dialog")).toBeInTheDocument();
-  expect(screen.getByLabelText(/配信元の ID/)).toHaveValue("extra");
+  await waitFor(() => { expect(onOpenChange).toHaveBeenCalledWith(false); });
+});
+
+test("test_source_edit_dialog_when_reverted", async () => {
+  const { onOpenChange } = await renderDialog(0);
+  const config = await screen.findByLabelText(/設定ファイル/);
+  await userEvent.type(config, "x");
+  await userEvent.type(config, "{Backspace}");
+
+  await clickOutside(editDialog());
+  await nextTask();
+
+  expect(onOpenChange).toHaveBeenCalledWith(false);
+  expect(screen.queryByRole("dialog", { name: DISCARD_TITLE })).not.toBeInTheDocument();
 });
 
 test("test_source_edit_dialog_when_saving", async () => {
   pendingSave();
-  await renderDialog(null);
+  const { onOpenChange } = await renderDialog(null);
   await userEvent.type(await screen.findByLabelText(/配信元の ID/), "extra");
   await userEvent.type(screen.getByLabelText(/設定ファイル/), "/x/dev-docs.yaml");
   await userEvent.type(screen.getByLabelText(/読み取りの範囲/), "/x/**");
@@ -188,6 +237,13 @@ test("test_source_edit_dialog_when_saving", async () => {
   const button = await screen.findByRole("button", { name: "追加" });
   await waitFor(() => expect(button).toBeDisabled());
   expect(button.querySelector('[aria-hidden="true"]')).not.toBeNull();
+  expect(editDialog().querySelector(".mantine-Modal-close")).toBeDisabled();
+  expect(screen.getByRole("button", { name: "キャンセル" })).toBeDisabled();
+  await clickOutside(editDialog());
+  await userEvent.keyboard("{Escape}");
+  await nextTask();
+  expect(screen.queryByRole("dialog", { name: DISCARD_TITLE })).not.toBeInTheDocument();
+  expect(onOpenChange).not.toHaveBeenCalled();
 });
 
 test("test_source_edit_dialog_when_leave_guard", async () => {
@@ -200,10 +256,14 @@ test("test_source_edit_dialog_when_leave_guard", async () => {
   expect(fireBeforeUnload().defaultPrevented).toBe(true);
 });
 
-test("test_source_edit_dialog_when_navigation_blocked", async () => {
+const LEAVE_TITLE = "入力した内容を破棄して移動しますか?";
+
+/** 入力してからブラウザの戻るを押し、移動の確認を開く */
+const openLeaveConfirm = async () => {
+  const onOpenChange = vi.fn();
   const { router } = renderInRouter(
     <ConfirmDialogProvider>
-      <SourceEditDialog open onOpenChange={vi.fn()} sources={sources as never} index={null} />
+      <SourceEditDialog open onOpenChange={onOpenChange} sources={sources as never} index={null} />
     </ConfirmDialogProvider>,
     "/s/a.md",
     undefined,
@@ -216,11 +276,28 @@ test("test_source_edit_dialog_when_navigation_blocked", async () => {
   act(() => router.history.back());
 
   // 配信元のダイアログの上に確認のダイアログが開く
-  const confirmName = "入力した内容を破棄して移動しますか?";
-  const confirm = await screen.findByRole("dialog", { name: confirmName });
+  return { router, onOpenChange, confirm: await screen.findByRole("dialog", { name: LEAVE_TITLE }) };
+};
+
+test("test_source_edit_dialog_when_navigation_blocked", async () => {
+  const { router, confirm } = await openLeaveConfirm();
+
   await userEvent.click(within(confirm).getByRole("button", { name: "キャンセル" }));
 
-  await waitFor(() => expect(screen.queryByRole("dialog", { name: confirmName })).not.toBeInTheDocument());
+  await waitForClosed(LEAVE_TITLE);
+  expect(router.state.location.pathname).toBe("/_settings");
+  expect(screen.getByLabelText(/配信元の ID/)).toHaveValue("extra");
+});
+
+test("test_source_edit_dialog_when_navigation_escaped", async () => {
+  const { router, onOpenChange } = await openLeaveConfirm();
+
+  await userEvent.keyboard("{Escape}");
+
+  await waitForClosed(LEAVE_TITLE);
+  await nextTask();
+  expect(screen.queryByRole("dialog", { name: DISCARD_TITLE })).not.toBeInTheDocument();
+  expect(onOpenChange).not.toHaveBeenCalled();
   expect(router.state.location.pathname).toBe("/_settings");
   expect(screen.getByLabelText(/配信元の ID/)).toHaveValue("extra");
 });

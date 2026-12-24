@@ -5,6 +5,7 @@ import { HttpResponse, http } from "msw";
 import { expect, test, vi } from "vitest";
 
 import { SourceDeleteDialog } from "@/features/settings/settings/components/source-delete-dialog";
+import { clickOutside, nextTask } from "@tests/helpers/dialog";
 import { PROBLEM_HEADERS, problem, settingsSource } from "@tests/helpers/fixtures";
 import { server } from "@tests/helpers/msw-server";
 import { createTestQueryClient, renderWithTheme } from "@tests/helpers/render";
@@ -94,13 +95,28 @@ test("test_source_delete_dialog_when_gone", () => {
 
 test("test_source_delete_dialog_when_saving", async () => {
   server.use(http.put("/_api/settings/sources", () => new Promise<never>(() => {})));
-  renderDialog();
+  const onOpenChange = renderDialog();
 
   await userEvent.click(screen.getByRole("button", { name: "削除" }));
 
   const button = screen.getByRole("button", { name: "削除" });
   await waitFor(() => expect(button).toBeDisabled());
   expect(button.querySelector('[aria-hidden="true"]')).not.toBeNull();
+  await clickOutside(screen.getByRole("dialog"));
+  await userEvent.keyboard("{Escape}");
+  await nextTask();
+  expect(onOpenChange).not.toHaveBeenCalled();
+});
+
+test("test_source_delete_dialog_when_outside_click", async () => {
+  const save = vi.fn(() => HttpResponse.json({ sources: [] }));
+  server.use(http.put("/_api/settings/sources", save));
+  const onOpenChange = renderDialog();
+
+  await clickOutside(screen.getByRole("dialog"));
+
+  await waitFor(() => { expect(onOpenChange).toHaveBeenCalledWith(false); });
+  expect(save).not.toHaveBeenCalled();
 });
 
 test("test_source_delete_dialog_when_closed", async () => {

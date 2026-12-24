@@ -119,7 +119,7 @@ test("test_side_panel_when_escape_in_dialog", async () => {
   const onClose = vi.fn();
   renderWithTheme(
     <>
-      <div role="dialog" aria-label="コミットしますか？">
+      <div role="dialog" aria-label="コミットしますか?">
         <button type="button">キャンセル</button>
       </div>
       <SidePanel opened onClose={onClose} title="コメント" size="md" narrowHeight="tall">

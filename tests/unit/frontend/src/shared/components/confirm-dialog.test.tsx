@@ -1,8 +1,9 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 
-import { ConfirmDialogProvider, useConfirmDialog } from "@/shared/components/confirm-dialog";
+import { ConfirmDialogProvider, useConfirmDialog, useIsConfirmDialogOpen } from "@/shared/components/confirm-dialog";
+import { clickOutside, nextTask, waitForClosed } from "@tests/helpers/dialog";
 import { renderWithTheme } from "@tests/helpers/render";
 
 let result: boolean | null = null;
@@ -52,4 +53,109 @@ test("test_use_confirm_dialog_when_cancel", async () => {
   await userEvent.keyboard("{Escape}");
 
   await waitFor(() => expect(result).toBe(false));
+});
+
+test("test_use_confirm_dialog_when_outside_click", async () => {
+  await open();
+
+  await clickOutside(screen.getByRole("dialog"));
+
+  await waitFor(() => { expect(result).toBe(false); });
+  await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
+});
+
+type NamedOpenerProps = { name: string; onResult: (name: string, ok: boolean) => void };
+
+/** 押すと名前の確認を開き、結果を `onResult` に渡すボタン */
+const NamedOpener = ({ name, onResult }: NamedOpenerProps) => {
+  const confirm = useConfirmDialog();
+  const ask = async () => {
+    onResult(name, await confirm({ title: `${name}の確認`, description: name, confirmLabel: "確定", destructive: false }));
+  };
+  return (
+    <button type="button" onClick={() => void ask()}>
+      {name}を開く
+    </button>
+  );
+};
+
+const renderOpeners = (names: string[]) => {
+  const results: Record<string, boolean> = {};
+  const record = (name: string, ok: boolean) => {
+    results[name] = ok;
+  };
+  const ui = (shown: string[]) => (
+    <ConfirmDialogProvider>
+      {shown.map((name) => (
+        <NamedOpener key={name} name={name} onResult={record} />
+      ))}
+    </ConfirmDialogProvider>
+  );
+  const view = renderWithTheme(ui(names));
+  return { results, show: (shown: string[]) => { view.rerender(ui(shown)); } };
+};
+
+// 開いている確認のダイアログの外側のボタンも押すため、フォーカスと重なりを見ない fireEvent を使用する
+const press = (name: string) => fireEvent.click(screen.getByText(`${name}を開く`));
+
+test("test_use_confirm_dialog_when_replaced", async () => {
+  const { results } = renderOpeners(["一つ目", "二つ目"]);
+  press("一つ目");
+  await screen.findByRole("dialog", { name: "一つ目の確認" });
+
+  press("二つ目");
+
+  await screen.findByRole("dialog", { name: "二つ目の確認" });
+  await waitFor(() => { expect(results).toEqual({ 一つ目: false }); });
+  expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  await userEvent.click(screen.getByRole("button", { name: "確定" }));
+  await waitFor(() => { expect(results).toEqual({ 一つ目: false, 二つ目: true }); });
+});
+
+test("test_use_confirm_dialog_when_unmounted", async () => {
+  // 開いたままの場合
+  const opened = renderOpeners(["開いた後"]);
+  press("開いた後");
+  await screen.findByRole("dialog", { name: "開いた後の確認" });
+  opened.show([]);
+  await waitForClosed("開いた後の確認");
+  await waitFor(() => { expect(opened.results).toEqual({ 開いた後: false }); });
+
+  // 次のタスクで開く前の場合
+  const scheduled = renderOpeners(["開く前"]);
+  press("開く前");
+  scheduled.show([]);
+  await nextTask();
+  expect(screen.queryByRole("dialog", { name: "開く前の確認" })).not.toBeInTheDocument();
+  expect(scheduled.results).toEqual({ 開く前: false });
+});
+
+test("test_use_confirm_dialog_when_other_unmounted", async () => {
+  const { results, show } = renderOpeners(["残る側", "除く側"]);
+  press("残る側");
+  await screen.findByRole("dialog", { name: "残る側の確認" });
+
+  show(["残る側"]);
+  await nextTask();
+
+  expect(screen.getByRole("dialog", { name: "残る側の確認" })).toBeInTheDocument();
+  expect(results).toEqual({});
+});
+
+const OpenState = () => <output>{useIsConfirmDialogOpen() ? "開いている" : "閉じている"}</output>;
+
+test("test_use_is_confirm_dialog_open", async () => {
+  renderWithTheme(
+    <ConfirmDialogProvider>
+      <Opener />
+      <OpenState />
+    </ConfirmDialogProvider>,
+  );
+  expect(screen.getByText("閉じている")).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "開く" }));
+  expect(await screen.findByText("開いている")).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+  expect(await screen.findByText("閉じている")).toBeInTheDocument();
 });
