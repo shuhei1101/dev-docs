@@ -147,6 +147,20 @@ styles:
         item: elements[コメントの一覧]
         type: requires
         when: 操作のバーの位置を変えるときに、補足『操作のバーの位置』と突き合わせる。
+  - name: mdmark-mermaid-print
+    title: mermaid が描く図の印刷の配色
+    container: shared/styles/index.css
+    usecase: 文書を参照する
+    summary: ダークの画面でも、mdmark が印刷用に作成する mermaid の図をライトの配色にする
+    description: mdmark は、ダークの画面で mermaid の図を描く際に、印刷用のライトの図も作成する。印刷用の色は、描く先の `.mdmark` に `mdmark-theme-light` のクラスを一時的に付け、CSS 変数から読み込む。『mdmark の部品の配色・角丸・文字』が指定する `--mantine-*` は `<html>` の属性で値が決まり、このクラスでは変わらないため、クラスが付いた間の値を、明暗で変わらない Mantine の色で指定する。値は、対応する `--mantine-*` のライトの値と同じにする。`light-dark()` は PostCSS が `<html>` の属性のセレクタに変換し、このクラスでは切り替わらないため使用しない
+    values:
+      - class_name: .mdmark.mdmark-theme-light
+        target: 印刷用の色を読み込む間の、本文の CSS 変数（mermaid の図が使用する色のみ）
+        value: '`--mdmark-color-bg: var(--mantine-color-white); --mdmark-color-surface: var(--mantine-color-white); --mdmark-color-text: var(--mantine-color-black); --mdmark-color-border: var(--mantine-color-gray-4)`'
+    refs:
+      - to: SCR-155-1
+        type: requires
+        when: 図の印刷の配色を変える際に、文書の画面の補足『印刷』と突き合わせる。
 notes:
   補足: 値は Mantine のテーマの変数（`--mantine-*`）だけを参照する。部品ごとのスタイルは部品の横の CSS Modules（`{部品}.module.css`）に記載し、このファイルには mdmark が描く要素とカスタム要素へのクラスだけを残す。文書のタイトルの大きさは `doc-header.module.css`（MOD-427-12）、下から出すパネルの高さは横のパネル（MOD-427-6）と各パネルの CSS Modules が受け持つ
 tags:
@@ -155,3 +169,5 @@ tags:
   - name: topic:スタイル
   - name: tool:mantine
   - name: tool:mdmark
+  - name: topic:印刷
+  - name: topic:図
