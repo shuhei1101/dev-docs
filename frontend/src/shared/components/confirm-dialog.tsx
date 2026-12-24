@@ -1,5 +1,6 @@
 import { Button, Group, Modal, Text, getDefaultZIndex } from "@mantine/core";
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 
 export type ConfirmRequest = {
@@ -50,7 +51,10 @@ export const ConfirmDialogProvider = ({
           if (!scheduled.current.delete(next)) return;
           // 開いている確認は、取り消した扱いにして置き換える
           active.current?.resolve(false);
-          show(next);
+          // 確認のボタンへフォーカスが移る前に、Modal の副作用が戻り先（今の要素）を記録できるよう、同期で反映する
+          flushSync(() => {
+            show(next);
+          });
         });
       }),
     [show],
