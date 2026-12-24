@@ -3,7 +3,7 @@ import type { Page, Route } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
 import { boxOf, viewportOf } from "./support/geometry";
-import { columnWidths, expectLoadFailedAlert, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
+import { columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
 import { expect, test } from "./support/test";
 
 const SOURCE = "sample";
@@ -1047,8 +1047,7 @@ test.describe("表の部品の読み込みの失敗", () => {
     // 実行
     await page.emulateMedia({ media: "print" });
     // 検証
-    await expect(alertOf(page)).toBeVisible();
-    await expect(alertOf(page).getByRole("button", { name: "再読み込み" })).toBeHidden();
+    await expectLoadFailedPrinted(alertOf(page), "表を表示できませんでした");
   });
 
   // 別の種類のタブに切り替えると再取得し、失敗しない場合と同じ列幅の表を描いて、元のタブも表に戻す（正常系）

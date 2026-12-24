@@ -9,7 +9,7 @@ import {
   settingsSource,
   settingsView,
 } from "./support/fixtures";
-import { columnWidths, expectLoadFailedAlert, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
+import { MDMARK_FILES, columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
 import { expect, test } from "./support/test";
 
 const TOAST = "端末の設定を保存し、配信元を再読み込みしました。";
@@ -1481,18 +1481,21 @@ test.describe("表の部品の読み込みの失敗", () => {
     // 実行
     await page.emulateMedia({ media: "print" });
     // 検証
-    await expect(alertOf(page)).toBeVisible();
-    await expect(alertOf(page).getByRole("button", { name: "再読み込み" })).toBeHidden();
+    await expectLoadFailedPrinted(alertOf(page), "表を表示できませんでした");
   });
 
-  // 配信元が 0 件の場合は、警告を出さない（正常系）
+  // 配信元が 0 件の場合は、mdmark を読み込まず、警告を出さない（正常系）
   test("table_load_failed_when_no_sources", async ({ page }) => {
     // 準備
+    const requested: string[] = [];
+    page.on("request", (request) => requested.push(request.url()));
     await failMdmarkFile(page, "css");
     // 実行
     await open(page, { settings: () => ({ body: settingsView([]) }) });
+    await page.waitForLoadState("networkidle");
     // 検証
     await expect(page.getByText("配信元はありません。")).toBeVisible();
     await expect(alertOf(page)).toHaveCount(0);
+    expect(requested.filter((url) => Object.values<string>(MDMARK_FILES).includes(url))).toEqual([]);
   });
 });

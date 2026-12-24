@@ -69,6 +69,14 @@ export const expectLoadFailedAlert = async (alert: Locator, title: string, file:
   await expect(alert.getByRole("button", { name: "再読み込み" })).toBeVisible();
 };
 
+/** 印刷のメディアで、読み込みの失敗の警告の見出し・説明・原因が見え、再読み込みのボタンが見えないことを確かめる */
+export const expectLoadFailedPrinted = async (alert: Locator, title: string) => {
+  await expect(alert.getByText(title)).toBeVisible();
+  await expect(alert.getByText("ネットワークの接続を確認してから、再読み込みしてください。")).toBeVisible();
+  await expect(alert.getByText(/^原因: /)).toBeVisible();
+  await expect(alert.getByRole("button", { name: "再読み込み" })).toBeHidden();
+};
+
 /** 表の見出しの列幅（2 回続けて同じ値になるまで待つ） */
 export const columnWidths = async (table: Locator): Promise<number[]> => {
   let widths: number[] = [];

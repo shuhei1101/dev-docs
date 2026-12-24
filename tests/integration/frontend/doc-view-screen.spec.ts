@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
 import { boxOf, viewportOf } from "./support/geometry";
-import { columnWidths, expectLoadFailedAlert, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
+import { columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
 import { blankPdfPages, pdfLinks, pdfPageContents } from "./support/pdf";
 import type { Handler, Operation } from "./support/api-mock";
 import {
@@ -4219,9 +4219,7 @@ test.describe("印刷", () => {
     // 実行
     await toPrint(page);
     // 検証
-    await expect(alert).toBeVisible();
-    await expect(alert).toContainText("原因: ");
-    await expect(alert.getByRole("button", { name: "再読み込み" })).toBeHidden();
+    await expectLoadFailedPrinted(alert, "本文を表示できませんでした");
   });
 
   // 文書が無いことの表示を出力する（正常系）
