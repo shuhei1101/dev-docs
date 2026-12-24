@@ -1403,7 +1403,7 @@ test.describe("配信元のダイアログの閉じ方", () => {
     });
   }
 
-  // 変えた値を元に戻すと未入力の扱いに戻り、確認を挟まずに閉じる（正常系）
+  // 変えた値を元に戻すと未入力の扱いに戻り、確認を挟まずに閉じて編集ボタンへフォーカスを戻す（正常系）
   test("dialog_close_when_reverted", async ({ page }) => {
     // 準備
     await open(page);
@@ -1417,6 +1417,7 @@ test.describe("配信元のダイアログの閉じ方", () => {
     await settle(page);
     // 検証
     await expect(dialog(page)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "sample を編集" })).toBeFocused();
   });
 
   // 保存の応答を待つ間は、外側のクリックと Esc で閉じず、閉じるボタンとキャンセルを押せなくする（正常系）
@@ -1533,13 +1534,13 @@ test.describe("移動の確認のダイアログ", () => {
   };
 
   for (const operation of ["outside", "escape"] as const) {
-    // 外側のクリックと Esc はキャンセルと同じで、確認のみを閉じて設定画面に残る（正常系）
+    // 外側のクリックと Esc はキャンセルと同じで、確認のみを閉じて設定画面に残り、元の入力欄へフォーカスを戻す（正常系）
     test(`navigation_confirm_dismiss_${operation}`, async ({ page }) => {
       // 準備
       await openFilledFromDocument(page);
       await page.goBack();
       const confirm = page.getByRole("dialog", { name: LEAVE_CONFIRM });
-      await expect(confirm).toBeVisible();
+      await expect(confirm.getByRole("button", { name: "キャンセル" })).toBeFocused();
       // 実行
       await closeBy(confirm, operation);
       await settle(page);
@@ -1548,10 +1549,11 @@ test.describe("移動の確認のダイアログ", () => {
       await expect(discardConfirm(page)).toHaveCount(0);
       await expect(page).toHaveURL(/\/_settings$/);
       await expect(page.getByLabel("配信元の ID")).toHaveValue("extra");
+      await expect(page.getByLabel("配信元の ID")).toBeFocused();
     });
   }
 
-  // 破棄の確認を開いたままブラウザの戻るを押すと、移動の確認に置き換える（正常系）
+  // 破棄の確認を開いたままブラウザの戻るを押すと、移動の確認に置き換える。取り消すと元の入力欄へフォーカスを戻す（正常系）
   test("navigation_confirm_replaces_discard", async ({ page }) => {
     // 準備
     await openFilledFromDocument(page);
@@ -1567,6 +1569,7 @@ test.describe("移動の確認のダイアログ", () => {
     await expect(confirm).toHaveCount(0);
     await expect(page).toHaveURL(/\/_settings$/);
     await expect(page.getByLabel("配信元の ID")).toHaveValue("extra");
+    await expect(page.getByLabel("配信元の ID")).toBeFocused();
   });
 
   // 配信元のダイアログに入力したままブラウザの戻るを押すと確認のダイアログを出し、キャンセルで設定画面に残る（正常系）
