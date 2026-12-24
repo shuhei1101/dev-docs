@@ -126,7 +126,7 @@ components:
         expected: 移動の確認のみが閉じ、破棄の確認が出ずに入力が残る
     notes:
       閉じ方: '外側のクリック・Esc・右上の閉じるボタン（`Modal` の `onClose`）と `キャンセル` は、全て `useDiscardGuard` の `requestClose` を呼ぶ。`dirty` にフォームの `isDirty`、`discard` に画面設計の『破棄の確認のダイアログ』の文面（`destructive: true`）を指定する。保存に成功した場合は、`requestClose` を呼ばずに閉じる'
-      保存を待つ間: 追加・保存のボタンは応答を待つ間、文字の前に `Loader2` の回る表示を出して押せなくする（ボタンの幅は変えない）。`Modal` の `closeOnClickOutside` と `closeOnEscape` を `false` にし、右上の閉じるボタン（`closeButtonProps`）と `キャンセル` を押せなくする
+      保存を待つ間: 追加・保存のボタンは応答を待つ間、文字の前に `Loader2` の回る表示を出して押せなくする（ボタンの幅は変えない）。`Modal` の `closeOnClickOutside` と `closeOnEscape` を `false` にし、右上の閉じるボタン（`closeButtonProps`。テーマの既定が置き換わるため、読み上げ名 `閉じる` も指定する）と `キャンセル` を押せなくする
       離脱の警告: '`useLeaveGuard` に、ダイアログを開いていてフォームが `isDirty` かを指定し、`navigation` に画面設計の『移動の確認のダイアログ』の文面（`destructive: true`）を指定する。入力はどこにも残らないので、画面の中の移動も止める'
       再利用と新規作成の判定: 「ダイアログのフッター」「保存を待つ間のボタン」で `frontend/src` を探した。候補は Mantine の `Group`（並べるだけ）と `Button` の `loading`（保存を待つ間の回る表示）。複雑さの上限（ESLint の `complexity` 15）に収めるため、同じファイルに `EditDialogFooter`（`Group` にキャンセルと追加・保存のボタン（`loading`）を右端に並べる）を新規作成する。ほかの画面からは使用しないので `shared/` には配置しない
   - name: StorageField
