@@ -53,7 +53,7 @@ functions:
     container: features/docs/doc-view/queries.ts
     usecase: 文書を参照する
     role: 問い合わせ
-    summary: 本文の差分の強調に使用する、比較元のリビジョンの同じ文書の `markdown` と `tableKeys` を取る
+    summary: 本文の差分の強調に使用する、比較元のリビジョンの同じ文書の `markdown`・`tableKeys`・`linkRef` を取る
     scope: public
     args:
       - name: source
@@ -72,18 +72,18 @@ functions:
         passing: positional
         description: 文書の取得の `diff.base`
     returns:
-      type: 'UseQueryOptions<{markdown: string; tableKeys: string[]} | null, AppError>'
+      type: 'UseQueryOptions<BaseDocument | null, AppError>'
       description: '`base` が null のときは `enabled: false`。比較元に文書が無い（404）ときは null を返却する'
     process: |-
       1. `rev` を `base` にし、`base` を付けずに文書の取得を呼ぶ
-      2. 応答の `markdown` と `tableKeys` を返却する。`markdown` が無い（変換に失敗した）ときと NotFoundError は null（NotFoundError は比較元で追加された文書）
+      2. 応答の `markdown`・`tableKeys`・`linkRef` を返却する。`markdown` が無い（変換に失敗した）ときと NotFoundError は null（NotFoundError は比較元で追加された文書）
     unit_tests:
       - name: test_base_markdown_query_options
         case: 正常
         summary: 比較元の本文を取る
-        condition: '`base` が `v1`、MSW が `rev=v1` に `markdown: # A`・`tableKeys: [t1]` を返却する'
+        condition: '`base` が `v1`、MSW が `rev=v1` に `markdown: # A`・`tableKeys: [t1]`・`linkRef: c1` を返却する'
         mock: MSW のハンドラ
-        expected: '`{markdown: # A, tableKeys: [t1]}`'
+        expected: '`{markdown: # A, tableKeys: [t1], linkRef: c1}`'
       - name: test_base_markdown_query_options_when_added
         case: 正常
         summary: 比較元に無い文書
@@ -95,7 +95,7 @@ functions:
         summary: '`#` を含むパスの比較元の本文を取る'
         condition: パスが `rules/rules.yaml#0`、`base` が `v1` で `queryFn` を呼ぶ
         mock: MSW のハンドラ
-        expected: 要求の URL のパスが `/_api/sources/{source}/docs/rules%2Frules.yaml%230` になり、応答の `markdown` と `tableKeys` を返却する
+        expected: 要求の URL のパスが `/_api/sources/{source}/docs/rules%2Frules.yaml%230` になり、応答の `markdown`・`tableKeys`・`linkRef` を返却する
   - name: loadDocument
     title: 文書の読み込み
     kind: 関数
@@ -138,3 +138,31 @@ tags:
   - name: tool:tanstack-query
   - name: tool:tanstack-router
   - name: topic:ルート
+data_models:
+  - name: BaseDocument
+    title: 比較元の本文
+    container: features/docs/doc-view/queries.ts
+    usecase: 文書を参照する
+    role: DTO
+    summary: 本文の差分の強調に使用する、比較元のリビジョンの文書の値
+    properties:
+      - name: markdown
+        title: 本文
+        type: string
+        access: 公開
+        description: 文書の取得の `markdown`
+      - name: tableKeys
+        title: 表のキー
+        type: string[]
+        access: 公開
+        description: 文書の取得の `tableKeys`
+      - name: linkRef
+        title: URL に入れたリビジョン
+        type: string | null
+        access: 公開
+        description: 文書の取得の `linkRef`
+    notes:
+      再利用と新規作成の判定: |-
+        | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+        | --- | --- | --- | --- |
+        | `BaseDocument` | 比較元・`baseMarkdown`・`BaseDocument` | `doc-view-screen.tsx` の `BaseDocument` と、`doc-body.tsx`・`doc-main.tsx`・`queries.ts` に記載された同じ型 | 既存を広げる。`doc-view-screen.tsx` の型をこのファイルへ移して `linkRef` を追加し、4 か所の記載を 1 か所にまとめる。`null` は型に含めず、使用する側で付ける |

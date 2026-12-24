@@ -298,6 +298,12 @@ data_models:
         access: 公開
         default: '{}'
         description: 項目の `id` から本文の見出しの ID への対応（変換.項目の見出し の結果）。変換スクリプトを使用しない文書と、変換に失敗した場合は空
+      - name: link_ref
+        title: URL に入れたリビジョン
+        type: str | None
+        access: 公開
+        description: '`markdown` の本文の画像の URL と、配信していない先へのリンクの GitHub の URL に入れたリビジョン（変換に指定した `image_ref`）。Git 管理外の配信元・検討事項の文書・`markdown` が `None` の応答は `None`'
+        notes: '再利用と新規作成の判定: `link_ref` を「リビジョン」「commit」「ref」で探し、`ref` と `DocumentEdit.base_commit` が見つかった。`ref` は要求で指したリビジョンの名前で commit に解決した値を持たず、`base_commit` は編集できる文書にしか値が無いため、応答に別途新規作成する'
   - name: DocumentDiff
     title: 差分の結果
     container: features/view/types.py

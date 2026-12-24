@@ -1034,6 +1034,118 @@ test.describe("文書の本文の差分", () => {
     await expect(page.locator(".mdmark-diff-block").filter({ hasText: "同じ本文" })).toHaveCount(0);
   });
 
+  /** 比較元（7c0aa11）と比較先（8b1d4e0）で、本文と `linkRef` の異なる文書を返却する */
+  const revisions = (markdown: (ref: string, isBase: boolean) => string): Handler =>
+    ({ path, query }) => {
+      const isBase = query.get("diff") === null && query.get("ref") === "7c0aa11";
+      const linkRef = isBase ? "7c0aa11" : "8b1d4e0";
+      return {
+        body: documentResponse({
+          path,
+          ref: isBase ? "7c0aa11" : "develop",
+          linkRef,
+          tableKeys: [],
+          markdown: markdown(linkRef, isBase),
+          diff: isBase ? null : { base: "7c0aa11", change: "modified", changedItems: ["概要"] },
+        }),
+      };
+    };
+  /** 変換が作成する、本文の画像と GitHub へのリンク */
+  const linked = (ref: string) =>
+    `![構成図](/_api/sources/sample/files/docs/a.png?ref=${ref}) と [設定](https://github.com/o/r/blob/${ref}/conf.yaml)`;
+  const mockImage = (page: Page) =>
+    page.route("**/_api/sources/sample/files/**", (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"/>',
+      }),
+    );
+  const changedMarks = (page: Page) => page.locator(".mdmark-side-toc-changed");
+
+  // URL のリビジョンのみが異なる画像とリンクは、段落・表のセル・埋め込みの値のどれも強調せず、内容が変わったブロックのみを強調する（正常系）
+  test("body_diff_highlight_when_only_link_ref_changed", async ({ page }) => {
+    const document = revisions((ref, isBase) =>
+      [
+        "# 文書 1",
+        "## 概要",
+        `段落の ${linked(ref)}`,
+        "## 一覧",
+        `| 名前 | 参照 |\n| --- | --- |\n| 表のセル | ${linked(ref)} |`,
+        "## 埋め込み",
+        `- 埋め込みの値の ${linked(ref)}`,
+        "## 関連",
+        isBase ? "変更前の本文" : "変更後の本文",
+        "",
+      ].join("\n\n"),
+    );
+    await mockApi(page, { document });
+    await mockImage(page);
+    await page.goto("/sample/docs/doc-1?base=7c0aa11");
+
+    await expect(block(page, "add")).toHaveCount(1);
+    await expect(block(page, "add")).toContainText("変更後の本文");
+    await expect(changedMarks(page)).toHaveCount(1);
+    await expect(page.locator(".mdmark-diff-block").filter({ hasText: "設定" })).toHaveCount(0);
+    await expect(page.getByRole("img", { name: "構成図" })).toHaveCount(3);
+  });
+
+  // URL のリビジョンに加えて周りの内容も異なる段落・表のセル・埋め込みの値は、それぞれ強調する（正常系）
+  test("body_diff_highlight_when_linked_content_changed", async ({ page }) => {
+    const document = revisions((ref, isBase) => {
+      const change = isBase ? "変更前" : "変更後";
+      return [
+        "# 文書 1",
+        "## 概要",
+        `${change}の段落の ${linked(ref)}`,
+        "## 一覧",
+        `| 名前 | 参照 |\n| --- | --- |\n| 同じ行 | ${linked(ref)} |\n| ${change}の行 | ${linked(ref)} |`,
+        "## 埋め込み",
+        `- 同じ項目の ${linked(ref)}\n- ${change}の項目の ${linked(ref)}`,
+        "",
+      ].join("\n\n");
+    });
+    await mockApi(page, { document });
+    await mockImage(page);
+    await page.goto("/sample/docs/doc-1?base=7c0aa11");
+
+    await expect(block(page, "add")).toHaveCount(3);
+    await expect(block(page, "add").filter({ hasText: "変更後の段落" })).toHaveCount(1);
+    await expect(page.locator('tr.mdmark-diff-block[data-kind="add"]')).toContainText("変更後の行");
+    await expect(page.locator('li.mdmark-diff-block[data-kind="add"]')).toContainText("変更後の項目");
+    await expect(changedMarks(page)).toHaveCount(3);
+  });
+
+  // 文書に直接記載された GitHub の URL の commit が変わったときは、内容の変更として強調する（正常系）
+  test("body_diff_highlight_when_direct_url_changed", async ({ page }) => {
+    await openRendered(page, "/sample/docs/doc-1?base=7c0aa11", {
+      document: revisions(
+        (_, isBase) =>
+          `# 文書 1\n\n## 概要\n\n[実装](https://github.com/o/r/blob/${isBase ? "1111111" : "2222222"}/a.py)\n`,
+      ),
+    });
+    await expect(block(page, "add")).toHaveCount(1);
+    await expect(block(page, "add")).toContainText("実装");
+    await expect(changedMarks(page)).toHaveCount(1);
+  });
+
+  // 比較元にのみある画像は、比較元のリビジョンの URL のまま、削除したブロックとして出す（正常系）
+  test("body_diff_highlight_when_image_deleted", async ({ page }) => {
+    await mockApi(page, {
+      document: revisions(
+        (ref, isBase) =>
+          `# 文書 1\n\n## 概要\n\n同じ本文\n\n${isBase ? `削除した ${linked(ref)}\n\n` : ""}## 関連\n\n末尾の本文\n`,
+      ),
+    });
+    await mockImage(page);
+    await page.goto("/sample/docs/doc-1?base=7c0aa11");
+
+    await expect(block(page, "del")).toHaveCount(1);
+    await expect(block(page, "del").getByRole("img", { name: "構成図" })).toHaveAttribute(
+      "src",
+      "/_api/sources/sample/files/docs/a.png?ref=7c0aa11",
+    );
+  });
+
   // base が無いときは強調しない（正常系）
   test("body_diff_highlight_without_base", async ({ page }) => {
     await openRendered(page, "/sample/docs/doc-1", { document: withDiff });
@@ -1253,6 +1365,8 @@ test.describe("本文", () => {
         preFont: style("pre")?.fontFamily,
         boxSizing: style("p, li")?.boxSizing,
         beforeBoxSizing: style("h2", "::before")?.boxSizing,
+        nodeBoxSizing: style(".mdmark-diagram-node")?.boxSizing,
+        buttonBoxSizing: style(".mdmark-code-copy")?.boxSizing,
         hiddenLegend: style(".mdmark-diagram-legend[hidden]")?.display,
       };
     });
@@ -1263,6 +1377,15 @@ test.describe("本文", () => {
     expect(styles.preFont).toBe("monospace");
     expect(styles.boxSizing).toBe("content-box");
     expect(styles.beforeBoxSizing).toBe("content-box");
+    // mdmark が box-sizing を指定する要素は mdmark の値、指定しないボタンはブラウザの既定の値で描く
+    expect(styles.nodeBoxSizing).toBe("border-box");
+    expect(styles.buttonBoxSizing).toBe("border-box");
+    // シーケンス図の参加者のノードは、隣のノードと重ならない
+    const nodes = page.locator(".mdmark .mdmark-diagram-node");
+    await expect(nodes).toHaveCount(2);
+    const left = await boxOf(nodes.filter({ hasText: "画面" }));
+    const right = await boxOf(nodes.filter({ hasText: "サーバー" }));
+    expect(left.x + left.width).toBeLessThanOrEqual(right.x);
     // mdmark が hidden を付けて表示する要素は、mdmark の値で描く（Preflight の [hidden] の !important を当てない）
     expect(styles.hiddenLegend).toBe("flex");
   });
@@ -3320,6 +3443,49 @@ test.describe("ファイル全体のエディタとプレビュー", () => {
     await editor.fill("# 案内\n\n修正後の説明\n");
     await expect(page.getByRole("region", { name: "プレビュー" })).toContainText("修正後の説明");
     expect(env.previews).toEqual([]);
+  });
+
+  // プレビューも本文と同じく、mdmark が box-sizing を指定する要素は mdmark の値、指定しない要素はブラウザの既定の値で描く（正常系）
+  test("whole_file_preview_box_sizing", async ({ page }) => {
+    // 準備
+    const markdown = [
+      "# 案内",
+      "",
+      "## 概要",
+      "",
+      "段落",
+      "",
+      "- 項目 1",
+      "",
+      "```bash",
+      "dev-docs serve",
+      "```",
+      "",
+      '<!-- map: {"title": "フロー"} -->',
+      "",
+      "```mermaid",
+      "sequenceDiagram",
+      "  participant A as 画面",
+      "  participant B as サーバー",
+      "  A->>B: 要求",
+      "```",
+      "",
+      "<!-- /map -->",
+      "",
+    ].join("\n");
+    await openEditable(page, `${GUIDE_URL}?edit=file`);
+    // 実行
+    await page.getByRole("textbox", { name: "guide.md" }).fill(markdown);
+    const preview = page.getByRole("region", { name: "プレビュー" });
+    await expect(preview.locator(".mdmark-diagram-node")).toHaveCount(2);
+    // 検証
+    for (const selector of [".mdmark-diagram-node", ".mdmark-code-copy"]) {
+      await expect(preview.locator(selector).first()).toHaveCSS("box-sizing", "border-box");
+    }
+    for (const selector of ["p", "ul:not([class]) > li"]) {
+      await expect(preview.locator(selector).first()).toHaveCSS("box-sizing", "content-box");
+    }
+    await expect(preview.locator("h2").first()).toHaveCSS("box-sizing", "content-box", { pseudo: "before" });
   });
 });
 

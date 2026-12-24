@@ -17,6 +17,7 @@ import { useDocScreenEffects } from "@/features/docs/doc-view/hooks/use-doc-scre
 import { docEditOf } from "@/features/docs/doc-view/edit";
 import { findActivePage, pageTitle } from "@/features/docs/doc-view/nav";
 import {
+  type BaseDocument,
   baseMarkdownQueryOptions,
   documentQueryOptions,
 } from "@/features/docs/doc-view/queries";
@@ -46,13 +47,11 @@ import { useColorSchemeToggle } from "@/shared/hooks/use-color-scheme-toggle";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 
 
-type BaseDocument = { markdown: string; tableKeys: string[] } | null;
-
 /** 差分を表示しているときに、本文の強調に指定する比較元（差分を表示していないか、比較元をまだ取っていなければ null） */
 const diffBase = (
   doc: { diff?: unknown },
-  base: BaseDocument | undefined,
-): BaseDocument => (!doc.diff || base === undefined ? null : base);
+  base: BaseDocument | null | undefined,
+): BaseDocument | null => (!doc.diff || base === undefined ? null : base);
 
 type Panels = {
   search: boolean;
