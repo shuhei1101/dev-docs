@@ -27,6 +27,8 @@ import {
 } from "@/features/settings/settings/form";
 import type { SettingsSourceRow } from "@/shared/api/generated/model";
 import type { ConfirmRequest } from "@/shared/components/confirm-dialog";
+import { FieldLabel } from "@/shared/components/field-label";
+import { useDiscardGuard } from "@/shared/hooks/use-discard-guard";
 import { useLeaveGuard } from "@/shared/hooks/use-leave-guard";
 
 type Props = {
@@ -37,16 +39,6 @@ type Props = {
   /** 端末の設定の取得の `version`（`useSourceForm` へ渡す） */
   version?: string | null | undefined;
 };
-
-/** 入力欄のラベルと、必須か任意かの表示 */
-const FieldLabel = ({ label, required }: { label: string; required: boolean }) => (
-  <>
-    {label}
-    <Text component="span" size="xs" c="dimmed" ml="xs">
-      {required ? "必須" : "任意"}
-    </Text>
-  </>
-);
 
 type FailureSummaryProps = {
   summary: { path: string; message: string }[];
@@ -155,7 +147,7 @@ type FooterProps = {
 /** キャンセルと、保存を待つ間は回る表示を出す追加・保存のボタン */
 const EditDialogFooter = ({ editing, saving, disabled, onCancel }: FooterProps) => (
   <Group justify="flex-end" gap="xs">
-    <Button type="button" onClick={onCancel}>
+    <Button type="button" onClick={onCancel} disabled={saving}>
       キャンセル
     </Button>
     <Button type="submit" variant="filled" loading={saving} disabled={disabled}>
@@ -207,6 +199,13 @@ const LEAVE_CONFIRM: ConfirmRequest = {
   destructive: true,
 };
 
+/** 入力したままダイアログを閉じる前に出す確認のダイアログの文面 */
+const DISCARD_CONFIRM: ConfirmRequest = {
+  ...LEAVE_CONFIRM,
+  title: "入力した内容を破棄して閉じますか?",
+  confirmLabel: "破棄して閉じる",
+};
+
 /** 配信元の追加・編集のダイアログ */
 export const SourceEditDialog = ({
   open,
@@ -225,6 +224,11 @@ export const SourceEditDialog = ({
   const editing = index !== null;
   // 入力はどこにも残らないので、タブを閉じる・再読み込みに加えて画面の中の移動も止める
   useLeaveGuard(open && form.formState.isDirty, { navigation: LEAVE_CONFIRM });
+  const { requestClose, overlayProps } = useDiscardGuard({
+    dirty: form.formState.isDirty,
+    discard: DISCARD_CONFIRM,
+    onClose: () => { onOpenChange(false); },
+  });
   // 一覧を取得し直しても見出しの配信元が変わらないよう、開いたときの名前を持つ
   const [name] = useState(() =>
     index === null ? "" : (sources[index]?.id ?? ""),
@@ -246,12 +250,16 @@ export const SourceEditDialog = ({
   );
 
   return (
-    // 外側のクリックで入力を失わないよう、Esc とキャンセルでだけ閉じる
     <Modal
       opened={open}
-      onClose={() => onOpenChange(false)}
+      onClose={requestClose}
       title={editing ? "配信元を編集" : "配信元を追加"}
-      closeOnClickOutside={false}
+      overlayProps={overlayProps}
+      // 保存の応答を待つ間は閉じない
+      closeOnClickOutside={!saving}
+      closeOnEscape={!saving}
+      // 指定するとテーマの既定（読み上げ名）が置き換わるため、名前も指定する
+      closeButtonProps={{ "aria-label": "閉じる", disabled: saving }}
       size="lg"
     >
       <form onSubmit={submit} noValidate>
@@ -341,7 +349,7 @@ export const SourceEditDialog = ({
             editing={editing}
             saving={saving}
             disabled={saving || gone}
-            onCancel={() => onOpenChange(false)}
+            onCancel={requestClose}
           />
         </Stack>
       </form>
