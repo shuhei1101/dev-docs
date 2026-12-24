@@ -6,6 +6,11 @@
   &:focus-within {
     background-color: var(--mantine-color-default-hover);
   }
+
+  /* 余白のみの空白のページを末尾に出力しない */
+  @media print {
+    padding: 0;
+  }
 }
 
 .blockBody {
@@ -16,6 +21,13 @@
 
 .actions {
   flex-shrink: 0;
+
+  /* 「変更あり」は残し、編集のボタンのみを出力しない */
+  @media print {
+    & button {
+      display: none;
+    }
+  }
 }
 
 .table {

@@ -114,7 +114,7 @@ export const WholeFileEditor = ({ source, path, docId, markdown, edit }: Props) 
             onChange={(event) => set(event.target.value)}
           />
         </Stack>
-        <Paper component="section" aria-label="プレビュー" withBorder p="sm" className={classes["preview"]}>
+        <Paper component="section" aria-label="プレビュー" withBorder className={classes["preview"]}>
           {edit.language === "markdown" ? (
             <MarkdownPreview markdown={deferred} docId={docId} />
           ) : (

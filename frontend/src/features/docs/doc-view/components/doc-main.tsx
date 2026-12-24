@@ -134,7 +134,6 @@ export const DocMain = ({ emptyTab, busy, ...content }: Props) => (
     id="main"
     tabIndex={-1}
     gap="md"
-    py="lg"
     className={classes["main"]}
     aria-busy={busy}
   >

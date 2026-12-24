@@ -12,6 +12,7 @@ import { SidebarDrawer } from "@/features/docs/doc-view/components/sidebar-drawe
 import { SidebarResizer } from "@/features/docs/doc-view/components/sidebar-resizer";
 import { SidebarToggle } from "@/features/docs/doc-view/components/sidebar-toggle";
 import { useDocNavigation } from "@/features/docs/doc-view/hooks/use-doc-navigation";
+import { usePrintLightScheme } from "@/features/docs/doc-view/hooks/use-print-light-scheme";
 import { useLocating } from "@/features/docs/doc-view/hooks/use-locating";
 import { useDocScreenEffects } from "@/features/docs/doc-view/hooks/use-doc-screen-effects";
 import { docEditOf } from "@/features/docs/doc-view/edit";
@@ -123,6 +124,7 @@ export const DocViewScreen = () => {
   const base = diffBase(doc, baseMarkdown);
 
   useDocScreenEffects(pageTitle(active, source, emptyTab, doc.name), source);
+  usePrintLightScheme();
   const idle = !panels.search && !panels.help;
   useShortcut("search", () => open("search"), { enabled: idle });
   useShortcut("help", () => open("help"), { enabled: idle });

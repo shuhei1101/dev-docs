@@ -45,7 +45,7 @@ export const ConversionErrorAlert = ({ error, onRetry }: Props) => {
             </Fragment>
           ))}
         </dl>
-        <Button onClick={onRetry}>再読み込み</Button>
+        <Button className={classes["retry"]} onClick={onRetry}>再読み込み</Button>
       </Stack>
     </Alert>
   );
