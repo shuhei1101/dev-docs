@@ -72,16 +72,16 @@ components:
         expected: '初期値が `自動` で、送信した行に `storage: {type: disk}` がある'
       - name: test_source_edit_dialog_when_outside_click
         case: 正常
-        summary: 外側のクリックで閉じない
-        condition: 配信元の ID を入力してダイアログの外側をクリックする
+        summary: 未入力なら外側のクリックで閉じる
+        condition: 何も入力せずにダイアログの外側をクリックする
         mock: なし
-        expected: ダイアログが開いたままで、入力が残る
+        expected: 確認のダイアログを出さずに `onOpenChange` が `false` で呼ばれる
       - name: test_source_edit_dialog_when_saving
         case: 正常
         summary: 保存を待つ間の表示
-        condition: 端末の設定の保存の応答を止めて追加を押す
+        condition: 端末の設定の保存の応答を止めて追加を押し、続けて外側をクリックし、Esc を押す
         mock: MSW のハンドラ（応答を待たせる）
-        expected: 追加のボタンが押せず、回る表示（`aria-hidden` のアイコン）を持つ
+        expected: 追加のボタンが押せず、回る表示（`aria-hidden` のアイコン）を持つ。右上の閉じるボタンと `キャンセル` も押せず、確認のダイアログが出ずに `onOpenChange` が呼ばれない
       - name: test_source_edit_dialog_when_leave_guard
         case: 正常
         summary: 入力したまま離れるときに警告する
@@ -100,9 +100,33 @@ components:
         condition: ダイアログの外部のボタンにフォーカスを移してから追加で描き、ダイアログを描画から除く
         mock: なし
         expected: 描いた直後は配信元の ID の入力欄にフォーカスがあり、除いた後に外部のボタンへ戻る
+      - name: test_source_edit_dialog_when_discard_cancelled
+        case: 正常
+        summary: 入力済みなら破棄を確認し、取り消すと入力が残る
+        condition: 配信元の ID を入力し、外側のクリック・Esc・右上の閉じるボタン・`キャンセル` のそれぞれで閉じようとして、確認のダイアログの `キャンセル` を押す
+        mock: なし
+        expected: どの操作でも確認のダイアログが画面設計の文面で出て、取り消した後はダイアログが開いたままで入力が残る
+      - name: test_source_edit_dialog_when_discard_confirmed
+        case: 正常
+        summary: 破棄を確定すると閉じる
+        condition: 配信元の ID を入力して外側をクリックし、`破棄して閉じる` を押す
+        mock: なし
+        expected: '`onOpenChange` が `false` で呼ばれる'
+      - name: test_source_edit_dialog_when_reverted
+        case: 正常
+        summary: 元の値に戻すと未入力の扱いに戻る
+        condition: 編集で開き、設定ファイルを変えてから元の値に戻して外側をクリックする
+        mock: なし
+        expected: 確認のダイアログを出さずに `onOpenChange` が `false` で呼ばれる
+      - name: test_source_edit_dialog_when_navigation_escaped
+        case: 正常
+        summary: 移動の確認を Esc で閉じても配信元のダイアログは残る
+        condition: 配信元の ID を入力してブラウザの戻るを押し、確認のダイアログで Esc を押す
+        mock: ブラウザの履歴のルーター
+        expected: 移動の確認のみが閉じ、破棄の確認が出ずに入力が残る
     notes:
-      閉じ方: 'Mantine の `Modal` の `closeOnClickOutside={false}` で、外側のクリックで閉じない（Esc・キャンセルは閉じる）'
-      保存を待つ間: 追加・保存のボタンは応答を待つ間、文字の前に `Loader2` の回る表示を出して押せなくする（ボタンの幅は変えない）
+      閉じ方: '外側のクリック・Esc・右上の閉じるボタン（`Modal` の `onClose`）と `キャンセル` は、全て `useDiscardGuard` の `requestClose` を呼ぶ。`dirty` にフォームの `isDirty`、`discard` に画面設計の『破棄の確認のダイアログ』の文面（`destructive: true`）を指定する。保存に成功した場合は、`requestClose` を呼ばずに閉じる'
+      保存を待つ間: 追加・保存のボタンは応答を待つ間、文字の前に `Loader2` の回る表示を出して押せなくする（ボタンの幅は変えない）。`Modal` の `closeOnClickOutside` と `closeOnEscape` を `false` にし、右上の閉じるボタン（`closeButtonProps`）と `キャンセル` を押せなくする
       離脱の警告: '`useLeaveGuard` に、ダイアログを開いていてフォームが `isDirty` かを指定し、`navigation` に画面設計の『移動の確認のダイアログ』の文面（`destructive: true`）を指定する。入力はどこにも残らないので、画面の中の移動も止める'
       再利用と新規作成の判定: 「ダイアログのフッター」「保存を待つ間のボタン」で `frontend/src` を探した。候補は Mantine の `Group`（並べるだけ）と `Button` の `loading`（保存を待つ間の回る表示）。複雑さの上限（ESLint の `complexity` 15）に収めるため、同じファイルに `EditDialogFooter`（`Group` にキャンセルと追加・保存のボタン（`loading`）を右端に並べる）を新規作成する。ほかの画面からは使用しないので `shared/` には配置しない
   - name: StorageField

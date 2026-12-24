@@ -34,10 +34,11 @@ functions:
     scope: public
     returns:
       type: '(request: ConfirmRequest) => Promise<boolean>'
-      description: キャンセル・Esc は false
+      description: キャンセル・外側のクリック・Esc と、閉じる前に別の確認が開いた場合は false
     process: |-
       1. ConfirmDialogProvider の文脈を参照する（無ければ例外を送信する）
-      2. 返却する関数は `pending` を入れて Promise を返却し、ダイアログを閉じたときに結果で解決する
+      2. 返却する関数は Promise を返却し、次のタスク（`setTimeout`）で `pending` を入れる。既に開いている確認があれば、その Promise を `false` で解決してから置き換える
+      3. ダイアログを閉じる操作を受けたら、次のタスクで `pending` を `null` にし、結果で Promise を解決する。その間に別の確認へ置き換わっていれば何もしない
     unit_tests:
       - name: test_use_confirm_dialog
         case: 正常
@@ -51,6 +52,39 @@ functions:
         condition: 開いて Esc
         mock: なし
         expected: Promise が false で解決する
+      - name: test_use_confirm_dialog_when_outside_click
+        case: 正常
+        summary: 外側のクリックで false
+        condition: 開いて外側をクリックする
+        mock: なし
+        expected: Promise が false で解決し、ダイアログが閉じる
+      - name: test_use_confirm_dialog_when_replaced
+        case: 正常
+        summary: 開いている間に別の確認を開く
+        condition: 1 つ目を開いたまま、文面の異なる 2 つ目を開いて確定のボタンを押す
+        mock: なし
+        expected: 1 つ目の Promise が false、2 つ目が true で解決し、2 つ目を開いた後は 2 つ目の文面のみが出る
+  - name: useIsConfirmDialogOpen
+    title: 確認のダイアログを開いているか
+    kind: フック
+    container: shared/components/confirm-dialog.tsx
+    usecase: 共通
+    role: フック
+    summary: '`useConfirmDialog` の確認のダイアログを開いているかを返却する'
+    scope: public
+    returns:
+      type: boolean
+      description: '`pending` があれば true'
+    process: |-
+      1. ConfirmDialogProvider の文脈を参照する（無ければ例外を送出する）
+      2. `pending` が `null` でないかを返却する
+    unit_tests:
+      - name: test_use_is_confirm_dialog_open
+        case: 正常
+        summary: 開閉に合わせて変わる
+        condition: 確認のダイアログを開き、`キャンセル` で閉じる
+        mock: なし
+        expected: 開く前は false、開いている間は true、閉じた後は false
 components:
   - name: ConfirmDialogProvider
     title: 確認のダイアログの Provider
@@ -58,7 +92,7 @@ components:
     container: shared/components/confirm-dialog.tsx
     usecase: 共通
     role: Provider
-    summary: '`useConfirmDialog` から開く Mantine の `Modal`（外側のクリックで閉じず、閉じるボタンを持たない。`キャンセル` と確定のボタンを右に並べ、`destructive` なら確定を赤にする）を 1 つだけ持つ。ほかのダイアログの上で開くため、`zIndex` をテーマの `modal` の既定値（`getDefaultZIndex("modal")`）より 1 大きくする'
+    summary: '`useConfirmDialog` から開く Mantine の `Modal`（外側のクリックと Esc はキャンセルと同じ扱いで閉じ、閉じるボタンを持たない。`キャンセル` と確定のボタンを右に並べ、`destructive` なら確定を赤にする）を 1 つだけ持つ。ほかのダイアログの上で開くため、`zIndex` をテーマの `modal` の既定値（`getDefaultZIndex("modal")`）より 1 大きくする'
     props:
       - name: children
         type: ReactNode
@@ -77,3 +111,8 @@ tags:
   - name: topic:ダイアログ
 notes:
   配置先: 離脱の警告（`shared/hooks/use-leave-guard.ts`）と画面の部品が `useConfirmDialog` を呼ぶので、`app/` でなく `shared/` に配置する（`shared/`・`features/` は `app/` を import しない）。Provider は `app/providers.tsx` が配置する
+  開閉を次のタスクにする理由: Mantine の `Modal` は 1 つずつ `window` の `keydown` を受けるため、重ねて開いた 2 つのダイアログの両方に同じ Esc が届く。ブラウザはリスナーの間でマイクロタスクを実行し、React はそこで再描画するので、開閉をその場で反映すると、2 つ目のリスナーが開閉した後の状態で同じ Esc を受ける（閉じた確認が再び開く・開いた確認がすぐに閉じる）。同じ Esc の処理が全て終わる次のタスクで開閉する
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `useIsConfirmDialogOpen` | 確認・開いている・重なり・`Modal.Stack`・`stackId`・`open` | Mantine の `Modal.Stack` | 別途新規作成。`Modal.Stack` は一番上のダイアログのみが Esc を受けるが、下のダイアログを隠すため、画面設計の「配信元のダイアログの上に重ねる」表示にならない |

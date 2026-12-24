@@ -1,0 +1,86 @@
+id: MOD-510-1
+title: 画面 / 共通 / use-discard-guard.ts
+lead: 入力を持つダイアログを閉じる前に、入力済みなら破棄の確認を挟むフックを受け持ち、共通の use-discard-guard.ts を修正する際に参照する。
+functions:
+  - name: useDiscardGuard
+    title: 破棄の確認
+    kind: フック
+    container: shared/hooks/use-discard-guard.ts
+    usecase: 共通
+    role: フック
+    summary: ダイアログを閉じる操作を受け、未入力ならそのまま閉じ、入力済みなら破棄の確認で確定した場合のみ閉じる
+    scope: public
+    args:
+      - name: dirty
+        type: boolean
+        required: true
+        passing: keyword
+        description: 入力済みか（画面設計にある、入力を持つダイアログの `notes` の「入力済み」）
+      - name: discard
+        type: ConfirmRequest
+        required: true
+        passing: keyword
+        description: 破棄の確認の文面
+      - name: onClose
+        type: () => void
+        required: true
+        passing: keyword
+        description: ダイアログを閉じる処理
+    returns:
+      type: '{requestClose: () => void; overlayProps: {onMouseDown: (event: MouseEvent) => void}}'
+      description: '`requestClose` は Mantine の `Modal` の `onClose` と `キャンセル` の `onClick`、`overlayProps` は `Modal` の `overlayProps` に指定する'
+    process: |-
+      1. `useIsConfirmDialogOpen` が `true` の間は、`requestClose` は何もしない（確認のダイアログで押した Esc は、下のダイアログの `onClose` にも届くため）
+      2. `dirty` が `false` なら `onClose` を呼ぶ
+      3. `dirty` が `true` なら `useConfirmDialog` を `discard` で開き、確定された場合のみ `onClose` を呼ぶ
+      4. `overlayProps.onMouseDown` は `preventDefault` を呼ぶ。外側を押してもフォーカスがダイアログの要素に残るため、破棄の確認を取り消すと、確認のダイアログが元の要素へフォーカスを戻す
+    unit_tests:
+      - name: test_use_discard_guard_when_clean
+        case: 正常
+        summary: 未入力なら確認せずに閉じる
+        condition: '`dirty` が `false` で `requestClose` を呼ぶ'
+        mock: なし
+        expected: '`onClose` が 1 回呼ばれ、確認のダイアログが出ない'
+      - name: test_use_discard_guard_when_cancelled
+        case: 正常
+        summary: 取り消したら閉じない
+        condition: '`dirty` が `true` で `requestClose` を呼び、確認のダイアログの `キャンセル` を押す'
+        mock: なし
+        expected: 確認のダイアログが `discard` の文面で出て、`onClose` が呼ばれない
+      - name: test_use_discard_guard_when_confirmed
+        case: 正常
+        summary: 確定したら閉じる
+        condition: '`dirty` が `true` で `requestClose` を呼び、確定のボタンを押す'
+        mock: なし
+        expected: '`onClose` が 1 回呼ばれる'
+      - name: test_use_discard_guard_when_confirm_open
+        case: 正常
+        summary: 確認のダイアログの Esc を下のダイアログが受けない
+        condition: '`requestClose` を `onClose` に指定した `Modal` の上で確認のダイアログを開き、Esc を 1 回押す'
+        mock: なし
+        expected: 確認のダイアログのみが閉じて再び開かず、`onClose` が呼ばれない
+      - name: test_use_discard_guard_when_overlay_pressed
+        case: 正常
+        summary: 外側を押してもフォーカスが残る
+        condition: '`overlayProps` を指定した `Modal` の入力欄にフォーカスがある状態で外側をクリックし、確認のダイアログの `キャンセル` を押す'
+        mock: なし
+        expected: 入力欄にフォーカスが戻る
+refs:
+  - to: MOD-155-1
+    item: functions[useIsConfirmDialogOpen]
+    type: requires
+    when: 確認のダイアログを開閉する時機を変える際に、同じ Esc が下のダイアログを閉じないことを確認する。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `useDiscardGuard` | 破棄・閉じる・確認・`discard`・`dirty`・`guard`・`onClose` | `use-leave-guard.ts` の `useLeaveGuard`・`confirm-dialog.tsx` の `useConfirmDialog` | 別途新規作成。`useLeaveGuard` は画面の移動とタブを閉じる操作を止めるフックで、ダイアログを閉じる操作を受けない。確認のダイアログは `useConfirmDialog` を使用する。閉じ方の決まりは入力を持つ 2 つのダイアログで同じ意味のため、`shared/hooks/` の 1 か所に配置する |
+test_files:
+  - tests/unit/frontend/src/shared/hooks/use-discard-guard.test.tsx
+tags:
+  - name: topic:画面
+  - name: topic:ダイアログ
+    main: true
+  - name: topic:警告
+  - name: topic:フック
+  - name: tool:react

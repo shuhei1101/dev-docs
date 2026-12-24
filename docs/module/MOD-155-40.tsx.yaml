@@ -10,7 +10,7 @@ components:
     container: features/settings/settings/components/source-delete-dialog.tsx
     usecase: 配信元を設定する
     role: 部品
-    summary: Mantine の `Modal`（外側のクリックで閉じず、閉じるボタンを持たない）で削除の確認を出し、確定で `removeSource` の結果を保存する
+    summary: Mantine の `Modal`（外側のクリックと Esc はキャンセルと同じ扱いで閉じ、閉じるボタンを持たない）で削除の確認を出し、確定で `removeSource` の結果を保存する
     props:
       - name: open
         type: boolean
@@ -61,17 +61,23 @@ components:
       - name: test_source_delete_dialog_when_saving
         case: 正常
         summary: 削除を待つ間の表示
-        condition: 端末の設定の保存の応答を止めて削除を押す
+        condition: 端末の設定の保存の応答を止めて削除を押し、続けて外側をクリックし、Esc を押す
         mock: MSW のハンドラ（応答を待たせる）
-        expected: 削除のボタンが押せず、回る表示（`aria-hidden` のアイコン）を持つ
+        expected: 削除のボタンが押せず、回る表示（`aria-hidden` のアイコン）を持つ。`onOpenChange` が呼ばれない
       - name: test_source_delete_dialog_when_closed
         case: 正常
         summary: 閉じたらフォーカスを戻す
         condition: ダイアログの外部のボタンにフォーカスを移してから描き、ダイアログを描画から除く
         mock: なし
         expected: 外部のボタンにフォーカスが戻る
+      - name: test_source_delete_dialog_when_outside_click
+        case: 正常
+        summary: 外側のクリックで閉じる
+        condition: 開いて外側をクリックする
+        mock: MSW（要求を記録する）
+        expected: '`onOpenChange` が `false` で呼ばれ、要求が送信されない'
     notes:
-      削除を待つ間: 削除の確定のボタンは応答を待つ間、文字の前に `Loader2` の回る表示を出して押せなくする（ボタンの幅は変えない）
+      削除を待つ間: 削除の確定のボタンは応答を待つ間、文字の前に `Loader2` の回る表示を出して押せなくする（ボタンの幅は変えない）。`Modal` の `closeOnClickOutside` と `closeOnEscape` を `false` にし、外側のクリックと Esc で閉じない
 tags:
   - name: topic:設定画面
     main: true
