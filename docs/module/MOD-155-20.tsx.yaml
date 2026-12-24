@@ -11,7 +11,7 @@ components:
     usecase: 文書を参照する
     role: 画面
     summary: ルートの引数で文書を参照し、トップバー・種類のタブ・サイドバー・本文・コメントのパネルを並べる
-    description: '文書は `useSuspenseQuery(documentQueryOptions(...))`、配信元とリビジョンの一覧は orval が生成した問い合わせで参照する。URL の変更は `search` を書き換える（`rev`・`base` を保つ。文書の画面の移動）。トップバーへは配信中の配信元を指定する（配信中の配信元の取り出し）。文書は本文の領域に出し（目次は mdmark が本文に描き、画面は目次の列を配置しない）、画面の先頭に本文へのスキップを配置する。`document.title` は `pageTitle`（`docName` は文書の `name`）で書き換える。種類のタブの `currentIndex` は、文書の無いタブを選んでいるか `active.listed` のときそのタブの番号、それ以外は null にする。サイドバーと本文を並べるコンテナは幅の上限を持たず、本文は画面の幅から左右の余白・サイドバー・間隔を除いた幅になる（画面設計の `本文` の `width`）。幅の切り替え（テーマの `sm`、48em）は CSS Modules（`doc-view-screen.module.css`）の `@media (min-width: $mantine-breakpoint-sm)` で行い、JavaScript では幅を参照しない。画面の最上位（クラス `screen`）は表示領域の高さ（`100dvh`）の縦の flex で `overflow: hidden` にし、種類のタブを縮めず、サイドバーと本文を並べる行（`columns`）を残りの高さにして、サイドバー（`sidebar`）と本文の領域（`id="doc-scroll"` の `scroll`）だけを縦にスクロールさせる（`sticky` は使用しない）。検索のダイアログへは、配信中の配信元の ID（配信中の配信元の取り出し）と配信していない配信元（配信していない配信元の取り出し）を指定し、`onResultSelect` は文書の画面の移動の `openSearchResult` につなぐ。48rem 以上のサイドバーは、設定のストアの `sidebarOpen`・`sidebarWidth` で出し分け、開いているときはサイドバー（`id="doc-sidebar"`、`style` の CSS 変数 `--doc-sidebar-width` に `rem(sidebarWidth)`。上端の右にサイドバーを閉じるボタン）とサイドバーの境目を、閉じているときは本文の左上にサイドバーを開くボタンを並べる。閉じる・開く・幅の変更は `setSidebarOpen`・`setSidebarWidth` で書き換える。文書の `edit` があれば、文書のタイトルの右に編集のボタンの並びを出し、URL の `edit` が `fields` なら本文の代わりに表示した場所で修正（`edit.titleBlock` があればタイトルを文書のタイトルの修正）、`file` ならファイル全体の編集を出す（`edit` が `null` の文書では `edit` を無視する）。レビュー中のパネルは文書の画面の中で開閉し、`onLocate` は本文の変更なら変更の `docPath` の文書を、`values` のキーが `@file` なら `edit=file`、それ以外は `edit=fields` で開き、メタデータの変更ならメタデータの画面のその行を開く'
+    description: '文書は `useSuspenseQuery(documentQueryOptions(...))`、配信元とリビジョンの一覧は orval が生成した問い合わせで参照する。URL の変更は `search` を書き換える（`rev`・`base` を保つ。文書の画面の移動）。トップバーへは配信中の配信元を指定する（配信中の配信元の取り出し）。文書は本文の領域に出し（目次は mdmark が本文に描き、画面は目次の列を配置しない）、画面の先頭に本文へのスキップを配置する。`document.title` は `pageTitle`（`docName` は文書の `name`）で書き換える。種類のタブの `currentIndex` は、文書の無いタブを選んでいるか `active.listed` のときそのタブの番号、それ以外は null にする。サイドバーと本文を並べるコンテナは幅の上限を持たず、本文は画面の幅から左右の余白・サイドバー・間隔を除いた幅になる（画面設計の `本文` の `width`）。幅の切り替え（テーマの `sm`、48em）は CSS Modules（`doc-view-screen.module.css`）の `@media (min-width: $mantine-breakpoint-sm)` で行い、JavaScript では幅を参照しない。画面の最上位（クラス `screen`）は表示領域の高さ（`100dvh`）の縦の flex で `overflow: hidden` にし、種類のタブを縮めず、サイドバーと本文を並べる行（`columns`）を残りの高さにして、サイドバー（`sidebar`）と本文の領域（`id="doc-scroll"` の `scroll`）だけを縦にスクロールさせる（`sticky` は使用しない）。印刷では、`doc-view-screen.module.css` の `@media print` で高さの固定とスクロールの領域を解除し、本文の領域以外を出力しない。印刷の間は `usePrintLightScheme` でライトの配色にする。検索のダイアログへは、配信中の配信元の ID（配信中の配信元の取り出し）と配信していない配信元（配信していない配信元の取り出し）を指定し、`onResultSelect` は文書の画面の移動の `openSearchResult` につなぐ。48rem 以上のサイドバーは、設定のストアの `sidebarOpen`・`sidebarWidth` で出し分け、開いているときはサイドバー（`id="doc-sidebar"`、`style` の CSS 変数 `--doc-sidebar-width` に `rem(sidebarWidth)`。上端の右にサイドバーを閉じるボタン）とサイドバーの境目を、閉じているときは本文の左上にサイドバーを開くボタンを並べる。閉じる・開く・幅の変更は `setSidebarOpen`・`setSidebarWidth` で書き換える。文書の `edit` があれば、文書のタイトルの右に編集のボタンの並びを出し、URL の `edit` が `fields` なら本文の代わりに表示した場所で修正（`edit.titleBlock` があればタイトルを文書のタイトルの修正）、`file` ならファイル全体の編集を出す（`edit` が `null` の文書では `edit` を無視する）。レビュー中のパネルは文書の画面の中で開閉し、`onLocate` は本文の変更なら変更の `docPath` の文書を、`values` のキーが `@file` なら `edit=file`、それ以外は `edit=fields` で開き、メタデータの変更ならメタデータの画面のその行を開く'
     state:
       - name: searchOpen
         type: boolean
@@ -132,6 +132,12 @@ components:
         condition: '`/s/a.md` の本文の `./c.yaml#step-01` を押す。MSW は `c.yaml` を遅れて返却し、`itemAnchors` が `{"step-01": "手順"}`'
         mock: MSW のハンドラ・mdmark（本文にリンクを描く偽物）
         expected: '`c.yaml` を描き終えた後に `location.hash` が `手順` になり、履歴の件数が 1 件のみ増える'
+      - name: test_doc_view_screen_when_print
+        case: 正常
+        summary: 印刷の間のライトの配色
+        condition: '`<html>` の `data-mantine-color-scheme` が `dark` の状態で `/s/a.md` を開き、`beforeprint`・`afterprint` の順に発火させる'
+        mock: MSW のハンドラ・mdmark（偽物）
+        expected: '`<html>` の `data-mantine-color-scheme` が、`beforeprint` の後は `light`、`afterprint` の後は `dark`'
     notes:
       離脱の警告: '`useLeaveGuard` に、開いている配信元の編集中の変更が 1 件以上あるかを指定する。編集中の変更は `sessionStorage` に残るので、`navigation` は指定しない（タブを閉じる・再読み込みだけ警告する）'
       スクロール位置: 本文の領域（`id="doc-scroll"`）に `data-scroll-restoration-id="doc-body"`、サイドバーのスクロールの領域に `data-scroll-restoration-id="doc-sidebar"` を付け、再読み込みと戻る・進むはルーターの `scrollRestoration` に任せる。本文は描き終えるまで高さが無いため、本文の復元と項目の見出しへの移動は `useBodyPosition` が描き終えた後に実行する。種類のタブごとのサイドバーの位置は、サイドバーの領域に `useScrollRestoration` をキー `dev-docs:v1:doc-view:sidebar:{source}:{tab}:scroll` で使用して戻す
@@ -149,9 +155,14 @@ refs:
     item: data_models[BaseDocument]
     type: requires
     when: 比較元の本文の型を変える際に突き合わせる。
+  - to: MOD-517-1
+    item: functions[usePrintLightScheme]
+    type: requires
+    when: 印刷の間の明暗の切り替えを変える際に突き合わせる。
 notes:
   補足: 要素とその振る舞いは画面設計『文書の画面』が持つ。
 tags:
   - name: topic:文書
     main: true
   - name: topic:画面
+  - name: topic:印刷

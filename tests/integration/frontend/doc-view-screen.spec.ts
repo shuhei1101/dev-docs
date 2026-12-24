@@ -4,6 +4,7 @@ import type { Locator, Page } from "@playwright/test";
 import { mockApi, problem } from "./support/api-mock";
 import { CLOSE_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
 import { boxOf, viewportOf } from "./support/geometry";
+import { blankPdfPages, pdfLinks, pdfPageContents } from "./support/pdf";
 import type { Handler, Operation } from "./support/api-mock";
 import {
   TABLE_KEY,
@@ -4075,5 +4076,338 @@ test.describe("コメントのパネル（読み上げ名の時点）", () => {
     const first = await page.evaluate(() => (window as unknown as { __dialogLabels: (string | null)[] }).__dialogLabels[0] ?? null);
     expect(first).not.toBeNull();
     await expect(page.locator(`[id="${first as string}"]`)).toContainText("コメント");
+  });
+});
+
+test.describe("印刷", () => {
+  const LAST_LINK = "https://example.com/last";
+  /** 1 ページに収まらず、末尾の段落に外部へのリンクを持つ本文 */
+  const PRINT_BODY = `# 文書 1\n\n${Array.from(
+    { length: 30 },
+    (_, index) => `## 節 ${String(index + 1)}\n\n${"本文の段落です。".repeat(40)}\n`,
+  ).join("\n")}\n[末尾のリンク](${LAST_LINK})\n`;
+  const LONG_DOC: Overrides = {
+    document: ({ path }) => ({ body: documentResponse({ path, markdown: PRINT_BODY }) }),
+  };
+  const toPrint = (page: Page) => page.emulateMedia({ media: "print" });
+  const lastLink = (page: Page) => page.getByRole("link", { name: "末尾のリンク" });
+  const schemeOf = (page: Page) => page.locator("html").getAttribute("data-mantine-color-scheme");
+
+  // 1 ページに収まらない本文を、骨格で切り取らずに末尾まで複数のページへ出力し、空白のページを出さない（正常系）
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`print_body_to_end_${String(viewport.width)}`, async ({ page }) => {
+      // 準備
+      await page.setViewportSize(viewport);
+      await openDoc(page, "/sample/docs/doc-1", LONG_DOC);
+      await expect(lastLink(page)).toBeAttached();
+      // 実行
+      const pdf = await page.pdf({ format: "A4" });
+      await toPrint(page);
+      // 検証
+      const clipped = await page.locator("#doc-scroll").evaluate((scroll) => {
+        const columns = scroll.parentElement;
+        return [scroll, columns, columns?.parentElement].map(
+          (element) => (element?.scrollHeight ?? Infinity) - (element?.clientHeight ?? 0),
+        );
+      });
+      expect(Math.max(...clipped)).toBeLessThanOrEqual(1);
+      expect(pdfPageContents(pdf).length).toBeGreaterThan(1);
+      expect(pdfLinks(pdf)).toContain(LAST_LINK);
+      expect(blankPdfPages(pdf)).toEqual([]);
+    });
+  }
+
+  // パンくず・文書のタイトル・文書の情報・本文のみを出力し、トップバー・種類のタブ・サイドバー・編集のボタンを出力しない（正常系）
+  test("print_parts", async ({ page }) => {
+    // 準備
+    await openEditable(page, RULE_URL);
+    const main = page.getByRole("main");
+    const printed = [
+      page.getByRole("navigation", { name: "パンくず" }),
+      main.getByRole("heading", { level: 1 }),
+      main.locator("header code"),
+      main.locator("header time"),
+      main.getByText("本文を編集する決まり"),
+    ];
+    const omitted = [
+      page.getByRole("banner"),
+      page.getByRole("navigation", { name: "文書の種類" }),
+      page.getByRole("navigation", { name: "文書の一覧" }),
+      page.getByRole("separator", { name: "サイドバーの幅" }),
+      page.getByRole("button", { name: "サイドバーを閉じる" }),
+      page.getByRole("button", { name: "編集", exact: true }),
+    ];
+    for (const part of [...printed, ...omitted]) await expect(part).toBeVisible();
+    // 実行
+    await toPrint(page);
+    // 検証
+    for (const part of printed) await expect(part).toBeVisible();
+    for (const part of omitted) await expect(part).toBeHidden();
+  });
+
+  // サイドバーを閉じているとき、サイドバーを開くボタンを出力しない（正常系）
+  test("print_when_sidebar_closed", async ({ page }) => {
+    // 準備
+    await openRendered(page);
+    await page.getByRole("button", { name: "サイドバーを閉じる" }).click();
+    const opener = page.getByRole("button", { name: "サイドバーを開く" });
+    await expect(opener).toBeVisible();
+    // 実行
+    await toPrint(page);
+    // 検証
+    await expect(opener).toBeHidden();
+  });
+
+  // 本文の文字列を選んだ際のコメントの追加を出力しない（正常系）
+  test("print_when_text_selected", async ({ page }) => {
+    // 準備
+    await openRendered(page);
+    await expect(page.locator("#mdmark-comment-hint")).toBeAttached();
+    await page.getByText("一覧のページングは先頭から数えます").selectText();
+    const add = page.getByRole("button", { name: "コメント", exact: true });
+    await expect(add).toBeVisible();
+    // 実行
+    await toPrint(page);
+    // 検証
+    await expect(add).toBeHidden();
+  });
+
+  // 開いているパネル・ドロワー・ダイアログを出力せず、本文を出力する（正常系）
+  const overlays: { name: string; width?: number; dialog: string | RegExp; open: (page: Page) => Promise<unknown> }[] = [
+    { name: "comments", dialog: /^コメント/, open: (page) => page.getByRole("button", { name: /^コメント/ }).click() },
+    { name: "pending", dialog: "レビュー中", open: (page) => pendingButton(page, 0).click() },
+    { name: "search", dialog: "文書を検索", open: (page) => page.keyboard.press("Control+k") },
+    { name: "shortcuts", dialog: "キーボードのショートカット", open: (page) => page.keyboard.press("Shift+/") },
+    {
+      name: "drawer",
+      width: 390,
+      dialog: "文書の一覧",
+      open: (page) => page.getByRole("button", { name: "文書の一覧を開く" }).click(),
+    },
+    {
+      name: "markdown_field",
+      dialog: "overview の 本文 の編集",
+      open: (page) => page.getByRole("button", { name: "overview の 本文 を編集" }).click(),
+    },
+  ];
+  for (const { name, width = 1280, dialog, open } of overlays) {
+    test(`print_without_overlay_${name}`, async ({ page }) => {
+      // 準備
+      await page.setViewportSize({ width, height: 844 });
+      await openEditable(page, `${RULE_URL}?edit=fields`);
+      await open(page);
+      const overlay = page.getByRole("dialog", { name: dialog });
+      await expect(overlay).toBeVisible();
+      // 実行
+      await toPrint(page);
+      // 検証
+      await expect(overlay).toBeHidden();
+      await expect(page.locator('[data-edit-path="description"]')).toBeVisible();
+    });
+  }
+
+  // 通知を出力しない（正常系）
+  test("print_without_toast", async ({ page }) => {
+    // 準備
+    await seed(page, TWO_COMMENTS);
+    await openRendered(page);
+    await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
+    await copyButton(page).click();
+    const toast = page.getByText("選択 2 件をクリップボードにコピーしました。");
+    await expect(toast).toBeVisible();
+    // 実行
+    await toPrint(page);
+    // 検証
+    await expect(toast).toBeAttached();
+    await expect(toast).toBeHidden();
+  });
+
+  // 変換の失敗は、原因の一覧を出力し、「再読み込み」を出力しない（正常系）
+  test("print_conversion_error", async ({ page }) => {
+    // 準備
+    await openDoc(page, "/sample/docs/doc-1", {
+      document: ({ path }) => ({
+        body: documentResponse({
+          path,
+          markdown: null,
+          tableKeys: [],
+          conversionError: { reason: "exit", kind: "custom", script: "s.py", detail: "失敗" },
+        }),
+      }),
+    });
+    const reload = page.getByRole("button", { name: "再読み込み" });
+    await expect(reload).toBeVisible();
+    // 実行
+    await toPrint(page);
+    // 検証
+    await expect(page.getByRole("alert").locator("dd")).toHaveText(["custom", "s.py", "失敗"]);
+    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(reload).toBeHidden();
+  });
+
+  // 文書が無いことの表示を出力する（正常系）
+  test("print_empty_tab", async ({ page }) => {
+    // 準備
+    await openDoc(page, "/sample/docs/doc-1", {
+      document: ({ path }) => ({ body: documentResponse({ path, tabs: TABS_WITH_DOCS }) }),
+    });
+    await page.getByRole("button", { name: "空" }).click();
+    const message = page.getByRole("heading", { level: 2, name: "空の文書はありません" });
+    await expect(message).toBeVisible();
+    // 実行
+    await toPrint(page);
+    // 検証
+    await expect(message).toBeVisible();
+  });
+
+  // 差分の案内は、比較元と比較先を出力し、差分の強調を解除を出力しない（正常系）
+  test("print_diff_banner", async ({ page }) => {
+    // 準備
+    await openDoc(page, "/sample/docs/doc-1?base=7c0aa11", { document: withDiff });
+    const banner = page.getByRole("region", { name: "差分" });
+    const clear = banner.getByRole("button", { name: "差分の強調を解除" });
+    await expect(clear).toBeVisible();
+    // 実行
+    await toPrint(page);
+    // 検証
+    await expect(banner.getByRole("combobox", { name: "比較元" })).toBeVisible();
+    await expect(banner.getByRole("combobox", { name: "比較元" })).toHaveValue(/7c0aa11/);
+    await expect(banner.getByRole("combobox", { name: "比較先" })).toBeVisible();
+    await expect(banner.getByRole("combobox", { name: "比較先" })).toHaveValue(/develop/);
+    await expect(clear).toBeHidden();
+  });
+
+  // 表示した場所で修正している間は、変更した値・変更ありのバッジ・入力欄を出力し、操作のボタンを出力しない（正常系）
+  test("print_edit_fields", async ({ page }) => {
+    // 準備
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    await editInline(page, "説明", "修正後の説明");
+    await page.getByRole("button", { name: "単語の対応表 を編集" }).click();
+    // その場の入力欄はフォーカスが離れると閉じるため、最後に開く
+    await page.getByRole("button", { name: "名前 を編集" }).click();
+    const block = page.locator('[data-edit-path="description"]');
+    const input = page.getByRole("textbox", { name: "名前", exact: true });
+    const cell = page.getByRole("textbox", { name: "単語の対応表 の 1 行目の replacement" });
+    const buttons = [
+      page.getByRole("button", { name: "説明 を編集" }),
+      page.getByRole("button", { name: "単語の対応表 の編集を終了" }),
+      page.getByRole("button", { name: "名前 の編集を終了" }),
+      page.getByRole("button", { name: "編集を終了", exact: true }),
+      page.getByRole("radiogroup", { name: "編集の方式" }),
+    ];
+    for (const button of buttons) await expect(button).toBeVisible();
+    // 実行
+    await toPrint(page);
+    // 検証
+    await expect(block.getByText("修正後の説明")).toBeVisible();
+    await expect(block.getByText("変更あり")).toBeVisible();
+    await expect(cell).toBeVisible();
+    await expect(cell).toHaveValue("修正");
+    await expect(input).toBeVisible();
+    await expect(input).toHaveValue("文書の編集");
+    for (const button of buttons) await expect(button).toBeHidden();
+  });
+
+  // ファイル全体を編集している間は、プレビューを本文の領域の幅で出力し、エディタを出力しない。標準の変換の注意は出力する（正常系）
+  test("print_edit_file", async ({ page }) => {
+    // 準備
+    await openEditable(page, `${RULE_URL}?edit=file`, {
+      preview: () => ({ markdown: "標準の変換", conversionError: null, fallback: true }),
+    });
+    const editor = page.getByRole("textbox", { name: "docs/rule/rule-sample.yaml" });
+    await editor.fill(`${RULE_SOURCE}# 追記\n`);
+    const preview = page.getByRole("region", { name: "プレビュー" });
+    const note = preview.getByText("この種類のプレビューは、配信元の変換を使用できないため標準の変換で表示しています。");
+    await expect(note).toBeVisible();
+    // 実行
+    await toPrint(page);
+    // 検証
+    await expect(note).toBeVisible();
+    await expect(editor).toBeHidden();
+    await expect(page.getByRole("button", { name: "元に戻す" })).toBeHidden();
+    expect((await boxOf(preview)).width).toBeCloseTo((await boxOf(page.getByRole("main"))).width, 0);
+  });
+
+  // 解析できない書き換えの表示を出力する（正常系）
+  test("print_edit_file_when_invalid", async ({ page }) => {
+    // 準備
+    await openEditable(page, `${RULE_URL}?edit=file`, {
+      preview: () => ({ markdown: null, conversionError: { line: 3, column: 1, detail: "タブは使用できません" }, fallback: false }),
+    });
+    await page.getByRole("textbox", { name: "docs/rule/rule-sample.yaml" }).fill(`${RULE_SOURCE}\t`);
+    const alert = page.getByRole("alert").filter({ hasText: "YAML として解析できません" });
+    await expect(alert).toBeVisible();
+    // 実行
+    await toPrint(page);
+    // 検証
+    await expect(alert).toBeVisible();
+  });
+
+  // 画面の左右の余白と、本文の後ろの余白を付けない（正常系）
+  test("print_without_margin", async ({ page }) => {
+    // 準備
+    await openRendered(page);
+    // 実行
+    await toPrint(page);
+    // 検証
+    const main = await boxOf(page.getByRole("main"));
+    expect(main.x).toBe(0);
+    expect(main.width).toBe(viewportOf(page).width);
+    await expect(page.getByRole("main")).toHaveCSS("padding-bottom", "0px");
+    await expect(page.locator("#doc-scroll .mdmark")).toHaveCSS("padding-bottom", "0px");
+  });
+
+  // ダークの画面でも印刷の間はライトの配色にし、印刷の後は元の明暗に戻して、保存した設定を変えない（正常系）
+  test("print_color_scheme", async ({ page }) => {
+    // 準備
+    await page.emulateMedia({ colorScheme: "dark" });
+    await openRendered(page);
+    const text = page.getByText("文書 1 の本文です。", { exact: false });
+    const colorOf = () => text.evaluate((element) => getComputedStyle(element).color);
+    const stored = () => page.evaluate(() => JSON.stringify(localStorage));
+    const dark = await colorOf();
+    const settings = await stored();
+    expect(await schemeOf(page)).toBe("dark");
+    await text.evaluate((element) => {
+      window.addEventListener("beforeprint", () => {
+        document.body.dataset["printColor"] = getComputedStyle(element).color;
+      });
+    });
+    // 実行
+    await page.pdf({ format: "A4" });
+    // 検証
+    expect(dark).not.toBe("rgb(0, 0, 0)");
+    await expect(page.locator("body")).toHaveAttribute("data-print-color", "rgb(0, 0, 0)");
+    expect(await schemeOf(page)).toBe("dark");
+    expect(await colorOf()).toBe(dark);
+    expect(await stored()).toBe(settings);
+  });
+
+  // ダークの画面で mermaid が描く図の印刷用の図を、ライトの画面の図と同じ配色にする（正常系）
+  test("print_mermaid_color_scheme", async ({ page }) => {
+    // 準備
+    const markdown = ["# 文書 1", "", "## 概要", "", "```mermaid", "pie title 割合", '  "A" : 60', '  "B" : 40', "```", ""].join("\n");
+    const document: Handler = ({ path }) => ({ body: documentResponse({ path, markdown }) });
+    const colorsOf = async (selector: string) => {
+      const svg = page.locator(selector);
+      await expect(svg).toBeAttached();
+      return svg.evaluate((element) => [...new Set(element.outerHTML.match(/#[0-9a-f]{6}\b/gi) ?? [])].sort());
+    };
+    await page.emulateMedia({ colorScheme: "dark" });
+    await openRendered(page, "/sample/docs/doc-1", { document });
+    // 実行
+    const screen = await colorsOf(".mdmark-mermaid > svg");
+    const printed = await colorsOf(".mdmark-mermaid-print > svg");
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-mantine-color-scheme", "light");
+    const light = await colorsOf(".mdmark-mermaid > svg");
+    // 検証
+    expect(light.length).toBeGreaterThan(0);
+    expect(printed).toEqual(light);
+    expect(screen).not.toEqual(light);
   });
 });

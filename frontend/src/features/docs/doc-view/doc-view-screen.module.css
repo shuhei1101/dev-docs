@@ -66,3 +66,31 @@
   min-width: 0;
   overflow-y: auto;
 }
+
+/* 印刷では画面の高さの固定とスクロールの領域を解除して本文を末尾まで出力し、本文の領域以外を出力しない */
+@media print {
+  .screen {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+
+  .columns {
+    display: block;
+    padding: 0;
+  }
+
+  .scroll {
+    overflow: visible;
+  }
+
+  .screen > :not(.columns),
+  .columns > :not(.scroll) {
+    display: none;
+  }
+
+  /* Mantine が body の直下に描くパネル・ダイアログ・通知。ほかの画面の印刷は変えない */
+  body:has(.screen) > [data-portal] {
+    display: none;
+  }
+}

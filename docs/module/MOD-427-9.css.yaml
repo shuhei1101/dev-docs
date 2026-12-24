@@ -17,6 +17,10 @@ styles:
         target: '`div` の中の全ての要素と `::before`・`::after`（`:where` で詳細度を `.body` だけにする）'
         value: '`@layer mantine` の中で `box-sizing: revert`'
         notes: 'Mantine のグローバルのスタイルの `box-sizing: border-box` を本文に当てず、mdmark が値を持たない要素をブラウザの既定の値で描く。mdmark が値を持つ要素は mdmark の値が優先する。層の優先順は、先に読み込む `mantine` より、実行時に追加される `mdmark` が高い。同じ層の Mantine の値には詳細度で優先する。ブラウザの既定の値は要素で異なり（段落などは `content-box`、ボタン・チェックボックス・表は `border-box`）、`revert` で要素ごとの既定の値に戻す'
+      - class_name: body
+        target: '`div`（`@media print` の中）'
+        value: '`padding-bottom: 0`'
+        notes: 「先頭へ戻る」ボタンは mdmark が印刷で非表示にするため、ボタンのための余白を付けない
 refs:
   - to: MOD-155-10
     type: change_together
@@ -44,3 +48,4 @@ tags:
   - name: topic:画面
   - name: tool:mdmark
   - name: topic:本文
+  - name: topic:印刷

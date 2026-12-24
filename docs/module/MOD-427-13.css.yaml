@@ -11,7 +11,12 @@ styles:
     values:
       - class_name: main
         target: '`Stack`'
-        value: '`flex: 1; min-width: 0; outline: none`'
+        value: '`flex: 1; min-width: 0; padding-block: var(--mantine-spacing-lg); outline: none`'
+        notes: 上下の余白は、印刷で上書きするため `Stack` の `py` で指定しない（style props はインラインの指定になり、CSS Modules の値より優先される）
+      - class_name: main
+        target: '`Stack`（`@media print` の中）'
+        value: '`padding-block: 0`'
+        notes: 余白のみの空白のページを末尾に出力しない
 refs:
   - to: MOD-155-13
     type: change_together
@@ -22,3 +27,4 @@ tags:
   - name: tool:mantine
   - name: topic:文書
   - name: topic:画面
+  - name: topic:印刷

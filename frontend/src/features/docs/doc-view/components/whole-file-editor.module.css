@@ -10,11 +10,33 @@
   @container (min-width: 48rem) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  /* エディタを出力せず、プレビューを紙の幅で出力する */
+  @media print {
+    display: block;
+  }
 }
 
 .editorColumn,
 .preview {
   min-width: 0;
+}
+
+.editorColumn {
+  @media print {
+    display: none;
+  }
+}
+
+/* 内側の余白は、印刷で上書きするため style props で指定しない */
+.preview {
+  padding: var(--mantine-spacing-sm);
+
+  /* 余白のみの空白のページを末尾に出力しない */
+  @media print {
+    padding: 0;
+    border: 0;
+  }
 }
 
 .fileLabel {
