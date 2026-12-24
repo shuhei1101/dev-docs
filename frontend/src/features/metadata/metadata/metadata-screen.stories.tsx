@@ -224,8 +224,8 @@ const withEdits = (items: PendingEdit[]) => () => {
 const commitFromPanel = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   const body = within(canvasElement.ownerDocument.body);
   await userEvent.click(await body.findByRole("button", { name: "コミット" }));
-  const dialog = within(await body.findByRole("dialog", { name: "コミットしますか？" }));
-  await userEvent.type(dialog.getByRole("textbox", { name: "コミットの説明" }), "用語とタグを修正する");
+  const dialog = within(await body.findByRole("dialog", { name: "コミットしますか?" }));
+  await userEvent.type(dialog.getByRole("textbox", { name: /^コミットの説明/ }), "用語とタグを修正する");
   await userEvent.click(dialog.getByRole("button", { name: "コミット" }));
 };
 

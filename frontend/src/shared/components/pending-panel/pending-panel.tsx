@@ -18,6 +18,8 @@ import {
 import { Undo2 } from "lucide-react";
 import { useState } from "react";
 
+import type { ConfirmRequest } from "@/shared/components/confirm-dialog";
+import { FieldLabel } from "@/shared/components/field-label";
 import { useCommitEdits, useRestartFromLatest } from "@/shared/components/pending-panel/queries";
 import {
   type EditValue,
@@ -29,6 +31,7 @@ import type { CommitResult, ConflictResult, ConflictScript } from "@/shared/api/
 import classes from "@/shared/components/pending-panel/pending-panel.module.css";
 import { SidePanel } from "@/shared/components/side-panel/side-panel";
 import { AppError, type Problem } from "@/shared/core/app-error";
+import { useDiscardGuard } from "@/shared/hooks/use-discard-guard";
 
 const OP_LABEL = { update: "変更", add: "追加", delete: "削除" } as const;
 const MESSAGE_MAX = 200;
@@ -142,28 +145,51 @@ type ConfirmProps = {
   onCommit: (message: string) => void;
 };
 
+/** コミットの説明を入力したまま閉じる前に出す確認のダイアログの文面 */
+const DISCARD_CONFIRM: ConfirmRequest = {
+  title: "入力した内容を破棄して閉じますか?",
+  description: "入力したコミットの説明は保存されません。編集中の変更はそのまま残ります。",
+  confirmLabel: "破棄して閉じる",
+  destructive: true,
+};
+
 /** 既定のブランチへプッシュする前の確認 */
 const CommitConfirm = ({ open, source, branch, count, busy, onOpenChange, onCommit }: ConfirmProps) => {
   const [message, setMessage] = useState("");
   const tooLong = message.length > MESSAGE_MAX;
+  const empty = message.trim() === "";
+  const { requestClose, overlayProps } = useDiscardGuard({
+    dirty: !empty,
+    discard: DISCARD_CONFIRM,
+    onClose: () => {
+      setMessage("");
+      onOpenChange(false);
+    },
+  });
+  // 次に開いたときに説明を空から始めるため、送信する説明を受け取ってから空に戻す
+  const commit = () => {
+    setMessage("");
+    onCommit(message);
+  };
   return (
-    <Modal opened={open} onClose={() => onOpenChange(false)} title="コミットしますか？">
+    <Modal opened={open} onClose={requestClose} overlayProps={overlayProps} title="コミットしますか?">
       <Stack gap="md">
         <Text size="sm" c="dimmed">
           {source} の {branch} へ、{count} 件の変更を 1 つのコミットにしてプッシュします。プッシュした後は取り消せません。
         </Text>
         <Textarea
           id="commit-message"
-          label="コミットの説明"
+          label={<FieldLabel label="コミットの説明" required />}
           value={message}
           autosize
           minRows={3}
+          data-autofocus
           error={tooLong ? "200 文字以内で入力してください" : undefined}
           onChange={(event) => setMessage(event.target.value)}
         />
         <Group justify="flex-end">
-          <Button onClick={() => onOpenChange(false)}>キャンセル</Button>
-          <Button variant="filled" disabled={busy || tooLong || message.trim() === ""} onClick={() => onCommit(message)}>
+          <Button onClick={requestClose}>キャンセル</Button>
+          <Button variant="filled" disabled={busy || tooLong || empty} onClick={commit}>
             コミット
           </Button>
         </Group>
