@@ -318,8 +318,7 @@ test("test_commit_confirm_when_discard_cancelled", async () => {
   const operations = [
     () => clickOutside(dialog),
     () => userEvent.keyboard("{Escape}"),
-    // 右上の閉じるボタンは名前を持たず、見出しの中に 1 つだけある
-    () => userEvent.click(dialog.querySelector(".mantine-Modal-close") as Element),
+    () => userEvent.click(within(dialog).getByRole("button", { name: "閉じる" })),
     () => userEvent.click(within(dialog).getByRole("button", { name: "キャンセル" })),
   ];
 

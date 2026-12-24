@@ -185,8 +185,7 @@ test("test_source_edit_dialog_when_discard_cancelled", async () => {
   const operations = [
     () => clickOutside(editDialog()),
     () => userEvent.keyboard("{Escape}"),
-    // 右上の閉じるボタンは名前を持たず、見出しの中に 1 つだけある
-    () => userEvent.click(editDialog().querySelector(".mantine-Modal-close") as Element),
+    () => userEvent.click(within(editDialog()).getByRole("button", { name: "閉じる" })),
     () => userEvent.click(within(editDialog()).getByRole("button", { name: "キャンセル" })),
   ];
 
@@ -237,7 +236,7 @@ test("test_source_edit_dialog_when_saving", async () => {
   const button = await screen.findByRole("button", { name: "追加" });
   await waitFor(() => expect(button).toBeDisabled());
   expect(button.querySelector('[aria-hidden="true"]')).not.toBeNull();
-  expect(editDialog().querySelector(".mantine-Modal-close")).toBeDisabled();
+  expect(within(editDialog()).getByRole("button", { name: "閉じる" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "キャンセル" })).toBeDisabled();
   await clickOutside(editDialog());
   await userEvent.keyboard("{Escape}");
