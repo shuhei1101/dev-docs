@@ -5138,7 +5138,9 @@ test.describe("修正の破棄の確認のダイアログ", () => {
   test("edit_keeps_on_empty_tab", async ({ page }) => {
     // 準備
     await seed(page, TWO_COMMENTS);
-    await openRendered(page, "/sample/docs/doc-1", withTabs);
+    await openRendered(page, "/sample/docs/doc-1", {
+      document: ({ path }) => ({ body: documentResponse({ path, tabs: TABS_WITH_DOCS }) }),
+    });
     await editInPanel(page);
     // 実行
     await page.getByRole("navigation", { name: "文書の種類" }).getByRole("button", { name: "空" }).click();
