@@ -162,9 +162,22 @@ components:
         mock: mdmark の読み込み（`vi.mock`、解決する偽物）
         expected: 半角空白 3 つは `規約を入力してください`、`docs/rule/c.yaml` は `null`
         exception: 入力チェック
+      - name: test_metadata_table_when_load_failed
+        case: 異常
+        summary: 読み込みの失敗を表示する
+        condition: mdmark の読み込みが失敗した状態で、行を持つ種類を描く
+        mock: mdmark の読み込み（`vi.mock`、例外を送信する偽物）・ロガー
+        expected: '`role="alert"` に `表を表示できませんでした`・原因・`再読み込み` が出て、表の要素と件数の表示が無い'
+      - name: test_metadata_table_when_load_failed_empty
+        case: 正常
+        summary: 表を出さない種類では失敗を表示しない
+        condition: mdmark の読み込みが失敗した状態で、行が無く `canAdd` が `false` の種類を描く
+        mock: mdmark の読み込み（`vi.mock`、例外を送信する偽物）・ロガー
+        expected: 行が無いことの表示が出て、`role="alert"` が無い
     notes:
       ツールチップ: 行の削除・元に戻すのアイコンだけのボタンは、Mantine の `Tooltip` で読み上げ名と同じ文言を出す
       表の状態のストア: '`createTableStateStore("dev-docs:v2:metadata:table-state")` をモジュールの定数で 1 つ作り、全ての種類の表で共用する'
+      読み込みの失敗: '`useMdmarkElement` の `error` がある間は、件数の表示と表の代わりに `MdmarkLoadFailedAlert`（見出し `表を表示できませんでした`）を出す。表を出さない種類（行が無く、追加もできない）では出さず、行が無いことの表示のみにする'
     refs:
       - to: MOD-155-240
         item: functions[useMdmarkElement]
@@ -173,6 +186,10 @@ components:
       - to: MOD-155-241
         type: requires
         when: 表の状態の保存先を確認するとき。
+      - to: MOD-524-2
+        item: components[MdmarkLoadFailedAlert]
+        type: requires
+        when: 読み込みの失敗の表示を変える際に、共通の警告と突き合わせる。
 refs:
   - to: SCR-155-4
     type: requires
@@ -193,7 +210,7 @@ notes:
     | --- | --- | --- | --- |
     | `ServedTable`（配信している種類の表。`MetadataTable` は配信していない種類の案内と切り替える） | `served`・`KindNotServed`・配信していない | `metadata-table.tsx` の `KindNotServed` | 別に新規作成する。配信していない種類では表の要素とフックを持たないため、フックを持つ部分を別の部品に分ける |
     | `RowPortals`（1 行の、React で描くセルの中身。文書の列のリンクと削除・元に戻すのボタン） | `createPortal`・`Tooltip`・行の削除 | `source-table.tsx` の `SourceCells`（列と操作が違う） | 別に新規作成する。描く列と操作が表ごとに違い、共通化すると列を切り替える引数が増える |
-    | `TableStatus`（絞り込みで行が無いことの表示と件数の表示）・`TableLoadFailed`（表の部品を読み込めなかったことの表示） | `role="status"`・`件`・`読み込めませんでした` | 無い | 新規作成する。ESLint の `complexity` 15 に収めるため、同じファイルに分ける |
+    | `TableStatus`（絞り込みで行が無いことの表示と件数の表示） | `role="status"`・`件` | 無い | 新規作成する。ESLint の `complexity` 15 に収めるため、同じファイルに分ける |
     | `toTableRows`・`matchRows`（絞り込みと編集中の変更を重ねた行） | `normalize`・`rows.filter`・絞り込み | 同じファイルの描画の中の処理 | 別に新規作成する。`rows` を `useMemo` するため、描画の外の関数にする |
     | 定数 `ID_TITLE`・`EMPTY_ID_MESSAGE`・`INVALID_ID_MESSAGE`・`DUPLICATE_ID_MESSAGE`・`DIRTY_CLASS`・`DELETED_CLASS`・`ACTIONS_COLUMN` | `ID を入力してください`・`is-dirty`・`actions` | 同じファイルの `idError` の文言（この PR で除く） | 既存の文言を定数に移す |
     | 定数 `RULES_KIND`・`RULE_COLUMN`・`RULE_TITLE`・`EMPTY_RULE_MESSAGE` | `"rules"`・`"rule"`・`規約`・`を入力してください` | `NAME_COLUMNS`（行の名前に使用する列の並び）・`EMPTY_ID_MESSAGE`（ID の文言） | 別に新規作成する。索引の行の追加のみで使用する値で、既存の定数と意味が違う |

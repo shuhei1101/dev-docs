@@ -114,6 +114,12 @@ components:
         condition: '`document` の `linkRef` が `c2`・本文が `![図](/_api/sources/s/files/a.png?ref=c2)`、`baseMarkdown` の `linkRef` が `c1`・本文が `![図](/_api/sources/s/files/a.png?ref=c1)`'
         mock: mdmark（`mount` を記録する偽物）
         expected: '`mount` の `baseMarkdown` が `markdown` と一致する'
+      - name: test_doc_body_when_load_failed
+        case: 異常
+        summary: 読み込みの失敗を表示し、別の文書で本文に戻す
+        condition: 1 回目の読み込みが失敗した後に、`docId` の違う文書に変えて描き直す
+        mock: mdmark の読み込み（`vi.mock`、1 回目のみ例外を送信する偽物）・ロガー
+        expected: 失敗した後は `role="alert"` に `本文を表示できませんでした` と原因が出て、文書を変えた後は警告が消えて `mount` が 1 回
 refs:
   - to: SCR-155-1
     item: elements[本文]
@@ -137,6 +143,14 @@ refs:
     item: data_models[BaseDocument]
     type: requires
     when: 比較元の本文の型を変える際に突き合わせる。
+  - to: SCR-155-1
+    item: elements[本文表示の失敗]
+    type: requires
+    when: 読み込みの失敗の表示を変える際に、文書の画面の振る舞いと突き合わせる。
+  - to: MOD-524-2
+    item: components[MdmarkLoadFailedAlert]
+    type: requires
+    when: 読み込みの失敗の表示を変える際に、共通の警告と突き合わせる。
 notes:
   補足: リンク・列の表示・コメントを画面とつなぐ。
   再利用と新規作成の判定: |-
@@ -144,6 +158,7 @@ notes:
     | --- | --- | --- | --- |
     | `decodeHash` | `decodeURIComponent`・デコード・hash | このファイルの `onClick` にある `decodeURIComponent` の呼び出し（配信元とパス） | 別途新規作成。配信元とパスは不正な値を例外にし、`#` 以降は不正な値をそのまま使用するため、扱いが違う |
     | `NO_ANCHORS` | 空のオブジェクト・`NO_`・`EMPTY` | `use-mdmark-element.ts` の `NO_EVENTS` | 別途新規作成。空の既定値だが型と意味が違う |
+  読み込みの失敗: mdmark の読み込みの失敗（`useMdmarkLoadError`）がある間は、本文の要素の上に `MdmarkLoadFailedAlert`（見出し `本文を表示できませんでした`）を出す。本文の要素は空のまま残し、非表示にしない。別の文書を開いて再取得に成功すると、`mount` がその要素に描く。非表示の要素に描くと、表の列幅を計測できない
 tags:
   - name: topic:文書
     main: true

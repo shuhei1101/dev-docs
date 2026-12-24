@@ -1,0 +1,89 @@
+id: MOD-524-2
+title: 画面 / 共通 / mdmark-load-failed.tsx
+lead: mdmark を読み込めなかった場合に、本文・表・プレビュー・コメントの一覧の代わりに出す表示を受け持ち、共通の mdmark-load-failed.tsx を修正する際に参照する。
+components:
+  - name: MdmarkLoadFailedAlert
+    title: mdmark の読み込みの失敗の警告
+    kind: コンポーネント
+    container: shared/components/mdmark-load-failed.tsx
+    usecase: 共通
+    role: 部品
+    summary: 見出し・説明・原因・再読み込みのボタンを、読み上げる警告で出す
+    props:
+      - name: title
+        type: string
+        required: true
+        description: 見出し（`本文を表示できませんでした` など、表示できないものごとの文言）
+      - name: error
+        type: unknown
+        required: true
+        description: 読み込みの失敗。`Error` なら `message`、それ以外は文字列にした値を原因に出す
+      - name: onReload
+        type: () => void
+        required: false
+        description: 再読み込み。省くと `location.reload()` で画面を再読み込みする
+    description: 'Mantine の `Alert`（`color="red"`・`role="alert"`、`CircleAlert` のアイコン）に、説明 `ネットワークの接続を確認してから、再読み込みしてください。`、`原因: {理由}`、ボタン `再読み込み` を縦に並べる。原因は `mdmark-load-failed.module.css` の `cause` で、長い URL を折り返す'
+    unit_tests:
+      - name: test_mdmark_load_failed_alert
+        case: 正常
+        summary: 見出し・説明・原因を出す
+        condition: '`title` が `表を表示できませんでした`、`error` が `new Error("x")`'
+        mock: なし
+        expected: '`role="alert"` の中に、見出し・説明・`原因: x` がある'
+      - name: test_mdmark_load_failed_alert_when_reload
+        case: 正常
+        summary: 再読み込み
+        condition: '`onReload` を指定し、`再読み込み` を押す'
+        mock: なし（`@testing-library/user-event`）
+        expected: '`onReload` が 1 回呼ばれる'
+  - name: MdmarkLoadFailedNotice
+    title: mdmark の読み込みの失敗の案内
+    kind: コンポーネント
+    container: shared/components/mdmark-load-failed.tsx
+    usecase: 共通
+    role: 部品
+    summary: 見出しと説明のみを、自動で読み上げない案内で出す（コメントの一覧・Markdown の項目のプレビュー）
+    props:
+      - name: title
+        type: string
+        required: true
+        description: 見出し
+    description: '`MdmarkLoadFailedAlert` と同じ `Alert` に見出しと説明のみを出し、原因とボタンを持たない。Mantine の `Alert` は `role` を省くと `alert` になるため、`role="note"` を指定する'
+    unit_tests:
+      - name: test_mdmark_load_failed_notice
+        case: 正常
+        summary: 読み上げる警告にしない
+        condition: '`title` が `コメントの一覧を表示できませんでした`'
+        mock: なし
+        expected: '`role="note"` の中に見出しと説明があり、`role="alert"`・`原因`・ボタンが無い'
+refs:
+  - to: SCR-155-1
+    item: elements[本文表示の失敗]
+    type: requires
+    when: 文言・原因・読み上げを変える際に、文書の画面の失敗の表示と突き合わせる。
+  - to: SCR-155-3
+    item: elements[表部品の読み込み失敗]
+    type: requires
+    when: 文言・原因・読み上げを変える際に、設定画面の失敗の表示と突き合わせる。
+  - to: SCR-155-4
+    item: elements[表部品の読み込み失敗]
+    type: requires
+    when: 文言・原因・読み上げを変える際に、メタデータの画面の失敗の表示と突き合わせる。
+  - to: MOD-524-3
+    type: change_together
+    when: '`classes` のクラスの参照を変える際に、mdmark-load-failed.module.css のクラスと突き合わせる。'
+notes:
+  案内の読み上げ: コメントの一覧の案内は、本文側に失敗の表示が無い場合（文書の無いタブ・変換の失敗）も `role="note"` のままにする。利用者がパネルを開くとフォーカスがパネルへ移り、続けて案内を参照できるため
+  ストーリー: '`mdmark-load-failed.stories.tsx` に、警告・長い URL を持つ警告・案内のストーリーを配置する'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `MdmarkLoadFailedAlert`（見出し・説明・原因・再読み込みの警告） | `再読み込み`・`原因`・`role="alert"`・`LoadFailed` | `ProjectIndexUnreachableAlert`（MOD-230-1）・`conversion-error-alert.tsx` の `ConversionErrorAlert`・`metadata-table.tsx` の `TableLoadFailed` | `TableLoadFailed` を削除し、共通の部品として新規作成する。残る 2 つは、一覧にする項目（接続先・スクリプト・場所など）・等幅の値・見出しの ID が違い、まとめると部品ごとに切り替える引数が増える |
+    | `MdmarkLoadFailedNotice`（原因とボタンの無い案内） | `role="note"`・案内・`KindNotServed` | `metadata-table.tsx` の `KindNotServed`（配信していない種類の案内） | 別に新規作成する。文言と中身が違う。`MdmarkLoadFailedAlert` に含めると、切り替える引数が増える |
+tags:
+  - name: topic:エラー
+  - name: tool:mdmark
+  - name: topic:画面
+  - name: topic:警告
+  - name: tool:mantine
+  - name: action:読み込み

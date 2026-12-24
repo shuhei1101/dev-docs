@@ -1,0 +1,119 @@
+id: MOD-524-1
+title: 画面 / 共通 / mdmark-load-store.ts
+lead: mdmark の読み込みの失敗を画面全体で共有するストアと、読み込みを始めるフックを受け持ち、共通の mdmark-load-store.ts を修正する際に参照する。
+functions:
+  - name: requestMdmark
+    title: mdmark の読み込みの要求
+    kind: 関数
+    container: shared/stores/mdmark-load-store.ts
+    usecase: 共通
+    role: ストア
+    summary: mdmark の配布物を読み込み、失敗をストアに記録する
+    scope: public
+    is_async: true
+    side_effects: ストアの `error` を書き換え、失敗をログに出す
+    returns:
+      type: Promise<MdmarkModule | null>
+      description: mdmark のモジュール。読み込めなければ `null`（失敗はストアが持つ）
+    process: |-
+      1. mdmark の配布物を読み込む（mdmark の読み込み）
+         - 失敗した場合、ストアの `error` と同じ例外でなければ、`error` に入れてログに出し、`null` を返却する（並行する要求は同じ例外を受け取るため、1 回のみ記録する）
+           - `[error]` `mdmark_load_failed`（`error`）
+      2. ストアの `error` を `null` に戻し、モジュールを返却する
+    callees:
+      - MOD-155-239#functions[loadMdmark]
+    unit_tests:
+      - name: test_request_mdmark
+        case: 正常
+        summary: 読み込んだモジュールを返却する
+        condition: 読み込みが成功する
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: モジュールが返り、`useMdmarkLoadError` が `null`
+      - name: test_request_mdmark_when_failed
+        case: 異常
+        summary: 並行する要求の失敗を 1 回のみ記録する
+        condition: 2 つの要求が、同じ例外で失敗する
+        mock: mdmark の読み込み（`vi.mock`、同じ例外を送信する偽物）・ロガー
+        expected: どちらも `null` が返り、`useMdmarkLoadError` がその例外で、ロガーの `error` が `mdmark_load_failed` で 1 回
+      - name: test_request_mdmark_when_recovered
+        case: 正常
+        summary: 再取得に成功すると失敗を戻す
+        condition: 1 回目の要求が失敗し、2 回目の要求が成功する
+        mock: mdmark の読み込み（`vi.mock`、1 回目のみ例外を送信する偽物）・ロガー
+        expected: 2 回目の要求が終わるまで `useMdmarkLoadError` が 1 回目の例外で、終わった後は `null`
+  - name: useMdmarkLoadError
+    title: mdmark の読み込みの失敗の参照
+    kind: フック
+    container: shared/stores/mdmark-load-store.ts
+    usecase: 共通
+    role: ストア
+    summary: ストアの `error` を購読する（読み込みは始めない）
+    scope: public
+    returns:
+      type: unknown
+      description: 最後の読み込みの失敗。失敗していないか、再取得に成功していれば `null`
+    process: 1. ストアの `error` を selector で購読して返却する
+    unit_tests:
+      - name: test_use_mdmark_load_error
+        case: 正常
+        summary: 参照のみでは読み込まない
+        condition: フックを描く
+        mock: mdmark の読み込み（`vi.mock`、呼び出しを記録する偽物）
+        expected: '`null` が返り、mdmark の読み込みを呼ばない'
+  - name: useMdmarkLoad
+    title: mdmark の読み込みの開始
+    kind: フック
+    container: shared/stores/mdmark-load-store.ts
+    usecase: 共通
+    role: ストア
+    summary: 部品を描き始めたときに mdmark の読み込みを要求し、読み込みの失敗を返却する
+    scope: public
+    args:
+      - name: retryKey
+        title: 再取得のキー
+        type: string
+        required: false
+        default: '""'
+        passing: positional
+        description: 値が変わると、読み込みをもう一度要求する（文書の `docId`）
+    returns:
+      type: unknown
+      description: '`useMdmarkLoadError` の値'
+    process: |-
+      1. 描き始めたときと `retryKey` が変わったときに、読み込みを要求する（mdmark の読み込みの要求）。読み込み済みなら、mdmark の読み込みが保った結果が返り、ファイルを再要求しない
+      2. 読み込みの失敗を返却する（mdmark の読み込みの失敗の参照）
+    unit_tests:
+      - name: test_use_mdmark_load
+        case: 正常
+        summary: キーが変わると再取得する
+        condition: 1 回目の読み込みが失敗した後に、`retryKey` を変えて描き直す
+        mock: mdmark の読み込み（`vi.mock`、1 回目のみ例外を送信する偽物）・ロガー
+        expected: 失敗した後は例外が返り、キーを変えた後は `null` に戻る
+      - name: test_use_mdmark_load_when_other_recovered
+        case: 正常
+        summary: 別の部品の再取得で戻る
+        condition: 2 つの部品が失敗を受け取った後に、片方のみ `retryKey` を変えて成功する
+        mock: mdmark の読み込み（`vi.mock`、1 回目のみ例外を送信する偽物）・ロガー
+        expected: 両方の部品で `null` に戻る
+refs:
+  - to: SCR-155-1
+    item: elements[本文表示の失敗]
+    type: requires
+    when: 失敗を戻す条件を変える際に、文書の画面の再取得の振る舞いと突き合わせる。
+notes:
+  ストアの中身: '`error: unknown`（初期値 `null`）のみを持つ Zustand のストアで、保存しない。ストアそのものは export せず、上の関数とフックのみを export する。読み込みの結果は全ての部品で同じため、部品ごとの state には持たない。本文が再取得に成功すると、開いたままのコメントのパネルも一覧に戻る'
+  再取得の間: 再取得の結果が決まるまで `error` を保ち、失敗の表示を残す
+  単体テストの状態: ストアはテストファイルの中で共有される。失敗を記録するケースの後は、成功する読み込みで `error` を戻す
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `requestMdmark`・`useMdmarkLoad`（読み込みの要求と、失敗の記録） | `loadMdmark`・`mdmark_load_failed`・読み込み・再取得 | `useMdmark`（MOD-155-25）と `useMdmarkElement`（MOD-155-240）の中の、読み込みと失敗の記録 | 2 つのフックの処理を移して共用する。部品ごとの state では、別の部品の再取得の成功を受け取れない |
+    | `useMdmarkLoadError`（失敗のみの参照） | `error`・購読・ストア | `shared/stores/` のストア（編集中の変更・表の状態・画面の設定・直前の文書） | 別に新規作成する。扱う状態の意味が違う |
+tags:
+  - name: tool:mdmark
+  - name: topic:画面
+  - name: topic:ストア
+  - name: topic:エラー
+  - name: topic:状態
+  - name: action:読み込み
+  - name: tool:react
