@@ -12,7 +12,7 @@ const print = (type: "beforeprint" | "afterprint") => {
 };
 
 const renderWithScheme = (scheme: "light" | "dark") =>
-  renderHook(() => usePrintLightScheme(), {
+  renderHook(usePrintLightScheme, {
     wrapper: ({ children }: { children: ReactNode }) => (
       <AppThemeProvider forceColorScheme={scheme}>{children}</AppThemeProvider>
     ),
