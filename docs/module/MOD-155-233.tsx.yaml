@@ -52,6 +52,14 @@ components:
         condition: エディタにフォーカスがある状態で Esc を押す
         mock: mdmark（`vi.mock`、`mount` を記録する偽物）
         expected: '`onClose` が呼ばれ、入力した値がストアに残る'
+      - name: test_markdown_field_panel_when_load_failed
+        case: 異常
+        summary: プレビューのみを案内に置き換える
+        condition: mdmark の読み込みが失敗した状態でパネルを開き、エディタに入力する
+        mock: mdmark の読み込み（`vi.mock`、例外を送信する偽物）・ロガー
+        expected: '`プレビューを表示できませんでした` が出て `role="alert"` が無く、入力した値がストアに残る'
+    notes:
+      読み込みの失敗: '`useMdmarkLoadError` の失敗がある間は、エディタを残し、プレビューの区画の先頭に `MdmarkLoadFailedNotice`（見出し `プレビューを表示できませんでした`、`announce` は `false`）を出す。本文側に、項目のブロックの並びの代わりの警告が出ているため。Markdown のプレビューは空のまま残す'
 refs:
   - to: SCR-155-1
     item: elements[Markdown の項目のパネル]
@@ -68,6 +76,10 @@ refs:
   - to: MOD-427-16
     type: change_together
     when: '`classes` のクラスの参照を変えるときに、markdown-field-panel.module.css のクラスと突き合わせる。'
+  - to: MOD-524-2
+    item: components[MdmarkLoadFailedNotice]
+    type: requires
+    when: 読み込みの失敗の案内を変える際に、共通の案内と突き合わせる。
 tags:
   - name: topic:文書
     main: true

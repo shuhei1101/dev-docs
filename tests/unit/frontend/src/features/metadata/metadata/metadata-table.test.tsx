@@ -5,6 +5,7 @@ import { MetadataTable } from "@/features/metadata/metadata/metadata-table";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import { metadataColumn, metadataKind, metadataResponse, metadataRow } from "@tests/helpers/fixtures";
 import { installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
+import { failMdmarkLoad } from "@tests/helpers/mdmark-load";
 import { renderInRouter } from "@tests/helpers/render";
 
 vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
@@ -342,4 +343,40 @@ test("test_metadata_table_when_rerendered", async () => {
   await waitFor(() => expect(editsOf()).toHaveLength(1));
   expect(table.countOf("columns")).toBe(1);
   expect(table.countOf("features")).toBe(1);
+});
+
+test("test_metadata_table_when_load_failed", async () => {
+  const { message } = failMdmarkLoad();
+  renderTable(kindOf("terms"));
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("表を表示できませんでした");
+  expect(alert).toHaveTextContent(`原因: ${message}`);
+  expect(screen.getByRole("button", { name: "再読み込み" })).toBeInTheDocument();
+  expect(document.querySelector("mdmark-table")).toBeNull();
+  expect(screen.queryByRole("status")).toBeNull();
+});
+
+test("test_metadata_table_when_load_failed_empty", async () => {
+  const { message } = failMdmarkLoad();
+  renderInRouter(
+    <>
+      <MetadataTable source="sample" kind={kindOf("terms")} query="" baseCommit="aaa1111" locate={null} />
+      <section aria-label="行の無い種類">
+        <MetadataTable
+          source="sample"
+          kind={metadataKind("rules", "rule-inject の索引", { canAdd: false, columns: [], rows: [] }) as never}
+          query=""
+          baseCommit="aaa1111"
+          locate={null}
+        />
+      </section>
+    </>,
+  );
+  // 読み込みの失敗が確定したことを、行を持つ種類の表示で確認する
+  expect(await screen.findByRole("alert")).toHaveTextContent(message);
+
+  const empty = within(screen.getByRole("region", { name: "行の無い種類" }));
+  expect(empty.getByText(/rule-inject の索引はありません。/)).toBeInTheDocument();
+  expect(empty.queryByRole("alert")).toBeNull();
 });

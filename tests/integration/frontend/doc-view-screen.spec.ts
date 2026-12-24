@@ -4,6 +4,7 @@ import type { Locator, Page } from "@playwright/test";
 import { mockApi, problem } from "./support/api-mock";
 import { CLOSE_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
 import { boxOf, viewportOf } from "./support/geometry";
+import { columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
 import { blankPdfPages, pdfLinks, pdfPageContents } from "./support/pdf";
 import type { Handler, Operation } from "./support/api-mock";
 import {
@@ -125,12 +126,18 @@ const seed = async (page: Page, rows: SeedComment[]) => {
   }, seededComments(rows));
 };
 
-const addComment = async (page: Page, text: string, body: string) => {
+/** 本文の文字列を選び、新規のコメントの入力欄を開く */
+const openCommentInput = async (page: Page, text: string) => {
   // mdmark がコメントの部品を付け、選択の変化を受け始めるまで待つ
   await expect(page.locator("#mdmark-comment-hint")).toBeAttached();
   await page.getByText(text).selectText();
   await page.getByRole("button", { name: "コメント", exact: true }).click();
-  await page.getByRole("dialog", { name: "コメント追加" }).getByRole("textbox").fill(body);
+  return page.getByRole("dialog", { name: "コメント追加" });
+};
+
+const addComment = async (page: Page, text: string, body: string) => {
+  const dialog = await openCommentInput(page, text);
+  await dialog.getByRole("textbox").fill(body);
   await page.getByRole("button", { name: "コメントを保存" }).click();
 };
 
@@ -4248,6 +4255,19 @@ test.describe("印刷", () => {
     await expect(reload).toBeHidden();
   });
 
+  // 本文の表示の失敗は、見出し・説明・原因を出力し、「再読み込み」を出力しない（正常系）
+  test("print_load_failed", async ({ page }) => {
+    // 準備
+    await failMdmarkFile(page, "css");
+    await openDoc(page);
+    const alert = page.getByRole("alert");
+    await expectLoadFailedAlert(alert, "本文を表示できませんでした", "css");
+    // 実行
+    await toPrint(page);
+    // 検証
+    await expectLoadFailedPrinted(alert, "本文を表示できませんでした");
+  });
+
   // 文書が無いことの表示を出力する（正常系）
   test("print_empty_tab", async ({ page }) => {
     // 準備
@@ -4409,5 +4429,435 @@ test.describe("印刷", () => {
     expect(light.length).toBeGreaterThan(0);
     expect(printed).toEqual(light);
     expect(screen).not.toEqual(light);
+  });
+});
+
+test.describe("CSS の応答が遅れた場合の列幅", () => {
+  // 本文の表の列幅が、CSS の応答が JS より遅れても、遅れが無い場合と同じになる（正常系）
+  test("body_table_widths_when_stylesheet_delayed", async ({ page }) => {
+    // 準備
+    await openRendered(page);
+    const table = page.getByRole("table").filter({ hasText: "名称 1" });
+    const expected = await columnWidths(table);
+    const stylesheet = await holdStylesheet(page);
+    // 実行
+    await page.reload({ waitUntil: "commit" });
+    await stylesheet.release();
+    // 検証
+    await expect(table).toBeVisible();
+    expect(await columnWidths(table)).toEqual(expected);
+  });
+
+  // 表の項目の入力の表の列幅が、CSS の応答が JS より遅れても、遅れが無い場合と同じになる（正常系）
+  test("field_table_widths_when_stylesheet_delayed", async ({ page }) => {
+    // 準備
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    const edit = page.getByRole("button", { name: "単語の対応表 を編集" });
+    const table = page.getByLabel("単語の対応表", { exact: true });
+    await expect(page.getByRole("columnheader", { name: /replacement/ })).toBeVisible();
+    await edit.click();
+    const expected = await columnWidths(table);
+    const stylesheet = await holdStylesheet(page);
+    // 実行（CSS を待つ間に、表を配置する）
+    await page.reload({ waitUntil: "commit" });
+    await edit.click();
+    await stylesheet.release();
+    // 検証
+    await expect(page.getByRole("textbox", { name: "単語の対応表 の 1 行目の replacement" })).toBeVisible();
+    expect(await columnWidths(table)).toEqual(expected);
+  });
+});
+
+test.describe("本文の表示の失敗", () => {
+  const BODY_FAILED = "本文を表示できませんでした";
+  const PREVIEW_FAILED = "プレビューを表示できませんでした";
+  const COMMENTS_FAILED = "コメントの一覧を表示できませんでした";
+  const overview = (page: Page) => page.getByRole("heading", { level: 2, name: "概要" });
+  const toggleComments = (page: Page) => page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
+  const alertOf = (page: Page) => page.getByRole("main").getByRole("alert");
+  const previewOf = (page: Page) => page.getByRole("region", { name: "プレビュー" });
+
+  for (const file of ["css", "js"] as const) {
+    // 本文の代わりに警告を出し、「再読み込み」で画面を再読み込みして本文を描く（異常系）
+    test(`load_failed_${file}`, async ({ page }) => {
+      // 準備
+      const mdmark = await failMdmarkFile(page, file);
+      // 実行
+      await openDoc(page);
+      // 検証
+      await expectLoadFailedAlert(alertOf(page), BODY_FAILED, file);
+      await expect(overview(page)).toHaveCount(0);
+      // 実行（再読み込み）
+      mdmark.recover();
+      await alertOf(page).getByRole("button", { name: "再読み込み" }).click();
+      // 検証（再読み込み）
+      await expect(overview(page)).toBeVisible();
+      await expect(alertOf(page)).toHaveCount(0);
+    });
+
+    // 別の文書を開くと再取得し、本文を描く（正常系）
+    test(`load_failed_recovered_by_other_doc_${file}`, async ({ page }) => {
+      // 準備
+      const mdmark = await failMdmarkFile(page, file);
+      await openDoc(page);
+      await expect(alertOf(page)).toBeVisible();
+      mdmark.recover();
+      // 実行
+      await page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "文書 2" }).click();
+      // 検証
+      await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText("文書 2");
+      await expect(overview(page)).toBeVisible();
+      await expect(alertOf(page)).toHaveCount(0);
+    });
+
+    // 本文が再取得に成功すると、開いたままのコメントのパネルも一覧に戻す（正常系）
+    test(`load_failed_comment_list_recovered_by_body_${file}`, async ({ page }) => {
+      // 準備（文書の一覧のリンクはパネルを閉じるため、パネルを開いた文書を履歴に 2 つ並べる）
+      await seed(page, TWO_COMMENTS);
+      const mdmark = await failMdmarkFile(page, file);
+      await openDoc(page, "/sample/docs/doc-1?panel=comments");
+      await expect(panel(page).getByRole("note")).toContainText(COMMENTS_FAILED);
+      await mdmark.untilRetryFailed(() =>
+        page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "文書 2" }).click(),
+      );
+      await expect(panel(page)).toHaveCount(0);
+      await mdmark.untilRetryFailed(() => toggleComments(page));
+      await expect(panel(page).getByRole("note")).toContainText(COMMENTS_FAILED);
+      mdmark.recover();
+      // 実行
+      await page.goBack();
+      // 検証
+      await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText("文書 1");
+      await expect(overview(page)).toBeVisible();
+      await expect(commentCheck(page, "文書 2 の冒頭")).toBeVisible();
+      await expect(panel(page).getByRole("note")).toHaveCount(0);
+      await expect(alertOf(page)).toHaveCount(0);
+      await expect(page).toHaveURL(/panel=comments/);
+    });
+
+    // コメントのパネルを開くと再取得し、同じ文書の本文を描く（正常系）
+    test(`load_failed_recovered_by_comment_panel_${file}`, async ({ page }) => {
+      // 準備
+      const mdmark = await failMdmarkFile(page, file);
+      await openDoc(page);
+      await expect(alertOf(page)).toBeVisible();
+      mdmark.recover();
+      // 実行
+      await toggleComments(page);
+      // 検証
+      await expect(panel(page)).toBeVisible();
+      await expect(overview(page)).toBeVisible();
+      await expect(alertOf(page)).toHaveCount(0);
+    });
+
+    // ファイル全体の編集でコメントのパネルを開くと再取得し、プレビューを描く（正常系）
+    test(`load_failed_file_preview_recovered_by_comment_panel_${file}`, async ({ page }) => {
+      // 準備
+      const mdmark = await failMdmarkFile(page, file);
+      await openEditable(page, `${RULE_URL}?edit=file`);
+      await expect(alertOf(page)).toBeVisible();
+      mdmark.recover();
+      // 実行
+      await toggleComments(page);
+      // 検証
+      await expect(panel(page)).toBeVisible();
+      await expect(previewOf(page).getByText("本文を編集する決まり")).toBeVisible();
+      await expect(alertOf(page)).toHaveCount(0);
+    });
+  }
+
+  // 編集の表示に切り替えると再取得し、項目のブロックを描く（正常系）
+  test("load_failed_recovered_by_edit", async ({ page }) => {
+    // 準備
+    const mdmark = await failMdmarkFile(page, "css");
+    await openEditable(page, RULE_URL);
+    await expect(alertOf(page)).toBeVisible();
+    mdmark.recover();
+    // 実行
+    await page.getByRole("button", { name: "編集", exact: true }).click();
+    // 検証
+    await expect(page.locator('[data-edit-path="description"]').getByText("本文を編集する決まり")).toBeVisible();
+    await expect(alertOf(page)).toHaveCount(0);
+  });
+
+  // 開いているコメントのパネルには、読み上げない案内を出し、原因と「再読み込み」を出さない（異常系）
+  test("load_failed_comment_list", async ({ page }) => {
+    // 準備
+    await failMdmarkFile(page, "css");
+    // 実行
+    await openDoc(page, "/sample/docs/doc-1?panel=comments");
+    // 検証
+    await expectLoadFailedAlert(alertOf(page), BODY_FAILED, "css");
+    const note = panel(page).getByRole("note");
+    await expect(note).toContainText(COMMENTS_FAILED);
+    await expect(note).toContainText("ネットワークの接続を確認してから、再読み込みしてください。");
+    await expect(note).not.toContainText("原因");
+    await expect(note.getByRole("button")).toHaveCount(0);
+    await expect(panel(page).getByRole("alert")).toHaveCount(0);
+  });
+
+  // 本文側に読み込みの失敗を出さない文書では、コメントの一覧の代わりの表示を読み上げる（異常系）
+  test("load_failed_comment_list_when_body_not_shown", async ({ page }) => {
+    // 準備
+    await failMdmarkFile(page, "css");
+    // 実行
+    await openDoc(page, "/sample/docs/doc-1?panel=comments", {
+      document: ({ path }) => ({
+        body: documentResponse({
+          path,
+          markdown: null,
+          tableKeys: [],
+          conversionError: { reason: "exit", kind: "custom", script: "s.py", detail: "失敗" },
+        }),
+      }),
+    });
+    // 検証
+    await expect(panel(page).getByRole("alert")).toContainText(COMMENTS_FAILED);
+    await expect(alertOf(page)).toHaveCount(1);
+    await expect(alertOf(page)).not.toContainText(BODY_FAILED);
+  });
+
+  // 項目のブロックの並び全体の代わりに 1 件のみ出し、開いていた入力欄を閉じて、入力した値を編集中の変更に残す（異常系）
+  test("load_failed_edit_fields", async ({ page }) => {
+    // 準備
+    await openEditable(page, RULE_URL);
+    const stylesheet = await holdStylesheet(page);
+    await page.goto(`${RULE_URL}?edit=fields`, { waitUntil: "commit" });
+    await page.getByRole("button", { name: "説明 を編集" }).click();
+    const input = page.getByRole("textbox", { name: "説明", exact: true });
+    await input.fill("修正後の説明");
+    // 実行
+    stylesheet.fail();
+    // 検証
+    await expectLoadFailedAlert(alertOf(page), BODY_FAILED, "css");
+    await expect(input).toHaveCount(0);
+    await expect(page.locator("[data-edit-path='description']")).toHaveCount(0);
+    await expect(pendingButton(page, 1)).toBeVisible();
+  });
+
+  // 開いていた Markdown の項目のパネルは、エディタを残し、プレビューのみを読み上げない案内に置き換える（異常系）
+  test("load_failed_markdown_field_preview", async ({ page }) => {
+    // 準備
+    await openEditable(page, RULE_URL);
+    const stylesheet = await holdStylesheet(page);
+    await page.goto(`${RULE_URL}?edit=fields`, { waitUntil: "commit" });
+    await page.getByRole("button", { name: "overview の 本文 を編集" }).click();
+    const dialog = page.getByRole("dialog", { name: "overview の 本文 の編集" });
+    await expect(dialog).toBeVisible();
+    // 実行
+    stylesheet.fail();
+    // 検証
+    const note = dialog.getByRole("note");
+    await expect(note).toContainText(PREVIEW_FAILED);
+    await expect(note).not.toContainText("原因");
+    await expect(note.getByRole("button")).toHaveCount(0);
+    await expect(dialog.getByRole("textbox")).toHaveValue("本文の概要");
+  });
+
+  // ファイル全体の編集は、エディタを残し、プレビューのみを警告に置き換える（異常系）
+  test("load_failed_edit_file", async ({ page }) => {
+    // 準備
+    await failMdmarkFile(page, "css");
+    // 実行
+    await openEditable(page, `${RULE_URL}?edit=file`);
+    // 検証
+    await expectLoadFailedAlert(previewOf(page).getByRole("alert"), PREVIEW_FAILED, "css");
+    await expect(page.getByRole("textbox", { name: "docs/rule/rule-sample.yaml" })).toHaveValue(RULE_SOURCE);
+  });
+
+  // スマホ幅でも、長い URL を持つ原因が横にはみ出さない（異常系）
+  test("load_failed_when_narrow", async ({ page }) => {
+    // 準備
+    await page.setViewportSize({ width: 390, height: 844 });
+    await failMdmarkFile(page, "css");
+    // 実行
+    await openDoc(page);
+    // 検証
+    await expectLoadFailedAlert(alertOf(page), BODY_FAILED, "css");
+    const box = await boxOf(alertOf(page));
+    expect(box.x + box.width).toBeLessThanOrEqual(viewportOf(page).width);
+    expect(await alertOf(page).evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    expect(await noPageOverflow(page)).toBe(true);
+  });
+
+  // CSS の応答が無いまま 15 秒が過ぎると警告を出し、遅れて届いた後に別の文書を開くと本文を描く（異常系）
+  test("load_failed_when_no_response", async ({ page }) => {
+    // 準備
+    await page.clock.install();
+    await mockApi(page);
+    const stylesheet = await holdStylesheet(page);
+    await page.goto("/sample/docs/doc-1", { waitUntil: "commit" });
+    await stylesheet.requested;
+    // 実行・検証（上限の前）
+    await page.clock.fastForward(10_000);
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(alertOf(page)).toHaveCount(0);
+    // 実行・検証（上限の後）
+    await page.clock.fastForward(5_000);
+    await expectLoadFailedAlert(alertOf(page), BODY_FAILED, "css");
+    // 実行・検証（遅れて届いた後）
+    await stylesheet.release();
+    await page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "文書 2" }).click();
+    await expect(overview(page)).toBeVisible();
+    await expect(alertOf(page)).toHaveCount(0);
+  });
+});
+
+test.describe("コメントの入力欄の閉じ方", () => {
+  const CONFIRM = "記載したコメントを捨てて閉じますか？";
+  const QUOTE = "一覧のページングは先頭から数えます";
+  const commentToggle = (page: Page) => page.getByRole("button", { name: /^コメント \d+ 件$/ });
+
+  /** ブラウザの確認に OK かキャンセルで回答し、出た確認の文言を並べる */
+  const answerConfirms = (page: Page, accept: boolean) => {
+    const messages: string[] = [];
+    page.on("dialog", (dialog) => {
+      messages.push(dialog.message());
+      void (accept ? dialog.accept() : dialog.dismiss());
+    });
+    return messages;
+  };
+
+  // 空か空白のみの場合は、外側を押すと確認なしで閉じ、押した対象の操作を実行する（正常系）
+  for (const [name, value] of [["empty", ""], ["blank", "  "]] as const) {
+    test(`comment_input_closes_when_${name}`, async ({ page }) => {
+      // 準備
+      const confirms = answerConfirms(page, false);
+      await openRendered(page);
+      const input = await openCommentInput(page, QUOTE);
+      await input.getByRole("textbox").fill(value);
+      // 実行
+      await commentToggle(page).click();
+      // 検証
+      await expect(input).toHaveCount(0);
+      await expect(page).toHaveURL(/panel=comments/);
+      expect(confirms).toEqual([]);
+    });
+  }
+
+  // 本文がある場合は、確認を 1 回出し、OK で閉じてから、押した対象の操作を実行する（正常系）
+  test("comment_input_confirm_accepted", async ({ page }) => {
+    // 準備
+    const confirms = answerConfirms(page, true);
+    await openRendered(page);
+    const input = await openCommentInput(page, QUOTE);
+    await input.getByRole("textbox").fill("確認したいこと");
+    // 実行
+    await commentToggle(page).click();
+    // 検証
+    await expect(input).toHaveCount(0);
+    await expect(page).toHaveURL(/panel=comments/);
+    expect(confirms).toEqual([CONFIRM]);
+  });
+
+  // 確認でキャンセルすると、入力欄と本文を残し、押した対象の操作を実行しない（正常系）
+  const outsides: { name: string; press: (page: Page) => Promise<void> }[] = [
+    { name: "topbar", press: (page) => commentToggle(page).click() },
+    { name: "sidebar", press: (page) => page.getByRole("button", { name: "サイドバーを閉じる" }).click() },
+    {
+      name: "sidebar_link",
+      press: (page) => page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "文書 2" }).click(),
+    },
+    { name: "body_link", press: (page) => page.getByRole("main").getByRole("link", { name: "文書 2" }).click() },
+  ];
+  for (const { name, press } of outsides) {
+    test(`comment_input_confirm_dismissed_${name}`, async ({ page }) => {
+      // 準備
+      const confirms = answerConfirms(page, false);
+      await openRendered(page);
+      const url = page.url();
+      const input = await openCommentInput(page, QUOTE);
+      await input.getByRole("textbox").fill("確認したいこと");
+      // 実行
+      await press(page);
+      // 検証
+      await expect.poll(() => confirms).toEqual([CONFIRM]);
+      await expect(input.getByRole("textbox")).toHaveValue("確認したいこと");
+      await expect(page.getByRole("button", { name: "サイドバーを閉じる" })).toBeVisible();
+      expect(page.url()).toBe(url);
+    });
+  }
+
+  // キャンセルと Esc でも、本文がある場合は確認を 1 回出してから閉じる（正常系）
+  const closers: { name: string; close: (page: Page) => Promise<void> }[] = [
+    {
+      name: "cancel",
+      close: (page) => page.getByRole("dialog", { name: "コメント追加" }).getByRole("button", { name: "キャンセル" }).click(),
+    },
+    { name: "escape", close: (page) => page.keyboard.press("Escape") },
+  ];
+  for (const { name, close } of closers) {
+    test(`comment_input_confirm_by_${name}`, async ({ page }) => {
+      // 準備
+      const confirms = answerConfirms(page, true);
+      await openRendered(page);
+      const input = await openCommentInput(page, QUOTE);
+      await input.getByRole("textbox").fill("確認したいこと");
+      // 実行
+      await close(page);
+      // 検証
+      await expect(input).toHaveCount(0);
+      expect(confirms).toEqual([CONFIRM]);
+    });
+  }
+
+  /** 保存したコメントのマーカーから、吹き出しの編集欄を開く */
+  const openPopoverEditor = async (page: Page) => {
+    await seed(page, [TWO_COMMENTS[0]]);
+    await openRendered(page);
+    await page.locator(".mdmark-comment-mark").first().click();
+    const popover = page.locator(".mdmark-comment-popover");
+    await popover.getByRole("button", { name: "編集" }).click();
+    await expect(popover.getByRole("textbox")).toHaveValue(TWO_COMMENTS[0].body);
+    return popover;
+  };
+
+  // 吹き出しの編集欄は、本文を書き換えていない場合、外側を押すと確認なしで閉じる（正常系）
+  test("comment_editor_closes_when_unchanged", async ({ page }) => {
+    // 準備
+    const confirms = answerConfirms(page, false);
+    const popover = await openPopoverEditor(page);
+    // 実行
+    await page.getByRole("button", { name: "サイドバーを閉じる" }).click();
+    // 検証
+    await expect(popover.getByRole("textbox")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "サイドバーを開く" })).toBeVisible();
+    expect(confirms).toEqual([]);
+  });
+
+  // 吹き出しの編集欄は、本文を書き換えた場合、確認でキャンセルすると編集欄と本文を残す（正常系）
+  const editorClosers: { name: string; close: (page: Page, popover: Locator) => Promise<void> }[] = [
+    { name: "outside", close: (page) => page.getByRole("button", { name: "サイドバーを閉じる" }).click() },
+    { name: "cancel", close: (_, popover) => popover.getByRole("button", { name: "キャンセル" }).click() },
+    { name: "escape", close: (page) => page.keyboard.press("Escape") },
+    { name: "close_button", close: (_, popover) => popover.getByRole("button", { name: "閉じる" }).click() },
+  ];
+  for (const { name, close } of editorClosers) {
+    test(`comment_editor_confirm_dismissed_${name}`, async ({ page }) => {
+      // 準備
+      const confirms = answerConfirms(page, false);
+      const popover = await openPopoverEditor(page);
+      await popover.getByRole("textbox").fill("書き換えた内容");
+      // 実行
+      await close(page, popover);
+      // 検証
+      await expect.poll(() => confirms).toEqual([CONFIRM]);
+      await expect(popover.getByRole("textbox")).toHaveValue("書き換えた内容");
+      await expect(page.getByRole("button", { name: "サイドバーを閉じる" })).toBeVisible();
+    });
+  }
+
+  // 吹き出しの編集欄は、本文を書き換えた場合、確認で OK すると閉じ、保存したコメントを変えない（正常系）
+  test("comment_editor_confirm_accepted", async ({ page }) => {
+    // 準備
+    const confirms = answerConfirms(page, true);
+    const popover = await openPopoverEditor(page);
+    await popover.getByRole("textbox").fill("書き換えた内容");
+    // 実行
+    await commentToggle(page).click();
+    // 検証
+    await expect(popover.getByRole("textbox")).toHaveCount(0);
+    await expect(panel(page).getByText(TWO_COMMENTS[0].body)).toBeVisible();
+    expect(confirms).toEqual([CONFIRM]);
   });
 });

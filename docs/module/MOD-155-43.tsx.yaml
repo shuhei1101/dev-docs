@@ -82,9 +82,16 @@ components:
         condition: 描いた後に、親から同じ配信元の一覧で描き直す
         mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`<mdmark-table>`（`columns`・`features` の代入を数える偽物）
         expected: 要素の `columns`・`features` の代入がどちらも 1 回のまま
+      - name: test_source_table_when_load_failed
+        case: 異常
+        summary: 読み込みの失敗を表示する
+        condition: mdmark の読み込みが失敗する
+        mock: mdmark の読み込み（`vi.mock`、例外を送信する偽物）・ロガー
+        expected: '`role="alert"` に `表を表示できませんでした`・原因・`再読み込み` が出て、表の要素が無い'
     notes:
       ツールチップ: 編集・削除のアイコンだけのボタンは、Mantine の `Tooltip` で `{配信元の ID} を編集`・`{配信元の ID} を削除` を出す
       表の状態のストア: '`createTableStateStore("dev-docs:v2:settings:source-table-state")` をモジュールの定数で作る'
+      読み込みの失敗: '`useMdmarkElement` の `error` がある間は、表の代わりに `MdmarkLoadFailedAlert`（見出し `表を表示できませんでした`）を出す'
     refs:
       - to: MOD-155-240
         item: functions[useMdmarkElement]
@@ -93,6 +100,10 @@ components:
       - to: MOD-155-241
         type: requires
         when: 表の状態の保存先を確認するとき。
+      - to: MOD-524-2
+        item: components[MdmarkLoadFailedAlert]
+        type: requires
+        when: 読み込みの失敗の表示を変える際に、共通の警告と突き合わせる。
 tags:
   - name: topic:設定画面
     main: true

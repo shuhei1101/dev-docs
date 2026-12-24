@@ -1,0 +1,87 @@
+$ npx vitest run --config frontend/vitest.config.ts tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts tests/unit/frontend/src/shared/stores/mdmark-load-store.test.ts
+
+ RUN  v5.0.5 /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-mdmark-wait-stylesheet-follow-v0-17-1
+
+ ❯ tests/unit/frontend/src/shared/stores/mdmark-load-store.test.ts (8 tests | 2 failed) 306ms
+   × test_on_mdmark_recovered 4ms
+   × test_on_mdmark_recovered_when_not_failed 2ms
+ ❯ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts (13 tests | 1 failed) 2014ms
+   × test_use_mdmark_when_other_recovered 1088ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/frontend/src/shared/stores/mdmark-load-store.test.ts > test_on_mdmark_recovered
+TypeError: onMdmarkRecovered is not a function
+ ❯ tests/unit/frontend/src/shared/stores/mdmark-load-store.test.ts:132:3
+    130|   const listener = vi.fn();
+    131|   const released = vi.fn();
+    132|   onMdmarkRecovered(listener);
+       |   ^
+    133|   onMdmarkRecovered(released)();
+    134|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/unit/frontend/src/shared/stores/mdmark-load-store.test.ts > test_on_mdmark_recovered_when_not_failed
+TypeError: onMdmarkRecovered is not a function
+ ❯ tests/unit/frontend/src/shared/stores/mdmark-load-store.test.ts:147:3
+    145|   const listener = vi.fn();
+    146|
+    147|   onMdmarkRecovered(listener);
+       |   ^
+    148|
+    149|   expect(listener).toHaveBeenCalledTimes(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts > test_use_mdmark_when_other_recovered
+AssertionError: expected false to be true // Object.is equality
+
+Ignored nodes: comments, script, style
+<html>
+  <head>
+    <meta
+      content="develop"
+      name="mdmark-version"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js"
+      rel="modulepreload"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div />
+  </body>
+</html>
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts:308:39
+    306|
+    307|   await waitFor(() => {
+    308|     expect(view.result.current.ready).toBe(true);
+       |                                       ^
+    309|   });
+    310|   expect(requestsUntilFailed).toBe(1);
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  3 failed | 18 passed (21)
+   Start at  10:23:52
+   Duration  3.39s (tests 48%, environment 36%, setup 9%, transform 5%)
+
+# 実装の前から pass したテスト
+test_use_mdmark_when_unmounted_before_recovered: 解除した後に描かない振る舞いは、f3dd4703 より前の 4fefe457 の use-mdmark.ts に既にある（読み込みの失敗の後に描き直さず、解除した後は cancelled で終える）。描き直しを追加した後も、この振る舞いを保つことを確認するテスト

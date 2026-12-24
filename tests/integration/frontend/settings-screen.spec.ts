@@ -4,11 +4,13 @@ import type { Page } from "@playwright/test";
 import { mockApi, problem } from "./support/api-mock";
 import type { Handler } from "./support/api-mock";
 import { CLOSE_OPERATIONS, DISMISS_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
+import { boxOf, viewportOf } from "./support/geometry";
 import {
   documentResponse,
   settingsSource,
   settingsView,
 } from "./support/fixtures";
+import { MDMARK_FILES, columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
 import { expect, test } from "./support/test";
 
 const TOAST = "端末の設定を保存し、配信元を再読み込みしました。";
@@ -1616,5 +1618,90 @@ test.describe("操作のボタンのツールチップ", () => {
     await page.getByRole("button", { name: "alpha を編集" }).hover();
 
     await expect(page.getByText("alpha を編集", { exact: true })).toBeVisible();
+  });
+});
+
+test.describe("CSS の応答が遅れた場合の列幅", () => {
+  // 配信元の一覧の列幅が、CSS の応答が JS より遅れても、遅れが無い場合と同じになる（正常系）
+  test("table_widths_when_stylesheet_delayed", async ({ page }) => {
+    // 準備
+    await open(page);
+    const table = page.getByRole("table");
+    const expected = await columnWidths(table);
+    const stylesheet = await holdStylesheet(page);
+    // 実行
+    await page.reload({ waitUntil: "commit" });
+    await stylesheet.release();
+    // 検証
+    await expect(table).toBeVisible();
+    expect(await columnWidths(table)).toEqual(expected);
+  });
+});
+
+test.describe("表の部品の読み込みの失敗", () => {
+  const alertOf = (page: Page) => page.getByRole("main").getByRole("alert");
+  const openWithoutTable = async (page: Page) => {
+    await mockApi(page);
+    await page.goto("/_settings");
+  };
+
+  for (const file of ["css", "js"] as const) {
+    // 表の代わりに警告を出し、「再読み込み」で画面を再読み込みして表を描く（異常系）
+    test(`table_load_failed_${file}`, async ({ page }) => {
+      // 準備
+      const mdmark = await failMdmarkFile(page, file);
+      // 実行
+      await openWithoutTable(page);
+      // 検証
+      await expectLoadFailedAlert(alertOf(page), "表を表示できませんでした", file);
+      await expect(page.getByRole("table")).toHaveCount(0);
+      // 実行（再読み込み）
+      mdmark.recover();
+      await alertOf(page).getByRole("button", { name: "再読み込み" }).click();
+      // 検証（再読み込み）
+      await expect(page.getByRole("table")).toBeVisible();
+      await expect(alertOf(page)).toHaveCount(0);
+    });
+  }
+
+  // スマホ幅でも、長い URL を持つ原因が横にはみ出さない（異常系）
+  test("table_load_failed_when_narrow", async ({ page }) => {
+    // 準備
+    await page.setViewportSize({ width: 390, height: 844 });
+    await failMdmarkFile(page, "css");
+    // 実行
+    await openWithoutTable(page);
+    // 検証
+    await expectLoadFailedAlert(alertOf(page), "表を表示できませんでした", "css");
+    const box = await boxOf(alertOf(page));
+    expect(box.x + box.width).toBeLessThanOrEqual(viewportOf(page).width);
+    expect(await alertOf(page).evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  });
+
+  // 印刷では、見出し・説明・原因を出力し、「再読み込み」を出力しない（正常系）
+  test("table_load_failed_print", async ({ page }) => {
+    // 準備
+    await failMdmarkFile(page, "css");
+    await openWithoutTable(page);
+    await expectLoadFailedAlert(alertOf(page), "表を表示できませんでした", "css");
+    // 実行
+    await page.emulateMedia({ media: "print" });
+    // 検証
+    await expectLoadFailedPrinted(alertOf(page), "表を表示できませんでした");
+  });
+
+  // 配信元が 0 件の場合は、mdmark を読み込まず、警告を出さない（正常系）
+  test("table_load_failed_when_no_sources", async ({ page }) => {
+    // 準備
+    const requested: string[] = [];
+    page.on("request", (request) => requested.push(request.url()));
+    await failMdmarkFile(page, "css");
+    // 実行
+    await open(page, { settings: () => ({ body: settingsView([]) }) });
+    await page.waitForLoadState("networkidle");
+    // 検証
+    await expect(page.getByText("配信元はありません。")).toBeVisible();
+    await expect(alertOf(page)).toHaveCount(0);
+    expect(requested.filter((url) => Object.values<string>(MDMARK_FILES).includes(url))).toEqual([]);
   });
 });

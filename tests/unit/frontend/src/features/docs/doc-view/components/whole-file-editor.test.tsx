@@ -9,6 +9,7 @@ import type { DocumentEdit } from "@/shared/api/generated/model";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import { docEdit } from "@tests/helpers/fixtures";
 import { server } from "@tests/helpers/msw-server";
+import { failMdmarkLoad } from "@tests/helpers/mdmark-load";
 import { createTestQueryClient, renderWithTheme } from "@tests/helpers/render";
 
 const mount = vi.hoisted(() => vi.fn());
@@ -16,6 +17,9 @@ const mount = vi.hoisted(() => vi.fn());
 vi.mock(
   "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js",
   () => ({ mount }),
+);
+vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
+  (await import("@tests/helpers/mdmark-elements")).spyMdmarkAdapter(importOriginal),
 );
 
 /** mdmark が最後に描いた Markdown（最初の `mount` と、その後の `update` の最後） */
@@ -135,4 +139,21 @@ test("test_whole_file_editor_when_markdown", async () => {
 
   await waitFor(() => expect(lastMarkdown()).toBe("# ガイド\n追記"));
   expect(calls).toHaveLength(0);
+});
+
+test("test_whole_file_editor_when_load_failed", async () => {
+  const { message } = failMdmarkLoad();
+  preview({ markdown: "# n1" });
+  renderEditor();
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("プレビューを表示できませんでした");
+  expect(alert).toHaveTextContent(`原因: ${message}`);
+  expect(screen.getByRole("button", { name: "再読み込み" })).toBeInTheDocument();
+
+  await userEvent.type(screen.getByRole("textbox", { name: "notes/n1.yaml" }), "追記");
+
+  expect((usePendingEditsStore.getState().bySource["s"] ?? []).map((item) => Object.keys(item.values))).toEqual([
+    ["@file"],
+  ]);
 });

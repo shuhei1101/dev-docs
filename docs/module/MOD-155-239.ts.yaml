@@ -34,6 +34,12 @@ constants:
     usecase: 共通
     summary: npm から読み込む値（`v{x}.{y}.{z}`）を見分ける正規表現
     value: /^v\d+\.\d+\.\d+$/
+  - name: MDMARK_LOAD_TIMEOUT_MS
+    title: mdmark の読み込みを待つ上限
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    summary: CSS と JS の読み込みを合わせて待つ時間の上限（ミリ秒）。導き方は補足の「待つ上限」
+    value: '15_000'
 data_models:
   - name: MdmarkTableColumn
     title: 表の列の定義
@@ -242,31 +248,98 @@ functions:
     container: shared/adapters/mdmark.ts
     usecase: 共通
     role: アダプター
-    summary: mdmark の配布物をモジュールの中で 1 回だけ読み込み、`mount` を持つモジュールを返却する（読み込むとカスタム要素を登録する）
+    summary: mdmark の CSS の適用後に JS を実行し、`mount` を持つモジュールを返却する（JS の実行でカスタム要素を登録する。モジュールの中で 1 回のみ読み込む）
     scope: public
     is_async: true
-    side_effects: '`document.head` に CSS の `<link rel="stylesheet">` を 1 回だけ配置する'
+    side_effects: '`document.head` に、CSS の `<link rel="stylesheet">` と JS の `<link rel="modulepreload">` を 1 つずつ配置する'
     returns:
       type: Promise<MdmarkModule>
-      description: mdmark のモジュール（`mount({el, ...options})` を持つ）
+      description: 'mdmark のモジュール（`mount({el, ...options})` を持つ）。CSS か JS を読み込めない場合と、待つ上限を超えた場合は、`message` が `mdmark のファイルを読み込めませんでした: {URL}` の `Error` で失敗する（JS の失敗は、元の例外を `cause` に持つ）'
     process: |-
-      1. 読み込み先を求める（mdmark の読み込み先）
-      2. `document.head` に同じ `href` の `<link>` が無ければ、CSS の `<link rel="stylesheet">` を配置する
-      3. 読み込み中か読み込んだ `Promise` があれば、それを返却する。無ければ `import(/* @vite-ignore */ js)` の `Promise` を保って返却する
-         - 読み込みに失敗した場合、保った `Promise` を捨てて（次の呼び出しで読み込み直す）、失敗を返却する
+      1. 読み込み中か読み込んだ `Promise` があれば、それを返却する。無ければ、2 以降の `Promise` を保って返却する
+         - 2 以降が失敗した場合、保った `Promise` を捨てて（次の呼び出しで読み込み直す）、失敗を返却する
+      2. 読み込み先を求める（mdmark の読み込み先）
+      3. 4 以降の全体を `MDMARK_LOAD_TIMEOUT_MS` で打ち切る
+         - 上限を超えた場合、待っていたファイル（CSS か JS）の URL を持つ `Error` で失敗する。CSS を待っていた場合は、CSS の `<link>` を取り除き、遅れて `load` が発生しても 6 の `import()` を実行しない。遅れて届いた結果は使用せず、次の呼び出しで取得済みのファイルとして使用される
+      4. `document.head` に同じ `href` の `<link rel="modulepreload">` が無ければ配置し、CSS を待つ間に JS を取得する（実行はしない）
+      5. CSS を適用する（スタイルシートの読み込み）
+      6. JS を `import(/* @vite-ignore */ js)` で実行し、モジュールを返却する
+         - 失敗した場合、JS の URL を持つ `Error` にする
     unit_tests:
       - name: test_load_mdmark
         case: 正常
         summary: 2 回呼んでも 1 回だけ読み込む
         condition: 続けて 2 回呼ぶ
         mock: 動的 `import`（`vi.mock` で mdmark の URL を偽物のモジュールにする）
-        expected: '`import` が 1 回、`<link rel="stylesheet">` が 1 つ、2 回とも同じモジュール'
+        expected: '`import` が 1 回、`<link rel="stylesheet">` と `<link rel="modulepreload">` が 1 つずつ、2 回とも同じモジュール'
+      - name: test_load_mdmark_when_stylesheet_pending
+        case: 正常
+        summary: CSS の適用後に JS を実行する
+        condition: CSS の `<link>` の `load` を発生させずに待ち、その後に発生させる
+        mock: 動的 `import`（偽物のモジュール）・スタイルシートの読み込み（手動で完了させる偽物）
+        expected: '`load` の前は `import` が 0 回で `<link rel="modulepreload">` があり、`load` の後に `import` が 1 回でモジュールが返る'
       - name: test_load_mdmark_when_failed
         case: 異常
         summary: 失敗した後は読み込み直す
         condition: 1 回目の `import` が失敗し、2 回目の呼び出しで成功する
         mock: 動的 `import`（1 回目だけ例外を送信する偽物）
-        expected: 1 回目が失敗し、2 回目でモジュールが返り、`import` が 2 回
+        expected: 1 回目が JS の URL を含む `message` で失敗し、2 回目でモジュールが返り、`import` が 2 回、`<link rel="stylesheet">` が 1 つ
+      - name: test_load_mdmark_when_stylesheet_failed
+        case: 異常
+        summary: CSS に失敗した後は CSS から読み込み直す
+        condition: 1 回目の呼び出しで CSS の `<link>` の `error` を、2 回目の呼び出しで `load` を発生させる
+        mock: 動的 `import`（偽物のモジュール）・スタイルシートの読み込み（手動で完了させる偽物）
+        expected: 1 回目が CSS の URL を含む `message` で失敗し、`import` が 0 回で `<link rel="stylesheet">` が残らない。2 回目で `<link rel="stylesheet">` が 1 つになり、モジュールが返る
+      - name: test_load_mdmark_when_stylesheet_timeout
+        case: 異常
+        summary: CSS の応答が無いまま上限を超える
+        condition: CSS の `<link>` を完了させずに、`MDMARK_LOAD_TIMEOUT_MS` の 1 ミリ秒前と、ちょうどまで時間を進める。その後に、取り除かれた `<link>` の `load` を発生させる
+        mock: 動的 `import`（偽物のモジュール）・スタイルシートの読み込み（手動の状態）・タイマー（`vi.useFakeTimers`）
+        expected: 1 ミリ秒前は未完了で、上限で CSS の URL を含む `message` で失敗し、`<link rel="stylesheet">` が残らない。`load` を発生させた後も `import` が 0 回
+      - name: test_load_mdmark_when_script_timeout
+        case: 異常
+        summary: 上限を超えた後に JS が届く
+        condition: CSS を完了させ、`import` を未完了のまま `MDMARK_LOAD_TIMEOUT_MS` まで時間を進める。その後に `import` を完了させて、もう一度呼ぶ
+        mock: 動的 `import`（手動で完了させる偽物）・タイマー（`vi.useFakeTimers`）
+        expected: 1 回目が JS の URL を含む `message` で失敗し、2 回目でモジュールが返る
+  - name: loadStylesheet
+    title: スタイルシートの読み込み
+    kind: 関数
+    container: shared/adapters/mdmark.ts
+    usecase: 共通
+    role: アダプター
+    summary: CSS の `<link>` を配置し、適用されるまで待つ
+    scope: internal
+    is_async: true
+    side_effects: '`document.head` に `<link rel="stylesheet">` を配置し、読み込みに失敗すると取り除く'
+    args:
+      - name: css
+        title: CSS の URL
+        type: string
+        required: true
+        passing: positional
+        description: mdmark の CSS の URL
+    returns:
+      type: Promise<void>
+      description: CSS を適用した後に解決する
+    process: |-
+      1. `document.head` から同じ `href` の `<link rel="stylesheet">` を取る。無ければ配置する
+      2. `<link>` の `sheet` があれば（読み込みが完了している）、待たずに終える
+      3. `<link>` の `load` か `error` を待つ
+         - `error` の場合、`<link>` を取り除き（次の呼び出しで再要求する）、CSS の URL を持つ `Error` で失敗する
+    unit_tests:
+      - name: test_load_mdmark_when_stylesheet_exists
+        case: 正常
+        summary: 読み込み中の `<link>` の完了を待つ
+        condition: 同じ `href` で `sheet` が無い `<link>` を先に配置して mdmark を読み込み、その後に `load` を発生させる
+        mock: 動的 `import`（偽物のモジュール）・スタイルシートの読み込み（手動で完了させる偽物）
+        expected: '`load` の前は `import` が 0 回、後は 1 回で、`<link rel="stylesheet">` は 1 つのまま'
+      - name: test_load_mdmark_when_stylesheet_loaded
+        case: 正常
+        summary: 読み込みが完了した `<link>` は待たない
+        condition: 同じ `href` で `sheet` を持つ `<link>` を先に配置して、mdmark を読み込む
+        mock: 動的 `import`（偽物のモジュール）・スタイルシートの読み込み（手動で完了させる偽物）
+        expected: '`load` を発生させずに `import` が 1 回になり、モジュールが返る'
 refs:
   - to: LIB-155-9
     type: requires
@@ -277,10 +350,16 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `loadStylesheet`（CSS の適用の待ち） | `stylesheet`・`ensureStylesheet`・`addEventListener("load"` | このファイルの `ensureStylesheet`（配置のみで待たない） | 既存を広げて改名する |
+    | `loadInOrder`・`importMdmark`（CSS の適用後に JS を実行する処理と、`import()` の失敗の変換） | `import(`・`loading`・読み込み | このファイルの `loadMdmark` の中の処理 | `loadMdmark` から分ける。`loadMdmark` は、`Promise` の保持のみを受け持つ |
+    | `waitUntil`（待つ上限での打ち切り） | `Promise.race`・`setTimeout`・`AbortSignal`・timeout | 無い（`setTimeout` は、入力の待ちと通知のみ） | 新規作成する |
+    | `loadError`・`findLink`・`appendLink`（失敗の理由と、`<link>` の検索・配置） | `new Error`・`querySelector`・`createElement("link")` | このファイルの `ensureStylesheet` の中の処理 | `ensureStylesheet` から分ける。CSS と JS の両方で使用する |
     | 型 `MdmarkTableValue`・`MdmarkTableAddFeature`・`MdmarkTableState`・`MdmarkCommentListAction`・`MdmarkModule` | `Mdmark`・`TableState`・`actions` | `use-mdmark.ts` の `MdmarkModule`（`mount` を持つ型。この PR で `MdmarkMountModule` に改名する） | 別に新規作成する。部品がプロパティの型を名前で参照するため export する |
     | `MDMARK_NPM_BASE`・`MDMARK_GITHUB_BASE`・`MDMARK_TAG` | `jsdelivr`・`mdmark@`・`v\d` | 削除する `MDMARK_CDN_BASE`（GitHub の URL のみ）、`mdmark_version.py` の `MDMARK_TAG_PATTERN`（Python） | `MDMARK_CDN_BASE` を読み込み先ごとに分ける。タグの形式は言語をまたいで共用できないため、別に新規作成する |
     | 型 `MdmarkCellEditDetail`・`MdmarkRowAddDetail`・`MdmarkCommentEditRequestDetail`（`mdmark-cell-edit`・`mdmark-row-add`・`mdmark-comment-edit-request` の `detail`） | `detail`・`cell-edit`・`row-add` | 無い | 新規作成する。イベントの `detail` の構造は mdmark の知識なので、要素の型と同じファイルに持つ |
   単体テストの読み込み先: 部品の単体テストの `<meta>` は、[setup-tests.ts](id:MOD-155-74) が配置する
+  待つ上限: 利用者が待つ箇所で、実測が 1,000 回に満たないため、公開仕様の値から導く（規約『資源値の決め方』）。v0.17.1 の転送量は、gzip で JS が 303,635 バイト、CSS が 38,585 バイト（2026-12-24 に `curl` で計測）。[Chrome DevTools の `Slow 3G`](https://github.com/ChromeDevTools/devtools-frontend/blob/main/front_end/core/sdk/NetworkManager.ts)（毎秒 50,000 バイト・遅延 2 秒）では、転送 6.8 秒と遅延 2 秒で 8.8 秒になる。余裕 50% を加えた 13.3 秒を切り上げて 15 秒にする。利用者の端末での読み込み時間の計測は作業として残す。mdmark の更新で転送量が変わった場合は、同じ式で決め直す
+  実際の読み込みの確認: 単体テストは、ブラウザの `<link>` と `import()` を偽物に差し替える。CSS が遅れた場合の列幅と読み込みの失敗は、画面の結合テストで、配布物の応答のみを差し替えて確認する
 tags:
   - name: tool:mdmark
   - name: topic:画面

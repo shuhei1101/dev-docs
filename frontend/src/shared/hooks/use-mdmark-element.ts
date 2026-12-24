@@ -1,7 +1,6 @@
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef } from "react";
 
-import { loadMdmark } from "@/shared/adapters/mdmark";
-import { logger } from "@/shared/lib/logger";
+import { useMdmarkLoad } from "@/shared/stores/mdmark-load-store";
 
 export type MdmarkEventHandlers = Record<string, (event: CustomEvent) => void>;
 
@@ -26,21 +25,9 @@ export const useMdmarkElement = <E extends HTMLElement>(
   props: { [K in keyof E]?: E[K] | undefined },
   events: MdmarkEventHandlers = NO_EVENTS,
 ): { error: unknown } => {
-  const [error, setError] = useState<unknown>(null);
+  const error = useMdmarkLoad();
   const binding = useRef<Binding>({ element: null, assigned: new Map(), listeners: [] });
   const latestEvents = useRef(events);
-
-  useEffect(() => {
-    let cancelled = false;
-    loadMdmark().catch((cause: unknown) => {
-      if (cancelled) return;
-      logger.error("mdmark_load_failed", { error: cause });
-      setError(cause);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // 描くたびに、前回代入した値と違うプロパティだけを代入し、イベント名が変わったときだけ受け取りを付け直す
   useEffect(() => {

@@ -57,6 +57,18 @@ const STORIES = [
     theme: "dark" as const,
     text: "本文を変換できませんでした",
   },
+  {
+    name: "mdmark_load_failed",
+    id: "shared-mdmarkloadfailed--failed",
+    theme: "light" as const,
+    text: "表を表示できませんでした",
+  },
+  {
+    name: "mdmark_load_failed_dark",
+    id: dark("shared-mdmarkloadfailed--failed"),
+    theme: "dark" as const,
+    text: "表を表示できませんでした",
+  },
 ];
 
 for (const story of STORIES) {

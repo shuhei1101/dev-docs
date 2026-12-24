@@ -16,6 +16,8 @@ import {
   useCommentStore,
 } from "@/features/docs/shared/comments/comment-store";
 import type { DocumentResponse } from "@/shared/api/generated/model";
+import { MdmarkLoadFailedAlert } from "@/shared/components/mdmark-load-failed";
+import { useMdmarkLoadError } from "@/shared/stores/mdmark-load-store";
 
 type Props = {
   document: DocumentResponse;
@@ -87,6 +89,7 @@ export const DocBody = ({
     base?: string;
   };
   const docId = docIdOf(doc);
+  const loadError = useMdmarkLoadError();
   const markdown = applyHiddenColumns({
     markdown: withoutFirstH1(doc.markdown ?? ""),
     tableKeys: doc.tableKeys,
@@ -226,9 +229,13 @@ export const DocBody = ({
     });
   };
 
-  // 本文の中のリンクは mdmark が描く。キーボード操作は a 要素の既定の動きに任せる
   return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-    <div ref={ref} onClick={onClick} className={classes["body"]} />
+    <>
+      {loadError !== null && <MdmarkLoadFailedAlert title="本文を表示できませんでした" error={loadError} />}
+      {/* 読み込めない間も要素を隠さない（隠した要素に描くと、表の列幅を計測できない） */}
+      {/* 本文の中のリンクは mdmark が描く。キーボード操作は a 要素の既定の動きに任せる */}
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
+      <div ref={ref} onClick={onClick} className={classes["body"]} />
+    </>
   );
 };

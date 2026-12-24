@@ -1,0 +1,29 @@
+id: MOD-524-3
+title: 画面 / 共通 / mdmark-load-failed.module.css
+lead: mdmark を読み込めなかった場合の表示（mdmark-load-failed.tsx）のスタイルを受け持ち、mdmark-load-failed.module.css を修正する際に参照する。
+styles:
+  - name: mdmarkLoadFailed
+    title: mdmark の読み込みの失敗のスタイル
+    container: shared/components/mdmark-load-failed.module.css
+    usecase: 共通
+    role: スタイル
+    summary: '`MdmarkLoadFailedAlert` の部品に付ける CSS Modules のクラス'
+    values:
+      - class_name: cause
+        target: 原因の `p`
+        value: '`overflow-wrap: anywhere`'
+      - class_name: reload
+        target: 「再読み込み」の `Button`（`@media print` の中）
+        value: '`display: none`'
+        notes: 画面での指定は持たない
+refs:
+  - to: MOD-524-2
+    type: change_together
+    when: クラスを追加する・名前を変える際に、mdmark-load-failed.tsx の `classes` の参照と突き合わせる。
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: tool:mdmark
+  - name: topic:エラー
+  - name: topic:印刷

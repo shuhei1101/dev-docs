@@ -14,6 +14,8 @@ import {
   usePendingBodyValue,
 } from "@/features/docs/doc-view/edit";
 import type { ConversionError, DocumentEdit } from "@/shared/api/generated/model";
+import { MdmarkLoadFailedAlert } from "@/shared/components/mdmark-load-failed";
+import { useMdmarkLoadError } from "@/shared/stores/mdmark-load-store";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 
 /** 値が `delayMs` 変わらなかったときの値（入力が止まった後に問い合わせる） */
@@ -74,6 +76,7 @@ export const WholeFileEditor = ({ source, path, docId, markdown, edit }: Props) 
   const pending = usePendingBodyValue(source, edit, WHOLE_FILE);
   const draft = typeof pending === "string" ? pending : edit.source;
   const deferred = useDeferredValue(draft);
+  const loadError = useMdmarkLoadError();
   const settled = useSettledValue(draft, PREVIEW_DELAY_MS);
   const [error, setError] = useState<ConversionError | null>(null);
   const invalid = edit.language === "yaml" && error !== null;
@@ -115,6 +118,9 @@ export const WholeFileEditor = ({ source, path, docId, markdown, edit }: Props) 
           />
         </Stack>
         <Paper component="section" aria-label="プレビュー" withBorder className={classes["preview"]}>
+          {loadError !== null && (
+            <MdmarkLoadFailedAlert title="プレビューを表示できませんでした" error={loadError} />
+          )}
           {edit.language === "markdown" ? (
             <MarkdownPreview markdown={deferred} docId={docId} />
           ) : (

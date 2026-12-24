@@ -1,10 +1,12 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { DocBody } from "@/features/docs/doc-view/components/doc-body";
 import { docIdOf, useCommentStore } from "@/features/docs/shared/comments/comment-store";
 import { documentResponse } from "@tests/helpers/fixtures";
+import { failMdmarkLoad } from "@tests/helpers/mdmark-load";
 import { renderInRouter } from "@tests/helpers/render";
 import { defined } from "@tests/helpers/defined";
 
@@ -17,6 +19,9 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
 }));
 
 vi.mock("https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js", () => ({ mount }));
+vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
+  (await import("@tests/helpers/mdmark-elements")).spyMdmarkAdapter(importOriginal),
+);
 
 const handle = () => ({
   update: vi.fn(),
@@ -288,4 +293,38 @@ test("test_doc_body_when_scroll_restored", async () => {
   } finally {
     if (descriptor) Object.defineProperty(Element.prototype, "scrollTop", descriptor);
   }
+});
+
+test("test_doc_body_when_load_failed", async () => {
+  const { message, allow } = failMdmarkLoad();
+  const Switcher = () => {
+    const [path, setPath] = useState("a.md");
+    return (
+      <>
+        <button type="button" onClick={() => { setPath("b.md"); }}>
+          次の文書
+        </button>
+        <DocBody
+          document={documentResponse({ path }) as never}
+          onCommentSaved={vi.fn()}
+          locating={null}
+          onLocated={vi.fn()}
+        />
+      </>
+    );
+  };
+  renderInRouter(<Switcher />);
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("本文を表示できませんでした");
+  expect(alert).toHaveTextContent(`原因: ${message}`);
+  expect(mount).not.toHaveBeenCalled();
+
+  allow();
+  await userEvent.click(screen.getByRole("button", { name: "次の文書" }));
+
+  await waitFor(() => {
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+  expect(mount).toHaveBeenCalledTimes(1);
 });

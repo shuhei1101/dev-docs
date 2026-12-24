@@ -3,7 +3,8 @@ import type { Page, Route } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
 import { CLOSE_OPERATIONS, DISMISS_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
-import { boxOf } from "./support/geometry";
+import { boxOf, viewportOf } from "./support/geometry";
+import { columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
 import { expect, test } from "./support/test";
 
 const SOURCE = "sample";
@@ -1120,4 +1121,102 @@ test.describe("行の削除のツールチップ", () => {
 
     await expect(page.getByText(await button.getAttribute("aria-label") ?? "", { exact: true }).last()).toBeVisible();
   });
+});
+
+test.describe("CSS の応答が遅れた場合の列幅", () => {
+  // 種類の表の列幅が、CSS の応答が JS より遅れても、遅れが無い場合と同じになる（正常系）
+  test("table_widths_when_stylesheet_delayed", async ({ page }) => {
+    // 準備
+    await open(page);
+    const table = kindTable(page, "用語集");
+    await expect(table).toContainText("旧称");
+    const expected = await columnWidths(table);
+    const stylesheet = await holdStylesheet(page);
+    // 実行
+    await page.reload({ waitUntil: "commit" });
+    await stylesheet.release();
+    // 検証
+    await expect(table).toContainText("旧称");
+    expect(await columnWidths(table)).toEqual(expected);
+  });
+});
+
+test.describe("表の部品の読み込みの失敗", () => {
+  const alertOf = (page: Page) => page.getByRole("tabpanel").getByRole("alert");
+  const openWithoutTable = (page: Page) => open(page);
+
+  for (const file of ["css", "js"] as const) {
+    // 表の代わりに警告を出し、「再読み込み」で画面を再読み込みして表を描く（異常系）
+    test(`table_load_failed_${file}`, async ({ page }) => {
+      // 準備
+      const mdmark = await failMdmarkFile(page, file);
+      // 実行
+      await openWithoutTable(page);
+      // 検証
+      await expectLoadFailedAlert(alertOf(page), "表を表示できませんでした", file);
+      await expect(page.getByRole("table")).toHaveCount(0);
+      // 実行（再読み込み）
+      mdmark.recover();
+      await alertOf(page).getByRole("button", { name: "再読み込み" }).click();
+      // 検証（再読み込み）
+      await expect(page.getByRole("table")).toBeVisible();
+      await expect(alertOf(page)).toHaveCount(0);
+    });
+  }
+
+  // スマホ幅でも、長い URL を持つ原因が横にはみ出さない（異常系）
+  test("table_load_failed_when_narrow", async ({ page }) => {
+    // 準備
+    await page.setViewportSize({ width: 390, height: 844 });
+    await failMdmarkFile(page, "css");
+    // 実行
+    await openWithoutTable(page);
+    // 検証
+    await expectLoadFailedAlert(alertOf(page), "表を表示できませんでした", "css");
+    const box = await boxOf(alertOf(page));
+    expect(box.x + box.width).toBeLessThanOrEqual(viewportOf(page).width);
+    expect(await alertOf(page).evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  });
+
+  // 印刷では、見出し・説明・原因を出力し、「再読み込み」を出力しない（正常系）
+  test("table_load_failed_print", async ({ page }) => {
+    // 準備
+    await failMdmarkFile(page, "css");
+    await openWithoutTable(page);
+    await expectLoadFailedAlert(alertOf(page), "表を表示できませんでした", "css");
+    // 実行
+    await page.emulateMedia({ media: "print" });
+    // 検証
+    await expectLoadFailedPrinted(alertOf(page), "表を表示できませんでした");
+  });
+
+  // 別の種類のタブに切り替えると再取得し、失敗しない場合と同じ列幅の表を描いて、元のタブも表に戻す（正常系）
+  for (const file of ["css", "js"] as const) {
+    test(`table_load_failed_recovered_by_tab_${file}`, async ({ page }) => {
+      // 準備
+      await open(page);
+      const terms = kindTable(page, "用語集");
+      const tags = kindTable(page, "タグ");
+      const selectTab = (name: RegExp) => page.getByRole("tab", { name }).click();
+      await expect(terms).toContainText("旧称");
+      const expectedTerms = await columnWidths(terms);
+      await selectTab(/^タグ/);
+      await expect(tags).toContainText("topic:a");
+      const expectedTags = await columnWidths(tags);
+      const mdmark = await failMdmarkFile(page, file);
+      await page.goto(`/${SOURCE}/_metadata`);
+      await expectLoadFailedAlert(alertOf(page), "表を表示できませんでした", file);
+      mdmark.recover();
+      // 実行
+      await selectTab(/^タグ/);
+      // 検証
+      await expect(tags).toContainText("topic:a");
+      expect(await columnWidths(tags)).toEqual(expectedTags);
+      await expect(alertOf(page)).toHaveCount(0);
+      await selectTab(/用語集/);
+      await expect(terms).toContainText("旧称");
+      expect(await columnWidths(terms)).toEqual(expectedTerms);
+      await expect(alertOf(page)).toHaveCount(0);
+    });
+  }
 });

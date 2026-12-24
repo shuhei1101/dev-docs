@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { holdStylesheets, settleStylesheet } from "@/testing/stylesheet-links";
+import { defined } from "@tests/helpers/defined";
+
 const MDMARK_URL = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js";
 const MDMARK_NPM = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@";
 const VERSION_FILE = "../../../../../../mdmark-version.ini?raw";
@@ -25,7 +28,26 @@ beforeEach(() => {
   vi.doUnmock(VERSION_FILE);
 });
 
+const stylesheets = () =>
+  document.head.querySelectorAll<HTMLLinkElement>(`link[rel="stylesheet"][href="${MDMARK_CSS}"]`);
+
+const preloads = () => document.head.querySelectorAll(`link[rel="modulepreload"][href="${MDMARK_URL}"]`);
+
+/** 配置された CSS の `<link>` を待って返却する */
+const placedStylesheet = async () => {
+  await vi.waitFor(() => {
+    expect(stylesheets()).toHaveLength(1);
+  });
+  return defined(stylesheets()[0]);
+};
+
+/** 待っている処理を全て進める（タイマーは進めない） */
+const settleTasks = async () => {
+  for (let i = 0; i < 20; i += 1) await Promise.resolve();
+};
+
 afterEach(() => {
+  vi.useRealTimers();
   document.head.replaceChildren();
 });
 
@@ -66,7 +88,8 @@ test("test_load_mdmark", async () => {
   const second = await loadMdmark();
 
   expect(factory).toHaveBeenCalledTimes(1);
-  expect(document.head.querySelectorAll(`link[rel="stylesheet"][href="${MDMARK_CSS}"]`)).toHaveLength(1);
+  expect(stylesheets()).toHaveLength(1);
+  expect(preloads()).toHaveLength(1);
   expect(first).toBe(second);
   expect(first["mount"]).toBe(mount);
 });
@@ -81,9 +104,143 @@ test("test_load_mdmark_when_failed", async () => {
   });
   const { loadMdmark } = await loadAdapter();
 
-  await expect(loadMdmark()).rejects.toThrow();
+  await expect(loadMdmark()).rejects.toThrow(MDMARK_URL);
   const module = await loadMdmark();
 
   expect(module["mount"]).toBe(mount);
   expect(calls).toBe(2);
+  expect(stylesheets()).toHaveLength(1);
+});
+
+test("test_load_mdmark_when_stylesheet_pending", async () => {
+  holdStylesheets();
+  const mount = vi.fn();
+  const factory = vi.fn(() => ({ mount }));
+  vi.doMock(MDMARK_URL, factory);
+  const { loadMdmark } = await loadAdapter();
+
+  const loading = loadMdmark();
+  const link = await placedStylesheet();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  expect(factory).not.toHaveBeenCalled();
+  expect(preloads()).toHaveLength(1);
+
+  settleStylesheet(link);
+
+  expect((await loading)["mount"]).toBe(mount);
+  expect(factory).toHaveBeenCalledTimes(1);
+});
+
+test("test_load_mdmark_when_stylesheet_failed", async () => {
+  holdStylesheets();
+  const mount = vi.fn();
+  const factory = vi.fn(() => ({ mount }));
+  vi.doMock(MDMARK_URL, factory);
+  const { loadMdmark } = await loadAdapter();
+
+  const failed = expect(loadMdmark()).rejects.toThrow(MDMARK_CSS);
+  settleStylesheet(await placedStylesheet(), "error");
+  await failed;
+
+  expect(factory).not.toHaveBeenCalled();
+  expect(stylesheets()).toHaveLength(0);
+
+  const loading = loadMdmark();
+  settleStylesheet(await placedStylesheet());
+
+  expect((await loading)["mount"]).toBe(mount);
+  expect(stylesheets()).toHaveLength(1);
+});
+
+test("test_load_mdmark_when_stylesheet_timeout", async () => {
+  vi.useFakeTimers();
+  holdStylesheets();
+  const factory = vi.fn(() => ({ mount: vi.fn() }));
+  vi.doMock(MDMARK_URL, factory);
+  const { loadMdmark, MDMARK_LOAD_TIMEOUT_MS } = await loadAdapter();
+  const onFailed = vi.fn<(error: Error) => void>();
+
+  void loadMdmark().catch(onFailed);
+  await settleTasks();
+  const link = defined(stylesheets()[0]);
+  await vi.advanceTimersByTimeAsync(MDMARK_LOAD_TIMEOUT_MS - 1);
+
+  expect(onFailed).not.toHaveBeenCalled();
+
+  await vi.advanceTimersByTimeAsync(1);
+
+  expect(onFailed.mock.calls[0]?.[0].message).toContain(MDMARK_CSS);
+  expect(stylesheets()).toHaveLength(0);
+
+  vi.useRealTimers();
+  settleStylesheet(link);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  expect(factory).not.toHaveBeenCalled();
+});
+
+test("test_load_mdmark_when_script_timeout", async () => {
+  vi.useFakeTimers();
+  const mount = vi.fn();
+  let deliver = () => {};
+  const delivered = new Promise<{ mount: typeof mount }>((resolve) => {
+    deliver = () => {
+      resolve({ mount });
+    };
+  });
+  const factory = vi.fn(() => delivered);
+  vi.doMock(MDMARK_URL, factory);
+  const { loadMdmark, MDMARK_LOAD_TIMEOUT_MS } = await loadAdapter();
+  const onFailed = vi.fn<(error: Error) => void>();
+
+  void loadMdmark().catch(onFailed);
+  await vi.advanceTimersByTimeAsync(MDMARK_LOAD_TIMEOUT_MS);
+
+  expect(onFailed.mock.calls[0]?.[0].message).toContain(MDMARK_URL);
+
+  vi.useRealTimers();
+  deliver();
+
+  expect((await loadMdmark())["mount"]).toBe(mount);
+});
+
+test("test_load_mdmark_when_stylesheet_exists", async () => {
+  holdStylesheets();
+  const factory = vi.fn(() => ({ mount: vi.fn() }));
+  vi.doMock(MDMARK_URL, factory);
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = MDMARK_CSS;
+  document.head.append(link);
+  const { loadMdmark } = await loadAdapter();
+
+  const loading = loadMdmark();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  expect(factory).not.toHaveBeenCalled();
+
+  settleStylesheet(link);
+  await loading;
+
+  expect(factory).toHaveBeenCalledTimes(1);
+  expect(stylesheets()).toHaveLength(1);
+});
+
+test("test_load_mdmark_when_stylesheet_loaded", async () => {
+  holdStylesheets();
+  const mount = vi.fn();
+  const factory = vi.fn(() => ({ mount }));
+  vi.doMock(MDMARK_URL, factory);
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = MDMARK_CSS;
+  document.head.append(link);
+  settleStylesheet(link);
+  const { loadMdmark } = await loadAdapter();
+
+  const module = await loadMdmark();
+
+  expect(module["mount"]).toBe(mount);
+  expect(factory).toHaveBeenCalledTimes(1);
 });

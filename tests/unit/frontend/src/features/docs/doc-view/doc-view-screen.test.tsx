@@ -8,12 +8,16 @@ import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import screenClasses from "@/features/docs/doc-view/doc-view-screen.module.css";
 import { docEdit, documentResponse, group, page, refsResponse, settingsSource, settingsView } from "@tests/helpers/fixtures";
 import { server } from "@tests/helpers/msw-server";
+import { failMdmarkLoad } from "@tests/helpers/mdmark-load";
 import { renderApp } from "@tests/helpers/render-app";
 import { defined } from "@tests/helpers/defined";
 
 const mount = vi.hoisted(() => vi.fn());
 
 vi.mock("https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js", () => ({ mount }));
+vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
+  (await import("@tests/helpers/mdmark-elements")).spyMdmarkAdapter(importOriginal),
+);
 
 const useHandlers = (document: Record<string, unknown>) =>
   server.use(
@@ -316,4 +320,35 @@ test("test_doc_view_screen_when_item_link_opened", async () => {
   });
   expect(router.state.location.pathname).toBe("/s/c.yaml");
   expect(router.history.length).toBe(length + 1);
+});
+
+test("test_doc_view_screen_when_load_failed", async () => {
+  const LIST_FAILED = "コメントの一覧を表示できませんでした";
+  const conversionError = { reason: "timeout", kind: "rules", script: "scripts/convert.py", detail: "x" };
+  const failures = () =>
+    screen.queryAllByRole("alert").filter((item) => item.textContent.includes("を表示できませんでした"));
+  failMdmarkLoad();
+  useHandlers(documentResponse());
+  const view = renderApp("/s/a.md?panel=comments");
+
+  expect(await screen.findByRole("note")).toHaveTextContent(LIST_FAILED);
+  expect(failures()).toHaveLength(1);
+  expect(failures()[0]).toHaveTextContent("本文を表示できませんでした");
+
+  await userEvent.click(screen.getByText("規約"));
+
+  await waitFor(() => {
+    expect(failures()[0]).toHaveTextContent(LIST_FAILED);
+  });
+  expect(failures()).toHaveLength(1);
+  view.unmount();
+
+  useHandlers(documentResponse({ markdown: null, conversionError }));
+  renderApp("/s/a.md?panel=comments");
+
+  expect(await screen.findByText("本文を変換できませんでした")).toBeInTheDocument();
+  await waitFor(() => {
+    expect(failures()).toHaveLength(1);
+  });
+  expect(failures()[0]).toHaveTextContent(LIST_FAILED);
 });

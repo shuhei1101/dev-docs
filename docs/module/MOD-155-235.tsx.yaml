@@ -64,6 +64,14 @@ components:
         condition: '`edit.language` が `markdown` で本文を書き換える'
         mock: MSW（要求を記録する）・mdmark（`vi.mock`、`mount` を記録する偽物）
         expected: 本文のプレビューを呼ばず、プレビューの `mount` にエディタの値が渡る
+      - name: test_whole_file_editor_when_load_failed
+        case: 異常
+        summary: プレビューのみを警告に置き換える
+        condition: mdmark の読み込みが失敗した状態で描き、エディタに入力する
+        mock: MSW のハンドラ・mdmark の読み込み（`vi.mock`、例外を送信する偽物）・ロガー
+        expected: '`role="alert"` に `プレビューを表示できませんでした`・原因・`再読み込み` が出て、入力した値がストアに残る'
+    notes:
+      読み込みの失敗: '`useMdmarkLoadError` の失敗がある間は、エディタを残し、プレビューの区画の先頭に `MdmarkLoadFailedAlert`（見出し `プレビューを表示できませんでした`）を出す。Markdown のプレビューは空のまま残す'
 refs:
   - to: SCR-155-1
     item: elements[ファイル全体のエディタ]
@@ -87,6 +95,10 @@ refs:
   - to: MOD-427-19
     type: change_together
     when: '`classes` のクラスの参照を変えるときに、whole-file-editor.module.css のクラスと突き合わせる。'
+  - to: MOD-524-2
+    item: components[MdmarkLoadFailedAlert]
+    type: requires
+    when: 読み込みの失敗の表示を変える際に、共通の警告と突き合わせる。
 tags:
   - name: topic:文書
     main: true

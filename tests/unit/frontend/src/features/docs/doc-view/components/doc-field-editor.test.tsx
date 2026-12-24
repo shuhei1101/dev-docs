@@ -10,6 +10,7 @@ import type { DocumentEdit, EditBlock } from "@/shared/api/generated/model";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import { docEdit, editBlock } from "@tests/helpers/fixtures";
 import { installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
+import { failMdmarkLoad } from "@tests/helpers/mdmark-load";
 import { renderWithTheme } from "@tests/helpers/render";
 
 installFakeMdmarkElements();
@@ -19,6 +20,9 @@ const mount = vi.hoisted(() => vi.fn());
 vi.mock(
   "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js",
   () => ({ mount }),
+);
+vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
+  (await import("@tests/helpers/mdmark-elements")).spyMdmarkAdapter(importOriginal),
 );
 
 /** mdmark が最後に描いた Markdown（最初の `mount` と、その後の `update` の最後） */
@@ -218,4 +222,32 @@ test("test_editable_title", async () => {
     screen.getByRole("heading", { level: 1, name: "新規のタイトル" }),
   ).toBeInTheDocument();
   expect(pendingValues()).toEqual([{ title: "新規のタイトル" }]);
+});
+
+test("test_doc_field_editor_when_load_failed", async () => {
+  failMdmarkLoad();
+
+  renderEditor();
+
+  expect(await screen.findAllByRole("alert")).toHaveLength(1);
+  expect(screen.getByRole("alert")).toHaveTextContent("本文を表示できませんでした");
+  expect(edit.blocks.length).toBeGreaterThan(1);
+  expect(screen.queryByRole("button", { name: / を編集$/ })).toBeNull();
+});
+
+test("test_doc_field_editor_when_recovered", async () => {
+  const { allow } = failMdmarkLoad();
+  const view = renderEditor();
+  await screen.findByRole("alert");
+
+  allow();
+  view.rerender(<DocFieldEditor source="s" docId="s@main:notes/n2" edit={edit} onMarkdownOpen={vi.fn()} />);
+
+  await waitFor(() => {
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+  expect(screen.getByRole("button", { name: "概要 を編集" })).toBeInTheDocument();
+  await waitFor(() => {
+    expect(mount).toHaveBeenCalledTimes(edit.blocks.length);
+  });
 });

@@ -6,6 +6,7 @@ import { MarkdownFieldPanel } from "@/features/docs/doc-view/components/markdown
 import type { DocumentEdit, EditBlock } from "@/shared/api/generated/model";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import { docEdit } from "@tests/helpers/fixtures";
+import { failMdmarkLoad } from "@tests/helpers/mdmark-load";
 import { renderWithTheme } from "@tests/helpers/render";
 
 const mount = vi.hoisted(() => vi.fn());
@@ -13,6 +14,9 @@ const mount = vi.hoisted(() => vi.fn());
 vi.mock(
   "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js",
   () => ({ mount }),
+);
+vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
+  (await import("@tests/helpers/mdmark-elements")).spyMdmarkAdapter(importOriginal),
 );
 
 /** mdmark が最後に描いた Markdown（最初の `mount` と、その後の `update` の最後） */
@@ -81,4 +85,18 @@ test("test_markdown_field_panel_when_closed", async () => {
 
   expect(onClose).toHaveBeenCalled();
   expect(usePendingEditsStore.getState().bySource["s"] ?? []).toHaveLength(1);
+});
+
+test("test_markdown_field_panel_when_load_failed", async () => {
+  failMdmarkLoad();
+  renderPanel();
+
+  expect(await screen.findByRole("note")).toHaveTextContent("プレビューを表示できませんでした");
+  expect(screen.queryByRole("alert")).toBeNull();
+
+  await userEvent.type(screen.getByRole("textbox", { name: "本文" }), "追記");
+
+  expect((usePendingEditsStore.getState().bySource["s"] ?? []).map((item) => item.values)).toEqual([
+    { "#items[i1].body": "**本文**追記" },
+  ]);
 });

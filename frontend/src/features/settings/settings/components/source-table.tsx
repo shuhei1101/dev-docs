@@ -13,6 +13,7 @@ import type {
   MdmarkTableState,
 } from "@/shared/adapters/mdmark";
 import type { SettingsSourceRow } from "@/shared/api/generated/model";
+import { MdmarkLoadFailedAlert } from "@/shared/components/mdmark-load-failed";
 import { useCellContainers, useMdmarkElement } from "@/shared/hooks/use-mdmark-element";
 import { createTableStateStore } from "@/shared/stores/table-state-store";
 import { AnchorLink } from "@/shared/components/router-link/router-link";
@@ -66,7 +67,7 @@ export const SourceTable = ({ sources, onEdit, onRemove }: Props) => {
     [],
   );
 
-  useMdmarkElement(
+  const { error } = useMdmarkElement(
     tableRef,
     { columns, rows, features: FEATURES, state },
     {
@@ -75,6 +76,8 @@ export const SourceTable = ({ sources, onEdit, onRemove }: Props) => {
       },
     },
   );
+
+  if (error !== null) return <MdmarkLoadFailedAlert title="表を表示できませんでした" error={error} />;
 
   return (
     <div className={classes["root"]}>

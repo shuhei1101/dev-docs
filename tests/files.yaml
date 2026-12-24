@@ -159,6 +159,15 @@ files:
   - tool:mdmark
   - topic:キャッシュ
   - topic:結合テスト
+- path: integration/frontend/support/mdmark-files.ts
+  name: 画面の結合テストの mdmark の応答の制御
+  description: 画面の結合テストで mdmark の CSS と JS の応答を遅らせる・中断する処理と、読み込みの失敗の表示・列幅の確認を受け持ち、mdmark の読み込みの結合テストを修正する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:mdmark
+  - topic:結合テスト
+  - topic:エラー
+  - action:読み込み
 - path: integration/frontend/support/test.ts
   name: 画面の結合テストの test
   description: 画面の結合テストの全ての spec が使用する、jsDelivr への要求をキャッシュで応答する test を受け持ち、全てのテストに共通の準備を修正するときに参照する。
@@ -1004,6 +1013,13 @@ files:
   tags:
   - topic:単体テスト
   - tool:mdmark
+- path: unit/frontend/helpers/mdmark-load.ts
+  name: 画面の単体テストの mdmark の読み込みの失敗
+  description: mdmark の読み込みを失敗させて成功に戻す補助を受け持ち、読み込みの失敗を表示する部品の単体テストを修正する際に参照する。
+  tags:
+  - topic:単体テスト
+  - tool:mdmark
+  - topic:エラー
 - path: unit/frontend/helpers/render.tsx
   name: 画面の単体テストの部品の描画
   description: プロバイダーで包んで部品を描画する関数を受け持ち、部品の単体テストの描画を修正するときに参照する。
@@ -1686,6 +1702,16 @@ files:
   related:
   - to: frontend/src/shared/stores/color-scheme-manager.ts
     type: tests
+- path: unit/frontend/src/shared/stores/mdmark-load-store.test.ts
+  name: mdmark の読み込みの失敗を共有するストアの単体テスト
+  description: mdmark の読み込みの失敗を共有するストアの単体テストを受け持ち、mdmark-load-store.ts の振る舞いのテストを修正する際に参照する。
+  tags:
+  - tool:mdmark
+  - topic:ストア
+  - topic:エラー
+  related:
+  - to: frontend/src/shared/stores/mdmark-load-store.ts
+    type: tests
 - path: unit/frontend/src/shared/stores/table-state-store.test.ts
   name: 表の状態をブラウザに保存するストアの単体テスト
   description: 表の状態をブラウザに保存するストアの単体テストを受け持ち、table-state-store.ts の振る舞いのテストを修正するときに参照する。
@@ -1695,6 +1721,16 @@ files:
   - topic:ストア
   related:
   - to: frontend/src/shared/stores/table-state-store.ts
+    type: tests
+- path: unit/frontend/src/shared/components/mdmark-load-failed.test.tsx
+  name: mdmark を読み込めなかった場合の警告と案内の単体テスト
+  description: mdmark を読み込めなかった場合の警告と案内の単体テストを受け持ち、mdmark-load-failed.tsx の振る舞いのテストを修正する際に参照する。
+  tags:
+  - tool:mdmark
+  - topic:エラー
+  - topic:警告
+  related:
+  - to: frontend/src/shared/components/mdmark-load-failed.tsx
     type: tests
 - path: unit/frontend/src/shared/components/project-index-unreachable.test.tsx
   name: project-index から受け取れなかったことを、理由の種類ごとの見出しと説明・接続先・理由・再読み込みで出す警告の単体テスト

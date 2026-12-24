@@ -35,7 +35,7 @@ import {
 } from "@/features/docs/shared/serving-sources";
 import { PendingPanel } from "@/shared/components/pending-panel/pending-panel";
 import { type PendingEdit, usePendingEdits } from "@/shared/stores/pending-edits-store";
-import type { EditBlock, NavTab } from "@/shared/api/generated/model";
+import type { DocumentResponse, EditBlock, NavTab } from "@/shared/api/generated/model";
 import { useSettingsGetSettingsSources } from "@/shared/api/generated/settings/settings";
 import { useViewListRefs } from "@/shared/api/generated/view/view";
 import { ShortcutDialog } from "@/shared/components/shortcut-dialog/shortcut-dialog";
@@ -62,6 +62,10 @@ type Panels = {
 
 /** URL の `panel` で開く右のパネル */
 type SidePanel = NonNullable<DocViewSearch["panel"]>;
+
+/** 本文か編集の表示を出しているか（文書の無いタブと変換の失敗では出さず、mdmark の読み込みの失敗の警告も出ない） */
+const showsBody = (doc: DocumentResponse, emptyTab: NavTab | null): boolean =>
+  emptyTab === null && doc.conversionError === null;
 
 /** 文書の画面。トップバー・種類のタブ・サイドバー・本文・コメントのパネルを並べる */
 export const DocViewScreen = () => {
@@ -286,6 +290,7 @@ export const DocViewScreen = () => {
         onOpenChange={(value) => setSidePanel("comments", value)}
         github={doc.github ?? null}
         onLocate={place.locate}
+        announceLoadFailed={!showsBody(doc, emptyTab)}
       />
     </div>
   );

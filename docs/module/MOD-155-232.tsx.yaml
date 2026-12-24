@@ -84,6 +84,20 @@ components:
         condition: "`string` の項目を `$&`・`$$`・`$'` を含む値に修正する"
         mock: mdmark（`vi.mock`、`mount` を記録する偽物）
         expected: 項目のブロックに渡る Markdown が入力した値をそのまま含む
+      - name: test_doc_field_editor_when_load_failed
+        case: 異常
+        summary: 読み込みの失敗を 1 件のみ表示する
+        condition: 項目が 2 つ以上ある文書で、mdmark の読み込みが失敗する
+        mock: mdmark の読み込み（`vi.mock`、例外を送信する偽物）・ロガー
+        expected: '`role="alert"` の `本文を表示できませんでした` が 1 件で、項目の編集ボタンが無い'
+      - name: test_doc_field_editor_when_recovered
+        case: 正常
+        summary: 別の文書で並びに戻す
+        condition: 1 回目の読み込みが失敗した後に、`docId` の違う文書に変えて描き直す
+        mock: mdmark の読み込み（`vi.mock`、1 回目のみ例外を送信する偽物）・ロガー
+        expected: 警告が消え、変えた後の文書の項目のブロックが並ぶ
+    notes:
+      読み込みの失敗: '`useMdmarkLoad(docId)` の失敗がある間は、項目のブロックの並び全体の代わりに `MdmarkLoadFailedAlert`（見出し `本文を表示できませんでした`）を 1 件のみ出す。並びと `editing` は、失敗が無い場合のみ描く部品 `FieldBlocks` に分ける。失敗で並びを描かなくなると、開いていた入力欄は閉じる。入力した値は編集中の変更に残る'
   - name: EditableTitle
     title: 文書のタイトルの修正
     kind: コンポーネント
@@ -142,6 +156,14 @@ refs:
   - to: MOD-427-11
     type: change_together
     when: '`classes` のクラスの参照を変えるときに、doc-field-editor.module.css のクラスと突き合わせる。'
+  - to: SCR-155-1
+    item: elements[本文表示の失敗]
+    type: requires
+    when: 読み込みの失敗の表示を変える際に、文書の画面の振る舞いと突き合わせる。
+  - to: MOD-524-2
+    item: components[MdmarkLoadFailedAlert]
+    type: requires
+    when: 読み込みの失敗の表示を変える際に、共通の警告と突き合わせる。
 tags:
   - name: topic:文書
     main: true
@@ -152,4 +174,5 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `FieldBlocks`（項目のブロックの並びと、部品を出している項目） | `blocks`・`editing`・`EditableBlock` | 同じファイルの `DocFieldEditor` の中の処理 | `DocFieldEditor` から分ける。読み込みの失敗で並びを描かなくなったときに、`editing` を破棄する |
     | 定数 `ROWS_TABLE_FEATURES`（表の項目の表の機能） | `features`・`sort` | `metadata-table.tsx`・`source-table.tsx` の `features`（付ける機能が違う） | 別に新規作成する。表ごとに付ける機能が違う |

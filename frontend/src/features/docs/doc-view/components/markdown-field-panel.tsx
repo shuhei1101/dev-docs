@@ -6,7 +6,9 @@ import classes from "@/features/docs/doc-view/components/markdown-field-panel.mo
 import { MarkdownPreview } from "@/features/docs/doc-view/components/markdown-preview";
 import { bodyEditKey, upsertBodyEdit, usePendingBodyValue } from "@/features/docs/doc-view/edit";
 import type { DocumentEdit, EditBlock } from "@/shared/api/generated/model";
+import { MdmarkLoadFailedNotice } from "@/shared/components/mdmark-load-failed";
 import { SidePanel } from "@/shared/components/side-panel/side-panel";
+import { useMdmarkLoadError } from "@/shared/stores/mdmark-load-store";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 
 type FormProps = {
@@ -23,6 +25,7 @@ const MarkdownFieldForm = ({ source, docId, edit, block, editorRef }: FormProps)
   const pending = usePendingBodyValue(source, edit, block.path);
   const draft = typeof pending === "string" ? pending : before;
   const deferred = useDeferredValue(draft);
+  const loadError = useMdmarkLoadError();
   const set = (value: string) =>
     upsertBodyEdit(source, edit, { path: block.path, label: block.label, before, value });
   const revert = () => usePendingEditsStore.getState().remove(source, bodyEditKey(edit, block.path));
@@ -53,6 +56,10 @@ const MarkdownFieldForm = ({ source, docId, edit, block, editorRef }: FormProps)
         />
       </Stack>
       <Paper component="section" aria-label="プレビュー" withBorder p="sm">
+        {/* 本文の側に警告が出ているため、読み上げない */}
+        {loadError !== null && (
+          <MdmarkLoadFailedNotice title="プレビューを表示できませんでした" announce={false} />
+        )}
         <MarkdownPreview markdown={deferred} docId={`${docId}#${block.path}`} />
       </Paper>
     </Stack>
