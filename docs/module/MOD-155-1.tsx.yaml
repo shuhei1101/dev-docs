@@ -34,11 +34,12 @@ functions:
     scope: public
     returns:
       type: '(request: ConfirmRequest) => Promise<boolean>'
-      description: キャンセル・外側のクリック・Esc と、閉じる前に別の確認が開いた場合は false
+      description: キャンセル・外側のクリック・Esc と、閉じる前に別の確認が開いた場合・呼び出した部品が描画から除かれた場合は false
     process: |-
       1. ConfirmDialogProvider の文脈を参照する（無ければ例外を送信する）
       2. 返却する関数は Promise を返却し、次のタスク（`setTimeout`）で `pending` を入れる。既に開いている確認があれば、その Promise を `false` で解決してから置き換える
-      3. ダイアログを閉じる操作を受けたら、次のタスクで `pending` を `null` にし、結果で Promise を解決する。その間に別の確認へ置き換わっていれば何もしない
+      3. ダイアログを閉じる操作を受けたら、次のタスクで `pending` を `null` にし、同じタスクの中で Promise を結果で解決する（結果を受けて閉じる下のダイアログと同じ描画で閉じさせるため）。その間に別の確認へ置き換わっていれば何もしない
+      4. 呼び出した部品が描画から除かれたら（`useEffect` の後始末）、その部品が開いた確認を `false` で解決して閉じる。次のタスクで開く予定の確認も `false` で解決して開かない。開いた部品は `useId` の値（`owner`）で識別し、ほかの部品が開いた確認は閉じない
     unit_tests:
       - name: test_use_confirm_dialog
         case: 正常
@@ -64,6 +65,18 @@ functions:
         condition: 1 つ目を開いたまま、文面の異なる 2 つ目を開いて確定のボタンを押す
         mock: なし
         expected: 1 つ目の Promise が false、2 つ目が true で解決し、2 つ目を開いた後は 2 つ目の文面のみが出る
+      - name: test_use_confirm_dialog_when_unmounted
+        case: 正常
+        summary: 呼び出した部品が描画から除かれると閉じる
+        condition: 確認を開いたままの場合と、次のタスクで開く前の場合のそれぞれで、呼び出した部品を描画から除く
+        mock: なし
+        expected: どちらも Promise が false で解決し、確認のダイアログが残らず、後から開くこともない
+      - name: test_use_confirm_dialog_when_other_unmounted
+        case: 正常
+        summary: ほかの部品が描画から除かれても閉じない
+        condition: '`useConfirmDialog` を呼ぶ 2 つの部品の片方で確認を開き、もう片方を描画から除く'
+        mock: なし
+        expected: 確認のダイアログが開いたままで、Promise が解決しない
   - name: useIsConfirmDialogOpen
     title: 確認のダイアログを開いているか
     kind: フック
@@ -100,7 +113,7 @@ components:
         description: 子
     state:
       - name: pending
-        type: '{request: ConfirmRequest; resolve: (ok: boolean) => void} | null'
+        type: '{owner: string; request: ConfirmRequest; resolve: (ok: boolean) => void} | null'
         initial: 'null'
         description: 開いている確認
         notes: '`useState`'

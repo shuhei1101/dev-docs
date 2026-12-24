@@ -175,6 +175,18 @@ components:
         condition: 説明を入力し、`破棄して閉じる` で閉じた場合と、コミットが 422 で失敗した場合のそれぞれで、再度開く
         mock: MSW のハンドラ（422）
         expected: どちらも説明が空で、編集中の変更が 2 件残る
+      - name: test_commit_confirm_when_discard_confirmed
+        case: 正常
+        summary: 破棄を確定すると、フォーカスがコミットボタンへ戻る
+        condition: 説明を入力して外側をクリックし、`破棄して閉じる` を押す
+        mock: なし
+        expected: 2 つのダイアログが閉じ、パネルのコミットボタンにフォーカスがある
+      - name: test_commit_confirm_when_unmounted
+        case: 正常
+        summary: 画面を移ると破棄の確認も閉じる
+        condition: 破棄の確認を開いたまま、パネルを描画から除く
+        mock: なし
+        expected: 破棄の確認が残らない
     notes:
       閉じ方: '外側のクリック・Esc・右上の閉じるボタン（`Modal` の `onClose`）と `キャンセル` は、全て `useDiscardGuard` の `requestClose` を呼ぶ。`dirty` は `message` に空白以外の文字があるか、`discard` は画面設計の『破棄の確認のダイアログ』の文面（`destructive: true`）にする。確定と同時に閉じるため、応答を待つ間の閉じ方は持たない'
 refs:
