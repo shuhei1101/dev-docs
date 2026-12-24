@@ -293,8 +293,11 @@ test("test_commit_confirm", async () => {
 
   const dialog = await openCommitConfirm();
 
-  const input = within(dialog).getByRole("textbox", { name: /^コミットの説明\s*必須$/ });
+  const input = within(dialog).getByRole("textbox", { name: /^コミットの説明/ });
   expect(input).toHaveValue("");
+  expect(input).toHaveAttribute("aria-required", "true");
+  expect(document.querySelector(`label[for="${input.id}"]`)).toHaveTextContent("コミットの説明 *");
+  expect(within(dialog).getByText("コミットの説明を入力するとコミットできます。")).toBeInTheDocument();
   await waitFor(() => expect(input).toHaveFocus());
 });
 

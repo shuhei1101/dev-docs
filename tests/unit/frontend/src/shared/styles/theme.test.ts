@@ -10,3 +10,10 @@ test("test_css_variables_resolver", () => {
   expect(variables.light["--mantine-color-dimmed"]).toBe("var(--mantine-color-gray-7)");
   expect(variables.dark["--mantine-color-dimmed"]).toBe("var(--mantine-color-dark-1)");
 });
+
+test("test_css_variables_resolver_when_alert_anchor", () => {
+  const variables = cssVariablesResolver(theme as never);
+
+  expect(variables.light["--mantine-color-alert-anchor"]).toBe("var(--mantine-color-blue-9)");
+  expect(variables.dark["--mantine-color-alert-anchor"]).toBe("var(--mantine-color-anchor)");
+});

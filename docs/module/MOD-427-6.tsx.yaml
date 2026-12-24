@@ -63,7 +63,7 @@ components:
         type: ReactNode
         required: true
         description: 本文
-    description: '`Drawer.Root` に `trapFocus={false}`・`lockScroll={false}`・`closeOnClickOutside={false}`・`closeOnEscape={false}` を指定し、パネルを開いたまま画面を操作できるようにする（Esc と閉じるボタンでは閉じる）。Esc は `@mantine/hooks` の `useWindowEvent` に `{ capture: true }` を指定して受ける（Mantine の `Tooltip` は表示中に、包んだボタンとほかの要素のどちらで押した Esc の伝播も止めるため、`window` の bubble には届かない）。パネル以外のダイアログ（`role="dialog"`）の中で押した Esc はそのダイアログだけを閉じるため、パネルを閉じない。部品が既定の動作を取り消した（`preventDefault`）Esc と、`data-mantine-stop-propagation="true"` を持つ要素で押した Esc も、パネルを閉じない。変換中（`isComposing`）の Esc でも閉じない。capture の時点では部品の `preventDefault` が未実行のため、`defaultPrevented` は `setTimeout`（0ms）で伝播が終わった後に参照し、取り消されていなければ `onClose` を呼ぶ。ほかの条件は受けた時点で判定する。幅はテーマの `breakpoints.sm` の `useMediaQuery`（`getInitialValueInEffect: false` で最初の描画から判定）で決め、狭い幅は `position="bottom"`・`size="auto"`、広い幅は `position="right"`・`size` にする。広い幅は `inner` にトップバーの下から出すクラスを付ける。`Drawer.Content` に `data-position`・`data-height` を付け、CSS Modules（`side-panel.module.css`、MOD-427-33）が狭い幅の高さの上限を `75dvh`・`25dvh` にする。見出しの行（`Drawer.Header`）と狭い幅のボタンの行を残して、その間の本文の領域（`Drawer.Body`、`tabIndex={0}`）を縦にスクロールさせる。開き終えたら（`onEnterTransitionEnd`）`initialFocus` へフォーカスを移す。`trapFocus={false}` では `Drawer` の `returnFocus` が有効にならないため、`@mantine/hooks` の `useFocusReturn`（`opened`）で、閉じたら開く前にフォーカスがあった要素へ戻す。Mantine の `Drawer.Content` は `aria-labelledby` を `Drawer.Title` を描いた後の副作用（`titleMounted`）でのみ付けるため、`useId` の値を `Drawer.Root` の `id` に指定して見出しの id（`{id}-title`。Mantine が後で付ける値と同じ）を決め、`Drawer.Content` の callback ref で要素が付いた時点に `aria-labelledby` へその id を設定し、開く途中（一覧を描く前）から見出しを読み上げ名にする'
+    description: '`Drawer.Root` に `trapFocus={false}`・`lockScroll={false}`・`closeOnClickOutside={false}`・`closeOnEscape={false}` を指定し、パネルを開いたまま画面を操作できるようにする（Esc と閉じるボタンでは閉じる）。Esc は `@mantine/hooks` の `useWindowEvent` に `{ capture: true }` を指定して受ける（Mantine の `Tooltip` は表示中に、包んだボタンとほかの要素のどちらで押した Esc の伝播も止めるため、`window` の bubble には届かない）。パネル以外のダイアログ（`role="dialog"`）の中で押した Esc はそのダイアログだけを閉じるため、パネルを閉じない。部品が既定の動作を取り消した（`preventDefault`）Esc と、`data-mantine-stop-propagation="true"` を持つ要素で押した Esc も、パネルを閉じない。変換中（`isComposing`）の Esc でも閉じない。capture の時点では部品の `preventDefault` が未実行のため、`defaultPrevented` は `setTimeout`（0ms）で伝播が終わった後に参照し、取り消されていなければ `onClose` を呼ぶ。ほかの条件は受けた時点で判定する。幅はテーマの `breakpoints.sm` の `useMediaQuery`（`getInitialValueInEffect: false` で最初の描画から判定）で決め、狭い幅は `position="bottom"`・`size="auto"`、広い幅は `position="right"`・`size` にする。広い幅は `inner` にトップバーの下から出すクラスを付ける。`Drawer.Content` に `data-position`・`data-height` を付け、CSS Modules（`side-panel.module.css`、MOD-427-33）が狭い幅の高さの上限を `75dvh`・`25dvh` にする。見出しの行（`Drawer.Header`）と狭い幅のボタンの行を残して、その間の本文の領域（`Drawer.Body`、`tabIndex={0}`）を縦にスクロールさせる。開き終えたら（`onEnterTransitionEnd`）`initialFocus` へフォーカスを移す。`trapFocus={false}` では `Drawer` の `returnFocus` が有効にならないため、`@mantine/hooks` の `useFocusReturn`（`opened`）で、閉じたら開く前にフォーカスがあった要素へ戻す。閉じる途中（閉じる動きが終わるまで）にパネルの中の要素がフォーカスを受けた場合も、`useWindowEvent` の `focusin` で受けて、同じ要素へ戻す。Mantine の `Drawer.Content` は `aria-labelledby` を `Drawer.Title` を描いた後の副作用（`titleMounted`）でのみ付けるため、`useId` の値を `Drawer.Root` の `id` に指定して見出しの id（`{id}-title`。Mantine が後で付ける値と同じ）を決め、`Drawer.Content` の callback ref で要素が付いた時点に `aria-labelledby` へその id を設定し、開く途中（一覧を描く前）から見出しを読み上げ名にする'
     unit_tests:
       - name: test_side_panel
         case: 正常
@@ -125,6 +125,12 @@ components:
         condition: '`children` に配置した入力欄で、`isComposing` が `true` の Esc の `keydown` を発生させる'
         mock: '`onClose`（`vi.fn`）'
         expected: '`onClose` が呼ばれない'
+      - name: test_side_panel_when_focused_while_closing
+        case: 正常
+        summary: 閉じる途中にパネルの中へ移ったフォーカスを戻す
+        condition: 外部のボタンにフォーカスを移して開き、閉じる動きが終わる前に、パネルの閉じるボタンへフォーカスを移す
+        mock: '`window.matchMedia`（`min-width: 48em` に該当する偽物）'
+        expected: 外部のボタンにフォーカスが戻る
 refs:
   - to: CMP-155-4
     type: requires
@@ -142,6 +148,7 @@ notes:
     | --- | --- | --- | --- |
     | `SidePanel`・`SidePanelHeight` | `Sheet`・`Drawer`・パネル・`modal={false}`・狭い幅の高さ | コメントのパネル（MOD-155-35）・Markdown の項目のパネル（MOD-155-233）・レビュー中のパネル（MOD-155-224）の shadcn/ui の `Sheet`（この PR で除く）と `index.css` の `max-h-sheet`・`max-h-review-sheet` | 既存を広げる（共通の配置先へ移す）。3 か所で同じ見た目のコード（モーダルにしない・広い幅は右・狭い幅は下・見出しとボタンの行を残す）になり、違いは幅と高さの値だけで分岐用の引数は増えない |
     | 見出しを指す `aria-labelledby` を要素が付いた時点に設定する callback ref | `aria-labelledby`・`useId`・`titleId`・callback ref・読み上げ名 | Mantine の `ModalBaseContent`（`titleMounted` の後に付ける）。アプリのコードに同じ役割の箇所は無い | 既存を広げる（`SidePanel` の中に持つ）。`SidePanel` を使用する 3 つのパネルの全てで有効になり、引数は増えない |
+  閉じる途中のフォーカス: 修正の破棄の確認は、破棄した後に、押したボタン（パネルの閉じるボタンなど）へフォーカスを戻す。この時点でパネルが閉じ始めていると、`useFocusReturn` はフォーカスがほかの要素にあると判断して戻さず、パネルが除かれた時点でフォーカスが失われる
 tags:
   - name: tool:mantine
   - name: topic:パネル

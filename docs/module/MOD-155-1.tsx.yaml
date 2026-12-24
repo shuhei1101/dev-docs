@@ -15,14 +15,17 @@ data_models:
         type: string
         description: タイトル
       - name: description
-        type: ReactNode
+        type: ReactNode | undefined
         description: 説明
-      - name: confirmLabel
+      - name: confirmText
         type: string
         description: 確定のボタンの文言
-      - name: destructive
-        type: boolean
-        description: 確定のボタンを `destructive` にするか
+      - name: cancelText
+        type: string | undefined
+        description: もう一方のボタンの文言。省くと `キャンセル`
+      - name: variant
+        type: "'default' | 'destructive' | undefined"
+        description: '`destructive` なら確定のボタンを赤にする。省くと `default`'
 functions:
   - name: useConfirmDialog
     title: 確認のダイアログ
@@ -37,8 +40,8 @@ functions:
       description: キャンセル・外側のクリック・Esc と、閉じる前に別の確認が開いた場合・呼び出した部品が描画から除かれた場合は false
     process: |-
       1. ConfirmDialogProvider の文脈を参照する（無ければ例外を送信する）
-      2. 返却する関数は Promise を返却し、次のタスク（`setTimeout`）で `pending` を入れる（`flushSync` で同期に反映する）。既に開いている確認があれば、その Promise を `false` で解決してから置き換える
-      3. ダイアログを閉じる操作を受けたら、次のタスクで `pending` を `null` にし、同じタスクの中で Promise を結果で解決する（結果を受けて閉じる下のダイアログと同じ描画で閉じさせるため）。その間に別の確認へ置き換わっていれば何もしない
+      2. 返却する関数は Promise を返却し、次のタスク（`setTimeout`）で `isOpen` を `true` にし、`modals.openConfirmModal` を呼んで開く（`flushSync` で同期に反映する）。既に開いている確認があれば、次の確認を開いた後に、前の確認を `modals.close` で閉じて Promise を `false` で解決する
+      3. ダイアログを閉じる操作（`onConfirm`・`onCancel`・`onClose`）を受けたら、次のタスクで `isOpen` を `false` にして `modals.close` で閉じ、同じタスクの中で Promise を結果で解決する（結果を受けて閉じる下のダイアログと同じ描画で閉じさせるため）。その間に別の確認へ置き換わっていれば何もしない
       4. 呼び出した部品が描画から除かれたら（`useEffect` の後始末）、その部品が開いた確認を `false` で解決して閉じる。次のタスクで開く予定の確認も `false` で解決して開かない。開いた部品は `useId` の値（`owner`）で識別し、ほかの部品が開いた確認は閉じない
     unit_tests:
       - name: test_use_confirm_dialog
@@ -87,10 +90,10 @@ functions:
     scope: public
     returns:
       type: boolean
-      description: '`pending` があれば true'
+      description: '`isOpen` の値'
     process: |-
       1. ConfirmDialogProvider の文脈を参照する（無ければ例外を送出する）
-      2. `pending` が `null` でないかを返却する
+      2. `isOpen` を返却する
     unit_tests:
       - name: test_use_is_confirm_dialog_open
         case: 正常
@@ -105,18 +108,28 @@ components:
     container: shared/components/confirm-dialog.tsx
     usecase: 共通
     role: Provider
-    summary: '`useConfirmDialog` から開く Mantine の `Modal`（外側のクリックと Esc はキャンセルと同じ扱いで閉じ、閉じるボタンを持たない。`キャンセル` と確定のボタンを右に並べ、`destructive` なら確定を赤にする）を 1 つだけ持つ。ほかのダイアログの上で開くため、`zIndex` をテーマの `modal` の既定値（`getDefaultZIndex("modal")`）より 1 大きくする'
+    summary: '`@mantine/modals` の `ModalsProvider` を包み、`useConfirmDialog` から開く確認のダイアログ（外側のクリックと Esc はキャンセルと同じ扱いで閉じ、閉じるボタンを持たない。`キャンセル` と確定のボタンを右に並べ、`variant` が `destructive` なら確定を赤にする）を 1 つだけ持つ。ほかのダイアログの上で開く（`ModalsProvider` の `zIndex` の既定が、テーマの `modal` の既定値より 1 大きい）'
     props:
       - name: children
         type: ReactNode
         required: true
         description: 子
     state:
-      - name: pending
-        type: '{owner: string; request: ConfirmRequest; resolve: (ok: boolean) => void} | null'
+      - name: isOpen
+        type: boolean
+        initial: 'false'
+        description: 確認のダイアログを開いているか
+        notes: '`useState`。閉じる操作を受けた次のタスクで `false` にする'
+      - name: active
+        type: '{modalId: string; owner: string; request: ConfirmRequest; resolve: (ok: boolean) => void} | null'
         initial: 'null'
-        description: 開いている確認
-        notes: '`useState`'
+        description: 開いている確認。`modalId` は `ModalsProvider` のダイアログの識別子
+        notes: '`useRef`'
+      - name: scheduled
+        type: Set
+        initial: 空
+        description: 次のタスクで開く予定の確認の集まり。要素の型は `active` と同じ
+        notes: '`useRef`'
 tags:
   - name: topic:ルート
     main: true
@@ -124,8 +137,10 @@ tags:
   - name: topic:ダイアログ
 notes:
   配置先: 離脱の警告（`shared/hooks/use-leave-guard.ts`）と画面の部品が `useConfirmDialog` を呼ぶので、`app/` でなく `shared/` に配置する（`shared/`・`features/` は `app/` を import しない）。Provider は `app/providers.tsx` が配置する
-  開閉を次のタスクにする理由: Mantine の `Modal` は 1 つずつ `window` の `keydown` を受けるため、重ねて開いた 2 つのダイアログの両方に同じ Esc が届く。ブラウザはリスナーの間でマイクロタスクを実行し、React はそこで再描画するので、開閉をその場で反映すると、2 つ目のリスナーが開閉した後の状態で同じ Esc を受ける（閉じた確認が再び開く・開いた確認がすぐに閉じる）。同じ Esc の処理が全て終わる次のタスクで開閉する。開く更新は `flushSync` で反映する。`setTimeout` の中の通常の更新では、Mantine が確認のボタンへフォーカスを移した後に `Modal` の副作用が動き、戻り先に確認自身のボタンが記録される
+  開閉を次のタスクにする理由: Mantine の `Modal` は 1 つずつ `window` の `keydown` を受けるため、重ねて開いた 2 つのダイアログの両方に同じ Esc が届く。ブラウザはリスナーの間でマイクロタスクを実行し、React はそこで再描画するので、開閉をその場で反映すると、2 つ目のリスナーが開閉した後の状態で同じ Esc を受ける（閉じた確認が再び開く・開いた確認がすぐに閉じる）。同じ Esc の処理が全て終わる次のタスクで開閉する。`ModalsProvider` は閉じる操作をその場で反映するが、`isOpen` は次のタスクまで `true` のため、下のダイアログは同じ Esc で閉じない。開く更新は `flushSync` で反映する。`setTimeout` の中の通常の更新では、Mantine が確認のボタンへフォーカスを移した後に `Modal` の副作用が動き、戻り先に確認自身のボタンが記録される
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `useIsConfirmDialogOpen` | 確認・開いている・重なり・`Modal.Stack`・`stackId`・`open` | Mantine の `Modal.Stack` | 別途新規作成。`Modal.Stack` は一番上のダイアログのみが Esc を受けるが、下のダイアログを隠すため、画面設計の「配信元のダイアログの上に重ねる」表示にならない |
+  ModalsProviderで補う動作: '`ModalsProvider` は開いた確認を配列に追加するのみで、別の確認を開いても前の確認を閉じず、結果も返却しない。確認の結果・置き換え・開いた部品が除かれた場合の後始末は、この Provider が持つ。前の確認を閉じる前に次の確認を開くのは、ダイアログが一度閉じて、フォーカスの戻り先が変わることを防ぐため。`openConfirmModal` には `closeOnConfirm`・`closeOnCancel`・`withCloseButton` を `false` で指定する。`confirmProps` には `variant: "filled"` を指定し、`destructive` の場合は `color: "red"` を加える（テーマの `Button` の既定は `variant: "default"` で、`color` のみでは赤にならない）。外側のクリックと Esc は `onCancel` を呼ばず `onClose` のみを呼ぶため、`onClose` でも `false` にする'
+  引数の名前: '`ConfirmRequest` の項目は、knowledge の規約『確認ダイアログ』の Options に合わせる。`confirmText` は、確定のボタンを操作の名前にする規約『入力と文言』に従い、省略できないようにする'

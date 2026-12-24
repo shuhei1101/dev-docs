@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
-import { CLOSE_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
+import { CLOSE_OPERATIONS, DISMISS_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
 import { boxOf, viewportOf } from "./support/geometry";
 import { columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
 import { blankPdfPages, pdfLinks, pdfPageContents } from "./support/pdf";
@@ -2513,13 +2513,15 @@ test.describe("コメントの修正", () => {
     await expect(mark).toHaveCount(1);
   });
 
-  // キャンセルで元の本文に戻す（正常系）
+  // 変更が無ければ、キャンセルで確認なしに元の本文に戻す（正常系）
   test("edit_cancel", async ({ page }) => {
     await openPanel(page);
     await panel(page).getByRole("button", { name: "修正" }).first().click();
-    await panel(page).getByRole("textbox", { name: "コメント" }).fill("捨てる本文");
     await panel(page).getByRole("button", { name: "キャンセル" }).click();
     await expect(panel(page).getByText("ページングの数え方を確認したい")).toBeVisible();
+    await expect(panel(page).getByRole("textbox")).toHaveCount(0);
+    await settle(page);
+    await expect(page.getByRole("dialog", { name: "修正した内容を破棄しますか?" })).toHaveCount(0);
   });
 
   // Esc で元の本文に戻す（正常系）
@@ -3520,7 +3522,7 @@ test.describe("レビュー中のパネル（文書の画面）", () => {
     await pendingButton(page, 1).click();
     await page.getByRole("button", { name: "コミット", exact: true }).click();
     const commitDialog = page.getByRole("dialog", { name: "コミットしますか?", exact: true });
-    const input = commitDialog.getByRole("textbox", { name: /^コミットの説明\s*必須$/ });
+    const input = commitDialog.getByRole("textbox", { name: /^コミットの説明/ });
     await expect(input).toBeFocused();
     await input.fill("説明を修正する");
     return { commitDialog, input };
@@ -3877,24 +3879,29 @@ test.describe("本文のスクロール位置", () => {
   });
 });
 
+/** 文書 1 の本文の編集中の変更 1 件を、画面を開く前に入れる */
+const seedPendingEdit = async (page: Page) => {
+  const edit = {
+    key: "body:docs/doc-1:@file",
+    kind: "body",
+    op: "update",
+    docId: "docs/doc-1",
+    docKind: "rule",
+    expectedVersion: "v1",
+    docPath: "docs/doc-1.yaml",
+    values: { "@file": "title: 修正後\n" },
+    before: { "@file": "title: 文書 1\n" },
+    label: "ファイル全体（docs/doc-1.yaml）",
+  };
+  await page.addInitScript((stored) => {
+    sessionStorage.setItem("dev-docs:v2:shared:pending-edits", stored);
+  }, JSON.stringify({ state: { bySource: { sample: [edit] }, baseCommitBySource: { sample: "8b1d4e0" } }, version: 2 }));
+};
+
 test.describe("離脱の警告", () => {
   // 開いている配信元に編集中の変更があるときは、タブを閉じる前にブラウザの確認を出す（正常系）
   test("leave_guard_on_unload", async ({ page }) => {
-    const edit = {
-      key: "body:docs/doc-1:@file",
-      kind: "body",
-      op: "update",
-      docId: "docs/doc-1",
-      docKind: "rule",
-      expectedVersion: "v1",
-      docPath: "docs/doc-1.yaml",
-      values: { "@file": "title: 修正後\n" },
-      before: { "@file": "title: 文書 1\n" },
-      label: "ファイル全体（docs/doc-1.yaml）",
-    };
-    await page.addInitScript((stored) => {
-      sessionStorage.setItem("dev-docs:v2:shared:pending-edits", stored);
-    }, JSON.stringify({ state: { bySource: { sample: [edit] }, baseCommitBySource: { sample: "8b1d4e0" } }, version: 2 }));
+    await seedPendingEdit(page);
     await openDoc(page);
     await page.getByRole("main").getByRole("heading", { level: 1 }).click();
     const dialogs: string[] = [];
@@ -4860,4 +4867,363 @@ test.describe("コメントの入力欄の閉じ方", () => {
     await expect(panel(page).getByText(TWO_COMMENTS[0].body)).toBeVisible();
     expect(confirms).toEqual([CONFIRM]);
   });
+});
+
+test.describe("修正の破棄の確認のダイアログ", () => {
+  const DRAFT = "変更した本文";
+  const BODY = TWO_COMMENTS[0].body;
+  const QUOTE = "一覧のページングは先頭から数えます";
+  const field = (page: Page) => panel(page).getByRole("textbox", { name: "コメント" });
+  const discard = (page: Page) => page.getByRole("dialog", { name: "修正した内容を破棄しますか?", exact: true });
+  const toggle = (page: Page) => page.getByRole("button", { name: /^コメント \d+ 件$/ });
+  const pendingToggle = (page: Page) => page.getByRole("button", { name: /^レビュー中( \d+ 件)?$/ });
+  const crumbs = (page: Page) => page.getByRole("navigation", { name: "パンくず" });
+  /** 引用した文字列が `QUOTE` のコメント */
+  const target = (page: Page) => panel(page).getByRole("listitem").filter({ hasText: QUOTE });
+  const other = (page: Page) => panel(page).getByRole("listitem").filter({ hasNotText: QUOTE });
+
+  /** パネルを開いて `QUOTE` のコメントを修正中にし、`draft` があれば修正欄に入力する */
+  const editInPanel = async (page: Page, draft: string | null = DRAFT) => {
+    await toggle(page).click();
+    await target(page).getByRole("button", { name: "修正" }).click();
+    await expect(field(page)).toHaveValue(BODY);
+    if (draft !== null) await field(page).fill(draft);
+  };
+  const startEdit = async (page: Page, draft: string | null = DRAFT) => {
+    await seed(page, TWO_COMMENTS);
+    await openRendered(page);
+    await editInPanel(page, draft);
+  };
+
+  /** 破棄の確認が出ないことを、遅れて開く処理が終わるまで待って確認する */
+  const expectNoDiscard = async (page: Page) => {
+    await settle(page);
+    await expect(discard(page)).toHaveCount(0);
+  };
+
+  /** 変更がある修正欄が除かれる操作。`origin` を押すか、`key` があればそのキーを押す。`done` は、破棄した後の操作の結果 */
+  const OPERATIONS: {
+    name: string;
+    origin: (page: Page) => Locator;
+    key?: string;
+    done: (page: Page) => Promise<void>;
+  }[] = [
+    {
+      name: "topbar_button",
+      origin: (page) => toggle(page),
+      done: async (page) => {
+        await expect(panel(page)).toHaveCount(0);
+        await expect(toggle(page)).toBeFocused();
+      },
+    },
+    {
+      name: "close_button",
+      origin: (page) => panel(page).getByRole("button", { name: "閉じる" }),
+      done: async (page) => {
+        await expect(panel(page)).toHaveCount(0);
+        await expect(toggle(page)).toBeFocused();
+      },
+    },
+    {
+      name: "panel_escape",
+      origin: (page) => panel(page).getByRole("button", { name: "保存" }),
+      key: "Escape",
+      done: async (page) => {
+        await expect(panel(page)).toHaveCount(0);
+        await expect(toggle(page)).toBeFocused();
+      },
+    },
+    {
+      name: "pending_panel",
+      origin: (page) => pendingToggle(page),
+      done: async (page) => {
+        await expect(panel(page)).toHaveCount(0);
+        await expect(page.getByRole("dialog", { name: "レビュー中" })).toBeVisible();
+      },
+    },
+    {
+      name: "edit_other",
+      origin: (page) => other(page).getByRole("button", { name: "修正" }),
+      done: async (page) => {
+        await expect(field(page)).toHaveValue(TWO_COMMENTS[1].body);
+        await expect(target(page)).toContainText(BODY);
+      },
+    },
+    {
+      name: "cancel_button",
+      origin: (page) => panel(page).getByRole("button", { name: "キャンセル" }),
+      done: async (page) => {
+        await expect(field(page)).toHaveCount(0);
+        await expect(target(page)).toContainText(BODY);
+      },
+    },
+    {
+      name: "field_escape",
+      origin: (page) => field(page),
+      key: "Escape",
+      done: async (page) => {
+        await expect(field(page)).toHaveCount(0);
+        await expect(target(page)).toContainText(BODY);
+      },
+    },
+    {
+      name: "delete",
+      origin: (page) => target(page).getByRole("button", { name: "削除" }),
+      done: async (page) => {
+        await expect(panel(page).getByRole("listitem")).toHaveCount(1);
+        await expect(target(page)).toHaveCount(0);
+      },
+    },
+    {
+      name: "other_doc",
+      origin: (page) =>
+        page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "文書 2" }),
+      done: (page) => expect(page).toHaveURL(/\/docs\/doc-2$/),
+    },
+    {
+      name: "breadcrumb_source",
+      origin: (page) => crumbs(page).getByRole("link", { name: "sample" }),
+      done: (page) => expect(page).not.toHaveURL(/panel=comments/),
+    },
+    {
+      name: "settings_screen",
+      origin: (page) => page.getByRole("link", { name: "設定", exact: true }),
+      done: (page) => expect(page).toHaveURL(/\/_settings$/),
+    },
+  ];
+
+  const operate = async (page: Page, { origin, key }: (typeof OPERATIONS)[number]) => {
+    await (key === undefined ? origin(page).click() : origin(page).press(key));
+  };
+
+  for (const operation of OPERATIONS) {
+    // 変更がある修正欄が除かれる前に確認を 1 回出し、取り消すとパネルと入力を残して、操作した要素へフォーカスを戻す（正常系）
+    test(`edit_discard_cancel_${operation.name}`, async ({ page }) => {
+      // 準備
+      await startEdit(page);
+      const url = page.url();
+      // 実行
+      await operate(page, operation);
+      // 検証
+      await expect(discard(page)).toContainText("コメントの修正欄に入力した内容は保存されていません。");
+      await expect(discard(page).getByRole("button", { name: "キャンセル" })).toBeFocused();
+      await discard(page).getByRole("button", { name: "キャンセル" }).click();
+      await expect(discard(page)).toHaveCount(0);
+      await expectNoDiscard(page);
+      await expect(field(page)).toHaveValue(DRAFT);
+      await expect(operation.origin(page)).toBeFocused();
+      expect(page.url()).toBe(url);
+    });
+
+    // 破棄すると、確認を重ねて出さずに元の操作を続ける（正常系）
+    test(`edit_discard_ok_${operation.name}`, async ({ page }) => {
+      // 準備
+      await startEdit(page);
+      // 実行
+      await operate(page, operation);
+      await discard(page).getByRole("button", { name: "破棄", exact: true }).click();
+      // 検証
+      await operation.done(page);
+      await expectNoDiscard(page);
+    });
+  }
+
+  for (const answer of ["キャンセル", "破棄"] as const) {
+    // ブラウザの戻るでパネルが閉じる場合も確認し、取り消すと URL と入力を残し、破棄すると前の文書へ戻る（正常系）
+    test(`edit_discard_on_back_${answer === "破棄" ? "ok" : "cancel"}`, async ({ page }) => {
+      // 準備
+      await seed(page, TWO_COMMENTS);
+      await openRendered(page, "/sample/docs/doc-2");
+      await page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "文書 1" }).click();
+      await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText("文書 1");
+      await editInPanel(page);
+      const url = page.url();
+      // 実行
+      await page.evaluate(() => {
+        history.back();
+      });
+      await discard(page).getByRole("button", { name: answer, exact: true }).click();
+      // 検証
+      await expectNoDiscard(page);
+      if (answer === "破棄") {
+        await expect(page).not.toHaveURL(/panel=comments/);
+        await expect(field(page)).toHaveCount(0);
+      } else {
+        expect(page.url()).toBe(url);
+        await expect(field(page)).toHaveValue(DRAFT);
+      }
+    });
+  }
+
+  for (const operation of DISMISS_OPERATIONS) {
+    // 確認は外側のクリック・Esc・キャンセルで取り消しになり、元の修正欄へフォーカスを戻す（正常系）
+    test(`edit_discard_dismiss_${operation}`, async ({ page }) => {
+      // 準備
+      await startEdit(page);
+      await field(page).press("Escape");
+      await expect(discard(page)).toBeVisible();
+      // 実行
+      await closeBy(discard(page), operation);
+      // 検証
+      await expect(discard(page)).toHaveCount(0);
+      await expectNoDiscard(page);
+      await expect(field(page)).toHaveValue(DRAFT);
+      await expect(field(page)).toBeFocused();
+    });
+  }
+
+  // 検索のダイアログから移動して取り消すと、閉じた検索の代わりに修正欄へフォーカスを移す（正常系）
+  test("edit_discard_focus_from_search", async ({ page }) => {
+    // 準備
+    await startEdit(page);
+    await page.getByRole("button", { name: /^検索/ }).click();
+    await page.getByPlaceholder("文書を検索").fill("ページング");
+    // 実行
+    await page.getByRole("option", { name: /文書 2/ }).click();
+    await discard(page).getByRole("button", { name: "キャンセル" }).click();
+    // 検証
+    await expectNoDiscard(page);
+    await expect(field(page)).toBeFocused();
+    await expect(field(page)).toHaveValue(DRAFT);
+  });
+
+  for (const [name, draft] of [["unchanged", null], ["reverted", BODY]] as const) {
+    // 修正欄に変更が無いか、元の本文に戻した場合は、確認なしで閉じ、開き直しても修正欄を出さない（正常系）
+    test(`edit_close_when_${name}`, async ({ page }) => {
+      // 準備
+      await startEdit(page, draft === null ? null : DRAFT);
+      if (draft !== null) await field(page).fill(draft);
+      // 実行
+      await toggle(page).click();
+      // 検証
+      await expect(panel(page)).toHaveCount(0);
+      await expectNoDiscard(page);
+      await toggle(page).click();
+      await expect(target(page)).toContainText(BODY);
+      await expect(field(page)).toHaveCount(0);
+    });
+  }
+
+  // 同じ文書の見出しへの移動は、パネルが開いたままのため確認しない（正常系）
+  test("edit_keeps_on_heading_link", async ({ page }) => {
+    // 準備
+    await seed(page, TWO_COMMENTS);
+    await openRendered(page, "/sample/docs/doc-1", {
+      document: ({ path }) => ({
+        body: documentResponse({ path, markdown: "# 文書 1\n\n## 概要\n\n[関連へ移る](#関連)\n\n## 関連\n\n関連の本文です。\n" }),
+      }),
+    });
+    await editInPanel(page);
+    // 実行
+    await page.getByRole("main").getByRole("link", { name: "関連へ移る" }).click();
+    // 検証
+    await expect(page).toHaveURL(/panel=comments.*#/);
+    await expectNoDiscard(page);
+    await expect(field(page)).toHaveValue(DRAFT);
+  });
+
+  // 本文の編集の表示への切り替えも、パネルが開いたままのため確認しない（正常系）
+  test("edit_keeps_on_body_edit", async ({ page }) => {
+    // 準備
+    await seed(page, TWO_COMMENTS);
+    await openEditable(page, RULE_URL);
+    await editInPanel(page);
+    // 実行（ボタンがパネルに隠れる幅のため、キーで押す）
+    await page.getByRole("button", { name: "編集", exact: true }).press("Enter");
+    // 検証
+    await expect(page).toHaveURL(/edit=fields/);
+    await expectNoDiscard(page);
+    await expect(field(page)).toHaveValue(DRAFT);
+  });
+
+  // 文書の無い種類のタブの選択も、パネルが開いたままのため確認しない（正常系）
+  test("edit_keeps_on_empty_tab", async ({ page }) => {
+    // 準備
+    await seed(page, TWO_COMMENTS);
+    await openRendered(page, "/sample/docs/doc-1", {
+      document: ({ path }) => ({ body: documentResponse({ path, tabs: TABS_WITH_DOCS }) }),
+    });
+    await editInPanel(page);
+    // 実行
+    await page.getByRole("navigation", { name: "文書の種類" }).getByRole("button", { name: "空" }).click();
+    // 検証
+    await expect(page.getByRole("heading", { level: 2, name: "空の文書はありません" })).toBeVisible();
+    await expectNoDiscard(page);
+    await expect(field(page)).toHaveValue(DRAFT);
+  });
+
+  /** 本文のマーカーから吹き出しを開く */
+  const openPopover = async (page: Page) => {
+    await page.locator(".mdmark-comment-mark").first().click();
+    return page.locator(".mdmark-comment-popover");
+  };
+
+  for (const [name, draft, expected] of [
+    ["unchanged", null, "吹き出しの本文"],
+    ["changed", DRAFT, DRAFT],
+  ] as const) {
+    // 修正中のコメントを吹き出しで保存すると、変更が無い修正欄は新しい本文になり、変更がある修正欄は入力を残す（正常系）
+    test(`edit_saved_in_popover_when_${name}`, async ({ page }) => {
+      // 準備
+      await startEdit(page, draft);
+      const popover = await openPopover(page);
+      await popover.getByRole("button", { name: "編集" }).click();
+      await popover.getByRole("textbox").fill("吹き出しの本文");
+      // 実行
+      await popover.getByRole("button", { name: "保存" }).click();
+      // 検証
+      await expect(field(page)).toHaveValue(expected);
+      await expectNoDiscard(page);
+    });
+  }
+
+  // 吹き出しで保存した後に、残した入力を保存すると、吹き出しで保存した本文を置き換える（正常系）
+  test("edit_save_after_popover", async ({ page }) => {
+    // 準備
+    await startEdit(page);
+    const popover = await openPopover(page);
+    await popover.getByRole("button", { name: "編集" }).click();
+    await popover.getByRole("textbox").fill("吹き出しの本文");
+    await popover.getByRole("button", { name: "保存" }).click();
+    await expect(popover.getByRole("textbox")).toHaveCount(0);
+    // 実行
+    await panel(page).getByRole("button", { name: "保存" }).click();
+    // 検証
+    await expect(field(page)).toHaveCount(0);
+    await expect(target(page)).toContainText(DRAFT);
+    await expect(target(page)).not.toContainText("吹き出しの本文");
+  });
+
+  // 吹き出しから修正中のコメントを削除すると、破棄の確認を重ねずに修正欄も除く（正常系）
+  test("edit_deleted_in_popover", async ({ page }) => {
+    // 準備
+    await startEdit(page);
+    const popover = await openPopover(page);
+    // 実行（吹き出しの中の確認でも「削除」を押す）
+    await popover.getByRole("button", { name: "削除" }).click();
+    await expect(popover.getByText("このコメントを削除しますか?")).toBeVisible();
+    await popover.getByRole("button", { name: "削除" }).last().click();
+    // 検証
+    await expect(target(page)).toHaveCount(0);
+    await expect(field(page)).toHaveCount(0);
+    await expectNoDiscard(page);
+  });
+
+  for (const [name, withPending] of [["draft", false], ["draft_and_pending_edit", true]] as const) {
+    // 修正欄に変更があるときは、編集中の変更の有無によらず、タブを閉じる前にブラウザの確認を 1 回出す（正常系）
+    test(`edit_leave_guard_on_unload_with_${name}`, async ({ page }) => {
+      // 準備
+      if (withPending) await seedPendingEdit(page);
+      await startEdit(page);
+      const dialogs: string[] = [];
+      page.on("dialog", (dialog) => {
+        dialogs.push(dialog.type());
+        void dialog.dismiss();
+      });
+      // 実行
+      await page.close({ runBeforeUnload: true });
+      // 検証
+      await expect.poll(() => dialogs).toEqual(["beforeunload"]);
+    });
+  }
 });

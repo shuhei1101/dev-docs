@@ -1,0 +1,98 @@
+# 単体テスト（Red。commit 60f0c6ff）
+
+`SidePanel` の修正の前に、変更したテストファイルのみを手元で実行した結果。11 テストのうち、追加した `test_side_panel_when_focused_while_closing` の 1 件が失敗した。閉じる途中のパネルの中へ移ったフォーカスを戻す実装が無いことによる。ほかの 10 件は変更していない。
+
+npx vitest run --config frontend/vitest.config.ts --reporter=verbose tests/unit/frontend/src/shared/components/side-panel
+
+
+ RUN  v5.0.5 /home/shuhei2441/repo/dev-docs/.claude/worktrees/tmp-530-red
+
+ ✓ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel 219ms
+ ✓ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_narrow 24ms
+ ✓ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_outside_click 45ms
+ ✓ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_closed 89ms
+ × tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_focused_while_closing 77ms
+   → expect(element).toHaveFocus()
+
+Expected element with focus:
+  <button
+  type="button"
+>
+  外部のボタン
+</button>
+Received element with focus:
+  <button
+  aria-label="閉じる"
+  class="mantine-focus-auto mantine-active m_220c80f2 m_606cb269 mantine-Drawer-close m_86a44da5 mantine-CloseButton-root m_87cf2631 mantine-UnstyledButton-root"
+  data-variant="subtle"
+  type="button"
+>
+  <svg
+    fill="none"
+    style="width: var(--cb-icon-size, 70%); height: var(--cb-icon-size, 70%);"
+    viewBox="0 0 15 15"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      clip-rule="evenodd"
+      d="M11.7816 4.03157C12.0062 3.80702 12.0062 3.44295 11.7816 3.2184C11.5571 2.99385 11.193 2.99385 10.9685 3.2184L7.50005 6.68682L4.03164 3.2184C3.80708 2.99385 3.44301 2.99385 3.21846 3.2184C2.99391 3.44295 2.99391 3.80702 3.21846 4.03157L6.68688 7.49999L3.21846 10.9684C2.99391 11.193 2.99391 11.557 3.21846 11.7816C3.44301 12.0061 3.80708 12.0061 4.03164 11.7816L7.50005 8.31316L10.9685 11.7816C11.193 12.0061 11.5571 12.0061 11.7816 11.7816C12.0062 11.557 12.0062 11.193 11.7816 10.9684L8.31322 7.49999L11.7816 4.03157Z"
+      fill="currentColor"
+      fill-rule="evenodd"
+    />
+  </svg>
+</button>
+ ✓ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_escape_in_dialog 39ms
+ ✓ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_opening 15ms
+ ✓ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_tooltip_opened 64ms
+ ✓ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_default_prevented 39ms
+ ✓ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_stop_propagation_attribute 73ms
+ ✓ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_composing 70ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx > test_side_panel_when_focused_while_closing
+Error: expect(element).toHaveFocus()
+
+Expected element with focus:
+  <button
+  type="button"
+>
+  外部のボタン
+</button>
+Received element with focus:
+  <button
+  aria-label="閉じる"
+  class="mantine-focus-auto mantine-active m_220c80f2 m_606cb269 mantine-Drawer-close m_86a44da5 mantine-CloseButton-root m_87cf2631 mantine-UnstyledButton-root"
+  data-variant="subtle"
+  type="button"
+>
+  <svg
+    fill="none"
+    style="width: var(--cb-icon-size, 70%); height: var(--cb-icon-size, 70%);"
+    viewBox="0 0 15 15"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      clip-rule="evenodd"
+      d="M11.7816 4.03157C12.0062 3.80702 12.0062 3.44295 11.7816 3.2184C11.5571 2.99385 11.193 2.99385 10.9685 3.2184L7.50005 6.68682L4.03164 3.2184C3.80708 2.99385 3.44301 2.99385 3.21846 3.2184C2.99391 3.44295 2.99391 3.80702 3.21846 4.03157L6.68688 7.49999L3.21846 10.9684C2.99391 11.193 2.99391 11.557 3.21846 11.7816C3.44301 12.0061 3.80708 12.0061 4.03164 11.7816L7.50005 8.31316L10.9685 11.7816C11.193 12.0061 11.5571 12.0061 11.7816 11.7816C12.0062 11.557 12.0062 11.193 11.7816 10.9684L8.31322 7.49999L11.7816 4.03157Z"
+      fill="currentColor"
+      fill-rule="evenodd"
+    />
+  </svg>
+</button>
+ ❯ tests/unit/frontend/src/shared/components/side-panel/side-panel.test.tsx:141:19
+    139|   closeButton.focus();
+    140|
+    141|   expect(outside).toHaveFocus();
+       |                   ^
+    142| });
+    143|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  13:24:26
+   Duration  2.17s (tests 38%, environment 29%, import 22%, setup 6%, transform 5%, worker 1%)
+

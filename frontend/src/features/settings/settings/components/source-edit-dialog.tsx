@@ -27,7 +27,6 @@ import {
 } from "@/features/settings/settings/form";
 import type { SettingsSourceRow } from "@/shared/api/generated/model";
 import type { ConfirmRequest } from "@/shared/components/confirm-dialog";
-import { FieldLabel } from "@/shared/components/field-label";
 import { useDiscardGuard } from "@/shared/hooks/use-discard-guard";
 import { useLeaveGuard } from "@/shared/hooks/use-leave-guard";
 
@@ -120,7 +119,7 @@ const StorageField = ({ control, stored }: StorageFieldProps) => {
       render={({ field }) => (
         <Select
           id="source-storage"
-          label={<FieldLabel label="読み書きの方法" required={false} />}
+          label="読み書きの方法"
           description={
             stored === null
               ? "自動は、フォルダが Git の作業ツリーの中なら Git、外ならディスクで読み書きします。コミットしないフォルダはディスクを選択します。"
@@ -136,6 +135,51 @@ const StorageField = ({ control, stored }: StorageFieldProps) => {
     />
   );
 };
+
+type LinesFieldProps = {
+  id: string;
+  control: Control<SourceFormValues>;
+  name: "config" | "read" | "write";
+  label: string;
+  description: string;
+  required?: boolean;
+  placeholder?: string;
+  /** ダイアログを開いたときに初めにフォーカスするか */
+  autoFocused?: boolean;
+};
+
+/** 1 行に 1 つの値を入力する欄 */
+const LinesField = ({
+  id,
+  control,
+  name,
+  label,
+  description,
+  required = false,
+  placeholder,
+  autoFocused = false,
+}: LinesFieldProps) => (
+  <Controller
+    control={control}
+    name={name}
+    render={({ field, fieldState }) => (
+      <Textarea
+        id={id}
+        label={label}
+        withAsterisk={required}
+        aria-required={required || undefined}
+        description={description}
+        inputWrapperOrder={["label", "input", "description", "error"]}
+        error={fieldState.error?.message}
+        {...(placeholder === undefined ? {} : { placeholder })}
+        autosize
+        minRows={2}
+        data-autofocus={autoFocused || undefined}
+        {...field}
+      />
+    )}
+  />
+);
 
 type FooterProps = {
   editing: boolean;
@@ -195,15 +239,15 @@ const SwitchGroup = ({ id, control, name, heading, label, hint }: SwitchGroupPro
 const LEAVE_CONFIRM: ConfirmRequest = {
   title: "入力した内容を破棄して移動しますか?",
   description: "配信元のダイアログに入力した内容は保存されていません。",
-  confirmLabel: "破棄して移動",
-  destructive: true,
+  confirmText: "破棄して移動",
+  variant: "destructive",
 };
 
 /** 入力したままダイアログを閉じる前に出す確認のダイアログの文面 */
 const DISCARD_CONFIRM: ConfirmRequest = {
   ...LEAVE_CONFIRM,
   title: "入力した内容を破棄して閉じますか?",
-  confirmLabel: "破棄して閉じる",
+  confirmText: "破棄して閉じる",
 };
 
 /** 配信元の追加・編集のダイアログ */
@@ -241,8 +285,6 @@ export const SourceEditDialog = ({
     },
     [returnTo],
   );
-  const idField = form.register("id");
-  const configField = form.register("config");
   const invalidCount = Object.keys(errors).length;
   // 保存済みの読み書きの方法は、project-index が今の値で埋め直すため自動に戻せない
   const [stored] = useState(() =>
@@ -284,28 +326,34 @@ export const SourceEditDialog = ({
             onFocusField={(field) => form.setFocus(field)}
           />
           {!editing && (
-            <TextInput
-              id="source-id"
-              label={<FieldLabel label="配信元の ID" required />}
-              description="画面の URL と文書の MCP の source に使用します。英小文字・数字・ハイフンで入力します。"
-              inputWrapperOrder={["label", "input", "description", "error"]}
-              error={errors.id?.message}
-              autoComplete="off"
-              data-autofocus
-              {...idField}
+            <Controller
+              control={form.control}
+              name="id"
+              render={({ field, fieldState }) => (
+                <TextInput
+                  id="source-id"
+                  label="配信元の ID"
+                  withAsterisk
+                  aria-required
+                  description="画面の URL と文書の MCP の source に使用します。英小文字・数字・ハイフンで入力します。"
+                  inputWrapperOrder={["label", "input", "description", "error"]}
+                  error={fieldState.error?.message}
+                  autoComplete="off"
+                  data-autofocus
+                  {...field}
+                />
+              )}
             />
           )}
-          <Textarea
+          <LinesField
             id="source-config"
-            label={<FieldLabel label="設定ファイル" required />}
+            control={form.control}
+            name="config"
+            label="設定ファイル"
+            required
             description="1 行に 1 つ。後のファイルが前のファイルの同じキーを上書きします。"
-            inputWrapperOrder={["label", "input", "description", "error"]}
-            error={errors.config?.message}
             placeholder="~/repo/sample-docs/project-index.yaml"
-            autosize
-            minRows={2}
-            data-autofocus={editing || undefined}
-            {...configField}
+            autoFocused={editing}
           />
           <SwitchGroup
             id="source-enabled"
@@ -315,16 +363,14 @@ export const SourceEditDialog = ({
             label="配信する"
             hint="オフにすると、設定を残したまま配信を止めます。"
           />
-          <Textarea
+          <LinesField
             id="source-read"
-            label={<FieldLabel label="読み取りの範囲" required />}
+            control={form.control}
+            name="read"
+            label="読み取りの範囲"
+            required
             description="glob を 1 行に 1 つ。当たる作業場所から、この配信元の文書を参照できます。"
-            inputWrapperOrder={["label", "input", "description", "error"]}
-            error={errors.read?.message}
             placeholder="~/repo/**"
-            autosize
-            minRows={2}
-            {...form.register("read")}
           />
           <SwitchGroup
             id="source-outside-read"
@@ -335,15 +381,12 @@ export const SourceEditDialog = ({
             hint="オフにすると、読み取りの範囲に当たらない作業場所からは参照できません。"
           />
           <StorageField control={form.control} stored={stored} />
-          <Textarea
+          <LinesField
             id="source-write"
-            label={<FieldLabel label="書き込みの範囲" required={false} />}
+            control={form.control}
+            name="write"
+            label="書き込みの範囲"
             description="glob を 1 行に 1 つ。当たる作業場所から、この配信元の文書へ書き込めます。"
-            inputWrapperOrder={["label", "input", "description", "error"]}
-            error={errors.write?.message}
-            autosize
-            minRows={2}
-            {...form.register("write")}
           />
           <EditDialogFooter
             editing={editing}

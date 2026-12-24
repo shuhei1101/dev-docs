@@ -15,14 +15,14 @@ used_in:
 upstream: mantinedev/mantine
 verification:
   state: 済
-  date: '2026-12-16'
-  detail: '`npm run build` で画面をビルドし、`@layer mantine` の部品のスタイルと CSS Modules のクラスが書き出されることを確認した。`npm run build-storybook` が終了コード 0 で終わることを確認した。明暗の切り替え・部品の見た目は、モック作成の工程で画面を撮影して確認した'
+  date: '2026-12-24'
+  detail: '`npm run build` で画面をビルドし、`@layer mantine` の部品のスタイルと CSS Modules のクラスが書き出されることを確認した。`npm run build-storybook` が終了コード 0 で終わることを確認した。明暗の切り替え・部品の見た目は、モック作成の工程で画面を撮影して確認した（2026-12-16）。`@mantine/modals` の `ModalsProvider` は、確認のダイアログの実装を試作し、単体テストと Chromium の結合テストで、Esc・外側のクリック・確認の置き換え・フォーカスの戻りを確認した（2026-12-24）'
 version:
   current: 9.9.1
   latest: 9.9.1
   checked_on: '2026-12-16'
   source: package.json
-  pinning: 完全一致で固定する。`@mantine/core`・`@mantine/hooks`・`@mantine/notifications` は同じバージョンにそろえる
+  pinning: 完全一致で固定する。`@mantine/core`・`@mantine/hooks`・`@mantine/modals`・`@mantine/notifications` は同じバージョンにそろえる
 license: MIT（商用利用可）
 official_url: https://mantine.dev/
 docs_url: https://mantine.dev/getting-started/
@@ -43,6 +43,9 @@ catalogs:
       - name: '@mantine/notifications'
         kind: パッケージ
         purpose: 画面の右下に表示する通知
+      - name: '@mantine/modals'
+        kind: パッケージ
+        purpose: 関数の呼び出しで開くダイアログ
   - name: テーマ
     version: 9.9.1
     entries:
@@ -124,6 +127,44 @@ catalogs:
       - name: Notifications / notifications.show
         kind: コンポーネント
         purpose: 通知の配置先と、通知を出す関数（`@mantine/notifications`）
+      - name: ModalsProvider / modals
+        kind: コンポーネント
+        purpose: 関数の呼び出しで開くダイアログの配置先と、開閉する関数（`@mantine/modals`）
+        description: '`modals.openConfirmModal` で確認のダイアログを開き、`modals.close(modalId)` で閉じる。CSS のファイルは持たない'
+        params:
+          - name: modalId
+            type: string
+            required: false
+            description: ダイアログの識別子。省くと自動で振る
+          - name: title
+            type: ReactNode
+            required: false
+            description: タイトル
+          - name: children
+            type: ReactNode
+            required: false
+            description: 本文
+          - name: labels
+            type: '{ confirm: ReactNode; cancel: ReactNode }'
+            required: false
+            description: 2 つのボタンの文言
+          - name: confirmProps
+            type: ButtonProps
+            required: false
+            description: 確定のボタンの props
+          - name: closeOnConfirm / closeOnCancel
+            type: boolean
+            required: false
+            default: 'true'
+            description: ボタンを押した際に自動で閉じるか
+          - name: onConfirm / onCancel
+            type: () => void
+            required: false
+            description: ボタンを押した際の処理
+          - name: onClose
+            type: () => void
+            required: false
+            description: 閉じる際の処理。外側のクリックと Esc では `onCancel` を呼ばず、これのみを呼ぶ
   - name: スタイル
     version: 9.9.1
     entries:
@@ -147,6 +188,12 @@ limitations:
   - item: Tooltip を表示中の Esc
     content: '`opened` を指定しない `Tooltip` は、表示中に Esc の `keydown` の伝播を止める。包んだ要素で押した場合は `document`・`window` の bubble に、ほかの要素で押した場合は `window` の bubble に届かない。`hiddenFrom` などの CSS で非表示の場合も同じ'
     notes: 画面全体で Esc を受ける部品は、`window` の capture で受ける。`opened` を指定すると伝播を止めないが、Esc でツールチップが閉じなくなり、開閉を自分で管理する必要がある
+  - item: ModalsProvider の確認の重なり
+    content: 開いているダイアログを配列に追加するのみで、別の確認を開いても前の確認を閉じず、結果を返却する仕組みも持たない
+    notes: 開く確認を 1 つにする場合は、前の確認を `modals.close` で閉じる処理を利用側が持つ
+  - item: withAsterisk の読み上げ
+    content: '`withAsterisk` は `*` を `aria-hidden` で出すのみで、入力欄に必須の属性を付けない'
+    notes: 入力部品に `aria-required` を指定する
 tags:
   - name: tool:mantine
     main: true

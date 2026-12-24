@@ -48,7 +48,7 @@ export const SidePanel = ({
   });
   const position = narrow ? "bottom" : "right";
   // trapFocus={false} では Drawer の returnFocus が有効にならないため、閉じたら開く前の要素へ戻す
-  useFocusReturn({ opened });
+  const returnFocus = useFocusReturn({ opened });
   // パネル以外のダイアログの中で押した Esc はそのダイアログだけが閉じるため、パネルは閉じない
   const contentRef = useRef<HTMLDivElement>(null);
   // Mantine は見出しを描いた後の副作用で aria-labelledby を付けるため、パネルの要素が付いた時点で見出しを名前に指す
@@ -61,6 +61,10 @@ export const SidePanel = ({
     },
     [titleId],
   );
+  // パネルの上で閉じたダイアログが、閉じる途中のパネルの中へフォーカスを戻すと、パネルと一緒にフォーカスが失われる
+  useWindowEvent("focusin", (event) => {
+    if (!opened && event.target instanceof Node && contentRef.current?.contains(event.target)) returnFocus();
+  });
   useWindowEvent(
     "keydown",
     (event) => {

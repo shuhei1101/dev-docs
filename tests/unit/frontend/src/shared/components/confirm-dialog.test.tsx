@@ -17,8 +17,8 @@ function Opener() {
         result = await confirm({
           title: "削除しますか?",
           description: "取り消せません",
-          confirmLabel: "削除",
-          destructive: true,
+          confirmText: "削除",
+          variant: "destructive",
         });
       }}
     >
@@ -70,7 +70,7 @@ type NamedOpenerProps = { name: string; onResult: (name: string, ok: boolean) =>
 const NamedOpener = ({ name, onResult }: NamedOpenerProps) => {
   const confirm = useConfirmDialog();
   const ask = async () => {
-    onResult(name, await confirm({ title: `${name}の確認`, description: name, confirmLabel: "確定", destructive: false }));
+    onResult(name, await confirm({ title: `${name}の確認`, description: name, confirmText: "確定", variant: "default" }));
   };
   return (
     <button type="button" onClick={() => void ask()}>

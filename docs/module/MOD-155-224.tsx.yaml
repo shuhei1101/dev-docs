@@ -149,14 +149,14 @@ components:
         initial: "''"
         description: コミットの説明
         notes: '`useState`'
-    description: コミットの説明のラベルは `FieldLabel`（`required`）で出し、`data-autofocus` で初期フォーカスを配置する。閉じる処理とコミットの確定のどちらでも `message` を空に戻し、開くたびに空から始める
+    description: コミットの説明の入力欄に `withAsterisk`・`aria-required` と、画面設計の補助文（`description`。入力欄の下に出す）を指定し、`data-autofocus` で初期フォーカスを配置する。閉じる処理とコミットの確定のどちらでも `message` を空に戻し、開くたびに空から始める
     unit_tests:
       - name: test_commit_confirm
         case: 正常
         summary: 入力欄の初期の状態
         condition: コミットの確認のダイアログを開く
         mock: なし
-        expected: タイトルが `コミットしますか?` で、コミットの説明の入力欄が空でフォーカスを持ち、読み上げ名に `必須` が入る
+        expected: タイトルが `コミットしますか?` で、コミットの説明の入力欄が空でフォーカスを持ち、`aria-required` を持ち、ラベルの後ろに `*`、入力欄の下に `コミットの説明を入力するとコミットできます。` が出る
       - name: test_commit_confirm_when_outside_click
         case: 正常
         summary: 未入力なら外側のクリックで閉じる
@@ -188,7 +188,7 @@ components:
         mock: なし
         expected: 破棄の確認が残らない
     notes:
-      閉じ方: '外側のクリック・Esc・右上の閉じるボタン（`Modal` の `onClose`）と `キャンセル` は、全て `useDiscardGuard` の `requestClose` を呼ぶ。`dirty` は `message` に空白以外の文字があるか、`discard` は画面設計の『破棄の確認のダイアログ』の文面（`destructive: true`）にする。確定と同時に閉じるため、応答を待つ間の閉じ方は持たない'
+      閉じ方: '外側のクリック・Esc・右上の閉じるボタン（`Modal` の `onClose`）と `キャンセル` は、全て `useDiscardGuard` の `requestClose` を呼ぶ。`dirty` は `message` に空白以外の文字があるか、`discard` は画面設計の『破棄の確認のダイアログ』の文面（`variant: "destructive"`）にする。確定と同時に閉じるため、応答を待つ間の閉じ方は持たない'
 refs:
   - to: SCR-155-4
     type: requires

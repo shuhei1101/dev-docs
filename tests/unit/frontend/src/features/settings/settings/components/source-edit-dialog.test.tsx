@@ -31,6 +31,9 @@ const renderDialog = async (
   return { onOpenChange, ...view };
 };
 
+/** 入力欄のラベルに出る文字（必須のマーカーを含む） */
+const labelTextOf = (input: HTMLElement) => document.querySelector(`label[for="${input.id}"]`)?.textContent;
+
 test("test_source_edit_dialog", async () => {
   let body: { sources: { id: string }[] } | null = null;
   server.use(
@@ -40,6 +43,19 @@ test("test_source_edit_dialog", async () => {
     }),
   );
   const { onOpenChange } = await renderDialog(null);
+
+  for (const label of ["配信元の ID", "設定ファイル", "読み取りの範囲"]) {
+    const input = screen.getByLabelText(new RegExp(`^${label}`));
+    expect(input).toHaveAttribute("aria-required", "true");
+    expect(labelTextOf(input)).toBe(`${label} *`);
+  }
+  for (const input of [
+    screen.getByLabelText(/^書き込みの範囲/),
+    screen.getByRole("combobox", { name: /読み書きの方法/ }),
+  ]) {
+    expect(input).not.toHaveAttribute("aria-required", "true");
+    expect(labelTextOf(input)).not.toContain("*");
+  }
 
   await userEvent.type(screen.getByLabelText(/配信元の ID/), "extra");
   await userEvent.type(screen.getByLabelText(/設定ファイル/), "/x/dev-docs.yaml");

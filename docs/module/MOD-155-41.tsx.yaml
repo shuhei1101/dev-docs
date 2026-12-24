@@ -39,7 +39,7 @@ components:
         summary: 追加
         condition: '`index` が null で入力して `追加`'
         mock: MSW の端末の設定の保存のハンドラ（200）
-        expected: 送信した本文の末尾に入力の行、ダイアログが閉じる
+        expected: ID・設定ファイル・読み取りの範囲の入力欄が `aria-required` を持ち、ラベルの後ろに `*` が出る（書き込みの範囲と読み書きの方法には出ない）。送信した本文の末尾に入力の行、ダイアログが閉じる
       - name: test_source_edit_dialog_when_edit
         case: 正常
         summary: 編集では ID を入力できない
@@ -125,10 +125,11 @@ components:
         mock: ブラウザの履歴のルーター
         expected: 移動の確認のみが閉じ、破棄の確認が出ずに入力が残る
     notes:
-      閉じ方: '外側のクリック・Esc・右上の閉じるボタン（`Modal` の `onClose`）と `キャンセル` は、全て `useDiscardGuard` の `requestClose` を呼ぶ。`dirty` にフォームの `isDirty`、`discard` に画面設計の『破棄の確認のダイアログ』の文面（`destructive: true`）を指定する。保存に成功した場合は、`requestClose` を呼ばずに閉じる'
+      閉じ方: '外側のクリック・Esc・右上の閉じるボタン（`Modal` の `onClose`）と `キャンセル` は、全て `useDiscardGuard` の `requestClose` を呼ぶ。`dirty` にフォームの `isDirty`、`discard` に画面設計の『破棄の確認のダイアログ』の文面（`variant: "destructive"`）を指定する。保存に成功した場合は、`requestClose` を呼ばずに閉じる'
       保存を待つ間: 追加・保存のボタンは応答を待つ間、文字の前に `Loader2` の回る表示を出して押せなくする（ボタンの幅は変えない）。`Modal` の `closeOnClickOutside` と `closeOnEscape` を `false` にし、右上の閉じるボタン（`closeButtonProps`。テーマの既定が置き換わるため、読み上げ名 `閉じる` も指定する）と `キャンセル` を押せなくする
-      離脱の警告: '`useLeaveGuard` に、ダイアログを開いていてフォームが `isDirty` かを指定し、`navigation` に画面設計の『移動の確認のダイアログ』の文面（`destructive: true`）を指定する。入力はどこにも残らないので、画面の中の移動も止める'
+      離脱の警告: '`useLeaveGuard` に、ダイアログを開いていてフォームが `isDirty` かを指定し、`navigation` に画面設計の『移動の確認のダイアログ』の文面（`variant: "destructive"`）を指定する。入力はどこにも残らないので、画面の中の移動も止める'
       再利用と新規作成の判定: 「ダイアログのフッター」「保存を待つ間のボタン」で `frontend/src` を探した。候補は Mantine の `Group`（並べるだけ）と `Button` の `loading`（保存を待つ間の回る表示）。複雑さの上限（ESLint の `complexity` 15）に収めるため、同じファイルに `EditDialogFooter`（`Group` にキャンセルと追加・保存のボタン（`loading`）を右端に並べる）を新規作成する。ほかの画面からは使用しないので `shared/` には配置しない
+      入力欄: 全ての入力欄を React Hook Form の `Controller` で描き、エラーは `fieldState.error?.message` を入力部品の `error` に指定する。必須の入力欄には `withAsterisk` と `aria-required` を指定する（Mantine の `withAsterisk` は `*` を `aria-hidden` で出すのみで、必須を支援技術へ伝えない）。違反した入力欄へのフォーカスの移動（`form.setFocus`）は、`field.ref` を入力部品へ指定することで成り立つ
   - name: StorageField
     title: 読み書きの方法のセレクト
     kind: コンポーネント
@@ -159,6 +160,52 @@ components:
         condition: 追加で開き、選択肢を開く
         mock: なし
         expected: 選択肢が `自動`・`Git`・`ディスク` で、補足の文が `自動` の説明の文言
+  - name: LinesField
+    title: 1 行に 1 つの値の入力欄
+    kind: コンポーネント
+    container: features/settings/settings/components/source-edit-dialog.tsx
+    usecase: 配信元を設定する
+    role: 部品
+    summary: Mantine の `Textarea`（2 行から自動で伸びる）を React Hook Form の `Controller` で、設定ファイル・読み取りの範囲・書き込みの範囲につなぐ
+    props:
+      - name: id
+        type: string
+        required: true
+        description: 入力欄の `id`
+      - name: control
+        type: Control<SourceFormValues>
+        required: true
+        description: ダイアログのフォームの `control`
+      - name: name
+        type: "'config' | 'read' | 'write'"
+        required: true
+        description: つなぐ項目
+      - name: label
+        type: string
+        required: true
+        description: ラベル
+      - name: description
+        type: string
+        required: true
+        description: 入力欄の下に出す補助文
+      - name: required
+        type: boolean
+        required: false
+        description: 必須か。`true` なら `withAsterisk` と `aria-required` を指定する。省くと `false`
+      - name: placeholder
+        type: string
+        required: false
+        description: プレースホルダ
+      - name: autoFocused
+        type: boolean
+        required: false
+        description: ダイアログを開いた際に初めにフォーカスするか。省くと `false`
+    description: 3 つの入力欄は、つなぐ項目・文言・必須か・初期フォーカスのみが異なる。表示は `SourceEditDialog` の単体テストで確認する
+    notes:
+      再利用と新規作成の判定: |-
+        | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+        | --- | --- | --- | --- |
+        | `LinesField` | `Textarea`・`Controller`・複数行・glob・`minRows` | 同じファイルの `StorageField`・`SwitchGroup`（別の入力部品をつなぐ）、`pending-panel.tsx` のコミットの説明の `Textarea`（React Hook Form を使用しない） | 別途新規作成。同じ構造の入力欄が 3 か所になるため、1 つにまとめる。ほかの画面では使用しないので、`shared/` には配置しない |
 tags:
   - name: topic:設定画面
     main: true

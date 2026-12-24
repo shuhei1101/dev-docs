@@ -50,10 +50,10 @@ components:
       | `mdmark-comments-select` | ストアの `setSelectedIds(detail.ids)` |
       | `mdmark-comments-action` | `copy` は `navigator.clipboard.writeText(formatComments(選んだコメント))`。`issue` は全文をコピーしてから `buildIssueUrl` の URL を `window.open(url, "_blank", "noopener")` で開く |
       | `mdmark-comment-locate` | `onLocate(コメント)` |
-      | `mdmark-comment-edit-request` | `detail.id` のコメントを修正中にし、修正欄に今の本文を入れる（ほかのコメントの修正は取り消す） |
-      | `mdmark-comment-delete` | 修正中のコメントなら修正を取り消してから、コメントの配置先の `remove`（削除の取り消しは補足） |
+      | `mdmark-comment-edit-request` | `detail.id` のコメントを修正中にし、修正欄に今の本文を入れる（ほかのコメントの修正欄に変更があれば、破棄の確認を挟む。既に修正中のコメントなら何もしない） |
+      | `mdmark-comment-delete` | 修正中のコメントなら修正を取り消してから（修正欄に変更があれば、破棄の確認を挟む）、コメントの配置先の `remove`（削除の取り消しは補足） |
 
-      修正欄は Mantine の `Textarea`（読み上げ名 `コメント`、初期フォーカス）と `キャンセル`・`保存`（プライマリ）のボタン。`保存` は空白を除いて空なら修正欄の下に `コメントを入力してください。` を出して修正を続け、空でなければコメントの配置先の `update` を呼んで修正を終える。`キャンセル` と修正欄の Esc は本文を戻して修正を終え、Esc はパネル（`SidePanel` の `Drawer`）へ伝えない（パネルを閉じない）。
+      修正欄は Mantine の `Textarea`（読み上げ名 `コメント`、初期フォーカス）と `キャンセル`・`保存`（プライマリ）のボタン。`保存` は空白を除いて空なら修正欄の下に `コメントを入力してください。` を出して修正を続け、空でなければコメントの配置先の `update` を呼んで修正を終える。`キャンセル` と修正欄の Esc は、変更があれば破棄の確認を挟んで、本文を戻して修正を終え、Esc はパネル（`SidePanel` の `Drawer`）へ伝えない（パネルを閉じない）。
 
       本文のマーカーは `DocBody` が配置先の変化を受けて再描画する。結果は `@/shared/lib/toast` の通知で出す（文言は画面設計の通知）
     unit_tests:
@@ -102,7 +102,7 @@ components:
       - name: test_comment_panel_when_edit_canceled
         case: 正常
         summary: 修正を Esc で取り消す
-        condition: 修正欄に本文を入れて Esc を押す
+        condition: 修正欄の内容を変えずに Esc を押す
         mock: mdmark の読み込み（`vi.mock`、解決する偽物）
         expected: 修正欄が消えて元の本文が出て、`onOpenChange` は呼ばれない
       - name: test_comment_panel_when_load_failed
@@ -117,6 +117,54 @@ components:
         condition: '`announceLoadFailed` を `true` にしてパネルを開き、読み込みが失敗する'
         mock: mdmark の読み込み（`vi.mock`、例外を送信する偽物）・ロガー
         expected: '`role="alert"` に `コメントの一覧を表示できませんでした` が出る'
+      - name: test_comment_panel_when_edit_discard_cancelled
+        case: 正常
+        summary: 変更がある修正欄の破棄を取り消すと、入力が残る
+        condition: 修正欄の内容を変え、`キャンセル`・修正欄の Esc・別のコメントの `mdmark-comment-edit-request`・修正中のコメントの `mdmark-comment-delete` のそれぞれの後に、確認のダイアログの `キャンセル` を押す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: どの操作でも確認のダイアログが画面設計の文面で出て、取り消した後は修正欄に入力が残り、ストアのコメントが変わらない
+      - name: test_comment_panel_when_edit_discard_confirmed
+        case: 正常
+        summary: 破棄を確定すると操作を続ける
+        condition: 修正欄の内容を変え、`キャンセル`・修正欄の Esc・別のコメントの `mdmark-comment-edit-request`・修正中のコメントの `mdmark-comment-delete` のそれぞれの後に `破棄` を押す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`@/shared/lib/toast` の `toast`
+        expected: '`キャンセル` と Esc の後は修正欄が消えて元の本文が出て、修正の要求の後は修正欄が別のコメントの本文になり、削除の後は修正欄が消えてコメントが 1 件減る'
+      - name: test_comment_panel_when_edit_reverted
+        case: 正常
+        summary: 元の本文に戻すと変更が無い扱いに戻る
+        condition: 修正欄の内容を変えてから元の本文に戻し、Esc を押す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 確認のダイアログを出さずに修正欄が消える
+      - name: test_comment_panel_when_saved_elsewhere
+        case: 正常
+        summary: 修正中に別の箇所で本文が保存される
+        condition: 修正欄に変更が無い場合と、変更がある場合のそれぞれで、ストアの `update` を呼ぶ
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 変更が無い場合は修正欄が保存後の本文になり、変更がある場合は入力が残る
+      - name: test_comment_panel_when_navigation_blocked
+        case: 正常
+        summary: パネルが閉じる移動の前に確認する
+        condition: 修正欄の内容を変え、search の `panel` を無くす移動をして `キャンセル` を押し、再度移動して `破棄` を押す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・ルーター
+        expected: 取り消した後は URL が変わらず入力が残り、確定した後は search の `panel` が無い
+      - name: test_comment_panel_when_panel_kept
+        case: 正常
+        summary: パネルが開いたままの移動は確認しない
+        condition: 修正欄の内容を変え、search の `panel` が `comments` のままの移動をする
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・ルーター
+        expected: 確認のダイアログを出さずに移り、入力が残る
+      - name: test_comment_panel_when_origin_removed
+        case: 正常
+        summary: 操作した要素が残っていなければ修正欄へフォーカスを移す
+        condition: 修正欄の内容を変え、パネルの外部のボタンからパネルが閉じる移動をして、ボタンを描画から除いた後に確認のダイアログの `キャンセル` を押す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・ルーター
+        expected: 修正欄がフォーカスを持つ
+      - name: test_comment_panel_when_closed
+        case: 正常
+        summary: 閉じると修正を終える
+        condition: 内容を変えずに修正欄を開いたまま、`open` を `false` にしてから `true` に戻す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: 修正欄が無く、コメントの本文が出る
     notes:
       削除の取り消し: '`mdmark-comment-delete` で `useCommentStore` の `remove` を呼び、戻り値があれば `@/shared/lib/toast` の `toast.info` で `コメントを削除しました。` と操作 `元に戻す` を出す。`元に戻す` で `restore` を呼び、mdmark の `reloadComments` で本文のマーカーを描き直す'
       狭い幅の高さ: 狭い幅のパネルの高さは `SidePanel` の `narrowHeight="tall"`（画面の高さの 75%）で、見出し（見出し・件数・閉じるボタン）を上に残し、その下のコメントの一覧の要素の入れ物（`SidePanel` の `bodyClassName`）を縦にスクロールさせる。入れ物はどの幅でもクラス `comment-panel-list` と CSS Modules の `list` を持ち、操作のバーは `index.css` の『コメントの一覧の操作のバーの位置』で入れ物の上端に留める。見出しと操作のバーを残すとコメント 1 件分の場所・引用の行を残せない高さ（`comment-panel.module.css` の `list` の `@media (height <= 19.1rem)`）では、パネル全体を縦にスクロールさせ、操作のバーも留めない
@@ -126,6 +174,16 @@ components:
         | 狭い幅のパネルと一覧の高さの上限 | `dvh`・`max-height`・狭い幅の高さ・パネル | 共通の横のパネル（`SidePanel`、MOD-427-6）の `narrowHeight` | 既存を使用する（`narrowHeight="tall"`） |
         | 低い画面のパネル全体のスクロール | `@media (height`・低い画面 | `pending-panel.module.css`・`markdown-field-panel.module.css` の `body` | 別に新規作成する。境界はパネルごとに残す行の高さで違うため、パネルごとの CSS Modules に記載する |
       読み込みの失敗: '`useMdmarkElement` の `error` がある間は、`<mdmark-comment-list>` の代わりに `MdmarkLoadFailedNotice`（見出し `コメントの一覧を表示できませんでした`、`announce` は `announceLoadFailed`）を出す。別の文書の本文が再取得に成功すると `error` が `null` に戻り、開いたままのパネルも一覧に戻る'
+      修正の破棄の確認: |-
+        `draft` が `null` でなく、今の保存した本文と異なる場合を「変更がある」とする。確認の文面は画面設計の『修正の破棄の確認のダイアログ』（`variant` は `destructive`）で、次の 2 つの方法で出す
+
+        | 操作 | 方法 |
+        | --- | --- |
+        | パネルを閉じる・レビュー中のパネルを開く・別の文書や画面への移動 | `useLeaveGuard` に、パネルが開いていて変更があるかを指定する。`leaves` は、移動先の search の `panel` が `comments` でない場合に `true` にする。パネルの開閉も URL の `panel` の移動になるため、全てをここで 1 回のみ確認する。タブを閉じる・再読み込みの警告も出る |
+        | 別のコメントの修正・キャンセル・修正欄の Esc・修正中のコメントの削除 | `useConfirmDialog` を開き、確定された場合のみ操作を続ける |
+
+        移動を取りやめた後（`onStay`）、移動しようとした時点の要素が文書に残っていなければ、修正欄へフォーカスを移す
+      修正中の状態: '`draft` を `null` にするのは、修正を始めたときと、入力した内容が保存した本文と同じになったとき。修正欄には `draft ?? 本文` を出すため、変更が無い間に吹き出しで本文が保存されると、修正欄も保存後の本文になる。`open` が `false` になったら、描画の中で `editing` を `null` に戻す（props の変化に合わせた state の調整で、`useEffect` は使用しない）'
     refs:
       - to: MOD-155-240
         item: functions[useMdmarkElement]
@@ -138,6 +196,20 @@ components:
         item: components[MdmarkLoadFailedNotice]
         type: requires
         when: 読み込みの失敗の案内を変える際に、共通の案内と突き合わせる。
+      - to: MOD-155-237
+        item: functions[useLeaveGuard]
+        type: requires
+        when: パネルが閉じる移動の確認を変える際に、確認の対象にする移動と取りやめた後の処理の指定を確認する。
+      - to: MOD-155-1
+        item: functions[useConfirmDialog]
+        type: requires
+        when: 修正の破棄の確認の文面を変える際に、確認の依頼の項目を確認する。
+    state:
+      - name: editing
+        type: '{id: string; draft: string | null} | null'
+        initial: 'null'
+        description: 修正中のコメントの ID と、修正欄の内容。`draft` は、保存した本文から変えていなければ `null`
+        notes: '`useState`'
 tags:
   - name: topic:文書
     main: true

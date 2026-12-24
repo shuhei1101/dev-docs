@@ -1,17 +1,18 @@
-import { Button, Group, Modal, Text, getDefaultZIndex } from "@mantine/core";
+import { Text } from "@mantine/core";
+import { ModalsProvider, modals } from "@mantine/modals";
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
-
 export type ConfirmRequest = {
   title: string;
-  description: ReactNode;
-  confirmLabel: string;
-  destructive: boolean;
+  description?: ReactNode;
+  confirmText: string;
+  cancelText?: string;
+  variant?: "default" | "destructive";
 };
 
-/** `owner` は確認を開いた部品の識別子 */
-type Pending = { owner: string; request: ConfirmRequest; resolve: (ok: boolean) => void };
+/** `owner` は確認を開いた部品の識別子、`modalId` は `ModalsProvider` のダイアログの識別子 */
+type Pending = { modalId: string; owner: string; request: ConfirmRequest; resolve: (ok: boolean) => void };
 type Confirm = (request: ConfirmRequest) => Promise<boolean>;
 
 type ConfirmContextValue = {
@@ -23,38 +24,76 @@ type ConfirmContextValue = {
 
 const ConfirmContext = createContext<ConfirmContextValue | null>(null);
 
+/** `ModalsProvider` で確認のダイアログを開く */
+const openModal = ({ modalId, request }: Pending, onAnswer: (ok: boolean) => void) => {
+  const { title, description, confirmText, cancelText = "キャンセル", variant = "default" } = request;
+  modals.openConfirmModal({
+    modalId,
+    title,
+    children: (
+      <Text size="sm" c="dimmed" component="div">
+        {description}
+      </Text>
+    ),
+    labels: { confirm: confirmText, cancel: cancelText },
+    confirmProps: { variant: "filled", ...(variant === "destructive" ? { color: "red" } : {}) },
+    withCloseButton: false,
+    closeOnConfirm: false,
+    closeOnCancel: false,
+    onConfirm: () => { onAnswer(true); },
+    onCancel: () => { onAnswer(false); },
+    // 外側のクリックと Esc は onCancel を呼ばず onClose のみを呼ぶ
+    onClose: () => { onAnswer(false); },
+  });
+};
+
 /**
  * `useConfirmDialog` から開く確認のダイアログを 1 つだけ持つ。
  * 同じ Esc が下のダイアログにも届くため、その処理が全て終わる次のタスクで開閉する
  */
-export const ConfirmDialogProvider = ({
-  children,
-}: {
-  children: ReactNode;
-}) => {
-  const [pending, setPending] = useState<Pending | null>(null);
+export const ConfirmDialogProvider = ({ children }: { children: ReactNode }) => {
+  const [isOpen, setIsOpen] = useState(false);
   // 開いている確認と、次のタスクで開く予定の確認
   const active = useRef<Pending | null>(null);
   const scheduled = useRef(new Set<Pending>());
 
-  const show = useCallback((next: Pending | null) => {
-    active.current = next;
-    setPending(next);
+  /** 開いている確認を閉じ、`ok` で解決する */
+  const settle = useCallback((ok: boolean) => {
+    const closing = active.current;
+    if (closing === null) return;
+    active.current = null;
+    setIsOpen(false);
+    modals.close(closing.modalId);
+    closing.resolve(ok);
   }, []);
+
+  const show = useCallback(
+    (next: Pending) => {
+      const previous = active.current;
+      active.current = next;
+      setIsOpen(true);
+      openModal(next, (ok) => {
+        setTimeout(() => {
+          if (active.current === next) settle(ok);
+        });
+      });
+      // 開いている確認は、取り消した扱いにして置き換える
+      if (previous === null) return;
+      modals.close(previous.modalId);
+      previous.resolve(false);
+    },
+    [settle],
+  );
 
   const open = useCallback<ConfirmContextValue["open"]>(
     ({ owner, request }) =>
       new Promise<boolean>((resolve) => {
-        const next: Pending = { owner, request, resolve };
+        const next: Pending = { modalId: crypto.randomUUID(), owner, request, resolve };
         scheduled.current.add(next);
         setTimeout(() => {
           if (!scheduled.current.delete(next)) return;
-          // 開いている確認は、取り消した扱いにして置き換える
-          active.current?.resolve(false);
           // 確認のボタンへフォーカスが移る前に、Modal の副作用が戻り先（今の要素）を記録できるよう、同期で反映する
-          flushSync(() => {
-            show(next);
-          });
+          flushSync(() => { show(next); });
         });
       }),
     [show],
@@ -67,49 +106,14 @@ export const ConfirmDialogProvider = ({
         scheduled.current.delete(next);
         next.resolve(false);
       }
-      const opened = active.current;
-      if (opened?.owner !== owner) return;
-      show(null);
-      opened.resolve(false);
+      if (active.current?.owner === owner) settle(false);
     },
-    [show],
+    [settle],
   );
 
-  const close = (ok: boolean) => {
-    const closing = active.current;
-    setTimeout(() => {
-      if (closing === null || active.current !== closing) return;
-      show(null);
-      closing.resolve(ok);
-    });
-  };
-
   return (
-    <ConfirmContext.Provider value={{ isOpen: pending !== null, open, dismiss }}>
-      {children}
-      {/* 外側のクリックと Esc は、キャンセルと同じ扱いで閉じる */}
-      <Modal
-        opened={pending !== null}
-        onClose={() => close(false)}
-        title={pending?.request.title}
-        withCloseButton={false}
-        // ほかのダイアログの上で開く
-        zIndex={getDefaultZIndex("modal") + 1}
-      >
-        <Text size="sm" c="dimmed" component="div">
-          {pending?.request.description}
-        </Text>
-        <Group justify="flex-end" mt="lg">
-          <Button onClick={() => close(false)}>キャンセル</Button>
-          <Button
-            variant="filled"
-            color={pending?.request.destructive ? "red" : undefined}
-            onClick={() => close(true)}
-          >
-            {pending?.request.confirmLabel}
-          </Button>
-        </Group>
-      </Modal>
+    <ConfirmContext.Provider value={{ isOpen, open, dismiss }}>
+      <ModalsProvider>{children}</ModalsProvider>
     </ConfirmContext.Provider>
   );
 };

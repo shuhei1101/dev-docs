@@ -12,8 +12,8 @@ const DESCRIPTION = "入力した内容は保存されていません。";
 const DISCARD: ConfirmRequest = {
   title: "入力した内容を破棄して閉じますか?",
   description: DESCRIPTION,
-  confirmLabel: "破棄して閉じる",
-  destructive: true,
+  confirmText: "破棄して閉じる",
+  variant: "destructive",
 };
 
 const Guarded = ({ dirty, onClose }: { dirty: boolean; onClose: () => void }) => {
@@ -56,7 +56,7 @@ test("test_use_discard_guard_when_cancelled", async () => {
   await requestClose();
   const confirm = await screen.findByRole("dialog", { name: DISCARD.title });
   expect(confirm).toHaveTextContent(DESCRIPTION);
-  expect(within(confirm).getByRole("button", { name: DISCARD.confirmLabel })).toBeInTheDocument();
+  expect(within(confirm).getByRole("button", { name: DISCARD.confirmText })).toBeInTheDocument();
   await userEvent.click(within(confirm).getByRole("button", { name: "キャンセル" }));
 
   await waitForClosed(DISCARD.title);
@@ -67,7 +67,7 @@ test("test_use_discard_guard_when_confirmed", async () => {
   const onClose = renderGuard(true);
 
   await requestClose();
-  await userEvent.click(await screen.findByRole("button", { name: DISCARD.confirmLabel }));
+  await userEvent.click(await screen.findByRole("button", { name: DISCARD.confirmText }));
 
   await waitForClosed(DISCARD.title);
   expect(onClose).toHaveBeenCalledTimes(1);

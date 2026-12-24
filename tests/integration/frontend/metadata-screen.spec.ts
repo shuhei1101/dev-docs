@@ -576,7 +576,7 @@ test.describe("キャンセル", () => {
 
 test.describe("コミットの確認のダイアログ", () => {
   const commitDialog = (page: Page) => page.getByRole("dialog", { name: "コミットしますか?", exact: true });
-  const messageInput = (page: Page) => commitDialog(page).getByRole("textbox", { name: /^コミットの説明\s*必須$/ });
+  const messageInput = (page: Page) => commitDialog(page).getByRole("textbox", { name: /^コミットの説明/ });
   const commitButton = (page: Page) => panel(page).getByRole("button", { name: "コミット", exact: true });
 
   /** タグを修正し、レビュー中のパネルからコミットの確認を開く */
@@ -587,13 +587,16 @@ test.describe("コミットの確認のダイアログ", () => {
     await expect(commitDialog(page)).toBeVisible();
   };
 
-  // 説明の入力欄は `必須` を表示し、空のまま初期フォーカスを持つ（正常系）
+  // 説明の入力欄は必須の表示と補助文を出し、空のまま初期フォーカスを持つ（正常系）
   test("commit_message_initial", async ({ page }) => {
     await open(page);
     await openCommit(page);
     await expect(commitDialog(page).getByRole("heading", { name: "コミットしますか?", exact: true })).toBeVisible();
     await expect(messageInput(page)).toBeFocused();
     await expect(messageInput(page)).toHaveValue("");
+    await expect(messageInput(page)).toHaveAttribute("aria-required", "true");
+    await expect(commitDialog(page).locator("label", { hasText: "コミットの説明" })).toHaveText("コミットの説明 *");
+    await expect(commitDialog(page).getByText("コミットの説明を入力するとコミットできます。")).toBeVisible();
   });
 
   for (const operation of ["outside", "close_button"] as const) {

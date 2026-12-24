@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
 import type { Handler } from "./support/api-mock";
@@ -66,6 +66,12 @@ const holdSave = async (page: Page) => {
   return () => {
     release?.();
   };
+};
+
+/** 必須の入力欄が、ラベルの後ろに `*` を出し、必須を支援技術へ伝えるか */
+const expectRequired = async (page: Page, input: Locator, label: string) => {
+  await expect(dialog(page).locator("label", { hasText: label })).toHaveText(`${label} *`);
+  await expect(input).toHaveAttribute("aria-required", "true");
 };
 
 /** 移動の確認のダイアログのタイトル */
@@ -584,7 +590,7 @@ test.describe("配信元の ID の入力欄", () => {
     await expect(input).toHaveValue("");
     await expect(input).toBeFocused();
     await expect(input).toHaveAttribute("autocomplete", "off");
-    await expect(dialog(page).getByText("必須").first()).toBeVisible();
+    await expectRequired(page, input, "配信元の ID");
     await expect(
       dialog(page).getByText("画面の URL と文書の MCP の source に使用します。英小文字・数字・ハイフンで入力します。"),
     ).toBeVisible();
@@ -614,6 +620,7 @@ test.describe("設定ファイルの入力欄", () => {
     const input = page.getByRole("textbox", { name: /^設定ファイル/ });
     await expect(input).toHaveValue("");
     await expect(input).toHaveAttribute("placeholder", "~/repo/sample-docs/project-index.yaml");
+    await expectRequired(page, input, "設定ファイル");
     await expect(
       dialog(page).getByText("1 行に 1 つ。後のファイルが前のファイルの同じキーを上書きします。"),
     ).toBeVisible();
@@ -667,13 +674,14 @@ test.describe("配信のスイッチ", () => {
 });
 
 test.describe("読み取りの範囲の入力欄", () => {
-  // プレースホルダ・補助文を出し、追加は空にする（正常系）
+  // プレースホルダ・必須の表示・補助文を出し、追加は空にする（正常系）
   test("read_input_when_add", async ({ page }) => {
     await open(page);
     await openAdd(page);
     const input = page.getByLabel("読み取りの範囲");
     await expect(input).toHaveValue("");
     await expect(input).toHaveAttribute("placeholder", "~/repo/**");
+    await expectRequired(page, input, "読み取りの範囲");
     await expect(
       dialog(page).getByText("glob を 1 行に 1 つ。当たる作業場所から、この配信元の文書を参照できます。"),
     ).toBeVisible();
@@ -692,12 +700,13 @@ test.describe("読み取りの範囲の入力欄", () => {
 });
 
 test.describe("書き込みの範囲の入力欄", () => {
-  // 任意の表示・補助文を出し、追加は空にする（正常系）
+  // 必須の表示を付けずに補助文を出し、追加は空にする（正常系）
   test("write_input_when_add", async ({ page }) => {
     await open(page);
     await openAdd(page);
     await expect(page.getByLabel("書き込みの範囲")).toHaveValue("");
-    await expect(dialog(page).locator("label", { hasText: "書き込みの範囲" }).getByText("任意")).toBeVisible();
+    await expect(dialog(page).locator("label", { hasText: "書き込みの範囲" })).toHaveText("書き込みの範囲");
+    await expect(page.getByLabel("書き込みの範囲")).not.toHaveAttribute("aria-required");
     await expect(
       dialog(page).getByText("glob を 1 行に 1 つ。当たる作業場所から、この配信元の文書へ書き込めます。"),
     ).toBeVisible();
@@ -861,6 +870,28 @@ test.describe("保存の失敗のまとめ", () => {
     await expect(alert.locator("code", { hasText: "sources[2].config" })).toHaveCSS("font-family", /monospace/);
     await expect(alert).toBeFocused();
   });
+
+  for (const theme of ["light", "dark"] as const) {
+    // 違反の行のリンクの文字が、ライトとダークで背景とのコントラストの基準を満たす（正常系）
+    test(`failure_summary_link_contrast_${theme}`, async ({ page }) => {
+      // 準備
+      await page.emulateMedia({ colorScheme: theme });
+      await open(page, {
+        putSettings: () =>
+          problem(422, {
+            errors: [{ path: "sources[2].scope.read", reason: "空の文字列があります。" }],
+          }),
+      });
+      await expect(page.locator("html")).toHaveAttribute("data-mantine-color-scheme", theme);
+      await openAdd(page);
+      await fillValid(page);
+      // 実行
+      await dialog(page).getByRole("button", { name: "追加", exact: true }).click();
+      // 検証
+      await expect(dialog(page).getByRole("alert").getByRole("button").first()).toBeVisible();
+      expect(await contrastViolations(page, '[role="dialog"] [role="alert"]')).toEqual([]);
+    });
+  }
 
   // 違反の行のクリックでその入力欄へフォーカスを移す（正常系）
   test("failure_summary_row_click", async ({ page }) => {

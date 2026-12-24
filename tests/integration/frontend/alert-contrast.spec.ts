@@ -9,7 +9,7 @@ const ALERT = ".mantine-Alert-root";
 const AXE_RETRY_LIMIT = 10;
 const AXE_RETRY_WAIT_MS = 500;
 
-/** エラーのアラートの中の文字と背景が満たさない axe の color-contrast の違反の id。Storybook の a11y アドオンが走っている間は待って再取得する */
+/** アラートの中の文字と背景が満たさない axe の color-contrast の違反の id。Storybook の a11y アドオンが走っている間は待って再取得する */
 const contrastViolations = async (page: Page): Promise<string[]> => {
   for (let attempt = 1; ; attempt += 1) {
     try {
@@ -69,10 +69,34 @@ const STORIES = [
     theme: "dark" as const,
     text: "表を表示できませんでした",
   },
+  {
+    name: "conflict_link",
+    id: "layout-pendingpanel--conflict",
+    theme: "light" as const,
+    text: "PR を開く",
+  },
+  {
+    name: "conflict_link_dark",
+    id: dark("layout-pendingpanel--conflict"),
+    theme: "dark" as const,
+    text: "PR を開く",
+  },
+  {
+    name: "conflict_script_failed",
+    id: "metadata-metadatascreen--conflict-script-failed",
+    theme: "light" as const,
+    text: "衝突したときのスクリプトが失敗しました",
+  },
+  {
+    name: "conflict_script_failed_dark",
+    id: dark("metadata-metadatascreen--conflict-script-failed"),
+    theme: "dark" as const,
+    text: "衝突したときのスクリプトが失敗しました",
+  },
 ];
 
 for (const story of STORIES) {
-  // エラーのアラートの見出し・説明・一覧・ボタンの文字が、背景とのコントラストの基準を満たす（正常系）
+  // アラートの見出し・説明・一覧・ボタン・リンクの文字が、背景とのコントラストの基準を満たす（正常系）
   test(story.name, async ({ page }) => {
     await openStory(page, story.id);
     await expect(page.locator("html")).toHaveAttribute("data-mantine-color-scheme", story.theme);
