@@ -4240,11 +4240,15 @@ test.describe("印刷", () => {
     await openEditable(page, `${RULE_URL}?edit=fields`);
     await editInline(page, "説明", "修正後の説明");
     await page.getByRole("button", { name: "単語の対応表 を編集" }).click();
+    // その場の入力欄はフォーカスが離れると閉じるため、最後に開く
+    await page.getByRole("button", { name: "名前 を編集" }).click();
     const block = page.locator('[data-edit-path="description"]');
+    const input = page.getByRole("textbox", { name: "名前", exact: true });
     const cell = page.getByRole("textbox", { name: "単語の対応表 の 1 行目の replacement" });
     const buttons = [
       page.getByRole("button", { name: "説明 を編集" }),
       page.getByRole("button", { name: "単語の対応表 の編集を終了" }),
+      page.getByRole("button", { name: "名前 の編集を終了" }),
       page.getByRole("button", { name: "編集を終了", exact: true }),
       page.getByRole("radiogroup", { name: "編集の方式" }),
     ];
@@ -4256,6 +4260,8 @@ test.describe("印刷", () => {
     await expect(block.getByText("変更あり")).toBeVisible();
     await expect(cell).toBeVisible();
     await expect(cell).toHaveValue("修正");
+    await expect(input).toBeVisible();
+    await expect(input).toHaveValue("文書の編集");
     for (const button of buttons) await expect(button).toBeHidden();
   });
 
