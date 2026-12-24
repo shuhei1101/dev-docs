@@ -17,6 +17,9 @@ export const MDMARK_VERSION_META = "mdmark-version";
 /** meta が無いとき（Vite の開発サーバーなど）に読み込む mdmark のバージョン（追従しているタグ） */
 export const DEFAULT_MDMARK_VERSION = mdmarkVersionIni.split("\n", 1)[0] ?? "";
 
+/** CSS と JS の読み込みを合わせて待つ時間の上限（ミリ秒） */
+export const MDMARK_LOAD_TIMEOUT_MS = 15_000;
+
 export type MdmarkTableValue = string | number | null | string[];
 
 export type MdmarkTableRow = {
@@ -136,26 +139,91 @@ export const mdmarkUrls = (doc: Document = document): { js: string; css: string 
   return { js: `${base}/dist/index.js`, css: `${base}/dist/index.css` };
 };
 
-let loading: Promise<MdmarkModule> | null = null;
+const loadError = (url: string, cause?: unknown): Error =>
+  new Error(`mdmark のファイルを読み込めませんでした: ${url}`, cause === undefined ? {} : { cause });
 
-/** スタイルを `document.head` に 1 回だけ追加する */
-const ensureStylesheet = (css: string): void => {
-  if (document.head.querySelector(`link[href="${css}"]`)) return;
+const findLink = (rel: string, href: string): HTMLLinkElement | null =>
+  document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"][href="${href}"]`);
+
+const appendLink = (rel: string, href: string): HTMLLinkElement => {
   const link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.href = css;
+  link.rel = rel;
+  link.href = href;
   document.head.append(link);
+  return link;
 };
 
-/** mdmark の配布物をモジュールの中で 1 回だけ読み込む（読み込むとカスタム要素を登録する） */
-export const loadMdmark = (): Promise<MdmarkModule> => {
+/** CSS の `<link>` を配置し、適用されるまで待つ。読み込めなければ `<link>` を取り除き、次の呼び出しで要求し直す */
+const loadStylesheet = async (css: string): Promise<void> => {
+  const link = findLink("stylesheet", css) ?? appendLink("stylesheet", css);
+  if (link.sheet !== null) return;
+  await new Promise<void>((resolve, reject) => {
+    link.addEventListener(
+      "load",
+      () => {
+        resolve();
+      },
+      { once: true },
+    );
+    link.addEventListener(
+      "error",
+      () => {
+        link.remove();
+        reject(loadError(css));
+      },
+      { once: true },
+    );
+  });
+};
+
+/** `task` を `deadline` まで待つ。上限を超えたら `onTimeout` を呼んで失敗にする */
+const waitUntil = async <T>(
+  task: Promise<T>,
+  { deadline, url, onTimeout }: { deadline: number; url: string; onTimeout?: () => void },
+): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      onTimeout?.();
+      reject(loadError(url));
+    }, deadline - Date.now());
+  });
+  try {
+    return await Promise.race([task, expired]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+const importMdmark = async (js: string): Promise<MdmarkModule> => {
+  try {
+    return (await import(/* @vite-ignore */ js)) as MdmarkModule;
+  } catch (error) {
+    throw loadError(js, error);
+  }
+};
+
+/** CSS を適用してから JS を実行する（実行した時点で、描いてある表の列幅を計測するため） */
+const loadInOrder = async (): Promise<MdmarkModule> => {
   const { js, css } = mdmarkUrls();
-  ensureStylesheet(css);
-  loading ??= (import(/* @vite-ignore */ js) as Promise<MdmarkModule>).catch(
-    (error: unknown) => {
-      loading = null;
-      throw error;
-    },
-  );
+  const deadline = Date.now() + MDMARK_LOAD_TIMEOUT_MS;
+  // CSS を待つ間に JS を取得しておく
+  if (findLink("modulepreload", js) === null) appendLink("modulepreload", js);
+  await waitUntil(loadStylesheet(css), {
+    deadline,
+    url: css,
+    onTimeout: () => findLink("stylesheet", css)?.remove(),
+  });
+  return waitUntil(importMdmark(js), { deadline, url: js });
+};
+
+let loading: Promise<MdmarkModule> | null = null;
+
+/** mdmark の配布物をモジュールの中で 1 回だけ読み込む（JS の実行でカスタム要素を登録する） */
+export const loadMdmark = (): Promise<MdmarkModule> => {
+  loading ??= loadInOrder().catch((error: unknown) => {
+    loading = null;
+    throw error;
+  });
   return loading;
 };

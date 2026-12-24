@@ -18,6 +18,7 @@ import type {
   MdmarkCommentListItem,
 } from "@/shared/adapters/mdmark";
 import type { GitHubTarget } from "@/shared/api/generated/model";
+import { MdmarkLoadFailedNotice } from "@/shared/components/mdmark-load-failed";
 import { SidePanel } from "@/shared/components/side-panel/side-panel";
 import {
   type MdmarkEventHandlers,
@@ -45,6 +46,8 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   github: GitHubTarget | null;
   onLocate: (comment: DocComment) => void;
+  /** 一覧の読み込みの失敗を読み上げるか（本文の側に失敗の警告が出ない場合に true） */
+  announceLoadFailed: boolean;
 };
 
 /** コメントを `<mdmark-comment-list>` の 1 件にする */
@@ -62,12 +65,19 @@ const toListItem = (comment: DocComment): MdmarkCommentListItem => ({
 const CommentList = ({
   props,
   events,
+  announceLoadFailed,
 }: {
   props: Partial<MdmarkCommentListElement>;
   events: MdmarkEventHandlers;
+  announceLoadFailed: boolean;
 }) => {
   const ref = useRef<MdmarkCommentListElement>(null);
-  useMdmarkElement(ref, props, events);
+  const { error } = useMdmarkElement(ref, props, events);
+  if (error !== null) {
+    return (
+      <MdmarkLoadFailedNotice title="コメントの一覧を表示できませんでした" announce={announceLoadFailed} />
+    );
+  }
   return <mdmark-comment-list ref={ref} />;
 };
 
@@ -124,7 +134,7 @@ const CommentEditForm = ({ initial, onSave, onCancel }: EditFormProps) => {
 };
 
 /** 溜めたコメントの一覧と、コピー・起票 */
-export const CommentPanel = ({ open, onOpenChange, github, onLocate }: Props) => {
+export const CommentPanel = ({ open, onOpenChange, github, onLocate, announceLoadFailed }: Props) => {
   const comments = useCommentStore((state) => state.comments);
   const { setSelectedIds, update, remove, restore } = useCommentStore.getState();
   // 修正中のコメントの ID
@@ -204,6 +214,7 @@ export const CommentPanel = ({ open, onOpenChange, github, onLocate }: Props) =>
       bodyClassName={`comment-panel-list ${classes["list"]}`}
     >
           <CommentList
+            announceLoadFailed={announceLoadFailed}
             props={{
               comments: items,
               selected,

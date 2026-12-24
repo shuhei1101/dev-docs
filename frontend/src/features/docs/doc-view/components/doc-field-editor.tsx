@@ -13,7 +13,9 @@ import type {
   MdmarkTableRow,
 } from "@/shared/adapters/mdmark";
 import type { DocumentEdit, EditBlock } from "@/shared/api/generated/model";
+import { MdmarkLoadFailedAlert } from "@/shared/components/mdmark-load-failed";
 import { useCellContainers, useMdmarkElement } from "@/shared/hooks/use-mdmark-element";
+import { useMdmarkLoad } from "@/shared/stores/mdmark-load-store";
 import type { EditValue } from "@/shared/stores/pending-edits-store";
 
 type Rows = Array<Record<string, string>>;
@@ -213,8 +215,8 @@ type Props = {
   onMarkdownOpen: (block: EditBlock) => void;
 };
 
-/** YAML の文書の描いた本文を、表示した場所で修正できる項目のブロックごとに編集のボタンを付けて並べる */
-export const DocFieldEditor = ({ source, docId, edit, onMarkdownOpen }: Props) => {
+/** 項目のブロックの並び。読み込みの失敗で描かなくなると、部品を出している項目を破棄する */
+const FieldBlocks = ({ source, docId, edit, onMarkdownOpen }: Props) => {
   // 部品を出している項目のパス（`string`・`enum`・`table` の項目）
   const [editing, setEditing] = useState<string | null>(null);
   return (
@@ -232,6 +234,16 @@ export const DocFieldEditor = ({ source, docId, edit, onMarkdownOpen }: Props) =
         />
       ))}
     </Stack>
+  );
+};
+
+/** YAML の文書の描いた本文を、表示した場所で修正できる項目のブロックごとに編集のボタンを付けて並べる */
+export const DocFieldEditor = (props: Props) => {
+  const error = useMdmarkLoad(props.docId);
+  return error === null ? (
+    <FieldBlocks {...props} />
+  ) : (
+    <MdmarkLoadFailedAlert title="本文を表示できませんでした" error={error} />
   );
 };
 

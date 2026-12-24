@@ -1,8 +1,8 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 
-import { loadMdmark } from "@/shared/adapters/mdmark";
 import type { AliasItem } from "@/shared/api/generated/model";
 import { logger } from "@/shared/lib/logger";
+import { requestMdmark, useMdmarkLoadError } from "@/shared/stores/mdmark-load-store";
 
 import diagramKinds from "../../../../../../src/dev_docs/features/convert/diagram_kinds.json";
 
@@ -129,6 +129,7 @@ export const useMdmark = (
     error: null,
     docId: null,
   });
+  const loadError = useMdmarkLoadError();
   const latest = useRef(options);
   const rendered = useRef({
     markdown: options.markdown,
@@ -142,10 +143,11 @@ export const useMdmark = (
   useEffect(() => {
     let cancelled = false;
     let handle: MdmarkHandle | null = null;
-    (loadMdmark() as Promise<MdmarkMountModule>)
+    (requestMdmark() as Promise<MdmarkMountModule | null>)
       .then((module) => {
         const element = ref.current;
-        if (cancelled || element === null) return;
+        // 読み込みの失敗は loadError が持つ
+        if (module === null || cancelled || element === null) return;
         const { aliases = [], ...rest } = latest.current;
         const baseMarkdown = rest.baseMarkdown ?? null;
         rendered.current = { markdown: rest.markdown, baseMarkdown };
@@ -174,7 +176,7 @@ export const useMdmark = (
       })
       .catch((error: unknown) => {
         if (cancelled) return;
-        logger.error("mdmark_load_failed", { error });
+        logger.error("mdmark_mount_failed", { error });
         setState({ handle: null, ready: false, error, docId: null });
       });
     return () => {
@@ -196,5 +198,5 @@ export const useMdmark = (
     handle.update({ markdown: options.markdown, baseMarkdown });
   }, [handle, mounted, options.markdown, baseMarkdown]);
 
-  return { ...state, ready: state.ready && mounted };
+  return { ...state, ready: state.ready && mounted, error: loadError ?? state.error };
 };

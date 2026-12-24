@@ -14,6 +14,7 @@ import type {
   MdmarkTableState,
 } from "@/shared/adapters/mdmark";
 import type { MetadataColumn, MetadataKind, MetadataRow } from "@/shared/api/generated/model";
+import { MdmarkLoadFailedAlert } from "@/shared/components/mdmark-load-failed";
 import { useCellContainers, useMdmarkElement } from "@/shared/hooks/use-mdmark-element";
 import {
   type PendingEdit,
@@ -333,7 +334,7 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
     queueMicrotask(() => tableRef.current?.focusRow(locate.docId));
   }, [locate]);
 
-  if (error !== null) return <TableLoadFailed error={error} />;
+  const showsTable = total > 0 || kind.canAdd;
 
   return (
     <Stack gap="xs" className={classes["root"]}>
@@ -354,18 +355,21 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
           </Text>
         </Paper>
       )}
-      {(total > 0 || kind.canAdd) && (
-        <>
-          <TableStatus
-            query={query}
-            noMatch={words !== "" && matched.length === 0 && kind.rows.length > 0}
-            count={words === "" ? `${total} 件` : `${rows.length} / ${total} 件`}
-          />
-          <div className={classes["root"]}>
-            <mdmark-table ref={tableRef} aria-label={`${kind.title}の表`} />
-          </div>
-        </>
-      )}
+      {showsTable &&
+        (error !== null ? (
+          <MdmarkLoadFailedAlert title="表を表示できませんでした" error={error} />
+        ) : (
+          <>
+            <TableStatus
+              query={query}
+              noMatch={words !== "" && matched.length === 0 && kind.rows.length > 0}
+              count={words === "" ? `${total} 件` : `${rows.length} / ${total} 件`}
+            />
+            <div className={classes["root"]}>
+              <mdmark-table ref={tableRef} aria-label={`${kind.title}の表`} />
+            </div>
+          </>
+        ))}
       {matched.map((row) => {
         const label = rowLabel(kind, row);
         const deleted = deletes.has(row.id);
@@ -388,13 +392,6 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
     </Stack>
   );
 };
-
-/** 表の部品を読み込めなかったことの表示 */
-const TableLoadFailed = ({ error }: { error: unknown }) => (
-  <Alert color="red" title="表の部品を読み込めませんでした">
-    {error instanceof Error ? error.message : String(error)}
-  </Alert>
-);
 
 /** 表の上の、絞り込みで行が無いことの表示と件数の表示 */
 const TableStatus = ({ query, noMatch, count }: { query: string; noMatch: boolean; count: string }) => (
