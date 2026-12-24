@@ -7,7 +7,7 @@ notes:
     - `fetch` の相対 URL（`/` で始まる文字列）を画面のオリジンの URL に修正して呼ぶ（jsdom は相対 URL の `fetch` を解けない）
     - jsdom に無い `matchMedia`（常に該当しない）・`ResizeObserver`・`IntersectionObserver`・`Element.scrollIntoView` を、無いときだけ何もしない実装で補う
     - 各テストの前（`beforeEach`）に、`document.head` に `<meta name="mdmark-version">` が無ければ、`content` を `develop` にして配置する。mdmark を使用する部品のテストは、`vi.mock` に指定する URL を変数にできず、GitHub の `develop` の URL を差し替える。読み込み先を固定し、追従しているタグを上げるたびにテストの URL を書き換えないようにする（[mdmark の読み込み先](id:MOD-155-239#functions[mdmarkUrls])）
-    - jsdom は外部のスタイルシートを読み込まず、`<link>` の `load` を発生させない。`document.head` に `<link rel="stylesheet">` が配置されたら、`sheet` を持たせて `load` を発生させる偽物を配置する。同じフォルダの `frontend/src/testing/stylesheet-links.ts` が持ち、mdmark の読み込みのテストは、完了と失敗を手動で発生させる状態に切り替える。各テストの後に、自動で `load` を発生させる状態に戻す（[スタイルシートの読み込み](id:MOD-155-239#functions[loadStylesheet])）
+    - jsdom が読み込まないスタイルシートの完了の再現を始め（[スタイルシートの完了の再現の開始](id:MOD-524-4#functions[installStylesheetLinks])）、各テストの後に自動の状態に戻す（[自動の状態への復帰](id:MOD-524-4#functions[releaseStylesheets])）
     - 各テストの後に描画を片付け、`localStorage`・`sessionStorage` を空にする
   補足: '`frontend/vitest.config.ts` の `setupFiles` が読み込む。'
 tags:

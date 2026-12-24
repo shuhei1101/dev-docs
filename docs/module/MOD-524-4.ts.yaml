@@ -1,0 +1,83 @@
+id: MOD-524-4
+title: 画面 / 共通 / stylesheet-links.ts
+lead: jsdom が読み込まないスタイルシートの完了と失敗を単体テストで再現する補助を受け持ち、共通の stylesheet-links.ts を修正する際に参照する。
+functions:
+  - name: installStylesheetLinks
+    title: スタイルシートの完了の再現の開始
+    kind: 関数
+    container: testing/stylesheet-links.ts
+    usecase: 共通
+    role: ユーティリティ
+    summary: '`document.head` に配置された `<link rel="stylesheet">` を監視し、自動で完了させる'
+    scope: public
+    side_effects: '`document.head` に `MutationObserver` を 1 つ付ける'
+    returns:
+      type: void
+      description: 無し
+    process: |-
+      1. `document.head` の子の追加を監視する
+      2. `<link rel="stylesheet">` が追加されたとき、自動の状態なら `load` で完了させる（スタイルシートの完了）。手動の状態なら何もしない
+  - name: holdStylesheets
+    title: 手動の状態への切り替え
+    kind: 関数
+    container: testing/stylesheet-links.ts
+    usecase: 共通
+    role: ユーティリティ
+    summary: 配置された `<link>` を自動で完了させない状態にする
+    scope: public
+    returns:
+      type: void
+      description: 無し
+    process: 1. 手動の状態にする
+  - name: releaseStylesheets
+    title: 自動の状態への復帰
+    kind: 関数
+    container: testing/stylesheet-links.ts
+    usecase: 共通
+    role: ユーティリティ
+    summary: 配置された `<link>` を自動で完了させる状態に戻す（`setup-tests.ts` が各テストの後に呼ぶ）
+    scope: public
+    returns:
+      type: void
+      description: 無し
+    process: 1. 自動の状態にする。配置済みの `<link>` は完了させない
+  - name: settleStylesheet
+    title: スタイルシートの完了
+    kind: 関数
+    container: testing/stylesheet-links.ts
+    usecase: 共通
+    role: ユーティリティ
+    summary: '`<link>` に `sheet` を持たせて、`load` か `error` を発生させる'
+    scope: public
+    args:
+      - name: link
+        title: 対象の要素
+        type: HTMLLinkElement
+        required: true
+        passing: positional
+        description: '`<link rel="stylesheet">` の要素'
+      - name: result
+        title: 結果
+        type: '"load" | "error"'
+        required: false
+        default: '"load"'
+        passing: positional
+        description: 発生させるイベント
+    returns:
+      type: void
+      description: 無し
+    process: |-
+      1. `link` の `sheet` を、空の `CSSStyleSheet` にする（ブラウザは `error` の場合も `sheet` を持つ）
+      2. `result` のイベントを発生させる
+notes:
+  単体テスト: このファイルはテストの補助のため、単体テストを持たない。自動と手動の両方の状態を、mdmark の読み込みの単体テスト（[mdmark の読み込み](id:MOD-155-239#functions[loadMdmark])）が使用する
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `installStylesheetLinks`・`holdStylesheets`・`releaseStylesheets`・`settleStylesheet`（スタイルシートの完了と失敗の再現） | `stylesheet`・`MutationObserver`・`dispatchEvent`・jsdom に無い | `setup-tests.ts` の jsdom に無い API の補完、`mdmark-elements.ts` のカスタム要素の偽物 | 別に新規作成する。前者は何もしない実装で補い、後者は要素を登録するもので、どちらも `<link>` の完了を扱わない |
+tags:
+  - name: topic:ユーティリティ
+  - name: topic:単体テスト
+  - name: topic:テスト
+  - name: topic:css
+  - name: action:読み込み
