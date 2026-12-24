@@ -4,6 +4,7 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach } from "vitest";
 
 import { MDMARK_VERSION_META } from "@/shared/adapters/mdmark";
+import { installStylesheetLinks, releaseStylesheets } from "@/testing/stylesheet-links";
 
 // jsdom は相対 URL の fetch を解けないため、画面のオリジンの絶対 URL に変換する
 const originalFetch = globalThis.fetch;
@@ -41,6 +42,9 @@ window.IntersectionObserver ??= class {
 } as unknown as typeof IntersectionObserver;
 Element.prototype.scrollIntoView ??= () => {};
 
+// jsdom は外部のスタイルシートを読み込まないため、完了を再現する
+installStylesheetLinks();
+
 // vi.mock に指定する URL は変数にできないため、読み込み先を develop に固定する
 beforeEach(() => {
   if (document.head.querySelector(`meta[name="${MDMARK_VERSION_META}"]`)) return;
@@ -52,6 +56,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  releaseStylesheets();
   window.localStorage.clear();
   window.sessionStorage.clear();
 });

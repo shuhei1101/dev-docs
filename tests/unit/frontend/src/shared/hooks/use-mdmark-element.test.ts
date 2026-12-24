@@ -1,7 +1,8 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, render, renderHook, waitFor } from "@testing-library/react";
+import { createElement, useRef } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 
-import { installFakeMdmarkElements, type FakeMdmarkElement } from "@tests/helpers/mdmark-elements";
+import { installFakeMdmarkElements, tableElement, type FakeMdmarkElement } from "@tests/helpers/mdmark-elements";
 
 installFakeMdmarkElements();
 
@@ -82,6 +83,37 @@ test("test_use_mdmark_element_when_load_failed", async () => {
 
   await waitFor(() => expect(result.current.error).toBeTruthy());
   expect(errorLog.mock.calls[0]?.[0]).toBe("mdmark_load_failed");
+});
+
+test("test_use_mdmark_element_when_recovered", async () => {
+  vi.doMock("@/shared/lib/logger", () => ({
+    logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  }));
+  const failure = new Error("load failed");
+  let failing = true;
+  const { useMdmarkElement } = await loadHooks(() => (failing ? Promise.reject(failure) : resolved()));
+  const columns = [{ key: "a", title: "A" }];
+  const rows = [{ key: "r1", values: { a: "1" } }];
+  const props: Record<string, unknown> = { columns, rows };
+  const Table = () => {
+    const ref = useRef(null);
+    const { error } = useMdmarkElement(ref as never, props as never);
+    return error === null ? createElement("mdmark-table", { ref }) : null;
+  };
+  const { container } = render(createElement(Table));
+  await waitFor(() => {
+    expect(container.querySelector("mdmark-table")).toBeNull();
+  });
+
+  failing = false;
+  const { requestMdmark } = await import("@/shared/stores/mdmark-load-store");
+  await act(async () => {
+    await requestMdmark();
+  });
+
+  const table = tableElement(container);
+  expect(table.valueOf("columns")).toBe(columns);
+  expect(table.valueOf("rows")).toBe(rows);
 });
 
 test("test_use_cell_containers", async () => {

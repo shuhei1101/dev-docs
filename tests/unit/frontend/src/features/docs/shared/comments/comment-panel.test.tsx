@@ -5,6 +5,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { CommentPanel } from "@/features/docs/shared/comments/comment-panel";
 import { useCommentStore } from "@/features/docs/shared/comments/comment-store";
 import { commentListElement, installFakeMdmarkElements } from "@tests/helpers/mdmark-elements";
+import { failMdmarkLoad } from "@tests/helpers/mdmark-load";
 import { toast } from "@/shared/lib/toast";
 import { renderWithTheme } from "@tests/helpers/render";
 
@@ -35,8 +36,16 @@ const addComment = (body: string, headings: string[] = []) =>
 
 const addThree = () => [addComment("一つ目"), addComment("二つ目"), addComment("三つ目")] as const;
 
-const renderPanel = (onOpenChange = vi.fn()) =>
-  renderWithTheme(<CommentPanel open onOpenChange={onOpenChange} github={null} onLocate={vi.fn()} />);
+const renderPanel = (onOpenChange = vi.fn(), announceLoadFailed = false) =>
+  renderWithTheme(
+    <CommentPanel
+      open
+      onOpenChange={onOpenChange}
+      github={null}
+      onLocate={vi.fn()}
+      announceLoadFailed={announceLoadFailed}
+    />,
+  );
 
 /** 要素の `comments` が代入されるまで待ってから要素を返却する */
 const drawnList = async () => {
@@ -189,4 +198,26 @@ test("test_comment_panel_when_edit_canceled", async () => {
   expect(list.querySelector(`[data-comment-id="${second.id}"]`)?.textContent).toContain(second.body);
   expect(useCommentStore.getState().comments[1]?.body).toBe(second.body);
   expect(onOpenChange).not.toHaveBeenCalled();
+});
+
+test("test_comment_panel_when_load_failed", async () => {
+  const comments = addThree();
+  const { recover } = failMdmarkLoad();
+  renderPanel();
+
+  expect(await screen.findByRole("note")).toHaveTextContent("コメントの一覧を表示できませんでした");
+  expect(document.querySelector("mdmark-comment-list")).toBeNull();
+
+  await recover();
+
+  const list = await drawnList();
+  expect(screen.queryByRole("note")).toBeNull();
+  expect((list.valueOf("comments") as ListComment[]).map((item) => item.id)).toEqual(comments.map((item) => item.id));
+});
+
+test("test_comment_panel_when_load_failed_announced", async () => {
+  failMdmarkLoad();
+  renderPanel(vi.fn(), true);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("コメントの一覧を表示できませんでした");
 });

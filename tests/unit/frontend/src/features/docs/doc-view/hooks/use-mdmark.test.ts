@@ -225,3 +225,57 @@ test("test_use_mdmark_when_map_config", async () => {
   expect(opts.config.map.lines["-.->"]).toMatchObject({ dash: "dashed" });
   expect(opts.config.map.lines["==>"]).toMatchObject({ width: "thick" });
 });
+
+test("test_use_mdmark_when_mount_failed", async () => {
+  const failure = new Error("mount failed");
+  vi.doMock(MDMARK_URL, () => ({
+    mount: () => {
+      throw failure;
+    },
+  }));
+  const errorLog = vi.fn();
+  vi.doMock("@/shared/lib/logger", () => ({
+    logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: errorLog },
+  }));
+  const useMdmark = await loadHook();
+  const ref = { current: document.createElement("div") };
+
+  const { result } = renderHook(() => useMdmark(ref, options("# A")));
+
+  await waitFor(() => {
+    expect(result.current.error).toBe(failure);
+  });
+  expect(errorLog.mock.calls.map(([event]) => event as string)).toEqual(["mdmark_mount_failed"]);
+  const { useMdmarkLoadError } = await import("@/shared/stores/mdmark-load-store");
+  expect(renderHook(() => useMdmarkLoadError()).result.current).toBeNull();
+});
+
+test("test_use_mdmark_when_recovered", async () => {
+  const { mount } = fake();
+  const load = vi.fn(() => Promise.resolve({ mount }));
+  load.mockRejectedValueOnce(new Error("load failed"));
+  vi.doMock("@/shared/adapters/mdmark", async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    loadMdmark: load,
+  }));
+  vi.doMock("@/shared/lib/logger", () => ({
+    logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  }));
+  const useMdmark = await loadHook();
+  const ref = { current: document.createElement("div") };
+  const view = renderHook(({ docId }) => useMdmark(ref, options("# A", docId)), {
+    initialProps: { docId: "s@main:a.md" },
+  });
+  await waitFor(() => {
+    expect(view.result.current.error).toBeTruthy();
+  });
+
+  view.rerender({ docId: "s@main:b.md" });
+
+  await waitFor(() => {
+    expect(view.result.current.ready).toBe(true);
+  });
+  expect(view.result.current.error).toBeNull();
+  expect(mount).toHaveBeenCalledTimes(1);
+  expect((mount.mock.calls[0] as unknown[])[0]).toMatchObject({ docId: "s@main:b.md" });
+});

@@ -6,6 +6,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { SourceTable } from "@/features/settings/settings/components/source-table";
 import { settingsSource } from "@tests/helpers/fixtures";
 import { installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
+import { failMdmarkLoad } from "@tests/helpers/mdmark-load";
 import { renderInRouter } from "@tests/helpers/render";
 
 vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
@@ -110,4 +111,15 @@ test("test_source_table_when_rerendered", async () => {
   expect(await screen.findByRole("button", { name: "描き直す 1" })).toBeInTheDocument();
   expect(table.countOf("columns")).toBe(1);
   expect(table.countOf("features")).toBe(1);
+});
+
+test("test_source_table_when_load_failed", async () => {
+  const { message } = failMdmarkLoad();
+  renderInRouter(<SourceTable sources={sources as never} onEdit={vi.fn()} onRemove={vi.fn()} />, "/_settings");
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("表を表示できませんでした");
+  expect(alert).toHaveTextContent(`原因: ${message}`);
+  expect(screen.getByRole("button", { name: "再読み込み" })).toBeInTheDocument();
+  expect(document.querySelector("mdmark-table")).toBeNull();
 });
