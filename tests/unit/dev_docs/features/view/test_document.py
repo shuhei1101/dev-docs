@@ -139,6 +139,7 @@ def test_get_document_when_convert_failed(
     response = _get(make_handlers(), "docs/a")
     # 検証
     assert response.markdown is None
+    assert response.link_ref is None
     assert response.conversion_error is not None
     assert response.conversion_error.reason == "timeout"
 
@@ -166,6 +167,7 @@ def test_get_document_when_yaml_unreadable(
     paths = [request.url.path for request in fake_index.requests]
     assert "/sources/sample/docs/docs/a" in paths
     assert response.markdown is None
+    assert response.link_ref is None
     assert error is not None
     assert (error.reason, error.file, error.line, error.column) == (
         "invalid_yaml",
@@ -256,6 +258,7 @@ def test_get_document_when_decision(
     assert response.path == "_decisions/D-1"
     assert response.diff is None
     assert response.body_path is None
+    assert response.link_ref is None
     assert [tab.active for tab in response.tabs] == [False]
 
 
@@ -788,6 +791,38 @@ def test_get_document_when_image_not_git(
     # 検証
     assert response.markdown is not None
     assert "![x](/_api/sources/sample/files/docs/x.png)" in response.markdown
+    assert response.link_ref is None
+
+
+@pytest.mark.parametrize(
+    ("ref", "link_ref"),
+    [
+        pytest.param("main", COMMIT, id="resolved"),
+        pytest.param("main~1", "main~1", id="unresolved"),
+    ],
+)
+def test_get_document_when_link_ref(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers], ref: str, link_ref: str
+) -> None:
+    """本文の URL に入れたリビジョン（正常系）。"""
+    # 準備
+    document = doc_json("a", "docs/a.yaml", data={"id": "a", "name": "A", "body": "![x](./x.png)"})
+    fake_index.configs["sample"] = config_json(
+        "sample", documents=[{"id": "rules", "paths": ["docs/*.yaml"], "schema": BODY_SCHEMA}]
+    )
+    fake_index.docs["sample"] = {
+        None: [document],
+        COMMIT: [document],
+        "main": [document],
+        "main~1": [document],
+    }
+    fake_index.refs_results = _refs("main", {"main": COMMIT})
+    # 実行
+    response = _get(make_handlers(), "docs/a", ref=ref)
+    # 検証
+    assert response.link_ref == link_ref
+    assert response.markdown is not None
+    assert f"![x](/_api/sources/sample/files/docs/x.png?ref={link_ref})" in response.markdown
 
 
 def test_get_document_when_converter_foreign_link(

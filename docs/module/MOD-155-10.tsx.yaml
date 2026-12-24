@@ -17,9 +17,9 @@ components:
         required: true
         description: 文書の取得の応答
       - name: baseMarkdown
-        type: '{markdown: string; tableKeys: string[]} | null'
+        type: 'BaseDocument | null'
         required: false
-        description: 比較元の文書の本文と表のキー（`{markdown, tableKeys}`。差分の強調）。`null`・省略は強調しない
+        description: 比較元の文書の本文・表のキー・URL に入れたリビジョン（差分の強調）。`null`・省略は強調しない
       - name: onCommentSaved
         type: () => void
         required: true
@@ -34,7 +34,7 @@ components:
         description: '`locating` のコメントへ移ったとき'
     description: |-
       - 列の初期の非表示は、`columns` のその表のキーの列を列の表示・非表示の機能を持つ表のマーカーへ書き込んだ Markdown を指定する（`applyHiddenColumns`。表のキーは `findTables` で本文の表と対にする）
-      - 比較元は、本文と同じく最初の見出し 1 を除き、比較元の `tableKeys` で `columns` の隠す列を書き込んでから `baseMarkdown` に指定する
+      - 比較元は、`alignBaseLinks` で URL のリビジョンを比較先（`document.markdown`・`document.linkRef`）に合わせ、本文と同じく最初の見出し 1 を除き、比較元の `tableKeys` で `columns` の隠す列を書き込んでから `baseMarkdown` に指定する
       - 列の出し入れは `useColumnPersistence` が返却する関数を `onColumnsChange` に指定して保存する
       - コメントの配置先のこの文書のコメント（`id`・`body` の並び）が変わったら、描き終えた本文で `reloadComments()` を呼んでマーカーを再描画する（パネルの修正・削除と、mdmark の追加・修正・削除のどれも同じ経路）
       - 本文のクリックを取得し（mdmark が Mermaid の `click` のノードを変えた `a[href]` を含む）、スキームを持たないリンクは、`document.bodyPath` があればそれを、無ければ `document.path` を基準に `/{document.source}/` の下で解決する。解決したパスが `/_api/` で始まれば何もしない。それ以外は、先頭のセグメントを遷移先の配信元、残りを文書のパスにして `navigate` する。リンクの `#` 以降は、デコードして `hash` に指定する（デコードできない値は、そのまま指定する）。遷移先の配信元が `document.source` と同じなら `rev`・`base` を保ち、違えば付けない。外の URL は `target="_blank" rel="noopener"` で開く
@@ -108,6 +108,12 @@ components:
         condition: 本文の `./c.yaml#100%` を押す
         mock: mdmark（本文にリンクを描く偽物）
         expected: ルーターの位置が `/s/c.yaml` で、`location.hash` が `100%`
+      - name: test_doc_body_when_base_link_ref
+        case: 正常
+        summary: 比較元の URL のリビジョンを比較先に合わせる
+        condition: '`document` の `linkRef` が `c2`・本文が `![図](/_api/sources/s/files/a.png?ref=c2)`、`baseMarkdown` の `linkRef` が `c1`・本文が `![図](/_api/sources/s/files/a.png?ref=c1)`'
+        mock: mdmark（`mount` を記録する偽物）
+        expected: '`mount` の `baseMarkdown` が `markdown` と一致する'
 refs:
   - to: SCR-155-1
     item: elements[本文]
@@ -123,6 +129,14 @@ refs:
   - to: MOD-473-2
     type: requires
     when: 描き終えた後の表示位置の扱いを変える際に、本文の表示位置のフックと突き合わせる。
+  - to: MOD-515-1
+    item: functions[alignBaseLinks]
+    type: requires
+    when: 比較元の本文の組み立てを変える際に、URL のリビジョンの統一と突き合わせる。
+  - to: MOD-155-27
+    item: data_models[BaseDocument]
+    type: requires
+    when: 比較元の本文の型を変える際に突き合わせる。
 notes:
   補足: リンク・列の表示・コメントを画面とつなぐ。
   再利用と新規作成の判定: |-

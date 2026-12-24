@@ -54,6 +54,7 @@ export const ViewGetDocumentDefaultResponse = zod.object({
 }).describe('文書の取得の `github`（起票先）。'),zod.null()]),
   "columns": zod.record(zod.string(), zod.array(zod.string())),
   "tableKeys": zod.array(zod.string()),
+  "linkRef": zod.union([zod.string(),zod.null()]),
   "aliases": zod.array(zod.looseObject({
   "id": zod.string(),
   "name": zod.string(),
@@ -148,6 +149,7 @@ export const ViewGetDocumentResponse = zod.object({
 }).describe('文書の取得の `github`（起票先）。'),zod.null()]),
   "columns": zod.record(zod.string(), zod.array(zod.string())),
   "tableKeys": zod.array(zod.string()),
+  "linkRef": zod.union([zod.string(),zod.null()]),
   "aliases": zod.array(zod.looseObject({
   "id": zod.string(),
   "name": zod.string(),

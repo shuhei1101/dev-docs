@@ -57,6 +57,7 @@ export const documentResponse = (overrides: Record<string, unknown> = {}) => ({
   github: null,
   columns: {},
   tableKeys: [],
+  linkRef: "8b1d4e0",
   diff: null,
   updatedAt: "2026-10-26T14:40:00Z",
   ...overrides,
