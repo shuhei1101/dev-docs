@@ -9,22 +9,27 @@ import {
 } from "@tanstack/react-router";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { type ConfirmRequest, ConfirmDialogProvider } from "@/shared/components/confirm-dialog";
-import { useLeaveGuard } from "@/shared/hooks/use-leave-guard";
+import { type LeaveTarget, useLeaveGuard } from "@/shared/hooks/use-leave-guard";
 import { renderWithTheme } from "@tests/helpers/render";
 
 const NAVIGATION: ConfirmRequest = {
   title: "入力した内容を破棄して移動しますか?",
   description: "配信元のダイアログに入力した内容は保存されていません。",
-  confirmLabel: "破棄して移動",
-  destructive: true,
+  confirmText: "破棄して移動",
+  variant: "destructive",
 };
 
-const renderGuard = (active: boolean, navigation?: ConfirmRequest) => {
+type GuardOptions = {
+  leaves?: (next: LeaveTarget) => boolean;
+  onStay?: (from: Element | null) => void;
+};
+
+const renderGuard = (active: boolean, navigation?: ConfirmRequest, options: GuardOptions = {}) => {
   const Guarded = () => {
-    useLeaveGuard(active, { navigation });
+    useLeaveGuard(active, { navigation, ...options });
     return <Link to="/_settings">別の画面</Link>;
   };
   const rootRoute = createRootRoute({ component: () => <Outlet /> });
@@ -89,4 +94,28 @@ test("test_use_leave_guard_when_navigation_confirmed", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "破棄して移動" }));
 
   await waitFor(() => expect(router.state.location.pathname).toBe("/_settings"));
+});
+
+test("test_use_leave_guard_when_not_leaving", async () => {
+  const leaves = vi.fn<(next: LeaveTarget) => boolean>(() => false);
+  const router = renderGuard(true, NAVIGATION, { leaves });
+  await screen.findByRole("link", { name: "別の画面" });
+
+  act(() => { router.history.push("/_settings?panel=comments"); });
+
+  await waitFor(() => { expect(router.state.location.pathname).toBe("/_settings"); });
+  expect(leaves).toHaveBeenCalledWith(expect.objectContaining({ search: { panel: "comments" } }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("test_use_leave_guard_when_stayed", async () => {
+  const onStay = vi.fn<(from: Element | null) => void>();
+  renderGuard(true, NAVIGATION, { onStay });
+  const link = await screen.findByRole("link", { name: "別の画面" });
+
+  await userEvent.click(link);
+  await userEvent.click(await screen.findByRole("button", { name: "キャンセル" }));
+
+  await waitFor(() => { expect(onStay).toHaveBeenCalledTimes(1); });
+  expect(onStay).toHaveBeenCalledWith(link);
 });
