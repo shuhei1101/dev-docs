@@ -1,5 +1,6 @@
 import {
   ActionIcon,
+  Alert,
   type CSSVariablesResolver,
   Button,
   Drawer,
@@ -36,6 +37,10 @@ export const theme = createTheme({
   fontFamilyMonospace: 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace',
   headings: { fontWeight: "600" },
   components: {
+    // 淡い背景の中のリンクの文字も、背景と 4.5:1 の差を持つ濃さにする
+    Alert: Alert.extend({
+      styles: { root: { "--mantine-color-anchor": "var(--mantine-color-alert-anchor)" } },
+    }),
     Button: Button.extend({ defaultProps: { size: "xs", variant: "default" } }),
     ActionIcon: ActionIcon.extend({
       defaultProps: { size: "lg", variant: "subtle", color: "gray" },
@@ -76,6 +81,12 @@ export const theme = createTheme({
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
   // トップバーの高さ。トップバーと、その下に留める要素（表の見出しの行・サイドパネル）が参照する
   variables: { "--mantine-topbar-height": rem(48) },
-  light: { "--mantine-color-dimmed": "var(--mantine-color-gray-7)" },
-  dark: { "--mantine-color-dimmed": "var(--mantine-color-dark-1)" },
+  light: {
+    "--mantine-color-dimmed": "var(--mantine-color-gray-7)",
+    "--mantine-color-alert-anchor": "var(--mantine-color-blue-9)",
+  },
+  dark: {
+    "--mantine-color-dimmed": "var(--mantine-color-dark-1)",
+    "--mantine-color-alert-anchor": "var(--mantine-color-anchor)",
+  },
 });

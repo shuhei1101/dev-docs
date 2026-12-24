@@ -19,7 +19,6 @@ import { Undo2 } from "lucide-react";
 import { useState } from "react";
 
 import type { ConfirmRequest } from "@/shared/components/confirm-dialog";
-import { FieldLabel } from "@/shared/components/field-label";
 import { useCommitEdits, useRestartFromLatest } from "@/shared/components/pending-panel/queries";
 import {
   type EditValue,
@@ -149,8 +148,8 @@ type ConfirmProps = {
 const DISCARD_CONFIRM: ConfirmRequest = {
   title: "入力した内容を破棄して閉じますか?",
   description: "入力したコミットの説明は保存されません。編集中の変更はそのまま残ります。",
-  confirmLabel: "破棄して閉じる",
-  destructive: true,
+  confirmText: "破棄して閉じる",
+  variant: "destructive",
 };
 
 /** 既定のブランチへプッシュする前の確認 */
@@ -179,7 +178,11 @@ const CommitConfirm = ({ open, source, branch, count, busy, onOpenChange, onComm
         </Text>
         <Textarea
           id="commit-message"
-          label={<FieldLabel label="コミットの説明" required />}
+          label="コミットの説明"
+          withAsterisk
+          aria-required
+          description="コミットの説明を入力するとコミットできます。"
+          inputWrapperOrder={["label", "input", "description", "error"]}
           value={message}
           autosize
           minRows={3}
@@ -245,7 +248,7 @@ const ScriptResult = ({ script }: { script: ConflictScript | null }) => {
   }
   return (
     <div>
-      <Text size="sm" c="red">
+      <Text size="sm">
         {script.timedOut
           ? "衝突したときのスクリプトが制限時間を過ぎたため止めました。"
           : `衝突したときのスクリプトが失敗しました（終了コード ${script.exitCode}）。`}
