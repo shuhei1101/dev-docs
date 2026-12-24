@@ -258,7 +258,8 @@ export const SourceEditDialog = ({
       // 保存の応答を待つ間は閉じない
       closeOnClickOutside={!saving}
       closeOnEscape={!saving}
-      closeButtonProps={{ disabled: saving }}
+      // 指定するとテーマの既定（読み上げ名）が置き換わるため、名前も指定する
+      closeButtonProps={{ "aria-label": "閉じる", disabled: saving }}
       size="lg"
     >
       <form onSubmit={submit} noValidate>
