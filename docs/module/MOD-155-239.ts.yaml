@@ -358,7 +358,15 @@ notes:
     | `MDMARK_NPM_BASE`・`MDMARK_GITHUB_BASE`・`MDMARK_TAG` | `jsdelivr`・`mdmark@`・`v\d` | 削除する `MDMARK_CDN_BASE`（GitHub の URL のみ）、`mdmark_version.py` の `MDMARK_TAG_PATTERN`（Python） | `MDMARK_CDN_BASE` を読み込み先ごとに分ける。タグの形式は言語をまたいで共用できないため、別に新規作成する |
     | 型 `MdmarkCellEditDetail`・`MdmarkRowAddDetail`・`MdmarkCommentEditRequestDetail`（`mdmark-cell-edit`・`mdmark-row-add`・`mdmark-comment-edit-request` の `detail`） | `detail`・`cell-edit`・`row-add` | 無い | 新規作成する。イベントの `detail` の構造は mdmark の知識なので、要素の型と同じファイルに持つ |
   単体テストの読み込み先: 部品の単体テストの `<meta>` は、[setup-tests.ts](id:MOD-155-74) が配置する
-  待つ上限: 利用者が待つ箇所で、実測が 1,000 回に満たないため、公開仕様の値から導く（規約『資源値の決め方』）。v0.17.1 の転送量は、gzip で JS が 303,635 バイト、CSS が 38,585 バイト（2026-12-24 に `curl` で計測）。[Chrome DevTools の `Slow 3G`](https://github.com/ChromeDevTools/devtools-frontend/blob/main/front_end/core/sdk/NetworkManager.ts)（毎秒 50,000 バイト・遅延 2 秒）では、転送 6.8 秒と遅延 2 秒で 8.8 秒になる。余裕 50% を加えた 13.3 秒を切り上げて 15 秒にする。利用者の端末での読み込み時間の計測は作業として残す。mdmark の更新で転送量が変わった場合は、同じ式で決め直す
+  待つ上限: |-
+    利用者が待つ箇所のため、規約『資源値の決め方』に従い、実測の p99.9 に余裕 50% を加えて求める。実測は PC の回線の値で、スマホや低速の回線を代表しないため、公開仕様の値から同じ余裕で求めた 15 秒を下回る場合は、15 秒を維持する。
+
+    | 導出元 | 値 | 余裕 50% を加えた値 |
+    | --- | --- | --- |
+    | 利用者の PC の Edge で、キャッシュを使用せずに v0.17.1 を読み込んだ実測（2026-12-24。1,050 回で、読み込みの失敗と 15 秒の超過は 0 回） | p99.9 は 380 ミリ秒（中央値 80 ミリ秒・最大 860 ミリ秒） | 571 ミリ秒 |
+    | [Chrome DevTools の `Slow 3G`](https://github.com/ChromeDevTools/devtools-frontend/blob/main/front_end/core/sdk/NetworkManager.ts)（毎秒 50,000 バイト・遅延 2 秒）で、v0.17.1 の gzip の転送量（JS が 303,635 バイト、CSS が 38,585 バイト。2026-12-24 に `curl` で計測）を読み込む時間 | 転送 6.8 秒と遅延 2 秒で 8.8 秒 | 13.3 秒（切り上げて 15 秒） |
+
+    mdmark の更新で転送量が変わった場合は、同じ式で決め直す
   実際の読み込みの確認: 単体テストは、ブラウザの `<link>` と `import()` を偽物に差し替える。CSS が遅れた場合の列幅と読み込みの失敗は、画面の結合テストで、配布物の応答のみを差し替えて確認する
 tags:
   - name: tool:mdmark
