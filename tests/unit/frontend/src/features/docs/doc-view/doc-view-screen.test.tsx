@@ -16,7 +16,7 @@ const mount = vi.hoisted(() => vi.fn());
 
 vi.mock("https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js", () => ({ mount }));
 vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
-  (await import("@tests/helpers/mdmark-load")).spyMdmarkAdapter(importOriginal),
+  (await import("@tests/helpers/mdmark-elements")).spyMdmarkAdapter(importOriginal),
 );
 
 const useHandlers = (document: Record<string, unknown>) =>

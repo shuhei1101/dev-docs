@@ -16,7 +16,7 @@ vi.mock(
   () => ({ mount }),
 );
 vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
-  (await import("@tests/helpers/mdmark-load")).spyMdmarkAdapter(importOriginal),
+  (await import("@tests/helpers/mdmark-elements")).spyMdmarkAdapter(importOriginal),
 );
 
 /** mdmark が最後に描いた Markdown（最初の `mount` と、その後の `update` の最後） */

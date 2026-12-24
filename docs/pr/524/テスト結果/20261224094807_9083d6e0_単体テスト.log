@@ -1,0 +1,424 @@
+$ npm run test:unit
+(Red。実装の前から pass した追加テストは test_load_mdmark_when_stylesheet_loaded のみ。既存の ensureStylesheet が、同じ href の <link> がある場合に待たずに JS を import するため。commit は ad1c5a49)
+
+
+> test:unit
+> vitest run --config frontend/vitest.config.ts
+
+
+ RUN  v5.0.5 /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-mdmark-wait-stylesheet-follow-v0-17-1
+
+ ❯ tests/unit/frontend/src/shared/hooks/use-mdmark-element.test.ts (0 test)
+ ❯ tests/unit/frontend/src/shared/stores/mdmark-load-store.test.ts (0 test)
+ ❯ tests/unit/frontend/src/shared/components/mdmark-load-failed.test.tsx (0 test)
+ ❯ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx (0 test)
+ ❯ tests/unit/frontend/src/shared/adapters/mdmark.test.ts (11 tests | 7 failed) 791ms
+   × test_load_mdmark 54ms
+   × test_load_mdmark_when_failed 62ms
+   × test_load_mdmark_when_stylesheet_pending 250ms
+   × test_load_mdmark_when_stylesheet_failed 31ms
+   × test_load_mdmark_when_stylesheet_timeout 52ms
+   × test_load_mdmark_when_script_timeout 26ms
+   × test_load_mdmark_when_stylesheet_exists 45ms
+ ❯ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx (0 test)
+ ❯ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx (0 test)
+ ❯ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts (0 test)
+ ❯ tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx (0 test)
+ ❯ tests/unit/frontend/src/features/docs/doc-view/components/markdown-field-panel.test.tsx (0 test)
+ ❯ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx (0 test)
+ ❯ tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx (0 test)
+ ❯ tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx (0 test)
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 12 ⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/frontend/src/shared/components/mdmark-load-failed.test.tsx [ tests/unit/frontend/src/shared/components/mdmark-load-failed.test.tsx ]
+Error: Failed to resolve import "@/shared/components/mdmark-load-failed" from "tests/unit/frontend/src/shared/components/mdmark-load-failed.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-mdmark-wait-stylesheet-follow-v0-17-1/tests/unit/frontend/src/shared/components/mdmark-load-failed.test.tsx:5:62
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { expect, test, vi } from "vitest";
+  4  |  import { MdmarkLoadFailedAlert, MdmarkLoadFailedNotice } from "@/shared/components/mdmark-load-failed";
+     |                                                                 ^
+  5  |  import { renderWithTheme } from "@tests/helpers/render";
+  6  |  var _jsxFileName = "/home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-mdmark-wait-stylesheet-follow-v0-17-1/tests/...
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8803:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8800:14
+ ❯ resolveId node_modules/vite/dist/node/chunks/node.js:26594:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26693:23
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26666:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8582:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:20155:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/19]⎯
+
+ FAIL  tests/unit/frontend/src/shared/stores/mdmark-load-store.test.ts [ tests/unit/frontend/src/shared/stores/mdmark-load-store.test.ts ]
+Error: Failed to resolve import "@/shared/stores/mdmark-load-store" from "tests/unit/frontend/src/shared/stores/mdmark-load-store.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-mdmark-wait-stylesheet-follow-v0-17-1/tests/unit/frontend/src/shared/stores/mdmark-load-store.test.ts:14:40
+  16 |  	return {
+  17 |  		loadMdmark,
+  18 |  		...await import("@/shared/stores/mdmark-load-store")
+     |                    ^
+  19 |  	};
+  20 |  };
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8803:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8800:14
+ ❯ resolveId node_modules/vite/dist/node/chunks/node.js:26594:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26693:23
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26666:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8582:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:20155:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/19]⎯
+
+ FAIL  tests/unit/frontend/src/shared/hooks/use-mdmark-element.test.ts [ tests/unit/frontend/src/shared/hooks/use-mdmark-element.test.ts ]
+Error: Failed to resolve import "@/shared/stores/mdmark-load-store" from "tests/unit/frontend/src/shared/hooks/use-mdmark-element.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-mdmark-wait-stylesheet-follow-v0-17-1/tests/unit/frontend/src/shared/hooks/use-mdmark-element.test.ts:109:41
+  113 |  	});
+  114 |  	failing = false;
+  115 |  	const { requestMdmark } = await import("@/shared/stores/mdmark-load-store");
+      |                                          ^
+  116 |  	await __vi_import_0__.act(async () => {
+  117 |  		await requestMdmark();
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8803:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8800:14
+ ❯ resolveId node_modules/vite/dist/node/chunks/node.js:26594:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26693:23
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26666:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8582:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:20155:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/19]⎯
+
+ FAIL  tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx [ tests/unit/frontend/src/features/metadata/metadata/metadata-table.test.tsx ]
+ FAIL  tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx [ tests/unit/frontend/src/features/docs/shared/comments/comment-panel.test.tsx ]
+ FAIL  tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx [ tests/unit/frontend/src/features/settings/settings/components/source-table.test.tsx ]
+Error: Failed to resolve import "@/shared/stores/mdmark-load-store" from "tests/unit/frontend/helpers/mdmark-load.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-mdmark-wait-stylesheet-follow-v0-17-1/tests/unit/frontend/helpers/mdmark-load.ts:27:43
+  25 |  	const recover = async () => {
+  26 |  		allow();
+  27 |  		const { requestMdmark } = await import("@/shared/stores/mdmark-load-store");
+     |                                           ^
+  28 |  		await act(async () => {
+  29 |  			await requestMdmark();
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8803:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8800:14
+ ❯ resolveId node_modules/vite/dist/node/chunks/node.js:26594:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26693:23
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26666:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8582:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:20155:26
+ ❯ fetchModule node_modules/vite/dist/node/chunks/node.js:36298:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/19]⎯
+
+ FAIL  tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx [ tests/unit/frontend/src/features/docs/doc-view/doc-view-screen.test.tsx ]
+Error: Failed to resolve import "@/shared/stores/mdmark-load-store" from "tests/unit/frontend/helpers/mdmark-load.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-mdmark-wait-stylesheet-follow-v0-17-1/tests/unit/frontend/helpers/mdmark-load.ts:27:43
+  25 |  	const recover = async () => {
+  26 |  		allow();
+  27 |  		const { requestMdmark } = await import("@/shared/stores/mdmark-load-store");
+     |                                           ^
+  28 |  		await act(async () => {
+  29 |  			await requestMdmark();
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8803:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8800:14
+ ❯ resolveId node_modules/vite/dist/node/chunks/node.js:26594:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26693:23
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26666:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8582:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:20155:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/19]⎯
+
+ FAIL  tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx [ tests/unit/frontend/src/features/docs/doc-view/components/doc-body.test.tsx ]
+ FAIL  tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx [ tests/unit/frontend/src/features/docs/doc-view/components/doc-field-editor.test.tsx ]
+ FAIL  tests/unit/frontend/src/features/docs/doc-view/components/markdown-field-panel.test.tsx [ tests/unit/frontend/src/features/docs/doc-view/components/markdown-field-panel.test.tsx ]
+ FAIL  tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx [ tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx ]
+Error: [vitest] There was an error when mocking a module. If you are using "vi.mock" factory, make sure there are no top level variables inside, since this call is hoisted to top of the file. Read more: https://vitest.dev/api/vi.html#vi-mock
+ ❯ frontend/src/features/docs/doc-view/hooks/use-mdmark.ts:3:1
+      1| import { type RefObject, useEffect, useRef, useState } from "react";
+      2|
+      3| import { loadMdmark } from "@/shared/adapters/mdmark";
+       | ^
+      4| import type { AliasItem } from "@/shared/api/generated/model";
+      5| import { logger } from "@/shared/lib/logger";
+
+Caused by: Error: Failed to resolve import "@/shared/stores/mdmark-load-store" from "tests/unit/frontend/helpers/mdmark-load.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-mdmark-wait-stylesheet-follow-v0-17-1/tests/unit/frontend/helpers/mdmark-load.ts:27:43
+  25 |  	const recover = async () => {
+  26 |  		allow();
+  27 |  		const { requestMdmark } = await import("@/shared/stores/mdmark-load-store");
+     |                                           ^
+  28 |  		await act(async () => {
+  29 |  			await requestMdmark();
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8803:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8800:14
+ ❯ resolveId node_modules/vite/dist/node/chunks/node.js:26594:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26693:23
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26666:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8582:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:20155:26
+ ❯ fetchModule node_modules/vite/dist/node/chunks/node.js:36298:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/19]⎯
+
+ FAIL  tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts [ tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts ]
+Error: Failed to resolve import "@/shared/stores/mdmark-load-store" from "tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/dev-docs/.claude/worktrees/bug-mdmark-wait-stylesheet-follow-v0-17-1/tests/unit/frontend/src/features/docs/doc-view/hooks/use-mdmark.test.ts:249:46
+  249 |  	});
+  250 |  	expect(errorLog.mock.calls.map(([event]) => event)).toEqual(["mdmark_mount_failed"]);
+  251 |  	const { useMdmarkLoadError } = await import("@/shared/stores/mdmark-load-store");
+      |                                               ^
+  252 |  	expect(__vi_import_0__.renderHook(() => useMdmarkLoadError()).result.current).toBeNull();
+  253 |  });
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8803:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8800:14
+ ❯ resolveId node_modules/vite/dist/node/chunks/node.js:26594:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26693:23
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26666:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8582:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:20155:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/19]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/frontend/src/shared/adapters/mdmark.test.ts > test_load_mdmark
+AssertionError: expected  to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ tests/unit/frontend/src/shared/adapters/mdmark.test.ts:92:22
+     90|   expect(factory).toHaveBeenCalledTimes(1);
+     91|   expect(stylesheets()).toHaveLength(1);
+     92|   expect(preloads()).toHaveLength(1);
+       |                      ^
+     93|   expect(first).toBe(second);
+     94|   expect(first["mount"]).toBe(mount);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/19]⎯
+
+ FAIL  tests/unit/frontend/src/shared/adapters/mdmark.test.ts > test_load_mdmark_when_failed
+AssertionError: expected [Function] to throw error including 'https://cdn.jsdelivr.net/gh/shuhei110…' but got '[vitest] There was an error when mock…'
+
+Expected: "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.js"
+Received: "[vitest] There was an error when mocking a module. If you are using "vi.mock" factory, make sure there are no top level variables inside, since this call is hoisted to top of the file. Read more: https://vitest.dev/api/vi.html#vi-mock"
+
+ ❯ tests/unit/frontend/src/shared/adapters/mdmark.test.ts:107:29
+    105|   const { loadMdmark } = await loadAdapter();
+    106|
+    107|   await expect(loadMdmark()).rejects.toThrow(MDMARK_URL);
+       |                             ^
+    108|   const module = await loadMdmark();
+    109|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/19]⎯
+
+ FAIL  tests/unit/frontend/src/shared/adapters/mdmark.test.ts > test_load_mdmark_when_stylesheet_pending
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      [Function anonymous],
+    ]
+
+
+Number of calls: 1
+
+ ❯ tests/unit/frontend/src/shared/adapters/mdmark.test.ts:126:23
+    124|   await new Promise((resolve) => setTimeout(resolve, 20));
+    125|
+    126|   expect(factory).not.toHaveBeenCalled();
+       |                       ^
+    127|   expect(preloads()).toHaveLength(1);
+    128|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/19]⎯
+
+ FAIL  tests/unit/frontend/src/shared/adapters/mdmark.test.ts > test_load_mdmark_when_stylesheet_failed
+AssertionError: promise resolved "{ mount: [Function Mock] }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "mount": [Function Mock],
+  }
+
+ ❯ tests/unit/frontend/src/shared/adapters/mdmark.test.ts:142:38
+    140|   const { loadMdmark } = await loadAdapter();
+    141|
+    142|   const failed = expect(loadMdmark()).rejects.toThrow(MDMARK_CSS);
+       |                                      ^
+    143|   settleStylesheet(await placedStylesheet(), "error");
+    144|   await failed;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/19]⎯
+
+ FAIL  tests/unit/frontend/src/shared/adapters/mdmark.test.ts > test_load_mdmark_when_stylesheet_timeout
+AssertionError: the given combination of arguments (undefined and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string
+ ❯ tests/unit/frontend/src/shared/adapters/mdmark.test.ts:173:47
+    171|   await vi.advanceTimersByTimeAsync(1);
+    172|
+    173|   expect(onFailed.mock.calls[0]?.[0].message).toContain(MDMARK_CSS);
+       |                                               ^
+    174|   expect(stylesheets()).toHaveLength(0);
+    175|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/19]⎯
+
+ FAIL  tests/unit/frontend/src/shared/adapters/mdmark.test.ts > test_load_mdmark_when_script_timeout
+AssertionError: the given combination of arguments (undefined and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string
+ ❯ tests/unit/frontend/src/shared/adapters/mdmark.test.ts:200:47
+    198|   await vi.advanceTimersByTimeAsync(MDMARK_LOAD_TIMEOUT_MS);
+    199|
+    200|   expect(onFailed.mock.calls[0]?.[0].message).toContain(MDMARK_URL);
+       |                                               ^
+    201|
+    202|   vi.useRealTimers();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/19]⎯
+
+ FAIL  tests/unit/frontend/src/shared/adapters/mdmark.test.ts > test_load_mdmark_when_stylesheet_exists
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array [
+      [Function anonymous],
+    ]
+
+
+Number of calls: 1
+
+ ❯ tests/unit/frontend/src/shared/adapters/mdmark.test.ts:221:23
+    219|   await new Promise((resolve) => setTimeout(resolve, 20));
+    220|
+    221|   expect(factory).not.toHaveBeenCalled();
+       |                       ^
+    222|
+    223|   settleStylesheet(link);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/19]⎯
+
+
+ Test Files  13 failed | 70 passed (83)
+      Tests  7 failed | 297 passed (304)
+   Start at  09:46:51
+   Duration  37.30s (environment 41%, tests 27%, import 18%, setup 10%, transform 2%, worker 1%)
+
+Environment  jsdom was created 83 times · 91.59s total, 41% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+exit=1

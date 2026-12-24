@@ -128,3 +128,9 @@ export const fakeMdmarkAdapter = async (importOriginal: () => Promise<Record<str
   ...(await importOriginal()),
   loadMdmark: vi.fn(async () => ({ mount: vi.fn() })),
 });
+
+/** `vi.mock("@/shared/adapters/mdmark", …)` の factory から呼ぶ、実際の読み込みを失敗に切り替えられる偽物 */
+export const spyMdmarkAdapter = async (importOriginal: () => Promise<Record<string, unknown>>) => {
+  const original = await importOriginal();
+  return { ...original, loadMdmark: vi.fn(original["loadMdmark"] as () => Promise<unknown>) };
+};
