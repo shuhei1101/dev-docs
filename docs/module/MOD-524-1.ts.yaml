@@ -95,6 +95,40 @@ functions:
         condition: 2 つの部品が失敗を受け取った後に、片方のみ `retryKey` を変えて成功する
         mock: mdmark の読み込み（`vi.mock`、1 回目のみ例外を送信する偽物）・ロガー
         expected: 両方の部品で `null` に戻る
+  - name: onMdmarkRecovered
+    title: mdmark の読み込みの失敗の解消の通知
+    kind: 関数
+    container: shared/stores/mdmark-load-store.ts
+    usecase: 共通
+    role: ストア
+    summary: 読み込みの失敗が解消したときに、指定した関数を 1 回のみ呼ぶ（読み込みは始めない）
+    scope: public
+    args:
+      - name: listener
+        title: 呼ぶ関数
+        type: () => void
+        required: true
+        passing: positional
+        description: 失敗が解消したときに呼ぶ関数
+    returns:
+      type: () => void
+      description: 待つのをやめる関数
+    process: |-
+      1. ストアの `error` が `null` なら、すぐに `listener` を呼んで終える（待ち始める前に解消した場合）
+      2. ストアを購読し、`error` が `null` に戻ったら、購読を解除して `listener` を呼ぶ
+    unit_tests:
+      - name: test_on_mdmark_recovered
+        case: 正常
+        summary: 解消したときに 1 回のみ呼ぶ
+        condition: 1 回目の要求が失敗した後に 2 つの関数を指定し、片方の待ちをやめてから、要求を 2 回成功させる
+        mock: mdmark の読み込み（`vi.mock`、1 回目のみ例外を送信する偽物）・ロガー
+        expected: 解消するまで呼ばれず、解消した後に 1 回のみ呼ばれる。待つのをやめた関数は呼ばれない
+      - name: test_on_mdmark_recovered_when_not_failed
+        case: 正常
+        summary: 失敗していなければすぐに呼ぶ
+        condition: 読み込みの失敗が無い状態で指定する
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: すぐに 1 回呼ばれる
 refs:
   - to: SCR-155-1
     item: elements[本文表示の失敗]
@@ -109,6 +143,7 @@ notes:
     | --- | --- | --- | --- |
     | `requestMdmark`・`useMdmarkLoad`（読み込みの要求と、失敗の記録） | `loadMdmark`・`mdmark_load_failed`・読み込み・再取得 | `useMdmark`（MOD-155-25）と `useMdmarkElement`（MOD-155-240）の中の、読み込みと失敗の記録 | 2 つのフックの処理を移して共用する。部品ごとの state では、別の部品の再取得の成功を受け取れない |
     | `useMdmarkLoadError`（失敗のみの参照） | `error`・購読・ストア | `shared/stores/` のストア（編集中の変更・表の状態・画面の設定・直前の文書） | 別に新規作成する。扱う状態の意味が違う |
+    | `onMdmarkRecovered`（失敗の解消の通知） | `subscribe`・`useMdmarkLoadError`・購読・解消 | `useMdmarkLoadError` | 別に新規作成する。失敗を副作用の依存に加えると、失敗が確定した時点でも副作用が実行され、要求が 1 回増える |
 tags:
   - name: tool:mdmark
   - name: topic:画面

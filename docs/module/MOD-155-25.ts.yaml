@@ -36,6 +36,7 @@ functions:
     process: |-
       1. 初回と `docId` が変わったときに、mdmark を読み込む（mdmark の読み込みの要求）
          - 読み込めなかった場合、描かずに終え、読み込みの失敗を `error` で返却する（mdmark の読み込みの失敗の参照）
+           - 別の部品の再取得で失敗が解消したら、同じ文書をもう一度描く（mdmark の読み込みの失敗の解消の通知）。`docId` が変わるか解除されたら、待つのをやめる
          - `mount` が失敗した場合、`error` に入れる
            - `[error]` `mdmark_mount_failed`（`error`）
       2. `docId` が変わったら `destroy` して `mount({el, ...options})` し直す。`opts.index` には `aliases` を mdmark の索引にしたもの（`toMdmarkIndex`）を指定する。`commentStore` と `onColumnsChange` には、呼ばれたときに最新の `options` の関数を呼ぶ関数を指定する（`mount` は文書ごとに 1 回のため）。再描画する間は `ready` を `false` にし、`mount` が終わると `true` にする
@@ -102,9 +103,22 @@ functions:
         condition: 1 回目の読み込みが失敗した後に、`docId` を変える
         mock: mdmark の読み込み（`vi.mock`、1 回目のみ例外を送信する偽物）・ロガー
         expected: 変えた後の文書で `mount` が 1 回、`error` が `null`、`ready` が `true`
+      - name: test_use_mdmark_when_other_recovered
+        case: 正常
+        summary: 別の部品の再取得で描く
+        condition: 1 回目の読み込みが失敗した後に、`docId` を変えずに、別の部品として読み込みを要求して成功する
+        mock: mdmark の読み込み（`vi.mock`、1 回目のみ例外を送信する偽物）・ロガー
+        expected: 失敗した時点の読み込みの要求が 1 回で、成功した後に `mount` が 1 回、`error` が `null`、`ready` が `true`
+      - name: test_use_mdmark_when_unmounted_before_recovered
+        case: 正常
+        summary: 解除した後は描かない
+        condition: 1 回目の読み込みが失敗した後にフックを解除し、別の部品として読み込みを要求して成功する
+        mock: mdmark の読み込み（`vi.mock`、1 回目のみ例外を送信する偽物）・ロガー
+        expected: '`mount` を呼ばず、フックからの再要求も無い'
     callees:
       - MOD-524-1#functions[requestMdmark]
       - MOD-524-1#functions[useMdmarkLoadError]
+      - MOD-524-1#functions[onMdmarkRecovered]
   - name: toMdmarkIndex
     title: mdmark の索引への読み替え
     kind: 関数
