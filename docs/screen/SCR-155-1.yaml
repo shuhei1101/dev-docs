@@ -353,12 +353,12 @@ elements:
     position: コメントのパネル > 見出しの右
     description: パネルを閉じる
     visible_when: コメントのパネルを開いているとき
-    action: クリックか Esc でパネルを閉じ、トップバーのコメントのボタンへフォーカスを戻す
+    action: クリックか Esc でパネルを閉じ、トップバーのコメントのボタンへフォーカスを戻す。修正欄に変更がある場合は、修正の破棄の確認のダイアログを挟んでから閉じる
     label_display: icon_only
     icon: X
     accessible_name: '`閉じる`'
     tooltip: '`閉じる`'
-    confirm: none
+    confirm: dialog
   - name: コメントの一覧
     kind: list
     position: コメントのパネル > 見出しの下
@@ -437,18 +437,18 @@ elements:
     position: コメントのパネル > コメントの一覧 > コメント > 右上
     description: コメントの本文をその場で修正する
     visible_when: 溜めたコメントごと
-    action: クリックで本文をコメントの修正欄に替える
+    action: クリックで本文をコメントの修正欄に替える。別のコメントの修正欄に変更がある場合は、修正の破棄の確認のダイアログを挟んでから替える
     label_display: icon_only
     icon: Pencil
     accessible_name: '`修正`'
     tooltip: '`修正`'
-    confirm: none
+    confirm: dialog
   - name: コメントの削除
     kind: button
     position: コメントのパネル > コメントの一覧 > コメント > 右上
     description: コメントを削除する
     visible_when: 溜めたコメントごと
-    action: クリックでそのコメントを配置先から削除し、一覧・件数・本文のマーカー（mdmark の `reloadComments`）を再描画する
+    action: クリックでそのコメントを配置先から削除し、一覧・件数・本文のマーカー（mdmark の `reloadComments`）を再描画する。修正中のコメントで修正欄に変更がある場合は、修正の破棄の確認のダイアログを挟んでから削除する
     label_display: icon_only
     icon: Trash2
     accessible_name: '`削除`'
@@ -470,16 +470,19 @@ elements:
     retained_state:
       - what: 入力した修正
         store: none
-        reason: 保存かキャンセルで閉じるその場の入力で、開くたびに保存した本文から始める
+        reason: 保存かキャンセルで閉じるその場の入力で、開くたびに保存した本文から始める。変更がある場合は、失われる前に修正の破棄の確認のダイアログか、ブラウザの離脱の警告を出す
+    notes:
+      変更の判定: 入力した内容が、保存した本文と異なる場合を「変更がある」とする。元の本文に戻した場合は、変更が無いものとして扱う
+      修正中の状態: コメントのパネルが閉じた場合は修正中の状態も解除し、パネルを開き直しても修正欄を出さない
   - name: 修正のキャンセル
     kind: button
     position: コメントのパネル > コメントの一覧 > 修正中のコメント
     description: 修正を捨てる
     label: '`キャンセル`'
     visible_when: 修正中
-    action: クリックか Esc で元の本文に戻す
+    action: クリックか、修正欄での Esc で元の本文に戻す。変更がある場合は、修正の破棄の確認のダイアログを挟んでから戻す
     label_display: text_only
-    confirm: none
+    confirm: dialog
   - name: 修正の保存
     kind: button
     position: コメントのパネル > コメントの一覧 > 修正中のコメント
@@ -946,6 +949,23 @@ elements:
     overflow:
       type: wrap
       unbounded: true
+  - name: 修正の破棄の確認のダイアログ
+    kind: dialog
+    position: 画面の中央（コメントのパネルの上に重ねる）
+    description: 変更があるコメントの修正欄が除かれる前に、変更を破棄するかを確認する
+    label: タイトル `修正した内容を破棄しますか?`、説明 `コメントの修正欄に入力した内容は保存されていません。`、ボタン `キャンセル` と `破棄`（危険の色）
+    visible_when: コメントの修正欄に変更があるまま、次のどれかの操作をした場合。パネルを閉じる（トップバーのコメントのボタン・閉じるボタン・Esc）、レビュー中のパネルを開く、別のコメントの修正を押す、修正のキャンセルを押すか修正欄で Esc を押す、修正中のコメントを削除する、コメントのパネルが閉じる移動をする（別の文書・リビジョン・差分の切り替え・種類のタブ・パンくず・配信元・ほかの画面・ブラウザの戻ると進む）
+    modal: true
+    close:
+      outside_click: close
+      escape: close
+    initial_focus: '`キャンセル`'
+    return_focus: '`キャンセル` は操作の前にフォーカスしていた要素、`破棄` は続けた操作が決める要素'
+    action: '`破棄` で変更を捨てて元の操作を続け、`キャンセル`・外側のクリック・Esc でパネルと修正欄の内容を残したまま元の操作を取りやめる'
+    notes:
+      確認の回数: 1 回の操作で 1 回のみ出す。パネルの開閉は URL の `panel` を書き換えるため、移動の確認と重ねて出さない
+      確認しない移動: 移動の後もコメントのパネルが開いたままになる操作（同じ文書の見出しへの移動・本文の編集の表示の切り替え）では、修正欄が残るため出さない
+      再読み込みとタブを閉じる操作: このダイアログの代わりに、ブラウザの離脱の警告を出す。編集中の変更か、修正欄の変更のどちらかがある場合に 1 回出す
 screen: frontend/src/features/docs/doc-view/doc-view-screen.tsx
 mock: frontend/src/features/docs/doc-view/doc-view-screen.stories.tsx
 lead: '1 文書の本文を種類のタブ・サイドバー・パンくず・目次と一緒に参照する文書の画面の要素と振る舞いを定め、文書の画面を修正するときに参照する。'
