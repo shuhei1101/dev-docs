@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { defined } from "@tests/helpers/defined";
 
@@ -278,4 +278,62 @@ test("test_use_mdmark_when_recovered", async () => {
   expect(view.result.current.error).toBeNull();
   expect(mount).toHaveBeenCalledTimes(1);
   expect((mount.mock.calls[0] as unknown[])[0]).toMatchObject({ docId: "s@main:b.md" });
+});
+
+test("test_use_mdmark_when_other_recovered", async () => {
+  const { mount } = fake();
+  const load = vi.fn(() => Promise.resolve({ mount }));
+  load.mockRejectedValueOnce(new Error("load failed"));
+  vi.doMock("@/shared/adapters/mdmark", async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    loadMdmark: load,
+  }));
+  vi.doMock("@/shared/lib/logger", () => ({
+    logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  }));
+  const useMdmark = await loadHook();
+  const { requestMdmark } = await import("@/shared/stores/mdmark-load-store");
+  const ref = { current: document.createElement("div") };
+  const view = renderHook(() => useMdmark(ref, options("# A")));
+  await waitFor(() => {
+    expect(view.result.current.error).toBeTruthy();
+  });
+  const requestsUntilFailed = load.mock.calls.length;
+
+  await act(async () => {
+    await requestMdmark();
+  });
+
+  await waitFor(() => {
+    expect(view.result.current.ready).toBe(true);
+  });
+  expect(requestsUntilFailed).toBe(1);
+  expect(view.result.current.error).toBeNull();
+  expect(mount).toHaveBeenCalledTimes(1);
+});
+
+test("test_use_mdmark_when_unmounted_before_recovered", async () => {
+  const { mount } = fake();
+  const load = vi.fn(() => Promise.resolve({ mount }));
+  load.mockRejectedValueOnce(new Error("load failed"));
+  vi.doMock("@/shared/adapters/mdmark", async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    loadMdmark: load,
+  }));
+  vi.doMock("@/shared/lib/logger", () => ({
+    logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  }));
+  const useMdmark = await loadHook();
+  const { requestMdmark } = await import("@/shared/stores/mdmark-load-store");
+  const ref = { current: document.createElement("div") };
+  const view = renderHook(() => useMdmark(ref, options("# A")));
+  await waitFor(() => {
+    expect(view.result.current.error).toBeTruthy();
+  });
+
+  view.unmount();
+  await requestMdmark();
+
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(mount).not.toHaveBeenCalled();
 });

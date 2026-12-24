@@ -123,3 +123,28 @@ test("test_use_mdmark_load_when_other_recovered", async () => {
   });
   expect(panel.result.current).toBeNull();
 });
+
+test("test_on_mdmark_recovered", async () => {
+  const { onMdmarkRecovered, requestMdmark } = await loadStore(failingOnce(new Error("load failed")));
+  await requestMdmark();
+  const listener = vi.fn();
+  const released = vi.fn();
+  onMdmarkRecovered(listener);
+  onMdmarkRecovered(released)();
+
+  expect(listener).not.toHaveBeenCalled();
+  await requestMdmark();
+  await requestMdmark();
+
+  expect(listener).toHaveBeenCalledTimes(1);
+  expect(released).not.toHaveBeenCalled();
+});
+
+test("test_on_mdmark_recovered_when_not_failed", async () => {
+  const { onMdmarkRecovered } = await loadStore(() => Promise.resolve({ mount: vi.fn() }));
+  const listener = vi.fn();
+
+  onMdmarkRecovered(listener);
+
+  expect(listener).toHaveBeenCalledTimes(1);
+});
