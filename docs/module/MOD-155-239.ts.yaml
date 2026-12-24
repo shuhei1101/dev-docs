@@ -351,6 +351,9 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `loadStylesheet`（CSS の適用の待ち） | `stylesheet`・`ensureStylesheet`・`addEventListener("load"` | このファイルの `ensureStylesheet`（配置のみで待たない） | 既存を広げて改名する |
+    | `loadInOrder`・`importMdmark`（CSS の適用後に JS を実行する処理と、`import()` の失敗の変換） | `import(`・`loading`・読み込み | このファイルの `loadMdmark` の中の処理 | `loadMdmark` から分ける。`loadMdmark` は、`Promise` の保持のみを受け持つ |
+    | `waitUntil`（待つ上限での打ち切り） | `Promise.race`・`setTimeout`・`AbortSignal`・timeout | 無い（`setTimeout` は、入力の待ちと通知のみ） | 新規作成する |
+    | `loadError`・`findLink`・`appendLink`（失敗の理由と、`<link>` の検索・配置） | `new Error`・`querySelector`・`createElement("link")` | このファイルの `ensureStylesheet` の中の処理 | `ensureStylesheet` から分ける。CSS と JS の両方で使用する |
     | 型 `MdmarkTableValue`・`MdmarkTableAddFeature`・`MdmarkTableState`・`MdmarkCommentListAction`・`MdmarkModule` | `Mdmark`・`TableState`・`actions` | `use-mdmark.ts` の `MdmarkModule`（`mount` を持つ型。この PR で `MdmarkMountModule` に改名する） | 別に新規作成する。部品がプロパティの型を名前で参照するため export する |
     | `MDMARK_NPM_BASE`・`MDMARK_GITHUB_BASE`・`MDMARK_TAG` | `jsdelivr`・`mdmark@`・`v\d` | 削除する `MDMARK_CDN_BASE`（GitHub の URL のみ）、`mdmark_version.py` の `MDMARK_TAG_PATTERN`（Python） | `MDMARK_CDN_BASE` を読み込み先ごとに分ける。タグの形式は言語をまたいで共用できないため、別に新規作成する |
     | 型 `MdmarkCellEditDetail`・`MdmarkRowAddDetail`・`MdmarkCommentEditRequestDetail`（`mdmark-cell-edit`・`mdmark-row-add`・`mdmark-comment-edit-request` の `detail`） | `detail`・`cell-edit`・`row-add` | 無い | 新規作成する。イベントの `detail` の構造は mdmark の知識なので、要素の型と同じファイルに持つ |
