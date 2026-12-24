@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
 import type { Handler } from "./support/api-mock";
+import { CLOSE_OPERATIONS, DISMISS_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
 import {
   documentResponse,
   settingsSource,
@@ -42,6 +43,28 @@ const contrastViolations = async (page: Page, selector: string) => {
 /** 配信元の削除の確認のダイアログ */
 const deleteConfirm = (page: Page, id = "sample") =>
   page.getByRole("dialog", { name: `${id} を削除しますか?` });
+
+/** 配信元のダイアログ。破棄・移動の確認が上に重なっているときも、配信元のダイアログのみを指す */
+const sourceDialog = (page: Page) => page.getByRole("dialog", { name: /^配信元を(追加|編集)$/ });
+
+/** 端末の設定の保存の応答を、返却した関数を呼ぶまで待たせる */
+const holdSave = async (page: Page) => {
+  let release: (() => void) | undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/_api/settings/sources", async (route) => {
+    if (route.request().method() !== "PUT") {
+      await route.fallback();
+      return;
+    }
+    await held;
+    await route.fulfill({ json: { sources: [] } });
+  });
+  return () => {
+    release?.();
+  };
+};
 
 /** 移動の確認のダイアログのタイトル */
 const LEAVE_CONFIRM = "入力した内容を破棄して移動しますか?";
@@ -701,22 +724,19 @@ test.describe("書き込みの範囲の入力欄", () => {
 });
 
 test.describe("配信元のダイアログのキャンセル", () => {
-  // クリックで入力を捨てて閉じ、開いたボタンへフォーカスを戻す（正常系）
+  // 未入力ならクリックで確認を挟まずに閉じ、開いたボタンへフォーカスを戻す（正常系）
   test("cancel_button", async ({ page }) => {
     // 準備
     await open(page);
     await openAdd(page);
-    await page.getByLabel("配信元の ID").fill("abc");
     // 実行
     await dialog(page).getByRole("button", { name: "キャンセル" }).click();
     // 検証
     await expect(dialog(page)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "配信元を追加" })).toBeFocused();
-    await openAdd(page);
-    await expect(page.getByLabel("配信元の ID")).toHaveValue("");
   });
 
-  // Esc で閉じ、開いたボタンへフォーカスを戻す（正常系）
+  // 未入力なら Esc で閉じ、開いたボタンへフォーカスを戻す（正常系）
   test("cancel_by_escape", async ({ page }) => {
     await open(page);
     await openAdd(page);
@@ -907,6 +927,40 @@ test.describe("削除の確認", () => {
     // 検証
     await expect(deleteConfirm(page)).toHaveCount(0);
     await expect(trigger).toBeFocused();
+  });
+
+  // 外側のクリックはキャンセルと同じで、削除せずに閉じて削除ボタンへフォーカスを戻す（正常系）
+  test("delete_outside_click", async ({ page }) => {
+    // 準備
+    const api = await open(page);
+    const trigger = page.getByRole("button", { name: "sample を削除" });
+    await trigger.click();
+    await expect(deleteConfirm(page)).toBeVisible();
+    // 実行
+    await closeBy(deleteConfirm(page), "outside");
+    // 検証
+    await expect(deleteConfirm(page)).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    expect(api.callsOf("putSettings")).toHaveLength(0);
+  });
+
+  // 保存の応答を待つ間は、外側のクリックと Esc で閉じない（正常系）
+  test("delete_not_closed_while_saving", async ({ page }) => {
+    // 準備
+    await open(page);
+    const release = await holdSave(page);
+    await page.getByRole("button", { name: "sample を削除" }).click();
+    const confirm = deleteConfirm(page).getByRole("button", { name: "削除" });
+    await confirm.click();
+    await expect(confirm).toBeDisabled();
+    // 実行
+    await closeBy(deleteConfirm(page), "outside");
+    await closeBy(deleteConfirm(page), "escape");
+    await settle(page);
+    // 検証
+    await expect(deleteConfirm(page)).toBeVisible();
+    release();
+    await expect(deleteConfirm(page)).toHaveCount(0);
   });
 
   // 確定でその行を除いた sources[] を丸ごと送信し、200 で閉じて一覧を再取得し通知を出す（正常系）
@@ -1334,16 +1388,117 @@ test.describe("読み書きの方法のセレクト", () => {
 });
 
 test.describe("配信元のダイアログの閉じ方", () => {
-  // 入力したままダイアログの外側を押しても閉じず、入力が残る（正常系）
-  test("dialog_outside_click_keeps_input", async ({ page }) => {
+  for (const operation of ["outside", "close_button"] as const) {
+    // 未入力なら確認を挟まずに閉じ、開いたボタンへフォーカスを戻す（正常系）
+    test(`dialog_close_when_clean_${operation}`, async ({ page }) => {
+      // 準備
+      await open(page);
+      await openAdd(page);
+      // 実行
+      await closeBy(sourceDialog(page), operation);
+      await settle(page);
+      // 検証
+      await expect(dialog(page)).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "配信元を追加" })).toBeFocused();
+    });
+  }
+
+  // 変えた値を元に戻すと未入力の扱いに戻り、確認を挟まずに閉じる（正常系）
+  test("dialog_close_when_reverted", async ({ page }) => {
+    // 準備
+    await open(page);
+    await openEdit(page, "sample");
+    const config = page.getByRole("textbox", { name: /^設定ファイル/ });
+    const initial = await config.inputValue();
+    await config.fill("/home/me/changed.yaml");
+    await config.fill(initial);
+    // 実行
+    await closeBy(sourceDialog(page), "outside");
+    await settle(page);
+    // 検証
+    await expect(dialog(page)).toHaveCount(0);
+  });
+
+  // 保存の応答を待つ間は、外側のクリックと Esc で閉じず、閉じるボタンとキャンセルを押せなくする（正常系）
+  test("dialog_not_closed_while_saving", async ({ page }) => {
+    // 準備
+    await open(page);
+    const release = await holdSave(page);
+    await openAdd(page);
+    await fillValid(page);
+    await sourceDialog(page).getByRole("button", { name: "追加", exact: true }).click();
+    await expect(sourceDialog(page).getByRole("button", { name: "閉じる", exact: true })).toBeDisabled();
+    await expect(sourceDialog(page).getByRole("button", { name: "キャンセル" })).toBeDisabled();
+    // 実行
+    await closeBy(sourceDialog(page), "outside");
+    await closeBy(sourceDialog(page), "escape");
+    await settle(page);
+    // 検証
+    await expect(sourceDialog(page)).toBeVisible();
+    await expect(discardConfirm(page)).toHaveCount(0);
+    release();
+    await expect(sourceDialog(page)).toHaveCount(0);
+  });
+});
+
+test.describe("破棄の確認のダイアログ", () => {
+  /** 配信元の ID を入力した追加のダイアログを開き、入力欄を返却する */
+  const openFilled = async (page: Page) => {
     await open(page);
     await openAdd(page);
-    await page.getByLabel("配信元の ID").fill("extra");
+    const input = page.getByLabel("配信元の ID");
+    await input.fill("extra");
+    return input;
+  };
 
-    await page.mouse.click(5, 5);
+  for (const operation of CLOSE_OPERATIONS) {
+    // 入力済みで閉じようとすると確認を出し、取り消すと入力を残して元の要素へフォーカスを戻す（正常系）
+    test(`source_discard_cancel_${operation}`, async ({ page }) => {
+      // 準備
+      const input = await openFilled(page);
+      // 実行
+      await closeBy(sourceDialog(page), operation);
+      // 検証
+      const confirm = discardConfirm(page);
+      await expect(confirm).toContainText("配信元のダイアログに入力した内容は保存されていません。");
+      await expect(confirm.getByRole("button", { name: "破棄して閉じる" })).toBeVisible();
+      await expect(confirm.getByRole("button", { name: "キャンセル" })).toBeFocused();
+      await closeBy(confirm, "cancel_button");
+      await expect(confirm).toHaveCount(0);
+      await expect(input).toHaveValue("extra");
+      await expect(focusedBefore(sourceDialog(page), operation, input)).toBeFocused();
+    });
+  }
 
-    await expect(dialog(page)).toBeVisible();
-    await expect(page.getByLabel("配信元の ID")).toHaveValue("extra");
+  for (const operation of DISMISS_OPERATIONS) {
+    // 確認のキャンセル・外側のクリック・Esc は、確認のみを閉じて配信元のダイアログに戻る（正常系）
+    test(`source_discard_dismiss_${operation}`, async ({ page }) => {
+      // 準備
+      const input = await openFilled(page);
+      await closeBy(sourceDialog(page), "escape");
+      await expect(discardConfirm(page)).toBeVisible();
+      // 実行
+      await closeBy(discardConfirm(page), operation);
+      await settle(page);
+      // 検証
+      await expect(discardConfirm(page)).toHaveCount(0);
+      await expect(input).toHaveValue("extra");
+      await expect(input).toBeFocused();
+    });
+  }
+
+  // 「破棄して閉じる」で配信元のダイアログも閉じ、開いたボタンへフォーカスを戻して、次は空から始める（正常系）
+  test("source_discard_confirm", async ({ page }) => {
+    // 準備
+    const input = await openFilled(page);
+    await closeBy(sourceDialog(page), "cancel_button");
+    // 実行
+    await discardConfirm(page).getByRole("button", { name: "破棄して閉じる" }).click();
+    // 検証
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "配信元を追加" })).toBeFocused();
+    await openAdd(page);
+    await expect(input).toHaveValue("");
   });
 });
 
@@ -1366,6 +1521,54 @@ test.describe("保存を待つ間の表示", () => {
 });
 
 test.describe("移動の確認のダイアログ", () => {
+  /** 文書の画面から設定画面へ移り、配信元の ID を入力した追加のダイアログを開く */
+  const openFilledFromDocument = async (page: Page) => {
+    await mockApi(page);
+    await page.goto("/sample/docs/doc-1");
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+    await page.getByLabel("設定", { exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("設定");
+    await openAdd(page);
+    await page.getByLabel("配信元の ID").fill("extra");
+  };
+
+  for (const operation of ["outside", "escape"] as const) {
+    // 外側のクリックと Esc はキャンセルと同じで、確認のみを閉じて設定画面に残る（正常系）
+    test(`navigation_confirm_dismiss_${operation}`, async ({ page }) => {
+      // 準備
+      await openFilledFromDocument(page);
+      await page.goBack();
+      const confirm = page.getByRole("dialog", { name: LEAVE_CONFIRM });
+      await expect(confirm).toBeVisible();
+      // 実行
+      await closeBy(confirm, operation);
+      await settle(page);
+      // 検証
+      await expect(confirm).toHaveCount(0);
+      await expect(discardConfirm(page)).toHaveCount(0);
+      await expect(page).toHaveURL(/\/_settings$/);
+      await expect(page.getByLabel("配信元の ID")).toHaveValue("extra");
+    });
+  }
+
+  // 破棄の確認を開いたままブラウザの戻るを押すと、移動の確認に置き換える（正常系）
+  test("navigation_confirm_replaces_discard", async ({ page }) => {
+    // 準備
+    await openFilledFromDocument(page);
+    await closeBy(sourceDialog(page), "escape");
+    await expect(discardConfirm(page)).toBeVisible();
+    // 実行
+    await page.goBack();
+    // 検証
+    const confirm = page.getByRole("dialog", { name: LEAVE_CONFIRM });
+    await expect(confirm).toBeVisible();
+    await expect(discardConfirm(page)).toHaveCount(0);
+    await closeBy(confirm, "cancel_button");
+    await expect(confirm).toHaveCount(0);
+    await expect(page).toHaveURL(/\/_settings$/);
+    await expect(page.getByLabel("配信元の ID")).toHaveValue("extra");
+  });
+
   // 配信元のダイアログに入力したままブラウザの戻るを押すと確認のダイアログを出し、キャンセルで設定画面に残る（正常系）
   test("navigation_confirm_cancel", async ({ page }) => {
     await mockApi(page);
