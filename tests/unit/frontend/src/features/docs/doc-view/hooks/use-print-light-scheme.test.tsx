@@ -7,7 +7,9 @@ import { usePrintLightScheme } from "@/features/docs/doc-view/hooks/use-print-li
 import { usePreferencesStore } from "@/shared/stores/preferences";
 
 const schemeOf = () => document.documentElement.getAttribute("data-mantine-color-scheme");
-const print = (type: "beforeprint" | "afterprint") => window.dispatchEvent(new Event(type));
+const print = (type: "beforeprint" | "afterprint") => {
+  window.dispatchEvent(new Event(type));
+};
 
 const renderWithScheme = (scheme: "light" | "dark") =>
   renderHook(() => usePrintLightScheme(), {
