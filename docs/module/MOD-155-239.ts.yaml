@@ -260,7 +260,7 @@ functions:
          - 2 以降が失敗した場合、保った `Promise` を捨てて（次の呼び出しで読み込み直す）、失敗を返却する
       2. 読み込み先を求める（mdmark の読み込み先）
       3. 4 以降の全体を `MDMARK_LOAD_TIMEOUT_MS` で打ち切る
-         - 上限を超えた場合、待っていたファイル（CSS か JS）の URL を持つ `Error` で失敗する。CSS を待っていた場合は、CSS の `<link>` を取り除く。遅れて届いた結果は使用せず、次の呼び出しで取得済みのファイルとして使用される
+         - 上限を超えた場合、待っていたファイル（CSS か JS）の URL を持つ `Error` で失敗する。CSS を待っていた場合は、CSS の `<link>` を取り除き、遅れて `load` が発生しても 6 の `import()` を実行しない。遅れて届いた結果は使用せず、次の呼び出しで取得済みのファイルとして使用される
       4. `document.head` に同じ `href` の `<link rel="modulepreload">` が無ければ配置し、CSS を待つ間に JS を取得する（実行はしない）
       5. CSS を適用する（スタイルシートの読み込み）
       6. JS を `import(/* @vite-ignore */ js)` で実行し、モジュールを返却する
@@ -293,9 +293,9 @@ functions:
       - name: test_load_mdmark_when_stylesheet_timeout
         case: 異常
         summary: CSS の応答が無いまま上限を超える
-        condition: CSS の `<link>` を完了させずに、`MDMARK_LOAD_TIMEOUT_MS` の 1 ミリ秒前と、ちょうどまで時間を進める
+        condition: CSS の `<link>` を完了させずに、`MDMARK_LOAD_TIMEOUT_MS` の 1 ミリ秒前と、ちょうどまで時間を進める。その後に、取り除かれた `<link>` の `load` を発生させる
         mock: 動的 `import`（偽物のモジュール）・スタイルシートの読み込み（手動の状態）・タイマー（`vi.useFakeTimers`）
-        expected: 1 ミリ秒前は未完了で、上限で CSS の URL を含む `message` で失敗し、`import` が 0 回で `<link rel="stylesheet">` が残らない
+        expected: 1 ミリ秒前は未完了で、上限で CSS の URL を含む `message` で失敗し、`<link rel="stylesheet">` が残らない。`load` を発生させた後も `import` が 0 回
       - name: test_load_mdmark_when_script_timeout
         case: 異常
         summary: 上限を超えた後に JS が届く
