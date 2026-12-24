@@ -1,0 +1,80 @@
+id: MOD-517-1
+title: 画面 / 文書の画面 / use-print-light-scheme.ts
+lead: 印刷の間のみ画面をライトの配色にするフックを受け持ち、文書の画面の use-print-light-scheme.ts を修正する際に参照する。
+test_files:
+  - tests/unit/frontend/src/features/docs/doc-view/hooks/use-print-light-scheme.test.tsx
+constants:
+  - name: COLOR_SCHEME_ATTRIBUTE
+    title: Mantine の明暗の属性
+    container: features/docs/doc-view/hooks/use-print-light-scheme.ts
+    usecase: 文書を参照する
+    summary: Mantine が `<html>` に付け、明暗ごとの CSS 変数の値を決める属性の名前
+    value: '"data-mantine-color-scheme"'
+functions:
+  - name: usePrintLightScheme
+    title: 印刷の間のライトの配色
+    kind: フック
+    container: features/docs/doc-view/hooks/use-print-light-scheme.ts
+    usecase: 文書を参照する
+    role: フック
+    summary: ブラウザの印刷・PDF 保存の間のみ `<html>` の明暗の属性をライトにし、終了後に元の値へ戻す
+    scope: public
+    returns:
+      type: void
+      description: なし
+    process: |-
+      1. `useEffect` で `window` の `beforeprint` と `afterprint` を購読する
+      2. `beforeprint` では、属性の値が `light` 以外の場合のみ、値を保持してから `light` に書き換える
+      3. `afterprint` では、保持した値があれば属性に戻し、保持した値を空にする
+      4. 購読を解除する際は、`afterprint` と同じ処理で属性を戻してから、2 つのイベントの購読を解除する
+    unit_tests:
+      - name: test_use_print_light_scheme
+        case: 正常
+        summary: ダークの画面の印刷
+        condition: '`forceColorScheme="dark"` で描き、`beforeprint`・`afterprint` の順に発火させる'
+        mock: なし（`AppThemeProvider` で描く）
+        expected: '`beforeprint` の後は `<html>` の `data-mantine-color-scheme` が `light`、`afterprint` の後は `dark`。設定のストアの `colorScheme` は変わらない'
+      - name: test_use_print_light_scheme_when_light
+        case: 正常
+        summary: ライトの画面の印刷
+        condition: '`forceColorScheme="light"` で描き、`beforeprint`・`afterprint` の順に発火させる'
+        mock: なし（`AppThemeProvider` で描く）
+        expected: どちらの後も `light`
+      - name: test_use_print_light_scheme_when_repeated
+        case: 正常
+        summary: '`beforeprint` の連続'
+        condition: '`forceColorScheme="dark"` で描き、`beforeprint` を 2 回、`afterprint` を 1 回発火させる'
+        mock: なし（`AppThemeProvider` で描く）
+        expected: '`afterprint` の後は `dark`'
+      - name: test_use_print_light_scheme_when_unmounted
+        case: 正常
+        summary: 印刷の途中で画面を離れる
+        condition: '`forceColorScheme="dark"` で描き、`beforeprint` の後にフックを使用する部品を取り除き、もう一度 `beforeprint` を発火させる'
+        mock: なし（`AppThemeProvider` で描く）
+        expected: 取り除いた後は `dark` に戻り、2 回目の `beforeprint` の後も `dark`
+refs:
+  - to: SCR-155-1
+    type: requires
+    when: 印刷の間の明暗を変える際に、文書の画面の補足『印刷』と突き合わせる。
+  - to: MOD-155-50
+    item: styles[mdmark-mermaid-print]
+    type: references
+    when: mermaid が描く図の、印刷での配色を確認する場合。
+notes:
+  属性を直接書き換える理由: ブラウザは `beforeprint` の処理が終わった直後に紙面を作成するため、React の再描画を待たずに同期して書き換える。`useMantineColorScheme` の `setColorScheme` は利用者の設定を保存するため使用しない。`<html>` の mdmark の明暗のクラスは変えない。クラスが変わると mdmark が図を非同期で再描画し、紙面の作成に間に合わない
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `usePrintLightScheme` | 印刷・`print`・`beforeprint`・明暗・`colorScheme` | `use-color-scheme-toggle.ts` の `useColorSchemeToggle`・`providers.tsx` の `MdmarkColorScheme` | 別途新規作成。`useColorSchemeToggle` は利用者の選択を保存し、`MdmarkColorScheme` は画面の明暗を mdmark のクラスに反映する。どちらも一時的な切り替えと復元を持たない |
+    | `COLOR_SCHEME_ATTRIBUTE` | `data-mantine-color-scheme`・明暗の属性 | なし（結合テストのみが属性の名前を使用する） | 別途新規作成 |
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:画面
+  - name: topic:印刷
+  - name: topic:明暗
+  - name: topic:フック
+  - name: tool:mantine
+  - name: tool:mdmark
+  - name: action:切り替え
+  - name: action:復元

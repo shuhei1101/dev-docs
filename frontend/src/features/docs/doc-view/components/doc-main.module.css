@@ -1,5 +1,13 @@
 .main {
   flex: 1;
   min-width: 0;
+
+  /* 上下の余白は、印刷で上書きするため style props で指定しない */
+  padding-block: var(--mantine-spacing-lg);
   outline: none;
+
+  /* 余白のみの空白のページを末尾に出力しない */
+  @media print {
+    padding-block: 0;
+  }
 }

@@ -29,6 +29,12 @@
     width: auto;
     min-width: rem(88px);
   }
+
+  /* 紙では選択肢を開けないため、選択欄を紙の幅に広げて長い名前の省略を減らす */
+  @media print {
+    flex: 1 1 0;
+    width: auto;
+  }
 }
 
 /* 選択欄に収まらないリビジョンの名前は末尾を省略する（全文は開いた選択肢で確認する） */
@@ -42,6 +48,10 @@
 .clear {
   flex-shrink: 0;
   margin-left: auto;
+
+  @media print {
+    display: none;
+  }
 }
 
 /* 解除のボタンは、広い案内では文字とアイコン、狭い案内ではアイコンのみを出す */
