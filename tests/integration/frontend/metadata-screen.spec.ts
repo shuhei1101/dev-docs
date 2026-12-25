@@ -471,17 +471,19 @@ test.describe("変更の行へ移動", () => {
   });
 
   type CellPosition = [row: number, column: number];
-  const NEAREST_CELLS: { name: string; deleted: string; before: CellPosition; expected: CellPosition }[] = [
-    { name: "following", deleted: "配信元", before: [1, 2], expected: [1, 0] },
-    { name: "preceding", deleted: "旧称", before: [0, 0], expected: [0, 2] },
+  const NEAREST_CELLS: { name: string; deleted: string; first: CellPosition; key: string; before: CellPosition; expected: CellPosition }[] = [
+    { name: "following", deleted: "配信元", first: [1, 0], key: "End", before: [1, 2], expected: [1, 0] },
+    { name: "preceding", deleted: "旧称", first: [0, 0], key: "ArrowRight", before: [0, 1], expected: [0, 2] },
   ];
-  for (const { name, deleted, before, expected } of NEAREST_CELLS) {
+  for (const { name, deleted, first, key, before, expected } of NEAREST_CELLS) {
     // 削除の行へ移動すると、後ろにある最初の編集できるセル、無ければ前にある最も近い編集できるセルを Tab 停止位置にする（正常系）
     test(`locate_deleted_row_tab_stop_${name}`, async ({ page }) => {
-      // 準備（Tab 停止位置を、期待値と異なるセルにする）
+      // 準備（Tab 停止位置を、キー操作で期待値と異なるセルにする）
       await open(page);
       await page.getByRole("button", { name: `${deleted} を削除` }).click();
-      await termCell(page, ...before).focus();
+      await expect(termCell(page, ...first)).toHaveAttribute("tabindex", "0");
+      await termCell(page, ...first).focus();
+      await page.keyboard.press(key);
       await expect(termCell(page, ...before)).toHaveAttribute("tabindex", "0");
       await page.getByRole("button", { name: "レビュー中 1 件" }).click();
       // 実行
