@@ -1329,10 +1329,10 @@ test.describe("本文", () => {
   // 表のメニューのボタンを持つ表がはみ出す場合は、横スクロールの範囲の右にボタンの場所を取り、
   // ボタンの右端を、mdmark がコメントの余白の列を描かない狭い幅では本文の右端に、描く広い幅では mdmark の本文の列の右端にそろえる（正常系）
   for (const [width, height] of [[390, 844], [768, 1024], [1280, 800]] as const) {
-    test(`body_table_menu_button_right_edge_${width}`, async ({ page }) => {
+    test(`body_table_menu_button_right_edge_${String(width)}`, async ({ page }) => {
       // 準備（余白のマーカーを出すコメント 1 件と、表のメニューのボタンを持ち横にはみ出す 12 列の表）
       await seed(page, [TWO_COMMENTS[0]]);
-      const columns = Array.from({ length: 12 }, (_, i) => `列 ${i + 1}`);
+      const columns = Array.from({ length: 12 }, (_, i) => `列 ${String(i + 1)}`);
       const markdown = [
         "# 文書 1",
         "",
