@@ -100,7 +100,17 @@ catalogs:
       - name: <mdmark-table>
         kind: カスタム要素
         purpose: メタデータの画面の種類の表・設定画面の配信元の一覧・文書の画面の表の項目を描き、セルの編集・行の追加・表の状態の変化をイベントで受ける
-        description: プロパティは `columns`・`rows`・`features`・`editCaret`・`state`、メソッドは `focusRow`、イベントは `mdmark-cell-edit`・`mdmark-row-add`・`mdmark-table-state`。`columns`・`rows`・`features`・`state` を代入すると表を再描画する。`features.rowpress` の `enabled` を `false` にすると、行を押せない表になる。行にポインターを乗せてもカーソルと面の色が変わらず、キーボードでは編集できるセルを 1 つの Tab 停止位置にして矢印キーで移り、Enter か F2 で編集を始める。編集できる列を持つ表は `role="grid"` になる。行を押せない表の `focusRow` は、フォーカスを移さずに行までスクロールし、Tab 停止位置をその行の最初の編集できるセル（無ければ近くの行のセル）に変更する。絞り込みで隠れた行のキーと無いキーでは、何もしない。`focusRow` は、要素の登録（`customElements.whenDefined`）の後に使用できる。スキーマは mdmark の `docs/guide/API.mark.md` の『表をカスタム要素で描く』
+        description: |-
+          プロパティは `columns`・`rows`・`features`・`editCaret`・`state`、メソッドは `focusRow`、イベントは `mdmark-cell-edit`・`mdmark-row-add`・`mdmark-table-state`。`columns`・`rows`・`features`・`state` を代入すると表を再描画する。スキーマは mdmark の `docs/guide/API.mark.md` の『表をカスタム要素で描く』
+
+          `features.rowpress` の `enabled` を `false` にすると、行を押せない表になる。
+
+          - ポインター: 行に乗せても、カーソルと面の色が変わらない
+          - キーボード: 編集できるセルを 1 つの Tab 停止位置にし、矢印キーで移り、Enter か F2 で編集を始める
+          - 役割: 編集できる列を持つ表は `role="grid"` になる
+          - `focusRow`: フォーカスを移さずに行までスクロールし、Tab 停止位置をその行の最初の編集できるセル（無ければ近くの行のセル）に変更する。絞り込みで隠れた行のキーと無いキーでは、何もしない
+
+          `focusRow` は、要素の登録（`customElements.whenDefined`）の後に使用できる。
       - name: <mdmark-comment-list>
         kind: カスタム要素
         purpose: 文書の画面のコメントのパネルのコメントの一覧を描き、選択・選んだコメントへの操作・箇所への移動・修正・削除をイベントで受ける
