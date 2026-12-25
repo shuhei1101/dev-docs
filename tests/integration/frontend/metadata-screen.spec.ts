@@ -598,23 +598,52 @@ test.describe("種類の表のキーボード", () => {
     }
   });
 
-  for (const key of ["Enter", "Escape"]) {
-    // 編集を Enter で確定するか Esc で取り消すと、編集したセルへフォーカスを戻す（正常系）
-    test(`grid_focus_after_edit_${key.toLowerCase()}`, async ({ page }) => {
-      // 準備
-      await open(page);
-      await termCell(page, 0, 2).focus();
-      await page.keyboard.press("F2");
-      const input = page.getByRole("textbox", { name: "説明（1 行目）を編集する" });
-      await input.fill("修正した説明");
-      // 実行
-      await page.keyboard.press(key);
-      // 検証
-      await expect(input).toHaveCount(0);
-      await expect(termCell(page, 0, 2)).toHaveText(key === "Enter" ? "修正した説明" : "フォルダ");
-      await expect(termCell(page, 0, 2)).toBeFocused();
-    });
-  }
+  // 編集を Enter で確定すると、変更した値をセルに表示する（正常系）
+  test("grid_edit_enter", async ({ page }) => {
+    // 準備
+    await open(page);
+    await termCell(page, 0, 2).focus();
+    await page.keyboard.press("F2");
+    const input = page.getByRole("textbox", { name: "説明（1 行目）を編集する" });
+    await input.fill("修正した説明");
+    // 実行
+    await page.keyboard.press("Enter");
+    // 検証
+    await expect(input).toHaveCount(0);
+    await expect(termCell(page, 0, 2)).toHaveText("修正した説明");
+  });
+
+  // 値を変えずに Enter で確定すると、編集したセルへフォーカスを戻す（正常系）
+  test("grid_focus_after_unchanged_enter", async ({ page }) => {
+    // 準備
+    await open(page);
+    await termCell(page, 0, 2).focus();
+    await page.keyboard.press("F2");
+    const input = page.getByRole("textbox", { name: "説明（1 行目）を編集する" });
+    await expect(input).toBeFocused();
+    // 実行
+    await page.keyboard.press("Enter");
+    // 検証
+    await expect(input).toHaveCount(0);
+    await expect(termCell(page, 0, 2)).toHaveText("フォルダ");
+    await expect(termCell(page, 0, 2)).toBeFocused();
+  });
+
+  // 編集を Esc で取り消すと、編集したセルへフォーカスを戻す（正常系）
+  test("grid_focus_after_edit_escape", async ({ page }) => {
+    // 準備
+    await open(page);
+    await termCell(page, 0, 2).focus();
+    await page.keyboard.press("F2");
+    const input = page.getByRole("textbox", { name: "説明（1 行目）を編集する" });
+    await input.fill("修正した説明");
+    // 実行
+    await page.keyboard.press("Escape");
+    // 検証
+    await expect(input).toHaveCount(0);
+    await expect(termCell(page, 0, 2)).toHaveText("フォルダ");
+    await expect(termCell(page, 0, 2)).toBeFocused();
+  });
 
   // 編集できる列を持つ種類は grid にして編集できないセルを読み取り専用にし、持たない種類はセルにフォーカスを移さない（正常系）
   test("grid_role", async ({ page }) => {
