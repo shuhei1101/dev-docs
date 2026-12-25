@@ -143,6 +143,18 @@ components:
         condition: 広い幅で開く
         mock: '`window.matchMedia`（`min-width: 48em` に該当する偽物）・パネルの要素の `getBoundingClientRect`'
         expected: '`<html>` の `style` に `--mantine-bottom-panel-height` の指定が無い'
+      - name: test_side_panel_when_bottom_height_widened
+        case: 正常
+        summary: 広い幅に変わると高さの指定を除く
+        condition: 狭い幅で開き、開いたまま広い幅に変わる
+        mock: '`window.matchMedia`（`change` のリスナーを記録し、該当する・しないを切り替えられる偽物）・パネルの要素の `getBoundingClientRect`'
+        expected: '`<html>` の `style` の `--mantine-bottom-panel-height` が、狭い幅では `211px`、広い幅に変わった後は指定が無い'
+      - name: test_side_panel_when_bottom_height_unmounted
+        case: 正常
+        summary: 開いたまま部品が除かれると高さの指定を除く
+        condition: 狭い幅で開き、開いたまま部品を除く
+        mock: '`window.matchMedia`（該当しない偽物）・パネルの要素の `getBoundingClientRect`'
+        expected: '`<html>` の `style` の `--mantine-bottom-panel-height` が、開いている間は `211px`、部品を除いた後は指定が無い'
 refs:
   - to: CMP-155-4
     type: requires
