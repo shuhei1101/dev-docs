@@ -1,0 +1,161 @@
+id: MOD-543-1
+title: 画面 / 文書の画面 / comment-body.tsx
+lead: コメントのパネルの一覧で、コメントの本文を Markdown として描く部品を受け持ち、文書の画面の comment-body.tsx を修正する際に参照する。
+components:
+  - name: CommentBody
+    title: コメントの本文
+    kind: コンポーネント
+    container: features/docs/shared/comments/comment-body.tsx
+    usecase: コメントを溜める
+    role: 部品
+    summary: コメントの本文を、表示領域に入った時点で `useMdmark` で描き、それまでと描けなかった場合は文字のまま表示する
+    props:
+      - name: comment
+        type: DocComment
+        required: true
+        description: 描くコメント。`body` を描き、`source`・`path`・`ref` をリンクの解決に使用する
+    state:
+      - name: seen
+        type: boolean
+        initial: 'false'
+        description: 表示領域に 1 回でも入ったか。`true` になった後は `false` に戻さない
+        notes: '`useState`。判定は `@mantine/hooks` の `useInViewport`'
+    description: |-
+      - 表示領域に入る前は、文字のままの本文（クラス `plain`）を表示する
+      - 表示領域に入った後は、`useMdmark` に `markdown`（`comment.body`）・`docId`（`comment:{comment.id}`）・`config` を指定して描く。`commentStore` は省く
+      - `config` は、右側の目次・先頭へ戻るボタン・見出しのリンクと開閉をオフにし、1 つの改行を改行として描く指定と、見出しに `id` を付けず `#` の見出しへ移動しない指定をオンにする
+      - `useMdmark` の `error` がある間は、文字のままの本文を表示する。描く先の要素は残し、読み込みの失敗が解消した時点で描けるようにする
+      - 描いた後（`ready`）に `openLinksInNewTab` を呼ぶ
+    unit_tests:
+      - name: test_comment_body
+        case: 正常
+        summary: 表示領域に入ってから描く
+        condition: '`**結論**` を持つコメントを描き、表示領域に入ったことを通知する'
+        mock: mdmark（`vi.mock`、`mount` を記録する偽物）・`IntersectionObserver`（通知を手動で発生させる偽物）
+        expected: 通知の前は `mount` を呼ばずに `**結論**` の文字を表示し、通知の後は `mount` に `markdown` が `**結論**`・`docId` が `comment:{id}` で 1 回渡る
+      - name: test_comment_body_when_config
+        case: 正常
+        summary: 本文とは異なる機能の指定
+        condition: 表示領域に入ったことを通知する
+        mock: mdmark（`mount` の引数を記録する偽物）・`IntersectionObserver`（偽物）
+        expected: '`mount` の `config` で、目次・先頭へ戻るボタン・見出しのリンクと開閉がオフで、改行の指定と、見出しの `id` と移動を止める指定がオン'
+      - name: test_comment_body_when_left
+        case: 正常
+        summary: 表示領域を出ても描いたままにする
+        condition: 表示領域に入り、続けて出たことを通知する
+        mock: mdmark（偽物）・`IntersectionObserver`（偽物）
+        expected: '`mount` が 1 回のままで、`destroy` を呼ばない'
+      - name: test_comment_body_when_updated
+        case: 正常
+        summary: 修正した本文を描く
+        condition: 描いた後に、`body` を変えた同じ `id` のコメントを指定する
+        mock: mdmark（`update` を記録する偽物）・`IntersectionObserver`（偽物）
+        expected: '`update` に変えた後の本文が 1 回渡る'
+      - name: test_comment_body_when_mount_failed
+        case: 異常
+        summary: 描けない本文を文字のまま表示する
+        condition: '`mount` が例外を送信する'
+        mock: mdmark（`mount` が例外を送信する偽物）・`IntersectionObserver`（偽物）・ロガー
+        expected: 本文の文字がそのまま表示される
+      - name: test_comment_body_when_recovered
+        case: 正常
+        summary: 読み込みの失敗の解消で描く
+        condition: 1 回目の読み込みが失敗した後に、別の部品として読み込みを要求して成功する
+        mock: mdmark の読み込み（`vi.mock`、1 回目のみ例外を送信する偽物）・`IntersectionObserver`（偽物）・ロガー
+        expected: 失敗した後は文字のままの本文が表示され、成功した後は `mount` が 1 回で、文字のままの本文が消える
+      - name: test_comment_body_when_no_observer
+        case: 正常
+        summary: 表示領域を判定できない環境
+        condition: '`IntersectionObserver` が無い環境で描く'
+        mock: mdmark（偽物）
+        expected: 例外を送信せず、文字のままの本文が表示される
+functions:
+  - name: openLinksInNewTab
+    title: コメントの本文のリンクの指定
+    kind: 関数
+    container: features/docs/shared/comments/comment-body.tsx
+    usecase: コメントを溜める
+    role: 変換
+    summary: 描いた本文のリンクを別のタブで開く指定にし、相対リンクをコメントした文書を基準にした URL に書き換える
+    scope: public
+    args:
+      - name: root
+        title: 描いた要素
+        type: HTMLElement
+        required: true
+        passing: keyword
+        description: リンクを書き換える要素
+      - name: comment
+        title: コメント
+        type: DocComment
+        required: true
+        passing: keyword
+        description: 相対リンクの基準にする文書の `source`・`path`・`ref`
+    returns:
+      type: void
+      description: 無し
+    side_effects: '`root` の中の `a[href]` の属性を書き換える'
+    process: |-
+      1. `root` の中の `a[href]` を順に処理する
+      2. `http`・`https` 以外のスキームを持つリンク（`mailto:` など）は変更しない
+      3. `http`・`https` か `//` で始まるリンクは、`href` を変更しない
+      4. それ以外は、`/{source}/{path}`（セグメントごとに URL エンコードする）を基準に解決した URL にする。解決したパスが同じ配信元の文書なら、`ref` がある場合に `rev` を付ける。`#` のみのリンクは、コメントした文書のその見出しを指す
+      5. 3 と 4 のリンクに `target="_blank"` と `rel="noopener noreferrer"` を付ける
+    unit_tests:
+      - name: test_open_links_in_new_tab
+        case: 正常
+        summary: 外部の URL
+        condition: '`https://example.com/a` のリンク'
+        mock: なし
+        expected: '`href` が変わらず、`target` が `_blank`、`rel` が `noopener noreferrer`'
+      - name: test_open_links_in_new_tab_when_relative
+        case: 正常
+        summary: 相対リンクをコメントした文書を基準に解決する
+        condition: '`source` が `s`・`path` が `docs/a.md`・`ref` が `v1` のコメントの `./b.md#手順`'
+        mock: なし
+        expected: '`href` のパスが `/s/docs/b.md`、`rev` が `v1`、`#` 以降が `手順` で、`target` が `_blank`'
+      - name: test_open_links_in_new_tab_when_hash
+        case: 正常
+        summary: '`#` のみのリンク'
+        condition: '`source` が `s`・`path` が `rules/rules.yaml#0`・`ref` が `null` のコメントの `#概要`'
+        mock: なし
+        expected: '`href` のパスが `/s/rules/rules.yaml%230`、`#` 以降が `概要` で、`rev` が無い'
+      - name: test_open_links_in_new_tab_when_foreign
+        case: 正常
+        summary: 別の配信元の文書と画面の API
+        condition: '`ref` が `v1` のコメントの `/plain/docs/p.yaml` と `/_api/sources/s/files/a.png`'
+        mock: なし
+        expected: どちらも `rev` が付かず、`target` が `_blank`
+      - name: test_open_links_in_new_tab_when_other_scheme
+        case: 正常
+        summary: '`http`・`https` 以外のスキーム'
+        condition: '`mailto:a@example.com` のリンク'
+        mock: なし
+        expected: '`href` が変わらず、`target` が無い'
+refs:
+  - to: SCR-155-1
+    item: elements[コメントの本文]
+    type: requires
+    when: 本文の描き方・リンクの開き方を変える際に、画面設計の振る舞いと突き合わせる。
+  - to: MOD-155-25
+    item: functions[useMdmark]
+    type: requires
+    when: mdmark に指定する値と、描けなかった場合の扱いを変える際に確認する。
+  - to: MOD-543-2
+    type: change_together
+    when: '`classes` のクラスの参照を変える際に、comment-body.module.css のクラスと突き合わせる。'
+notes:
+  mdmark の指定のキー: 改行の指定と、見出しの `id` と移動を止める指定は、[mdmark#1117](https://github.com/shuhei1101/mdmark/issues/1117) で追加される。キーの名前は、リリースを取り込む際に、外部ライブラリの設計書『mdmark』とこの設計書に記載する
+  リンクの基準の制限: 管理用の YAML の行の文書（`bodyPath` を持つ文書）に付けたコメントも、文書のパスを基準に解決する。コメントは `bodyPath` を保存しないため、行が指すファイルを基準にした相対リンクは解決できない
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `CommentBody` | `useMdmark`・`mount`・プレビュー・コメントの本文 | `MarkdownPreview`（MOD-155-234） | 別に新規作成する。描く機能・リンクの開き方・見た目と、表示領域に入ってから描く動作が異なり、広げると分岐用の引数が増える。`mount` の扱いは `useMdmark` を共用する |
+    | `openLinksInNewTab` | `_blank`・`noopener`・`new URL`・リンク | `DocBody` の `onClick`（MOD-155-10） | 別に新規作成する。`DocBody` は同じタブの中で移動し、こちらは全て別のタブで開く |
+tags:
+  - name: topic:コメント
+  - name: topic:文書
+  - name: topic:画面
+  - name: topic:markdown
+  - name: topic:リンク
+  - name: tool:mdmark

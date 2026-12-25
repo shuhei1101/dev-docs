@@ -1,0 +1,178 @@
+id: MOD-543-3
+title: 画面 / 文書の画面 / use-comment-location.ts
+lead: 場所を選ばれたコメントのマーカーへ移り、パネルに隠れて表示できない場合を判定するフックを受け持ち、文書の画面の use-comment-location.ts を修正する際に参照する。
+constants:
+  - name: HIT_TEST_INSET_PX
+    title: 判定する点の内側への距離
+    container: features/docs/doc-view/hooks/use-comment-location.ts
+    usecase: 文書を参照する
+    summary: マーカーの行の上端と下端から、表示を判定する点までの距離（CSS px）。スクロールの位置の端数で、パネルの上端に合わせたマーカーの下端がパネルに 0.125px 重なり、1px では隠れていると判定されることを測定で確認した
+    value: '`2`'
+functions:
+  - name: useCommentLocation
+    title: コメントの箇所への移動
+    kind: フック
+    container: features/docs/doc-view/hooks/use-comment-location.ts
+    usecase: 文書を参照する
+    role: フック
+    summary: 描き終えた本文で場所を選ばれたコメントのマーカーへ移り、画面の下に重なるパネルに隠れて表示できない場合は、パネルを閉じる要求を出し、閉じた後に移り直す
+    scope: public
+    args:
+      - name: ref
+        type: RefObject<HTMLElement | null>
+        required: true
+        passing: keyword
+        description: mdmark が本文を描いた要素
+      - name: ready
+        type: boolean
+        required: true
+        passing: keyword
+        description: '`useMdmark` の `ready`'
+      - name: handle
+        type: MdmarkHandle | null
+        required: true
+        passing: keyword
+        description: '`useMdmark` の `handle`'
+      - name: docId
+        type: string
+        required: true
+        passing: keyword
+        description: 描いている文書の `docId`
+      - name: locating
+        type: DocComment | null
+        required: true
+        passing: keyword
+        description: 場所を選ばれたコメント
+      - name: closing
+        type: boolean
+        required: true
+        passing: keyword
+        description: パネルを閉じる要求を出し、閉じるのを待っているか
+      - name: panelOpen
+        type: boolean
+        required: true
+        passing: keyword
+        description: コメントのパネルを開いているか
+      - name: onLocated
+        type: () => void
+        required: true
+        passing: keyword
+        description: コメントの箇所へ移り終えた場合に呼ぶ関数
+      - name: onCovered
+        type: () => void
+        required: true
+        passing: keyword
+        description: マーカーがパネルに隠れて表示できない場合に呼ぶ関数（パネルを閉じる）
+    returns:
+      type: void
+      description: 無し
+    process: |-
+      1. `ready` でない・`handle` か `locating` が `null`・`locating.docId` が `docId` と異なる場合は、何もしない
+      2. `closing` で、まだ `panelOpen` の場合は、パネルが閉じるのを待つ
+      3. `reloadComments()` の後に `focusComment(locating.id)` を呼ぶ。待つ間に引数が変わるか解除された場合は、呼ばない
+      4. `panelOpen` で、画面の下に重なるパネルの高さ（`<html>` の CSS 変数 `--mantine-bottom-panel-height`）が 0 より大きく、移ったマーカー（`.mdmark-comment-mark[data-focused]`）が隠れている場合（`isMarkCovered`）は、マーカーからフォーカスを外してから `onCovered` を呼び、終える
+      5. それ以外は `onLocated` を呼ぶ
+    unit_tests:
+      - name: test_use_comment_location
+        case: 正常
+        summary: パネルに隠れないマーカーへ移る
+        condition: パネルの高さが 633px で、マーカーの点の要素がマーカー
+        mock: '`handle`（`reloadComments`・`focusComment` を記録する偽物）・`document.elementFromPoint`'
+        expected: '`reloadComments` の後に `focusComment` が 1 回、`onLocated` が 1 回で、`onCovered` を呼ばない'
+      - name: test_use_comment_location_when_covered
+        case: 正常
+        summary: 隠れる場合はパネルを閉じて移り直す
+        condition: マーカーの点の要素がパネルの状態で移り、`onCovered` の後に `closing` を `true`、続けて `panelOpen` を `false` にする
+        mock: '`handle`（`focusComment` でマーカーへフォーカスを移す偽物）・`document.elementFromPoint`'
+        expected: '`onCovered` が 1 回で、呼ばれた時点のフォーカスがマーカーに無い。`closing` のみの間は `focusComment` が 1 回のままで、パネルが閉じた後に 2 回目を呼び、フォーカスがマーカーにあり、`onLocated` が 1 回'
+      - name: test_use_comment_location_when_wide
+        case: 正常
+        summary: 画面の下に重ならないパネルでは閉じない
+        condition: パネルの高さの CSS 変数が `0rem` で、マーカーの点の要素がパネル
+        mock: '`handle`（偽物）・`document.elementFromPoint`'
+        expected: '`onLocated` が 1 回で、`onCovered` を呼ばない'
+      - name: test_use_comment_location_when_other_doc
+        case: 正常
+        summary: 別の文書のコメント
+        condition: '`locating.docId` が `docId` と異なり、続けて `docId` が一致する文書に変わる。`panelOpen` は `false`'
+        mock: '`handle`（偽物）'
+        expected: 一致するまで `focusComment` を呼ばず、一致した後に 1 回呼ぶ
+      - name: test_use_comment_location_when_mark_missing
+        case: 正常
+        summary: マーカーが見つからない
+        condition: '`focusComment` の後に、`data-focused` を持つマーカーが無い'
+        mock: '`handle`（偽物）'
+        expected: '`onLocated` が 1 回で、`onCovered` を呼ばない'
+    callees:
+      - MOD-543-3#functions[isMarkCovered]
+  - name: isMarkCovered
+    title: マーカーが隠れているかの判定
+    kind: 関数
+    container: features/docs/doc-view/hooks/use-comment-location.ts
+    usecase: 文書を参照する
+    role: 判定
+    summary: マーカーのどの行も、全体を表示できていないかを判定する
+    scope: public
+    args:
+      - name: mark
+        type: HTMLElement
+        required: true
+        passing: positional
+        description: コメントのマーカー
+    returns:
+      type: boolean
+      description: どの行も全体を表示できていなければ `true`
+    process: |-
+      1. マーカーの行ごとの矩形（`getClientRects`）を参照する
+      2. 行の左右の中央で、上端と下端から `HIT_TEST_INSET_PX` 内側の 2 点の要素（`document.elementFromPoint`）が、どちらもマーカーかその中の要素なら、その行を表示できていると判定する
+      3. 表示できている行が 1 つも無ければ `true` を返却する
+    unit_tests:
+      - name: test_is_mark_covered
+        case: 正常
+        summary: 表示できている
+        condition: 1 行のマーカーの 2 点の要素がどちらもマーカー
+        mock: '`getClientRects`・`document.elementFromPoint`'
+        expected: '`false`'
+      - name: test_is_mark_covered_when_partly
+        case: 正常
+        summary: 行の下側のみ隠れている
+        condition: 1 行のマーカーで、下端の側の点の要素がパネル
+        mock: '`getClientRects`・`document.elementFromPoint`'
+        expected: '`true`'
+      - name: test_is_mark_covered_when_one_row_visible
+        case: 正常
+        summary: 複数の行のうち 1 行を表示できている
+        condition: 2 行のマーカーで、1 行目の 2 点の要素がマーカーの中の要素、2 行目の点の要素がパネル
+        mock: '`getClientRects`・`document.elementFromPoint`'
+        expected: '`false`'
+refs:
+  - to: SCR-155-1
+    item: elements[コメントの場所]
+    type: requires
+    when: 移動先の表示位置と、パネルを閉じる条件を変える際に、画面設計の補足と突き合わせる。
+  - to: MOD-155-24
+    item: functions[useLocating]
+    type: requires
+    when: 閉じるのを待つ状態の持ち方を変える際に突き合わせる。
+  - to: MOD-427-6
+    type: requires
+    when: 画面の下に重なるパネルの高さと、閉じた後にフォーカスを戻す動作を変える際に確認する。
+  - to: LIB-155-9
+    type: requires
+    when: '`focusComment` のスクロールとフォーカスの動作を確認する際に参照する。'
+notes:
+  フォーカスをマーカーに残す方法: '`SidePanel` の `useFocusReturn` は、閉じる時点のフォーカスが 10ms 後も同じ要素か `<body>` にある場合に、開いたボタンへ戻す。マーカーにフォーカスを残したまま閉じるとボタンへ戻るため、閉じる前に外し、閉じた後に `focusComment` で移し直す。移し直しが先なら閉じる時点と異なる要素になるため戻されず、後ならボタンから移る。共通の `SidePanel` は変更しない。Esc と閉じるボタンで閉じた場合は、今と同じくボタンへ戻る'
+  隠れているかの判定の方法: パネルのほかに、表の留めた見出しの行に隠れる場合も同じ方法で判定するため、座標の比較ではなく、点にある要素で判定する
+  試作での確認: 開発サーバーの画面（Chromium）で、画面幅 8 種類・コメント 5 種類の移動と、修正欄に変更がある場合の `キャンセル`・`破棄` を確認した。動きを減らす設定での確認は、画面幅 4 種類で実施した。結果は PR ドキュメントの画面の計画書に記載している
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `useCommentLocation` | `focusComment`・`locating`・`reloadComments` | `DocBody` の中の `useEffect`（MOD-155-10） | 既存を広げる（処理をフックへ移す）。`DocBody` に分岐を追加すると、本文の描画とコメントの移動の役割が混ざる |
+    | `isMarkCovered`・`HIT_TEST_INSET_PX` | `elementFromPoint`・`getClientRects`・隠れ・`isVisible`・`inViewport` | 単体・結合テストの補助のみ。`useInViewport` は、上に重なる要素を判定しない | 別に新規作成する |
+tags:
+  - name: topic:コメント
+  - name: topic:文書
+  - name: topic:画面
+  - name: topic:スクロール
+  - name: topic:パネル
+  - name: tool:mdmark

@@ -1,0 +1,55 @@
+id: MOD-543-2
+title: 画面 / 文書の画面 / comment-body.module.css
+lead: コメントの本文（comment-body.tsx）のスタイルを受け持ち、comment-body.module.css を修正する際に参照する。
+styles:
+  - name: commentBody
+    title: コメントの本文のスタイル
+    container: features/docs/shared/comments/comment-body.module.css
+    usecase: コメントを溜める
+    role: スタイル
+    summary: '`CommentBody` の部品に付ける CSS Modules のクラス'
+    values:
+      - class_name: body
+        target: mdmark で描く先の `div`
+        value: '`--mdmark-color-bg: transparent; --mdmark-padding: 0; --mdmark-line-height: var(--mantine-line-height-sm); min-width: 0; overflow-wrap: anywhere`'
+        notes: 選択中のコメントの背景を透かす
+      - class_name: body
+        target: '`div` の中の全ての要素と `::before`・`::after`（`:where` で詳細度を `.body` のみにする）'
+        value: '`@layer mantine` の中で `box-sizing: revert`'
+        notes: 本文（doc-body.module.css の `body`）と同じ
+      - class_name: body
+        target: '`div` の中の `ul`・`li ul`'
+        value: '`list-style-type: disc`・`list-style-type: circle`'
+        notes: コメントの一覧の `ul` の入れ子として描かれるため、1 段目の記号に戻す
+      - class_name: body
+        target: '`div` の中の `h1`〜`h6`'
+        value: '`margin: var(--mantine-spacing-xs) 0 rem(4px); padding: 0; border: 0; font-size: var(--mantine-font-size-sm)`'
+        notes: 全ての段階を本文と同じ 14px にし、パネルの見出しより小さくする
+      - class_name: body
+        target: '`div` の中の `p`・`ul`・`ol`・`blockquote`'
+        value: '`margin-block: rem(4px)`'
+      - class_name: body
+        target: '`div` の直下の最初の要素の上と、最後の要素の下'
+        value: '`margin-block-start: 0`・`margin-block-end: 0`'
+        notes: 段落 1 つの本文を、描く前の文字のままの本文と同じ高さにする
+      - class_name: plain
+        target: 文字のままの本文の `div`
+        value: '`font-size: var(--mantine-font-size-sm); line-height: var(--mantine-line-height-sm); white-space: pre-wrap; overflow-wrap: anywhere`'
+        notes: 描いた後と高さが大きく変わらないように、文字の大きさと改行を統一する
+refs:
+  - to: MOD-543-1
+    type: change_together
+    when: クラスを追加する・名前を変える際に、comment-body.tsx の `classes` の参照と突き合わせる。
+  - to: MOD-427-9
+    type: change_together
+    when: '`box-sizing` の指定を変える際に、同じ指定を持つ本文のスタイルも修正する。'
+notes:
+  入力した改行: '改行は mdmark の指定（MOD-543-1 の `config`）で描くため、CSS では扱わない。モックの `white-space: pre-line` と `br` の指定は、mdmark のリリースを取り込む際に削除する'
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:文書
+  - name: topic:画面
+  - name: tool:mdmark
+  - name: topic:コメント

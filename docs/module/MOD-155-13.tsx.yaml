@@ -64,6 +64,18 @@ components:
         type: () => void
         required: true
         description: 差分の帯で比較をやめたとき
+      - name: closing
+        type: boolean
+        required: true
+        description: コメントのパネルが閉じるのを待っているか（`DocBody` へそのまま指定する）
+      - name: commentPanelOpen
+        type: boolean
+        required: true
+        description: コメントのパネルを開いているか（`DocBody` へそのまま指定する）
+      - name: onCovered
+        type: () => void
+        required: true
+        description: コメントのマーカーがパネルに隠れて表示できない場合に呼ぶ関数（`DocBody` へそのまま指定する）
     description: 文書の中身は、文書のヘッダー（タイトルはページのタイトル。無ければ `doc.name`。種類は `active.listed` ならタブ名、そうでなければ `doc.kindTitle` で、null なら出さない）、`doc.diff` とリビジョンの一覧があるときの差分の帯、`doc.conversionError` があれば変換の失敗、無ければ本文の順に出す。編集中（`editMode` がある）は文書のヘッダーに `editing` を指定する
     unit_tests:
       - name: test_doc_main
