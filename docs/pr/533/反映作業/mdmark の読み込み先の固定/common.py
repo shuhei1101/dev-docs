@@ -59,7 +59,7 @@ KEPT_LINES = (
     ),
     # 過去のバージョンで確認した記録
     ("docs/library/LIB-155-9.yaml", "detail: '2026-"),
-    ("docs/library/LIB-155-9.yaml", "が動作する。`npx -y github:shuhei1101/mdmark#v0.16.0`"),
+    ("docs/library/LIB-155-9.yaml", "を例外なしで呼べる。`index` は"),
 )
 # 読み込むファイルの大きさの上限（バイト）。これより大きいファイルは生成物として扱う
 MAX_FILE_BYTES = 2_000_000
@@ -231,10 +231,10 @@ def http_status(url: str) -> tuple[int, bytes]:
     last_error: Exception | None = None
     for attempt in range(RETRY_COUNT):
         try:
-            request = urllib.request.Request(url, headers={"Accept": "application/json"})  # noqa: S310 先頭で https に限る
+            request = urllib.request.Request(url, headers={"Accept": "application/json"})
             with cast(
                 "http.client.HTTPResponse",
-                urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS),  # noqa: S310 先頭で https に限る
+                urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS),
             ) as response:
                 return response.status, response.read()
         except urllib.error.HTTPError as error:

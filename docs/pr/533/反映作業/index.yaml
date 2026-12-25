@@ -27,31 +27,33 @@ mdmark の読み込み先の固定:
   確認方法: '作業ブランチで確認スクリプトを実行し、終了コードが 0 である。位置引数の呼び出しに出る行が docs/mock/refs/56/assets/prompt-doc.js の 1 行のみである'
   状態: todo
 mdmark のプラグインの更新:
-  説明: '端末の Claude Code のプラグイン mdmark のうち、commit が v0.17.2 のタグを含まないスコープのみを claude plugin update で更新する。2026-12-25 の時点の対象は /home/shuhei2441 の project スコープの 1 件（e188c6159e0e）で、user スコープは更新済み。更新は次に起動するセッションから有効になる'
+  説明: '端末の Claude Code のプラグイン mdmark のうち、commit が v0.17.2 のタグを含まないスコープのみを claude plugin update で更新する。2026-12-25 の時点の対象は /home/shuhei2441 の project スコープの 1 件（e188c6159e0e）で、user スコープは更新済み。更新の前に、インストールの記録を ~/.config/dev-docs/bk/ にバックアップする。切り戻しは、更新した行のみを戻す。更新は次に起動するセッションから有効になる'
   タグ: [プラグイン]
   実行者: planner
   時期: マージの後
   回数: 1 回限り
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: mdmark のプラグインの更新/疎通確認.py
+  実行: mdmark のプラグインの更新/実行.py
+  確認: mdmark のプラグインの更新/確認.py
+  切り戻し: mdmark のプラグインの更新/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認の範囲: 目的の全て
   確認方法: 'インストールの記録（~/.claude/plugins/installed_plugins.json）で、プラグイン mdmark の全てのスコープの commit が v0.17.2 のタグを含む'
   状態: skipped
 mdmark の常駐サーバーの再起動:
-  説明: '常駐の MCP サーバー mdmark-mcp の実行中のバージョンが v0.17.2 より前の場合のみ、systemd --user の unit を再起動する。2026-12-25 の応答は v0.17.1+develop.8ba79ec のため、再起動が要る。unit は mdmark の develop を起動するため、再起動で v0.17.2 以降になる。mdmark はモニターの設定 projects[].resident_servers に無く、自動では再起動されない。再起動の後は、AI Monitor の MCP の reconnect_mcp_servers で、動作中のエージェントを再接続する'
+  説明: '常駐の MCP サーバー mdmark-mcp の実行中のバージョンが v0.17.2 より前の場合のみ、systemd --user の unit を再起動する。2026-12-25 の応答は v0.17.1+develop.8ba79ec のため、再起動が要る。unit は mdmark の develop を起動するため、再起動で v0.17.2 以降になる。端末の設定 ~/.config/mdmark/settings.yaml の version は、~/.config/mdmark/bk/ にバックアップしてから、v0.17.2 の CLI の upgrade --settings で v0.17.2 に合わせる。どちらもほかの配布先と共通のため、適用済みかを別々に判定し、適用済みならスキップする。切り戻しは、前のバージョンを起動する unit の上書き ~/.config/systemd/user/mdmark-mcp.service.d/rollback-pr533.conf を追加する。上書きが残る間は、ほかの配布先が再起動しても前のバージョンで起動する。上書きは、実行スクリプトの再実行で削除される。スクリプトの待ちの上限は、gui-support の PR 319 の実測から導いた値を使用する。mdmark はモニターの設定 projects[].resident_servers に無く、自動では再起動されない。再起動の後は、AI Monitor の MCP の reconnect_mcp_servers で、動作中のエージェントを再接続する'
   タグ: [再起動]
   実行者: planner
   時期: マージの後
   回数: 1 回限り
   起動し直す対象: mdmark-mcp
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
-  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
-  確認方法: 'http://127.0.0.1:8782/mcp へ initialize を送信し、応答の serverInfo.version が v0.17.2 以降である'
+  疎通確認: mdmark の常駐サーバーの再起動/疎通確認.py
+  実行: mdmark の常駐サーバーの再起動/実行.py
+  確認: mdmark の常駐サーバーの再起動/確認.py
+  切り戻し: mdmark の常駐サーバーの再起動/切り戻し.py
+  失敗時: 既定の対処を 1 回（待ち受けの時間切れの場合は、疎通確認で取得を済ませてから再実行する）、2 回連続で失敗したら依頼元へ返却する
+  確認の範囲: 目的の全て
+  確認方法: 'http://127.0.0.1:8782/mcp へ initialize を送信し、応答の serverInfo.version が v0.17.2 以降である。unit mdmark-mcp が active で、端末の設定の version が v0.17.2 以上である'
   状態: skipped
