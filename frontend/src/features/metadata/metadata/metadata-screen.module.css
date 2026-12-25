@@ -1,8 +1,26 @@
-/* 画面全体がスクロールするため、表の見出しの行をトップバーの下に留める */
+/* 移動先の行とフォーカスした要素を、画面の下に重なるパネルより上に表示する */
+html:has(.screen) {
+  scroll-padding-bottom: var(--mantine-bottom-panel-height);
+}
+
+/* 画面全体がスクロールするため、表の見出しの行をトップバーの下に留める。下の余白は、末尾の行をパネルより上へスクロールするための余地 */
 .screen {
   --mdmark-sticky-top: var(--mantine-topbar-height);
 
   min-height: 100dvh;
+  padding-bottom: var(--mantine-bottom-panel-height);
+}
+
+/* mdmark の余白（トップバーと見出しの行の高さ）に html の scroll-padding-top が加算されるため、差し引いて見出しの行の下端に合わせる（負の値になる） */
+.screen[data-panel-open] mdmark-table tbody tr[data-key] {
+  @mixin smaller-than $mantine-breakpoint-sm {
+    &,
+    & > :is(td, th) {
+      scroll-margin-block-start: calc(
+        var(--mdmark-sticky-top) + var(--mdmark-table-head-height, 0rem) - var(--mantine-scroll-padding-top)
+      );
+    }
+  }
 }
 
 .main {

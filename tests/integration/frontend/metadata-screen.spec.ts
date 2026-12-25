@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Page, Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
 import { backgroundOf, cursorAt } from "./support/cursor";
@@ -1197,6 +1197,223 @@ test.describe("表の見出しの行の位置", () => {
       await expect.poll(gap).toBeLessThanOrEqual(1);
     });
   }
+});
+
+/** 用語集の表の `用語 {index}` の行 */
+const termRow = (page: Page, index: number) => kindTable(page, "用語集").locator(`tr[data-key="term-${String(index)}"]`);
+
+/** 下から出るパネルが動き終わり、下端が画面の下端に一致するまで待つ */
+const waitPanelOpened = async (page: Page) => {
+  await expect
+    .poll(async () => { const box = await boxOf(panel(page)); return Math.abs(box.y + box.height - viewportOf(page).height); })
+    .toBeLessThanOrEqual(0.5);
+};
+
+/** 用語 80 件の行のうち `deleted` の行を削除し、レビュー中のパネルを開き終わるまで待つ */
+const openDeletedTerms = async (page: Page, deleted: number[]) => {
+  await open(page, { metadata: manyTerms(80) });
+  for (const index of deleted) await page.getByRole("button", { name: `用語 ${String(index)} を削除`, exact: true }).click();
+  await page.getByRole("button", { name: `レビュー中 ${String(deleted.length)} 件` }).click();
+  await waitPanelOpened(page);
+};
+
+/** パネルの変更の行へ移動する。低い画面ではボタンがパネルの見出しに隠れるため、キーで押す */
+const locateTerm = async (page: Page, index: number) => {
+  const button = locateButton(page, `用語集: 用語 ${String(index)}`);
+  await button.press("Enter");
+  await expect(termRow(page, index)).toHaveClass(/is-located/);
+  await expect(button).toBeFocused();
+};
+
+/** トップバーの下に留めた見出しの行の下端と、画面の下に重なるパネルの上端 */
+const visibleRange = async (page: Page) => {
+  const topbar = await boxOf(page.getByRole("banner"));
+  const header = await boxOf(kindTable(page, "用語集").locator("th").first());
+  const { y: bottom } = await boxOf(panel(page));
+  return { top: topbar.y + topbar.height + header.height, bottom };
+};
+
+/** 要素が、見出しの行の下端とパネルの上端の間からはみ出す長さ（収まっていれば 0 以下） */
+const overflowOfRange = async (page: Page, target: Locator) => {
+  const { top, bottom } = await visibleRange(page);
+  const box = await boxOf(target);
+  return Math.max(top - box.y, box.y + box.height - bottom);
+};
+
+const expectInRange = async (page: Page, target: Locator, message?: string) => {
+  await expect.poll(() => overflowOfRange(page, target), message).toBeLessThanOrEqual(1);
+};
+
+/** 行の上端が画面の `y` の位置に来るまでスクロールする */
+const scrollRowTo = async (page: Page, row: Locator, y: number) => {
+  const box = await boxOf(row);
+  await page.evaluate((top) => { window.scrollBy({ top, behavior: "instant" }); }, box.y - y);
+  await expect.poll(async () => Math.abs((await boxOf(row)).y - y)).toBeLessThanOrEqual(1);
+};
+
+const scrollYOf = (page: Page) => page.evaluate(() => window.scrollY);
+
+/** スクロールの処理が終わるまで、描画を 2 回待つ */
+const waitFrames = (page: Page) =>
+  page.evaluate(() => new Promise<void>((resolve) => { requestAnimationFrame(() => { requestAnimationFrame(() => { resolve(); }); }); }));
+
+/** 画面全体のスクロールの下端の余白 */
+const scrollPaddingBottom = (page: Page) =>
+  page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0);
+
+const contentHeight = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight);
+
+test.describe("画面の下に重なるパネルと変更の行へ移動", () => {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 667, height: 375 },
+  ]) {
+    test.describe(`${String(viewport.width)}x${String(viewport.height)}`, () => {
+      test.beforeEach(async ({ page }) => {
+        await page.setViewportSize(viewport);
+      });
+
+      // 中間の行・末尾の行へ下に移動した場合と、中間の行へ上に移動した場合に、行の全体を見出しの行とパネルの間に表示する（正常系）
+      test("locate_row_above_panel", async ({ page }) => {
+        await openDeletedTerms(page, [40, 79]);
+        await page.evaluate(() => { window.scrollTo(0, 0); });
+        for (const index of [40, 79, 40]) {
+          await locateTerm(page, index);
+          await expectInRange(page, termRow(page, index), `用語 ${String(index)}`);
+        }
+      });
+
+      // 移動の前から画面内にありパネルに隠れている行を、パネルより上に表示する（正常系）
+      test("locate_row_hidden_by_panel", async ({ page }) => {
+        // 準備
+        await openDeletedTerms(page, [40]);
+        const row = termRow(page, 40);
+        await scrollRowTo(page, row, viewport.height - (await boxOf(row)).height - 10);
+        expect((await boxOf(row)).y).toBeGreaterThanOrEqual((await visibleRange(page)).bottom);
+        // 実行・検証
+        await locateTerm(page, 40);
+        await expectInRange(page, row);
+      });
+
+      // 見出しの行の直下に全体が表示されている行へ移動しても、スクロールしない（正常系）
+      test("locate_visible_row_without_scroll", async ({ page }) => {
+        // 準備
+        await openDeletedTerms(page, [40]);
+        await scrollRowTo(page, termRow(page, 40), (await visibleRange(page)).top + 2);
+        const before = await scrollYOf(page);
+        // 実行
+        await locateTerm(page, 40);
+        await waitFrames(page);
+        // 検証
+        expect(await scrollYOf(page)).toBe(before);
+      });
+
+      // 見出しの行とパネルの間に収まる高い行は全体を、収まらない行はその間を埋めて表示する（正常系）
+      for (const { name, extra } of [
+        { name: "fits", extra: -20 },
+        { name: "exceeds", extra: 200 },
+      ]) {
+        test(`locate_tall_row_${name}`, async ({ page }) => {
+          // 準備
+          await openDeletedTerms(page, [40]);
+          const { top, bottom } = await visibleRange(page);
+          await page.addStyleTag({ content: `tr[data-key="term-40"] > td { height: ${String(bottom - top + extra)}px; }` });
+          const row = termRow(page, 40);
+          await expect.poll(async () => (await boxOf(row)).height).toBeGreaterThan(bottom - top + extra - 2);
+          await page.evaluate(() => { window.scrollTo(0, 0); });
+          // 実行
+          await locateTerm(page, 40);
+          // 検証
+          if (extra < 0) {
+            await expectInRange(page, row);
+            return;
+          }
+          await expect.poll(async () => (await boxOf(row)).y).toBeLessThanOrEqual(top + 1);
+          await expect.poll(async () => { const box = await boxOf(row); return box.y + box.height; }).toBeGreaterThanOrEqual(bottom - 1);
+        });
+      }
+
+      // 矢印キー・Tab で移ったセルとボタンを、見出しの行とパネルの間に表示する（正常系）
+      test("focus_cell_above_panel", async ({ page }) => {
+        await openDeletedTerms(page, [0]);
+        await termCell(page, 40, 0).focus();
+        await expectInRange(page, page.locator(":focus"), "focus");
+        // 見出しの行の直下から上へ、パネルの直上から下へ移る
+        await scrollRowTo(page, termRow(page, 40), (await visibleRange(page)).top + 2);
+        for (const key of ["ArrowUp", "ArrowUp"]) {
+          await page.keyboard.press(key);
+          await expectInRange(page, page.locator(":focus"), key);
+        }
+        await expect(termCell(page, 38, 0)).toBeFocused();
+        const { bottom } = await visibleRange(page);
+        await scrollRowTo(page, termRow(page, 38), bottom - (await boxOf(termRow(page, 38))).height - 2);
+        for (const key of ["ArrowDown", "ArrowDown", "Tab", "Tab", "Tab"]) {
+          await page.keyboard.press(key);
+          await expectInRange(page, page.locator(":focus"), key);
+        }
+        await expect(page.getByRole("button", { name: "用語 42 を削除", exact: true })).toBeFocused();
+      });
+
+      // 移動した後にパネルの中を Tab で移っても、表の位置を変えない（正常系）
+      test("locate_kept_while_tabbing_in_panel", async ({ page }) => {
+        await openDeletedTerms(page, [40, 79]);
+        await locateTerm(page, 40);
+        await expectInRange(page, termRow(page, 40));
+        const before = await scrollYOf(page);
+        const names = ["用語集: 用語 40 を元に戻す", "用語集: 用語 79 の行へ移動", "用語集: 用語 79 を元に戻す", "差分確認", "コミット"];
+        for (const name of names) {
+          await page.keyboard.press("Tab");
+          await expect(panel(page).getByRole("button", { name, exact: true })).toBeFocused();
+          await waitFrames(page);
+          expect(await scrollYOf(page), name).toBe(before);
+        }
+      });
+    });
+  }
+
+  // パネルを開いたまま画面の高さが変わると、余白をパネルの高さに合わせ、移動先の行をパネルより上に表示する（正常系）
+  test("locate_after_panel_resized", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDeletedTerms(page, [40, 79]);
+    const { height: before } = await boxOf(panel(page));
+    await expect.poll(() => scrollPaddingBottom(page)).toBeCloseTo(before, 0);
+    await page.setViewportSize({ width: 390, height: 1200 });
+    await expect.poll(async () => (await boxOf(panel(page))).height).toBeGreaterThan(before);
+    const { height: after } = await boxOf(panel(page));
+    await expect.poll(() => scrollPaddingBottom(page)).toBeCloseTo(after, 0);
+    await locateTerm(page, 79);
+    await expectInRange(page, termRow(page, 79));
+  });
+
+  // 狭い幅でパネルを開いている間のみ、パネルの高さの分の余白と末尾の余地を確保する（正常系）
+  test("bottom_space_only_while_panel_open", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, { metadata: manyTerms(80) });
+    await expect(termRow(page, 79)).toBeAttached();
+    const closed = await contentHeight(page);
+    expect(await scrollPaddingBottom(page)).toBe(0);
+    await page.getByRole("button", { name: "レビュー中", exact: true }).click();
+    const { height } = await boxOf(panel(page));
+    await expect.poll(() => scrollPaddingBottom(page)).toBeCloseTo(height, 0);
+    await expect.poll(async () => Math.abs((await contentHeight(page)) - closed - height)).toBeLessThanOrEqual(1);
+    await panel(page).getByRole("button", { name: "閉じる" }).click();
+    await expect(panel(page)).toHaveCount(0);
+    await expect.poll(() => scrollPaddingBottom(page)).toBe(0);
+    await expect.poll(() => contentHeight(page)).toBe(closed);
+  });
+
+  // 幅 48rem 以上では、パネルを開いても余白と末尾の余地を確保しない（正常系）
+  test("bottom_space_none_when_wide", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await open(page, { metadata: manyTerms(80) });
+    await expect(termRow(page, 79)).toBeAttached();
+    const closed = await contentHeight(page);
+    await page.getByRole("button", { name: "レビュー中", exact: true }).click();
+    await expect(panel(page)).toHaveAttribute("data-position", "right");
+    await waitFrames(page);
+    expect(await scrollPaddingBottom(page)).toBe(0);
+    expect(await contentHeight(page)).toBe(closed);
+  });
 });
 
 test.describe("狭い幅とアクセシビリティ", () => {

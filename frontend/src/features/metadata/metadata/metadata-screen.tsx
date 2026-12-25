@@ -247,7 +247,7 @@ export const MetadataScreen = ({ source }: Props) => {
   const unreachable = toProjectIndexUnreachable(metadata.error);
 
   return (
-    <div className={classes["screen"]}>
+    <div className={classes["screen"]} data-panel-open={search.panel}>
       <SkipLink />
       <Topbar
         screen="metadata"

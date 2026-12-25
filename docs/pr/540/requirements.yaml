@@ -1,0 +1,25 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 狭い幅で、レビュー中の変更の対象の行を確認する際の表示位置が変わる。編集と直コミットの流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: メタデータを種類ごとの表で参照する流れは変わらない。狭い幅でパネルを開いている間の、画面の末尾の余地の影響を確認する
+    depends_on: []
+docs:
+  - page: docs/library/LIB-155-9.yaml
+    new: false
+    change: focusRow のスクロールの位置の決まり（画面外の行は最も近い端に合わせ、画面内の行ではスクロールしない。スクロールの余白の指定に従う）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T13:59:00.491774+00:00'
+scope_out:
+  - item: 文書の画面の狭い幅で、コメントのパネルが「コメントの場所」の移動先を隠すこと
+    reason: 同じ型の事象だが、要望に含まれず、画面・スクロールの範囲・パネルの高さが異なるため
+    plan: '#541'
+  - item: 狭い幅のレビュー中のパネルの高さの上限（25dvh）の変更
+    reason: 'PR #362 で、表を操作できる高さを残すために決定した値で、行の表示位置の変更で要望を満たせるため'
+    plan: none

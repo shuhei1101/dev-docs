@@ -116,6 +116,12 @@ components:
         condition: 変更の行へ移動した後に、別の種類のタブに切り替えて戻す場合と、その変更を元に戻す場合（それぞれで確認する）
         mock: MSW のハンドラ
         expected: 要素の `rows` に `is-located` の行が無く、移動の結果の `role="status"` が空になる
+      - name: test_metadata_screen_when_panel_open
+        case: 正常
+        summary: パネルを開いている間のみ画面の要素に属性を付ける
+        condition: '`?panel=edits` で開き、続けてパネルを閉じる'
+        mock: MSW のハンドラ
+        expected: 画面の最上位の要素（`metadata-screen.module.css` の `screen`）が、開いている間は `data-panel-open` を持ち、閉じた後は持たない
     notes:
       検索とショートカット: 検索のダイアログ（`SearchDialog`。`source` は URL の配信元、`ref` は指定しない）とショートカットの一覧（`ShortcutDialog` の `screen` が `metadata`）を配置し、トップバーの `onSearchOpen` と `useShortcut("search")`・`useShortcut("help")` で開く。結果を選んだらその文書を文書の画面で開く
       離脱の警告: '`useLeaveGuard` に、配信元の編集中の変更が 1 件以上あるかを指定する。編集中の変更は `sessionStorage` に残るので、`navigation` は指定しない（タブを閉じる・再読み込みだけ警告する）'
@@ -128,6 +134,7 @@ components:
         | `useLocatedEdit`（移動した先の行の状態） | `locate`・移動・`setLocate` | 同じファイルの `MetadataScreen` の中の `useState` | `null` に戻す条件が加わり、複雑さの上限に収めるため、同じファイルのフックに分ける |
         | `LocateStatus`（移動の結果の読み上げ） | `role="status"`・`VisuallyHidden`・`aria-live`・読み上げ | `metadata-table.tsx` の件数の表示（`TableStatus`）・`search-dialog.tsx` の件数・`pending-panel.tsx` の結果の警告（どれも画面に表示する文言） | 読み上げのみの通知は無いため、同じファイルに新規作成する |
       移動の結果の読み上げ: '`LocateStatus` が、`VisuallyHidden` の `role="status"` の要素を常に配置し、`locate` があれば `{変更の label} の行を表示しました` を入れる（変更の `label` は `{種類の title}: {行の名前}`）。中の `span` の `key` を `count` にし、同じ行へ続けて移動した場合も要素を作り直して通知する'
+      パネルに隠れない位置: 画面の最上位の要素に、`panelOpen` が真の間のみ `data-panel-open` を付ける。余白と余地は、`metadata-screen.module.css`（MOD-427-25）が、この属性と、横のパネル（MOD-427-6）が指定する CSS 変数 `--mantine-bottom-panel-height` から決めるため、この部品はパネルの高さを保持しない。`locateEdit` と `focusRow` の呼び出しは変更しない
 refs:
   - to: SCR-155-4
     type: requires

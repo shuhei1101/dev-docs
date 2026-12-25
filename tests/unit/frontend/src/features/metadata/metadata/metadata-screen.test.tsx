@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeEach, expect, test, vi } from "vitest";
 
+import classes from "@/features/metadata/metadata/metadata-screen.module.css";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import {
   PROBLEM_HEADERS,
@@ -372,4 +373,19 @@ test("test_metadata_screen_when_tab_selected", async () => {
     vi.restoreAllMocks();
     Reflect.deleteProperty(HTMLElement.prototype, "scrollBy");
   }
+});
+
+test("test_metadata_screen_when_panel_open", async () => {
+  useMetadata(() => HttpResponse.json(metadataResponse()));
+  renderApp("/sample/_metadata?panel=edits");
+  const panel = await screen.findByRole("dialog", { name: "レビュー中" });
+  const root = document.querySelector(`.${classes["screen"] ?? ""}`);
+
+  expect(root).toHaveAttribute("data-panel-open");
+
+  await userEvent.click(within(panel).getByRole("button", { name: "閉じる" }));
+
+  await waitFor(() => {
+    expect(root).not.toHaveAttribute("data-panel-open");
+  });
 });
