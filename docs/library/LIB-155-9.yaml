@@ -157,3 +157,15 @@ tags:
   - name: topic:見出し
   - name: topic:cli
   - name: topic:バージョン
+issues:
+  - title: 行を押せない表で rows を代入すると、フォーカスが表から外れる
+    summary: セルの値を変えて確定した後と、セル内のボタンで行を変更した後に、フォーカスが `document.body` に移る
+    occurred_on: '2026-12-25'
+    state: 回避策あり
+    description: '`<mdmark-table>` は、`rows` の代入で表の全体を再作成し、フォーカスを元のセル・ボタンに戻さない。値を変えない確定と Esc での取り消しは、`rows` を代入しないため、編集したセルにフォーカスが残る。提供元には [mdmark#1106](https://github.com/shuhei1101/mdmark/issues/1106) で修正を依頼済み。'
+    conditions:
+      - '`features.rowpress` の `enabled` が `false`'
+      - '`rowProcessing` に `app` を指定していない'
+    workarounds:
+      - method: Tab で表まで戻る
+        result: 編集を続けられる。Tab 停止位置は、元のセルではなく、表示している最初の編集できるセルになる
