@@ -3,6 +3,7 @@ import { type Ref, useCallback, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "@/shared/lib/toast";
 
+import { CommentBody } from "@/features/docs/shared/comments/comment-body";
 import {
   buildIssueUrl,
   formatComments,
@@ -302,9 +303,7 @@ export const CommentPanel = ({ open, onOpenChange, github, onLocate, announceLoa
                   onCancel={() => void discardThen(() => { setEditing(null); })}
                 />
               ) : (
-                <Text size="sm" className={classes["body"]}>
-                  {comment.body}
-                </Text>
+                <CommentBody id={comment.id} body={comment.body} />
               ),
               containerOf(comment.id, BODY_SLOT),
               comment.id,
