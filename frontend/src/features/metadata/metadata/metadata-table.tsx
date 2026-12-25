@@ -47,6 +47,7 @@ const NEW_RULE_ID = /^new-(\d+)$/;
 
 const DIRTY_CLASS = "is-dirty";
 const DELETED_CLASS = "is-deleted";
+const LOCATED_CLASS = "is-located";
 
 /** 全ての種類の表で共用する、表の状態のストア */
 const useTableStateStore = createTableStateStore("dev-docs:v2:metadata:table-state");
@@ -118,12 +119,21 @@ const KindNotServed = ({ kind }: { kind: MetadataKind }) => (
 
 /**
  * 絞り込みに一致する行に編集中の変更を重ね、追加の変更の行を続けた `<mdmark-table>` の行。
+ * `locatedId` の行には、移動先の行のクラスを付ける。
  * mdmark の表は文字列の配列の列の編集を始めないため、`list` の列は `, ` でつないだ文字列にする
  */
-const toTableRows = (kind: MetadataKind, edits: PendingEdit[], words: string): MdmarkTableRow[] => {
+const toTableRows = (
+  kind: MetadataKind,
+  edits: PendingEdit[],
+  { words, locatedId }: { words: string; locatedId: string | undefined },
+): MdmarkTableRow[] => {
   const mine = edits.filter((edit) => edit.kind === kind.id);
   const updates = new Map(mine.filter((e) => e.op === "update").map((e) => [e.docId, e]));
   const deletes = new Set(mine.filter((e) => e.op === "delete").map((e) => e.docId));
+  const classNameOf = (id: string, deleted: boolean): { className?: string } => {
+    const names = [...(deleted ? [DELETED_CLASS] : []), ...(id === locatedId ? [LOCATED_CLASS] : [])];
+    return names.length > 0 ? { className: names.join(" ") } : {};
+  };
   const rowOf = (row: MetadataRow): MdmarkTableRow => {
     const pending = updates.get(row.id)?.values ?? {};
     const deleted = deletes.has(row.id);
@@ -138,7 +148,7 @@ const toTableRows = (kind: MetadataKind, edits: PendingEdit[], words: string): M
       key: row.id,
       values,
       editable: row.editable && !deleted,
-      ...(deleted ? { className: DELETED_CLASS } : {}),
+      ...classNameOf(row.id, deleted),
       ...(Object.keys(dirty).length > 0 ? { cellClassNames: dirty } : {}),
     };
   };
@@ -149,7 +159,13 @@ const toTableRows = (kind: MetadataKind, edits: PendingEdit[], words: string): M
       values[column.key] = toText(edit.values[column.key] as CellValue | undefined);
       dirty[column.key] = DIRTY_CLASS;
     }
-    return { key: edit.docId, values, editable: false, cellClassNames: dirty };
+    return {
+      key: edit.docId,
+      values,
+      editable: false,
+      ...classNameOf(edit.docId, false),
+      cellClassNames: dirty,
+    };
   };
   return [
     ...matchRows(kind, words).map(rowOf),
@@ -171,7 +187,7 @@ type Props = {
   query: string;
   /** メタデータの取得の `baseCommit`（変更の追加に指定する） */
   baseCommit: string;
-  /** 移動する先の行の ID。`count` は同じ行へもう一度移動するときに変える回数 */
+  /** 移動した先の行の ID。値がある間は行を輪郭で囲む。`count` は同じ行へもう一度移動する場合に変更する回数 */
   locate: { docId: string; count: number } | null;
 };
 
@@ -239,6 +255,7 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
     () => ({
       columns: {},
       reorder: {},
+      rowpress: { enabled: false },
       ...(kind.canAdd
         ? {
             add:
@@ -262,7 +279,11 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
     [kind.id],
   );
 
-  const rows = useMemo(() => toTableRows(kind, edits, normalize(query.trim())), [kind, edits, query]);
+  const locatedId = locate?.docId;
+  const rows = useMemo(
+    () => toTableRows(kind, edits, { words: normalize(query.trim()), locatedId }),
+    [kind, edits, query, locatedId],
+  );
 
   const commitCell = ({ key, column: columnKey, value }: MdmarkCellEditDetail) => {
     const row = rowById.get(key);
@@ -328,11 +349,23 @@ const ServedTable = ({ source, kind, query, baseCommit, locate }: Props) => {
     },
   );
 
-  // 移動する先の行へは、プロパティを代入した後のマイクロタスクでフォーカスを移す
+  // 移動先の行へは、絞り込みを空にした行を代入した後に、locate の値ごとに 1 回だけスクロールする
+  const scrolled = useRef<Props["locate"]>(null);
   useEffect(() => {
-    if (locate === null) return;
-    queueMicrotask(() => tableRef.current?.focusRow(locate.docId));
-  }, [locate]);
+    if (locate === null || query !== "" || scrolled.current === locate) return;
+    let canceled = false;
+    // mdmark の読み込みが終わるまで focusRow は無く、表は whenDefined の後のマイクロタスクで描かれる
+    void customElements.whenDefined("mdmark-table").then(() => {
+      queueMicrotask(() => {
+        if (canceled) return;
+        scrolled.current = locate;
+        tableRef.current?.focusRow(locate.docId);
+      });
+    });
+    return () => {
+      canceled = true;
+    };
+  }, [locate, query]);
 
   const showsTable = total > 0 || kind.canAdd;
 

@@ -1,4 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,7 +10,14 @@ import {
   mergeMantineTheme,
 } from "@mantine/core";
 
-import { cssVariablesResolver, theme } from "./frontend/src/shared/styles/theme.ts";
+// テーマが import する CSS Modules は Node で読み込めないため、空のモジュールに置き換えてからテーマを読み込む
+registerHooks({
+  load: (url, context, nextLoad) =>
+    url.endsWith(".module.css")
+      ? { format: "module", source: "export default {};", shortCircuit: true }
+      : nextLoad(url, context),
+});
+const { cssVariablesResolver, theme } = await import("./frontend/src/shared/styles/theme.ts");
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 

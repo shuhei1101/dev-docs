@@ -57,6 +57,8 @@ export type MdmarkTableFeatures = {
   columns?: MdmarkFeatureToggle;
   reorder?: MdmarkFeatureToggle;
   add?: MdmarkTableAddFeature;
+  /** `enabled: false` で行を押せない表にする（省くと行を押せる表になる） */
+  rowpress?: MdmarkFeatureToggle;
 };
 
 /** 表の状態（画面は中身を参照せず、`mdmark-table-state` の `detail` を保存して次に描き始めるときに代入する） */

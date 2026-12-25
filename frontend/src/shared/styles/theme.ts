@@ -1,6 +1,7 @@
 import {
   ActionIcon,
   Alert,
+  Badge,
   type CSSVariablesResolver,
   Button,
   Drawer,
@@ -8,10 +9,14 @@ import {
   Menu,
   Modal,
   Popover,
+  Switch,
   Tooltip,
   createTheme,
   rem,
 } from "@mantine/core";
+
+// Node で直接 import する stylelint.config.mjs は @/ の別名を解決しないため、相対パスにする
+import classes from "./theme.module.css";
 
 /** メニュー・ダイアログ・パネルは動きを付けずに出す */
 const NO_TRANSITION = { duration: 0 } as const;
@@ -41,6 +46,7 @@ export const theme = createTheme({
     Alert: Alert.extend({
       styles: { root: { "--mantine-color-anchor": "var(--mantine-color-alert-anchor)" } },
     }),
+    Badge: Badge.extend({ classNames: { root: classes["badge"] } }),
     Button: Button.extend({ defaultProps: { size: "xs", variant: "default" } }),
     ActionIcon: ActionIcon.extend({
       defaultProps: { size: "lg", variant: "subtle", color: "gray" },
@@ -63,6 +69,7 @@ export const theme = createTheme({
       },
     }),
     Popover: Popover.extend({ defaultProps: { transitionProps: NO_TRANSITION, shadow: "md" } }),
+    Switch: Switch.extend({ classNames: { input: classes["switchInput"] } }),
     // アイコンだけのボタンのツールチップはホバーとフォーカスで出す
     Tooltip: Tooltip.extend({
       defaultProps: {
