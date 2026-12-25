@@ -123,9 +123,10 @@ functions:
       type: boolean
       description: どの行も全体を表示できていなければ `true`
     process: |-
-      1. マーカーの行ごとの矩形（`getClientRects`）を参照する
-      2. 行の左右の中央で、上端と下端から `HIT_TEST_INSET_PX` 内側の 2 点の要素（`document.elementFromPoint`）が、どちらもマーカーかその中の要素なら、その行を表示できていると判定する
-      3. 表示できている行が 1 つも無ければ `true` を返却する
+      1. マーカーから親へ順にたどり、`display` の計算値が `inline` で始まらない最初の要素（見出し・段落・項目・セルなど）を、マーカーを含むブロックとする
+      2. マーカーの行ごとの矩形（`getClientRects`）を参照する
+      3. 行の左右の中央で、上端と下端から `HIT_TEST_INSET_PX` 内側の 2 点の要素（`document.elementFromPoint`）が、どちらもブロックかその中の要素なら、その行を表示できていると判定する
+      4. 表示できている行が 1 つも無ければ `true` を返却する
     unit_tests:
       - name: test_is_mark_covered
         case: 正常
@@ -145,6 +146,24 @@ functions:
         condition: 2 行のマーカーで、1 行目の 2 点の要素がマーカーの中の要素、2 行目の点の要素がパネル
         mock: '`getClientRects`・`document.elementFromPoint`'
         expected: '`false`'
+      - name: test_is_mark_covered_when_next_line_overlaps
+        case: 正常
+        summary: 折り返す見出しの次の行が重なる
+        condition: 見出しの 1 行目にあるマーカーで、下端の側の点の要素が、マーカーを含む見出し
+        mock: '`getClientRects`・`document.elementFromPoint`'
+        expected: '`false`'
+      - name: test_is_mark_covered_when_inside_inline_block
+        case: 正常
+        summary: 見出しの中のボタンにあるマーカー
+        condition: '`display` が `inline-block` のボタンの中のマーカーで、下端の側の点の要素が、ボタンを含む見出し'
+        mock: '`getClientRects`・`document.elementFromPoint`'
+        expected: '`false`'
+      - name: test_is_mark_covered_when_sticky_header
+        case: 正常
+        summary: 表の留めた見出しの行に隠れている
+        condition: 表のセルにあるマーカーで、2 点の要素が同じ表の見出しのセル
+        mock: '`getClientRects`・`document.elementFromPoint`'
+        expected: '`true`'
 refs:
   - to: SCR-155-1
     item: elements[コメントの場所]
@@ -162,7 +181,7 @@ refs:
     when: '`focusComment` のスクロールとフォーカスの動作を確認する際に参照する。'
 notes:
   フォーカスをマーカーに残す方法: '`SidePanel` の `useFocusReturn` は、閉じる時点のフォーカスが 10ms 後も同じ要素か `<body>` にある場合に、開いたボタンへ戻す。マーカーにフォーカスを残したまま閉じるとボタンへ戻るため、閉じる前に外し、閉じた後に `focusComment` で移し直す。移し直しが先なら閉じる時点と異なる要素になるため戻されず、後ならボタンから移る。共通の `SidePanel` は変更しない。Esc と閉じるボタンで閉じた場合は、今と同じくボタンへ戻る'
-  隠れているかの判定の方法: パネルのほかに、表の留めた見出しの行に隠れる場合も同じ方法で判定するため、座標の比較ではなく、点にある要素で判定する
+  隠れているかの判定の方法: パネルのほかに、表の留めた見出しの行に隠れる場合も同じ方法で判定するため、座標の比較ではなく、点にある要素で判定する。行の高さがフォントの高さより小さい見出しでは、マーカーの矩形が次の行の文字に重なり、点にある要素が見出しになるため、マーカーではなく、マーカーを含むブロックで比べる。パネルと留めた見出しの行は、ブロックの外にある
   試作での確認: 開発サーバーの画面（Chromium）で、画面幅 8 種類・コメント 5 種類の移動と、修正欄に変更がある場合の `キャンセル`・`破棄` を確認した。動きを減らす設定での確認は、画面幅 4 種類で実施した。結果は PR ドキュメントの画面の計画書に記載している
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
