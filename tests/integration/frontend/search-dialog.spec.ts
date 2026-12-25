@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { mockApi } from "./support/api-mock";
+import { cursorAt } from "./support/cursor";
 import { axeViolations, openStory } from "./support/storybook";
 import { expect, test } from "./support/test";
 
@@ -122,6 +123,15 @@ test.describe("IncludeExcluded", () => {
     await expect(options.filter({ hasText: "検索から除外" })).toHaveCount(1);
     await expect(options.filter({ hasText: "検索から除外" })).toContainText("旧ページング");
     expect(await axeViolations(page)).toEqual([]);
+  });
+
+  // スイッチの文字と、結果の中のバッジの上も、押せるカーソルにする（正常系）
+  test("include_excluded_cursor", async ({ page }) => {
+    await openStory(page, "docs-searchdialog--include-excluded");
+    const excluded = dialog(page).getByRole("option").filter({ hasText: "旧ページング" });
+    await expect(excluded).toBeVisible();
+    expect(await cursorAt(excluded.getByText("検索から除外", { exact: true }))).toBe("pointer");
+    expect(await cursorAt(dialog(page).getByText("配信元の設定で検索から除外した文書も含める", { exact: true }))).toBe("pointer");
   });
 
   // スイッチは Tab で移り、Space で切り替える（正常系）

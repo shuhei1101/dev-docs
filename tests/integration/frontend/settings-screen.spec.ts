@@ -3,6 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
 import type { Handler } from "./support/api-mock";
+import { cursorAt } from "./support/cursor";
 import { CLOSE_OPERATIONS, DISMISS_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
 import { boxOf, viewportOf } from "./support/geometry";
 import {
@@ -11,6 +12,7 @@ import {
   settingsView,
 } from "./support/fixtures";
 import { MDMARK_FILES, columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
+import { SETTINGS_WIDTHS, expectSettingsHiddenWhenClosed } from "./support/table-settings";
 import { expect, test } from "./support/test";
 
 const TOAST = "端末の設定を保存し、配信元を再読み込みしました。";
@@ -249,6 +251,32 @@ test.describe("配信元の一覧", () => {
     await expect(rows.nth(1)).toContainText("zeta");
     await expect(rows.nth(2)).toContainText("alpha");
   });
+
+  // セルの中のリンクとボタンは押せるカーソルにし、動作の無い状態のバッジと余白ではカーソルと面の色を変えない（正常系）
+  test("table_cursor", async ({ page }) => {
+    await open(page, { settings: withSources(settingsSource("sample")) });
+    const cells = page.getByRole("row").nth(1).getByRole("cell");
+    const status = cells.nth(2);
+    const background = () => status.evaluate((cell) => getComputedStyle(cell).backgroundColor);
+    const before = await background();
+    expect(await cursorAt(cells.first().getByRole("link"))).toBe("pointer");
+    expect(await cursorAt(page.getByRole("button", { name: "sample を編集" }))).toBe("pointer");
+    expect(await cursorAt(status.locator(".mantine-Badge-root"))).not.toBe("pointer");
+    expect(await cursorAt(status, { x: -4, y: 4 })).not.toBe("pointer");
+    expect(await background()).toBe(before);
+    await expect(page.locator("tbody tr[tabindex]")).toHaveCount(0);
+  });
+});
+
+test.describe("閉じたテーブル設定のパネル", () => {
+  for (const width of SETTINGS_WIDTHS) {
+    // 開く前と閉じた後のどちらも、パネルを表示しない（正常系）
+    test(`table_settings_hidden_when_closed_${String(width)}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await open(page);
+      await expectSettingsHiddenWhenClosed(page, page.getByRole("main"));
+    });
+  }
 });
 
 test.describe("配信元の一覧の見出しの行の位置", () => {
@@ -527,6 +555,13 @@ test.describe("1 文字のショートカットのスイッチ", () => {
     ).toBeVisible();
   });
 
+  // 見出しと補足の文の上も、押せるカーソルにする（正常系）
+  test("single_key_switch_cursor", async ({ page }) => {
+    await open(page);
+    expect(await cursorAt(page.getByText("1 文字のショートカットを使用する", { exact: true }))).toBe("pointer");
+    expect(await cursorAt(page.getByText("この端末のブラウザに保存します。"))).toBe("pointer");
+  });
+
   // 切り替えでブラウザの localStorage に保存し、`?` を受けなくする（正常系）
   test("single_key_switch_toggle", async ({ page }) => {
     // 準備
@@ -651,6 +686,13 @@ test.describe("配信のスイッチ", () => {
     const group = dialog(page).getByRole("group", { name: "配信", exact: true });
     await expect(group).toBeVisible();
     await expect(group.getByRole("switch", { name: "配信する" })).toBeVisible();
+  });
+
+  // `配信する` の文字の上も、押せるカーソルにする（正常系）
+  test("enabled_switch_cursor", async ({ page }) => {
+    await open(page);
+    await openAdd(page);
+    expect(await cursorAt(dialog(page).getByText("配信する", { exact: true }))).toBe("pointer");
   });
 
   // 追加はオンで、補助文を出す（正常系）
@@ -1220,6 +1262,13 @@ test.describe("範囲の外からの参照の補足", () => {
 });
 
 test.describe("範囲の外からの参照のスイッチ", () => {
+  // `範囲の外から参照できるようにする` の文字の上も、押せるカーソルにする（正常系）
+  test("outside_read_switch_cursor", async ({ page }) => {
+    await open(page);
+    await openAdd(page);
+    expect(await cursorAt(dialog(page).getByText("範囲の外から参照できるようにする", { exact: true }))).toBe("pointer");
+  });
+
   // 見出しに `範囲の外からの参照` を出し、追加はオンで補助文を出す（正常系）
   test("outside_read_switch_when_add", async ({ page }) => {
     await open(page);
