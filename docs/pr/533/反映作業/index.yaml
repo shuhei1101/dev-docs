@@ -1,0 +1,57 @@
+mdmark の読み込み先の固定:
+  説明: 'mdmark の参照を v0.17.2 へ書き換える（配布元: https://github.com/shuhei1101/mdmark/tree/v0.17.2/docs/pr/959/%E5%8F%8D%E6%98%A0%E4%BD%9C%E6%A5%AD/mdmark%20%E3%81%AE%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%81%BF%E5%85%88%E3%81%AE%E5%9B%BA%E5%AE%9A ）。対象のバージョンは、作業フォルダの 追従バージョン.txt に記載した v0.17.2 で固定する。配布元のスクリプトは、バージョンごとの URL を検証するテストと過去の確認の記録も書き換えるため、残すと決めた行（common.py の KEPT_LINES）を書き換えと確認の対象から除くように修正した。書き換えるのは mdmark-version.ini・mdmark.config.yaml・docs/library/LIB-155-9.yaml の 3 ファイルで、Git の作業ツリーの変更のため git restore で戻せる'
+  タグ: [配布先, 読み込み先]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: mdmark の読み込み先の固定/疎通確認.py
+  実行: mdmark の読み込み先の固定/実行.py
+  確認: mdmark の読み込み先の固定/確認.py
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: '作業ブランチで確認スクリプトを実行し、終了コードが 0 である。mdmark-version.ini の 1 行目が v0.17.2 で、別のバージョンを指す mdmark の参照が、残すと決めた行のみである'
+  状態: todo
+公開関数の呼び出しの書き換え:
+  説明: 'mdmark の公開関数を位置引数で呼んでいる箇所が残っていないことを確認する（配布元: https://github.com/shuhei1101/mdmark/tree/v0.17.2/docs/pr/959/%E5%8F%8D%E6%98%A0%E4%BD%9C%E6%A5%AD/%E5%85%AC%E9%96%8B%E9%96%A2%E6%95%B0%E3%81%AE%E5%91%BC%E3%81%B3%E5%87%BA%E3%81%97%E3%81%AE%E6%9B%B8%E3%81%8D%E6%8F%9B%E3%81%88 ）。dry-run の一覧は docs/mock/refs/56/assets/prompt-doc.js の 1 行のみで、この参考モックは位置引数を受け付ける mdmark の commit 580fae8 を読み込むため書き換えない。確認スクリプトは、この行を成功として扱うように修正した。スクリプトは配布元のバージョンを使用しない'
+  タグ: [配布先, 公開関数]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: 公開関数の呼び出しの書き換え/疎通確認.py
+  実行: 公開関数の呼び出しの書き換え/実行.py
+  確認: 公開関数の呼び出しの書き換え/確認.py
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: '作業ブランチで確認スクリプトを実行し、終了コードが 0 である。位置引数の呼び出しに出る行が docs/mock/refs/56/assets/prompt-doc.js の 1 行のみである'
+  状態: todo
+mdmark のプラグインの更新:
+  説明: '端末の Claude Code のプラグイン mdmark のうち、commit が v0.17.2 のタグを含まないスコープのみを claude plugin update で更新する。2026-12-25 の時点の対象は /home/shuhei2441 の project スコープの 1 件（e188c6159e0e）で、user スコープは更新済み。更新は次に起動するセッションから有効になる'
+  タグ: [プラグイン]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: 'インストールの記録（~/.claude/plugins/installed_plugins.json）で、プラグイン mdmark の全てのスコープの commit が v0.17.2 のタグを含む'
+  状態: skipped
+mdmark の常駐サーバーの再起動:
+  説明: '常駐の MCP サーバー mdmark-mcp の実行中のバージョンが v0.17.2 より前の場合のみ、systemd --user の unit を再起動する。2026-12-25 の応答は v0.17.1+develop.8ba79ec のため、再起動が要る。unit は mdmark の develop を起動するため、再起動で v0.17.2 以降になる。mdmark はモニターの設定 projects[].resident_servers に無く、自動では再起動されない。再起動の後は、AI Monitor の MCP の reconnect_mcp_servers で、動作中のエージェントを再接続する'
+  タグ: [再起動]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  起動し直す対象: mdmark-mcp
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: 'http://127.0.0.1:8782/mcp へ initialize を送信し、応答の serverInfo.version が v0.17.2 以降である'
+  状態: skipped
