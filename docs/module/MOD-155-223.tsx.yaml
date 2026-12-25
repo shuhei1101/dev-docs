@@ -192,11 +192,31 @@ components:
         condition: 描く
         mock: mdmark の読み込み（`vi.mock`、解決する偽物）
         expected: '要素の `features` の `rowpress` が `{enabled: false}`'
+      - name: test_metadata_table_when_locate_before_load
+        case: 正常
+        summary: mdmark の読み込みが終わった後に移動する
+        condition: '`customElements.whenDefined` が未解決の状態で `locate` を指定し、続けて解決する'
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`customElements.whenDefined`（解決の時点を制御する spy）
+        expected: 解決する前は `focusRow` を呼ばず、解決した後に `focusRow` が `locate` の行の ID で 1 回
     notes:
       ツールチップ: 行の削除・元に戻すのアイコンだけのボタンは、Mantine の `Tooltip` で読み上げ名と同じ文言を出す
       表の状態のストア: '`createTableStateStore("dev-docs:v2:metadata:table-state")` をモジュールの定数で 1 つ作り、全ての種類の表で共用する'
       読み込みの失敗: '`useMdmarkElement` の `error` がある間は、件数の表示と表の代わりに `MdmarkLoadFailedAlert`（見出し `表を表示できませんでした`）を出す。表を出さない種類（行が無く、追加もできない）では出さず、行が無いことの表示のみにする'
-      行への移動: '`focusRow(locate.docId)` は、`locate` の値ごとに 1 回のみ呼ぶ。呼ぶのは、`query` が空で、プロパティを代入した後のマイクロタスク。移動は絞り込みを空にするが、URL の書き換えは `locate` より後に届くことがある。`rows` を代入すると mdmark が表を再描画し、Tab 停止位置を先頭に戻すため、輪郭のクラスを付けて絞り込みを空にした行を代入した後に呼ぶ。スクロールした `locate` を `ref` に持ち、移動した後に絞り込みを入力して空に戻しても、もう一度スクロールしない'
+      行への移動: '`focusRow(locate.docId)` は、`locate` の値ごとに 1 回のみ呼ぶ。スクロールした `locate` を `ref` に持ち、移動した後に絞り込みを入力して空に戻しても、もう一度スクロールしない。
+
+
+        呼ぶ時点は、次の 2 つを満たした後にする。
+
+
+        | 条件 | 理由 |
+
+        | --- | --- |
+
+        | `query` が空 | 移動は絞り込みを空にするが、URL の書き換えは `locate` より後に届くことがある。`rows` を代入すると mdmark が表を再描画し、Tab 停止位置を先頭に戻すため、輪郭のクラスを付けて絞り込みを空にした行を代入した後に呼ぶ |
+
+        | `customElements.whenDefined("mdmark-table")` が解決し、続くマイクロタスクが始まった | mdmark の読み込みが終わる前は、要素に `focusRow` が無い。読み込みの直後は、`whenDefined` が解決した後のマイクロタスクで表が描かれるため、さらに 1 つ後のマイクロタスクで呼ぶ |
+
+        '
     refs:
       - to: MOD-155-240
         item: functions[useMdmarkElement]
@@ -232,6 +252,7 @@ notes:
     | `TableStatus`（絞り込みで行が無いことの表示と件数の表示） | `role="status"`・`件` | 無い | 新規作成する。ESLint の `complexity` 15 に収めるため、同じファイルに分ける |
     | `toTableRows`・`matchRows`（絞り込みと編集中の変更を重ねた行） | `normalize`・`rows.filter`・絞り込み | 同じファイルの描画の中の処理 | 別に新規作成する。`rows` を `useMemo` するため、描画の外の関数にする |
     | 定数 `ID_TITLE`・`EMPTY_ID_MESSAGE`・`INVALID_ID_MESSAGE`・`DUPLICATE_ID_MESSAGE`・`DIRTY_CLASS`・`DELETED_CLASS`・`ACTIONS_COLUMN` | `ID を入力してください`・`is-dirty`・`actions` | 同じファイルの `idError` の文言（この PR で除く） | 既存の文言を定数に移す |
+    | 定数 `LOCATED_CLASS`（移動先の行のクラス `is-located`） | `is-located`・`is-dirty`・`className`・輪郭・移動先 | 同じファイルの `DIRTY_CLASS`（変更した値のセル）・`DELETED_CLASS`（削除した行） | 別に新規作成する。表す状態が違い、`is-deleted` と同じ行に重ねて付ける |
     | 定数 `RULES_KIND`・`RULE_COLUMN`・`RULE_TITLE`・`EMPTY_RULE_MESSAGE` | `"rules"`・`"rule"`・`規約`・`を入力してください` | `NAME_COLUMNS`（行の名前に使用する列の並び）・`EMPTY_ID_MESSAGE`（ID の文言） | 別に新規作成する。索引の行の追加のみで使用する値で、既存の定数と意味が違う |
     | `nextRuleId`・定数 `NEW_RULE_ID`（索引の追加の変更の `docId`） | `Math.max`・`crypto.randomUUID`・`nextId`・採番・連番 | `toast.tsx`・`comment-store.ts` の `crypto.randomUUID()` | 別に新規作成する。`docId` は表の行のキーと、値が無い場合の変更の名前に出るため、読み取れる連番にする |
     | `validateRule`（規約の入力チェック） | `validateKey`・`trim() === ""`・空白のみ | 同じファイルの `validateKey`（ID の文字の種類と重なりを確認する）・`form.ts` の空の確認（設定画面のスキーマの中） | 別に新規作成する。確認する内容が違い、`validateKey` を広げると種類の分岐が増える |

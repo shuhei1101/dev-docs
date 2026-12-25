@@ -119,7 +119,14 @@ components:
     notes:
       検索とショートカット: 検索のダイアログ（`SearchDialog`。`source` は URL の配信元、`ref` は指定しない）とショートカットの一覧（`ShortcutDialog` の `screen` が `metadata`）を配置し、トップバーの `onSearchOpen` と `useShortcut("search")`・`useShortcut("help")` で開く。結果を選んだらその文書を文書の画面で開く
       離脱の警告: '`useLeaveGuard` に、配信元の編集中の変更が 1 件以上あるかを指定する。編集中の変更は `sessionStorage` に残るので、`navigation` は指定しない（タブを閉じる・再読み込みだけ警告する）'
-      再利用と新規作成の判定: 「検索のダイアログ」「ショートカットの一覧」「useShortcut」で `frontend/src` を探した。文書の画面（`doc-view-screen.tsx`）は画面の中で直接配置していて、再利用できる部品は無い。複雑さの上限（ESLint の `complexity` 15）に収めるため、同じファイルに `MetadataDialogs`（検索のダイアログ・ショートカットの一覧とそれらを開くキー。`helpOpen` を持ち、`searchOpen` はトップバーと共有するので画面から受け取る）と `queryOf`（URL の `q` を無ければ空にする）を新規作成する。`useActiveTabInView`（選んだタブを横スクロールの行の見える位置へ移す）は「scrollIntoView」「scrollBy」「scrollLeft」「data-active」「横スクロール」で `frontend/src` を探した。文書の画面の種類のタブ（`doc-tabs.tsx`）は横スクロールするが選んだタブを移す処理を持たず、再利用できるものは無いため、同じファイルに新規作成する。`useLocatedEdit`（移動した先の行の状態）は「locate」「移動」「setLocate」で `frontend/src` を探し、同じファイルの `MetadataScreen` の中の `useState` が見つかった。`null` に戻す条件が加わり、複雑さの上限に収めるため、同じファイルのフックに分ける。`LocateStatus`（移動の結果の読み上げ）は「role="status"」「VisuallyHidden」「aria-live」「読み上げ」で探した。`metadata-table.tsx` の件数の表示（`TableStatus`）・`search-dialog.tsx` の件数・`pending-panel.tsx` の結果の警告はどれも画面に表示する文言で、読み上げのみの通知は無いため、同じファイルに新規作成する
+      再利用と新規作成の判定: |
+        | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+        | --- | --- | --- | --- |
+        | `MetadataDialogs`（検索のダイアログ・ショートカットの一覧とそれらを開くキー。`helpOpen` を持ち、`searchOpen` はトップバーと共有するので画面から受け取る） | 検索のダイアログ・ショートカットの一覧・`useShortcut` | 文書の画面（`doc-view-screen.tsx`）は画面の中で直接配置していて、再利用できる部品は無い | 複雑さの上限（ESLint の `complexity` 15）に収めるため、同じファイルに新規作成する |
+        | `queryOf`（URL の `q` を無ければ空にする） | 検索のダイアログ・ショートカットの一覧・`useShortcut` | 無い | 複雑さの上限（ESLint の `complexity` 15）に収めるため、同じファイルに新規作成する |
+        | `useActiveTabInView`（選んだタブを横スクロールの行の見える位置へ移す） | `scrollIntoView`・`scrollBy`・`scrollLeft`・`data-active`・横スクロール | 文書の画面の種類のタブ（`doc-tabs.tsx`）は横スクロールするが選んだタブを移す処理を持たない | 再利用できるものは無いため、同じファイルに新規作成する |
+        | `useLocatedEdit`（移動した先の行の状態） | `locate`・移動・`setLocate` | 同じファイルの `MetadataScreen` の中の `useState` | `null` に戻す条件が加わり、複雑さの上限に収めるため、同じファイルのフックに分ける |
+        | `LocateStatus`（移動の結果の読み上げ） | `role="status"`・`VisuallyHidden`・`aria-live`・読み上げ | `metadata-table.tsx` の件数の表示（`TableStatus`）・`search-dialog.tsx` の件数・`pending-panel.tsx` の結果の警告（どれも画面に表示する文言） | 読み上げのみの通知は無いため、同じファイルに新規作成する |
       移動の結果の読み上げ: '`LocateStatus` が、`VisuallyHidden` の `role="status"` の要素を常に配置し、`locate` があれば `{変更の label} の行を表示しました` を入れる（変更の `label` は `{種類の title}: {行の名前}`）。中の `span` の `key` を `count` にし、同じ行へ続けて移動した場合も要素を作り直して通知する'
 refs:
   - to: SCR-155-4
