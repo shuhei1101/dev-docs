@@ -88,8 +88,11 @@ const ValueInput = ({ block, value, onChange, onDone }: { block: EditBlock; valu
     />
   );
 
-/** 表の項目の表の機能（並べ替えは行の順番を変えるため付けない） */
-const ROWS_TABLE_FEATURES: MdmarkTableFeatures = { sort: { enabled: false } };
+/** 表の項目の表の機能（並べ替えは行の順番を変えるため付けない。行を押す操作を持たないため、行を押せない表にする） */
+const ROWS_TABLE_FEATURES: MdmarkTableFeatures = {
+  sort: { enabled: false },
+  rowpress: { enabled: false },
+};
 
 /**
  * 平らなオブジェクトの配列の項目の、セルを直接修正できる表。

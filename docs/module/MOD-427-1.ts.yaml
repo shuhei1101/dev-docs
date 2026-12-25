@@ -16,9 +16,11 @@ constants:
       | `Button` | `size: "xs"`・`variant: "default"` |
       | `ActionIcon` | `size: "lg"`・`variant: "subtle"`・`color: "gray"` |
       | `Alert` | 中のリンクの色（`--mantine-color-anchor`）を `--mantine-color-alert-anchor` にする（`styles` の `root`） |
+      | `Badge` | 押せる要素の中では、親の要素のカーソルにする（`classNames` の `root` に `theme.module.css` の `badge`） |
       | `Menu` | 動きを付けない（`transitionProps` の `duration: 0`）・`shadow: "md"`・`position: "bottom-start"` |
       | `Modal`・`Drawer` | 動きを付けない・閉じるボタンの読み上げ名 `閉じる`・見出しの行の `header` 要素に `role="none"`（中身の `section` が `role="dialog"` を持ち、`header` がトップバーと並ぶ 2 つ目の `banner` になるため） |
       | `Popover` | 動きを付けない・`shadow: "md"` |
+      | `Switch` | 押せる状態の `input` を、押せるカーソルにする（`classNames` の `input` に `theme.module.css` の `switchInput`）。透明な `input` が見出しと補足の文に重なり、Mantine の既定ではカーソルが `default` になるため |
       | `Tooltip` | `withArrow`・`openDelay: 300`・動きを付けない・ホバーとフォーカスで出す（`events` の `hover`・`focus` が `true`、`touch` が `false`） |
       | `Input`（入力欄の部品の全て） | 入力欄の文字を `--mantine-font-size-md`（スマホで入力時に拡大されない 16px）にする（`styles` の `input`） |
     value: 'createTheme({ primaryColor: "blue", primaryShade: 8, defaultRadius: "sm", cursorType: "pointer", fontFamily, fontFamilyMonospace, headings: { fontWeight: "600" }, components })'
@@ -70,6 +72,9 @@ refs:
   - to: MOD-155-5
     type: references
     when: テーマを `MantineProvider` に指定する箇所を確認するとき。
+  - to: MOD-535-1
+    type: change_together
+    when: '`classes` のクラスの参照を変更する際に、theme.module.css のクラスと突き合わせる。'
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
@@ -79,6 +84,7 @@ notes:
     | CSS 変数 `--mantine-color-alert-anchor` | `anchor`・リンクの色・`blue-9`・`Alert` | Mantine の `--mantine-color-anchor`（画面全体のリンクの色）・`--mantine-color-blue-9` | 別に新規作成する。`--mantine-color-anchor` の値を変えるとアラート以外のリンクも変わる。`Alert` の `styles` は明暗ごとの値を持てないため、明暗ごとの値を持つ変数を `cssVariablesResolver` に追加する（規約『Mantine のスタイル』の `theme-01`） |
     | CSS 変数 `--mantine-topbar-height` | `48px`・`rem(48`・`topbar-height`・トップバーの高さ | `topbar.module.css`（MOD-427-35）の `height: rem(48px)` と `side-panel.module.css`（MOD-427-33）の `top: rem(48px)` に同じ値を別々に記載 | 既存を広げる。`cssVariablesResolver` の `variables` に追加し、トップバー・横のパネル・メタデータの画面・設定画面がこの変数を参照する（規約『Mantine のスタイル』の `theme-01`） |
   アラートの中のリンクの色: '`Alert` の背景は淡い色のため、`primaryShade` の濃さのリンクは、ライトで 4.5:1 に届かない（青で 4.07:1、赤で 4.15:1）。ライトのみ 1 段濃い `blue-9` にすると、青で 4.93:1、赤で 5.03:1 になる。ダークは青（5.28:1）と赤（5.08:1）で満たすため、通常のリンクの色のままにする。緑の `Alert` はダークで 4.45:1 になるが、リンクを持たない。緑の `Alert` にリンクを追加する場合は、ダークの値も見直す'
+  CSS Modules の import: '`theme.module.css` は相対パス（`./theme.module.css`）で import する。`stylelint.config.mjs` は、テーマの CSS 変数を書き出すため、このファイルを Node で直接 import し、`@/` の別名を解決できない。Node は CSS も import できないため、`stylelint.config.mjs` は、`node:module` の `registerHooks` の `load` で `.module.css` を、空のオブジェクトを既定の export に持つモジュールに置き換えてから、このファイルを動的に import する'
 tags:
   - name: tool:mantine
   - name: topic:テーマ

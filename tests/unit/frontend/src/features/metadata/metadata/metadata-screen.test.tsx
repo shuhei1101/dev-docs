@@ -22,6 +22,8 @@ vi.mock("@/shared/adapters/mdmark", async (importOriginal) =>
 
 installFakeMdmarkElements();
 
+const LOCATED_MESSAGE = "タグ: n1 の行を表示しました";
+
 const ADDRESS = "http://127.0.0.1:8786";
 
 const useMetadata = (response: () => Response) =>
@@ -69,11 +71,97 @@ test("test_metadata_screen_when_locate", async () => {
 
   renderApp("/sample/_metadata?panel=edits");
 
-  await userEvent.click(await screen.findByRole("button", { name: "タグ: n1 の行へ移動" }));
+  const button = await screen.findByRole("button", { name: "タグ: n1 の行へ移動" });
+  await userEvent.click(button);
 
   expect(screen.getByRole("tab", { name: /タグ/, selected: true })).toBeInTheDocument();
   // Mantine の Tabs は選んでいないタブの中身も描いたまま隠すため、選んだタブの中の表で確かめる
   await waitFor(() => expect(tableElement(screen.getByRole("tabpanel")).focusRow).toHaveBeenCalledWith("n1"));
+  expect(screen.getByText(LOCATED_MESSAGE).closest('[role="status"]')).not.toBeNull();
+  expect(button).toHaveFocus();
+});
+
+/** タグの行の変更を 1 件持ち、レビュー中のパネルから変更の行へ移動した画面を開く */
+const openLocated = async () => {
+  usePendingEditsStore.setState({
+    bySource: {
+      sample: [
+        {
+          key: "tags:n1:update",
+          kind: "tags",
+          op: "update",
+          docId: "n1",
+          docKind: "note",
+          expectedVersion: "v-n1",
+          docPath: "notes/n1.yaml",
+          values: { tags: ["topic:b"] },
+          before: { tags: ["topic:a"] },
+          label: "タグ: n1",
+        },
+      ],
+    },
+  });
+  renderApp("/sample/_metadata?panel=edits");
+  const button = await screen.findByRole("button", { name: "タグ: n1 の行へ移動" });
+  await userEvent.click(button);
+  const table = tableElement(screen.getByRole("tabpanel"));
+  await waitFor(() => {
+    expect(table.focusRow).toHaveBeenCalledTimes(1);
+  });
+  return { button, table };
+};
+
+const locatedRows = (table: ReturnType<typeof tableElement>) =>
+  (table.valueOf("rows") as { className?: string }[]).filter((row) => row.className?.includes("is-located"));
+
+// 同じ行へ続けて移動する（正常系）
+test("test_metadata_screen_when_locate_again", async () => {
+  // 準備
+  useMetadata(() => HttpResponse.json(metadataResponse()));
+  const { button, table } = await openLocated();
+  const first = screen.getByText(LOCATED_MESSAGE);
+
+  // 実行
+  await userEvent.click(button);
+
+  // 検証
+  await waitFor(() => {
+    expect(table.focusRow).toHaveBeenCalledTimes(2);
+  });
+  expect(screen.getByText(LOCATED_MESSAGE)).not.toBe(first);
+});
+
+// 移動先の行の表示を解除する（正常系）
+test.each([
+  [
+    "別の種類のタブに切り替えて戻す",
+    async () => {
+      await userEvent.click(screen.getByRole("tab", { name: /用語集/ }));
+      await userEvent.click(screen.getByRole("tab", { name: /タグ/ }));
+    },
+  ],
+  [
+    "変更を元に戻す",
+    async () => {
+      await userEvent.click(screen.getByRole("button", { name: "タグ: n1 を元に戻す" }));
+    },
+  ],
+])("test_metadata_screen_when_locate_cleared(%s)", async (_, clear) => {
+  // 準備
+  useMetadata(() => HttpResponse.json(metadataResponse()));
+  const { table } = await openLocated();
+  const status = screen.getByText(LOCATED_MESSAGE).closest('[role="status"]');
+  expect(locatedRows(table)).toHaveLength(1);
+
+  // 実行
+  await clear();
+
+  // 検証
+  await waitFor(() => {
+    expect(locatedRows(table)).toHaveLength(0);
+  });
+  expect(status).toBeInTheDocument();
+  expect(status).toBeEmptyDOMElement();
 });
 
 test.each([

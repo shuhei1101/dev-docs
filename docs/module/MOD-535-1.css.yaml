@@ -1,0 +1,41 @@
+id: MOD-535-1
+title: 画面 / 共通 / theme.module.css
+lead: テーマ（theme.ts）が部品の内側の要素に付けるカーソルのスタイルを受け持ち、theme.module.css を修正する際に参照する。
+styles:
+  - name: theme
+    title: テーマの部品のスタイル
+    container: shared/styles/theme.module.css
+    usecase: 共通
+    role: スタイル
+    summary: テーマの `classNames` で部品に付ける CSS Modules のクラス
+    values:
+      - class_name: switchInput:not(:disabled, [data-disabled])
+        target: 押せる状態の `Switch` の `input`
+        value: '`cursor: var(--mantine-cursor-type)`'
+        notes: '`styles` で指定するとインラインになり、`:disabled` を除外できない'
+      - class_name: badge:is(a *, button *, [role="option"] *)
+        target: リンク・ボタン・検索の結果の中の `Badge`
+        value: '`cursor: inherit`'
+        notes: 'Mantine の `Badge` は `cursor: default` を持ち、押せる要素の中でもバッジの上のみカーソルが変わる。押せない場所のバッジは既定のままにする'
+    refs:
+      - to: SCR-155-3
+        item: elements[1 文字のショートカットのスイッチ]
+        type: requires
+        when: スイッチのカーソルを変更する際に、設定画面のスイッチの補足と突き合わせる。
+refs:
+  - to: MOD-427-1
+    type: change_together
+    when: クラスを追加・改名する際に、theme.ts の `classes` の参照と突き合わせる。
+notes:
+  再利用と新規作成の判定: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | クラス `switchInput` | `Switch`・`cursor`・`cursor-type`・スイッチ・カーソル | `settings-screen.module.css`（MOD-427-29）の `switchRoot`・`switchBody`、`source-edit-dialog.module.css`（MOD-427-27）の `switchBody`、`search-dialog.module.css`（MOD-427-24）の `Switch` の `label` のクラス（どれも配置と幅の指定）、`sidebar-resizer.module.css`（MOD-427-18）の `cursor: col-resize` | 別に新規作成する。役割が違う。3 つのファイルの `Switch` で同じ値を使用するため、画面ごとの CSS Modules ではなくテーマの 1 か所で指定する |
+    | クラス `badge` | `Badge`・`cursor`・バッジ | `status-badge.module.css`（MOD-155-44）の折り返しの指定、`search-dialog.module.css`（MOD-427-24）の `noShrink`・`mono`（幅とフォントの指定） | 別に新規作成する。役割が違う。種類のタブと検索の結果で同じ値を使用するため、テーマの 1 か所で指定する |
+tags:
+  - name: topic:css
+  - name: topic:スタイル
+  - name: tool:mantine
+  - name: topic:テーマ
+  - name: topic:部品
+  - name: topic:カーソル

@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Skeleton, Stack, Tabs, Text, TextInput, Title } from "@mantine/core";
+import { Alert, Badge, Button, Skeleton, Stack, Tabs, Text, TextInput, Title, VisuallyHidden } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { CircleAlert } from "lucide-react";
@@ -58,13 +58,36 @@ const FetchFailed = ({ error, onReload }: { error: unknown; onReload: () => void
   );
 };
 
+/** 変更の行へ移動した先の行（`count` は移動の回数） */
+type LocatedEdit = { editKey: string; kind: string; docId: string; label: string; count: number };
+
+/** 移動した先の行の状態。編集中の変更からその変更が無くなると（元に戻す・コミット）解除する */
+const useLocatedEdit = (edits: PendingEdit[]) => {
+  const [located, setLocated] = useState<LocatedEdit | null>(null);
+  if (located !== null && !edits.some((edit) => edit.key === located.editKey)) setLocated(null);
+  const locate = ({ key, kind, docId, label }: PendingEdit) => {
+    setLocated((current) => ({ editKey: key, kind, docId, label, count: (current?.count ?? 0) + 1 }));
+  };
+  const clear = () => {
+    setLocated(null);
+  };
+  return { located, locate, clear };
+};
+
+/** 移動の結果の読み上げ。同じ行へ続けて移動した場合も、要素を作り直して通知する */
+const LocateStatus = ({ located }: { located: LocatedEdit | null }) => (
+  <VisuallyHidden role="status">
+    {located !== null && <span key={located.count}>{`${located.label} の行を表示しました`}</span>}
+  </VisuallyHidden>
+);
+
 type KindTabsProps = {
   source: string;
   data: MetadataResponse;
   tab: string;
   query: string;
   onTabChange: (tab: string) => void;
-  locate: { kind: string; docId: string; count: number } | null;
+  located: LocatedEdit | null;
 };
 
 /** タブがタブの行からはみ出す分（収まっていれば 0） */
@@ -91,7 +114,7 @@ const useActiveTabInView = (tab: string) => {
 };
 
 /** 種類のタブと、選んだ種類の表 */
-const KindTabs = ({ source, data, tab, query, locate, onTabChange }: KindTabsProps) => {
+const KindTabs = ({ source, data, tab, query, located, onTabChange }: KindTabsProps) => {
   const listRef = useActiveTabInView(tab);
   return (
     <Tabs
@@ -122,7 +145,7 @@ const KindTabs = ({ source, data, tab, query, locate, onTabChange }: KindTabsPro
             kind={kind}
             query={query}
             baseCommit={data.baseCommit ?? ""}
-            locate={locate?.kind === kind.id ? locate : null}
+            locate={located?.kind === kind.id && tab === kind.id ? located : null}
           />
         </Tabs.Panel>
       ))}
@@ -185,8 +208,7 @@ export const MetadataScreen = ({ source }: Props) => {
   const [searchOpen, setSearchOpen] = useState(false);
   // 編集中の変更は sessionStorage に残るので、タブを閉じる・再読み込みだけ警告する
   useLeaveGuard(edits.length > 0);
-  // 変更の行へ移動する先（移動のたびに count を増やす）
-  const [locate, setLocate] = useState<{ kind: string; docId: string; count: number } | null>(null);
+  const { located, locate, clear: clearLocated } = useLocatedEdit(edits);
 
   const tab = search.tab ?? metadata.data?.kinds[0]?.id ?? "terms";
   const query = queryOf(search);
@@ -216,7 +238,7 @@ export const MetadataScreen = ({ source }: Props) => {
       return;
     }
     setSearch({ tab: edit.kind, q: undefined });
-    setLocate((current) => ({ kind: edit.kind, docId: edit.docId, count: (current?.count ?? 0) + 1 }));
+    locate(edit);
   };
 
   if (metadata.error instanceof AppError && metadata.error.status === NOT_FOUND) {
@@ -269,11 +291,15 @@ export const MetadataScreen = ({ source }: Props) => {
             data={metadata.data}
             tab={tab}
             query={query}
-            locate={locate}
-            onTabChange={(next) => setSearch({ tab: next })}
+            located={located}
+            onTabChange={(next) => {
+              clearLocated();
+              setSearch({ tab: next });
+            }}
           />
         )}
       </Stack>
+      <LocateStatus located={located} />
       <PendingPanel
         source={source}
         branch={metadata.data?.branch ?? null}

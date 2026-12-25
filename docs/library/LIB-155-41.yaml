@@ -52,7 +52,7 @@ catalogs:
       - name: createTheme
         kind: 関数
         purpose: 色・角丸・文字と部品の既定の props を持つテーマを作る
-        description: '`primaryColor`・`primaryShade`・`defaultRadius`・`cursorType`・`fontFamily`・`fontFamilyMonospace`・`headings` を指定し、`components` に `{部品}.extend({ defaultProps })` で部品の既定を指定する'
+        description: '`primaryColor`・`primaryShade`・`defaultRadius`・`cursorType`・`fontFamily`・`fontFamilyMonospace`・`headings` を指定し、`components` に `{部品}.extend({ defaultProps, classNames })` で部品の既定と、部品の内側の要素に付ける CSS Modules のクラスを指定する'
       - name: CSSVariablesResolver
         kind: 型
         purpose: テーマに無い値・既定から変える値の CSS 変数を、明暗ごとに追加する
@@ -194,6 +194,12 @@ limitations:
   - item: withAsterisk の読み上げ
     content: '`withAsterisk` は `*` を `aria-hidden` で出すのみで、入力欄に必須の属性を付けない'
     notes: 入力部品に `aria-required` を指定する
+  - item: Switch の見出し・補足文でのカーソル
+    content: 透明な `input` が見出しと補足の文に重なり、`cursorType` を `pointer` にしても、文の上のカーソルは `default` になる
+    notes: 'テーマの `Switch.extend` の `classNames` で `input` に CSS Modules のクラスを付け、押せる状態に限り `cursor: var(--mantine-cursor-type)` を指定する。`styles` で指定するとインラインになり、押せない状態を除外できない'
+  - item: 押せる要素に含まれる Badge のカーソル
+    content: '`Badge` は `cursor: default` を持ち、タブ・検索の結果などの押せる要素の中でも、バッジの上のカーソルは `default` になる'
+    notes: 'テーマの `Badge.extend` の `classNames` で `root` に CSS Modules のクラスを付け、押せる要素の中に限り `cursor: inherit` を指定する'
 tags:
   - name: tool:mantine
     main: true
@@ -204,3 +210,4 @@ tags:
   - name: topic:テーマ
   - name: topic:明暗
   - name: topic:通知
+  - name: topic:カーソル

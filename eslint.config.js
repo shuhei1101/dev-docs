@@ -10,6 +10,16 @@ const SRC = "frontend/src";
 /** 余白の style props（Mantine の `m`・`p` の系統と `gap`） */
 const SPACING_PROPS = "/^([mp][tbrlxy]?|[mp][se]|gap|rowGap|columnGap)$/";
 
+/** enum の宣言を止める規則 */
+const ENUM_RESTRICTION = { selector: "TSEnumDeclaration", message: "enum は使用しない" };
+
+/** `cursorType` に `pointer` を指定していないテーマを止める規則 */
+const CURSOR_TYPE_RESTRICTION = {
+  selector:
+    "CallExpression[callee.name='createTheme'] > ObjectExpression:not(:has(> Property[key.name='cursorType'][value.value='pointer']))",
+  message: 'テーマに cursorType: "pointer" を指定する',
+};
+
 /** 値の直書きを止める Mantine のスタイルの規則（余白はテーマのキー、色・大きさは CSS Modules） */
 const MANTINE_STYLE_RESTRICTIONS = [
   {
@@ -129,10 +139,15 @@ export default tseslint.config(
       ],
       "no-restricted-syntax": [
         "error",
-        { selector: "TSEnumDeclaration", message: "enum は使用しない" },
+        ENUM_RESTRICTION,
         ...MANTINE_STYLE_RESTRICTIONS,
       ],
     },
+  },
+  {
+    // テーマは値を直に記載するため、値の直書きの規則の代わりに cursorType を検査する
+    files: [`${SRC}/shared/styles/theme.ts`],
+    rules: { "no-restricted-syntax": ["error", ENUM_RESTRICTION, CURSOR_TYPE_RESTRICTION] },
   },
   {
     // 単体テストは記載方法を変えずに合格させる（func-style は frontend の実装コードにだけ適用する）

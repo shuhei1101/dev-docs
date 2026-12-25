@@ -1,0 +1,78 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 文書を画面で参照し、配信元を追加・削除する流れは変わらない。カーソルと表の行の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 検索のスイッチのカーソルが変わり、閉じたテーブル設定のパネルを隠す指定の出所が変わる。参照の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: 種類ごとの表で、押しても動作の無い行が押せる見た目でなくなる。参照の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: キーボードでの編集の始め方と、変更の行へ移動した後のフォーカスの位置が変わる。シナリオに記載した編集と直コミットの流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: 配信元の一覧の表の行と、配信元のダイアログのスイッチのカーソルが変わる。追加の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-11.yaml
+    impact: run_only
+    detail: 配信元の一覧の表の行と、配信のスイッチのカーソルが変わる。除外の流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/library/LIB-155-2.yaml
+    new: false
+    change: テーマファイル向けの設定（cursorType の検査と enum の禁止）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T09:41:33.528046+00:00'
+  - page: docs/library/LIB-155-41.yaml
+    new: false
+    change: Switch の input のカーソルを、テーマの classNames と CSS Modules で指定することを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T09:41:33.528046+00:00'
+  - page: docs/library/LIB-155-9.yaml
+    new: false
+    change: 表のカスタム要素の features.rowpress の指定、行を押せない表の focusRow・キーボードの動作と、行の代入でフォーカスが外れる不具合を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T09:41:33.528046+00:00'
+  - page: docs/library/LIB-155-42.yaml
+    new: false
+    change: テーマが参照する CSS Modules を、設定ファイルで空のモジュールに置き換えて import することを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T09:41:33.528046+00:00'
+scope_out:
+  - item: createTheme に変数を指定する記載と、引数の無い呼び出しの検知
+    reason: 規約の検査式の対象外で、今の theme.ts は該当しないため
+    plan: none
+  - item: サイドバーの境目のカーソル（col-resize）の変更
+    reason: 幅を変更する操作を表すカーソルで、押す要素ではないため
+    plan: none
+  - item: long-text-title の 390x844 の基準の画像の追加
+    reason: '見出しの高さが画面に収まらず、PR #520 で追加しないと決定しているため'
+    plan: none
+  - item: 狭い幅で、下から出たレビュー中のパネルが、変更の行へ移動した先の行を隠すこと
+    reason: 今のフォーカスを移す動作でも同じで、今回の要望に含まれないため。輪郭はパネルを閉じても残り、閉じると移動先の行を確認できる
+    plan: '#538'
+  - item: コメントの一覧のチェックボックスのカーソル
+    reason: mdmark が描く要素のため、[mdmark#1098](https://github.com/shuhei1101/mdmark/issues/1098) に起票済み
+    plan: none
+  - item: メタデータの画面の表で、値を変えた確定と行の削除の後もフォーカスを保つこと
+    reason: mdmark が表を作り直すことが原因で、[mdmark#1106](https://github.com/shuhei1101/mdmark/issues/1106) の修正を含むバージョンの取り込みが前提のため。取り込み時に、`SCR-155-4` の「行の値」の記載を、確定後も編集したセルへフォーカスを戻す記載へ戻し、結合テストの `grid_edit_enter` にフォーカスの確認を追加し、`LIB-155-9` の `issues` の項目を削除する
+    plan: '#537'
+  - item: 画面設計の、Markdown を含み得る値を表示する要素（`SCR-155-4` の「行の値」など）への `markdown` の記載
+    reason: 規約『Markdown を含み得る値の出し方』（`ui-markdown-value`）の `display-01` が解除されているが、develop からの記載で、今回の要望に含まれないため
+    plan: '#539'

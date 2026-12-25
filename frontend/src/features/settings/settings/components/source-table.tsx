@@ -26,7 +26,13 @@ type Props = {
 
 const TABLE_ID = "sources";
 
-const FEATURES: MdmarkTableFeatures = { count: {}, columns: {}, reorder: {} };
+/** 表の機能（行を押す操作を持たないため、行を押せない表にする） */
+const FEATURES: MdmarkTableFeatures = {
+  count: {},
+  columns: {},
+  reorder: {},
+  rowpress: { enabled: false },
+};
 
 const useTableStateStore = createTableStateStore("dev-docs:v2:settings:source-table-state");
 

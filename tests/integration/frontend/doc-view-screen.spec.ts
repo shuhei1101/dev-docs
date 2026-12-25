@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
+import { backgroundOf, cursorAt } from "./support/cursor";
 import { CLOSE_OPERATIONS, DISMISS_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
 import { boxOf, viewportOf } from "./support/geometry";
 import { columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
@@ -17,6 +18,7 @@ import {
 } from "./support/fixtures";
 import type { SeedComment } from "./support/fixtures";
 import type { AliasItem, DocumentEdit } from "@/shared/api/generated/model";
+import { SETTINGS_WIDTHS, expectSettingsHiddenWhenClosed } from "./support/table-settings";
 import { expect, test } from "./support/test";
 
 type Overrides = Partial<Record<Operation, Handler>>;
@@ -374,6 +376,12 @@ test.describe("種類のタブ", () => {
     await page.getByRole("button", { name: "空" }).click();
     await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
     await expect(page.getByRole("heading", { level: 2, name: "空の文書はありません" })).toBeVisible();
+  });
+
+  // 文書の無いタブも、押せるカーソルにする（正常系）
+  test("tabs_cursor_when_empty", async ({ page }) => {
+    await openDoc(page, "/sample/docs/doc-1", withTabs);
+    expect(await cursorAt(page.getByRole("button", { name: "空" }))).toBe("pointer");
   });
 
   // nav のどのタブにも無い文書では、どのタブも現在地にせず、サイドバーに一番左のタブの文書を並べる（正常系）
@@ -1835,6 +1843,15 @@ test.describe("列の表示のメニュー", () => {
     await tableMenu(page).click();
     await expect(page.getByRole("button", { name: "テーブル設定", exact: true })).toBeVisible();
   });
+
+  for (const width of SETTINGS_WIDTHS) {
+    // 開く前と閉じた後のどちらも、テーブル設定のパネルを表示しない（正常系）
+    test(`table_settings_hidden_when_closed_${String(width)}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await openRendered(page);
+      await expectSettingsHiddenWhenClosed(page, page.getByRole("main"));
+    });
+  }
 
   // 先頭の列は隠せない（正常系）
   test("columns_menu_first_column_locked", async ({ page }) => {
@@ -3307,6 +3324,28 @@ test.describe("項目のブロックとその場の入力欄", () => {
 });
 
 test.describe("表のセルの入力欄", () => {
+  // 入力欄の周囲の余白は、カーソルと面の色を変えず、行にフォーカスを移さない（正常系）
+  test("table_cells_cursor", async ({ page }) => {
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    await page.getByRole("button", { name: "単語の対応表 を編集" }).click();
+    const input = page.getByRole("textbox", { name: "単語の対応表 の 1 行目の replacement" });
+    const cell = page.getByRole("cell").filter({ has: input });
+    const before = await backgroundOf(cell);
+    expect(await cursorAt(input)).toBe("text");
+    expect(await cursorAt(cell, { x: 2, y: 2 })).not.toBe("pointer");
+    expect(await backgroundOf(cell)).toBe(before);
+    await expect(page.locator("mdmark-table tbody tr[tabindex]")).toHaveCount(0);
+  });
+
+  // Tab で、行にフォーカスを移さずに、次の入力欄へ移る（正常系）
+  test("table_cells_tab_order", async ({ page }) => {
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    await page.getByRole("button", { name: "単語の対応表 を編集" }).click();
+    await page.getByRole("textbox", { name: "単語の対応表 の 1 行目の word" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("textbox", { name: "単語の対応表 の 1 行目の replacement" })).toBeFocused();
+  });
+
   // 表の項目は行と列ごとの入力欄で修正し、行の配列を編集中の変更に入れる（正常系）
   test("table_cells", async ({ page }) => {
     const env = await openEditable(page, `${RULE_URL}?edit=fields`);

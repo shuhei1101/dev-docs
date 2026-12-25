@@ -71,7 +71,7 @@ mdmark-comment-list {
   margin-bottom: 0;
 }
 
-/* 種類の表の、変更した値のセルと削除した行 */
+/* 種類の表の、変更した値のセル・削除した行・レビュー中のパネルから移動した先の行 */
 mdmark-table .is-dirty {
   background-color: var(--mantine-primary-color-light);
 }
@@ -81,9 +81,32 @@ mdmark-table .is-deleted {
   opacity: 0.6;
 }
 
-/* 狭い幅の mdmark の display: flex が閉じたテーブル設定のパネルの hidden に勝つためもう一度隠す（shuhei1101/mdmark#841） */
-.mdmark-table-settings[hidden] {
-  display: none;
+/* 移動先の間は、輪郭が薄くならないよう半透明にしない */
+mdmark-table .is-deleted.is-located {
+  opacity: 1;
+}
+
+mdmark-table .is-located {
+  outline: rem(2px) solid var(--mantine-color-anchor);
+  outline-offset: rem(-2px);
+}
+
+/* ピン止めした列のセルは不透明な背景で行の輪郭を隠すため、セルの上に線を描く。下端はセルの下の罫線を含める */
+mdmark-table .is-located > .is-pinned-col::after {
+  position: absolute;
+  inset: 0 0 rem(-1px);
+  border: 0 solid var(--mantine-color-anchor);
+  border-block-width: rem(2px);
+  pointer-events: none;
+  content: "";
+}
+
+mdmark-table .is-located > .is-pinned-col:first-child::after {
+  border-inline-start-width: rem(2px);
+}
+
+mdmark-table .is-located > .is-pinned-col:last-child::after {
+  border-inline-end-width: rem(2px);
 }
 
 /* 表のセルの中身を描く入れ物は、ノードを作らずセルに中身を直に並べる */

@@ -35,7 +35,7 @@ components:
 
       | `rows` | `sources[]` の順。`key` は行の順番（`onEdit`・`onRemove` に指定する値） |
 
-      | `features` | `{count: {}, columns: {}, reorder: {}}`（モジュールの定数） |
+      | `features` | `{count: {}, columns: {}, reorder: {}, rowpress: {enabled: false}}`（モジュールの定数）。行を押す操作を持たないため、行を押せない表にする |
 
       | `state` | 表の状態のストアの `states.sources`。初めて描くときに 1 回だけ代入し、`mdmark-table-state` の後にはもう一度代入しない（無ければ代入しない） |
 
@@ -88,6 +88,12 @@ components:
         condition: mdmark の読み込みが失敗する
         mock: mdmark の読み込み（`vi.mock`、例外を送信する偽物）・ロガー
         expected: '`role="alert"` に `表を表示できませんでした`・原因・`再読み込み` が出て、表の要素が無い'
+      - name: test_source_table_when_rowpress
+        case: 正常
+        summary: 行を押せない表にする
+        condition: 描く
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: '要素の `features` の `rowpress` が `{enabled: false}`'
     notes:
       ツールチップ: 編集・削除のアイコンだけのボタンは、Mantine の `Tooltip` で `{配信元の ID} を編集`・`{配信元の ID} を削除` を出す
       表の状態のストア: '`createTableStateStore("dev-docs:v2:settings:source-table-state")` をモジュールの定数で作る'

@@ -763,9 +763,11 @@ elements:
         mdmark の表のカスタム要素 `<mdmark-table>`（外部ライブラリの設計書『mdmark』）に次を指定する。
         - `columns`: `文書の取得.edit.blocks[].columns` の列（`key` は列のキー、`title` は列の見出し）。全ての列の `render` が、スキーマの型から選んだ入力欄（文字・選択肢・真偽）を返却する。`width` は指定せず、入力欄が収まる幅を列の最小の幅にする
         - `rows`: 編集中の行（無ければ `文書の取得.edit.blocks[].value`）。`key` は行の位置
-        - `features`: `sort` を `enabled: false` で削除する（行の並びは配列の順のまま。`pin`・`resize` は種類 `data` の既定）
+        - `features`: `sort` を `enabled: false` で削除し、行を押す操作を持たないため `rowpress` を `enabled: false` にする（行の並びは配列の順のまま。`pin`・`resize` は種類 `data` の既定）
         表は mdmark の表のカスタム要素で描き、セルの入力欄は列の `render` が返却する。`columns[].editable` は使用せず、入力のたびに画面が編集中の変更に入れる
       読み込み: 本文と同じ mdmark の読み込みを待ってから表を描き、列幅は CSS を適用した表示で決める
+      カーソル: 入力欄の周囲の余白は押しても動作が無いため、ポインターを乗せても、カーソルと面の色を変えない
+      キーボード: 行にはフォーカスを移さず、入力欄を Tab で移る
     retained_state:
       - what: 入力した値（編集中の変更）
         store: session_storage

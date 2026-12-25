@@ -100,9 +100,11 @@ elements:
         mdmark の表のカスタム要素 `<mdmark-table>`（外部ライブラリの設計書『mdmark』）に次を指定する。
         - `columns`: `配信元`（`id`。`pinned: true`、`render` で配信元の ID を返却する）・`設定ファイル`（`config`。`render` で設定ファイルを返却する）・`状態`（`status`。`render` で状態と状態の補足を返却する）・`操作`（`sortable: false`、`render` で編集ボタンと削除ボタンを返却する）の 4 列
         - `rows`: `端末の設定の取得.sources[]`。`key` は行の位置、`values` は `id`・`config`（文字列の配列）・`status`
-        - `features`: `count`・`columns`・`reorder` を追加する（`sort`・`pin`・`resize` は種類 `data` の既定。`filter` は付けない）
+        - `features`: `count`・`columns`・`reorder` を追加し、行を押す操作を持たないため `rowpress` を `enabled: false` にする（`sort`・`pin`・`resize` は種類 `data` の既定。`filter` は付けない）
         - `state`: localStorage の `dev-docs:v2:settings:source-table-state` の値（無ければ指定しない）
       見出しの行: 画面全体と一緒にスクロールするため、スクロールした後も見出しの行をトップバーの下端に留める（mdmark の `--mdmark-sticky-top` にトップバーの高さを指定する）
+      カーソル: セルの中のリンクとボタンは `pointer` にする。押しても動作の無いセルにポインターを乗せても、カーソルと面の色を変えない
+      キーボード: 行にはフォーカスを移さず、セルの中のリンクとボタンを Tab で移る
     narrow:
       action: horizontal_scroll
     table:
@@ -219,6 +221,8 @@ elements:
         key: dev-docs:v1:shared:preferences
         save_on: 切り替えたとき
         restore_on: この端末のブラウザで全ての画面を開いたとき
+    notes:
+      カーソル: 見出しと補足の文の上も押すと切り替わるため、つまみと同じ `pointer` にする
   - name: ショートカットの一覧を開く
     kind: button
     position: 本文 > キーボードのセクション
@@ -305,6 +309,8 @@ elements:
       - what: 切り替えた値
         store: none
         reason: ダイアログを開くたびに追加はオン、編集はその行の値から始める
+    notes:
+      カーソル: '`配信する` の文字の上も押すと切り替わるため、つまみと同じ `pointer` にする'
   - name: 読み取りの範囲の入力欄
     kind: textarea
     position: 配信元のダイアログ
@@ -460,6 +466,8 @@ elements:
       - what: 切り替えた値
         store: none
         reason: ダイアログを開くたびに追加は既定、編集はその行の値から始める
+    notes:
+      カーソル: '`範囲の外から参照できるようにする` の文字の上も押すと切り替わるため、つまみと同じ `pointer` にする'
   - name: 他の変更の表示
     kind: alert
     position: 配信元のダイアログ > タイトルの下
