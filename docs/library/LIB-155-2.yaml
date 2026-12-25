@@ -35,6 +35,12 @@ catalogs:
         kind: 規則
         purpose: Mantine の部品の style props と `style` の直書きを止める
         description: '`.tsx` に次を指定する。余白の style props（`p`・`m`・`gap` など）はテーマのキー（`xs`〜`xl`）に限る。余白と `c` 以外の style props（`fw`・`fz`・`w`・`h`・`bg`・`pos`・`display` など）は使用しない。`c` は `dimmed`・`bright` とテーマの色の名前に限る。`style` に px と 16 進の色を記載しない。同じ規則で `enum` の宣言も止める'
+      - name: no-restricted-syntax（テーマファイル）
+        kind: 規則
+        purpose: '`cursorType` に `pointer` を指定していない `createTheme` を止める'
+        description: テーマファイル向けの設定オブジェクトを、画面のコード全体に適用する設定オブジェクトより後に記載する。同じ規則の指定は後の設定オブジェクトの値に置き換わるため、規約『Mantine のスタイル』の `lint-03` の検査式と、`enum` の宣言の禁止の両方を記載する。値の直書きの禁止は、規約がテーマファイルを除外しているため記載しない
+        verification_state: verified
+        verified_at: '2026-12-25T18:40:00+09:00'
   - name: コマンド
     version: 10.13.0
     entries:
@@ -79,8 +85,8 @@ used_in:
 upstream: eslint/eslint
 verification:
   state: 済
-  date: '2026-12-16'
-  detail: '`npm run lint` で import の向き・react-hooks・jsx-a11y・複雑さが検出され、画面が通ることを確認した。一時の `.tsx` に `p={12}`・`fw={700}`・`style={{ color: "#fff", width: "10px" }}` を記載すると、いずれも `no-restricted-syntax` で検出されることを確認した'
+  date: '2026-12-25'
+  detail: '`npm run lint` で import の向き・react-hooks・jsx-a11y・複雑さが検出され、画面が通ることを確認した。一時の `.tsx` に `p={12}`・`fw={700}`・`style={{ color: "#fff", width: "10px" }}` を記載すると、いずれも `no-restricted-syntax` で検出されることを確認した。テーマファイル向けの設定を一時的に追加し、`cursorType` の削除・`default` への変更・`enum` の宣言がそれぞれ検出され、今のテーマは検出されないことを確認した（2026-12-25）'
 license: MIT（商用利用可）
 official_url: https://eslint.org/
 docs_url: https://eslint.org/docs/latest/use/configure/
@@ -89,3 +95,4 @@ tags:
     main: true
   - name: topic:ライブラリ
   - name: topic:lint
+  - name: topic:テーマ
