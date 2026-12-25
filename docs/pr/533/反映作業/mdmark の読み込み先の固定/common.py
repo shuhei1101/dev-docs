@@ -28,7 +28,7 @@ EXCLUDED_PREFIXES = ("docs/pr/", ".bk/", "bk/")
 EXCLUDED_NAMES = frozenset(
     {"CHANGELOG.md", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "uv.lock", COMPLIANCE_FILE}
 )
-# 別のバージョンを指したまま残す行（パスと行の先頭）
+# 別のバージョンを指したまま残す行（パスと、行が含む文字列。長い値の折り返しの位置は変わるため、行の先頭では比べない）
 _DEVELOP_DIST = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist"
 _NPM_DIST = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@"
 _DOC_VIEW_TESTS = "tests/unit/frontend/src/features/docs/doc-view"
@@ -59,7 +59,7 @@ KEPT_LINES = (
     ),
     # 過去のバージョンで確認した記録
     ("docs/library/LIB-155-9.yaml", "detail: '2026-"),
-    ("docs/library/LIB-155-9.yaml", "を例外なしで呼べる。`index` は"),
+    ("docs/library/LIB-155-9.yaml", "`npx -y github:shuhei1101/mdmark#v0.16.0` の `check"),
 )
 # 読み込むファイルの大きさの上限（バイト）。これより大きいファイルは生成物として扱う
 MAX_FILE_BYTES = 2_000_000
@@ -295,7 +295,7 @@ def has_integrity(text: str) -> bool:
 def is_kept(root: Path, path: Path, line: str) -> bool:
     """別のバージョンを指したまま残すと決めた行かを返却する。"""
     name = path.relative_to(root).as_posix()
-    return any(name == file and line.strip().startswith(head) for file, head in KEPT_LINES)
+    return any(name == file and part in line for file, part in KEPT_LINES)
 
 
 def kept_lines(root: Path) -> list[str]:
