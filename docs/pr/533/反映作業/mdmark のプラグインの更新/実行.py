@@ -5,7 +5,18 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 
-from common import PLUGIN, TAG, backup_installed, entries, label, outdated, run  # noqa: E402
+from common import (  # noqa: E402
+    MARKETPLACE_TIMEOUT,
+    PLUGIN,
+    TAG,
+    UPDATE_TIMEOUT,
+    VERSION_TIMEOUT,
+    backup_installed,
+    entries,
+    label,
+    outdated,
+    run,
+)
 
 
 def main(argv: list[str]) -> int:
@@ -14,7 +25,7 @@ def main(argv: list[str]) -> int:
         print(f"前提確認: failed\n受け付けない引数: {argv}")
         return 1
     try:
-        run("claude", "--version")
+        run("claude", "--version", timeout=VERSION_TIMEOUT)
         rows = entries()
         targets = outdated(rows)
     except RuntimeError as error:
@@ -36,11 +47,27 @@ def main(argv: list[str]) -> int:
     # 適用: 記録のバックアップ → マーケットプレイスの更新 → スコープごとの更新
     try:
         print(f"バックアップ: ok（{backup_installed()}）")
-        run("claude", "plugin", "marketplace", "update", PLUGIN.partition("@")[2])
+        run(
+            "claude",
+            "plugin",
+            "marketplace",
+            "update",
+            PLUGIN.partition("@")[2],
+            timeout=MARKETPLACE_TIMEOUT,
+        )
         for row in targets:
             # プロジェクトスコープの更新は、対象のフォルダで実行する
             folder = Path(row["projectPath"]) if row.get("projectPath") else Path.home()
-            run("claude", "plugin", "update", PLUGIN, "--scope", row["scope"], cwd=folder)
+            run(
+                "claude",
+                "plugin",
+                "update",
+                PLUGIN,
+                "--scope",
+                row["scope"],
+                cwd=folder,
+                timeout=UPDATE_TIMEOUT,
+            )
             print(f"プラグインの更新（{label(row)}）: changed")
     except (OSError, RuntimeError) as error:
         print(f"プラグインの更新: failed\n{error}")

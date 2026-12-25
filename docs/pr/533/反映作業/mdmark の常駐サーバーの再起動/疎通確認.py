@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor  # noqa: E402
 from common import (  # noqa: E402
     FETCH_TIMEOUT_SECONDS,
     PREVIOUS_CLI,
+    PREVIOUS_VERSION,
     TARGET_CLI,
     UNIT,
     UNIT_CLI,
@@ -34,6 +35,15 @@ def fetch(cli: str) -> str:
     return run(["npx", "-y", cli, "--version"], FETCH_TIMEOUT_SECONDS).stdout.strip()
 
 
+def previous() -> str:
+    """切り戻しで起動する CLI を取得し、再起動の前に稼働しているバージョンと一致するかを確認する。"""
+    version = fetch(PREVIOUS_CLI)
+    if version != PREVIOUS_VERSION:
+        message = f"バージョンが {version} です（想定は {PREVIOUS_VERSION}）"
+        raise RuntimeError(message)
+    return version
+
+
 def main() -> int:
     """対象ごとに読み取り、結果の行を出力する。"""
     checks: dict[str, Callable[[], str]] = {
@@ -42,7 +52,7 @@ def main() -> int:
         "常駐サーバー": server_version,
         "v0.17.2 の CLI": lambda: fetch(TARGET_CLI),
         "unit が起動する CLI": lambda: fetch(UNIT_CLI),
-        "前のバージョンの CLI": lambda: fetch(PREVIOUS_CLI),
+        "前のバージョンの CLI": previous,
     }
     failed = False
     # 取得の待ちを重ねないよう、並列で確認する

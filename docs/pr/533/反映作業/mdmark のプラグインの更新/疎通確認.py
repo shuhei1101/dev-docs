@@ -4,7 +4,7 @@ import sys
 
 sys.dont_write_bytecode = True
 
-from common import TAG, entries, github, run  # noqa: E402
+from common import TAG, VERSION_TIMEOUT, entries, github, run  # noqa: E402
 
 
 def main() -> int:
@@ -12,7 +12,7 @@ def main() -> int:
     checks = {
         "プラグインの記録": lambda: f"{len(entries())} 件",
         "mdmark のタグ": lambda: github(f"commits/{TAG}", ".sha"),
-        "claude のコマンド": lambda: run("claude", "--version"),
+        "claude のコマンド": lambda: run("claude", "--version", timeout=VERSION_TIMEOUT),
     }
     failed = False
     for step, check in checks.items():

@@ -25,11 +25,12 @@ BACKUP_NAME = re.compile(r"settings\.yaml\.bak-\d{8}-\d{6}-pr533")
 VERSION_LINE = re.compile(r"^version:[ \t]*(\S+)[ \t]*$", re.M)
 # 切り戻しで前のバージョンを起動する unit の上書き
 ROLLBACK_DROP_IN = Path.home() / f".config/systemd/user/{UNIT}.service.d/rollback-pr533.conf"
-# 再起動の前に稼働しているバージョンと、その配布物の commit
+# 再起動の前に稼働しているバージョンと、その配布物を持つ commit
+# （`+develop.` の後ろの SHA はビルド元の commit で、配布物はその次の commit が持つ）
 # （git の参照で SHA を指定すると全ての履歴を取得するため、tarball で指定する）
 PREVIOUS_VERSION = "v0.17.1+develop.8ba79ec"
 PREVIOUS_CLI = (
-    "https://codeload.github.com/shuhei1101/mdmark/tar.gz/8ba79ec47482ee6235f7af2177d1e180987ef503"
+    "https://codeload.github.com/shuhei1101/mdmark/tar.gz/55bcff348854e9f791eb79f91ff46d4dfafac06a"
 )
 # unit が起動する参照
 UNIT_CLI = "github:shuhei1101/mdmark#develop"
