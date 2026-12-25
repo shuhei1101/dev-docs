@@ -83,7 +83,6 @@ test("test_metadata_screen_when_locate", async () => {
 
 /** タグの行の変更を 1 件持ち、レビュー中のパネルから変更の行へ移動した画面を開く */
 const openLocated = async () => {
-  useMetadata(() => HttpResponse.json(metadataResponse()));
   usePendingEditsStore.setState({
     bySource: {
       sample: [
@@ -106,7 +105,9 @@ const openLocated = async () => {
   const button = await screen.findByRole("button", { name: "タグ: n1 の行へ移動" });
   await userEvent.click(button);
   const table = tableElement(screen.getByRole("tabpanel"));
-  await waitFor(() => expect(table.focusRow).toHaveBeenCalledTimes(1));
+  await waitFor(() => {
+    expect(table.focusRow).toHaveBeenCalledTimes(1);
+  });
   return { button, table };
 };
 
@@ -116,6 +117,7 @@ const locatedRows = (table: ReturnType<typeof tableElement>) =>
 // 同じ行へ続けて移動する（正常系）
 test("test_metadata_screen_when_locate_again", async () => {
   // 準備
+  useMetadata(() => HttpResponse.json(metadataResponse()));
   const { button, table } = await openLocated();
   const first = screen.getByText(LOCATED_MESSAGE);
 
@@ -123,7 +125,9 @@ test("test_metadata_screen_when_locate_again", async () => {
   await userEvent.click(button);
 
   // 検証
-  await waitFor(() => expect(table.focusRow).toHaveBeenCalledTimes(2));
+  await waitFor(() => {
+    expect(table.focusRow).toHaveBeenCalledTimes(2);
+  });
   expect(screen.getByText(LOCATED_MESSAGE)).not.toBe(first);
 });
 
@@ -144,6 +148,7 @@ test.each([
   ],
 ])("test_metadata_screen_when_locate_cleared(%s)", async (_, clear) => {
   // 準備
+  useMetadata(() => HttpResponse.json(metadataResponse()));
   const { table } = await openLocated();
   const status = screen.getByText(LOCATED_MESSAGE).closest('[role="status"]');
   expect(locatedRows(table)).toHaveLength(1);
@@ -152,7 +157,9 @@ test.each([
   await clear();
 
   // 検証
-  await waitFor(() => expect(locatedRows(table)).toHaveLength(0));
+  await waitFor(() => {
+    expect(locatedRows(table)).toHaveLength(0);
+  });
   expect(status).toBeInTheDocument();
   expect(status).toBeEmptyDOMElement();
 });

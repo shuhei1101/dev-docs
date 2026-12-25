@@ -286,7 +286,7 @@ test("test_metadata_table_when_locate_filtered", async () => {
     const [query, setQuery] = useState("あ");
     return (
       <>
-        <button type="button" onClick={() => setQuery((current) => (current === "" ? "あ" : ""))}>
+        <button type="button" onClick={() => { setQuery((current) => (current === "" ? "あ" : "")); }}>
           絞り込みを切り替える
         </button>
         <MetadataTable source="sample" kind={kind} query={query} baseCommit="aaa1111" locate={locate} />
@@ -306,7 +306,9 @@ test("test_metadata_table_when_locate_filtered", async () => {
   expect(table.focusRow).not.toHaveBeenCalled();
 
   await userEvent.click(toggle);
-  await waitFor(() => expect(table.focusRow).toHaveBeenCalledTimes(1));
+  await waitFor(() => {
+    expect(table.focusRow).toHaveBeenCalledTimes(1);
+  });
   expect(table.focusRow).toHaveBeenCalledWith("b");
   expect(rowKeysAtFocus).toEqual([["a", "b"]]);
 
@@ -346,7 +348,9 @@ test.each([
   const table = await drawnTable();
 
   // 検証
-  await waitFor(() => expect(table.focusRow).toHaveBeenCalledWith(docId));
+  await waitFor(() => {
+    expect(table.focusRow).toHaveBeenCalledWith(docId);
+  });
   expect(classNameOf(table, docId)).toBe(className);
 });
 
@@ -363,8 +367,11 @@ test("test_metadata_table_when_rowpress", async () => {
 // mdmark の読み込みが終わった後に移動する（正常系）
 test("test_metadata_table_when_locate_before_load", async () => {
   // 準備
-  const defined = Promise.withResolvers<CustomElementConstructor>();
-  const whenDefined = vi.spyOn(customElements, "whenDefined").mockReturnValue(defined.promise);
+  let define: (element: CustomElementConstructor) => void = () => undefined;
+  const defined = new Promise<CustomElementConstructor>((resolve) => {
+    define = resolve;
+  });
+  const whenDefined = vi.spyOn(customElements, "whenDefined").mockReturnValue(defined);
   try {
     renderTable(termsWith([termRow("a", "あ"), termRow("b", "い")]), "", { docId: "b", count: 1 });
     const table = await drawnTable();
@@ -372,10 +379,12 @@ test("test_metadata_table_when_locate_before_load", async () => {
     expect(table.focusRow).not.toHaveBeenCalled();
 
     // 実行
-    defined.resolve(HTMLElement);
+    define(HTMLElement);
 
     // 検証
-    await waitFor(() => expect(table.focusRow).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(table.focusRow).toHaveBeenCalledTimes(1);
+    });
     expect(table.focusRow).toHaveBeenCalledWith("b");
   } finally {
     whenDefined.mockRestore();
