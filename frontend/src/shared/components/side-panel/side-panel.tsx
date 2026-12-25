@@ -1,6 +1,6 @@
 import { Drawer, useMantineTheme } from "@mantine/core";
 import { useFocusReturn, useMediaQuery, useWindowEvent } from "@mantine/hooks";
-import { type ReactNode, type RefObject, useCallback, useId, useRef } from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useId, useRef, useState } from "react";
 
 import classes from "@/shared/components/side-panel/side-panel.module.css";
 
@@ -23,6 +23,27 @@ type Props = {
   /** 開いたときにフォーカスを移す要素 */
   initialFocus?: RefObject<HTMLElement | null>;
   children: ReactNode;
+};
+
+/** 画面の下に重なるパネルの高さの CSS 変数（既定の値はテーマが持つ） */
+const BOTTOM_PANEL_HEIGHT = "--mantine-bottom-panel-height";
+
+/** 画面の下に重なっているパネルの実際の高さを、`<html>` の CSS 変数に指定する。重なっていなければ（null）指定しない */
+const useBottomPanelHeight = (panel: HTMLElement | null) => {
+  useEffect(() => {
+    if (panel === null) return;
+    const { style } = document.documentElement;
+    const update = () => {
+      style.setProperty(BOTTOM_PANEL_HEIGHT, `${String(panel.getBoundingClientRect().height)}px`);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(panel, { box: "border-box" });
+    return () => {
+      observer.disconnect();
+      style.removeProperty(BOTTOM_PANEL_HEIGHT);
+    };
+  }, [panel]);
 };
 
 /**
@@ -51,12 +72,15 @@ export const SidePanel = ({
   const returnFocus = useFocusReturn({ opened });
   // パネル以外のダイアログの中で押した Esc はそのダイアログだけが閉じるため、パネルは閉じない
   const contentRef = useRef<HTMLDivElement>(null);
+  const [content, setContent] = useState<HTMLDivElement | null>(null);
+  useBottomPanelHeight(opened && narrow ? content : null);
   // Mantine は見出しを描いた後の副作用で aria-labelledby を付けるため、パネルの要素が付いた時点で見出しを名前に指す
   const panelId = useId();
   const titleId = `${panelId}-title`;
   const attachContent = useCallback(
     (node: HTMLDivElement | null) => {
       contentRef.current = node;
+      setContent(node);
       node?.setAttribute("aria-labelledby", titleId);
     },
     [titleId],

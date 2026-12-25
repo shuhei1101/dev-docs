@@ -86,8 +86,14 @@ export const theme = createTheme({
 
 /** 補足の文字（dimmed）を、背景と 4.5:1 の差を持つ濃さにする（Mantine の既定は足りない） */
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
-  // トップバーの高さ。トップバーと、その下に留める要素（表の見出しの行・サイドパネル）が参照する
-  variables: { "--mantine-topbar-height": rem(48) },
+  variables: {
+    // トップバーの高さ。トップバーと、その下に留める要素（表の見出しの行・サイドパネル）が参照する
+    "--mantine-topbar-height": rem(48),
+    // 画面全体のスクロールの上端の余白
+    "--mantine-scroll-padding-top": rem(96),
+    // 画面の下に重なるパネルの高さ。狭い幅で横のパネルを開いている間は、パネルが実際の高さに上書きする
+    "--mantine-bottom-panel-height": rem(0),
+  },
   light: {
     "--mantine-color-dimmed": "var(--mantine-color-gray-7)",
     "--mantine-color-alert-anchor": "var(--mantine-color-blue-9)",
