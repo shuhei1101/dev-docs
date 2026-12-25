@@ -7,9 +7,14 @@
   min-width: 0;
   overflow-wrap: anywhere;
 
-  /* 入力した改行の位置で改行する。中に段落か箇条書きを持つ項目は、要素の間の改行を空行にしない */
-  & :where(p, li:not(:has(> :is(p, ul, ol)))) {
+  /* 入力した改行の位置で改行する。項目は、行内の要素のみを持つ場合に限る（要素の間の改行を空行にしない） */
+  & :where(p, li:not(:has(> :not(a, b, br, code, del, em, i, img, ins, kbd, mark, s, span, strong, sub, sup)))) {
     white-space: pre-line;
+
+    /* 強制改行は br の後ろにも改行の文字を持つため、改行を 1 回にする */
+    & br {
+      display: none;
+    }
   }
 
   /* 一覧の ul の入れ子として描かれるため、1 段目の記号を戻す */

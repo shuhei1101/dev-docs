@@ -1,5 +1,5 @@
 import { useInViewport } from "@mantine/hooks";
-import { useEffect, useRef, useState } from "react";
+import { type Ref, useEffect, useRef, useState } from "react";
 
 import { type MdmarkCommentStore, useMdmark } from "@/features/docs/doc-view/hooks/use-mdmark";
 import classes from "@/features/docs/shared/comments/comment-body.module.css";
@@ -19,9 +19,15 @@ const CONFIG = {
 
 type CommentBodyProps = { id: string; body: string };
 
+const PlainBody = ({ body, ref }: { body: string; ref?: Ref<HTMLDivElement> }) => (
+  <div ref={ref} className={classes["plain"]}>
+    {body}
+  </div>
+);
+
 const DrawnBody = ({ id, body }: CommentBodyProps) => {
   const ref = useRef<HTMLDivElement>(null);
-  const { ready } = useMdmark(ref, {
+  const { ready, error } = useMdmark(ref, {
     markdown: body,
     docId: `comment:${id}`,
     commentStore: NO_COMMENTS,
@@ -38,7 +44,13 @@ const DrawnBody = ({ id, body }: CommentBodyProps) => {
     }
   }, [ready, body]);
 
-  return <div ref={ref} className={classes["body"]} />;
+  // 描けなかった本文は文字のまま出す。描く先の要素は、読み込みの失敗が解消したときに描けるように残す
+  return (
+    <>
+      {error !== null && <PlainBody body={body} />}
+      <div ref={ref} className={classes["body"]} />
+    </>
+  );
 };
 
 /** コメントの本文を Markdown として描く。件数が多くても一覧の表示を待たせないよう、画面に入ったコメントから描き、それまでは文字のまま出す */
@@ -49,8 +61,6 @@ export const CommentBody = ({ id, body }: CommentBodyProps) => {
   return seen ? (
     <DrawnBody id={id} body={body} />
   ) : (
-    <div ref={ref} className={classes["plain"]}>
-      {body}
-    </div>
+    <PlainBody ref={ref} body={body} />
   );
 };

@@ -321,6 +321,9 @@ export const CommentPanelNarrow: Story = {
 const MARKDOWN_BODIES = [
   "この段落は**結論**を先に記載してください。\n理由は次の行に続けます。",
   "短いコメント",
+  "行末の空白 2 つで  \n改行する",
+  "行末の記号で\\\n改行する",
+  "- 項目の途中で  \n  改行する\n- 引用を持つ項目\n  > 引用した文",
   "## 修正の案\n\n- `scroll-padding-bottom` を指定する\n- 末尾に余地を追加する\n  - 低い画面でも確認する\n\n1. 設計書を修正する\n2. 実装を修正する",
   "> 画面の高さの 75% 以内にする\n\n[CSS の仕様](https://developer.mozilla.org/ja/docs/Web/CSS/scroll-padding-bottom)と合わせて確認してください。",
   "```css\n.scroll { scroll-padding-bottom: var(--mantine-bottom-panel-height); overflow-y: auto; }\n```",
