@@ -1,4 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { MetadataTable } from "@/features/metadata/metadata/metadata-table";
@@ -62,6 +64,13 @@ const drawnTable = async () => {
   await waitFor(() => expect(tableElement().countOf("rows")).toBeGreaterThan(0));
   return tableElement();
 };
+
+/** 最後に代入した `rows` の、行の `className` */
+const classNameOf = (table: ReturnType<typeof tableElement>, key: string) =>
+  (table.valueOf("rows") as TableRow[]).find((row) => row.key === key)?.className;
+
+/** 予約済みのマイクロタスクを全て実行する */
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
 const editsOf = () => usePendingEditsStore.getState().bySource["sample"] ?? [];
 
@@ -264,6 +273,113 @@ test("test_metadata_table_when_locate", async () => {
 
   await waitFor(() => expect(table.focusRow).toHaveBeenCalledTimes(1));
   expect(table.focusRow).toHaveBeenCalledWith("b");
+  expect(classNameOf(table, "b")).toBe("is-located");
+  expect(classNameOf(table, "a")).toBeUndefined();
+});
+
+// 絞り込みを空にした後に 1 回のみ移動する（正常系）
+test("test_metadata_table_when_locate_filtered", async () => {
+  // 準備
+  const kind = termsWith([termRow("a", "あ"), termRow("b", "い")]);
+  const locate = { docId: "b", count: 1 };
+  const Parent = () => {
+    const [query, setQuery] = useState("あ");
+    return (
+      <>
+        <button type="button" onClick={() => setQuery((current) => (current === "" ? "あ" : ""))}>
+          絞り込みを切り替える
+        </button>
+        <MetadataTable source="sample" kind={kind} query={query} baseCommit="aaa1111" locate={locate} />
+      </>
+    );
+  };
+  renderInRouter(<Parent />);
+  const table = await drawnTable();
+  const rowKeysAtFocus: string[][] = [];
+  table.focusRow.mockImplementation(() => {
+    rowKeysAtFocus.push((table.valueOf("rows") as TableRow[]).map((row) => row.key));
+  });
+  const toggle = screen.getByRole("button", { name: "絞り込みを切り替える" });
+  await settle();
+
+  // 実行・検証
+  expect(table.focusRow).not.toHaveBeenCalled();
+
+  await userEvent.click(toggle);
+  await waitFor(() => expect(table.focusRow).toHaveBeenCalledTimes(1));
+  expect(table.focusRow).toHaveBeenCalledWith("b");
+  expect(rowKeysAtFocus).toEqual([["a", "b"]]);
+
+  await userEvent.click(toggle);
+  expect(table.valueOf("rows")).toHaveLength(1);
+  await userEvent.click(toggle);
+  expect(table.valueOf("rows")).toHaveLength(2);
+  await settle();
+  expect(table.focusRow).toHaveBeenCalledTimes(1);
+});
+
+// 削除した行と追加の行へ移動する（正常系）
+test.each([
+  ["b", "delete", "is-deleted is-located"],
+  ["new-term", "add", "is-located"],
+] as const)("test_metadata_table_when_locate_pending_rows(%s)", async (docId, op, className) => {
+  // 準備
+  usePendingEditsStore.getState().upsert(
+    "sample",
+    {
+      key: `terms:${docId}:${op}`,
+      kind: "terms",
+      op,
+      docId,
+      docKind: "terms",
+      expectedVersion: null,
+      docPath: null,
+      values: {},
+      before: {},
+      label: `用語集: ${docId}`,
+    },
+    "aaa1111",
+  );
+
+  // 実行
+  renderTable(termsWith([termRow("a", "あ"), termRow("b", "い")]), "", { docId, count: 1 });
+  const table = await drawnTable();
+
+  // 検証
+  await waitFor(() => expect(table.focusRow).toHaveBeenCalledWith(docId));
+  expect(classNameOf(table, docId)).toBe(className);
+});
+
+// 行を押せない表にする（正常系）
+test("test_metadata_table_when_rowpress", async () => {
+  // 準備・実行
+  renderTable(kindOf("terms"));
+  const table = await drawnTable();
+
+  // 検証
+  expect(table.valueOf("features")).toMatchObject({ rowpress: { enabled: false } });
+});
+
+// mdmark の読み込みが終わった後に移動する（正常系）
+test("test_metadata_table_when_locate_before_load", async () => {
+  // 準備
+  const defined = Promise.withResolvers<CustomElementConstructor>();
+  const whenDefined = vi.spyOn(customElements, "whenDefined").mockReturnValue(defined.promise);
+  try {
+    renderTable(termsWith([termRow("a", "あ"), termRow("b", "い")]), "", { docId: "b", count: 1 });
+    const table = await drawnTable();
+    await settle();
+    expect(table.focusRow).not.toHaveBeenCalled();
+
+    // 実行
+    defined.resolve(HTMLElement);
+
+    // 検証
+    await waitFor(() => expect(table.focusRow).toHaveBeenCalledTimes(1));
+    expect(table.focusRow).toHaveBeenCalledWith("b");
+  } finally {
+    whenDefined.mockRestore();
+  }
 });
 
 test("test_metadata_table_when_state", async () => {

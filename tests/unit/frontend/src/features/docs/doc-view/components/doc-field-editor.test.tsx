@@ -102,6 +102,7 @@ test("test_doc_field_editor_when_table", async () => {
   ]);
   const table = tableElement();
   expect(table.valueOf("features")).not.toHaveProperty("add");
+  expect(table.valueOf("features")).toMatchObject({ rowpress: { enabled: false } });
   expect(table.countOf("rows")).toBe(1);
 });
 

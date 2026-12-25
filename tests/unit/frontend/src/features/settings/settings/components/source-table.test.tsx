@@ -113,6 +113,16 @@ test("test_source_table_when_rerendered", async () => {
   expect(table.countOf("features")).toBe(1);
 });
 
+// 行を押せない表にする（正常系）
+test("test_source_table_when_rowpress", async () => {
+  // 準備・実行
+  renderInRouter(<SourceTable sources={sources as never} onEdit={vi.fn()} onRemove={vi.fn()} />, "/_settings");
+  const table = await drawnTable();
+
+  // 検証
+  expect(table.valueOf("features")).toMatchObject({ rowpress: { enabled: false } });
+});
+
 test("test_source_table_when_load_failed", async () => {
   const { message } = failMdmarkLoad();
   renderInRouter(<SourceTable sources={sources as never} onEdit={vi.fn()} onRemove={vi.fn()} />, "/_settings");
