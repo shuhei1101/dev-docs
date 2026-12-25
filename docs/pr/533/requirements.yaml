@@ -1,0 +1,62 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 文書を画面で参照し、コメントを扱う流れは変わらない。mdmark の更新の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 横にはみ出す表で、表のメニューのボタンが見出しに重ならない位置へ移る。参照の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: 同じ行に複数のコメントがある場合の箇所の数が、ツールチップのみに出る。コメントを追加・修正する流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: 種類ごとの表の、メニューのボタンの配置とフォーカスの輪郭の色が変わる。参照の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 編集中のセルの枠線の色と、変更の行へ移動した際のスクロールの位置が変わる。編集と直コミットの流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: 設定画面の配信元の一覧の表の、メニューのボタンの配置とフォーカスの輪郭の色が変わる。追加の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-11.yaml
+    impact: run_only
+    detail: 設定画面の配信元の一覧の表の影響を確認する。除外の流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/library/LIB-155-9.yaml
+    new: false
+    change: バージョンを v0.17.2 に更新し、--mdmark-color-accent の指定の記載を削除して、表のメニューのボタンの配置などの変更の確認結果を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T03:50:09.754445+00:00'
+scope_out:
+  - item: 行を押せない表にする指定（features.rowpress）の適用
+    reason: v0.17.2 への更新が前提の後続の作業で、自作の部品のカーソルの確認と合わせて実施するため
+    plan: '#531'
+  - item: 横スクロールバーが写るため保留した基準の画像 19 枚の更新と、2 枚の追加
+    reason: 対象の画像と撮影の操作を定めた Issue があり、v0.17.2 の取り込み後に着手するため
+    plan: '#522'
+  - item: 表を要素の高さに収める指定（fill）の使用
+    reason: 省略でき、既定の動作は変わらない。要望にも含まれないため
+    plan: none
+  - item: テストの入力値に残る v0.17.0 の書き換え
+    reason: tests/unit/scripts/test_restart_resident.py の値は一時リポジトリのファイルの内容で、使用中のバージョンを指していない。書き換えても検証する内容が変わらないため
+    plan: none
+  - item: commit で固定した参考モックの mdmark の参照と、位置引数の mount の呼び出しの書き換え
+    reason: 位置引数を受け付ける mdmark の commit 580fae8 を読み込むモックで、書き換えると動作しなくなるため
+    plan: none
+  - item: 閉じたテーブル設定のパネルを隠す回避策（.mdmark-table-settings[hidden]）の削除
+    reason: MOD-155-50 に記載した削除の条件（mdmark の Issue 841 の修正）を満たしているが、以前のバージョンから残っているもので、v0.17.2 への追従の要望に含まれないため
+    plan: '#534'

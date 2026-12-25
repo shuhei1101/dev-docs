@@ -1,0 +1,31 @@
+==> 置き換えた箇所
+ホームフォルダ -> 複製のフォルダ（環境変数 HOME。端末の設定・バックアップの配置先・unit の上書きを含む。npm のキャッシュは本物を使用する）
+MCP の待ち受け 127.0.0.1:8782 -> 複製の設定と状態のフォルダを使用する本物の mdmark の常駐 127.0.0.1:18782
+systemctl --user restart -> 複製の常駐を停止し、unit の ExecStart（上書きがあれば上書きの ExecStart）のコマンドで起動する処理
+npx の upgrade --settings -> 置き換えない（複製の設定を書き換える）
+==> 複製に加えた別の作業のバックアップ
+settings.yaml.bak-20990101-000000-pr999（version: v9.9.9）
+==> 実行
+前提確認: ok
+バックアップ: ok（{複製}/.config/mdmark/bk/settings.yaml.bak-20261225-130239-pr533）
+端末の設定の更新: changed（v0.17.1 → v0.17.2）
+常駐サーバーの再起動: changed（v0.17.1+develop.8ba79ec → v0.17.2+develop.d828f68）
+終了コード: 0
+==> 確認
+端末の設定の version: ok（v0.17.2）
+unit mdmark-mcp: ok（active）
+常駐サーバーのバージョン: ok（v0.17.2+develop.d828f68）
+終了コード: 0
+==> 切り戻し
+端末の設定の書き戻し: changed（v0.17.2 → v0.17.1。{複製}/.config/mdmark/bk/settings.yaml.bak-20261225-130239-pr533）
+前のバージョンの起動: changed（v0.17.1+develop.8ba79ec）
+終了コード: 0
+==> 切り戻しの後の比較
+変更前の内容との一致: ok
+==> 切り戻しの後の再実行
+前提確認: ok
+バックアップ: ok（{複製}/.config/mdmark/bk/settings.yaml.bak-20261225-130300-pr533）
+端末の設定の更新: changed（v0.17.1 → v0.17.2）
+常駐サーバーの再起動: changed（v0.17.1+develop.8ba79ec → v0.17.2+develop.d828f68）
+終了コード: 0
+unit の上書き: 削除された
