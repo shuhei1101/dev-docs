@@ -1202,12 +1202,19 @@ test.describe("表の見出しの行の位置", () => {
 /** 用語集の表の `用語 {index}` の行 */
 const termRow = (page: Page, index: number) => kindTable(page, "用語集").locator(`tr[data-key="term-${String(index)}"]`);
 
-/** 用語 80 件の行のうち `deleted` の行を削除し、レビュー中のパネルを開く */
+/** 下から出るパネルが動き終わり、下端が画面の下端に一致するまで待つ */
+const waitPanelOpened = async (page: Page) => {
+  await expect
+    .poll(async () => { const box = await boxOf(panel(page)); return Math.abs(box.y + box.height - viewportOf(page).height); })
+    .toBeLessThanOrEqual(0.5);
+};
+
+/** 用語 80 件の行のうち `deleted` の行を削除し、レビュー中のパネルを開き終わるまで待つ */
 const openDeletedTerms = async (page: Page, deleted: number[]) => {
   await open(page, { metadata: manyTerms(80) });
   for (const index of deleted) await page.getByRole("button", { name: `用語 ${String(index)} を削除`, exact: true }).click();
   await page.getByRole("button", { name: `レビュー中 ${String(deleted.length)} 件` }).click();
-  await expect(panel(page)).toBeVisible();
+  await waitPanelOpened(page);
 };
 
 /** パネルの変更の行へ移動する。低い画面ではボタンがパネルの見出しに隠れるため、キーで押す */
