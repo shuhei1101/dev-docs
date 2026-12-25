@@ -97,7 +97,7 @@ styles:
     title: 種類の表の編集中の行
     container: shared/styles/index.css
     usecase: メタデータを画面で参照する
-    summary: 種類の表で、変更した値のセルの背景と削除した行の取り消し線を、mdmark の表のカスタム要素の行・セルのクラスで指定する
+    summary: 種類の表で、変更した値のセルの背景・削除した行の取り消し線・移動先の行の輪郭を、mdmark の表のカスタム要素の行・セルのクラスで指定する
     description: 種類の表が `rows` の `cellClassNames`・`className` に指定するクラス。mdmark の表のセル・行の要素にそのまま付くため、CSS Modules にせず、層に属さないセレクタで指定する
     values:
       - class_name: mdmark-table .is-dirty
@@ -106,21 +106,18 @@ styles:
       - class_name: mdmark-table .is-deleted
         target: 削除した行
         value: '`text-decoration: line-through; opacity: 0.6`'
+      - class_name: mdmark-table .is-located
+        target: レビュー中のパネルから移動した先の行
+        value: '`outline: rem(2px) solid var(--mantine-color-anchor); outline-offset: rem(-2px)`'
+      - class_name: mdmark-table .is-deleted.is-located
+        target: 移動先の、削除した行
+        value: '`opacity: 1`'
+        notes: 半透明のままでは、ライトで輪郭と背景の差が 3:1 に届かない
     refs:
       - to: SCR-155-4
         item: elements[種類の表]
         type: requires
-        when: 編集中の行の外観を変えるときに、補足『編集中の行』と突き合わせる。
-  - name: mdmark-table-settings-hidden
-    title: 閉じたテーブル設定のパネル
-    container: shared/styles/index.css
-    usecase: 共通
-    summary: 狭い幅でも、mdmark の表のカスタム要素の閉じたテーブル設定のパネルを隠す
-    description: 'mdmark の CSS は幅 48rem 未満で `.mdmark-table-settings` に `display: flex` を指定し、閉じたパネルに付く `hidden` 属性（ブラウザの既定の `display: none`）に勝つため、層に属さないセレクタでもう一度隠す。mdmark が隠すようになったら（shuhei1101/mdmark#841）削除する'
-    values:
-      - class_name: .mdmark-table-settings[hidden]
-        target: 閉じたテーブル設定のパネル
-        value: '`display: none`'
+        when: 編集中の行・移動先の行の外観を変更する際に、補足『編集中の行』『移動先の行』と突き合わせる。
   - name: mdmark-cell-portal
     title: 表のセルの中身の入れ物
     container: shared/styles/index.css

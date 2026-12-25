@@ -104,6 +104,9 @@ data_models:
       - name: add
         type: '{ keyTitle?: string; emptyKeyMessage?: string; duplicateKeyMessage?: string; validateKey?: (args: { key: string; values: Record<string, string> }) => string | null } | undefined'
         description: '`行追加` と、行のキーを入力する入力行'
+      - name: rowpress
+        type: '{ enabled?: boolean } | undefined'
+        description: '`{ enabled: false }` で、行を押せない表にする。省くと行を押せる表になる'
   - name: MdmarkTableElement
     title: 表のカスタム要素
     container: shared/adapters/mdmark.ts
@@ -129,7 +132,7 @@ data_models:
         description: 表の状態（`Record<string, unknown>`。画面は中身を参照せず、`mdmark-table-state` の `detail` を保存して、次に描き始めるときに代入する）
       - name: focusRow
         type: '(key: string) => void'
-        description: 行を画面に入るまでスクロールしてフォーカスを移す
+        description: 行を画面に入るまでスクロールする。行を押せる表では行にフォーカスを移し、行を押せない表ではフォーカスを移さずに Tab 停止位置をその行に合わせる
   - name: MdmarkCommentListItem
     title: コメントの一覧の 1 件
     container: shared/adapters/mdmark.ts
