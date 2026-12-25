@@ -49,12 +49,12 @@ functions:
     container: shared/styles/theme.ts
     usecase: 共通
     role: 設定
-    summary: 補足の文字（`--mantine-color-dimmed`）を、背景と 4.5:1 の差を持つ濃さにし（Mantine の既定は差が不足する）、トップバーの高さ（`--mantine-topbar-height`）と、アラートの中のリンクの色（`--mantine-color-alert-anchor`）を追加する
+    summary: 補足の文字（`--mantine-color-dimmed`）を、背景と 4.5:1 の差を持つ濃さにし（Mantine の既定は差が不足する）、トップバーの高さ（`--mantine-topbar-height`）・スクロールの上端の余白（`--mantine-scroll-padding-top`）・画面の下に重なるパネルの高さ（`--mantine-bottom-panel-height`）と、アラートの中のリンクの色（`--mantine-color-alert-anchor`）を追加する
     scope: public
     returns:
       type: ConvertCSSVariablesInput
-      description: '`variables` は `--mantine-topbar-height: rem(48)`（トップバーと、その下に留める表の見出しの行・横のパネルが参照する）、`light` は `--mantine-color-dimmed: var(--mantine-color-gray-7)` と `--mantine-color-alert-anchor: var(--mantine-color-blue-9)`、`dark` は `--mantine-color-dimmed: var(--mantine-color-dark-1)` と `--mantine-color-alert-anchor: var(--mantine-color-anchor)`'
-    process: 1. 明暗に依らない `--mantine-topbar-height` と、明暗ごとの `--mantine-color-dimmed`・`--mantine-color-alert-anchor` を返却する
+      description: '`variables` は `--mantine-topbar-height: rem(48)`（トップバーと、その下に留める表の見出しの行・横のパネルが参照する）・`--mantine-scroll-padding-top: rem(96)`（`html` の `scroll-padding-top` と、その分を差し引くメタデータの画面の表の行が参照する）・`--mantine-bottom-panel-height: rem(0)`（既定の値。狭い幅で横のパネルを開いている間は、横のパネルが `<html>` の `style` で実際の高さに上書きする）、`light` は `--mantine-color-dimmed: var(--mantine-color-gray-7)` と `--mantine-color-alert-anchor: var(--mantine-color-blue-9)`、`dark` は `--mantine-color-dimmed: var(--mantine-color-dark-1)` と `--mantine-color-alert-anchor: var(--mantine-color-anchor)`'
+    process: 1. 明暗に依らない `--mantine-topbar-height`・`--mantine-scroll-padding-top`・`--mantine-bottom-panel-height` と、明暗ごとの `--mantine-color-dimmed`・`--mantine-color-alert-anchor` を返却する
     unit_tests:
       - name: test_css_variables_resolver
         case: 正常
@@ -68,6 +68,12 @@ functions:
         condition: '`cssVariablesResolver(theme)` を呼ぶ'
         mock: なし
         expected: '`--mantine-color-alert-anchor` が、`light` は `var(--mantine-color-blue-9)`、`dark` は `var(--mantine-color-anchor)`'
+      - name: test_css_variables_resolver_when_scroll_padding
+        case: 正常
+        summary: スクロールの余白の変数
+        condition: '`cssVariablesResolver(theme)` を呼ぶ'
+        mock: なし
+        expected: '`variables` の `--mantine-scroll-padding-top` が `rem(96)`、`--mantine-bottom-panel-height` が `rem(0)` と同じ値'
 refs:
   - to: MOD-155-5
     type: references
@@ -83,6 +89,8 @@ notes:
     | 定数 `NO_TRANSITION`・`CLOSE_BUTTON_PROPS`・`HEADER_NOT_LANDMARK` | `transitionProps`・`aria-label`・`閉じる` | 無い | 新規作成する。複数の部品の既定で同じ値を使用するため定数にする |
     | CSS 変数 `--mantine-color-alert-anchor` | `anchor`・リンクの色・`blue-9`・`Alert` | Mantine の `--mantine-color-anchor`（画面全体のリンクの色）・`--mantine-color-blue-9` | 別に新規作成する。`--mantine-color-anchor` の値を変えるとアラート以外のリンクも変わる。`Alert` の `styles` は明暗ごとの値を持てないため、明暗ごとの値を持つ変数を `cssVariablesResolver` に追加する（規約『Mantine のスタイル』の `theme-01`） |
     | CSS 変数 `--mantine-topbar-height` | `48px`・`rem(48`・`topbar-height`・トップバーの高さ | `topbar.module.css`（MOD-427-35）の `height: rem(48px)` と `side-panel.module.css`（MOD-427-33）の `top: rem(48px)` に同じ値を別々に記載 | 既存を広げる。`cssVariablesResolver` の `variables` に追加し、トップバー・横のパネル・メタデータの画面・設定画面がこの変数を参照する（規約『Mantine のスタイル』の `theme-01`） |
+    | CSS 変数 `--mantine-scroll-padding-top` | `96px`・`rem(96`・`scroll-padding`・上端の余白 | `index.css`（MOD-155-50）の `html` の `scroll-padding-top: rem(96px)` | 既存を広げる。メタデータの画面の表の行が同じ値を差し引くため、値を変数に移し、両方から参照する |
+    | CSS 変数 `--mantine-bottom-panel-height` | `panel-height`・パネルの高さ・`25dvh`・`scroll-padding-bottom` | `side-panel.module.css`（MOD-427-33）の `max-height`（上限の値） | 別に新規作成する。上限の値と実際の高さは意味が異なる |
   アラートの中のリンクの色: '`Alert` の背景は淡い色のため、`primaryShade` の濃さのリンクは、ライトで 4.5:1 に届かない（青で 4.07:1、赤で 4.15:1）。ライトのみ 1 段濃い `blue-9` にすると、青で 4.93:1、赤で 5.03:1 になる。ダークは青（5.28:1）と赤（5.08:1）で満たすため、通常のリンクの色のままにする。緑の `Alert` はダークで 4.45:1 になるが、リンクを持たない。緑の `Alert` にリンクを追加する場合は、ダークの値も見直す'
   CSS Modules の import: '`theme.module.css` は相対パス（`./theme.module.css`）で import する。`stylelint.config.mjs` は、テーマの CSS 変数を書き出すため、このファイルを Node で直接 import し、`@/` の別名を解決できない。Node は CSS も import できないため、`stylelint.config.mjs` は、`node:module` の `registerHooks` の `load` で `.module.css` を、空のオブジェクトを既定の export に持つモジュールに置き換えてから、このファイルを動的に import する'
 tags:

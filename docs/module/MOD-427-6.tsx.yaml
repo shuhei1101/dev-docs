@@ -131,6 +131,18 @@ components:
         condition: 外部のボタンにフォーカスを移して開き、閉じる動きが終わる前に、パネルの閉じるボタンへフォーカスを移す
         mock: '`window.matchMedia`（`min-width: 48em` に該当する偽物）'
         expected: 外部のボタンにフォーカスが戻る
+      - name: test_side_panel_when_bottom_height
+        case: 正常
+        summary: 画面の下に重なる高さを公開する
+        condition: 狭い幅で開き、`ResizeObserver` のコールバックで高さが 211px から 94px に変わり、続けて閉じる
+        mock: '`window.matchMedia`（該当しない偽物）・`ResizeObserver`（コールバックを記録する偽物）・パネルの要素の `getBoundingClientRect`'
+        expected: '`<html>` の `style` の `--mantine-bottom-panel-height` が `211px`、続けて `94px` になり、閉じた後は指定が無い'
+      - name: test_side_panel_when_bottom_height_wide
+        case: 正常
+        summary: 広い幅では高さを公開しない
+        condition: 広い幅で開く
+        mock: '`window.matchMedia`（`min-width: 48em` に該当する偽物）・パネルの要素の `getBoundingClientRect`'
+        expected: '`<html>` の `style` に `--mantine-bottom-panel-height` の指定が無い'
 refs:
   - to: CMP-155-4
     type: requires
@@ -142,13 +154,21 @@ refs:
   - to: MOD-427-33
     type: change_together
     when: '`classes` のクラスの参照を変えるときに、side-panel.module.css のクラスと突き合わせる。'
+  - to: MOD-427-1
+    type: requires
+    when: 画面の下に重なる高さの CSS 変数の名前と既定の値を変更する際に、`cssVariablesResolver` の `--mantine-bottom-panel-height` と突き合わせる。
+  - to: MOD-427-25
+    type: references
+    when: 画面の下に重なる高さを公開する条件を変更する際に、スクロールの余白と末尾の余地に使用しているメタデータの画面の指定を確認する。
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `SidePanel`・`SidePanelHeight` | `Sheet`・`Drawer`・パネル・`modal={false}`・狭い幅の高さ | コメントのパネル（MOD-155-35）・Markdown の項目のパネル（MOD-155-233）・レビュー中のパネル（MOD-155-224）の shadcn/ui の `Sheet`（この PR で除く）と `index.css` の `max-h-sheet`・`max-h-review-sheet` | 既存を広げる（共通の配置先へ移す）。3 か所で同じ見た目のコード（モーダルにしない・広い幅は右・狭い幅は下・見出しとボタンの行を残す）になり、違いは幅と高さの値だけで分岐用の引数は増えない |
     | 見出しを指す `aria-labelledby` を要素が付いた時点に設定する callback ref | `aria-labelledby`・`useId`・`titleId`・callback ref・読み上げ名 | Mantine の `ModalBaseContent`（`titleMounted` の後に付ける）。アプリのコードに同じ役割の箇所は無い | 既存を広げる（`SidePanel` の中に持つ）。`SidePanel` を使用する 3 つのパネルの全てで有効になり、引数は増えない |
+    | `useBottomPanelHeight`（狭い幅のパネルの高さを `<html>` の CSS 変数に指定する） | `ResizeObserver`・`useElementSize`・`useResizeObserver`・`getBoundingClientRect`・パネルの高さ・`documentElement` | `@mantine/hooks` の `useElementSize`・`useResizeObserver`（要素の大きさを state で返却する） | 別に新規作成する。候補は高さが変わるたびにパネルを再描画し、`<html>` への指定は別に要る。要る処理は `<html>` への指定のみのため、同じファイルのフックに分ける |
   閉じる途中のフォーカス: 修正の破棄の確認は、破棄した後に、押したボタン（パネルの閉じるボタンなど）へフォーカスを戻す。この時点でパネルが閉じ始めていると、`useFocusReturn` はフォーカスがほかの要素にあると判断して戻さず、パネルが除かれた時点でフォーカスが失われる
+  画面の下に重なる高さ: '狭い幅で開いている間のみ、描画したパネルの高さを、`<html>` の `style` の CSS 変数 `--mantine-bottom-panel-height` に `{高さ}px` で指定する（同じファイルのフック `useBottomPanelHeight`）。フックは、狭い幅で開いている間はパネルの要素（`Drawer.Content` の callback ref で state に保持する）、それ以外は `null` を受ける。`useEffect` で `getBoundingClientRect` の高さを指定し、`ResizeObserver`（`box: "border-box"`）で高さが変わるたびに指定し直す。`25dvh`・`75dvh` は上限で、変更の件数・差分確認の結果・画面の高さによって、実際の高さが変わるため。閉じた場合・広い幅になった場合・部品が除かれた場合は、指定を除き、テーマの既定の値（0）に戻す。この部品は高さの公開のみを受け持ち、スクロールの余白と末尾の余地に使用するかは、使用する画面の CSS が決める。文書の画面はこの変数を参照しないため、表示は変わらない'
 tags:
   - name: tool:mantine
   - name: topic:パネル

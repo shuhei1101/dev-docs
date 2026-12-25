@@ -9,10 +9,18 @@ styles:
     role: スタイル
     summary: '`MetadataScreen` の部品に付ける CSS Modules のクラス'
     values:
+      - class_name: html:has(.screen)
+        target: 文書の要素（メタデータの画面を表示している間）
+        value: '`scroll-padding-bottom: var(--mantine-bottom-panel-height)`'
+        notes: スクロールの範囲は `html` のため、画面のクラスではなく `html` に指定する。`focusRow` と、フォーカスの移動によるスクロールで、要素をパネルの上端より上に表示する。変数は、幅 48rem 以上の場合とパネルを閉じている場合は 0
       - class_name: screen
         target: '`div`'
-        value: '`--mdmark-sticky-top: var(--mantine-topbar-height); min-height: 100dvh`'
-        notes: 画面全体がスクロールするため、mdmark の表の見出しの行をトップバーの下端に留める
+        value: '`--mdmark-sticky-top: var(--mantine-topbar-height); min-height: 100dvh; padding-bottom: var(--mantine-bottom-panel-height)`'
+        notes: 画面全体がスクロールするため、mdmark の表の見出しの行をトップバーの下端に留める。`padding-bottom` は、末尾の行をパネルの上端より上へスクロールするための余地
+      - class_name: screen[data-panel-open] mdmark-table tbody tr[data-key]
+        target: パネルを開いている間の、種類の表の行と、その直下のセル（`&, & > :is(td, th)`）
+        value: '`@mixin smaller-than $mantine-breakpoint-sm` の中で `scroll-margin-block-start: calc(var(--mdmark-sticky-top) + var(--mdmark-table-head-height, 0rem) - var(--mantine-scroll-padding-top))`'
+        notes: mdmark の値（トップバーと見出しの行の高さの合計）に `html` の `scroll-padding-top` が加算され、上端の余白が二重になるため、差し引いて見出しの行の下端と一致させる。差し引いた値は負（約 -10px）になる。`max()` で 0 を下限にすると、行の上端と見出しの行の間に差が残るため、下限を指定しない。`focusRow` は行、矢印キーの移動はセルをスクロールするため、両方に指定する。mdmark の指定は層 `mdmark` に属するため、層に属さないこの指定が優先される。`html` の `scroll-padding-top` は、余白を持たない要素（絞り込みの入力欄など）がトップバーに隠れるため変更しない
       - class_name: main
         target: '`Stack`'
         value: '`min-width: 0; outline: none`'
@@ -43,6 +51,16 @@ refs:
   - to: MOD-155-225
     type: change_together
     when: クラスを追加する・名前を変えるときに、metadata-screen.tsx の `classes` の参照と突き合わせる。
+  - to: MOD-427-1
+    type: requires
+    when: スクロールの余白を変更する際に、`--mantine-scroll-padding-top`・`--mantine-bottom-panel-height` の値と突き合わせる。
+  - to: SCR-155-4
+    item: elements[レビュー中のパネル]
+    type: requires
+    when: パネルを開いている間の余白と余地を変更する際に、補足『狭い幅の余地』と突き合わせる。
+  - to: LIB-155-9
+    type: requires
+    when: 表の行とセルの `scroll-margin-block-start` を変更する際に、mdmark の値と `focusRow` のスクロールの位置の決まりを確認する。
 tags:
   - name: topic:css
   - name: topic:スタイル
