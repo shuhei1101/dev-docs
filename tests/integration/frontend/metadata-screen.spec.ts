@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page, Route } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
-import { cursorAt } from "./support/cursor";
+import { backgroundOf, cursorAt } from "./support/cursor";
 import { CLOSE_OPERATIONS, DISMISS_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
 import { boxOf, viewportOf } from "./support/geometry";
 import { columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
@@ -379,6 +379,10 @@ const locateButton = (page: Page, label: string) => panel(page).getByRole("butto
 /** 移動の結果の読み上げ */
 const locateStatus = (page: Page, label: string) => page.getByRole("status").filter({ hasText: `${label} の行を表示しました` });
 
+/** 用語集の表の、`row` 行目（見出しの行を除いて 0 から）の `column` 列目のセル */
+const termCell = (page: Page, row: number, column: number) =>
+  kindTable(page, "用語集").getByRole("row").nth(row + 1).getByRole("gridcell").nth(column);
+
 const TAG_EDIT = "タグ: docs/note/n1.yaml";
 
 test.describe("変更の行へ移動", () => {
@@ -401,6 +405,8 @@ test.describe("変更の行へ移動", () => {
     await expect(row).toBeInViewport();
     await expect(row).toHaveCSS("outline-style", "solid");
     await expect(row).toHaveCSS("outline-width", "2px");
+    const linkColor = await row.getByRole("link").evaluate((link) => getComputedStyle(link).color);
+    await expect(row).toHaveCSS("outline-color", linkColor);
     await expect(locateStatus(page, TAG_EDIT)).toHaveCount(1);
     await expect(locateButton(page, TAG_EDIT)).toBeFocused();
   });
@@ -458,7 +464,34 @@ test.describe("変更の行へ移動", () => {
     await expect(row).toBeInViewport();
     await expect(kindTable(page, "用語集").locator('td[tabindex="0"]')).toHaveCount(1);
     await expect(row.getByRole("gridcell").first()).toHaveAttribute("tabindex", "0");
+    // パネルを閉じても、Tab で入るセルを移動先の行に残す
+    await panel(page).getByRole("button", { name: "閉じる" }).click();
+    await expect(panel(page)).toHaveCount(0);
+    await expect(row.getByRole("gridcell").first()).toHaveAttribute("tabindex", "0");
   });
+
+  type CellPosition = [row: number, column: number];
+  const NEAREST_CELLS: { name: string; deleted: string; before: CellPosition; expected: CellPosition }[] = [
+    { name: "following", deleted: "配信元", before: [1, 2], expected: [1, 0] },
+    { name: "preceding", deleted: "旧称", before: [0, 0], expected: [0, 2] },
+  ];
+  for (const { name, deleted, before, expected } of NEAREST_CELLS) {
+    // 削除の行へ移動すると、後ろにある最初の編集できるセル、無ければ前にある最も近い編集できるセルを Tab 停止位置にする（正常系）
+    test(`locate_deleted_row_tab_stop_${name}`, async ({ page }) => {
+      // 準備（Tab 停止位置を、期待値と異なるセルにする）
+      await open(page);
+      await page.getByRole("button", { name: `${deleted} を削除` }).click();
+      await termCell(page, ...before).focus();
+      await expect(termCell(page, ...before)).toHaveAttribute("tabindex", "0");
+      await page.getByRole("button", { name: "レビュー中 1 件" }).click();
+      // 実行
+      await locateButton(page, `用語集: ${deleted}`).click();
+      // 検証
+      await expect(locatedRow(page, "用語集")).toContainText(deleted);
+      await expect(termCell(page, ...expected)).toHaveAttribute("tabindex", "0");
+      await expect(kindTable(page, "用語集").locator('td[tabindex="0"]')).toHaveCount(1);
+    });
+  }
 
   // 列をピン止めした狭い幅でも、ピン止めした列のセルの上に輪郭の線を描く（正常系）
   test("locate_outline_on_pinned_column", async ({ page }) => {
@@ -516,23 +549,37 @@ test.describe("変更の行へ移動", () => {
 });
 
 test.describe("種類の表のキーボード", () => {
-  /** 用語集の表の、`row` 行目（見出しの行を除いて 0 から）の `column` 列目のセル */
-  const cellAt = (page: Page, row: number, column: number) =>
-    kindTable(page, "用語集").getByRole("row").nth(row + 1).getByRole("gridcell").nth(column);
-
   // 編集できるセルを 1 つの Tab 停止位置にし、行にはフォーカスを移さない（正常系）
   test("grid_single_tab_stop", async ({ page }) => {
     await open(page);
     const table = kindTable(page, "用語集");
-    await expect(cellAt(page, 0, 0)).toHaveAttribute("tabindex", "0");
+    await expect(termCell(page, 0, 0)).toHaveAttribute("tabindex", "0");
     await expect(table.locator('td[tabindex="0"]')).toHaveCount(1);
     await expect(table.locator("tbody tr[tabindex]")).toHaveCount(0);
+  });
+
+  // Tab で、ほかの編集できるセルを経由せずに、セルの中のボタンへ移る（正常系）
+  test("grid_tab_to_actions", async ({ page }) => {
+    await open(page);
+    await termCell(page, 0, 0).focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "配信元 を削除" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "旧称 を削除" })).toBeFocused();
+  });
+
+  // Tab で、文書のリンクから Tab 停止位置のセルへ移る（正常系）
+  test("grid_tab_from_link", async ({ page }) => {
+    await open(page, { url: `/${SOURCE}/_metadata?tab=tags` });
+    await page.getByRole("link", { name: "docs/note/n1.yaml" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(tagCell(page)).toBeFocused();
   });
 
   // 矢印・Home・End・Ctrl+Home・Ctrl+End で、編集できるセルの間を移る（正常系）
   test("grid_arrow_keys", async ({ page }) => {
     await open(page);
-    await cellAt(page, 0, 0).focus();
+    await termCell(page, 0, 0).focus();
     const steps: [key: string, row: number, column: number][] = [
       ["ArrowRight", 0, 1],
       ["ArrowDown", 1, 1],
@@ -545,7 +592,7 @@ test.describe("種類の表のキーボード", () => {
     ];
     for (const [key, row, column] of steps) {
       await page.keyboard.press(key);
-      await expect(cellAt(page, row, column), key).toBeFocused();
+      await expect(termCell(page, row, column), key).toBeFocused();
     }
   });
 
@@ -554,7 +601,7 @@ test.describe("種類の表のキーボード", () => {
     test(`grid_focus_after_edit_${key.toLowerCase()}`, async ({ page }) => {
       // 準備
       await open(page);
-      await cellAt(page, 0, 2).focus();
+      await termCell(page, 0, 2).focus();
       await page.keyboard.press("F2");
       const input = page.getByRole("textbox", { name: "説明（1 行目）を編集する" });
       await input.fill("修正した説明");
@@ -562,8 +609,8 @@ test.describe("種類の表のキーボード", () => {
       await page.keyboard.press(key);
       // 検証
       await expect(input).toHaveCount(0);
-      await expect(cellAt(page, 0, 2)).toHaveText(key === "Enter" ? "修正した説明" : "フォルダ");
-      await expect(cellAt(page, 0, 2)).toBeFocused();
+      await expect(termCell(page, 0, 2)).toHaveText(key === "Enter" ? "修正した説明" : "フォルダ");
+      await expect(termCell(page, 0, 2)).toBeFocused();
     });
   }
 
@@ -586,12 +633,11 @@ test.describe("種類の表と種類のタブのカーソル", () => {
     await open(page);
     const cells = kindTable(page, "用語集").getByRole("row").nth(1).getByRole("gridcell");
     const actions = cells.last();
-    const background = () => actions.evaluate((cell) => getComputedStyle(cell).backgroundColor);
-    const before = await background();
+    const before = await backgroundOf(actions);
     expect(await cursorAt(cells.first())).toBe("text");
     expect(await cursorAt(actions.getByRole("button"))).toBe("pointer");
     expect(await cursorAt(actions, { x: -4, y: 4 })).not.toBe("pointer");
-    expect(await background()).toBe(before);
+    expect(await backgroundOf(actions)).toBe(before);
   });
 
   // 文書のリンクは押せるカーソルにし、リンクの周りの余白は押せるカーソルにしない（正常系）

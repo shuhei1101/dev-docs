@@ -25,3 +25,7 @@ export const cursorAt = async (locator: Locator, offset: Offset = {}): Promise<s
     return getComputedStyle(element).cursor;
   }, point);
 };
+
+/** 要素の面の色を返却する */
+export const backgroundOf = (locator: Locator): Promise<string> =>
+  locator.evaluate((element) => getComputedStyle(element).backgroundColor);

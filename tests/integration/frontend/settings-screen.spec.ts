@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
 import type { Handler } from "./support/api-mock";
-import { cursorAt } from "./support/cursor";
+import { backgroundOf, cursorAt } from "./support/cursor";
 import { CLOSE_OPERATIONS, DISMISS_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
 import { boxOf, viewportOf } from "./support/geometry";
 import {
@@ -257,14 +257,28 @@ test.describe("配信元の一覧", () => {
     await open(page, { settings: withSources(settingsSource("sample")) });
     const cells = page.getByRole("row").nth(1).getByRole("cell");
     const status = cells.nth(2);
-    const background = () => status.evaluate((cell) => getComputedStyle(cell).backgroundColor);
-    const before = await background();
+    const before = await backgroundOf(status);
     expect(await cursorAt(cells.first().getByRole("link"))).toBe("pointer");
     expect(await cursorAt(page.getByRole("button", { name: "sample を編集" }))).toBe("pointer");
     expect(await cursorAt(status.locator(".mantine-Badge-root"))).not.toBe("pointer");
     expect(await cursorAt(status, { x: -4, y: 4 })).not.toBe("pointer");
-    expect(await background()).toBe(before);
+    expect(await backgroundOf(status)).toBe(before);
     await expect(page.locator("tbody tr[tabindex]")).toHaveCount(0);
+  });
+
+  // Tab で、行にフォーカスを移さずに、セルの中のリンクとボタンを順に移る（正常系）
+  test("table_tab_order", async ({ page }) => {
+    await open(page, { settings: withSources(settingsSource("sample"), settingsSource("other")) });
+    await page.getByRole("link", { name: "sample", exact: true }).focus();
+    const following = [
+      page.getByRole("button", { name: "sample を編集" }),
+      page.getByRole("button", { name: "sample を削除" }),
+      page.getByRole("link", { name: "other", exact: true }),
+    ];
+    for (const target of following) {
+      await page.keyboard.press("Tab");
+      await expect(target).toBeFocused();
+    }
   });
 });
 

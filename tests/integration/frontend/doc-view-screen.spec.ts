@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
-import { cursorAt } from "./support/cursor";
+import { backgroundOf, cursorAt } from "./support/cursor";
 import { CLOSE_OPERATIONS, DISMISS_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
 import { boxOf, viewportOf } from "./support/geometry";
 import { columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
@@ -3330,12 +3330,20 @@ test.describe("表のセルの入力欄", () => {
     await page.getByRole("button", { name: "単語の対応表 を編集" }).click();
     const input = page.getByRole("textbox", { name: "単語の対応表 の 1 行目の replacement" });
     const cell = page.getByRole("cell").filter({ has: input });
-    const background = () => cell.evaluate((element) => getComputedStyle(element).backgroundColor);
-    const before = await background();
+    const before = await backgroundOf(cell);
     expect(await cursorAt(input)).toBe("text");
     expect(await cursorAt(cell, { x: 2, y: 2 })).not.toBe("pointer");
-    expect(await background()).toBe(before);
+    expect(await backgroundOf(cell)).toBe(before);
     await expect(page.locator("mdmark-table tbody tr[tabindex]")).toHaveCount(0);
+  });
+
+  // Tab で、行にフォーカスを移さずに、次の入力欄へ移る（正常系）
+  test("table_cells_tab_order", async ({ page }) => {
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    await page.getByRole("button", { name: "単語の対応表 を編集" }).click();
+    await page.getByRole("textbox", { name: "単語の対応表 の 1 行目の word" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("textbox", { name: "単語の対応表 の 1 行目の replacement" })).toBeFocused();
   });
 
   // 表の項目は行と列ごとの入力欄で修正し、行の配列を編集中の変更に入れる（正常系）
