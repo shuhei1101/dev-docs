@@ -1,0 +1,37 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: 狭い幅でコメントの箇所へ移動した後の表示位置と、一覧のコメントの本文の見た目が変わる。コメントの追加・修正・削除・送信の流れと、送信する内容は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 検索の結果に表示する一致した箇所の見た目が変わる可能性がある。文書を参照・検索する流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: none
+    detail: 値の出し方を画面設計に記載するのみで、メタデータの表示は変わらない見込み
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: none
+    detail: 値の出し方を画面設計に記載するのみで、編集中の変更と差分の表示は変わらない見込み
+    depends_on: []
+docs:
+  - page: docs/library/LIB-155-9.yaml
+    new: false
+    change: focusComment のスクロールの位置の決まりと、コメントの本文を描く mount の使用箇所を追加する
+    status: todo
+  - page: docs/guide/文書の参照/guide-view-comment.yaml
+    new: false
+    change: コメントの本文が Markdown として表示されることを追加する。パネルの画像の見た目が変わる場合は、画像も更新する
+    status: todo
+scope_out:
+  - item: 狭い幅のコメントのパネルの高さの上限（75dvh）の変更
+    reason: 'PR #364 で、一覧の高さを優先するために決定した値で、移動先の表示方法の変更で要望を満たせるため'
+    plan: none
+  - item: メタデータの画面の「行の値」で、値の確定と行の削除の後にフォーカスを保つこと
+    reason: 同じ要素を変更するが、要望に含まれず、mdmark の修正の取り込みを待つため
+    plan: '#537'
