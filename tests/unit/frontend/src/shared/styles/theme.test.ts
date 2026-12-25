@@ -17,3 +17,10 @@ test("test_css_variables_resolver_when_alert_anchor", () => {
   expect(variables.light["--mantine-color-alert-anchor"]).toBe("var(--mantine-color-blue-9)");
   expect(variables.dark["--mantine-color-alert-anchor"]).toBe("var(--mantine-color-anchor)");
 });
+
+test("test_css_variables_resolver_when_scroll_padding", () => {
+  const variables = cssVariablesResolver(theme as never);
+
+  expect(variables.variables["--mantine-scroll-padding-top"]).toBe(rem(96));
+  expect(variables.variables["--mantine-bottom-panel-height"]).toBe(rem(0));
+});

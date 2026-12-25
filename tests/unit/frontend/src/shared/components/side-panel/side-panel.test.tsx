@@ -1,5 +1,5 @@
 import { MantineProvider, Tooltip } from "@mantine/core";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useRef } from "react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -27,6 +27,7 @@ const mockWidth = (wide: boolean) =>
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 const renderPanel = (narrowHeight: "tall" | "short", onClose = vi.fn()) =>
@@ -264,4 +265,136 @@ test("test_side_panel_when_composing", async () => {
   await waitTimers();
 
   expect(onClose).not.toHaveBeenCalled();
+});
+
+const BOTTOM_HEIGHT = "--mantine-bottom-panel-height";
+
+/** `<html>` に指定した、画面の下に重なるパネルの高さ（指定が無ければ空） */
+const bottomHeight = () => document.documentElement.style.getPropertyValue(BOTTOM_HEIGHT);
+
+/** パネルの要素の高さを返す `getBoundingClientRect` の偽物。返した関数で高さを変える */
+const mockPanelHeight = (initial: number) => {
+  let height = initial;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    return new DOMRect(0, 0, 0, this.getAttribute("role") === "dialog" ? height : 0);
+  });
+  return (next: number) => {
+    height = next;
+  };
+};
+
+/** 監視する要素とコールバックを記録する `ResizeObserver` の偽物。返した関数で要素の大きさの変化を通知する */
+const mockResizeObserver = () => {
+  const observers = new Map<ResizeObserver, { callback: ResizeObserverCallback; targets: Set<Element> }>();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class implements ResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        observers.set(this, { callback, targets: new Set() });
+      }
+      observe(target: Element) {
+        observers.get(this)?.targets.add(target);
+      }
+      unobserve(target: Element) {
+        observers.get(this)?.targets.delete(target);
+      }
+      disconnect() {
+        observers.get(this)?.targets.clear();
+      }
+    },
+  );
+  return (target: Element) => {
+    for (const [observer, { callback, targets }] of observers) {
+      if (targets.has(target)) callback([], observer);
+    }
+  };
+};
+
+const shortPanel = (opened: boolean) => (
+  <SidePanel opened={opened} onClose={vi.fn()} title="レビュー中" size="sm" narrowHeight="short">
+    本文
+  </SidePanel>
+);
+
+test("test_side_panel_when_bottom_height", async () => {
+  mockWidth(false);
+  const setPanelHeight = mockPanelHeight(211);
+  const notifyResize = mockResizeObserver();
+  const view = renderWithTheme(shortPanel(true));
+  const panel = await screen.findByRole("dialog", { name: "レビュー中" });
+
+  expect(bottomHeight()).toBe("211px");
+
+  setPanelHeight(94);
+  act(() => {
+    notifyResize(panel);
+  });
+  expect(bottomHeight()).toBe("94px");
+
+  view.rerender(shortPanel(false));
+  expect(bottomHeight()).toBe("");
+});
+
+test("test_side_panel_when_bottom_height_wide", async () => {
+  mockWidth(true);
+  mockPanelHeight(211);
+  renderWithTheme(shortPanel(true));
+
+  await screen.findByRole("dialog", { name: "レビュー中" });
+
+  expect(bottomHeight()).toBe("");
+});
+
+/** 幅の変化を通知できる `matchMedia` の偽物。狭い幅から始め、返した関数で広い幅に変える */
+const mockWidening = () => {
+  let wide = false;
+  const listeners = new Set<(event: { matches: boolean }) => void>();
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query: string) =>
+      ({
+        matches: wide && query.includes("min-width: 48em"),
+        media: query,
+        onchange: null,
+        addEventListener: (_: string, listener: (event: { matches: boolean }) => void) => {
+          if (query.includes("min-width: 48em")) listeners.add(listener);
+        },
+        removeEventListener: (_: string, listener: (event: { matches: boolean }) => void) => {
+          listeners.delete(listener);
+        },
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }) as unknown as MediaQueryList,
+  );
+  return () => {
+    wide = true;
+    for (const listener of listeners) listener({ matches: true });
+  };
+};
+
+test("test_side_panel_when_bottom_height_widened", async () => {
+  const widen = mockWidening();
+  mockPanelHeight(211);
+  renderWithTheme(shortPanel(true));
+  const panel = await screen.findByRole("dialog", { name: "レビュー中" });
+  expect(bottomHeight()).toBe("211px");
+
+  act(() => {
+    widen();
+  });
+
+  expect(panel).toHaveAttribute("data-position", "right");
+  expect(bottomHeight()).toBe("");
+});
+
+test("test_side_panel_when_bottom_height_unmounted", async () => {
+  mockWidth(false);
+  mockPanelHeight(211);
+  const view = renderWithTheme(shortPanel(true));
+  await screen.findByRole("dialog", { name: "レビュー中" });
+  expect(bottomHeight()).toBe("211px");
+
+  view.unmount();
+
+  expect(bottomHeight()).toBe("");
 });
