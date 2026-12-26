@@ -4,7 +4,7 @@ import type { AliasItem } from "@/shared/api/generated/model";
 import { logger } from "@/shared/lib/logger";
 import { onMdmarkRecovered, requestMdmark, useMdmarkLoadError } from "@/shared/stores/mdmark-load-store";
 
-import diagramKinds from "../../../../../../src/dev_docs/features/convert/diagram_kinds.json";
+import diagramKinds from "../../../../../src/dev_docs/features/convert/diagram_kinds.json";
 
 /** 変換が出す map の範囲の Mermaid のクラスの `map.kinds` と線の名前・矢印の `map.lines`（結合テストの mdmark の点検も同じファイルを使用する） */
 export const MDMARK_MAP = {
@@ -32,6 +32,14 @@ export type MdmarkCommentStore = {
   remove: (target: { docId: string; id: string }) => Promise<void>;
 };
 
+/** コメントを付けない本文（プレビュー・コメントの本文）のストア */
+const NO_COMMENTS: MdmarkCommentStore = {
+  load: () => Promise.resolve([]),
+  save: () => Promise.reject(new Error("この本文にはコメントを付けられません")),
+  update: () => Promise.resolve(),
+  remove: () => Promise.resolve(),
+};
+
 /** `onColumnsChange` が受け取る列の表示（`tableIndex` は列の表示・非表示の機能を持つ表だけの出る順の番号） */
 export type MdmarkColumnsChange = { tableIndex: number; hidden: string[] };
 
@@ -42,9 +50,14 @@ export type MdmarkOptions = {
   docId: string;
   /** 文書の取得の `aliases`（mdmark の索引にして指定する） */
   aliases?: AliasItem[] | undefined;
-  commentStore: MdmarkCommentStore;
+  /** 省くと、コメントを付けない空のストアを使用する */
+  commentStore?: MdmarkCommentStore;
   /** 機能のオン・オフ（`comments` は既定でオフ） */
   config?: { features?: Record<string, boolean>; map?: typeof MDMARK_MAP };
+  /** 1 つの改行を改行として描くか（mdmark の既定は false） */
+  breaks?: boolean;
+  /** 見出しに `id` を付け、URL の `#` の見出しへ移動するか（mdmark の既定は true） */
+  headingIds?: boolean;
   /** 比較元の本文（変わった箇所を本文で強調する。null は強調しない） */
   baseMarkdown?: string | null;
   /** 列の表示・非表示の機能を持つ表で列を出し入れしたとき */
@@ -159,6 +172,7 @@ export const useMdmark = (
         rendered.current = { markdown: rest.markdown, baseMarkdown };
         // mount は文書ごとに 1 回のため、関数は呼ばれたときの最新の options の関数を呼ぶ
         const current = () => latest.current;
+        const store = () => current().commentStore ?? NO_COMMENTS;
         handle = module.mount({
           el: element,
           ...rest,
@@ -166,10 +180,10 @@ export const useMdmark = (
           config: { ...rest.config, map: MDMARK_MAP },
           index: toMdmarkIndex(aliases),
           commentStore: {
-            load: (target) => current().commentStore.load(target),
-            save: (target) => current().commentStore.save(target),
-            update: (target) => current().commentStore.update(target),
-            remove: (target) => current().commentStore.remove(target),
+            load: (target) => store().load(target),
+            save: (target) => store().save(target),
+            update: (target) => store().update(target),
+            remove: (target) => store().remove(target),
           },
           onColumnsChange: (event) => current().onColumnsChange?.(event),
         });

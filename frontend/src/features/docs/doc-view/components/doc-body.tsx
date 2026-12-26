@@ -5,7 +5,7 @@ import classes from "@/features/docs/doc-view/components/doc-body.module.css";
 import { alignBaseLinks } from "@/features/docs/doc-view/base-links";
 import { useBodyPosition } from "@/features/docs/doc-view/hooks/use-body-position";
 import { useColumnPersistence } from "@/features/docs/doc-view/hooks/use-column-persistence";
-import { useMdmark } from "@/features/docs/doc-view/hooks/use-mdmark";
+import { useCommentLocation } from "@/features/docs/doc-view/hooks/use-comment-location";
 import { findActivePage } from "@/features/docs/doc-view/nav";
 import type { BaseDocument } from "@/features/docs/doc-view/queries";
 import { applyHiddenColumns, columnTableKeys } from "@/features/docs/doc-view/tables";
@@ -15,6 +15,7 @@ import {
   docIdOf,
   useCommentStore,
 } from "@/features/docs/shared/comments/comment-store";
+import { useMdmark } from "@/features/docs/shared/use-mdmark";
 import type { DocumentResponse } from "@/shared/api/generated/model";
 import { MdmarkLoadFailedAlert } from "@/shared/components/mdmark-load-failed";
 import { useMdmarkLoadError } from "@/shared/stores/mdmark-load-store";
@@ -27,6 +28,11 @@ type Props = {
   /** コメントのパネルで場所を選ばれたコメント。その箇所へ移ったら `onLocated` で戻す */
   locating: DocComment | null;
   onLocated: () => void;
+  /** コメントのパネルが閉じるのを待っているか */
+  closing: boolean;
+  commentPanelOpen: boolean;
+  /** 移ったマーカーがパネルに隠れて表示できないとき */
+  onCovered: () => void;
 };
 
 /** 項目の見出しの対応が無い文書（描画ごとに同じオブジェクトを使用する） */
@@ -81,6 +87,9 @@ export const DocBody = ({
   onCommentSaved,
   locating,
   onLocated,
+  closing,
+  commentPanelOpen,
+  onCovered,
 }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -184,20 +193,17 @@ export const DocBody = ({
 
   useBodyPosition({ ref, ready, docId, itemAnchors: doc.itemAnchors ?? NO_ANCHORS });
 
-  // 場所を選ばれたコメントへ移る（コメントを再取得してから、その箇所を画面に入れて強調する）
-  useEffect(() => {
-    if (!ready || handle === null || locating === null || locating.docId !== docId)
-      return;
-    let cancelled = false;
-    void handle.reloadComments().then(() => {
-      if (cancelled) return;
-      handle.focusComment(locating.id);
-      onLocated();
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [ready, handle, locating, docId, onLocated]);
+  useCommentLocation({
+    ref,
+    ready,
+    handle,
+    docId,
+    locating,
+    closing,
+    panelOpen: commentPanelOpen,
+    onLocated,
+    onCovered,
+  });
 
   const onClick = (event: MouseEvent<HTMLDivElement>) => {
     const anchor = (event.target as HTMLElement).closest("a[href]");

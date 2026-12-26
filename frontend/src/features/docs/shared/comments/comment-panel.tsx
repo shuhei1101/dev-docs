@@ -63,6 +63,8 @@ type Props = {
   onLocate: (comment: DocComment) => void;
   /** 一覧の読み込みの失敗を読み上げるか（本文の側に失敗の警告が出ない場合に true） */
   announceLoadFailed: boolean;
+  /** 修正の破棄を取りやめ、パネルが閉じる移動を止めたとき */
+  onStay: () => void;
 };
 
 /** コメントを `<mdmark-comment-list>` の 1 件にする */
@@ -154,7 +156,7 @@ const CommentEditForm = ({ value, fieldRef, onChange, onSave, onCancel }: EditFo
 };
 
 /** 溜めたコメントの一覧と、コピー・起票 */
-export const CommentPanel = ({ open, onOpenChange, github, onLocate, announceLoadFailed }: Props) => {
+export const CommentPanel = ({ open, onOpenChange, github, onLocate, announceLoadFailed, onStay }: Props) => {
   const comments = useCommentStore((state) => state.comments);
   const { setSelectedIds, update, remove, restore } = useCommentStore.getState();
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -188,6 +190,7 @@ export const CommentPanel = ({ open, onOpenChange, github, onLocate, announceLoa
     // 検索のダイアログなどと一緒に閉じて、操作した要素が残っていなければ修正欄へ戻す
     onStay: (from) => {
       if (from === null || from === document.body || !from.isConnected) fieldRef.current?.focus();
+      onStay();
     },
   });
 
@@ -303,7 +306,7 @@ export const CommentPanel = ({ open, onOpenChange, github, onLocate, announceLoa
                   onCancel={() => void discardThen(() => { setEditing(null); })}
                 />
               ) : (
-                <CommentBody id={comment.id} body={comment.body} />
+                <CommentBody comment={comment} />
               ),
               containerOf(comment.id, BODY_SLOT),
               comment.id,

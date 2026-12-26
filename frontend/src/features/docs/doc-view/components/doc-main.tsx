@@ -32,6 +32,10 @@ type Props = {
   onCommentSaved: () => void;
   locating: DocComment | null;
   onLocated: () => void;
+  /** コメントのパネルが閉じるのを待っているか（`DocBody` へそのまま指定する） */
+  closing: boolean;
+  commentPanelOpen: boolean;
+  onCovered: () => void;
   /** 比較元の本文・表のキー・URL に入れたリビジョン（`DocBody` へそのまま指定する） */
   baseMarkdown?: BaseDocument | null;
   onRetry: () => void;
@@ -75,6 +79,9 @@ const DocBodyOrEditor = ({ doc, editMode, ...handlers }: ContentProps) => {
       onCommentSaved={handlers.onCommentSaved}
       locating={handlers.locating}
       onLocated={handlers.onLocated}
+      closing={handlers.closing}
+      commentPanelOpen={handlers.commentPanelOpen}
+      onCovered={handlers.onCovered}
       baseMarkdown={handlers.baseMarkdown}
     />
   );

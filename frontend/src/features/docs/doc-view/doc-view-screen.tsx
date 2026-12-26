@@ -240,6 +240,12 @@ export const DocViewScreen = () => {
             locating={place.locating}
             baseMarkdown={base}
             onLocated={place.onLocated}
+            closing={place.closing}
+            commentPanelOpen={search.panel === "comments"}
+            onCovered={() => {
+              place.onCovered();
+              setSidePanel("comments", false);
+            }}
             onRetry={() => void query.refetch()}
             onCompare={nav.compare}
             onClearDiff={nav.clearDiff}
@@ -291,6 +297,7 @@ export const DocViewScreen = () => {
         github={doc.github ?? null}
         onLocate={place.locate}
         announceLoadFailed={!showsBody(doc, emptyTab)}
+        onStay={place.onLocated}
       />
     </div>
   );

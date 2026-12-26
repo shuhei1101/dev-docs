@@ -55,3 +55,12 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Mantine のグローバルのスタイルの box-sizing を当てず、mdmark が値を持たない要素をブラウザの既定の値で描く。mdmark が値を持つ要素では、後から追加される層 mdmark の値が優先する */
+@layer mantine {
+  .body :where(*),
+  .body :where(*)::before,
+  .body :where(*)::after {
+    box-sizing: revert;
+  }
+}
