@@ -531,6 +531,43 @@ scenarios:
       - パネルに残したブランチの名前と、スクリプトが出力した PR の URL のリンクが出る
       - 編集中の変更から n1 の変更が除かれる
     test: test_normal_when_whole_file_edit_conflicted
+  - name: 正常シナリオ（レビュー中のパネルを開いた状態に戻る）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: 直コミットを許可した配信元
+        description: 正常シナリオと同じ sample。n1 のほかに文書 n2 を持つ
+      - name: 編集中の変更
+        description: n1 のタグの追加と用語の追加の 2 件
+      - name: 画面の幅
+        description: 390px。文書の画面で n1 を開いている
+        notes: 420px 未満のため、レビュー中は「その他の操作」のメニューに入る
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+
+        U->>UI: 「その他の操作」のメニューからレビュー中のパネルを開く
+        UI-->>U: 編集中の変更 2 件のパネル
+        U->>UI: 画面を再読み込みする
+        UI-->>U: 編集中の変更 2 件のパネル
+        U->>UI: n2 を開き、ブラウザの戻るで n1 に戻る
+        UI-->>U: 編集中の変更 2 件のパネル
+        U->>UI: n1 の URL を別のタブで開く
+        UI-->>U: 編集中の変更が無いパネル
+      ```
+
+      <!-- /map -->
+    expected:
+      - パネルを開くと、URL に `panel=edits` が付く
+      - 再読み込みしても、パネルが開いたままで、編集中の変更 2 件が残っている
+      - n1 に戻ると、パネルが開いた状態で、編集中の変更 2 件が出る
+      - 別のタブでもパネルが開き、編集中の変更が無いことの表示が出る
+      - リモートは変わらない
+    test: test_normal_when_pending_panel_restored
 refs:
   - to: SC-155-13
     item: scenarios[正常シナリオ]

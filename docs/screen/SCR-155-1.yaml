@@ -37,9 +37,9 @@ elements:
       - name: pendingEditCount
         value: 開いている配信元の編集中の変更の件数
     position: 画面の上
-    description: 配信元・リビジョンの切り替え、検索、コメント、設定、明暗の切り替え。スクロールしても画面に残す。配信元の ID・リビジョンの名前が収まらないときは省略し、全文をメニューとボタンの読み上げ名に出す
+    description: 配信元・リビジョンの切り替え、検索、コメント、設定、明暗の切り替え。スクロールしても画面に残す。配信元の ID・リビジョンの名前が収まらないときは省略し、全文をメニューとボタンの読み上げ名に出す。画面の幅が 420px 未満の場合は、メタデータ・レビュー中・設定・明暗を「その他の操作」のメニューへまとめ、幅 320px でも全ての操作を画面内に収める
     visible_when: 常時
-    action: '`sourceSelect` でその配信元のトップ（`/{配信元の ID}`）を開く。`refSelect` で `rev` を書き換えて同じ文書を再度開く。`compareStart` で `base` に、開いているリビジョンが `defaultRef` 以外なら `defaultRef`、`defaultRef` なら最近の commit の 2 件目を入れて再度開く。`searchOpen` で検索のダイアログ、`commentPanelToggle` でコメントのパネル、`sidebarOpen` で文書の一覧のドロワーを開く。`colorSchemeToggle` で明暗を OS に従う → ライト → ダーク → OS に従うの順で切り替え、ブラウザに保存する。メタデータのボタンでその配信元のメタデータの画面を開き、`pendingPanelToggle` でこの画面のレビュー中のパネルを開閉する'
+    action: '`sourceSelect` でその配信元のトップ（`/{配信元の ID}`）を開く。`refSelect` で `rev` を書き換えて同じ文書を再度開く。`compareStart` で `base` に、開いているリビジョンが `defaultRef` 以外なら `defaultRef`、`defaultRef` なら最近の commit の 2 件目を入れて再度開く。`searchOpen` で検索のダイアログ、`commentPanelToggle` でコメントのパネル、`sidebarOpen` で文書の一覧のドロワーを開く。`colorSchemeToggle` で明暗を OS に従う → ライト → ダーク → OS に従うの順で切り替え、ブラウザに保存する。メタデータのボタンでその配信元のメタデータの画面を、設定のボタンで設定画面を開き、`pendingPanelToggle` でこの画面のレビュー中のパネルを開閉する。「その他の操作」のメニューの項目は、同じ名前のボタンと同じ操作を実行する'
     action_ref: IF-155-6#
     fixed_area: true
     overflow:
@@ -928,7 +928,7 @@ elements:
         value: トップバーの `pendingPanelToggle` で開閉
     position: 画面の右（狭い幅では画面の下から出す面）
     description: 開いている配信元の編集中の変更の一覧と、差分確認・コミットの結果。本文を編集しながら開いたままにする
-    visible_when: トップバーのレビュー中のボタンを押したとき
+    visible_when: トップバーのレビュー中のボタンか、「その他の操作」のメニューの `レビュー中` を押したとき
     action: '`locate` で、文書の本文の変更はその文書を編集の表示（項目のパスの変更は `edit=fields`、`@file` は `edit=file`）で開き、メタデータの変更はメタデータの画面のその行を開く。コミットした後は文書を再取得する'
     action_ref: IF-155-29#
     pane:
@@ -941,9 +941,11 @@ elements:
       - what: 開閉
         store: url_query
         key: panel
-        save_on: トップバーのレビュー中のボタンか閉じるボタンで開閉したとき（値は `edits`。URL を `replace` で書き換える）
+        save_on: トップバーのレビュー中のボタン・「その他の操作」のメニューの `レビュー中`・閉じるボタンのどれかで開閉したとき（値は `edits`。URL を `replace` で書き換える）
         restore_on: 再読み込みしたときと、URL を開いたとき
     markdown: raw
+    notes:
+      閉じた後のフォーカス: 閉じるボタンか Esc で閉じた後は、パネルを開いたボタンへフォーカスを戻す。「その他の操作」のメニューから開いた場合は、「その他の操作」のボタンへ戻す
   - name: サイドバー
     kind: sidebar
     position: 画面の左（トップバーと種類のタブの下）

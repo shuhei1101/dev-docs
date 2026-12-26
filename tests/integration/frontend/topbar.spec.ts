@@ -25,6 +25,19 @@ const SCHEME_LABEL = {
   dark: "明暗: ダーク（押すと OS に従う）",
 } as const;
 
+/** 操作をまとめたメニューを開くボタン */
+const overflowButton = (page: Page) => bar(page).getByRole("button", { name: /^その他の操作/ });
+
+/** 操作をまとめたメニューを開くボタンの、編集中の変更があることを示す点 */
+const overflowDot = (page: Page) => overflowButton(page).locator(".mantine-Indicator-indicator");
+
+/** トップバーに表示している全てのボタンとリンクが、画面の中に収まることを確認する */
+const expectAllActionsInViewport = async (page: Page) => {
+  const actions = bar(page).getByRole("button").or(bar(page).getByRole("link"));
+  await expect(actions.first()).toBeVisible();
+  for (const action of await actions.all()) await expect(action).toBeInViewport({ ratio: 1 });
+};
+
 /** メニューを開いたボタンの幅以上で、画面の中に収まり、項目を全て 1 行で出すことを確認する */
 const expectMenuFitsOnOneLine = async (page: Page, buttonName: RegExp) => {
   const button = bar(page).getByRole("button", { name: buttonName });
@@ -120,6 +133,54 @@ test.describe("DocViewNarrow", () => {
     expect(await noHorizontalScroll(page)).toBe(true);
     expect(await axeViolations(page)).toEqual([]);
   });
+
+  // 幅 420px 未満では、メタデータ・レビュー中・設定・明暗のボタンを出さず、「その他の操作」のボタンを出す（正常系）
+  test("doc_view_narrow_collapsed", async ({ page }) => {
+    // 準備・実行
+    await openStory(page, "layout-topbar--doc-view-narrow");
+    // 検証
+    await expect(overflowButton(page)).toBeVisible();
+    await expect(overflowButton(page)).toHaveAttribute("aria-haspopup", "menu");
+    await expect(overflowButton(page)).toHaveAttribute("aria-expanded", "false");
+    for (const name of [/^メタデータ/, /^レビュー中/, /^設定/, /^明暗: /])
+      await expect(bar(page).getByRole("button", { name }).or(bar(page).getByRole("link", { name }))).toHaveCount(0);
+    await expect(bar(page).getByRole("button", { name: /^検索/ })).toBeVisible();
+    await expect(bar(page).getByRole("button", { name: "コメント 2 件" })).toBeVisible();
+  });
+
+  for (const [width, collapsed] of [
+    [419, true],
+    [420, false],
+  ] as const) {
+    // 画面の幅が 420px 未満の場合のみ、操作をメニューへまとめる（正常系）
+    test(`doc_view_collapsed_boundary_${String(width)}`, async ({ page }) => {
+      // 準備
+      await page.setViewportSize({ width, height: 844 });
+      // 実行
+      await openStory(page, "layout-topbar--doc-view-narrow");
+      // 検証
+      await expect(bar(page).getByRole("button", { name: /^検索/ })).toBeVisible();
+      await expect(overflowButton(page)).toBeVisible({ visible: collapsed });
+      await expect(bar(page).getByRole("button", { name: /^明暗: /, includeHidden: true })).toBeVisible({ visible: !collapsed });
+    });
+  }
+
+  for (const trigger of ["hover", "focus"] as const) {
+    // 「その他の操作」のボタンの名前を、ホバーとフォーカスのどちらでもツールチップに出す（正常系）
+    test(`doc_view_overflow_tooltip_${trigger}`, async ({ page }) => {
+      // 準備
+      await openStory(page, "layout-topbar--doc-view-narrow");
+      // 実行
+      if (trigger === "hover") await overflowButton(page).hover();
+      else {
+        await bar(page).getByRole("button", { name: /^コメント/ }).focus();
+        await page.keyboard.press("Tab");
+        await expect(overflowButton(page)).toBeFocused();
+      }
+      // 検証
+      await expect(page.getByRole("tooltip", { name: "その他の操作" })).toBeVisible();
+    });
+  }
 });
 
 test.describe("DocViewNoComments", () => {
@@ -247,7 +308,7 @@ test.describe("LongItemsNarrow", () => {
       .getByText(LONG_SOURCE, { exact: true })
       .evaluate((element) => element.scrollWidth > element.clientWidth);
     expect(truncated).toBe(true);
-    await expect(bar(page).getByRole("button", { name: /^明暗: / })).toBeInViewport({ ratio: 1 });
+    await expect(overflowButton(page)).toBeInViewport({ ratio: 1 });
     await expectMenuFitsOnOneLine(page, /配信元を切り替える/);
     await expectMenuFitsOnOneLine(page, /リビジョンを切り替える/);
     expect(await noHorizontalScroll(page)).toBe(true);
@@ -269,14 +330,26 @@ test.describe("DocViewWithPendingEdits", () => {
 test.describe("DocViewWithPendingEditsNarrow", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  // 幅 390px で、コメントと編集中の変更の件数を両方並べても横にはみ出さない（正常系）
+  // コメントの件数をボタンに、編集中の変更があることを「その他の操作」のボタンの点と読み上げ名に出し、横にはみ出さない（正常系）
   test("doc_view_with_pending_edits_narrow", async ({ page }) => {
     await openStory(page, "layout-topbar--doc-view-with-pending-edits-narrow");
     await expect(bar(page).getByRole("button", { name: "コメント 2 件" })).toBeVisible();
-    await expect(bar(page).getByRole("button", { name: "レビュー中 3 件" })).toBeVisible();
-    await expect(bar(page).getByRole("button", { name: /^明暗: / })).toBeInViewport({ ratio: 1 });
+    await expect(bar(page).getByRole("button", { name: "その他の操作。レビュー中 3 件", exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(overflowDot(page)).toBeVisible();
     expect(await noHorizontalScroll(page)).toBe(true);
     expect(await axeViolations(page)).toEqual([]);
+  });
+
+  // 幅 420px 以上 48rem 未満では、コメントと編集中の変更の件数を両方並べる（正常系）
+  test("doc_view_with_pending_edits_side_by_side", async ({ page }) => {
+    // 準備
+    await page.setViewportSize({ width: 420, height: 844 });
+    // 実行
+    await openStory(page, "layout-topbar--doc-view-with-pending-edits-narrow");
+    // 検証
+    await expect(bar(page).getByRole("button", { name: "コメント 2 件" })).toContainText("2");
+    await expect(bar(page).getByRole("button", { name: "レビュー中 3 件", exact: true })).toContainText("3");
+    await expect(overflowButton(page)).toHaveCount(0);
   });
 });
 
@@ -302,4 +375,155 @@ test.describe("MetadataNarrow", () => {
     expect(await noHorizontalScroll(page)).toBe(true);
     expect(await axeViolations(page)).toEqual([]);
   });
+});
+
+test.describe("OverflowMenu", () => {
+  test.use({ viewport: { width: 320, height: 568 } });
+
+  // まとめたメニューを開いた状態。編集中の変更の点をボタンに、件数を `レビュー中` の項目に出し、項目を決めた順で並べる（正常系）
+  test("overflow_menu", async ({ page }) => {
+    // 準備・実行（ストーリーがメニューを開く）
+    await openStory(page, "layout-topbar--overflow-menu");
+    // 検証
+    const menu = page.getByRole("menu", { name: "その他の操作。レビュー中 3 件" });
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    await expect(overflowButton(page)).toHaveAttribute("aria-expanded", "true");
+    await expect(overflowButton(page)).toHaveAttribute("aria-controls", (await menu.getAttribute("id")) ?? "");
+    await expect(overflowDot(page)).toBeVisible();
+    const items = menu.getByRole("menuitem");
+    await expect(items).toHaveCount(4);
+    await expect(items.nth(0)).toHaveAccessibleName("メタデータ");
+    await expect(items.nth(1)).toHaveAccessibleName("レビュー中 3 件");
+    await expect(items.nth(1)).toContainText("3");
+    await expect(items.nth(2)).toHaveAccessibleName("設定");
+    await expect(items.nth(3)).toHaveAccessibleName(SCHEME_LABEL.auto);
+    expect(await noHorizontalScroll(page)).toBe(true);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
+  // メニューをキーボードのみで開閉し、開くと先頭の項目へフォーカスを移して、矢印キーで項目を移る。Esc で閉じてボタンへフォーカスを戻す（正常系）
+  test("overflow_menu_keyboard", async ({ page }) => {
+    // 準備
+    await openStory(page, "layout-topbar--overflow-menu");
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    // 実行・検証
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(overflowButton(page)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitem", { name: "メタデータ" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("menuitem", { name: "レビュー中 3 件" })).toBeFocused();
+  });
+
+  // `レビュー中` の項目を押すと、メニューを閉じ、フォーカスを「その他の操作」のボタンへ移す（正常系）
+  test("overflow_menu_pending_focus", async ({ page }) => {
+    // 準備
+    await openStory(page, "layout-topbar--overflow-menu");
+    // 実行
+    await page.getByRole("menuitem", { name: "レビュー中 3 件" }).click();
+    // 検証
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect(overflowButton(page)).toBeFocused();
+  });
+
+  // 明暗の項目を押しても、メニューを閉じない（正常系）
+  test("overflow_menu_kept_on_scheme", async ({ page }) => {
+    // 準備
+    await openStory(page, "layout-topbar--overflow-menu");
+    const item = page.getByRole("menuitem", { name: SCHEME_LABEL.auto });
+    // 実行
+    await item.click();
+    // 検証（閉じる動きが終わる時間を待っても残る）
+    await page.waitForTimeout(500);
+    await expect(item).toBeVisible();
+  });
+});
+
+test.describe("OverflowMenuEmpty", () => {
+  test.use({ viewport: { width: 320, height: 568 } });
+
+  // 編集中の変更が 0 件のとき、ボタンの点と `レビュー中` の項目の件数を出さない（正常系）
+  test("overflow_menu_empty", async ({ page }) => {
+    // 準備・実行
+    await openStory(page, "layout-topbar--overflow-menu-empty");
+    // 検証
+    await expect(page.getByRole("menu", { name: "その他の操作", exact: true })).toBeVisible();
+    await expect(overflowDot(page)).toHaveCount(0);
+    const pending = page.getByRole("menuitem", { name: "レビュー中", exact: true });
+    await expect(pending).toHaveText("レビュー中");
+    await expect(bar(page).getByRole("button", { name: "コメント 0 件" })).toHaveText("");
+    expect(await axeViolations(page)).toEqual([]);
+  });
+});
+
+test.describe("OverflowMenuMany", () => {
+  test.use({ viewport: { width: 320, height: 568 } });
+
+  // 件数が 3 桁で、長い配信元の ID とリビジョンを持つ場合も、全てのボタンとメニューを画面の中に収める（正常系）
+  test("overflow_menu_many", async ({ page }) => {
+    // 準備・実行
+    await openStory(page, "layout-topbar--overflow-menu-many");
+    // 検証
+    await expect(page.getByRole("menu")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("menuitem", { name: "レビュー中 500 件" })).toContainText("500");
+    await expect(bar(page).getByRole("button", { name: "コメント 500 件" })).toContainText("500");
+    await expectAllActionsInViewport(page);
+    expect(await noHorizontalScroll(page)).toBe(true);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+});
+
+test.describe("狭い幅で全ての操作を画面の中に収める", () => {
+  for (const width of [320, 360, 390]) {
+    for (const count of [0, 3, 12, 120]) {
+      // 文書の画面で、件数の桁数によらず、全てのボタンが画面の中に収まる（正常系）
+      test(`actions_in_viewport_doc_view_${String(width)}_${String(count)}`, async ({ page }) => {
+        // 準備
+        await page.setViewportSize({ width, height: 844 });
+        const args = `commentCount:${String(count)};pendingEditCount:${String(count)}`;
+        // 実行
+        await openStory(page, `layout-topbar--doc-view-with-pending-edits-narrow&args=${args}`);
+        // 検証
+        await expect(bar(page).getByRole("button", { name: `コメント ${String(count)} 件`, exact: true })).toBeVisible();
+        await expect(overflowButton(page)).toHaveAccessibleName(
+          count === 0 ? "その他の操作" : `その他の操作。レビュー中 ${String(count)} 件`,
+        );
+        await expectAllActionsInViewport(page);
+      });
+
+      // メタデータの画面で、件数の桁数によらず、全てのボタンがメニューへまとめずに画面の中に収まる（正常系）
+      test(`actions_in_viewport_metadata_${String(width)}_${String(count)}`, async ({ page }) => {
+        // 準備
+        await page.setViewportSize({ width, height: 844 });
+        // 実行
+        await openStory(page, `layout-topbar--metadata-narrow&args=pendingEditCount:${String(count)}`);
+        // 検証
+        await expect(
+          bar(page).getByRole("button", { name: count === 0 ? "レビュー中" : `レビュー中 ${String(count)} 件`, exact: true }),
+        ).toBeVisible();
+        await expect(overflowButton(page)).toHaveCount(0);
+        await expect(bar(page).getByRole("button", { name: /^明暗: / })).toBeVisible();
+        await expectAllActionsInViewport(page);
+      });
+    }
+
+    for (const [name, story] of [
+      ["not_found", "layout-topbar--not-found-narrow"],
+      ["settings", "layout-topbar--settings"],
+    ] as const) {
+      // 見つからない画面・設定画面で、全てのボタンがメニューへまとめずに画面の中に収まる（正常系）
+      test(`actions_in_viewport_${name}_${String(width)}`, async ({ page }) => {
+        // 準備
+        await page.setViewportSize({ width, height: 844 });
+        // 実行
+        await openStory(page, story);
+        // 検証
+        await expect(bar(page).getByRole("button", { name: /^明暗: / })).toBeVisible();
+        await expect(overflowButton(page)).toHaveCount(0);
+        await expectAllActionsInViewport(page);
+      });
+    }
+  }
 });

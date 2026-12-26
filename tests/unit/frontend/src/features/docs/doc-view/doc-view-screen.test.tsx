@@ -163,7 +163,7 @@ test("test_doc_view_screen_when_pending_panel", async () => {
   const { router } = renderApp("/s/notes/n1");
   await screen.findByRole("heading", { level: 1 });
 
-  await userEvent.click(screen.getByRole("button", { name: /レビュー中/ }));
+  await userEvent.click(screen.getByRole("button", { name: /^レビュー中/ }));
 
   expect(router.state.location.pathname).toBe("/s/notes/n1");
   await userEvent.click(await screen.findByText("ファイル全体（notes/n1.yaml）"));
@@ -217,7 +217,7 @@ test("test_doc_view_screen_when_comment_panel_in_url", async () => {
   await waitFor(() => expect(router.state.location.search).toMatchObject({ panel: "comments" }));
   expect(await screen.findByRole("dialog", { name: /コメント/ })).toBeInTheDocument();
 
-  await userEvent.click(screen.getByRole("button", { name: /レビュー中/ }));
+  await userEvent.click(screen.getByRole("button", { name: /^レビュー中/ }));
 
   await waitFor(() => expect(router.state.location.search).toMatchObject({ panel: "edits" }));
   await waitFor(() => expect(screen.queryByRole("dialog", { name: /コメント/ })).not.toBeInTheDocument());

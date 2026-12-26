@@ -1,8 +1,9 @@
-import { ActionIcon, Button, Group, Kbd, Menu, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, type ActionIconProps, Button, Group, Indicator, Kbd, Menu, Text, Tooltip } from "@mantine/core";
 import {
   BookOpen,
   ChevronDown,
   Database,
+  EllipsisVertical,
   FilePen,
   GitBranch,
   GitCompare,
@@ -14,12 +15,14 @@ import {
   Sun,
   SunMoon,
 } from "lucide-react";
+import { clsx } from "clsx";
+import { type Ref, useRef } from "react";
 
 import type { RefsResponse } from "@/shared/api/generated/model";
 import classes from "@/shared/components/topbar/topbar.module.css";
 import type { ScreenId } from "@/shared/core/shortcuts";
 import type { ColorScheme } from "@/shared/stores/preferences";
-import { ActionIconLink, ButtonLink, UnstyledLink } from "@/shared/components/router-link/router-link";
+import { ActionIconLink, ButtonLink, MenuItemLink, UnstyledLink } from "@/shared/components/router-link/router-link";
 
 type Props = {
   screen: ScreenId;
@@ -186,6 +189,9 @@ const RefMenu = ({
   );
 };
 
+/** レビュー中のパネルを開く操作の読み上げ名 */
+const pendingLabel = (count: number): string => (count > 0 ? `レビュー中 ${count} 件` : "レビュー中");
+
 type MetadataButtonsProps = {
   screen: ScreenId;
   currentSource?: string | undefined;
@@ -209,7 +215,7 @@ const MetadataButtons = ({
           variant="subtle"
           color="gray"
           aria-label="メタデータ"
-          className={classes["compact"]}
+          className={clsx(classes["compact"], classes["inlineAction"])}
           aria-current={screen === "metadata" ? "page" : undefined}
           to="/$source/_metadata"
           params={{ source: currentSource }}
@@ -223,8 +229,8 @@ const MetadataButtons = ({
         <Button
           variant="subtle"
           color="gray"
-          aria-label={pendingEditCount > 0 ? `レビュー中 ${pendingEditCount} 件` : "レビュー中"}
-          className={classes["compact"]}
+          aria-label={pendingLabel(pendingEditCount)}
+          className={clsx(classes["compact"], classes["inlineAction"])}
           leftSection={<FilePen size={ICON_SIZE} />}
           rightSection={pendingEditCount > 0 ? <Text size="xs">{pendingEditCount}</Text> : undefined}
           classNames={{ section: classes["iconSection"], label: classes["wideOnly"] }}
@@ -234,6 +240,91 @@ const MetadataButtons = ({
         </Button>
       </Tooltip>
     </>
+  );
+};
+
+/** 狭い幅で操作をメニューへまとめる画面か（ほかの画面は、狭い幅でも全ての操作が並ぶ） */
+const isCollapsible = (screen: ScreenId, currentSource: string | undefined): currentSource is string =>
+  screen === "doc-view" && currentSource !== undefined;
+
+type OverflowButtonProps = ActionIconProps & {
+  ref?: Ref<HTMLButtonElement>;
+  label: string;
+  hasPending: boolean;
+};
+
+/**
+ * まとめたメニューを開くボタン。
+ * Menu.Target が子に付ける属性（開閉の状態・id・押したときの処理）を Tooltip は子へ引き渡さないため、この部品がボタンへ渡す
+ */
+const OverflowButton = ({ label, hasPending, className, ...others }: OverflowButtonProps) => (
+  <Tooltip label={label}>
+    <ActionIcon {...others} aria-label={label} className={clsx(classes["overflowButton"], className)}>
+      <Indicator disabled={!hasPending} size={8} className={classes["overflowIndicator"]}>
+        <EllipsisVertical size={ICON_SIZE} />
+      </Indicator>
+    </ActionIcon>
+  </Tooltip>
+);
+
+type OverflowMenuProps = {
+  screen: ScreenId;
+  currentSource?: string | undefined;
+  pendingEditCount?: number | undefined;
+  colorScheme: ColorScheme;
+  onPendingPanelToggle?: (() => void) | undefined;
+  onColorSchemeToggle: () => void;
+};
+
+/** 文書の画面の狭い幅で、並べると収まらない操作をまとめるメニュー */
+const OverflowMenu = ({
+  screen,
+  currentSource,
+  pendingEditCount = 0,
+  colorScheme,
+  onPendingPanelToggle,
+  onColorSchemeToggle,
+}: OverflowMenuProps) => {
+  const button = useRef<HTMLButtonElement>(null);
+  if (!isCollapsible(screen, currentSource)) return null;
+  const scheme = SCHEME_BUTTON[colorScheme];
+  const SchemeIcon = scheme.icon;
+  const hasPending = pendingEditCount > 0;
+  const label = hasPending ? `その他の操作。${pendingLabel(pendingEditCount)}` : "その他の操作";
+  return (
+    <Menu position="bottom-end" withInitialFocusPlaceholder={false}>
+      <Menu.Target>
+        <OverflowButton ref={button} label={label} hasPending={hasPending} />
+      </Menu.Target>
+      <Menu.Dropdown className={classes["menu"]}>
+        <MenuItemLink
+          to="/$source/_metadata"
+          params={{ source: currentSource }}
+          leftSection={<Database size={ICON_SIZE} />}
+        >
+          メタデータ
+        </MenuItemLink>
+        <Menu.Item
+          aria-label={pendingLabel(pendingEditCount)}
+          leftSection={<FilePen size={ICON_SIZE} />}
+          rightSection={hasPending ? <Text size="xs">{pendingEditCount}</Text> : undefined}
+          onClick={() => {
+            // パネルは開く前にフォーカスしていた要素へ戻すため、閉じて無くなる項目からボタンへ移してから開く
+            button.current?.focus();
+            onPendingPanelToggle?.();
+          }}
+        >
+          レビュー中
+        </Menu.Item>
+        <Menu.Divider />
+        <MenuItemLink to="/_settings" leftSection={<Settings size={ICON_SIZE} />}>
+          設定
+        </MenuItemLink>
+        <Menu.Item closeMenuOnClick={false} leftSection={<SchemeIcon size={ICON_SIZE} />} onClick={onColorSchemeToggle}>
+          {scheme.label}
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   );
 };
 
@@ -265,7 +356,7 @@ export const Topbar = (props: Props) => {
   const scheme = SCHEME_BUTTON[colorScheme];
   const SchemeIcon = scheme.icon;
   return (
-    <header className={classes["topbar"]}>
+    <header className={classes["topbar"]} data-collapsible={isCollapsible(screen, currentSource)}>
       {screen === "doc-view" && (
         <Tooltip label="文書の一覧を開く">
           <ActionIcon aria-label="文書の一覧を開く" hiddenFrom="sm" onClick={props.onSidebarOpen}>
@@ -320,16 +411,21 @@ export const Topbar = (props: Props) => {
         />
         {!settings && (
           <Tooltip label="設定">
-            <ActionIconLink aria-label="設定" to="/_settings">
+            <ActionIconLink aria-label="設定" to="/_settings" className={classes["inlineAction"]}>
               <Settings size={ICON_SIZE} />
             </ActionIconLink>
           </Tooltip>
         )}
         <Tooltip label={scheme.label}>
-          <ActionIcon aria-label={scheme.label} onClick={props.onColorSchemeToggle}>
+          <ActionIcon
+            aria-label={scheme.label}
+            className={classes["inlineAction"]}
+            onClick={props.onColorSchemeToggle}
+          >
             <SchemeIcon size={ICON_SIZE} />
           </ActionIcon>
         </Tooltip>
+        <OverflowMenu {...props} />
       </Group>
     </header>
   );

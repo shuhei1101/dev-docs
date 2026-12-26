@@ -1,6 +1,6 @@
 id: MOD-427-5
 title: 画面 / 共通 / router-link.tsx
-lead: Mantine の文中のリンク・ボタン・アイコンのボタン・ナビゲーションの項目を、型つきの TanStack Router のリンクにする部品を受け持ち、共通の router-link.tsx を修正するときに参照する。
+lead: Mantine の文中のリンク・ボタン・アイコンのボタン・ナビゲーションの項目・メニューの項目を、型つきの TanStack Router のリンクにする部品を受け持ち、共通の router-link.tsx を修正するときに参照する。
 components:
   - name: AnchorLink
     title: 文中のリンク
@@ -45,15 +45,31 @@ components:
     usecase: 共通
     role: 部品
     summary: Mantine の `NavLink`（`component="a"`）を `createLink` で TanStack Router のリンクにする（`to`・`params`・`search` の型を保つ）
+  - name: MenuItemLink
+    title: メニューの項目のリンク
+    kind: コンポーネント
+    container: shared/components/router-link/router-link.tsx
+    usecase: 共通
+    role: 部品
+    summary: Mantine の `Menu.Item`（`component="a"`）を `createLink` で TanStack Router のリンクにする（`to`・`params`・`search` の型を保つ）
+    unit_tests:
+      - name: test_menu_item_link
+        case: 正常
+        summary: メニューの項目の行き先
+        condition: 'メモリの履歴のルーターで、開いた状態の `Menu` の中に `MenuItemLink` を `to="/$source"`・`params={{source: "app"}}` で描く'
+        mock: なし（メモリの履歴のルーター）
+        expected: '`role="menuitem"` を持つ `href="/app"` の `<a>` で、押すとルーターの場所が `/app` になる'
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `AnchorLink`・`ButtonLink`・`ActionIconLink`・`UnstyledLink`・`NavLinkLink` | `Link`・`createLink`・リンクの部品 | TanStack Router の `Link`（Mantine の見た目を持たない）。Mantine の `component={Link}`（`to` の型を失う） | 別に新規作成する。見た目の部品ごとに 1 つのリンクにし、トップバー・サイドバー・パンくず・見つからない画面・表のセルで使用する |
+    | `MenuItemLink` | `Menu.Item`・`createLink`・メニューの項目・リンクの部品 | このファイルの `NavLinkLink` などのリンクの部品（`Menu.Item` の見た目と `role="menuitem"` を持たない） | 別途新規作成する。見た目の部品ごとに 1 つのリンクにする方針に従い、トップバーの「その他の操作」のメニューで使用する |
 tags:
   - name: tool:mantine
   - name: tool:tanstack-router
   - name: topic:部品
   - name: topic:リンク
+  - name: topic:メニュー
 test_files:
   - tests/unit/frontend/src/shared/components/router-link/router-link.test.tsx
