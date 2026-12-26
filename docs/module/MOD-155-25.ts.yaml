@@ -35,7 +35,7 @@ functions:
         type: MdmarkOptions
         required: true
         passing: positional
-        description: '`markdown`・`docId`・`aliases`（文書の取得の `aliases`）・`commentStore`（`load({docId})`・`save({docId, comment})`・`update({docId, id, body})`・`remove({docId, id})` を Promise で返却する。省くと `NO_COMMENTS`）・`config`（`features.comments` を `true`。mdmark の既定はオフ。1 つの改行を改行として描く指定と、見出しに `id` を付けず `#` の見出しへ移動しない指定も受け、そのまま `mount` に指定する。`map` は `MDMARK_MAP` を入れる）・`baseMarkdown`（比較元の本文。`null` は強調なし）・`onColumnsChange`（`{tableIndex, hidden}` を受ける）'
+        description: '`markdown`・`docId`・`aliases`（文書の取得の `aliases`）・`commentStore`（`load({docId})`・`save({docId, comment})`・`update({docId, id, body})`・`remove({docId, id})` を Promise で返却する。省くと `NO_COMMENTS`）・`config`（`features.comments` を `true`。mdmark の既定はオフ。`map` は `MDMARK_MAP` を入れる）・`breaks`（1 つの改行を改行として描くか。省くと mdmark の既定の `false`）・`headingIds`（見出しに `id` を付け、`#` の見出しへ移動するか。省くと mdmark の既定の `true`）・`baseMarkdown`（比較元の本文。`null` は強調なし）・`onColumnsChange`（`{tableIndex, hidden}` を受ける）'
     returns:
       type: '{handle: MdmarkHandle | null; ready: boolean; error: unknown; docId: string | null}'
       description: '`mount` の戻り値（`update({markdown, baseMarkdown})`・`destroy()`・`reloadComments()`・`focusComment(id)`）と読み込みの状態。`docId` は `handle` が描いている文書で、`ready` は今の `docId` を描き終えたときだけ `true`'

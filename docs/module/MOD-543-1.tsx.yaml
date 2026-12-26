@@ -22,8 +22,9 @@ components:
         notes: '`useState`。判定は `@mantine/hooks` の `useInViewport`'
     description: |-
       - 表示領域に入る前は、文字のままの本文（クラス `plain`）を表示する
-      - 表示領域に入った後は、`useMdmark` に `markdown`（`comment.body`）・`docId`（`comment:{comment.id}`）・`config` を指定して描く。`commentStore` は省く
-      - `config` は、右側の目次・先頭へ戻るボタン・見出しのリンクと開閉をオフにし、1 つの改行を改行として描く指定と、見出しに `id` を付けず `#` の見出しへ移動しない指定をオンにする
+      - 表示領域に入った後は、`useMdmark` に `markdown`（`comment.body`）・`docId`（`comment:{comment.id}`）・`config`・`breaks`・`headingIds` を指定して描く。`commentStore` は省く
+      - `config` は、右側の目次・先頭へ戻るボタン・見出しのリンクと開閉をオフにする
+      - `breaks` は `true`（1 つの改行を改行として描く）、`headingIds` は `false`（見出しに `id` を付けず、`#` の見出しへ移動しない）にする
       - `useMdmark` の `error` がある間は、文字のままの本文を表示する。描く先の要素は残し、読み込みの失敗が解消した時点で描けるようにする
       - 描いた後（`ready`）に `openLinksInNewTab` を呼ぶ
     unit_tests:
@@ -38,7 +39,7 @@ components:
         summary: 本文とは異なる機能の指定
         condition: 表示領域に入ったことを通知する
         mock: mdmark（`mount` の引数を記録する偽物）・`IntersectionObserver`（偽物）
-        expected: '`mount` の `config` で、目次・先頭へ戻るボタン・見出しのリンクと開閉がオフで、改行の指定と、見出しの `id` と移動を止める指定がオン'
+        expected: '`mount` の `config` で、目次・先頭へ戻るボタン・見出しのリンクと開閉がオフ。`mount` の直下の `breaks` が `true`、`headingIds` が `false`'
       - name: test_comment_body_when_left
         case: 正常
         summary: 表示領域を出ても描いたままにする
@@ -145,7 +146,7 @@ refs:
     type: change_together
     when: '`classes` のクラスの参照を変える際に、comment-body.module.css のクラスと突き合わせる。'
 notes:
-  mdmark の指定のキー: 改行の指定と、見出しの `id` と移動を止める指定は、[mdmark#1117](https://github.com/shuhei1101/mdmark/issues/1117) で追加される。キーの名前は、リリースを取り込む際に、外部ライブラリの設計書『mdmark』とこの設計書に記載する
+  mdmark の指定のキー: '`breaks` と `headingIds` は、[mdmark#1117](https://github.com/shuhei1101/mdmark/issues/1117) で `mount` に追加される。`config` の中ではなく、`mount` の引数の直下に指定する。どちらも真偽値で、ほかの値では `mount` が `TypeError` を送信する。外部ライブラリの設計書『mdmark』には、リリースを取り込む際に記載する'
   リンクの基準の制限: 管理用の YAML の行の文書（`bodyPath` を持つ文書）に付けたコメントも、文書のパスを基準に解決する。コメントは `bodyPath` を保存しないため、行が指すファイルを基準にした相対リンクは解決できない
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
