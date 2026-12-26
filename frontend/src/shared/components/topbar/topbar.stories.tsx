@@ -34,6 +34,11 @@ const sources = [
 const meta = {
   title: "Layout/Topbar",
   component: Topbar,
+  // 件数を URL の `args` で指定できるようにする
+  argTypes: {
+    commentCount: { control: "number", type: "number" },
+    pendingEditCount: { control: "number", type: "number" },
+  },
   args: {
     screen: "doc-view",
     colorScheme: "auto",
