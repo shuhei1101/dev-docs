@@ -1,3 +1,5 @@
+import type { DocComment } from "@/features/docs/shared/comments/comment-store";
+
 export const page = (title: string, path: string, change: string | null = null) => ({
   kind: "page" as const,
   title,
@@ -60,6 +62,24 @@ export const documentResponse = (overrides: Record<string, unknown> = {}) => ({
   linkRef: "8b1d4e0",
   diff: null,
   updatedAt: "2026-10-26T14:40:00Z",
+  ...overrides,
+});
+
+/** `s` の `docs/a.md`（リビジョン `v1`）の本文に付けたコメント */
+export const docComment = (overrides: Partial<DocComment> = {}): DocComment => ({
+  id: "c1",
+  docId: "s@v1:docs/a.md",
+  source: "s",
+  ref: "v1",
+  path: "docs/a.md",
+  docTitle: "A",
+  headings: [],
+  quote: "x",
+  prefix: "",
+  suffix: "",
+  body: "**結論**",
+  selected: true,
+  createdAt: "2026-12-26T00:00:00.000Z",
   ...overrides,
 });
 

@@ -1,0 +1,66 @@
+.body {
+  /* 選択中の行の背景を透かす */
+  --mdmark-color-bg: transparent;
+  --mdmark-padding: 0;
+  --mdmark-line-height: var(--mantine-line-height-sm);
+
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  /* 入力した改行の位置で改行する。項目は、行内の要素のみを持つ場合に限る（要素の間の改行を空行にしない） */
+  & :where(p, li:not(:has(> :not(a, b, br, code, del, em, i, img, ins, kbd, mark, s, span, strong, sub, sup)))) {
+    white-space: pre-line;
+
+    /* 強制改行は br の後ろにも改行の文字を持つため、改行を 1 回にする */
+    & br {
+      display: none;
+    }
+  }
+
+  /* 一覧の ul の入れ子として描かれるため、1 段目の記号を戻す */
+  & :where(ul) {
+    list-style-type: disc;
+  }
+
+  & li ul {
+    list-style-type: circle;
+  }
+
+  /* パネルの見出しより小さくし、画面の見出しの階層を崩さない */
+  & :where(h1, h2, h3, h4, h5, h6) {
+    margin: var(--mantine-spacing-xs) 0 rem(4px);
+    padding: 0;
+    border: 0;
+    font-size: var(--mantine-font-size-sm);
+  }
+
+  & :where(p, ul, ol, blockquote) {
+    margin-block: rem(4px);
+  }
+
+  /* 段落 1 つの本文を、描く前の文字のままの本文と同じ高さにする */
+  & :where(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6):first-child {
+    margin-block-start: 0;
+  }
+
+  & :where(p, ul, ol, blockquote):last-child {
+    margin-block-end: 0;
+  }
+}
+
+/* 描く前の文字のままの本文。描いた後と高さが大きく変わらないよう、文字の大きさと改行をそろえる */
+.plain {
+  font-size: var(--mantine-font-size-sm);
+  line-height: var(--mantine-line-height-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Mantine のグローバルのスタイルの box-sizing を当てず、mdmark が値を持たない要素をブラウザの既定の値で描く。mdmark が値を持つ要素では、後から追加される層 mdmark の値が優先する */
+@layer mantine {
+  .body :where(*),
+  .body :where(*)::before,
+  .body :where(*)::after {
+    box-sizing: revert;
+  }
+}

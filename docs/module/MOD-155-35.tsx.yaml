@@ -32,6 +32,10 @@ components:
         type: boolean
         required: true
         description: 一覧の読み込みの失敗を読み上げるか（本文側に失敗の警告が無い場合に `true`）
+      - name: onStay
+        type: () => void
+        required: true
+        description: 修正の破棄を取りやめ、パネルが閉じる移動を止めた場合に呼ぶ関数
     description: |-
       要素へのプロパティの代入とイベントの受け取りは `useMdmarkElement` で行う。
 
@@ -43,7 +47,7 @@ components:
       | `quoteLines` | `2` |
       | `emptyText` | 画面設計のコメントが無いことの表示の文言 |
       | `externalForm` | `true`（修正欄を画面が描く） |
-      | `renderBody` | コメントの ID ごとの入れ物の要素（`useCellContainers` の `containerOf(コメントの ID, "body")`）を返却する。入れ物へ `createPortal` で、修正中のコメントには修正欄、ほかのコメントには本文を描く |
+      | `renderBody` | コメントの ID ごとの入れ物の要素（`useCellContainers` の `containerOf(コメントの ID, "body")`）を返却する。入れ物へ `createPortal` で、修正中のコメントには修正欄、ほかのコメントには `CommentBody`（MOD-543-1）で本文を描く |
 
       | イベント | 処理 |
       | --- | --- |
@@ -165,6 +169,12 @@ components:
         condition: 内容を変えずに修正欄を開いたまま、`open` を `false` にしてから `true` に戻す
         mock: mdmark の読み込み（`vi.mock`、解決する偽物）
         expected: 修正欄が無く、コメントの本文が出る
+      - name: test_comment_panel_when_stay
+        case: 正常
+        summary: 移動を取りやめたことを通知する
+        condition: 修正欄の内容を変え、フォーカスが `<body>` にある状態で search の `panel` を無くす移動をして `キャンセル` を押す
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）・ルーター
+        expected: '`onStay` が 1 回呼ばれ、修正欄がフォーカスを持つ'
     notes:
       削除の取り消し: '`mdmark-comment-delete` で `useCommentStore` の `remove` を呼び、戻り値があれば `@/shared/lib/toast` の `toast.info` で `コメントを削除しました。` と操作 `元に戻す` を出す。`元に戻す` で `restore` を呼び、mdmark の `reloadComments` で本文のマーカーを描き直す'
       狭い幅の高さ: 狭い幅のパネルの高さは `SidePanel` の `narrowHeight="tall"`（画面の高さの 75%）で、見出し（見出し・件数・閉じるボタン）を上に残し、その下のコメントの一覧の要素の入れ物（`SidePanel` の `bodyClassName`）を縦にスクロールさせる。入れ物はどの幅でもクラス `comment-panel-list` と CSS Modules の `list` を持ち、操作のバーは `index.css` の『コメントの一覧の操作のバーの位置』で入れ物の上端に留める。見出しと操作のバーを残すとコメント 1 件分の場所・引用の行を残せない高さ（`comment-panel.module.css` の `list` の `@media (height <= 19.1rem)`）では、パネル全体を縦にスクロールさせ、操作のバーも留めない
@@ -182,7 +192,7 @@ components:
         | パネルを閉じる・レビュー中のパネルを開く・別の文書や画面への移動 | `useLeaveGuard` に、パネルが開いていて変更があるかを指定する。`leaves` は、移動先の search の `panel` が `comments` でない場合に `true` にする。パネルの開閉も URL の `panel` の移動になるため、全てをここで 1 回のみ確認する。タブを閉じる・再読み込みの警告も出る |
         | 別のコメントの修正・キャンセル・修正欄の Esc・修正中のコメントの削除 | `useConfirmDialog` を開き、確定された場合のみ操作を続ける |
 
-        移動を取りやめた後（`onStay`）、移動しようとした時点の要素が文書に残っていなければ、修正欄へフォーカスを移す
+        移動を取りやめた後（`onStay`）、移動しようとした時点の要素が文書に残っていなければ、修正欄へフォーカスを移し、続けて props の `onStay` を呼ぶ。低い画面でコメントの箇所へ移る場合は、移動しようとした時点のフォーカスが `<body>` にあるため、修正欄へ移す
       修正中の状態: '`draft` を `null` にするのは、修正を始めたときと、入力した内容が保存した本文と同じになったとき。修正欄には `draft ?? 本文` を出すため、変更が無い間に吹き出しで本文が保存されると、修正欄も保存後の本文になる。`open` が `false` になったら、描画の中で `editing` を `null` に戻す（props の変化に合わせた state の調整で、`useEffect` は使用しない）'
     refs:
       - to: MOD-155-240
@@ -222,3 +232,7 @@ refs:
   - to: MOD-427-23
     type: change_together
     when: '`classes` のクラスの参照を変えるときに、comment-panel.module.css のクラスと突き合わせる。'
+  - to: MOD-543-1
+    item: components[CommentBody]
+    type: requires
+    when: コメントの本文の描き方を変える際に突き合わせる。

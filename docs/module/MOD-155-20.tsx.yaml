@@ -144,10 +144,23 @@ components:
         condition: '`<html>` の `data-mantine-color-scheme` が `dark` の状態で `/s/a.md` を開き、`beforeprint`・`afterprint` の順に発火させる'
         mock: MSW のハンドラ・mdmark（偽物）
         expected: '`<html>` の `data-mantine-color-scheme` が、`beforeprint` の後は `light`、`afterprint` の後は `dark`'
+      - name: test_doc_view_screen_when_comment_covered
+        case: 正常
+        summary: 低い画面でコメントのパネルを閉じて箇所へ移る
+        condition: '`/s/a.md?panel=comments` でコメントの場所を選び、マーカーがパネルに隠れている'
+        mock: MSW のハンドラ・mdmark（`focusComment` を記録する偽物）・`window.matchMedia`（狭い幅）・`document.elementFromPoint`
+        expected: URL の `panel` が無くなり、`focusComment` がパネルを閉じる前と後の 2 回で、本文の領域の位置を一番上に戻さない。履歴の件数は増えない
+      - name: test_doc_view_screen_when_comment_covered_stay
+        case: 正常
+        summary: パネルを閉じるのを取りやめる
+        condition: 修正欄の内容を変えてから同じ操作をし、確認のダイアログの `キャンセル` を押す。続けて内容を戻し、閉じるボタンでパネルを閉じる
+        mock: MSW のハンドラ・mdmark（`focusComment` を記録する偽物）・`window.matchMedia`（狭い幅）・`document.elementFromPoint`
+        expected: 取りやめた後は URL の `panel` が `comments` のままで修正欄に入力が残り、閉じるボタンで閉じた後も `focusComment` は 1 回のまま
     notes:
       離脱の警告: '`useLeaveGuard` に、開いている配信元の編集中の変更が 1 件以上あるかを指定する。編集中の変更は `sessionStorage` に残るので、`navigation` は指定しない（タブを閉じる・再読み込みだけ警告する）'
       スクロール位置: 本文の領域（`id="doc-scroll"`）に `data-scroll-restoration-id="doc-body"`、サイドバーのスクロールの領域に `data-scroll-restoration-id="doc-sidebar"` を付け、再読み込みと戻る・進むはルーターの `scrollRestoration` に任せる。本文は描き終えるまで高さが無いため、本文の復元と項目の見出しへの移動は `useBodyPosition` が描き終えた後に実行する。種類のタブごとのサイドバーの位置は、サイドバーの領域に `useScrollRestoration` をキー `dev-docs:v1:doc-view:sidebar:{source}:{tab}:scroll` で使用して戻す
       読み込みの失敗の読み上げ: 文書の無いタブを選んでいる場合と、文書が `conversionError` を持つ場合は、本文側に mdmark の読み込みの失敗の警告が出ないため、`CommentPanel` の `announceLoadFailed` を `true` にする。それ以外は `false` にする。判定は、本文か編集の表示を出しているかを返却する関数 `showsBody` に分ける（ESLint の `complexity` 15 に収めるため）
+      コメントの箇所への移動: '`DocMain` に `useLocating` の `locating`・`closing` と、コメントのパネルを開いているかを指定する。`onCovered` では `useLocating` の `onCovered` を呼んでからコメントのパネルを閉じる。修正欄に変更がある場合は `CommentPanel` が確認を出し、取りやめた場合は `onStay` で `useLocating` の `onLocated` を呼んで移動を終える'
 refs:
   - to: SCR-155-1
     type: requires
@@ -166,6 +179,10 @@ refs:
     item: functions[usePrintLightScheme]
     type: requires
     when: 印刷の間の明暗の切り替えを変える際に突き合わせる。
+  - to: MOD-155-24
+    item: functions[useLocating]
+    type: requires
+    when: コメントの箇所への移動の状態を変える際に突き合わせる。
 notes:
   補足: 要素とその振る舞いは画面設計『文書の画面』が持つ。
 tags:

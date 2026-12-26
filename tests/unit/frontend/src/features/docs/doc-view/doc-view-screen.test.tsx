@@ -1,13 +1,16 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, delay, http } from "msw";
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
 
+import { docIdOf, useCommentStore } from "@/features/docs/shared/comments/comment-store";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import screenClasses from "@/features/docs/doc-view/doc-view-screen.module.css";
 import { docEdit, documentResponse, group, page, refsResponse, settingsSource, settingsView } from "@tests/helpers/fixtures";
 import { server } from "@tests/helpers/msw-server";
+import { nextTask, waitForClosed } from "@tests/helpers/dialog";
+import { commentListElement, installFakeMdmarkElements } from "@tests/helpers/mdmark-elements";
 import { failMdmarkLoad } from "@tests/helpers/mdmark-load";
 import { renderApp } from "@tests/helpers/render-app";
 import { defined } from "@tests/helpers/defined";
@@ -249,7 +252,8 @@ test("test_doc_view_screen_when_print", async () => {
   expect(scheme()).toBe("dark");
 });
 
-test("test_doc_view_screen_when_scroll_restored", async () => {
+/** jsdom が計算しない本文の領域の位置を、要素ごとに書き込んだ値で保つ。テストの終わりに元へ戻す */
+const keepScrollPositions = () => {
   // jsdom は配置を計算せず `scrollTop` の書き込みを捨てるので、要素ごとに書き込んだ値を保つ
   const positions = new WeakMap<Element, number>();
   const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
@@ -270,28 +274,31 @@ test("test_doc_view_screen_when_scroll_restored", async () => {
     },
     configurable: true,
   });
-  try {
-    useHandlers(documentResponse());
-    const { router } = renderApp("/s/a.md");
-    await screen.findByRole("heading", { level: 1, name: "A" });
-    const body = () => document.querySelector('[data-scroll-restoration-id="doc-body"]');
-    expect(body()).not.toBeNull();
-
-    const first = body() as Element;
-    first.scrollTop = 400;
-    first.dispatchEvent(new Event("scroll", { bubbles: true }));
-    await act(() => router.navigate({ to: "/$source/$", params: { source: "s", _splat: "b.md" } }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/s/b.md"));
-    expect((body() as Element).scrollTop).toBe(0);
-
-    act(() => router.history.back());
-
-    await waitFor(() => expect(router.state.location.pathname).toBe("/s/a.md"));
-    await waitFor(() => expect((body() as Element).scrollTop).toBe(400));
-  } finally {
+  onTestFinished(() => {
     Reflect.deleteProperty(Element.prototype, "scrollTo");
     if (descriptor) Object.defineProperty(Element.prototype, "scrollTop", descriptor);
-  }
+  });
+};
+
+test("test_doc_view_screen_when_scroll_restored", async () => {
+  keepScrollPositions();
+  useHandlers(documentResponse());
+  const { router } = renderApp("/s/a.md");
+  await screen.findByRole("heading", { level: 1, name: "A" });
+  const body = () => document.querySelector('[data-scroll-restoration-id="doc-body"]');
+  expect(body()).not.toBeNull();
+
+  const first = body() as Element;
+  first.scrollTop = 400;
+  first.dispatchEvent(new Event("scroll", { bubbles: true }));
+  await act(() => router.navigate({ to: "/$source/$", params: { source: "s", _splat: "b.md" } }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/s/b.md"));
+  expect((body() as Element).scrollTop).toBe(0);
+
+  act(() => router.history.back());
+
+  await waitFor(() => expect(router.state.location.pathname).toBe("/s/a.md"));
+  await waitFor(() => expect((body() as Element).scrollTop).toBe(400));
 });
 
 test("test_doc_view_screen_when_item_link_opened", async () => {
@@ -351,4 +358,100 @@ test("test_doc_view_screen_when_load_failed", async () => {
     expect(failures()).toHaveLength(1);
   });
   expect(failures()[0]).toHaveTextContent(LIST_FAILED);
+});
+
+/** コメントのパネルが本文の全体に重なる画面にする（画面の幅は、`matchMedia` の偽物の既定で狭い幅になる）。テストの終わりに元へ戻す */
+const coverBodyWithPanel = () => {
+  // jsdom は配置を計算しないため、パネルの高さとマーカーの行の矩形を決める
+  const height = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 281));
+  const rows = vi
+    .spyOn(Element.prototype, "getClientRects")
+    .mockReturnValue([new DOMRect(0, 0, 100, 18)] as unknown as DOMRectList);
+  Object.defineProperty(document, "elementFromPoint", {
+    value: () => document.querySelector("mdmark-comment-list"),
+    configurable: true,
+  });
+  onTestFinished(() => {
+    height.mockRestore();
+    rows.mockRestore();
+    Reflect.deleteProperty(document, "elementFromPoint");
+  });
+};
+
+/** 本文に付けた 1 件のコメントを持つ `documentResponse()` の文書を、コメントのパネルを開いて表示する */
+const openCommentedDoc = async () => {
+  installFakeMdmarkElements();
+  coverBodyWithPanel();
+  const focusComment = vi.fn(() => {
+    const mark = document.querySelector<HTMLElement>(".mdmark-comment-mark");
+    if (mark === null) return;
+    mark.dataset["focused"] = "";
+    mark.focus();
+  });
+  mount.mockImplementation(({ el, docId }: { el: HTMLElement; docId: string }) => {
+    if (!docId.startsWith("comment:")) el.innerHTML = '<p><mark class="mdmark-comment-mark" tabindex="-1">本文</mark></p>';
+    return { update: vi.fn(), destroy: vi.fn(), reloadComments: vi.fn(() => Promise.resolve()), focusComment };
+  });
+  const doc = documentResponse();
+  useCommentStore.setState({ comments: [] });
+  const comment = useCommentStore.getState().add({
+    docId: docIdOf(doc),
+    source: doc.source,
+    ref: doc.ref,
+    path: doc.path,
+    docTitle: "A",
+    headings: [],
+    quote: "本文",
+    prefix: "",
+    suffix: "",
+    body: "修正してください",
+  });
+  const { router } = renderApp("/s/a.md?panel=comments");
+  await waitFor(() => { expect(document.querySelector(".mdmark-comment-mark")).not.toBeNull(); });
+  await waitFor(() => { expect(commentListElement().countOf("comments")).toBeGreaterThan(0); });
+  const emit = (type: string) => {
+    act(() => { commentListElement().emit(type, { id: comment.id }); });
+  };
+  return { router, focusComment, emit };
+};
+
+test("test_doc_view_screen_when_comment_covered", async () => {
+  keepScrollPositions();
+  useHandlers(documentResponse());
+  const { router, focusComment, emit } = await openCommentedDoc();
+  const scroll = defined(document.getElementById("doc-scroll") ?? undefined);
+  scroll.scrollTop = 400;
+  const length = window.history.length;
+
+  emit("mdmark-comment-locate");
+
+  await waitFor(() => { expect(router.state.location.search).not.toHaveProperty("panel"); });
+  await waitFor(() => { expect(focusComment).toHaveBeenCalledTimes(2); });
+  expect(scroll.scrollTop).toBe(400);
+  expect(window.history.length).toBe(length);
+});
+
+test("test_doc_view_screen_when_comment_covered_stay", async () => {
+  const DISCARD_TITLE = "修正した内容を破棄しますか?";
+  useHandlers(documentResponse());
+  const { router, focusComment, emit } = await openCommentedDoc();
+  emit("mdmark-comment-edit-request");
+  const field = await screen.findByRole("textbox", { name: "コメント" });
+  await userEvent.type(field, "x");
+
+  emit("mdmark-comment-locate");
+  await screen.findByRole("dialog", { name: DISCARD_TITLE });
+  await userEvent.click(within(screen.getByRole("dialog", { name: DISCARD_TITLE })).getByRole("button", { name: "キャンセル" }));
+  await waitForClosed(DISCARD_TITLE);
+
+  expect(router.state.location.search).toMatchObject({ panel: "comments" });
+  expect(field).toHaveValue("修正してくださいx");
+  expect(focusComment).toHaveBeenCalledTimes(1);
+
+  await userEvent.type(field, "{Backspace}");
+  await userEvent.click(within(screen.getByRole("dialog", { name: /コメント/ })).getByRole("button", { name: "閉じる" }));
+  await waitFor(() => { expect(router.state.location.search).not.toHaveProperty("panel"); });
+  await nextTask();
+
+  expect(focusComment).toHaveBeenCalledTimes(1);
 });

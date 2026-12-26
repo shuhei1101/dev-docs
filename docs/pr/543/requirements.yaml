@@ -1,0 +1,43 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: changed
+    detail: 低い画面でコメントの箇所へ移動するとパネルを閉じるケースと、パネルの開閉が再読み込み・戻る・URL で戻るケースを追加する。一覧のコメントの本文の見た目も変わる。コメントの追加・修正・削除・送信の流れと、送信する内容は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: none
+    detail: 検索の結果に表示する一致した箇所は、文字のままの表示を維持する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: none
+    detail: 値の出し方を画面設計に記載するのみで、メタデータの表示は変わらない見込み
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: none
+    detail: 値の出し方を画面設計に記載するのみで、編集中の変更と差分の表示は変わらない見込み
+    depends_on: []
+docs:
+  - page: docs/library/LIB-155-9.yaml
+    new: false
+    change: focusComment のスクロールの位置の決まりと、コメントの本文を描く mount の使用箇所を追加する
+    status: todo
+  - page: docs/guide/文書の参照/guide-view-comment.yaml
+    new: false
+    change: コメントの本文が Markdown として表示され、リンクが別のタブで開くことと、低い画面でコメントの場所へ移動する場合もパネルが閉じ、修正中の確認が出ることを追加する。パネルの画像の見た目が変わる場合は、画像も更新する
+    status: todo
+scope_out:
+  - item: 狭い幅のコメントのパネルの高さの上限（75dvh）の変更
+    reason: 'PR #364 で、一覧の高さを優先するために決定した値で、移動先の表示方法の変更で要望を満たせるため'
+    plan: none
+  - item: メタデータの画面の「行の値」で、値の確定と行の削除の後にフォーカスを保つこと
+    reason: 同じ要素を変更するが、要望に含まれず、mdmark の修正の取り込みを待つため
+    plan: '#537'
+  - item: 幅 320px で、トップバーの明暗の切り替えのボタンが画面の外に出ること
+    reason: 規約『業務画面のUI要素』の幅 320px の見切れの確認から外れているが、要望に含まれず、トップバーはこの PR で変更しないため
+    plan: '#544'
+  - item: 見出しの文字列の一部に付けたコメントのマーカーが、残りの文字と別の列に分かれ、折り返す見出しで縦に潰れること
+    reason: mdmark の表示の不具合で、要望に含まれないため。修正の後も移動先の判定が成り立つことは、試作で確認した
+    plan: shuhei1101/mdmark#1122

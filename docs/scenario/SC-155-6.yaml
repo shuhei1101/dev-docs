@@ -113,6 +113,67 @@ scenarios:
       - '`body` がまとめた全文の先頭から始まり、末尾に切り詰めたことと全文をクリップボードにコピーしたことがある'
       - クリップボードの文字列が、切り詰めていない全文
     test: test_normal_when_issue_body_truncated
+  - name: 正常シナリオ（コメントのパネルを開いて再読み込みする）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: 読み取りだけの配信元
+        description: 正常シナリオと同じ notes
+        notes: 文書 1 と文書 2 がある
+      - name: 溜めたコメント
+        description: 文書 1 の 1 つ目の見出しの下に追加したコメント 1 件
+      - name: dev-docs
+        description: notes を配信している dev-docs
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+
+        U->>UI: 文書 1 でトップバーのコメントを開く
+        UI-->>U: コメントが 1 件のパネル
+        U->>UI: 再読み込みする
+        UI-->>U: パネルを開いた文書 1
+        U->>UI: サイドバーから文書 2 を開く
+        UI-->>U: パネルを閉じた文書 2
+        U->>UI: ブラウザの戻るを押す
+        UI-->>U: パネルを開いた文書 1
+        U->>UI: 文書 1 の URL を別のタブで開く
+        UI-->>U: パネルを開いた文書 1
+      ```
+    expected:
+      - パネルを開くと、URL の `panel` が `comments` になる
+      - 再読み込みと、ブラウザの戻るの後に、パネルが開いていて、溜めたコメント 1 件がある
+      - 別のタブで開いた文書 1 でも、パネルが開いている（コメントはタブごとに溜めるため 0 件）
+    test: test_normal_when_panel_restored
+  - name: 正常シナリオ（低い画面でコメントの箇所へ移動する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。幅 667px・高さ 375px の画面で開く）
+      - name: 読み取りだけの配信元
+        description: 正常シナリオと同じ notes
+      - name: 溜めたコメント
+        description: 文書 1 の末尾の文字列に追加したコメント 1 件
+        notes: 文書 1 は画面の高さを超える長さで、箇所は最初の表示で画面の外にある
+      - name: dev-docs
+        description: notes を配信している dev-docs
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+
+        U->>UI: トップバーのコメントを開き、コメントの場所を選ぶ
+        UI->>UI: 箇所までスクロールし、パネルに隠れて表示できないためパネルを閉じる
+        UI-->>U: コメントの箇所を強調した本文
+        U->>UI: 再読み込みする
+        UI-->>U: パネルを閉じた文書 1
+      ```
+    expected:
+      - 移動の後に、コメントの箇所のマーカーが画面に入って強調され、フォーカスがマーカーにある
+      - パネルが閉じ、URL に `panel` が無い
+      - 再読み込みしても、パネルは閉じたままになる
+    test: test_normal_when_panel_closed_on_low_screen
 lead: 利用者が本文の文字列にコメントを溜め、コピーしてエージェントへ送信するか Issue として起票するシナリオを定め、コメントの流れを変えるときに参照する。
 primary_actor: 利用者
 stakeholders:

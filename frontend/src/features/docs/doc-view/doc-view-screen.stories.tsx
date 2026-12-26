@@ -317,6 +317,36 @@ export const CommentPanelNarrow: Story = {
   },
 };
 
+/** Markdown を含むコメント。改行・強調・リンク・見出し・箇条書き・引用・コード・横に長い表とコード */
+const MARKDOWN_BODIES = [
+  "この段落は**結論**を先に記載してください。\n理由は次の行に続けます。",
+  "短いコメント",
+  "行末の空白 2 つで  \n改行する",
+  "行末の記号で\\\n改行する",
+  "- 項目の途中で  \n  改行する\n- 引用を持つ項目\n  > 引用した文",
+  "## 修正の案\n\n- `scroll-padding-bottom` を指定する\n- 末尾に余地を追加する\n  - 低い画面でも確認する\n\n1. 設計書を修正する\n2. 実装を修正する",
+  "> 画面の高さの 75% 以内にする\n\n[CSS の仕様](https://developer.mozilla.org/ja/docs/Web/CSS/scroll-padding-bottom)と合わせて確認してください。",
+  "```css\n.scroll { scroll-padding-bottom: var(--mantine-bottom-panel-height); overflow-y: auto; }\n```",
+  "| 画面 | 幅 | パネルの高さ | 本文に残る高さ | 結果 |\n| --- | --- | --- | --- | --- |\n| スマートフォン | 390px | 633px | 211px | 表示できる |\n| 低い画面 | 667px | 281px | 94px | 要確認 |",
+];
+
+/** Markdown として描いたコメントの本文。見出しはパネルの見出しより小さくし、表とコードは横にスクロールする */
+export const CommentPanelMarkdown: Story = {
+  beforeEach: withComments(
+    commentsOf(MARKDOWN_BODIES.length).map((comment, index) => ({
+      ...comment,
+      body: MARKDOWN_BODIES[index] ?? comment.body,
+    })),
+  ),
+  parameters: { msw: handlers(documentResponse({ tabs: groupedTabs })) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: `コメント ${String(MARKDOWN_BODIES.length)} 件` }));
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(await body.findByRole("heading", { name: "修正の案" })).toBeInTheDocument();
+  },
+};
+
 /** 差分を強調しているときの差分の案内。狭い幅でも 1 行に並べ、解除のボタンはアイコンのみにする */
 export const DiffBanner: Story = {
   parameters: { msw: handlers(documentResponse({ diff: diffOf })) },

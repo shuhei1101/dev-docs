@@ -24,12 +24,13 @@ functions:
         passing: positional
         description: コメントの文書を開く関数（文書の画面の移動の `locate`）
     returns:
-      type: '{locating: DocComment | null; onLocated: () => void; locate: (comment: DocComment) => void}'
-      description: 場所を選ばれたコメントと、戻す関数、選ぶ関数
+      type: '{locating: DocComment | null; closing: boolean; onLocated: () => void; onCovered: () => void; locate: (comment: DocComment) => void}'
+      description: 場所を選ばれたコメント、パネルが閉じるのを待っているか、戻す関数、待ち始める関数、選ぶ関数
     process: |-
-      1. `locate(comment)` は `locating` にコメントを入れ、コメントの `docId` が今開いている `docId` と違うときだけ `openDoc(comment)` を呼ぶ（開いている文書は移動しない）
-      2. `onLocated()` は `locating` を null に戻す（本文がそのコメントへ移ったとき）
-      3. 開いている `docId` が変わったとき、変わった先が `locating` の文書と違うなら `locating` を null に戻す（マーカーが見つからないまま残った `locating` を、後で同じ文書を再度開いたときに使用しない）
+      1. `locate(comment)` は `locating` にコメントを入れ、コメントの `docId` が今開いている `docId` と違うときだけ `openDoc(comment)` を呼ぶ（開いている文書は移動しない）。`closing` は `false` にする
+      2. `onLocated()` は `locating` を null に戻す（本文がそのコメントへ移ったとき）。パネルを閉じる移動を取りやめた場合も呼ばれる。`closing` も `false` に戻す
+      3. 開いている `docId` が変わったとき、変わった先が `locating` の文書と違うなら `locating` を null に戻す（マーカーが見つからないまま残った `locating` を、後で同じ文書を再度開いたときに使用しない）。`closing` も `false` に戻す
+      4. `onCovered()` は `closing` を `true` にする（`locating` は残し、パネルが閉じた後に本文が移り直す）
     unit_tests:
       - name: test_use_locating
         case: 正常
@@ -55,6 +56,18 @@ functions:
         condition: '`locate` した後、`onLocated` を呼ぶ'
         mock: '`openDoc`（`vi.fn`）'
         expected: '`locating` が null になる'
+      - name: test_use_locating_when_covered
+        case: 正常
+        summary: パネルが閉じるのを待つ
+        condition: '`locate` した後に `onCovered` を呼び、続けて `onLocated` を呼ぶ'
+        mock: '`openDoc`（`vi.fn`）'
+        expected: '`onCovered` の後は `locating` が残って `closing` が `true`、`onLocated` の後は `locating` が null で `closing` が `false`'
+      - name: test_use_locating_when_located_again
+        case: 正常
+        summary: 待っている間に別のコメントを選ぶ
+        condition: '`onCovered` を呼んだ後に、別のコメントで `locate` を呼ぶ'
+        mock: '`openDoc`（`vi.fn`）'
+        expected: '`locating` が別のコメントになり、`closing` が `false`'
 tags:
   - name: topic:文書
     main: true

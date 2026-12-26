@@ -63,7 +63,7 @@ test("test_doc_body", async () => {
   });
 
   renderInRouter(
-    <DocBody document={document as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    <DocBody document={document as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} closing={false} commentPanelOpen={false} onCovered={vi.fn()} />,
   );
 
   await waitFor(() => expect(mount).toHaveBeenCalled());
@@ -78,7 +78,7 @@ test("test_doc_body_when_internal_link", async () => {
     return { update: vi.fn(), destroy: vi.fn() };
   });
   const { router } = renderInRouter(
-    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} closing={false} commentPanelOpen={false} onCovered={vi.fn()} />,
     "/s/a.md?rev=v1",
   );
 
@@ -97,7 +97,7 @@ test("test_doc_body_when_body_path", async () => {
   });
   const document = documentResponse({ path: "notes/files/a", bodyPath: "notes/a.md" });
   const { router } = renderInRouter(
-    <DocBody document={document as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    <DocBody document={document as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} closing={false} commentPanelOpen={false} onCovered={vi.fn()} />,
     "/s/notes/files/a?rev=v1",
   );
 
@@ -115,7 +115,7 @@ test("test_doc_body_when_foreign_link", async () => {
     return { update: vi.fn(), destroy: vi.fn() };
   });
   const { router } = renderInRouter(
-    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} closing={false} commentPanelOpen={false} onCovered={vi.fn()} />,
     "/s/a.md?rev=v1&base=v0",
   );
 
@@ -133,7 +133,7 @@ test("test_doc_body_when_api_link", async () => {
     return { update: vi.fn(), destroy: vi.fn() };
   });
   const { router } = renderInRouter(
-    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} closing={false} commentPanelOpen={false} onCovered={vi.fn()} />,
     "/s/a.md?rev=v1",
   );
 
@@ -150,7 +150,7 @@ test("test_doc_body_when_link_hash", async () => {
     return { update: vi.fn(), destroy: vi.fn() };
   });
   const { router } = renderInRouter(
-    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} closing={false} commentPanelOpen={false} onCovered={vi.fn()} />,
     "/s/a.md?rev=v1",
   );
 
@@ -171,7 +171,7 @@ test("test_doc_body_when_link_hash_malformed", async () => {
     return { update: vi.fn(), destroy: vi.fn() };
   });
   const { router } = renderInRouter(
-    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} closing={false} commentPanelOpen={false} onCovered={vi.fn()} />,
     "/s/a.md",
   );
 
@@ -195,7 +195,7 @@ test("test_doc_body_when_base", async () => {
   };
 
   renderInRouter(
-    <DocBody document={document as never} baseMarkdown={baseMarkdown} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    <DocBody document={document as never} baseMarkdown={baseMarkdown} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} closing={false} commentPanelOpen={false} onCovered={vi.fn()} />,
   );
 
   await waitFor(() => expect(mount).toHaveBeenCalled());
@@ -219,7 +219,7 @@ test("test_doc_body_when_base_link_ref", async () => {
 
   // 実行
   renderInRouter(
-    <DocBody document={document as never} baseMarkdown={baseMarkdown} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    <DocBody document={document as never} baseMarkdown={baseMarkdown} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} closing={false} commentPanelOpen={false} onCovered={vi.fn()} />,
   );
 
   // 検証
@@ -239,7 +239,7 @@ test("test_doc_body_when_comments_changed", async () => {
   mount.mockReturnValue(current);
 
   renderInRouter(
-    <DocBody document={document as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />,
+    <DocBody document={document as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} closing={false} commentPanelOpen={false} onCovered={vi.fn()} />,
   );
   await waitFor(() => expect(mount).toHaveBeenCalled());
   current.reloadComments.mockClear();
@@ -256,7 +256,7 @@ test("test_doc_body_when_locating", async () => {
   const onLocated = vi.fn();
 
   renderInRouter(
-    <DocBody document={document as never} onCommentSaved={vi.fn()} locating={comment(docId, "c1")} onLocated={onLocated} />,
+    <DocBody document={document as never} onCommentSaved={vi.fn()} locating={comment(docId, "c1")} onLocated={onLocated} closing={false} commentPanelOpen={false} onCovered={vi.fn()} />,
   );
 
   await waitFor(() => expect(current.focusComment).toHaveBeenCalledWith("c1"));
@@ -284,7 +284,7 @@ test("test_doc_body_when_scroll_restored", async () => {
   try {
     renderInRouter(
       <div data-scroll-restoration-id="doc-body" data-testid="area">
-        <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} />
+        <DocBody document={documentResponse() as never} onCommentSaved={vi.fn()} locating={null} onLocated={vi.fn()} closing={false} commentPanelOpen={false} onCovered={vi.fn()} />
       </div>,
     );
 
@@ -309,6 +309,9 @@ test("test_doc_body_when_load_failed", async () => {
           onCommentSaved={vi.fn()}
           locating={null}
           onLocated={vi.fn()}
+          closing={false}
+          commentPanelOpen={false}
+          onCovered={vi.fn()}
         />
       </>
     );

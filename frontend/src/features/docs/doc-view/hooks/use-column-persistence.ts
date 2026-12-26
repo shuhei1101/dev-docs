@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/shared/lib/toast";
 
-import type { MdmarkColumnsChangeHandler } from "@/features/docs/doc-view/hooks/use-mdmark";
+import type { MdmarkColumnsChangeHandler } from "@/features/docs/shared/use-mdmark";
 import { viewPutColumns } from "@/shared/api/generated/view/view";
 
 type Params = {

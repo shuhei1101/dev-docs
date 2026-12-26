@@ -2,15 +2,7 @@ import { useRef } from "react";
 
 import classes from "@/features/docs/doc-view/components/markdown-preview.module.css";
 
-import { type MdmarkCommentStore, useMdmark } from "@/features/docs/doc-view/hooks/use-mdmark";
-
-/** プレビューはコメントを持たない */
-const NO_COMMENTS: MdmarkCommentStore = {
-  load: () => Promise.resolve([]),
-  save: () => Promise.reject(new Error("プレビューにはコメントを付けられません")),
-  update: () => Promise.resolve(),
-  remove: () => Promise.resolve(),
-};
+import { useMdmark } from "@/features/docs/shared/use-mdmark";
 
 type Props = { markdown: string; docId: string };
 
@@ -21,7 +13,6 @@ export const MarkdownPreview = ({ markdown, docId }: Props) => {
   useMdmark(ref, {
     markdown,
     docId: `preview:${docId}`,
-    commentStore: NO_COMMENTS,
     config: { features: { "side-toc": false, "back-to-top": false } },
   });
   return <div ref={ref} className={classes["preview"]} />;
