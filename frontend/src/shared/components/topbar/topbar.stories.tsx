@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { Topbar } from "@/shared/components/topbar/topbar";
 
@@ -109,6 +109,39 @@ export const DocViewWithPendingEdits: Story = {
 export const DocViewWithPendingEditsNarrow: Story = {
   args: { ...docView, commentCount: 2, pendingEditCount: 3 },
   globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** 狭い場所で、並べると収まらない操作をまとめたメニューを開く */
+const openOverflowMenu: Story["play"] = async ({ canvasElement }) => {
+  await userEvent.click(await within(canvasElement).findByRole("button", { name: /^その他の操作/ }));
+  await expect(await within(canvasElement.ownerDocument.body).findByRole("menu")).toBeInTheDocument();
+};
+
+/** 幅 320px の文書の画面で、まとめたメニューを開いたとき */
+export const OverflowMenu: Story = {
+  args: { ...docView, commentCount: 2, pendingEditCount: 3 },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  play: openOverflowMenu,
+};
+
+/** コメントと編集中の変更が 0 件で、まとめたメニューを開いたとき（ボタンに点を出さない） */
+export const OverflowMenuEmpty: Story = {
+  args: { ...docView, commentCount: 0, pendingEditCount: 0 },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  play: openOverflowMenu,
+};
+
+/** コメントと編集中の変更の件数が 3 桁で、長い配信元の ID とリビジョンを持つとき */
+export const OverflowMenuMany: Story = {
+  args: {
+    ...docView,
+    sources: [{ id: "mindstella-nandemo-kaiwa-74ba1a", writable: true }],
+    currentSource: "mindstella-nandemo-kaiwa-74ba1a",
+    commentCount: 500,
+    pendingEditCount: 500,
+  },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  play: openOverflowMenu,
 };
 
 const metadata = {
