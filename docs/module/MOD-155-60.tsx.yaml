@@ -9,7 +9,7 @@ components:
     usecase: 共通
     role: 部品
     summary: 配信元・リビジョンの切り替え、検索、コメント、設定、明暗の切り替えを並べる
-    description: 'props は部品設計の `args`、イベントは `on{イベント名}` のコールバックの props にする。配信元・リビジョンのメニューは Mantine の `Menu`（`Menu.Dropdown` は `rem(384px)` を超えると縦にスクロールし、長い名前は `classNames.itemLabel` で省略する。`role="menu"` の子にフォーカスできる飾りの要素を配置しないよう `withInitialFocusPlaceholder={false}` にする）、ボタンは `Button`・`ActionIcon`（アイコンは lucide-react）、アイコンだけのボタンは `Tooltip` で読み上げ名と同じ文言を出す。リンクは `@/shared/components/router-link/router-link` の `ButtonLink`・`ActionIconLink`・`UnstyledLink`。明暗のボタンは `colorScheme` ごとに、`auto` は `SunMoon`・`明暗: OS に従う（押すとライト）`、`light` は `Sun`・`明暗: ライト（押すとダーク）`、`dark` は `Moon`・`明暗: ダーク（押すと OS に従う）` を出す（`SCHEME_BUTTON`）。操作の文言・開閉のアイコンはテーマの `md`（62em）以上だけに出し、`md` 未満はアイコンだけにして、配信元・リビジョンのボタンだけを縮めて名前を省略する（`topbar.module.css`）。`screen` が `doc-view`・`metadata` で `currentSource` があるとき、メタデータの画面へのリンク（`Database` のアイコン。メタデータの画面では `aria-current="page"`）とレビュー中のボタン（`FilePen` のアイコンと件数。狭い幅は文言を除く）を並べる。並べる部分は複雑度を下げるため `MetadataButtons` に分ける'
+    description: 'props は部品設計の `args`、イベントは `on{イベント名}` のコールバックの props にする。配信元・リビジョンのメニューは Mantine の `Menu`（`Menu.Dropdown` は `rem(384px)` を超えると縦にスクロールし、長い名前は `classNames.itemLabel` で省略する。`role="menu"` の子にフォーカスできる飾りの要素を配置しないよう `withInitialFocusPlaceholder={false}` にする）、ボタンは `Button`・`ActionIcon`（アイコンは lucide-react）、アイコンだけのボタンは `Tooltip` で読み上げ名と同じ文言を出す。リンクは `@/shared/components/router-link/router-link` の `ButtonLink`・`ActionIconLink`・`MenuItemLink`・`UnstyledLink`。明暗のボタンは `colorScheme` ごとに、`auto` は `SunMoon`・`明暗: OS に従う（押すとライト）`、`light` は `Sun`・`明暗: ライト（押すとダーク）`、`dark` は `Moon`・`明暗: ダーク（押すと OS に従う）` を出す（`SCHEME_BUTTON`）。操作の文言・開閉のアイコンはテーマの `md`（62em）以上だけに出し、`md` 未満はアイコンだけにして、配信元・リビジョンのボタンだけを縮めて名前を省略する（`topbar.module.css`）。`screen` が `doc-view`・`metadata` で `currentSource` があるとき、メタデータの画面へのリンク（`Database` のアイコン。メタデータの画面では `aria-current="page"`）とレビュー中のボタン（`FilePen` のアイコンと件数。狭い幅は文言を除く）を並べる。並べる部分は複雑度を下げるため `MetadataButtons` に分ける。文書の画面の狭い幅では、操作の一部を `OverflowMenu` のメニューへまとめる（`notes` の「その他の操作のメニュー」）'
     props:
       - name: screen
         type: ScreenId
@@ -85,7 +85,30 @@ refs:
     when: '`classes` のクラスの参照を変えるときに、topbar.module.css のクラスと突き合わせる。'
 notes:
   補足: 引数・イベント・状態は部品設計『トップバー』が持つ。
+  その他の操作のメニュー: |-
+    同じファイルにある内部の部品と関数で構成する。
+
+    | 名前 | 受け持つ処理 |
+    | --- | --- |
+    | `isCollapsible` | `screen` が `doc-view` で `currentSource` がある場合に `true` を返却する。`header` の `data-collapsible` と、`OverflowMenu` を描くかの判定に使用する |
+    | `pendingLabel` | レビュー中の件数から読み上げ名を作る。1 件以上は `レビュー中 {件数} 件`、0 件は `レビュー中`。`MetadataButtons` のボタンと、`OverflowMenu` の項目・ボタンに使用する |
+    | `OverflowMenu` | Mantine の `Menu`（`position="bottom-end"`・`withInitialFocusPlaceholder={false}`）に、メタデータ（`MenuItemLink`）・レビュー中・区切り線・設定（`MenuItemLink`）・明暗の順で項目を並べる。`isCollapsible` が `false` の場合は描かない |
+    | `OverflowButton` | メニューを開くボタン。`Tooltip`・`ActionIcon`・`Indicator` と `EllipsisVertical` のアイコンをまとめる |
+
+    - 並べるボタンとメニューを開くボタンは両方とも描き、どちらを表示するかは CSS の container queries で切り替える（`topbar.module.css` の `inlineAction`・`overflowButton`）。幅を JavaScript で判定しない
+    - `Menu.Target` が子に付ける属性（開閉の状態・id・押した場合の処理）と `ref` を、`Tooltip` は子へ引き渡さない。`Menu.Target` の子は `OverflowButton` にし、受けた props を全て `ActionIcon` へ指定する
+    - `レビュー中` の項目は、`OverflowButton` の `ref` でボタンへフォーカスを移してから `onPendingPanelToggle` を呼ぶ
+    - 明暗の項目は `closeMenuOnClick={false}` にし、アイコンと文言は `SCHEME_BUTTON` から取得する
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `OverflowMenu` | メニュー・`Menu`・その他・操作をまとめる・狭い幅 | このファイルの `SourceMenu`・`RefMenu`（配信元・リビジョンを選ぶメニュー） | 別途新規作成する。候補は値を選ぶメニューで、操作を実行するメニューとは項目と閉じ方が違う。Mantine の `Menu` は同じものを使用する |
+    | `OverflowButton` | `Menu.Target`・`Tooltip`・`ActionIcon`・`Indicator` | このファイルの `Tooltip` と `ActionIcon` の組（文書の一覧・明暗のボタン）、`Menu.Target` の子の `Button`（配信元・リビジョンのボタン） | 別途新規作成する。候補には、`Menu.Target` の属性を受けて `Tooltip` の中のボタンへ指定する処理が無い |
+    | `isCollapsible` | 狭い幅・まとめる・`doc-view`・`currentSource` | `MetadataButtons` を描く条件（`doc-view` と `metadata` で `currentSource` がある場合） | 別途新規作成する。まとめる画面は文書の画面のみで、条件の意味が違う |
+    | `pendingLabel` | レビュー中・件数・読み上げ名・`aria-label` | `MetadataButtons` のボタンの `aria-label` の式、コメントのボタンの `aria-label`（`コメント {件数} 件`） | 既存を広げる。`MetadataButtons` の式を関数にし、メニューの項目とボタンでも使用する。コメントの読み上げ名は 0 件でも件数を含み、意味が違う |
 tags:
   - name: topic:ユーティリティ
     main: true
   - name: topic:トップバー
+  - name: topic:メニュー
+  - name: topic:レスポンシブ

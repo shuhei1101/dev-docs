@@ -8,11 +8,11 @@ styles:
     usecase: 共通
     role: スタイル
     summary: '`Topbar` の部品に付ける CSS Modules のクラス'
-    description: 操作の文言・開閉のアイコンは md（62em）以上だけに出し、md 未満はアイコンだけにして 1 行に収める
+    description: 操作の文言・開閉のアイコンは md（62em）以上だけに出し、md 未満はアイコンだけにして 1 行に収める。文書の画面では、左右の余白を除いたトップバーの幅が 25rem 未満の場合に、操作の一部を隠し、「その他の操作」のメニューを開くボタンを出す
     values:
       - class_name: topbar
         target: '`header`（トップバー）'
-        value: '`position: sticky; top: 0; z-index: 100; display: flex; align-items: center; gap: rem(4px); height: var(--mantine-topbar-height); padding: 0 var(--mantine-spacing-xs); border-bottom: rem(1px) solid var(--mantine-color-default-border); background-color: var(--mantine-color-body)`'
+        value: '`position: sticky; top: 0; z-index: 100; container: topbar / inline-size; display: flex; align-items: center; gap: rem(4px); height: var(--mantine-topbar-height); padding: 0 var(--mantine-spacing-xs); border-bottom: rem(1px) solid var(--mantine-color-default-border); background-color: var(--mantine-color-body)`'
         notes: '`@media (min-width: $mantine-breakpoint-md)` の中は `gap: var(--mantine-spacing-xs); padding: 0 var(--mantine-spacing-sm)`'
       - class_name: topbar > *, actions > *
         target: トップバーと操作のまとまりの子
@@ -60,7 +60,7 @@ styles:
         value: '`min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap`'
         notes: Button のラベルは flex のため、省略記号は中の要素で出す
       - class_name: menu
-        target: 配信元・リビジョンの `Menu.Dropdown`
+        target: 配信元・リビジョン・その他の操作の `Menu.Dropdown`
         value: '`max-width: calc(100% - var(--mantine-spacing-md))`'
       - class_name: itemLabel
         target: 配信元・リビジョンの `Menu` の `itemLabel`
@@ -85,6 +85,17 @@ styles:
         target: 右側の操作の `Group`
         value: '`margin-left: auto`'
         notes: '右側の操作のまとまりを右端に配置する。`@mixin smaller-than $mantine-breakpoint-md` の中は `gap: 0`'
+      - class_name: inlineAction
+        target: 狭い幅でメニューへまとめる操作（メタデータ・レビュー中・設定・明暗のボタン）
+        value: 宣言なし（条件の中だけで指定する）
+        notes: '`topbar` が `data-collapsible="true"` を持つ場合（文書の画面）のみ、`@container topbar (width < 25rem)` の中は `display: none`。25rem は、件数が 3 桁でも全ての操作が並ぶ幅（左右の余白を除いて 398px）を 1rem 単位で切り上げた値'
+      - class_name: overflowButton
+        target: その他の操作のメニューを開く `ActionIcon`
+        value: 宣言なし（条件の中だけで指定する）
+        notes: '`@container topbar (width >= 25rem)` の中は `display: none`'
+      - class_name: overflowIndicator
+        target: '`overflowButton` の中の `Indicator`（編集中の変更があることを示す点）'
+        value: '`display: flex`'
 refs:
   - to: MOD-155-60
     type: change_together
@@ -95,3 +106,5 @@ tags:
   - name: tool:mantine
   - name: topic:ユーティリティ
   - name: topic:トップバー
+  - name: topic:メニュー
+  - name: topic:レスポンシブ
