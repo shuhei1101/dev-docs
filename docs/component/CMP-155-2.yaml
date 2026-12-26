@@ -15,7 +15,7 @@ states:
       - name: commentCount
         value: '2'
   - name: DocViewNarrow
-    description: 文書の画面を配置した場所の幅が 48rem 未満。サイドバーを開くボタンを出し、リビジョンと画面名をアイコンだけにする
+    description: 文書の画面を配置した場所の幅が 48rem 未満。サイドバーを開くボタンを出し、リビジョンと画面名をアイコンだけにする。操作の一部は「その他の操作」のメニューへまとめる
     viewport: mobile
     args:
       - name: screen
@@ -132,7 +132,7 @@ states:
       - name: currentRef
         value: feat/screen/metadata-only-kinds-and-excluded-docs
   - name: DocViewWithPendingEditsNarrow
-    description: 文書の画面を幅 48rem 未満の場所に配置し、コメントと編集中の変更の件数を両方並べる。幅 390px でも横にはみ出さない
+    description: 文書の画面を幅 48rem 未満の場所に配置し、コメントの件数をボタンに、編集中の変更があることをメニューのボタンの点と読み上げ名に出す。幅 320px でも横にはみ出さない
     viewport: mobile
     args:
       - name: screen
@@ -161,6 +161,44 @@ states:
         value: sample
       - name: colorScheme
         value: light
+  - name: OverflowMenu
+    description: 文書の画面を幅 320px の場所に配置し、操作をまとめたメニューを開いた状態。編集中の変更が 3 件あり、メニューのボタンに点を付け、`レビュー中` の項目に件数を出す
+    viewport: mobile
+    args:
+      - name: screen
+        value: doc-view
+      - name: currentSource
+        value: sample
+      - name: commentCount
+        value: '2'
+      - name: pendingEditCount
+        value: '3'
+  - name: OverflowMenuEmpty
+    description: コメントと編集中の変更が 0 件で、操作をまとめたメニューを開いた状態。メニューのボタンの点と、`レビュー中` の項目の件数を出さない
+    viewport: mobile
+    args:
+      - name: screen
+        value: doc-view
+      - name: currentSource
+        value: sample
+      - name: commentCount
+        value: '0'
+      - name: pendingEditCount
+        value: '0'
+  - name: OverflowMenuMany
+    description: コメントと編集中の変更の件数が 3 桁で、長い配信元の ID・ブランチ名を持ち、操作をまとめたメニューを開いた状態。幅 320px でも全てのボタンが画面内に収まる
+    viewport: mobile
+    args:
+      - name: screen
+        value: doc-view
+      - name: currentSource
+        value: mindstella-nandemo-kaiwa-74ba1a
+      - name: currentRef
+        value: feat/screen/metadata-only-kinds-and-excluded-docs
+      - name: commentCount
+        value: '500'
+      - name: pendingEditCount
+        value: '500'
 lead: 3 画面に共通の画面上部のバー（配信元・リビジョンの切り替え・検索・コメント・設定・明暗）の引数と状態を定め、トップバーを修正するときに参照する。
 args:
   - name: screen
@@ -229,12 +267,12 @@ args:
     required: false
     default: '`auto`'
     choices: '`auto` / `light` / `dark`'
-    description: 今の明暗（`auto` は OS に従う）。明暗のボタンのアイコンと読み上げ名を決める
+    description: 今の明暗（`auto` は OS に従う）。明暗のボタンとメニューの項目の、アイコンと読み上げ名を決める
   - name: pendingEditCount
     type: integer
     required: false
     default: '0'
-    description: 開いている配信元の編集中の変更の件数。レビュー中のボタンに出す（0 のときは件数を出さない）
+    description: 開いている配信元の編集中の変更の件数。レビュー中のボタンか、まとめたメニューの `レビュー中` の項目に出す（0 のときは件数を出さない）
     enabled_when: '`screen` が `doc-view` か `metadata` で、`currentSource` がある'
   - name: refs.branches[].name
     type: string
@@ -274,21 +312,28 @@ events:
     when: 狭い幅で文書の一覧を開くボタンを押した
     description: サイドバーをドロワーで開く
   - name: colorSchemeToggle
-    when: 明暗のボタンを押した
+    when: 明暗のボタンか、まとめたメニューの明暗の項目を押した
     value: 次の `colorScheme`
     description: 明暗を `auto` → `light` → `dark` → `auto` の順で切り替えて保つ
   - name: pendingPanelToggle
-    when: レビュー中のボタンを押した
+    when: レビュー中のボタンか、まとめたメニューの `レビュー中` の項目を押した
     description: 開いている画面（文書の画面・メタデータの画面）でレビュー中のパネルを開閉する
 notes:
-  モック: 'Storybook の `Layout/Topbar` のストーリー（明暗は `AutoScheme`・`LightScheme`・`DarkScheme`、長い名前は `LongItems`・`LongItemsNarrow`）'
+  モック: 'Storybook の `Layout/Topbar` のストーリー（明暗は `AutoScheme`・`LightScheme`・`DarkScheme`、長い名前は `LongItems`・`LongItemsNarrow`、操作をまとめたメニューは `OverflowMenu`・`OverflowMenuEmpty`・`OverflowMenuMany`）'
   メニューの幅: |-
     配信元・リビジョンのメニューは、開いたボタンの幅に合わせず、項目の中身の幅で開く。項目は折り返さず 1 行で出し、幅の下限は開いたボタンの幅、上限はメニューを開いた位置から使用できる画面の幅にする。上限を超える項目は末尾を省略し、全文を `title` に持たせる。
     幅の指定はトップバーの 2 つのメニューで Mantine の `Menu.Dropdown` に指定する。項目の名前の要素を `Menu` の `classNames.itemLabel` で縮められるようにして省略記号を出す。
     2 つのメニューは高さの上限を `rem(384px)` にし、超える項目はメニューの中でスクロールする
   トップバーの幅: |-
     検索・メタデータ・レビュー中のボタンの文言と、配信元・リビジョンのボタンの開閉のマーカーは、Mantine の `md`（62em）以上の幅だけに出し、`md` 未満はアイコンと件数だけにする。
-    幅が足りないときは配信元・リビジョンのボタンだけが縮み、名前をボタンの中の要素で省略記号つきで省略する（全文はメニューとボタンの読み上げ名に出る）。ほかのボタンは縮めない
+    幅が足りないときは配信元・リビジョンのボタンだけが縮み、名前をボタンの中の要素で省略記号つきで省略する（全文はメニューとボタンの読み上げ名に出る）。ほかのボタンは縮めない。
+    文書の画面では、配信元・リビジョンのボタンを下限まで縮めても収まらない幅で、操作の一部を「その他の操作」のメニューへまとめる
+  その他の操作のメニュー: |-
+    `screen` が `doc-view` で `currentSource` があり、トップバーを配置した場所の幅（左右の余白を除く）が 25rem（画面の幅で 420px）未満の場合に、メタデータ・レビュー中・設定・明暗のボタンを出さず、右端の「その他の操作」のボタンで開くメニューへまとめる。文書の一覧を開く・画面名・配信元・リビジョン・検索・コメントは、この幅でも並べて出す。
+    25rem は、コメントと編集中の変更の件数が両方 3 桁で、配信元・リビジョンのボタンを下限まで縮めた場合に、全ての操作が並ぶ幅の実測（左右の余白を除いて 398px）を 1rem 単位で切り上げた値。ほかの画面は 320px でも全ての操作が並ぶため、まとめない。
+    メニューの項目は、メタデータ・レビュー中（件数）・区切り線・設定・明暗の順に並べる。編集中の変更が 1 件以上の場合は、ボタンの右上に点を付ける（件数の文字を並べると、3 桁の件数で 320px に収まらないため）。
+    明暗の項目は、押してもメニューを閉じず、続けて切り替えられるようにする。ほかの項目は、押すとメニューを閉じる。
+    `レビュー中` の項目は、フォーカスを「その他の操作」のボタンへ移してから `pendingPanelToggle` を呼ぶ（パネルは、閉じた後に、開く前にフォーカスしていた要素へフォーカスを戻すため）
 test_file: tests/integration/frontend/topbar.spec.ts
 tags:
   - name: topic:トップバー
@@ -302,6 +347,7 @@ tags:
   - name: topic:明暗
   - name: topic:メニュー
   - name: action:切り替え
+  - name: topic:レスポンシブ
 accessibility:
   keyboard: ボタンを Tab で移り、Enter と Space で押す。メニューはキーボードだけで開閉・選択でき、↑・↓ で項目を移り、Enter で選び、Esc で閉じてボタンへフォーカスを戻す
   rules:
@@ -310,3 +356,5 @@ accessibility:
     - 検索のボタンは `aria-keyshortcuts="Control+K /"` を持ち、キーを表示する（読み上げ名は `検索 Ctrl K`）
     - '明暗のボタンの読み上げ名は今の明暗と押した後の明暗を示す（`明暗: OS に従う（押すとライト）`・`明暗: ライト（押すとダーク）`・`明暗: ダーク（押すと OS に従う）`）。ツールチップにも同じ文言を出す'
     - メタデータのボタンはメタデータの画面へのリンク（読み上げ名 `メタデータ`。メタデータの画面では `aria-current="page"`）。レビュー中のボタンの読み上げ名は `レビュー中 {件数} 件`（0 件のときは `レビュー中`）
+    - 操作をまとめたメニューのボタンの読み上げ名は `その他の操作` にし、編集中の変更がある場合は `その他の操作。レビュー中 {件数} 件` にする。ツールチップにも同じ文言を、ホバーとフォーカスで出す。ボタンは `aria-haspopup="menu"`・`aria-expanded` と、開いている間の `aria-controls` を持ち、メニューの名前はこのボタンの読み上げ名にする
+    - まとめたメニューの項目の読み上げ名は、並べて出すボタンの読み上げ名と同じにする（`メタデータ`・`レビュー中 {件数} 件`・`設定`・明暗の 3 つの文言）
