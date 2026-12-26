@@ -12,7 +12,7 @@ const fake = () => {
 
 const loadHook = async () => {
   vi.resetModules();
-  return (await import("@/features/docs/doc-view/hooks/use-mdmark")).useMdmark;
+  return (await import("@/features/docs/shared/use-mdmark")).useMdmark;
 };
 
 const options = (markdown: string, docId = "s@main:a.md") =>
@@ -166,7 +166,7 @@ test("test_use_mdmark_when_callbacks_change", async () => {
 });
 
 test("test_to_mdmark_index", async () => {
-  const { toMdmarkIndex } = await import("@/features/docs/doc-view/hooks/use-mdmark");
+  const { toMdmarkIndex } = await import("@/features/docs/shared/use-mdmark");
   const aliases = [
     {
       id: "scope",
@@ -336,4 +336,20 @@ test("test_use_mdmark_when_unmounted_before_recovered", async () => {
 
   expect(load).toHaveBeenCalledTimes(2);
   expect(mount).not.toHaveBeenCalled();
+});
+
+test("test_use_mdmark_when_no_comment_store", async () => {
+  const { mount } = fake();
+  vi.doMock(MDMARK_URL, () => ({ mount }));
+  const useMdmark = await loadHook();
+  const ref = { current: document.createElement("div") };
+
+  renderHook(() => useMdmark(ref, { markdown: "# A", docId: "comment:c1" }));
+
+  await waitFor(() => { expect(mount).toHaveBeenCalledTimes(1); });
+  const { commentStore } = (mount.mock.calls[0] as unknown[])[0] as {
+    commentStore: { load: (target: unknown) => Promise<unknown>; save: (target: unknown) => Promise<unknown> };
+  };
+  await expect(commentStore.load({ docId: "comment:c1" })).resolves.toEqual([]);
+  await expect(commentStore.save({ docId: "comment:c1", comment: {} })).rejects.toThrow();
 });

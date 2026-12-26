@@ -4,7 +4,7 @@ import { expect, test, vi } from "vitest";
 import { useLocating } from "@/features/docs/doc-view/hooks/use-locating";
 import type { DocComment } from "@/features/docs/shared/comments/comment-store";
 
-const comment = (docId: string) => ({ id: "c1", docId }) as DocComment;
+const comment = (docId: string, id = "c1") => ({ id, docId }) as DocComment;
 
 test("test_use_locating", () => {
   const openDoc = vi.fn();
@@ -48,4 +48,32 @@ test("test_use_locating_when_located", () => {
   act(() => result.current.onLocated());
 
   expect(result.current.locating).toBeNull();
+});
+
+test("test_use_locating_when_covered", () => {
+  const { result } = renderHook(() => useLocating("a", vi.fn()));
+  act(() => { result.current.locate(comment("a")); });
+  expect(result.current.closing).toBe(false);
+
+  act(() => { result.current.onCovered(); });
+
+  expect(result.current.locating).toEqual(comment("a"));
+  expect(result.current.closing).toBe(true);
+
+  act(() => { result.current.onLocated(); });
+
+  expect(result.current.locating).toBeNull();
+  expect(result.current.closing).toBe(false);
+});
+
+test("test_use_locating_when_located_again", () => {
+  const { result } = renderHook(() => useLocating("a", vi.fn()));
+  const other = comment("a", "c2");
+  act(() => { result.current.locate(comment("a")); });
+  act(() => { result.current.onCovered(); });
+
+  act(() => { result.current.locate(other); });
+
+  expect(result.current.locating).toEqual(other);
+  expect(result.current.closing).toBe(false);
 });

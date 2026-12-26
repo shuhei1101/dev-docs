@@ -23,6 +23,8 @@ type ListComment = { id: string; docId: string; docTitle: string; location: stri
 
 const writeText = vi.fn();
 
+const onStay = vi.fn();
+
 const addComment = (body: string, headings: string[] = []) =>
   useCommentStore.getState().add({
     docId: "s@main:a.md",
@@ -55,6 +57,7 @@ const PanelHost = ({ onOpenChange, announceLoadFailed }: PanelHostProps) => {
         github={null}
         onLocate={vi.fn()}
         announceLoadFailed={announceLoadFailed}
+        onStay={onStay}
       />
     </>
   );
@@ -372,6 +375,19 @@ test("test_comment_panel_when_origin_removed", async () => {
   await answerDiscard("キャンセル");
 
   await waitFor(() => expect(field).toHaveFocus());
+});
+
+test("test_comment_panel_when_stay", async () => {
+  const { field, router } = await startEditSecond();
+  await userEvent.type(field, "の追記");
+  field.blur();
+  expect(document.body).toHaveFocus();
+
+  act(() => { router.history.push("/s/a.md"); });
+  await answerDiscard("キャンセル");
+
+  await waitFor(() => { expect(field).toHaveFocus(); });
+  expect(onStay).toHaveBeenCalledTimes(1);
 });
 
 test("test_comment_panel_when_closed", async () => {
