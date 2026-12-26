@@ -131,19 +131,6 @@ export const OverflowMenuEmpty: Story = {
   play: openOverflowMenu,
 };
 
-/** コメントと編集中の変更の件数が 3 桁で、長い配信元の ID とリビジョンを持つとき */
-export const OverflowMenuMany: Story = {
-  args: {
-    ...docView,
-    sources: [{ id: "mindstella-nandemo-kaiwa-74ba1a", writable: true }],
-    currentSource: "mindstella-nandemo-kaiwa-74ba1a",
-    commentCount: 500,
-    pendingEditCount: 500,
-  },
-  globals: { viewport: { value: "mobile1", isRotated: false } },
-  play: openOverflowMenu,
-};
-
 const metadata = {
   screen: "metadata",
   sources,
@@ -192,4 +179,11 @@ export const LongItems: Story = { args: longItems };
 export const LongItemsNarrow: Story = {
   args: longItems,
   globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** コメントと編集中の変更の件数が 3 桁で、長い配信元の ID とリビジョンを持つとき */
+export const OverflowMenuMany: Story = {
+  args: { ...longItems, commentCount: 500, pendingEditCount: 500 },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  play: openOverflowMenu,
 };

@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Group, Indicator, Kbd, Menu, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, type ActionIconProps, Button, Group, Indicator, Kbd, Menu, Text, Tooltip } from "@mantine/core";
 import {
   BookOpen,
   ChevronDown,
@@ -16,7 +16,7 @@ import {
   SunMoon,
 } from "lucide-react";
 import { clsx } from "clsx";
-import { useRef } from "react";
+import { type Ref, useRef } from "react";
 
 import type { RefsResponse } from "@/shared/api/generated/model";
 import classes from "@/shared/components/topbar/topbar.module.css";
@@ -247,6 +247,26 @@ const MetadataButtons = ({
 const isCollapsible = (screen: ScreenId, currentSource: string | undefined): currentSource is string =>
   screen === "doc-view" && currentSource !== undefined;
 
+type OverflowButtonProps = ActionIconProps & {
+  ref?: Ref<HTMLButtonElement>;
+  label: string;
+  hasPending: boolean;
+};
+
+/**
+ * まとめたメニューを開くボタン。
+ * Menu.Target が子に付ける属性（開閉の状態・id・押したときの処理）を Tooltip は子へ引き渡さないため、この部品がボタンへ渡す
+ */
+const OverflowButton = ({ label, hasPending, className, ...others }: OverflowButtonProps) => (
+  <Tooltip label={label}>
+    <ActionIcon {...others} aria-label={label} className={clsx(classes["overflowButton"], className)}>
+      <Indicator disabled={!hasPending} size={8} className={classes["overflowIndicator"]}>
+        <EllipsisVertical size={ICON_SIZE} />
+      </Indicator>
+    </ActionIcon>
+  </Tooltip>
+);
+
 type OverflowMenuProps = {
   screen: ScreenId;
   currentSource?: string | undefined;
@@ -274,13 +294,7 @@ const OverflowMenu = ({
   return (
     <Menu position="bottom-end" withInitialFocusPlaceholder={false}>
       <Menu.Target>
-        <Tooltip label={label}>
-          <ActionIcon ref={button} aria-label={label} className={classes["overflowButton"]}>
-            <Indicator disabled={!hasPending} size={8} className={classes["overflowIndicator"]}>
-              <EllipsisVertical size={ICON_SIZE} />
-            </Indicator>
-          </ActionIcon>
-        </Tooltip>
+        <OverflowButton ref={button} label={label} hasPending={hasPending} />
       </Menu.Target>
       <Menu.Dropdown className={classes["menu"]}>
         <MenuItemLink
