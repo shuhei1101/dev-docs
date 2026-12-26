@@ -4,6 +4,7 @@
   position: sticky;
   top: 0;
   z-index: 100;
+  container: topbar / inline-size;
   display: flex;
   align-items: center;
   gap: rem(4px);
@@ -166,4 +167,21 @@
   @mixin smaller-than $mantine-breakpoint-md {
     gap: 0;
   }
+}
+
+/* 件数が 3 桁でも全ての操作が並ぶ幅（左右の余白を除いて 398px）より狭い場所では、操作をメニューへまとめる */
+.topbar[data-collapsible="true"] .inlineAction {
+  @container topbar (width < 25rem) {
+    display: none;
+  }
+}
+
+.overflowButton {
+  @container topbar (width >= 25rem) {
+    display: none;
+  }
+}
+
+.overflowIndicator {
+  display: flex;
 }

@@ -3058,6 +3058,150 @@ test.describe("レビュー中のボタン", () => {
   });
 });
 
+test.describe("その他の操作のメニュー", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  const overflowButton = (page: Page) => page.getByRole("banner").getByRole("button", { name: /^その他の操作/ });
+  const pendingPanel = (page: Page) => page.getByRole("dialog", { name: "レビュー中" });
+  /** メニューを開いて項目を押す */
+  const chooseItem = async (page: Page, name: string | RegExp) => {
+    await overflowButton(page).click();
+    await page.getByRole("menuitem", { name }).click();
+  };
+
+  // 狭い幅では、メタデータ・レビュー中・設定・明暗をメニューへまとめ、検索・コメント・文書の一覧のボタンを残す（正常系）
+  test("overflow_menu_items", async ({ page }) => {
+    // 準備
+    await openDoc(page);
+    const banner = page.getByRole("banner");
+    // 実行
+    await overflowButton(page).click();
+    // 検証
+    await expect(page.getByRole("menuitem")).toHaveText([
+      "メタデータ",
+      "レビュー中",
+      "設定",
+      "明暗: OS に従う（押すとライト）",
+    ]);
+    await page.keyboard.press("Escape");
+    await expect(banner.getByRole("button", { name: "文書の一覧を開く" })).toBeVisible();
+    await expect(banner.getByRole("button", { name: /^検索/ })).toBeVisible();
+    await expect(banner.getByRole("button", { name: /^コメント/ })).toBeVisible();
+    await expect(banner.getByRole("button", { name: /^明暗: / })).toHaveCount(0);
+  });
+
+  for (const [item, name, url] of [
+    ["メタデータ", "metadata", /\/sample\/_metadata/],
+    ["設定", "settings", /\/_settings$/],
+  ] as const) {
+    // メニューの項目で、同じ名前のボタンと同じ画面を開く（正常系）
+    test(`overflow_menu_open_${name}`, async ({ page }) => {
+      // 準備
+      await openDoc(page);
+      // 実行
+      await chooseItem(page, item);
+      // 検証
+      await expect(page).toHaveURL(url);
+    });
+  }
+
+  // 幅 320px でも、キーボードのみで明暗を OS に従う → ライト → ダーク → OS に従うの順で切り替え、ブラウザに保存する。メニューは閉じない（正常系）
+  test("overflow_menu_color_scheme", async ({ page }) => {
+    // 準備（OS の明暗をダークにして、OS に従う状態とライト・ダークに固定した状態を区別する）
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await openDoc(page);
+    const html = page.locator("html");
+    const stored = () => page.evaluate(() => localStorage.getItem("dev-docs:v1:shared:preferences"));
+    await expect(overflowButton(page)).toBeInViewport({ ratio: 1 });
+    await overflowButton(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitem", { name: "メタデータ" })).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(page.getByRole("menuitem", { name: /^明暗: / })).toBeFocused();
+    // 実行・検証
+    for (const [after, scheme, saved] of [
+      ["明暗: ライト（押すとダーク）", "light", "light"],
+      ["明暗: ダーク（押すと OS に従う）", "dark", "dark"],
+      ["明暗: OS に従う（押すとライト）", "dark", "auto"],
+    ] as const) {
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("menuitem", { name: after })).toBeFocused();
+      await expect(html).toHaveAttribute("data-mantine-color-scheme", scheme);
+      expect(await stored()).toContain(`"colorScheme":"${saved}"`);
+    }
+  });
+
+  for (const close of ["button", "escape"] as const) {
+    // `レビュー中` の項目でパネルを開き、閉じるボタンか Esc で閉じると、「その他の操作」のボタンへフォーカスを戻す（正常系）
+    test(`overflow_menu_pending_panel_closed_by_${close}`, async ({ page }) => {
+      // 準備
+      await openDoc(page);
+      // 実行
+      await chooseItem(page, "レビュー中");
+      // 検証
+      await expect(pendingPanel(page)).toBeVisible();
+      await expect(page.getByRole("menu")).toHaveCount(0);
+      await expect(page).toHaveURL(/\/sample\/docs\/doc-1\?panel=edits$/);
+      // 実行
+      if (close === "button") await pendingPanel(page).getByRole("button", { name: "閉じる" }).click();
+      else await page.keyboard.press("Escape");
+      // 検証
+      await expect(pendingPanel(page)).toHaveCount(0);
+      await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
+      await expect(overflowButton(page)).toBeFocused();
+    });
+  }
+
+  // 項目を再度押すと、開いているレビュー中のパネルを閉じる（正常系）
+  test("overflow_menu_pending_panel_toggle", async ({ page }) => {
+    // 準備
+    await openDoc(page);
+    await chooseItem(page, "レビュー中");
+    await expect(pendingPanel(page)).toBeVisible();
+    // 実行
+    await chooseItem(page, "レビュー中");
+    // 検証
+    await expect(pendingPanel(page)).toHaveCount(0);
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-1$/);
+  });
+
+  for (const [name, restore] of [
+    ["reload", (page: Page) => page.reload()],
+    [
+      "back",
+      async (page: Page) => {
+        await page.getByRole("button", { name: "文書の一覧を開く" }).click();
+        await page.getByRole("dialog", { name: "文書の一覧" }).getByRole("link", { name: "文書 2" }).click();
+        await expect(page).toHaveURL(/\/sample\/docs\/doc-2/);
+        await page.goBack();
+      },
+    ],
+  ] as const) {
+    // レビュー中のパネルを開いた状態が、再読み込みと戻るで戻る（正常系）
+    test(`pending_panel_restored_on_${name}`, async ({ page }) => {
+      // 準備
+      await openDoc(page);
+      await chooseItem(page, "レビュー中");
+      await expect(pendingPanel(page)).toBeVisible();
+      // 実行
+      await restore(page);
+      // 検証
+      await expect(page).toHaveURL(/\/sample\/docs\/doc-1\?panel=edits$/);
+      await expect(pendingPanel(page)).toBeVisible();
+    });
+  }
+
+  // `panel=edits` を持つ URL を開くと、レビュー中のパネルを開いて始める（正常系）
+  test("pending_panel_restored_on_url", async ({ page }) => {
+    // 準備・実行
+    await openDoc(page, "/sample/docs/doc-1?panel=edits");
+    // 検証
+    await expect(pendingPanel(page)).toBeVisible();
+    await expect(pendingPanel(page)).toContainText("編集中の変更はありません。");
+  });
+});
+
 test.describe("検索から除外のマーカー", () => {
   const withExcluded: Handler = ({ path }) => ({
     body: documentResponse({
@@ -3602,6 +3746,21 @@ test.describe("レビュー中のパネル（文書の画面）", () => {
     await panel.getByRole("button", { name: "説明（docs/rule/rule-sample.yaml） の行へ移動" }).click();
     await expect(page).toHaveURL(/edit=fields/);
     await expect(panel).toBeVisible();
+  });
+
+  // 狭い幅では、編集中の変更の件数を「その他の操作」のボタンの読み上げ名とメニューの項目に出す（正常系）
+  test("pending_count_in_overflow_menu", async ({ page }) => {
+    // 準備
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openEditable(page, `${RULE_URL}?edit=fields`);
+    await expect(page.getByRole("button", { name: "その他の操作", exact: true })).toBeVisible();
+    // 実行
+    await editInline(page, "説明", "修正後の説明");
+    // 検証
+    const button = page.getByRole("button", { name: "その他の操作。レビュー中 1 件", exact: true });
+    await button.click();
+    await page.getByRole("menuitem", { name: "レビュー中 1 件", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "レビュー中" })).toContainText("説明");
   });
 
   /** 本文を修正し、レビュー中のパネルから説明を入力したコミットの確認を開く */
@@ -5263,6 +5422,31 @@ test.describe("修正の破棄の確認のダイアログ", () => {
       // 検証
       await expect(field(page)).toHaveValue(expected);
       await expectNoDiscard(page);
+    });
+  }
+
+  const overflowButton = (page: Page) => page.getByRole("button", { name: "その他の操作", exact: true });
+  for (const [name, item] of [
+    ["pending", "レビュー中"],
+    ["settings", "設定"],
+  ] as const) {
+    // 狭い幅のメニューの項目で確認を出し、取り消すと入力を残して、メニューが閉じたときにフォーカスを戻した「その他の操作」のボタンへフォーカスを戻す（正常系）
+    test(`edit_discard_cancel_overflow_menu_${name}`, async ({ page }) => {
+      // 準備
+      await page.setViewportSize({ width: 390, height: 844 });
+      await startEdit(page);
+      const url = page.url();
+      // 実行
+      await overflowButton(page).click();
+      await page.getByRole("menuitem", { name: item, exact: true }).click();
+      // 検証
+      await expect(discard(page)).toContainText("コメントの修正欄に入力した内容は保存されていません。");
+      await discard(page).getByRole("button", { name: "キャンセル" }).click();
+      await expect(discard(page)).toHaveCount(0);
+      await expectNoDiscard(page);
+      await expect(field(page)).toHaveValue(DRAFT);
+      await expect(overflowButton(page)).toBeFocused();
+      expect(page.url()).toBe(url);
     });
   }
 

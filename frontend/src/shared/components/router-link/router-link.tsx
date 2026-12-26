@@ -5,6 +5,8 @@ import {
   type AnchorProps,
   Button,
   type ButtonProps,
+  Menu,
+  type MenuItemProps,
   NavLink,
   type NavLinkProps,
   UnstyledButton,
@@ -40,3 +42,6 @@ export const UnstyledLink = createLink((props: UnstyledButtonProps & AnchorAttri
 
 /** ナビゲーションの項目のリンク */
 export const NavLinkLink = createLink((props: NavLinkProps & AnchorAttributes) => <NavLink component="a" {...props} />);
+
+/** メニューの項目のリンク */
+export const MenuItemLink = createLink((props: MenuItemProps & AnchorAttributes) => <Menu.Item component="a" {...props} />);
