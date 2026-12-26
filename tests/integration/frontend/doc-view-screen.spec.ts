@@ -5426,11 +5426,11 @@ test.describe("修正の破棄の確認のダイアログ", () => {
   }
 
   const overflowButton = (page: Page) => page.getByRole("button", { name: "その他の操作", exact: true });
-  for (const [name, item, origin] of [
-    ["pending", "レビュー中", overflowButton],
-    ["settings", "設定", field],
+  for (const [name, item] of [
+    ["pending", "レビュー中"],
+    ["settings", "設定"],
   ] as const) {
-    // 狭い幅のメニューの項目で確認を出し、取り消すと入力を残す。フォーカスは、`レビュー中` では「その他の操作」のボタン、メニューと一緒に閉じて残らない `設定` では修正欄へ戻す（正常系）
+    // 狭い幅のメニューの項目で確認を出し、取り消すと入力を残して、メニューが閉じたときにフォーカスを戻した「その他の操作」のボタンへフォーカスを戻す（正常系）
     test(`edit_discard_cancel_overflow_menu_${name}`, async ({ page }) => {
       // 準備
       await page.setViewportSize({ width: 390, height: 844 });
@@ -5445,7 +5445,7 @@ test.describe("修正の破棄の確認のダイアログ", () => {
       await expect(discard(page)).toHaveCount(0);
       await expectNoDiscard(page);
       await expect(field(page)).toHaveValue(DRAFT);
-      await expect(origin(page)).toBeFocused();
+      await expect(overflowButton(page)).toBeFocused();
       expect(page.url()).toBe(url);
     });
   }
