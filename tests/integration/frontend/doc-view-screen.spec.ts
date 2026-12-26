@@ -3116,7 +3116,9 @@ test.describe("その他の操作のメニュー", () => {
     await expect(overflowButton(page)).toBeInViewport({ ratio: 1 });
     await overflowButton(page).focus();
     await page.keyboard.press("Enter");
-    await page.getByRole("menuitem", { name: /^明暗: / }).focus();
+    await expect(page.getByRole("menuitem", { name: "メタデータ" })).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(page.getByRole("menuitem", { name: /^明暗: / })).toBeFocused();
     // 実行・検証
     for (const [after, scheme, saved] of [
       ["明暗: ライト（押すとダーク）", "light", "light"],

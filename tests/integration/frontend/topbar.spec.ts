@@ -401,7 +401,7 @@ test.describe("OverflowMenu", () => {
     expect(await axeViolations(page)).toEqual([]);
   });
 
-  // メニューをキーボードのみで開閉し、矢印キーで項目を移り、Esc で閉じてボタンへフォーカスを戻す（正常系）
+  // メニューをキーボードのみで開閉し、開くと先頭の項目へフォーカスを移して、矢印キーで項目を移る。Esc で閉じてボタンへフォーカスを戻す（正常系）
   test("overflow_menu_keyboard", async ({ page }) => {
     // 準備
     await openStory(page, "layout-topbar--overflow-menu");
@@ -412,8 +412,6 @@ test.describe("OverflowMenu", () => {
     await expect(menu).toHaveCount(0);
     await expect(overflowButton(page)).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(menu).toBeVisible();
-    await page.keyboard.press("ArrowDown");
     await expect(page.getByRole("menuitem", { name: "メタデータ" })).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(page.getByRole("menuitem", { name: "レビュー中 3 件" })).toBeFocused();
