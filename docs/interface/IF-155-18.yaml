@@ -30,7 +30,7 @@ flows:
       - '`/assets/{JS のファイル}` が 200 で、本文がそのファイル、`Content-Type` が JavaScript、`Cache-Control` が `immutable` を含む'
       - '`/_api/sources/sample/docs` は画面ではなく文書の取得の JSON を返却する'
       - '`index.html` の `<head>` に `<meta name="mdmark-version" content="{mdmark-version.ini の 1 行目のタグ}">` がある（端末の設定に `mdmark_version` が無い場合の既定）'
-      - '`index.html` の `<head>` の `dev-docs-timeouts` の `<meta>` の JSON が、`apiSec` 1260・`mdmarkSec` 60（端末の設定に `timeouts` が無い場合の既定）'
+      - '`index.html` の `<head>` の `dev-docs-timeouts` の `<meta>` の JSON が、`apiSec` 120・`mdmarkSec` 15（端末の設定に `timeouts` が無い場合の既定）'
     test: test_normal
   - name: 正常系（mdmark のバージョンを固定する）
     summary: 端末の設定の `mdmark_version` の値を、`index.html` の `mdmark-version` の `<meta>` に入れて返却する
@@ -133,7 +133,7 @@ flows:
       - name: 画面のビルド
         description: 正常系と同じビルドのフォルダ
       - name: 端末の設定
-        description: '`timeouts.project_index.read_sec: 100`・`timeouts.screen.mdmark_sec: 90`'
+        description: '`timeouts.document.fetch_sec: 100`・`timeouts.screen.mdmark_sec: 90`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -145,7 +145,7 @@ flows:
       ```
     expected:
       - '`dev-docs-timeouts` の `<meta>` が 1 つのみあり、`content` の JSON の `mdmarkSec` が 90'
-      - '`apiSec` が 1860（問い合わせの制限時間 100 秒の 11 回分に 50% を加えた 1,650 秒を、10 分単位に切り上げた 1,800 秒 + 60 秒）'
+      - '`apiSec` が 160（文書の取得の制限時間 100 秒 + 60 秒）'
     test: test_normal_when_timeouts_configured
 lead: 'ビルドした画面の `index.html` と静的ファイルを返却する画面の配信の入出力を定め、画面の配信を修正するときに参照する。'
 identifier: serve_screen

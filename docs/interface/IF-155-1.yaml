@@ -212,7 +212,7 @@ flows:
       ```
     expected:
       - 1 回目は、Mock が `-m dev_docs serve` を受けている
-      - どちらも、`additionalContext` に 2 つの環境変数の名前と範囲の 10〜60 がある
+      - どちらも、`additionalContext` に 2 つの環境変数の名前と範囲の 10〜30 がある
       - 2 回目は、`additionalContext` に再接続の案内が無く、プロセスを起動していない
       - どちらも終了コード 0
     test: test_normal_when_timeout_env_out_of_range
@@ -277,14 +277,14 @@ request:
     required: false
     default: '`10`'
     description: ポートへの接続を待つ上限の秒数
-    constraints: 10〜60
+    constraints: 10〜30
     notes: 環境変数
   - name: DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC
     type: float
     required: false
     default: '`10`'
     description: '`systemctl --user` の 1 回の終了を待つ上限の秒数'
-    constraints: 10〜60
+    constraints: 10〜30
     notes: 環境変数
 request_example: |-
   ```json
@@ -329,8 +329,8 @@ constraints:
     constraint: 'unit があるときは `systemctl --user start --no-block {unit}` を呼ぶ。unit が無いときは `{clone}/.venv/bin/python -m dev_docs serve` を `start_new_session=True`・入出力を `DEVNULL` で起動し、待たずに戻る'
     notes: '[PoC: SessionStart のフックが起動したサーバーに直後のセッションでつながる](https://github.com/shuhei1101/dev-docs/pull/9) のとおり'
   - item: タイムアウト
-    constraint: '`hooks.json` の `timeout` は 300 秒'
-    notes: 接続の確認・`cat`・`start` の 3 つの待ちが、どれも環境変数の範囲の上限の 60 秒である場合の合計 180 秒に、50% の余裕を加えた 270 秒を切り上げた値（規約『資源値の決め方』の入れ子の待ち）。既定値で待つのは最大 30 秒。待ち以外の処理は、サーバーの停止中のフック全体の実測で最大 0.70 秒（2026-11-12）
+    constraint: '`hooks.json` の `timeout` は 120 秒'
+    notes: 接続の確認・`cat`・`start` の 3 つの待ちが、どれも環境変数の範囲の上限の 30 秒である場合の合計 90 秒に、余裕の 30 秒を加えた値（規約『資源値の決め方』の入れ子の待ち）。既定値で待つのは最大 30 秒。待ち以外の処理は、サーバーの停止中のフック全体の実測で最大 0.70 秒（2026-11-12）
   - item: 失敗の扱い
     constraint: どの失敗でも終了コード 0 で戻り、セッションを止めない
   - item: unit の有無
@@ -339,7 +339,7 @@ constraints:
     constraint: '`systemctl --user` の呼び出しをそれぞれ 10 秒で打ち切る。`DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC` で変更できる。打ち切った場合の理由に、上限の秒数と環境変数の名前を含める'
     notes: '`cat` と `start --no-block` を 5 回ずつ測って 0.01〜0.04 秒（2026-11-16）。最大の 10 倍の 0.4 秒と 10 秒の長い方（規約『資源値の決め方』の、条件の成立時に終了する待機）'
   - item: 制限時間の環境変数の検証
-    constraint: '`DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC`・`DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC` は 10〜60 の数値。範囲の外か数値でない場合は、その変数のみ既定値で動作し、名前と範囲を文脈に入れる。待ち受けているサーバーにつながった場合も入れる'
+    constraint: '`DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC`・`DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC` は 10〜30 の数値。範囲の外か数値でない場合は、その変数のみ既定値で動作し、名前と範囲を文脈に入れる。待ち受けているサーバーにつながった場合も入れる'
     decided_by: CFG-155-2#
 test_file: tests/integration/plugin/test_session_start.py
 notes:
