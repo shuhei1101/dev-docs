@@ -1,0 +1,42 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 参照の流れは変わらない。エラーの表示の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書を参照する流れは変わらない。文書を取得できない場合の理由の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 編集とコミットの流れは変わらない。入力エラーの文字色と、送信できない場合の理由の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: 配信元を追加する流れは変わらない。入力エラーの文字色の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: コメントを修正する流れは変わらない。入力エラーの文字色の変更の影響を確認する
+    depends_on: []
+docs:
+  - page: docs/design-policy.md
+    new: false
+    change: 状態色のエラーの文字に使用するライトとダークの色と、4.5:1 以上にする基準を追加する
+    status: todo
+  - page: docs/library/LIB-155-32.yaml
+    new: false
+    change: 通信の例外の文が空になる場合と、名前解決の失敗も ConnectError になることの実測を記録する
+    status: todo
+scope_out:
+  - item: project-index が返却した 503（`SourceLoadingError`）の、読み込み中のエラーとしての表示
+    reason: 同じ関数を変更するが、通信は成功しており、応答の解釈と画面の表示が目的の別の要望のため
+    plan: '#549'
+  - item: 結合テスト `test_normal_when_conflict_script_not_configured` が並行実行中に 1 回失敗した原因の特定
+    reason: 失敗の種類が記録されておらず、特定できない。今回の変更の後は、再発した場合に理由から特定できる
+    plan: none
