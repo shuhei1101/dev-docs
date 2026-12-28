@@ -68,6 +68,12 @@ constants:
     usecase: 文書の取得
     summary: 既定値を加える配列ごとの列。`DefaultColumn` の並び
     value: '`settings` の `default`（`既定値`。`description` の前）と、`overrides` の `value`（`値`。`key` の次）'
+  - name: ARRAY_SUFFIX
+    title: 配列のキーの末尾
+    container: features/view/config_defaults.py
+    usecase: 文書の取得
+    summary: 配列を値に持つキー（`origins[]`）の末尾
+    value: '`"[]"`'
 data_models:
   - name: DefaultColumn
     title: 既定値の列
@@ -189,7 +195,7 @@ functions:
         message: MOD-155-184 の `ProjectIndexUnreachableError` の `message`
       - name: ProjectIndexResponseError
         condition: project-index が 5xx など想定しない応答を返却した
-        message: '`project-index が {status} を返しました: {summary}`'
+        message: '`project-index が {status} を返却しました: {summary}`'
     unit_tests:
       - name: test_with_config_defaults
         case: 正常
@@ -476,6 +482,7 @@ notes:
     | `add_config_defaults`・`DefaultColumn`・`DEFAULT_COLUMNS` | 列の追加・スキーマの書き換え・`properties` | `SchemaNode.without_heading`（見出しを除いた定義を返却する） | 別途新規作成する。列を加える処理は既存に無い |
     | `ConfigFileSyntaxError` | 構文の誤り・読み込めない | `YamlLoadError`（理由の文を持つ） | 別途新規作成する。理由の文を持つと、設定ファイルの値をログに出力するため |
     | `CONFIG_KIND`・`CONFIG_SUFFIXES` | `x-kind`・拡張子 | なし | 別途新規作成する |
+    | `ARRAY_SUFFIX` | `[]`・配列のキー | 設定の移し替えの `ARRAY_SUFFIX`（移し替えの手順に記載するキーのパスの記法） | 別途新規作成する。値は同じだが、こちらは knowledge の設定のスキーマが定める記法で、変更される理由が異なる |
 tags:
   - name: topic:既定値
     main: true
