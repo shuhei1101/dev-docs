@@ -174,7 +174,7 @@ constraints:
     notes: 新しいバージョンのコードで判定するため、動いているプロセスでは判定しない
   - item: コマンドのタイムアウト
     constraint: '`git pull`・`uv sync`・`migrate --plan` はそれぞれ 600 秒で打ち切り、`UpdateFailedError` にする。上限は端末の設定の `timeouts.update.command_sec` で変更できる。例外の本文に、上限の秒数と設定のキーを含める'
-    notes: 規約『資源値の決め方』の、長い処理の完了を待つタイムアウトの下限値。ネットワークの速度で変わるため未実測で、測る作業を残す
+    notes: 規約『資源値の決め方』の、長い処理の完了を待つタイムアウトの下限値。2026-12-28 に一時のクローンで、端末の負荷が高い状態（load average 68）で計測した所要時間は、`git pull` が 1.8 秒、依存を全て取得する `uv sync` が 24.3 秒、`migrate --plan` が 14.9 秒で、10 倍しても下限値に収まる
     decided_by: CFG-155-2#settings[timeouts.update.command_sec]
   - item: 作業ツリーの変更
     constraint: クローンに commit していない変更があって `git pull --ff-only` が失敗したときも、変更に触らず `UpdateFailedError` を返却する
