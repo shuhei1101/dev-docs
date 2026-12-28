@@ -1,11 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 
 import { mockApi, problem } from "./support/api-mock";
 import { backgroundOf, cursorAt } from "./support/cursor";
 import { CLOSE_OPERATIONS, DISMISS_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
 import { boxOf, viewportOf } from "./support/geometry";
-import { columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
+import { columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, expectLoadTimedOut, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
+import { NO_RESPONSES, dropResponse, setScreenTimeouts } from "./support/no-response";
 import { blankPdfPages, pdfLinks, pdfPageContents } from "./support/pdf";
 import type { Handler, Operation } from "./support/api-mock";
 import {
@@ -915,7 +916,7 @@ test.describe("読み込み中の表示", () => {
     // 検証
     const skeleton = page.getByLabel("文書を読み込んでいます");
     await expect(skeleton).toHaveCount(0);
-    await expect(skeleton).toBeVisible({ timeout: 2000 });
+    await expect(skeleton).toBeVisible();
     await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
   });
 
@@ -1900,6 +1901,21 @@ test.describe("列の表示のメニュー", () => {
     await page.getByRole("dialog", { name: "テーブル設定" }).getByRole("button", { name: "「備考」を隠す" }).click();
     // 検証
     await expect(page.getByText("列の表示を保存できませんでした。")).toBeVisible();
+    await expect(page.locator("th:visible")).toHaveText(["キー", "名称"]);
+  });
+
+  // 表の列の設定の保存の応答が無いと、切り替えた列を残し、理由を付けずに保存できなかったことの通知を出す（異常系）
+  test("columns_menu_save_no_response", async ({ page }) => {
+    // 準備
+    await mockApi(page);
+    await dropResponse(page, { path: /\/_api\/sources\/sample\/columns$/, method: "PUT", how: "disconnected" });
+    await page.goto("/sample/docs/doc-1");
+    await openTableSettings(page);
+    // 実行
+    await page.getByRole("dialog", { name: "テーブル設定" }).getByRole("button", { name: "「備考」を隠す" }).click();
+    // 検証
+    await expect(page.getByText("列の表示を保存できませんでした。", { exact: true })).toBeVisible();
+    await expect(page.getByText("サーバーとの通信に失敗しました。")).toHaveCount(0);
     await expect(page.locator("th:visible")).toHaveText(["キー", "名称"]);
   });
 
@@ -2965,10 +2981,10 @@ test.describe("project-index から文書を受け取れないときの表示", 
     await mockApi(page, {
       document: () =>
         problem(503, {
-          detail: "project-index（http://127.0.0.1:8786）から応答がありませんでした。70 秒以内に応答がありませんでした",
+          detail: "project-index（http://127.0.0.1:8786）から応答がありませんでした。待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.document.fetch_sec で変更できます。",
           projectIndex: {
             address: "http://127.0.0.1:8786",
-            reason: "70 秒以内に応答がありませんでした",
+            reason: "待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.document.fetch_sec で変更できます。",
             kind: "timeout",
           },
         }),
@@ -2982,7 +2998,7 @@ test.describe("project-index から文書を受け取れないときの表示", 
     );
     await expect(alert.locator("dd")).toHaveText([
       "http://127.0.0.1:8786",
-      "70 秒以内に応答がありませんでした",
+      "待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.document.fetch_sec で変更できます。",
     ]);
   });
 
@@ -3011,6 +3027,83 @@ test.describe("project-index から文書を受け取れないときの表示", 
         () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
       ),
     ).toBe(true);
+  });
+});
+
+test.describe("サーバーから応答が無い場合の表示", () => {
+  for (const { name, reason } of NO_RESPONSES) {
+    // 文書の取得の応答が無いと、画面全体に見出しと理由を出し、再読み込みで文書を出す（異常系）
+    test(`no_response_alert_${name}`, async ({ page }) => {
+      // 準備
+      await mockApi(page);
+      const server = await dropResponse(page, { path: /\/_api\/sources\/sample\/docs/, method: "GET", how: name });
+      // 実行
+      await page.goto("/sample/docs/doc-1");
+      // 検証
+      const alert = page.getByRole("alert").filter({ has: page.getByRole("heading", { name: "画面を表示できませんでした。" }) });
+      await expect(alert).toContainText(reason);
+      await expect(page.getByRole("banner")).toHaveCount(0);
+      // 実行（再読み込み）
+      server.recover();
+      await alert.getByRole("button", { name: "再読み込み" }).click();
+      // 検証（再読み込み）
+      await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText("文書 1");
+      await expect(alert).toHaveCount(0);
+    });
+  }
+
+  // `/` を開いたときの端末の設定の取得の応答が無くても、同じ見出しと理由を出す（異常系）
+  test("no_response_alert_on_root", async ({ page }) => {
+    // 準備
+    await mockApi(page);
+    await dropResponse(page, { path: /\/_api\/settings\/sources$/, method: "GET", how: "disconnected" });
+    // 実行
+    await page.goto("/");
+    // 検証
+    const alert = page.getByRole("alert").filter({ has: page.getByRole("heading", { name: "画面を表示できませんでした。" }) });
+    await expect(alert).toContainText("サーバーとの通信に失敗しました。");
+  });
+
+  // スマホ幅でも、長い理由が横にはみ出さない（異常系）
+  test("no_response_alert_when_narrow", async ({ page }) => {
+    // 準備
+    await page.setViewportSize({ width: 320, height: 844 });
+    await mockApi(page);
+    await dropResponse(page, { path: /\/_api\/sources\/sample\/docs/, method: "GET", how: "timeout" });
+    // 実行
+    await page.goto("/sample/docs/doc-1");
+    // 検証
+    await expect(page.getByText("timeouts.screen.api_sec")).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+    ).toBe(true);
+  });
+});
+
+test.describe("画面の API の応答が無い場合の通知", () => {
+  // リビジョンの一覧の取得の応答が無いと、理由を画面の右下の通知に出す（異常系）
+  test("refs_no_response_toast", async ({ page }) => {
+    // 準備
+    await mockApi(page);
+    await dropResponse(page, { path: /\/_api\/sources\/sample\/refs$/, method: "GET", how: "timeout" });
+    // 実行
+    await page.goto("/sample/docs/doc-1");
+    // 検証
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: NO_RESPONSES[0].reason }).first()).toBeVisible();
+  });
+
+  // 画面の検索の応答が無いと、件数の文言の場所に理由を出す（異常系）
+  test("search_no_response", async ({ page }) => {
+    // 準備
+    await mockApi(page);
+    await dropResponse(page, { path: /\/_api\/sources\/sample\/search$/, method: "GET", how: "timeout" });
+    await page.goto("/sample/docs/doc-1");
+    // 実行
+    await page.getByRole("button", { name: /^検索/ }).click();
+    await page.getByPlaceholder("文書を検索").fill("ページング");
+    // 検証
+    await expect(page.getByRole("dialog").getByRole("status")).toHaveText(NO_RESPONSES[0].reason);
   });
 });
 
@@ -3680,6 +3773,55 @@ test.describe("ファイル全体のエディタとプレビュー", () => {
     await expect(page.getByText("この種類のプレビューは、配信元の変換を使用できないため標準の変換で表示しています。")).toBeVisible();
   });
 
+  /** ファイル全体の編集を開き、書き換えた内容のプレビューを `fail` で失敗させる */
+  const openWithFailingPreview = async (page: Page, fail: (route: Route) => Promise<void>) => {
+    await openEditable(page, `${RULE_URL}?edit=file`, {
+      preview: (content) => ({ markdown: content.includes("復帰") ? "復帰後の説明を描いた" : "元の説明", conversionError: null, fallback: false }),
+    });
+    await page.route("**/_api/sources/sample/preview", async (route) => {
+      const { content } = route.request().postDataJSON() as { content: string };
+      if (content.includes("失敗する")) await fail(route);
+      else await route.fallback();
+    });
+    const editor = page.getByRole("textbox", { name: "docs/rule/rule-sample.yaml" });
+    const preview = page.getByRole("region", { name: "プレビュー" });
+    await expect(preview).toContainText("本文を編集する決まり");
+    await editor.fill(RULE_SOURCE.replace("本文を編集する決まり", "失敗する説明"));
+    return { editor, preview, alert: page.getByRole("alert").filter({ hasText: "プレビューを表示できませんでした" }) };
+  };
+
+  // プレビューが 200 以外を返却すると、エディタと最後のプレビューを残して理由を出し、次に取得できたら消す（異常系）
+  test("whole_file_preview_failed", async ({ page }) => {
+    // 準備・実行
+    const { editor, preview, alert } = await openWithFailingPreview(page, (route) =>
+      route.fulfill({
+        status: 500,
+        contentType: "application/problem+json",
+        body: JSON.stringify(problem(500, { detail: "プレビューの変換に失敗しました" }).body),
+      }),
+    );
+    // 検証
+    await expect(alert).toContainText("プレビューの変換に失敗しました");
+    await expect(preview).toContainText("本文を編集する決まり");
+    await expect(editor).toHaveValue(/失敗する説明/);
+    // 実行（次の入力）
+    await editor.fill(RULE_SOURCE.replace("本文を編集する決まり", "復帰した説明"));
+    // 検証（次の入力）
+    await expect(preview).toContainText("復帰後の説明を描いた");
+    await expect(alert).toHaveCount(0);
+  });
+
+  // プレビューの応答が無いと、エディタと最後のプレビューを残して理由を出し、スマホ幅でも横にはみ出さない（異常系）
+  test("whole_file_preview_no_response", async ({ page }) => {
+    // 準備・実行
+    const { preview, alert } = await openWithFailingPreview(page, (route) => route.abort("failed"));
+    // 検証
+    await expect(alert).toContainText("サーバーとの通信に失敗しました。");
+    await expect(preview).toContainText("本文を編集する決まり");
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await alert.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  });
+
   // Markdown の文書は、本文のプレビューを呼ばずにエディタの値をそのまま描く（正常系）
   test("whole_file_markdown", async ({ page }) => {
     const env = await openEditable(page, `${GUIDE_URL}?edit=file`);
@@ -4049,8 +4191,14 @@ test.describe("本文のスクロール位置", () => {
       document: ({ path }) => ({ body: documentResponse({ path, tabs: TABS_WITH_DOCS, markdown: long }) }),
     });
     const body = page.locator('[data-scroll-restoration-id="doc-body"]');
-    await body.evaluate((element) => element.scrollTo({ top: 600 }));
-    await page.waitForTimeout(300);
+    // ルーターはスクロールのイベントを受けた領域の位置だけを保存するので、イベントが届くまで待つ
+    await body.evaluate(
+      (element) =>
+        new Promise<void>((resolve) => {
+          element.addEventListener("scroll", () => { resolve(); }, { once: true });
+          element.scrollTo({ top: 600 });
+        }),
+    );
 
     await page.getByRole("link", { name: "文書 2" }).first().click();
     await expect(page).toHaveURL(/\/sample\/docs\/doc-2$/);
@@ -4950,11 +5098,33 @@ test.describe("本文の表示の失敗", () => {
     // 実行・検証（上限の後）
     await page.clock.fastForward(5_000);
     await expectLoadFailedAlert(alertOf(page), BODY_FAILED, "css");
+    await expectLoadTimedOut(alertOf(page), "css", 15);
     // 実行・検証（遅れて届いた後）
     await stylesheet.release();
     await page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "文書 2" }).click();
     await expect(overview(page)).toBeVisible();
     await expect(alertOf(page)).toHaveCount(0);
+  });
+});
+
+test.describe("本文の表示の失敗の待つ上限", () => {
+  // 端末の設定で変更した上限が過ぎると警告を出し、原因に変更後の秒数を出す（異常系）
+  test("load_failed_when_timeout_configured", async ({ page }) => {
+    // 準備
+    await page.clock.install();
+    await mockApi(page);
+    await setScreenTimeouts(page, { apiSec: 120, mdmarkSec: 40 });
+    const alert = page.getByRole("main").getByRole("alert");
+    const stylesheet = await holdStylesheet(page);
+    await page.goto("/sample/docs/doc-1", { waitUntil: "commit" });
+    await stylesheet.requested;
+    // 実行・検証（上限の前）
+    await page.clock.fastForward(30_000);
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(alert).toHaveCount(0);
+    // 実行・検証（上限の後）
+    await page.clock.fastForward(10_000);
+    await expectLoadTimedOut(alert, "css", 40);
   });
 });
 

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from dev_docs.shared.plain_value import PlainMapping, PlainValue, as_mapping, as_sequence
 
-from .conftest import RealIndex, ServerEnv, metadata_source
+from .conftest import COMMAND_WAIT_SEC, RealIndex, ServerEnv, metadata_source
 
 URL = "/_api/sources/sample/metadata"
 
@@ -30,7 +30,12 @@ def _values(row: PlainMapping) -> PlainMapping:
 def _status(repo: Path) -> str:
     """配信元のクローン本体の `git status --porcelain`。"""
     return subprocess.run(
-        ["git", "status", "--porcelain"], cwd=repo, check=True, capture_output=True, text=True
+        ["git", "status", "--porcelain"],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=COMMAND_WAIT_SEC,
     ).stdout
 
 

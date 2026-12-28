@@ -5,7 +5,8 @@ import { mockApi, problem } from "./support/api-mock";
 import { backgroundOf, cursorAt } from "./support/cursor";
 import { CLOSE_OPERATIONS, DISMISS_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
 import { boxOf, viewportOf } from "./support/geometry";
-import { columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
+import { columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, expectLoadTimedOut, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
+import { NO_RESPONSES, dropResponse, setScreenTimeouts } from "./support/no-response";
 import { SETTINGS_WIDTHS, expectSettingsHiddenWhenClosed } from "./support/table-settings";
 import { expect, test } from "./support/test";
 
@@ -750,6 +751,89 @@ test.describe("送信の失敗", () => {
     expect(api.commits[0]?.["baseCommit"]).toBe(BASE_COMMIT);
   });
 
+  const KEPT = "編集中の変更はそのままです。";
+  const UNKNOWN_COMMIT = "コミットされたかが分かりません。メタデータを再読み込みし、変更が反映されたかを確認してください。";
+  const failureOf = (page: Page) => panel(page).getByRole("alert");
+
+  // 書き込みの API の待ちの上限の 504 は、コミットでは確認の方法を続け、差分確認では理由のみを出す（異常系）
+  test("write_timed_out", async ({ page }) => {
+    // 準備
+    const limit = "上限は、端末の設定の timeouts.project_index.write_sec で変更できます。";
+    const diffDetail = `project-index の応答を待つ上限の 60 秒を超えました。${limit}`;
+    const commitDetail = `project-index の応答を待つ上限の 60 秒を超えたため、コミットされたかが分かりません。${limit}`;
+    const nextStep = "メタデータを再読み込みし、変更が反映されたかを確認してください。";
+    await open(page, {
+      commit: (dryRun) =>
+        problem(504, {
+          title: "EditsRejectedError",
+          detail: dryRun ? diffDetail : commitDetail,
+          nextSteps: dryRun ? [] : [nextStep],
+          errors: [],
+        }) as CommitReply,
+    });
+    await editTag(page, "topic:b");
+    await page.getByRole("button", { name: "レビュー中 1 件" }).click();
+    // 実行（差分確認）
+    await panel(page).getByRole("button", { name: "差分確認" }).click();
+    // 検証（差分確認）
+    await expect(failureOf(page)).toContainText("EditsRejectedError");
+    await expect(failureOf(page)).toContainText(diffDetail);
+    await expect(failureOf(page)).toContainText(KEPT);
+    await expect(failureOf(page)).not.toContainText(nextStep);
+    // 実行（コミット）
+    await commitFromPanel(page, "タグを修正する");
+    // 検証（コミット）
+    await expect(failureOf(page)).toContainText(commitDetail);
+    await expect(failureOf(page)).toContainText(nextStep);
+    await expect(failureOf(page)).toContainText(KEPT);
+  });
+
+  for (const { name, reason } of NO_RESPONSES) {
+    // 送信の応答が無いと、差分確認では理由のみを、コミットではコミットされたかの確認の方法も出す（異常系）
+    test(`commit_no_response_${name}`, async ({ page }) => {
+      // 準備
+      if (name === "timeout") await setScreenTimeouts(page, { apiSec: 3, mdmarkSec: 15 });
+      await open(page);
+      await editTag(page, "topic:b");
+      await page.getByRole("button", { name: "レビュー中 1 件" }).click();
+      await dropResponse(page, { path: /\/_api\/sources\/sample\/commits$/, method: "POST", how: name });
+      // 実行（差分確認）
+      await panel(page).getByRole("button", { name: "差分確認" }).click();
+      // 検証（差分確認）
+      await expect(failureOf(page)).toContainText("サーバーから応答がありませんでした");
+      await expect(failureOf(page)).toContainText(reason);
+      await expect(failureOf(page)).toContainText(KEPT);
+      await expect(failureOf(page)).not.toContainText("コミットされたかが分かりません");
+      // 実行（コミット）
+      await commitFromPanel(page, "タグを修正する");
+      // 検証（コミット）
+      await expect(failureOf(page)).toContainText(`${reason}${UNKNOWN_COMMIT}`);
+      await expect(failureOf(page)).toContainText(KEPT);
+      await expect(page.getByRole("button", { name: "レビュー中 1 件" })).toBeVisible();
+    });
+  }
+
+  // 最新の内容で続けるための再取得の応答が無いと、理由のみを出して編集中の変更を残す（異常系）
+  test("latest_no_response", async ({ page }) => {
+    // 準備
+    await open(page, {
+      commit: () => problem(409, { title: "BaseCommitUnusableError", detail: "編集を始めたときのコミットがありません", errors: [] }) as CommitReply,
+    });
+    await editTag(page, "topic:b");
+    await page.getByRole("button", { name: "レビュー中 1 件" }).click();
+    await commitFromPanel(page, "タグを修正する");
+    await expect(failureOf(page)).toContainText("「最新の内容で続ける」を押すと");
+    await dropResponse(page, { path: /\/_api\/sources\/sample\/metadata$/, method: "GET", how: "disconnected" });
+    // 実行
+    await panel(page).getByRole("button", { name: "最新の内容で続ける" }).click();
+    // 検証
+    await expect(failureOf(page)).toContainText("サーバーから応答がありませんでした");
+    await expect(failureOf(page)).toContainText("サーバーとの通信に失敗しました。");
+    await expect(failureOf(page)).not.toContainText("コミットされたかが分かりません");
+    await expect(failureOf(page)).toContainText(KEPT);
+    await expect(page.getByRole("button", { name: "レビュー中 1 件" })).toBeVisible();
+  });
+
   // 衝突してブランチに残した結果を出し、編集中の変更を空にしてメタデータを再取得する（正常系）
   test("conflict_kept_on_branch", async ({ page }) => {
     // 準備
@@ -856,6 +940,27 @@ test.describe("取得の失敗", () => {
     await expect(page.getByText("メタデータを取得できませんでした")).toBeVisible();
     await expect(page.getByRole("button", { name: "再読み込み" })).toBeVisible();
   });
+
+  for (const { name, reason } of NO_RESPONSES) {
+    // 応答が無いと理由を出し、再読み込みで取得を再度呼び出す（異常系）
+    test(`fetch_no_response_${name}`, async ({ page }) => {
+      // 準備
+      await mockApi(page);
+      await page.route(`**${METADATA_PATH}*`, (route) => route.fulfill({ json: metadataResponse() }));
+      const server = await dropResponse(page, { path: /\/_api\/sources\/sample\/metadata$/, method: "GET", how: name });
+      // 実行
+      await page.goto(`/${SOURCE}/_metadata`);
+      // 検証
+      const alert = page.getByRole("main").getByRole("alert").filter({ hasText: "メタデータを取得できませんでした" });
+      await expect(alert).toContainText(reason);
+      // 実行（再読み込み）
+      server.recover();
+      await alert.getByRole("button", { name: "再読み込み" }).click();
+      // 検証（再読み込み）
+      await expect(kindTable(page, "用語集")).toBeVisible();
+      await expect(alert).toHaveCount(0);
+    });
+  }
 });
 
 test.describe("キャンセル", () => {
@@ -1682,6 +1787,19 @@ test.describe("CSS の応答が遅れた場合の列幅", () => {
 test.describe("表の部品の読み込みの失敗", () => {
   const alertOf = (page: Page) => page.getByRole("tabpanel").getByRole("alert");
   const openWithoutTable = (page: Page) => open(page);
+
+  // CSS の応答が無いまま上限が過ぎると、原因に上限の秒数と設定のキーを出す（異常系）
+  test("table_load_failed_when_no_response", async ({ page }) => {
+    // 準備
+    await page.clock.install();
+    const stylesheet = await holdStylesheet(page);
+    // 実行
+    await openWithoutTable(page);
+    await stylesheet.requested;
+    await page.clock.fastForward(15_000);
+    // 検証
+    await expectLoadTimedOut(alertOf(page), "css", 15);
+  });
 
   for (const file of ["css", "js"] as const) {
     // 表の代わりに警告を出し、「再読み込み」で画面を再読み込みして表を描く（異常系）

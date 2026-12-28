@@ -271,7 +271,7 @@ test.describe("AllSourcesSearchFailed", () => {
       name: "検索できなかった配信元",
     });
     await expect(failures).toContainText("notes");
-    await expect(failures).toContainText("応答がありませんでした（45 秒）");
+    await expect(failures).toContainText("待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.project_index.read_sec で変更できます。");
     await expect(dialog(page).getByRole("status")).toHaveText("2 件");
     await expect(dialog(page).getByRole("option")).toHaveCount(2);
   });

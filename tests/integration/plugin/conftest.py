@@ -17,6 +17,10 @@ import pytest
 
 from dev_docs.shared.plain_value import PlainDict, as_mapping
 
+# フックの終了を待つ上限（3 つの待ちが既定値の 10 秒の場合の 30 秒 + 余裕の 30 秒）
+HOOK_WAIT_SEC = 60
+# 偽のサーバーのスレッドの終了を待つ上限
+THREAD_WAIT_SEC = 10
 HOOKS_DIR = Path(__file__).parents[3] / "plugins" / "dev-docs" / "hooks"
 
 
@@ -62,7 +66,7 @@ def run_hook() -> Callable[..., HookRun]:
             text=True,
             # 既定では unit を使用しない（端末の systemd --user の unit を起動しない）。unit のテストは上書きする
             env={**os.environ, "DEV_DOCS_UNIT": "", **env},
-            timeout=30,
+            timeout=HOOK_WAIT_SEC,
             check=False,
         )
         return HookRun(result.returncode, result.stdout, result.stderr)
@@ -134,6 +138,6 @@ def context_server() -> Callable[..., AbstractContextManager[ContextServer]]:
             released.set()
             httpd.shutdown()
             httpd.server_close()
-            thread.join()
+            thread.join(timeout=THREAD_WAIT_SEC)
 
     return _serve

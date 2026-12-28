@@ -179,13 +179,13 @@ def _add_failing_test(worktree: Path) -> None:
 
 
 def _add_silent_test(worktree: Path) -> None:
-    """tests/unit/ に、何も出力せずに 60 秒待つテストを 1 件追加する。"""
+    """tests/unit/ に、何も出力せずに 300 秒待つテストを 1 件追加する。"""
     (worktree / "tests/unit/test_silent_wait.py").write_text(
         '"""検証用に何も出力せずに待つテスト。"""\n\n'
         "import time\n\n\n"
         "def test_silent_wait() -> None:\n"
-        '    """何も出力せずに 60 秒待つ。"""\n'
-        "    time.sleep(60)\n",
+        '    """何も出力せずに 300 秒待つ。"""\n'
+        "    time.sleep(300)\n",
         encoding="utf-8",
     )
 

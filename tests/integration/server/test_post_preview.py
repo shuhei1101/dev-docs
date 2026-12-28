@@ -6,6 +6,7 @@ import subprocess
 from collections.abc import Callable
 
 from .conftest import (
+    COMMAND_WAIT_SEC,
     IndexSource,
     RealIndex,
     ServerEnv,
@@ -42,6 +43,7 @@ def _status(source_repo: object) -> str:
         check=True,
         capture_output=True,
         text=True,
+        timeout=COMMAND_WAIT_SEC,
     ).stdout
 
 
@@ -75,7 +77,13 @@ def test_normal(write_index: RealIndex, make_server: Callable[..., ServerEnv]) -
         encoding="utf-8",
     )
     for args in (["commit", "-qam", "概要"], ["push", "-q"]):
-        subprocess.run(["git", *args], cwd=source.develop, check=True, capture_output=True)
+        subprocess.run(
+            ["git", *args],
+            cwd=source.develop,
+            check=True,
+            capture_output=True,
+            timeout=COMMAND_WAIT_SEC,
+        )
     fetched = env.client.get("/_api/sources/sample/docs/notes/n1").json()
     assert data["markdown"] == re.sub(r"\?ref=[0-9a-f]{7,40}", "", fetched["markdown"])
 

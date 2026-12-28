@@ -16,6 +16,9 @@ GIT_ENV = {
     "GIT_CONFIG_SYSTEM": "/dev/null",
 }
 
+# 一時リポジトリへの git の操作の終了を待つ上限
+GIT_WAIT_SEC = 60
+
 
 @pytest.fixture
 def run_git() -> Callable[..., str]:
@@ -29,6 +32,7 @@ def run_git() -> Callable[..., str]:
             capture_output=True,
             text=True,
             env={**os.environ, **GIT_ENV, **(env or {})},
+            timeout=GIT_WAIT_SEC,
         )
         return result.stdout
 

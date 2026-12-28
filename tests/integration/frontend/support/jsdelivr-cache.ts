@@ -24,7 +24,7 @@ export const MDMARK_ENTRY_URLS = [
   `${JSDELIVR_ORIGIN}/npm/@shuhei_nishikawa/mdmark@${MDMARK_NPM_VERSION}/dist/index.css`,
 ] as const;
 
-const FETCH_TIMEOUT_MS = 30_000;
+const FETCH_TIMEOUT_MS = 60_000;
 const FETCH_ATTEMPTS = 3;
 
 /** 応答のうち、保存して返却し直すヘッダー */
@@ -58,7 +58,7 @@ const readCached = async (key: string): Promise<CachedResponse | null> => {
   return { ...meta, body: await readFile(bodyPath(key)) };
 };
 
-/** 1 回 30 秒・3 回までの再試行で取得する。5xx と通信の失敗は再試行し、それ以外の応答はそのまま返却する */
+/** 1 回 60 秒・3 回までの再試行で取得する。5xx と通信の失敗は再試行し、それ以外の応答はそのまま返却する */
 const fetchWithRetry = async (url: string): Promise<CachedResponse> => {
   let lastError: unknown;
   for (let attempt = 1; attempt <= FETCH_ATTEMPTS; attempt += 1) {

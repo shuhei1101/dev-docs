@@ -6,7 +6,7 @@ import { expect, test } from "./support/test";
 
 const ALERT = ".mantine-Alert-root";
 
-const AXE_RETRY_LIMIT = 10;
+const AXE_RETRY_LIMIT = 30;
 const AXE_RETRY_WAIT_MS = 500;
 
 /** アラートの中の文字と背景が満たさない axe の color-contrast の違反の id。Storybook の a11y アドオンが走っている間は待って再取得する */

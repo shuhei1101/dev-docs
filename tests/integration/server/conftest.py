@@ -21,6 +21,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dev_docs.features.settings.query import load_terminal_config
+from dev_docs.features.settings.types import resolve_timeouts
 from dev_docs.main import Handlers, build_handlers
 from dev_docs.server.app import build_app
 from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_mapping, as_sequence
@@ -37,6 +38,14 @@ SAME_ORIGIN = {"Sec-Fetch-Site": "same-origin"}
 SERVE_WAIT_SEC = 60
 # 保留した応答を待つ上限
 HOLD_WAIT_SEC = 60
+# 起動したサーバーの応答を待つ上限
+HTTP_WAIT_SEC = 60
+# HTTP の要求を送信したスレッドの終了を待つ上限（内側の HTTP_WAIT_SEC + 50%）
+THREAD_WAIT_SEC = 90
+# 一時リポジトリへの git の操作など、短いコマンドの終了を待つ上限
+COMMAND_WAIT_SEC = 60
+# 依存の取得やリポジトリの複製など、ネットワークを使用するコマンドの終了を待つ上限
+DOWNLOAD_WAIT_SEC = 600
 SETTINGS_PATH = "/home/u/.config/project-index/settings.yaml"
 
 # 名前・概要・タグ・項目の表を持つ種類のスキーマ（project-index が解いて返却する値）
@@ -615,11 +624,18 @@ def make_server(tmp_path: Path) -> Iterator[Callable[..., ServerEnv]]:
     with ExitStack() as stack:
 
         def _make(
-            mock: MockIndex | RealIndex, *, screen_dir: Path | None = None, extra: str = ""
+            mock: MockIndex | RealIndex,
+            *,
+            screen_dir: Path | None = None,
+            extra: str = "",
+            timeouts: PlainMapping | None = None,
         ) -> ServerEnv:
             path = tmp_path / "settings.yaml"
             path.write_text(settings_text(tmp_path, mock.address, extra), encoding="utf-8")
             terminal = load_terminal_config(path)
+            # 時間切れを短い時間で再現する: 端末の設定が受け付ける範囲より短い制限時間に差し替える
+            if timeouts is not None:
+                terminal = terminal.model_copy(update={"timeouts": resolve_timeouts(timeouts)})
             handlers = build_handlers(terminal)
             app = (
                 build_app(handlers, mdmark_version=terminal.mdmark_version)
@@ -701,10 +717,12 @@ def wait_until_serving() -> Callable[..., None]:
         process: subprocess.Popen[str], port: int, timeout_sec: float = SERVE_WAIT_SEC
     ) -> None:
         deadline = time.monotonic() + timeout_sec
-        while time.monotonic() < deadline:
+        while (remaining := deadline - time.monotonic()) > 0:
             assert process.poll() is None, "dev-docs serve が先に終わった"
             try:
-                response = httpx.get(f"http://127.0.0.1:{port}/_api/openapi.json", timeout=1)
+                response = httpx.get(
+                    f"http://127.0.0.1:{port}/_api/openapi.json", timeout=remaining
+                )
             except httpx.TransportError:
                 time.sleep(0.2)
                 continue
@@ -814,7 +832,9 @@ def dev_docs_clone(
     run_git(tmp_path, "clone", "--bare", str(work), str(bare))
     clone = tmp_path / "clone"
     run_git(tmp_path, "clone", str(bare), str(clone))
-    subprocess.run(["uv", "sync"], cwd=clone, check=True, capture_output=True)
+    subprocess.run(
+        ["uv", "sync"], cwd=clone, check=True, capture_output=True, timeout=COMMAND_WAIT_SEC
+    )
     return DevDocsClone(tmp_path, work, bare, clone, run_git)
 
 
@@ -844,7 +864,8 @@ def start_serve_from_clone() -> Iterator[Callable[..., subprocess.Popen[str]]]:
 
 
 STARTED_LINE = "Started server process"
-RESTART_WAIT_SEC = 90
+# 再起動の後の待ち受けを待つ上限（処理中の要求の 60 秒 + 起動の 30 秒 + 余裕の 60 秒）
+RESTART_WAIT_SEC = 150
 
 
 @pytest.fixture
@@ -889,11 +910,11 @@ def wait_for_restart(started_count: Callable[[Path], int]) -> Callable[..., None
 
     def _wait(state_dir: Path, port: int, started: int) -> None:
         deadline = time.monotonic() + RESTART_WAIT_SEC
-        while time.monotonic() < deadline:
+        while (remaining := deadline - time.monotonic()) > 0:
             if started_count(state_dir) > started:
                 try:
                     if httpx.get(
-                        f"http://127.0.0.1:{port}/_api/openapi.json", timeout=1
+                        f"http://127.0.0.1:{port}/_api/openapi.json", timeout=remaining
                     ).is_success:
                         return
                 except httpx.TransportError:
@@ -932,20 +953,39 @@ def project_index_clone() -> Path:
             ["git", "clone", "-q", PROJECT_INDEX_REPOSITORY, str(clone)],
             check=True,
             capture_output=True,
+            timeout=DOWNLOAD_WAIT_SEC,
         )
     head = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=clone, check=True, capture_output=True, text=True
+        ["git", "rev-parse", "HEAD"],
+        cwd=clone,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=COMMAND_WAIT_SEC,
     ).stdout.strip()
     if head != PROJECT_INDEX_COMMIT:
-        subprocess.run(["git", "fetch", "-q", "origin"], cwd=clone, check=True, capture_output=True)
+        subprocess.run(
+            ["git", "fetch", "-q", "origin"],
+            cwd=clone,
+            check=True,
+            capture_output=True,
+            timeout=DOWNLOAD_WAIT_SEC,
+        )
         subprocess.run(
             ["git", "-c", "advice.detachedHead=false", "checkout", "-q", PROJECT_INDEX_COMMIT],
             cwd=clone,
             check=True,
             capture_output=True,
+            timeout=COMMAND_WAIT_SEC,
         )
     if not (clone / ".venv" / "bin" / "python").exists() or head != PROJECT_INDEX_COMMIT:
-        subprocess.run(["uv", "sync", "--frozen", "-q"], cwd=clone, check=True, capture_output=True)
+        subprocess.run(
+            ["uv", "sync", "--frozen", "-q"],
+            cwd=clone,
+            check=True,
+            capture_output=True,
+            timeout=DOWNLOAD_WAIT_SEC,
+        )
     return clone
 
 
@@ -961,7 +1001,14 @@ def _git(cwd: Path, *args: str, date: str | None = None) -> None:
     if date is not None:
         env["GIT_AUTHOR_DATE"] = date
         env["GIT_COMMITTER_DATE"] = date
-    subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, env=env)
+    subprocess.run(
+        ["git", *args],
+        cwd=cwd,
+        check=True,
+        capture_output=True,
+        env=env,
+        timeout=COMMAND_WAIT_SEC,
+    )
 
 
 def _write(root: Path, path: str, text: str) -> None:
@@ -1195,12 +1242,12 @@ class RealIndex:
             text=True,
         )
         deadline = time.monotonic() + REAL_INDEX_WAIT_SEC
-        while time.monotonic() < deadline:
+        while (remaining := deadline - time.monotonic()) > 0:
             if self._process.poll() is not None:
                 break
             try:
                 with urllib.request.urlopen(
-                    f"http://127.0.0.1:{self.port}/sources", timeout=5
+                    f"http://127.0.0.1:{self.port}/sources", timeout=remaining
                 ) as response:
                     if response.status == 200:
                         return

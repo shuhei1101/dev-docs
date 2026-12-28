@@ -99,8 +99,11 @@ def _free_port() -> int:
 def _wait_for_connection(process: subprocess.Popen[bytes], port: int, limit: float) -> bool:
     """`limit` 秒以内に TCP の接続が通るかを返却する。"""
     deadline = time.monotonic() + limit
-    while time.monotonic() < deadline and process.poll() is None:
-        with contextlib.suppress(OSError), socket.create_connection(("127.0.0.1", port), timeout=1):
+    while (remaining := deadline - time.monotonic()) > 0 and process.poll() is None:
+        with (
+            contextlib.suppress(OSError),
+            socket.create_connection(("127.0.0.1", port), timeout=remaining),
+        ):
             return True
         time.sleep(CONNECT_INTERVAL_SEC)
     return False
