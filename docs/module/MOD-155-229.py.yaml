@@ -532,6 +532,12 @@ functions:
     condition: '`x-kind: config` の行の文書に、`config/a.yaml` に値があるキーを 1 件追加した `content`'
     mock: project-indexの呼び出し（`httpx.MockTransport` で要求を記録する偽物）
     expected: '`markdown` の追加したキーの行の「既定値」に値があり、設定ファイルの要求のクエリに `ref` が無い'
+  - name: test_preview_document_when_position_unknown
+    case: 正常
+    summary: 位置が分からない読み込みの失敗
+    condition: 値が `2026-13-45` の行を持つ `content`
+    mock: project-indexの呼び出し（`httpx.MockTransport` の偽物）
+    expected: '`markdown` が `None`、`conversion_error` の `reason` が `invalid_yaml` で、`line` と `column` が `None`'
 refs:
 - to: IF-155-10
   type: requires
