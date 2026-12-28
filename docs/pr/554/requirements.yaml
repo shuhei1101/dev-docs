@@ -24,6 +24,21 @@ use_cases:
     impact: run_only
     detail: コメントを修正する流れは変わらない。入力エラーの文字色の変更の影響を確認する
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-10.yaml
+    impact: run_only
+    detail: 起動の流れは変わらない。project-index につながらない場合に出る理由の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: run_only
+    detail: 更新の流れは変わらない。端末の設定を移す際に project-index につながらない場合の停止と案内への影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: none
+    detail: どのシナリオも project-index につながる前提で、理由の表示と入力エラーを扱わない
+    depends_on: []
 docs:
   - page: docs/design-policy.md
     new: false
@@ -35,6 +50,18 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-28T18:00:55.984697+00:00'
+  - page: docs/guide/文書の参照/guide-view-document.yaml
+    new: false
+    change: project-index に接続できない場合の対処を、表示された理由を確認する内容に変更する。文面は画面設計で決めた理由に合わせる
+    status: todo
+  - page: docs/guide/配信元/guide-source-settings.yaml
+    new: false
+    change: project-index に接続できない場合の対処を、表示された理由を確認する内容に変更する。文面は画面設計で決めた理由に合わせる
+    status: todo
+  - page: docs/guide/文書の編集/guide-edit-metadata.yaml
+    new: false
+    change: 「再試行」が表示された場合の対処を、表示された理由を確認する内容に変更する。文面は画面設計で決めた理由に合わせる
+    status: todo
 scope_out:
   - item: project-index が返却した 503（`SourceLoadingError`）の、読み込み中のエラーとしての表示
     reason: 同じ関数を変更するが、通信は成功しており、応答の解釈と画面の表示が目的の別の要望のため
@@ -43,5 +70,5 @@ scope_out:
     reason: 失敗の種類が記録されておらず、特定できない。今回の変更の後は、再発した場合に理由から特定できる
     plan: none
   - item: 書き込みの API へ要求を送信した後に接続が切れた場合の、コミットされたかが分からないことの表示
-    reason: 要望は理由の内容で、応答のステータスと案内の変更を含まない。今の実装は、送信後の切断も接続できない場合の 503 として扱い、コミットされた可能性を案内しない。待ちの上限で打ち切った場合の 504 と扱いが異なるため、含めるかをレビューで確定する
-    plan: to_file
+    reason: 要望は理由の内容で、応答の案内と画面の表示の変更を含まない。今回の変更の前から存在する不具合で、理由の内容を変更しても悪化しない
+    plan: '#555'
