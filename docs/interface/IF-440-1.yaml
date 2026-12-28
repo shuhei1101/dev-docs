@@ -193,7 +193,7 @@ constraints:
     constraint: '`ref` が commit の SHA（7〜40 桁の 16 進数）で配信元のリビジョンの一覧（`commits=0`）のブランチ・タグの名前に無く、その一覧の `git` が `true` の場合のみ `Cache-Control: public, max-age=31536000, immutable`、それ以外（`ref` の省略・ブランチ・タグ、`git` が `false` の配信元）は `Cache-Control: no-cache`'
     notes: '`git` が `false` の配信元（Git 管理外・読み書きの方法が `disk`）は project-index が `ref` を無視して今のファイルを返却するため、commit の `ref` でもキャッシュさせない。リビジョンの一覧は `ref` が 7〜40 桁の 16 進数の要求のみ、ファイルの中身の取得と同時に問い合わせる（16 進数の名前のブランチ・タグはその一覧で見分ける）。文書の取得は、`git` が `true` の配信元の本文の画像の URL に、リビジョンを解決した commit（project-index のリビジョンの一覧の `commit` の値。短縮した SHA）を入れる'
   - item: 制限時間
-    constraint: project-index への問い合わせは、文書の取得と同じ制限時間で打ち切り、503（`kind` が `timeout`）を返却する
+    constraint: project-index への問い合わせは、文書の取得と同じ制限時間で打ち切り、503（`kind` が `timeout`）を返却する。打ち切った場合の理由に含める値と設定のキーも、文書の取得と同じにする
     decided_by: NFR-155-1#requirements[文書の取得の制限時間]
   - item: ファイルの中身の取得を持たない project-index
     constraint: project-index が `type` が `urn:project-index:error:HttpError` の problem+json の 404 か、problem+json でない 404 を返却した場合は、経路が無いものとして 503（`kind` が `unsupported`）を返却する
