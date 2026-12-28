@@ -221,6 +221,22 @@ requirements:
         item: requirements[project-index への問い合わせの制限時間]
         type: requires
         when: project-index への問い合わせの制限時間を変えるときに、1 つの配信元の検索を待つ上限を合わせて変える。
+  - id: NFR-20
+    name: 設定ファイルの取得の問い合わせ
+    english_name: config_file_fetch
+    category: 性能
+    external_constraint: 設定の設計書 1 件の表示で、`file` の種類の数と同じ回数、project-index のファイルの取得を呼び出す。問い合わせごとに、project-index への問い合わせの制限時間（NFR-14）が掛かる
+    source_kind: 外部 API の制限
+    source: NFR-155-1#requirements[project-index への問い合わせの制限時間]
+    value: 全件を同時に送信し、件数の上限は設けない。想定する最大は 10 件。全体の待ちは文書の取得の制限時間（NFR-15）に収める
+    rationale: 2026-12-29 に 15 リポジトリの設計書 25 件で、対応する拡張子の `file` の種類を数えた。最大は observability の `CFG-49-1` の 10 件で、このうち `..` を含む 2 件は取得しないが、記載の修正後は対象になる。件数は 1 件の設計書が指すファイルの数に限られるため、上限を設けない。上限で打ち切ると、取得できる既定値が空欄になり、値が無いキーと区別できない
+    overflow: 件数が想定を超えても、全件を送信する。全体の待ちが NFR-15 を超えた場合は、文書の取得と同じ 503 を返却する
+    measurement: 各配信元の設計書の `settings[].file` と `overrides[].file` の種類を数える。同時に送信していることは、単体テストで確認する
+    refs:
+      - to: NFR-155-1
+        item: requirements[文書の取得の制限時間]
+        type: requires
+        when: 文書の取得の制限時間を変えるときに、設定ファイルの取得が残り時間に収まるかを確認する。
 lead: 外部の制約から逆算した dev-docs の決定値を定め、時間・上限などの値を決める・変えるときに参照する。
 tags:
   - name: topic:非機能要件
