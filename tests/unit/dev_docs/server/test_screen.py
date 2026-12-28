@@ -116,7 +116,11 @@ def _client_with_api(dist_dir: Path) -> TestClient:
     def api_x() -> dict[str, str]:
         return {"ok": "x"}
 
-    app.include_router(build_screen_router(dist_dir, mdmark_version="develop"))
+    app.include_router(
+        build_screen_router(
+            dist_dir, mdmark_version="develop", timeouts=ScreenTimeouts(api_sec=120, mdmark_sec=15)
+        )
+    )
     return TestClient(app)
 
 

@@ -1,8 +1,9 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeEach, expect, test, vi } from "vitest";
 
+import { defined } from "@tests/helpers/defined";
 import { settingsSource, settingsView } from "@tests/helpers/fixtures";
 import { installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
 import { server } from "@tests/helpers/msw-server";
@@ -110,7 +111,8 @@ test.each([
 
   // 検証
   const title = await screen.findByText("配信元の一覧を取得できませんでした");
-  expect(screen.getByText(reason)).toBeInTheDocument();
+  const alert = within(defined(title.closest<HTMLElement>('[role="alert"]') ?? undefined));
+  expect(alert.getByText(reason)).toBeInTheDocument();
   const add = screen.getByRole("button", { name: "配信元を追加" });
   expect(add).toBeDisabled();
   expect(title).toHaveAttribute("id", add.getAttribute("aria-describedby"));

@@ -14,7 +14,7 @@ const failure = (status: number, detail: string, kind?: string) =>
     ...(kind === undefined
       ? {}
       : { projectIndex: { address: "http://127.0.0.1:8786", reason: "r", kind } }),
-  } as AppError["problem"]);
+  });
 
 test("test_to_field_errors", () => {
   const errors = [

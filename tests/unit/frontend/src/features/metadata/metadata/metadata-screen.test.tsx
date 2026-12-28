@@ -5,6 +5,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 import classes from "@/features/metadata/metadata/metadata-screen.module.css";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
+import { defined } from "@tests/helpers/defined";
 import {
   PROBLEM_HEADERS,
   metadataResponse,
@@ -399,7 +400,8 @@ test("test_metadata_screen_when_no_response", async () => {
   renderApp("/sample/_metadata");
 
   // 検証
-  expect(await screen.findByText("メタデータを取得できませんでした")).toBeInTheDocument();
-  expect(screen.getByText("サーバーとの通信に失敗しました。")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "再読み込み" })).toBeInTheDocument();
+  const title = await screen.findByText("メタデータを取得できませんでした");
+  const alert = within(defined(title.closest<HTMLElement>('[role="alert"]') ?? undefined));
+  expect(alert.getByText("サーバーとの通信に失敗しました。")).toBeInTheDocument();
+  expect(alert.getByRole("button", { name: "再読み込み" })).toBeInTheDocument();
 });
