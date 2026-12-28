@@ -3096,8 +3096,8 @@ def test_normal_when_config_defaults_added(
     edit = as_mapping(body["edit"])
     assert edit["source"] == (source.develop / "configs" / "c1.yaml").read_text(encoding="utf-8")
     blocks = {str(block["path"]): block for block in map(as_mapping, as_sequence(edit["blocks"]))}
-    assert blocks["settings"]["value"] == CONFIG_DOC["settings"]
-    assert blocks["settings"]["columns"] == ["key", "file", "description", "secret"]
+    # 真偽の列を持つキー一覧は、表示した場所では編集できない
+    assert list(blocks) == ["id", "overrides"]
     assert blocks["overrides"]["value"] == CONFIG_DOC["overrides"]
     assert blocks["overrides"]["columns"] == ["file", "key", "description"]
     # リビジョンを指した場合は、そのリビジョンの設定ファイルの値にする

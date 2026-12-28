@@ -1711,7 +1711,7 @@ def _config_schema(
         "properties": {
             "id": {"type": "string", "title": "ID"},
             "title": {"type": "string", "title": "タイトル"},
-            "settings": table("キー一覧", settings),
+            "settings": {**table("キー一覧", settings), "x-key": "key"},
             "overrides": table("環境ごとの差分", overrides),
         },
     }
