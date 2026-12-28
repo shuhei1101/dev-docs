@@ -741,8 +741,8 @@ scenarios:
       - name: dev-docs
         description: 偽の project-index につないで起動した dev-docs
       - name: 端末の設定
-        description: 文書の取得の制限時間に、非機能要件の決定値より短い値を記載した `settings.yaml`
-        notes: 記載した値で打ち切られることを確認する
+        description: project-index への問い合わせの制限時間に、非機能要件の決定値より短い値を記載した `settings.yaml`
+        notes: 文書の取得の制限時間は記載しない（既定の値の方が長いため、最初の問い合わせが記載した値で打ち切られる）
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -755,14 +755,14 @@ scenarios:
         UI-->>U: 読み込み中の表示
         UI->>API: 文書の取得
         API->>PI: 問い合わせる（応答が無い）
-        API->>API: 文書の取得の制限時間で打ち切る
-        API-->>UI: 503（応答が無かったことと project-index のアドレス）
+        API->>API: project-index への問い合わせの制限時間で打ち切る
+        API-->>UI: 503（応答が無かったこと・制限時間の値と設定のキー・project-index のアドレス）
         UI-->>U: 応答が無かった理由と再読み込み
       ```
     expected:
       - 読み込み中の表示が消え、project-index から応答が無かったことと、接続先のアドレス・再読み込みが出る
       - 理由に、端末の設定に記載した制限時間の値と、その設定のキーが出る
-      - 画面を開いてから理由が出るまでが、端末の設定に記載した制限時間に、非機能要件で決める許容の時間を加えた時間以内。project-index への問い合わせを何回重ねても同じ
+      - 画面を開いてから理由が出るまでが、端末の設定に記載した制限時間に、非機能要件で決める許容の時間を加えた時間以内
     test: test_error_when_project_index_slow
   - name: 正常シナリオ（フロー図のノードから文書へ移る）
     setup:
