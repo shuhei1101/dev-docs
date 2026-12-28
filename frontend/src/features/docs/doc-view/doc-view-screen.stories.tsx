@@ -1013,3 +1013,114 @@ export const Empty: Story = {
   parameters: { msw: handlers(documentResponse()) },
   play: openComments(0),
 };
+
+/** 設定の設計書のキー一覧の 1 行。`value` が `null` のキーは、設定ファイルから既定値を取得できない */
+type ConfigKey = {
+  key: string;
+  title: string;
+  file: string;
+  type: string;
+  value: string | null;
+  description: string;
+  envVar?: string;
+  secret?: boolean;
+  /** 既定値を取得できない理由（案 B で表示する） */
+  reason?: string;
+};
+
+const DEFAULTS_FILE = "config/defaults.yaml";
+const HOME_FILE = "\\~/.config/sample/settings.yaml";
+
+const configKeys: ConfigKey[] = [
+  { key: "server.port", title: "待ち受けのポート", file: DEFAULTS_FILE, type: "int", value: "8000", description: "HTTP の API を待ち受けるポート", envVar: "SAMPLE\\_PORT" },
+  { key: "server.debug", title: "デバッグ", file: DEFAULTS_FILE, type: "bool", value: "false", description: "デバッグのログを出力するか" },
+  { key: "server.prefix", title: "パスの接頭辞", file: DEFAULTS_FILE, type: "str", value: '""', description: "全てのパスに付ける接頭辞" },
+  { key: "server.origins", title: "許可するオリジン", file: DEFAULTS_FILE, type: "list[str]", value: "http://localhost:3000・http://localhost:8000", description: "要求を受け付けるオリジン" },
+  { key: "server.host", title: "待ち受けのアドレス", file: DEFAULTS_FILE, type: "str", value: null, description: "待ち受けのアドレス。省略すると 127.0.0.1", reason: "値なし" },
+  { key: "auth.token", title: "認証のトークン", file: DEFAULTS_FILE, type: "str", value: null, description: "API の認証に使用するトークン", secret: true, reason: "秘密の値" },
+  { key: "state\\_dir", title: "状態の配置先", file: HOME_FILE, type: "str", value: null, description: "実行中の状態を配置するフォルダ", reason: "リポジトリ外" },
+  { key: "LOG\\_LEVEL", title: "ログのレベル", file: "環境変数", type: "str", value: null, description: "出力するログの最低のレベル", envVar: "LOG\\_LEVEL", reason: "リポジトリ外" },
+];
+
+/** 設定の設計書の Markdown。`missing` は既定値を取得できないキーのセルの文字、`null` は列を出力しない */
+const configMarkdown = (keys: ConfigKey[], missing: (key: ConfigKey) => string) => {
+  const cells = keys.map((key) => key.value ?? missing(key));
+  // 変換は、全ての行が空の列を出力しない
+  const hasDefault = cells.some((cell) => cell !== "");
+  const row = (values: string[]) => `| ${values.join(" | ")} |`;
+  const header = ["キー", "論理名", "ファイル", "型", ...(hasDefault ? ["既定値"] : []), "説明", "環境変数名", "秘密"];
+  return [
+    "# サーバー",
+    "",
+    "サーバーの設定値の一覧。",
+    "",
+    "## キー一覧",
+    "",
+    '<!-- table: {"kind": "data", "columns": {"説明": {"width": {"mode": "nowrap"}}}} -->',
+    row(header),
+    row(header.map(() => "---")),
+    ...keys.map((key, index) =>
+      row([
+        key.key,
+        key.title,
+        key.file,
+        key.type,
+        ...(hasDefault ? [cells[index] ?? ""] : []),
+        key.description,
+        key.envVar ?? "",
+        key.secret ? "✓" : "",
+      ]),
+    ),
+    "<!-- /table -->",
+    "",
+  ].join("\n");
+};
+
+const configStory = (keys: ConfigKey[], missing: (key: ConfigKey) => string = () => ""): Story => ({
+  beforeEach: withSidebar({}),
+  parameters: { msw: handlers(documentResponse({ markdown: configMarkdown(keys, missing) })) },
+});
+
+/** 長さが `length` の、切れ目の無い文字・桁の多い数・負の数の既定値 */
+const longConfigKeysOf = (length: number): ConfigKey[] => [
+  ...configKeys,
+  { key: "long.path", title: "長いパス", file: DEFAULTS_FILE, type: "str", value: `/${"p".repeat(length - 1)}`, description: "切れ目の無い長い値" },
+  { key: "long.text", title: "長い文", file: DEFAULTS_FILE, type: "str", value: "文".repeat(length), description: "長い日本語の値" },
+  { key: "long.number", title: "桁の多い数", file: DEFAULTS_FILE, type: "int", value: "9007199254740991", description: "桁の多い数" },
+  { key: "long.negative", title: "負の数", file: DEFAULTS_FILE, type: "float", value: "-1234567.891", description: "負の数" },
+];
+
+/** `count` 件のキー */
+const manyConfigKeysOf = (count: number): ConfigKey[] =>
+  Array.from({ length: count }, (_, index) => ({
+    key: `limits.item${String(index + 1)}`,
+    title: `上限 ${String(index + 1)}`,
+    file: DEFAULTS_FILE,
+    type: "int",
+    value: String((index + 1) * 10),
+    description: `${String(index + 1)} 件目の上限`,
+  }));
+
+/** 設定の設計書のキー一覧に既定値を表示する。取得できないキーと秘密のキーは空欄にする（案 A） */
+export const ConfigDefaults: Story = configStory(configKeys);
+
+/** 取得できないキーと秘密のキーに、理由を短い文言で表示する（案 B） */
+export const ConfigDefaultsReason: Story = configStory(configKeys, (key) => key.reason ?? "");
+
+/** 取得できないキーと秘密のキーに「—」を表示する（案 C） */
+export const ConfigDefaultsDash: Story = configStory(configKeys, () => "—");
+
+/** 既定値が 300 文字のとき */
+export const ConfigDefaultsLongText: Story = configStory(longConfigKeysOf(LONG_TEXT_LENGTH));
+
+/** キーが 500 件のとき */
+export const ConfigDefaultsMany: Story = configStory(manyConfigKeysOf(MANY_COUNT));
+
+/** 既定値が 600 文字、キーが 600 件のとき */
+export const ConfigDefaultsOverLimit: Story = configStory([
+  ...longConfigKeysOf(LONG_TEXT_LENGTH * 2),
+  ...manyConfigKeysOf(MANY_COUNT + 100 - longConfigKeysOf(LONG_TEXT_LENGTH * 2).length),
+]);
+
+/** 全てのキーの既定値を取得できないとき。既定値の列を表示しない */
+export const ConfigDefaultsEmpty: Story = configStory(configKeys.filter((key) => key.value === null));
