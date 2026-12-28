@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -1680,3 +1681,126 @@ def body_source(
         write_api_kinds=["note", "terms", "guide"] if write_api_kinds is None else write_api_kinds,
         on_conflict=on_conflict,
     )
+
+
+def _config_schema(
+    settings: Sequence[tuple[str, str]], overrides: Sequence[tuple[str, str]]
+) -> str:
+    """設定の設計書の種類のスキーマを、列のキーと名前の並びから作る。"""
+
+    def table(title: str, columns: Sequence[tuple[str, str]]) -> PlainDict:
+        return {
+            "type": "array",
+            "title": title,
+            "x-heading": title,
+            "x-shape": "table",
+            "items": {
+                "type": "object",
+                "properties": {
+                    key: {"type": "boolean" if key == "secret" else "string", "title": name}
+                    for key, name in columns
+                },
+            },
+        }
+
+    schema: PlainDict = {
+        "type": "object",
+        "title": "設定",
+        "x-kind": "config",
+        "required": ["id", "title"],
+        "properties": {
+            "id": {"type": "string", "title": "ID"},
+            "title": {"type": "string", "title": "タイトル"},
+            "settings": table("キー一覧", settings),
+            "overrides": table("環境ごとの差分", overrides),
+        },
+    }
+    return json.dumps(schema, ensure_ascii=False)
+
+
+# 設定ファイルのパス → 中身。設定の設計書が指し、配信の範囲の外に配置する
+CONFIG_FILES = {
+    "config/defaults.yaml": (
+        "server:\n"
+        "  port: 8080\n"
+        "  debug: false\n"
+        "  prefix: ''\n"
+        "  proxy: null\n"
+        "  hosts: []\n"
+        "  origins: [a.example, b.example]\n"
+        "  pattern: 'a|b *c*'\n"
+        "  timeout: 45\n"
+        "auth:\n"
+        "  token: dummy-secret\n"
+        "  preview_token: dummy-preview-secret\n"
+        "notifies:\n"
+        "  - webhook_url: dummy-webhook\n"
+    ),
+    "config/defaults.json": '{"limit": {"count": 20}}\n',
+    "config/defaults.toml": "[retry]\nmax = 3\n",
+    "config/settings.prod.yaml": "server:\n  port: 9090\nauth:\n  token: dummy-secret\n",
+    "config/broken.yaml": "server:\n\tport: 1\n",
+}
+
+
+def config_source(index: RealIndex, documents: dict[str, PlainMapping]) -> DirectSource:
+    """設定の設計書（文書の ID → 値）と設定ファイル `CONFIG_FILES` を持つ直コミットの配信元 sample を作る。
+
+    ID が `old-` で始まる文書は、`default`・`value` を定義するスキーマの種類にする。
+    """
+    old_kind: PlainDict = {
+        "id": "old_config",
+        "paths": ["configs/old-*.yaml"],
+        "schema": "schemas/old_config.schema.yaml",
+    }
+    new_kind: PlainDict = {
+        "id": "config",
+        "paths": ["configs/c*.yaml"],
+        "schema": "schemas/config.schema.yaml",
+    }
+    kinds: list[PlainValue] = ["note", "config", "old_config"]
+    return body_source(
+        index,
+        kinds=kinds,
+        write_api_kinds=["note", "config", "old_config"],
+        extra_documents=[new_kind, old_kind],
+        extra_files={
+            # `design-schemas/v17.0.0` と同じ順（`default`・`value` を定義しない）
+            "schemas/config.schema.yaml": _config_schema(
+                [
+                    ("key", "キー"),
+                    ("file", "ファイル"),
+                    ("description", "説明"),
+                    ("secret", "秘密"),
+                ],
+                [("file", "ファイル"), ("key", "キー"), ("description", "説明")],
+            ),
+            # `design-schemas/v14.4.0` と同じ順
+            "schemas/old_config.schema.yaml": _config_schema(
+                [
+                    ("key", "キー"),
+                    ("file", "ファイル"),
+                    ("default", "既定値"),
+                    ("description", "説明"),
+                    ("secret", "秘密"),
+                ],
+                [
+                    ("file", "ファイル"),
+                    ("key", "キー"),
+                    ("value", "値"),
+                    ("description", "説明"),
+                ],
+            ),
+            **CONFIG_FILES,
+            **{f"configs/{doc_id}.yaml": dump_yaml(value) for doc_id, value in documents.items()},
+        },
+    )
+
+
+def table_rows(markdown: str, heading: str) -> list[list[str]]:
+    """見出しの直後の表を、見出し行を先頭にしたセルの並びにする（表のセルの `\\|` は区切りにしない）。"""
+    section = markdown.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
+    lines = [line for line in section.splitlines() if line.startswith("|")]
+    rows = [[cell.strip() for cell in re.split(r"(?<!\\)\|", line)[1:-1]] for line in lines]
+    # 2 行目は見出し行との区切り
+    return [rows[0], *rows[2:]]
