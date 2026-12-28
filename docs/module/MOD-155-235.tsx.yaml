@@ -38,7 +38,7 @@ components:
         initial: 文書の取得の `markdown`
         description: 最後に変換できたプレビューの Markdown（変換できない間はこれを出す）
         notes: '`useState`'
-    description: 'エディタは Mantine の `Textarea`（ラベルは `edit.filePath`、等幅・16px 以上）で、初期値は `@file` の編集中の値（無ければ `edit.source`）、入力のたびに本文の変更の追加（`path` は `@file`、`before` は `edit.source`）を呼ぶ。エディタとプレビューは CSS のコンテナクエリで、区画の幅が 48rem 以上なら左右、未満なら上下に並べる。YAML の文書は、入力が `PREVIEW_DELAY_MS` 止まった後の値で本文のプレビューの問い合わせを呼び、`markdown` を描いて `lastMarkdown` に入れ、`fallback` が `true` なら標準の変換の注意を、`conversionError` があれば解析できない書き換えの表示（Mantine の `Alert`、`color="red"`・`role="alert"`、見出し `YAML として解析できません`、`{行} 行 {列} 列: {理由}。このままでは差分確認とコミットでエラーが発生します。`）を出してエディタに `aria-invalid` を付ける。Markdown の文書はエディタの値をそのまま描く。編集中の変更がある間は、見出しに変更ありのバッジと `元に戻す` を出す'
+    description: 'エディタは Mantine の `Textarea`（ラベルは `edit.filePath`、等幅・16px 以上）で、初期値は `@file` の編集中の値（無ければ `edit.source`）、入力のたびに本文の変更の追加（`path` は `@file`、`before` は `edit.source`）を呼ぶ。エディタとプレビューは CSS のコンテナクエリで、区画の幅が 48rem 以上なら左右、未満なら上下に並べる。YAML の文書は、入力が `PREVIEW_DELAY_MS` 止まった後の値で本文のプレビューの問い合わせを呼び、`markdown` を描いて `lastMarkdown` に入れ、`fallback` が `true` なら標準の変換の注意を、`conversionError` があれば解析できない書き換えの表示（Mantine の `Alert`、`color="red"`・`role="alert"`、見出し `YAML として解析できません`、`{行} 行 {列} 列: {理由}。このままでは差分確認とコミットでエラーが発生します。`。`line` が `null` の場合は、`{行} 行 {列} 列: ` を省く）を出してエディタに `aria-invalid` を付ける。Markdown の文書はエディタの値をそのまま描く。編集中の変更がある間は、見出しに変更ありのバッジと `元に戻す` を出す'
     unit_tests:
       - name: test_whole_file_editor
         case: 正常
@@ -76,6 +76,12 @@ components:
         condition: YAML の文書を書き換え、1 回目の本文のプレビューが 503（`detail` を持つ）。続けて書き換え、2 回目は 200
         mock: MSW のハンドラ・mdmark（`vi.mock`、`mount` を記録する偽物）
         expected: 1 回目の後は `role="alert"` に `プレビューを表示できませんでした` と `detail` が出て、プレビューは最初の内容のまま。警告は 2 回目の応答まで残り、応答の後は消えて変換した内容になる
+      - name: test_whole_file_editor_when_invalid_position_unknown
+        case: 正常
+        summary: 位置が分からない解析の失敗
+        condition: 本文のプレビューが、`line` と `column` が `null` で `detail` が `month must be in 1..12, not 13` の `conversionError` を返却する
+        mock: MSW のハンドラ・mdmark（`vi.mock`、`mount` を記録する偽物）
+        expected: '`role="alert"` の本文が `month must be in 1..12, not 13。` で始まり、`行` と `列` の表示が無い'
     notes:
       読み込みの失敗: '`useMdmarkLoadError` の失敗がある間は、エディタを残し、プレビューの区画の先頭に `MdmarkLoadFailedAlert`（見出し `プレビューを表示できませんでした`）を出す。Markdown のプレビューは空のまま残す'
       プレビューの取得の失敗: 本文のプレビューの問い合わせが失敗した場合は、プレビューの区画の先頭に [取得の失敗の警告](id:MOD-548-3#components[FetchFailedAlert])（見出しは `プレビューを表示できませんでした`。再読み込みのボタンは持たない）を出し、プレビューは最後に変換できた内容のまま残す。入力のたびに表示が点滅しないように、失敗を状態に持ち、次の取得が成功した場合（`isPlaceholderData` でない応答）と、元の内容に戻した場合に解除する

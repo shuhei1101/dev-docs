@@ -1527,6 +1527,104 @@ scenarios:
       - 型 `ref` の項目は、リンクの文字に `__main__.py` が記載どおりに出る
       - 箇条書きの `*` のみの値は、空の箇条書きにならず、`*` の文字で出る
     test: test_normal_when_symbols_in_value
+  - name: 正常シナリオ（設定の設計書で既定値を参照する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+      - name: 設定の設計書
+        description: 'sample に、`x-kind: config` のスキーマを使用する種類と、その文書 1 件を配置する'
+        notes: キー一覧の `file` は全て `config/defaults.yaml`。文書は `default` を持たない
+      - name: 設定ファイル
+        description: sample の `config/defaults.yaml` に、`server` の下の `port`（`8000`）と `debug`（`false`）を記載する
+        notes: '`project-index.yaml` の `documents[].paths` に該当しない場所に配置する'
+      - name: 秘密の値
+        description: 同じファイルに、`auth` の下の `token`（`dummy-secret`）と、`notifies` の要素の `webhook_url`（`dummy-webhook`）を記載する
+        notes: '`notifies` は、オブジェクトを要素に持つ配列'
+      - name: 秘密のキー
+        description: 'キー一覧に、`secret: true` を持つ `auth.token` と `notifies[].webhook_url` を記載する'
+      - name: 秘密のキーの親
+        description: キー一覧に、`secret` を持たない `auth`（オブジェクト）と `notifies[]`（配列）を記載する
+      - name: 旧 commit
+        description: '`server.port` が `7000` の sample の commit'
+        notes: 設計書の内容は、旧 commit と今の `default_ref` で同じ
+      - name: dev-docs
+        description: sample を配信している dev-docs
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+        participant PI as project-index
+
+        U->>UI: 設定の設計書を開く
+        UI->>API: 文書の取得
+        API->>PI: 設計書と、同じリビジョンの設定ファイルの取得
+        PI-->>API: 設計書の値・設定ファイルの中身
+        API-->>UI: 既定値を加えた Markdown
+        UI-->>U: 既定値の列を持つキー一覧の表
+        U->>UI: リビジョンの切り替えで旧 commit を選択する
+        UI-->>U: 旧 commit の既定値を表示したキー一覧の表
+        U->>UI: リビジョンの切り替えで既定のブランチを選択する
+        U->>U: 設定ファイルの server.port のみを 9000 に変更してコミットする
+        U->>UI: 画面を再読み込みする
+        UI-->>U: 変更後の既定値を表示したキー一覧の表
+      ```
+
+      <!-- /map -->
+    expected:
+      - キー一覧の表に既定値の列が表示され、`server.port` の行に `8000` が表示される
+      - '`server.debug` の行に、値が `false` であることを確認できる文字が表示される（空欄にならない）'
+      - '`auth`・`auth.token`・`notifies[]`・`notifies[].webhook_url` の行が表示される'
+      - '`dummy-secret` と `dummy-webhook` は、画面と文書の取得の応答のどちらにも含まれない'
+      - 旧 commit を選択すると、`server.port` の行に `7000` が表示される
+      - 設定ファイルのみを変更して再読み込みすると、`server.port` の行に `9000` が表示される
+    test: test_normal_when_config_defaults_shown
+  - name: 正常シナリオ（既定値を取得できないキーがある）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。ブラウザは Playwright で操作する）
+      - name: 取得できるキー
+        description: 正常シナリオ（設定の設計書で既定値を参照する）の設定ファイルと、キー `server.port`
+      - name: 取得できないキー
+        description: キー一覧に、`file` がホーム起点のパス・リポジトリに無いファイル・環境変数のキーを 1 件ずつ記載する
+        notes: ホーム起点のパスは `~/.config/sample/settings.yaml`、キーは `home_value`
+      - name: ホームの設定ファイル
+        description: '`~/.config/sample/settings.yaml` に、`home_value`（`home-only-value`）を記載する'
+        notes: dev-docs と project-index を起動する環境の `HOME` を、テスト用の一時フォルダにする
+      - name: 値の無いキー
+        description: キー一覧に、`file` が `config/defaults.yaml` で、そのファイルに無いキー `server.host` を記載する
+      - name: 読み込めない設定ファイル
+        description: sample の `config/broken.yaml` に YAML として読み込めない内容を記載し、それを `file` に指定したキーを記載する
+      - name: dev-docs
+        description: sample を配信している dev-docs
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+        participant PI as project-index
+
+        U->>UI: 設定の設計書を開く
+        UI->>API: 文書の取得
+        API->>PI: 設計書と設定ファイルの取得
+        PI-->>API: 設計書の値・取得できた設定ファイルの中身・404
+        API-->>UI: 取得できた既定値のみを加えた Markdown
+        UI-->>U: 全てのキーを並べたキー一覧の表
+      ```
+
+      <!-- /map -->
+    expected:
+      - 本文が表示され、変換の失敗の表示にならない
+      - '`server.port` の行に `8000` が表示される'
+      - 取得できないキー・値の無いキー・読み込めない設定ファイルのキーの行も、キー・型・説明が表示され、既定値の列に値が表示されない
+      - '`home-only-value` は、画面と文書の取得の応答のどちらにも含まれない'
+    test: test_normal_when_config_default_unavailable
 lead: 利用者が文書の画面をタブ・サイドバー・検索・リビジョンの切り替え・差分で参照するシナリオを定め、文書の画面の流れを変えるときに参照する。
 primary_actor: 利用者
 stakeholders:
@@ -1571,3 +1669,5 @@ tags:
   - name: topic:フォルダ
   - name: action:変換
   - name: topic:文字列
+  - name: topic:設定
+  - name: topic:既定値

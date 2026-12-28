@@ -1581,6 +1581,126 @@ flows:
       - どの応答も、`markdown` の画像の URL の `ref` と、GitHub の URL の `blob/` の後ろが `linkRef` と一致する
       - '`ref=main` と `ref={親の commit}` の `markdown` は、`linkRef` を同じ値に置き換えると、画像とリンクの行が一致する'
     test: test_normal_when_link_ref_returned
+  - name: 正常系（設定の設計書に既定値を加える）
+    summary: 設定の設計書のキー一覧と環境ごとの差分に、同じリビジョンの設定ファイルの値を加えて返却する
+    setup:
+      - name: Mock
+        description: なし（正常系と同じテストの中で起動した project-index）
+      - name: 設定の設計書
+        description: 'sample に、`x-kind: config` のスキーマの種類と、`default`・`value` を持たない文書 c1 を配置する'
+        notes: スキーマは `design-schemas/v17.0.0` と同じく `default`・`value` を定義しない。c1 は直コミットできる
+      - name: 設定ファイル
+        description: '`config/defaults.yaml`・`config/defaults.json`・`config/defaults.toml`・`config/settings.prod.yaml`'
+        notes: '`documents[].paths` に該当しない場所に配置する'
+      - name: 表示するキー
+        description: 数・`false`・空の文字列・`null`・空の配列・文字列の配列（`origins[]`）・`|` と `*` を含む文字列
+        notes: 数は YAML・JSON・TOML のファイルに 1 件ずつ記載する
+      - name: 表示しないキー
+        description: '`auth`（オブジェクト）・`auth.token`（`secret: true`）・`notifies[]`（オブジェクトの配列）・`notifies[].webhook_url`（`secret: true`）'
+        notes: 秘密の値は `dummy-secret`・`dummy-webhook`
+      - name: 環境ごとの差分
+        description: '`overrides[]` に、`config/settings.prod.yaml` の数のキーと `auth.token` を記載する'
+      - name: 古い commit
+        description: '`config/defaults.yaml` の数のみが異なる commit'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/sample/docs/{c1 のパス}
+        E->>PI: 配信元の設定・リビジョン・文書の一覧・c1 の値
+        E->>PI: 設定ファイルの取得（ファイルごとに同時に送信）
+        PI-->>E: 設定ファイルの中身
+        E->>E: 値を特定し、キー一覧と環境ごとの差分の表に加える
+        E-->>C: 200（c1）
+        C->>E: GET /_api/sources/sample/docs/{c1 のパス}?ref={古い commit}
+        E-->>C: 200（古い commit の値を加えた c1）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`markdown` のキー一覧の表で、「既定値」の列が「説明」の前にあり、YAML・JSON・TOML の数がそれぞれの行に表示される'
+      - '`false`・`""`・`null`・`[]` と、`・` で区切った配列が、それぞれの行に表示される'
+      - '`|` と `*` を含む値が、エスケープされて 1 つのセルに収まる'
+      - 環境ごとの差分の表で、「値」の列が「キー」の次にあり、`config/settings.prod.yaml` の数が表示される
+      - 表示しないキーの行は「既定値」が空欄で、`dummy-secret` と `dummy-webhook` が応答の本文に含まれない
+      - '`edit.source` が c1 のファイルの内容と一致し、`edit.blocks[].value` と `edit.blocks[].columns` に設定ファイルの値と列が含まれない'
+      - '`ref` に古い commit を指定すると、古い commit の数が表示される'
+      - '`ref` を省き `diff` に古い commit を指定すると、`diff.change` が `null`'
+    test: test_normal_when_config_defaults_added
+  - name: 正常系（既定値を取得できないキーがある）
+    summary: 設定ファイルか値を取得できないキーを空欄にし、文書を 200 で返却する
+    setup:
+      - name: Mock
+        description: なし（正常系と同じテストの中で起動した project-index）
+      - name: 一部を取得できない設計書
+        description: 正常系（設定の設計書に既定値を加える）の sample に、取得できるキー 1 件と、次の行のキーを持つ文書 c2 を配置する
+      - name: 取得できないキーの `file`
+        description: 無いファイル・ホーム起点のパス・`環境変数`・`../outside.yaml`・YAML として読み込めない `config/broken.yaml`
+        notes: '`~/.config/sample/settings.yaml` は、テスト用の一時フォルダを `HOME` にして `home-only-value` を記載する。`outside.yaml` は配信元のフォルダの外に配置し、`outside-value` を記載する'
+      - name: 取得できないキーの `key`
+        description: 設定ファイルに無いキーと、`parent[].child` の形式のキー
+      - name: 全てを取得できない設計書
+        description: 全てのキーの `file` が `環境変数` の文書 c3
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/sample/docs/{c2 のパス}
+        E->>PI: 設定ファイルの取得
+        PI-->>E: 設定ファイルの中身・404
+        E->>E: 取得できた値のみを表に加える
+        E-->>C: 200（c2）
+        C->>E: GET /_api/sources/sample/docs/{c3 のパス}
+        E-->>C: 200（c3）
+      ```
+
+      <!-- /map -->
+    expected:
+      - c2 が 200 で、`conversionError` が `null`
+      - c2 の全てのキーの行があり、取得できるキーのみ「既定値」に値が表示される
+      - '`home-only-value` と `outside-value` が応答の本文に含まれない'
+      - c3 が 200 で、キー一覧の表に「既定値」の列が無い
+    test: test_normal_when_config_default_unavailable
+  - name: 正常系（設計書が既定値を持つ）
+    summary: 設計書が `default`・`value` を持つ行は設計書の値、持たない行は設定ファイルの値を返却する
+    setup:
+      - name: Mock
+        description: なし（正常系と同じテストの中で起動した project-index）
+      - name: 既定値を持つ設計書
+        description: '`default`・`value` を定義するスキーマの種類と、`default` を持つキー・持たないキー、`value` を持つ差分を記載した文書 c4'
+        notes: スキーマは `design-schemas/v14.4.0` と同じ順。設計書の値と設定ファイルの値は異なる
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/sample/docs/{c4 のパス}
+        E->>PI: 設定ファイルの取得
+        PI-->>E: 設定ファイルの中身
+        E->>E: 設計書に値が無い行のみ、設定ファイルの値を加える
+        E-->>C: 200（c4）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`default` を持つキーは設計書の値、持たないキーは設定ファイルの値が「既定値」に表示される'
+      - '`value` を持つ差分は、設計書の値が「値」に表示される'
+      - 「既定値」の列の位置が、スキーマの `default` の順と一致する
+    test: test_normal_when_config_defaults_in_document
 lead: '配信元の文書を変換した Markdown とタブ・サイドバー・差分の項目・画面の状態を返却する文書の取得の入出力を定め、文書の取得を修正するときに参照する。'
 identifier: get_document
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
@@ -1807,7 +1927,7 @@ constraints:
     constraint: 制限なし（`127.0.0.1` でだけ待ち受ける）
     decided_by: NFR-155-1#requirements[待ち受けのアドレス]
   - item: project-index への問い合わせ
-    constraint: 配信元の一覧・状態・文書の一覧・文書の値は、要求ごとに project-index の読み取り API へ問い合わせ、dev-docs の中に記録しない。配信元の設定・リビジョン・文書の一覧は同時に送信し、文書はその 3 つの応答を待ってから送信する
+    constraint: 配信元の一覧・状態・文書の一覧・文書の値は、要求ごとに project-index の読み取り API へ問い合わせ、dev-docs の中に記録しない。配信元の設定・リビジョン・文書の一覧は同時に送信し、文書はその 3 つの応答を待ってから送信する。設定の設計書では、文書の応答を待ってから、設定ファイルごとの取得を同時に送信する（制約「設定ファイルの取得」）
     notes: project-index が再読み込みした配信元と文書は、dev-docs を再起動せずに次の要求から返る。文書は、文書の一覧から取得した文書のパスと ID で問い合わせるため、文書の一覧を待つ
     decided_by: NFR-155-1#requirements[再度開いた配信元の文書の取得の時間]
   - item: project-index から文書を受け取れないとき
@@ -1911,6 +2031,59 @@ constraints:
   - item: 本文の URL のリビジョン
     constraint: 変換が作成した URL に入れたリビジョン（リビジョンを解決した commit。解決できない場合は、指したリビジョンか `default_ref` の名前）を、URL エンコードする前の値で `linkRef` に返却する。画面は差分を強調する前に、比較元の `markdown` にある変換が作成した形式の URL（本文の画像の取得の URL と、GitHub の `blob`・`tree` の URL）のうち、リビジョンの部分を URL デコードした値が比較元の `linkRef` と一致するものを、比較先の `markdown` にある同じ対象の URL に置き換える。同じ対象の URL は、リビジョンの部分を URL デコードした値が比較先の `linkRef` と一致し、リビジョン以外の部分が同じ URL とする。同じ対象の URL が比較先に無い場合と、どちらかの `linkRef` が `null` の場合は置き換えない
     notes: '`/` を含むリビジョンは、画像の URL では `%2F`、GitHub の URL では `/` のまま入る。画面はリビジョンをエンコードせず、URL の側をデコードして比べる。デコードできない URL は一致しないものとして扱う。比較元にのみある画像とリンクは置き換えず、比較元のリビジョンのまま開く。文書に直接記載された GitHub の URL は、commit が比較元の `linkRef` と異なるため置き換わらず、commit の変更を強調する（文書の内容は、それを含む commit 自身の SHA を持てない）。画像とリンク先のファイルの中身のみが異なる場合は、本文が変わっていないため強調しない'
+  - item: 設定の設計書の既定値
+    constraint: |-
+      種類のスキーマの `x-kind` が `config` で、`converters[]` を持たない文書を対象にする。設定ファイルから取得した値を、`settings[]` の表の「既定値」の列（`default`）と、`overrides[]` の表の「値」の列（`value`）に表示する。
+
+      - 設計書が `default`・`value` を持つ行は、設計書の値を表示する
+      - 設計書が `default`・`value` を持たない行のうち、値を取得できない行と、秘密のキーの行は、空欄にする。全ての行が空欄の場合は、列を表示しない
+      - 「既定値」の列は「説明」の前、「値」の列は「キー」の次に配置する。スキーマが `default`・`value` を持つ場合は、スキーマの順に従う
+    notes: '`design-schemas/v17.0.0` は `default` と `value` を持たないため、列の名前と位置を dev-docs が決める。ほかの文書に埋め込んだ設定の設計書の値には、既定値を加えない'
+  - item: 設定ファイルの取得
+    constraint: |-
+      行の `file` を、配信元の直下からのパスとして project-index の API-155-1 の `GET /sources/{source}/files/{path}` で取得する。同じ `file` は 1 回のみ取得する。`ref` は、変換する文書の値と同じリビジョンにする。
+
+      - 拡張子が `.yaml`・`.yml`・`.json`・`.toml` のパスのみを取得する
+      - 空の区切り・`.`・`..` を含むパスは取得しない
+      - ファイル名の検索と、端末のファイルの読み込みはしない
+      - 404（ファイルが無い）・422（大きさの上限の超過）・構文の誤りは、値を取得できない場合として扱い、200 で返却する
+      - ファイルの取得の経路を持たない project-index の 404 も、同じく値を取得できない場合として扱う
+      - project-index に接続できない場合と 5xx は、文書を取得できない場合と同じ応答にする
+    notes: dev-docs 側に大きさの上限を設けず、project-index の上限のみを適用する。取得した内容は保持しないため、設定ファイルのみの変更も次の要求から反映される
+    decided_by: NFR-155-1#requirements[設定ファイルの取得の問い合わせ]
+  - item: 既定値の特定
+    constraint: |-
+      `key` を `.` で区切り、設定ファイルの階層をたどって値を特定する。
+
+      | `key`・値 | 扱い |
+      | --- | --- |
+      | 末尾が `[]`（`origins[]`） | `[]` を除いたキーの値を使用する |
+      | 途中に `[]` を含む（`parent[].child`） | 値を取得できない場合として扱う |
+      | 空でないオブジェクト、オブジェクトか配列を要素に含む配列 | 値を取得できない場合として扱う |
+      | `secret: true` のキーと、その配下のキー | 値を取得しない |
+
+      `overrides[]` の行も、`settings[]` の同じキーか親のキーが `secret: true` なら、秘密のキーとして扱う。秘密の値は、応答のどのフィールドにも含めない
+    notes: '`secret` の比較では、末尾の `[]` を除く。親のキーの値を表示しないのは、配下の秘密の値の露出を防ぐため'
+  - item: 既定値の文字列
+    constraint: |-
+      | 値 | 表示 |
+      | --- | --- |
+      | 文字列 | 記載どおり。空の文字列は `""` |
+      | 真偽の値 | `true`・`false` |
+      | 数 | 10 進の文字列 |
+      | 日時 | ISO 8601 の文字列 |
+      | `null` | `null` |
+      | 空の配列・空のオブジェクト | `[]`・`{}` |
+      | 文字列・真偽の値・数・日時・`null` の配列 | 要素を `・` で区切る |
+
+      表のセルの規則（改行・`|`・山括弧・書式の記号・リンク）は、スキーマが Markdown と定めていない値と同じにする
+    notes: 真偽の値は、表のほかの列の `✓` と空欄にせず、取得できない場合の空欄と区別する
+  - item: 既定値を含めないフィールド
+    constraint: 設定ファイルから取得した値は、`markdown` と `edit.blocks[].markdown` のみに含める。`edit.source`・`edit.blocks[].value`・`edit.blocks[].columns`・`diff.change`・`diff.changedItems` は、設計書の値のみから作成する
+    notes: 編集の内容への混入を防ぐ。設定ファイルのみの変更は `diff.change` に現れず、画面が比較元の `markdown` と比べて強調する
+  - item: 設定ファイルを使用できない場合のログ
+    constraint: 構文の誤り・大きさの上限の超過・ファイルの取得の経路が無い場合は、配信元の ID・`file`・理由を 1 行の警告のログに出力する。設定ファイルの値は、理由の中にも含めない。ファイルが無い場合は出力しない
+    notes: 画面は空欄のみを表示するため、原因をログで確認できるようにする。設定ファイルは秘密の値を含む場合がある。ファイルが無い `file` は多く、表示のたびに出力すると、ほかの警告が埋もれる
 refs:
   - to: SC-155-10
     item: scenarios[異常シナリオ（project-index につながらない）]
@@ -1932,6 +2105,8 @@ callers:
   - SC-155-7#scenarios[正常シナリオ（変換スクリプトを使用する文書でリンクと画像を開く）]
   - SC-155-7#scenarios[正常シナリオ（値にある山括弧文字列を参照する）]
   - SC-155-7#scenarios[正常シナリオ（値にある glob と正規表現の記号を参照する）]
+  - SC-155-7#scenarios[正常シナリオ（設定の設計書で既定値を参照する）]
+  - SC-155-7#scenarios[正常シナリオ（既定値を取得できないキーがある）]
 notes:
   補足: '`path` を省くと一番左のタブのサイドバーの一番上の文書を返却する。'
   スキーマの表示のキーワード: |

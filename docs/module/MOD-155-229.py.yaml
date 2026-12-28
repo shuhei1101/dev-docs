@@ -17,6 +17,7 @@ diagrams:
       修正できる項目のパスの取得 ..> project-indexの呼び出し
       本文のプレビュー ..> project-indexの呼び出し
       本文のプレビュー ..> 変換
+      本文のプレビュー ..> 設定ファイルの既定値の追加
       class 文書の取得 {
         <<function>>
       }
@@ -38,6 +39,10 @@ diagrams:
       class 本文のプレビュー {
         <<function>>
       }
+      class 設定ファイルの既定値の追加 {
+        <<function>>
+      }
+      click 設定ファイルの既定値の追加 href "id:MOD-550-1#functions[with_config_defaults]"
       class project-indexの呼び出し {
         <<class>>
       }
@@ -457,8 +462,8 @@ functions:
     1. project-indexの呼び出し.配信元の設定の取得・配信元の表示の設定の取得・文書の詳細の取得（`request.path`、既定のブランチ）と、文書の一覧の取り出し（既定のブランチ）を同時に呼ぶ。文書が無ければ `DocumentNotFoundError`（`missing` に `path`）を送出する
     2. 文書が本文のファイルを持つか、文書の行が Markdownの本文なら `PreviewNotYamlError` を送出する
     3. 共通の YAML の読み込み（`load_yaml`、`file` は文書のファイルのパス）が `YamlLoadError` を送出したら、`markdown` を `None`、`conversion_error` を `reason` が `invalid_yaml`・`file`・`line`・`column` が `YamlLoadError` の値・`detail` が `YamlLoadError` の `reason` の `ConversionError` にして返却する。値がオブジェクトでないときも同じ `reason` で、位置を 1 行 1 列にする
-    4. 文書の値を読み込んだ値に置き換えた文書の詳細（`markdown`・`failure` は `None`）で、変換.描画する（`documents` は文書の一覧、`foreign` は読み込んだ値で文書の取得のリンク先の配信元の取得を呼んだ結果、`image_ref` は `None`）を呼び、文書の取得の手順 7 と同じく、埋め込みの値と、値が指すリンク先の配信元を集め、変換.埋め込みの描画の文脈（`image_ref` は `None`）を指定した変換.仕上げる の `markdown` を返却する。`fallback` は、元の文書の詳細が `markdown` を持つ（`converters[]` を指す行）とき `True`
-    5. 配信元のファイルを参照・書き込みせず、結果を記録しない
+    4. 文書の値を読み込んだ値に置き換えた文書の詳細（`markdown`・`failure` は `None`）で、[設定ファイルの既定値の追加](id:MOD-550-1#functions[with_config_defaults])（`ref` は `None`）を呼ぶ。返却された配信元の表示の設定と文書の詳細で、変換.描画する（`documents` は文書の一覧、`foreign` は返却された文書の値で文書の取得のリンク先の配信元の取得を呼んだ結果、`image_ref` は `None`）を呼び、文書の取得の手順 7 と同じく、埋め込みの値と、値が指すリンク先の配信元を集め、変換.埋め込みの描画の文脈（`image_ref` は `None`）を指定した変換.仕上げる の `markdown` を返却する。`fallback` は、元の文書の詳細が `markdown` を持つ（`converters[]` を指す行）とき `True`
+    5. 手順 4 の設定ファイルを除く配信元のファイルを参照せず、配信元のファイルへの書き込みと結果の記録をしない
   exceptions:
   - name: DocumentNotFoundError
     condition: 無い配信元・文書
@@ -521,6 +526,18 @@ functions:
     mock: project-indexの呼び出しを差し替える
     expected: '`ProjectIndexUnreachableError`（`kind` が `timeout`）を送出し、`reason` に `timeouts.document.fetch_sec` がある'
     exception: project-index につながらない・制限時間を超えた
+  - name: test_preview_document_when_config_defaults
+    case: 正常
+    summary: 設定の設計書の既定値
+    condition: '`x-kind: config` の行の文書に、`config/a.yaml` に値があるキーを 1 件追加した `content`'
+    mock: project-indexの呼び出し（`httpx.MockTransport` で要求を記録する偽物）
+    expected: '`markdown` の追加したキーの行の「既定値」に値があり、設定ファイルの要求のクエリに `ref` が無い'
+  - name: test_preview_document_when_position_unknown
+    case: 正常
+    summary: 位置が分からない読み込みの失敗
+    condition: 値が `2026-13-45` の行を持つ `content`
+    mock: project-indexの呼び出し（`httpx.MockTransport` の偽物）
+    expected: '`markdown` が `None`、`conversion_error` の `reason` が `invalid_yaml` で、`line` と `column` が `None`'
 refs:
 - to: IF-155-10
   type: requires

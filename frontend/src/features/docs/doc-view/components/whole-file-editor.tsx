@@ -100,7 +100,12 @@ export const WholeFileEditor = ({ source, path, docId, markdown, edit }: Props) 
     <Stack gap="sm" className={classes["container"]}>
       {invalid && (
         <Alert color="red" role="alert" icon={<CircleAlert aria-hidden="true" />} title="YAML として解析できません">
-          {error.line} 行 {error.column} 列: {error.detail}。このままでは差分確認とコミットでエラーが発生します。
+          {typeof error.line === "number" && (
+            <>
+              {error.line} 行 {error.column} 列:{" "}
+            </>
+          )}
+          {error.detail}。このままでは差分確認とコミットでエラーが発生します。
         </Alert>
       )}
       <div className={classes["columns"]}>

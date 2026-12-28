@@ -1,0 +1,70 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 参照の流れは変わらない。文書の表示の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: changed
+    detail: 設定の設計書を開くと、キー一覧の表で設定ファイルの既定値を確認できる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 文書の本文の編集とプレビューの流れは変わらない。文書の取得の変更の影響を確認する
+    depends_on: []
+docs:
+  - page: docs/external-api/API-155-1.yaml
+    new: false
+    change: ファイルの取得の用途に、設定の設計書の既定値の取得を追加し、404・422 の応答の実測を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T16:14:54.658958+00:00'
+  - page: docs/architecture/ARCH-155-1.yaml
+    new: false
+    change: project-index から取得するものに、設定ファイルの中身を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T16:14:54.658958+00:00'
+  - page: docs/guide/文書の参照/guide-view-document.yaml
+    new: false
+    change: 設定の設計書の既定値の出所と、表示されない場合の対処を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T16:45:56.444896+00:00'
+  - page: docs/nonfunctional/NFR-155-1.yaml
+    change: 設定ファイルの取得の問い合わせについて、想定する最大の件数と、上限を設けない理由を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T16:23:34.720404+00:00'
+  - page: docs/library/LIB-155-17.yaml
+    change: 読み込みの失敗の種類と、理由の文に値が含まれることの実測を記録する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T16:37:11.002987+00:00'
+scope_out:
+  - item: dev-docs の `design-schemas` の参照先の更新と、設計書の `default` の削除
+    reason: ファイル単位のモジュール構成の廃止を含むスキーマのため、rule-inject での試行と利用者の回答の後に、リポジトリごとの影響調査で扱う
+    plan: shuhei1101/rule-inject#293
+  - item: 端末の設定ファイル（`~/.config/` の配下など）の実際の値の表示
+    reason: 端末ごとに変更した値で既定値ではなく、秘密の値を含む場合があるため
+    plan: none
+  - item: コードに記載された既定値の抽出
+    reason: 要望は設定ファイルからの取得で、コードの解析は言語ごとの処理が必要になるため。値を取得できない場合として表示する
+    plan: none
+  - item: ファイル全体の編集で、YAML を解析できない場合のエディタの文字色のコントラスト
+    reason: 規約『操作とアクセシビリティ』の「コントラストは本文 4.5:1」を満たさないが、要望に含まれず、今回の差分では文字色を変更していないため
+    plan: '#551'
+  - item: aituber の設計書の `settings[].file` の修正
+    reason: この変更の反映後に、既定値のファイル `config/defaults.yaml` のパスへ修正するため（121 件）
+    plan: shuhei1101/aituber#913
+  - item: voice-paste の設計書の `settings[].file` の修正
+    reason: この変更の反映後に、既定値のファイル `config/defaults.yaml` のパスへ修正するため（52 件）
+    plan: shuhei1101/voice-paste#462
+  - item: observability の設計書の `settings[].file` の修正
+    reason: この変更の反映後に、リポジトリの直下からのパスへ修正するため（60 件）
+    plan: shuhei1101/observability#176
+  - item: 上の 3 つ以外のリポジトリで、`file` がリポジトリの直下からのパスと一致しないキーの修正
+    reason: 名前が同じか、既定値のファイル名を持つ設定ファイルに値が見つからず（記入例を除く）、`file` の修正のみでは既定値を表示できない。既定値を設定ファイルのみに記載する `design-schemas/v17.0.0` の展開で扱う
+    plan: shuhei1101/rule-inject#293

@@ -15,6 +15,7 @@ from dev_docs.features.convert.schema_node import MARKDOWN_MEDIA_TYPE, SchemaNod
 from dev_docs.features.convert.service import ConvertService
 from dev_docs.features.convert.types import ConvertFailure
 from dev_docs.features.documents.fields import is_markdown_body
+from dev_docs.features.view.config_defaults import with_config_defaults
 from dev_docs.features.view.deadline import fetch_deadline
 from dev_docs.features.view.paths import find_page
 from dev_docs.features.view.types import ConversionError, DocumentResponse
@@ -434,11 +435,15 @@ async def _preview(
     from dev_docs.features.view.document import collect_foreign_sources
 
     rewritten = dataclasses.replace(detail.document or document, data=dict(value))
-    foreign = await collect_foreign_sources(handlers, view.id, rewritten.data)
+    # 設定の設計書: 書き換えた値のキーから、既定のブランチの設定ファイルの既定値を加える
+    shown_view, shown = await with_config_defaults(
+        client, view, DocumentDetail(document=rewritten), ref=None
+    )
+    foreign = await collect_foreign_sources(handlers, view.id, (shown.document or rewritten).data)
     rendered = await asyncio.to_thread(
         handlers.converter.render,
-        view,
-        DocumentDetail(document=rewritten),
+        shown_view,
+        shown,
         listed.documents,
         linkable=(),
         foreign=foreign,

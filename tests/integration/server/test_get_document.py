@@ -23,6 +23,7 @@ from dev_docs.shared.yaml_io import load_yaml
 
 from .conftest import (
     COMMAND_WAIT_SEC,
+    CONFIG_FILES,
     DOWNLOAD_WAIT_SEC,
     GUIDE_BODY,
     REPO_ROOT,
@@ -32,9 +33,11 @@ from .conftest import (
     RealIndex,
     ServerEnv,
     body_source,
+    config_source,
     doc,
     note_value,
     row,
+    table_rows,
 )
 
 TABLE_DATA = {
@@ -2986,3 +2989,239 @@ def test_normal_when_symbols_in_value(
     assert linked.json()["conversionError"] is None
     assert "[起動](../symbol/symbol.yaml#__main__py)" in linked_markdown
     assert r"[記号 / rules\[\_\_main\_\_.py\]](../symbol/symbol.yaml#__main__py)" in linked_markdown
+
+
+# 設定の設計書 c1（設定ファイルの値を表示するキーと、表示しないキーを持つ）
+CONFIG_DOC: PlainDict = {
+    "id": "c1",
+    "title": "設定 c1",
+    "settings": [
+        {"key": "server.port", "file": "config/defaults.yaml", "description": "数（YAML）"},
+        {"key": "limit.count", "file": "config/defaults.json", "description": "数（JSON）"},
+        {"key": "retry.max", "file": "config/defaults.toml", "description": "数（TOML）"},
+        {"key": "server.debug", "file": "config/defaults.yaml", "description": "真偽"},
+        {"key": "server.prefix", "file": "config/defaults.yaml", "description": "空の文字列"},
+        {"key": "server.proxy", "file": "config/defaults.yaml", "description": "null"},
+        {"key": "server.hosts", "file": "config/defaults.yaml", "description": "空の配列"},
+        {"key": "server.origins[]", "file": "config/defaults.yaml", "description": "配列"},
+        {"key": "server.pattern", "file": "config/defaults.yaml", "description": "記号"},
+        {"key": "auth", "file": "config/defaults.yaml", "description": "親"},
+        {
+            "key": "auth.token",
+            "file": "config/defaults.yaml",
+            "description": "秘密",
+            "secret": True,
+        },
+        {"key": "notifies[]", "file": "config/defaults.yaml", "description": "通知先"},
+        {
+            "key": "notifies[].webhook_url",
+            "file": "config/defaults.yaml",
+            "description": "通知先の URL",
+            "secret": True,
+        },
+    ],
+    "overrides": [
+        {"file": "config/settings.prod.yaml", "key": "server.port", "description": "本番の数"},
+        {"file": "config/settings.prod.yaml", "key": "auth.token", "description": "本番の秘密"},
+    ],
+}
+
+
+def _column(rows: list[list[str]], title: str) -> list[str]:
+    """表の 1 つの列のセルを、見出し行を除いて並べる。"""
+    index = rows[0].index(title)
+    return [cells[index] for cells in rows[1:]]
+
+
+def test_normal_when_config_defaults_added(
+    write_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """設定の設計書のキー一覧と環境ごとの差分に、同じリビジョンの設定ファイルの値を加えて返却する（正常系）。"""
+    # 準備
+    source = config_source(write_index, {"c1": CONFIG_DOC})
+    old = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=source.develop,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=COMMAND_WAIT_SEC,
+    ).stdout.strip()
+    (source.develop / "config" / "defaults.yaml").write_text(
+        CONFIG_FILES["config/defaults.yaml"].replace("port: 8080", "port: 8081"), encoding="utf-8"
+    )
+    for args in (["commit", "-qam", "数"], ["push", "-q"]):
+        subprocess.run(
+            ["git", *args],
+            cwd=source.develop,
+            check=True,
+            capture_output=True,
+            timeout=COMMAND_WAIT_SEC,
+        )
+    env = make_server(write_index)
+    url = "/_api/sources/sample/docs/configs/c1"
+    # 実行
+    latest = env.client.get(url)
+    at_old = env.client.get(url, params={"ref": old})
+    compared = env.client.get(url, params={"diff": old})
+    # 検証
+    assert latest.status_code == 200, latest.json()
+    body = cast("PlainDict", latest.json())
+    settings = table_rows(str(body["markdown"]), "キー一覧")
+    overrides = table_rows(str(body["markdown"]), "環境ごとの差分")
+    assert settings[0] == ["キー", "ファイル", "既定値", "説明", "秘密"]
+    assert _column(settings, "既定値") == [
+        "8081",
+        "20",
+        "3",
+        "false",
+        '""',
+        "null",
+        "[]",
+        "a.example・b.example",
+        r"a\|b \*c\*",
+        "",
+        "",
+        "",
+        "",
+    ]
+    assert overrides == [
+        ["ファイル", "キー", "値", "説明"],
+        ["config/settings.prod.yaml", "server.port", "9090", "本番の数"],
+        ["config/settings.prod.yaml", "auth.token", "", "本番の秘密"],
+    ]
+    assert "dummy-secret" not in latest.text
+    assert "dummy-webhook" not in latest.text
+    # 編集の情報は、設計書の値のみから作成する
+    edit = as_mapping(body["edit"])
+    assert edit["source"] == (source.develop / "configs" / "c1.yaml").read_text(encoding="utf-8")
+    blocks = {str(block["path"]): block for block in map(as_mapping, as_sequence(edit["blocks"]))}
+    # 真偽の列を持つキー一覧は、表示した場所では編集できない
+    assert list(blocks) == ["id", "overrides"]
+    assert blocks["overrides"]["value"] == CONFIG_DOC["overrides"]
+    assert blocks["overrides"]["columns"] == ["file", "key", "description"]
+    # リビジョンを指した場合は、そのリビジョンの設定ファイルの値にする
+    assert at_old.status_code == 200, at_old.json()
+    old_rows = table_rows(cast("str", at_old.json()["markdown"]), "キー一覧")
+    assert _column(old_rows, "既定値")[0] == "8080"
+    # 設定ファイルのみの変更は、文書の変更にしない
+    assert compared.status_code == 200, compared.json()
+    assert compared.json()["diff"]["change"] is None
+
+
+def test_normal_when_config_default_unavailable(
+    write_index: RealIndex,
+    make_server: Callable[..., ServerEnv],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """設定ファイルか値を取得できないキーを空欄にし、文書を 200 で返却する（正常系）。"""
+    # 準備
+    home = tmp_path / "home"
+    user_settings = home / ".config" / "sample" / "settings.yaml"
+    user_settings.parent.mkdir(parents=True)
+    user_settings.write_text("home: home-only-value\n", encoding="utf-8")
+    monkeypatch.setenv("HOME", str(home))
+    partial: PlainDict = {
+        "id": "c2",
+        "title": "設定 c2",
+        "settings": [
+            {"key": "server.port", "file": "config/defaults.yaml", "description": "取得できる"},
+            {"key": "server.port", "file": "config/none.yaml", "description": "無いファイル"},
+            {"key": "home", "file": "~/.config/sample/settings.yaml", "description": "ホーム"},
+            {"key": "SAMPLE_PORT", "file": "環境変数", "description": "環境変数"},
+            {"key": "outside", "file": "../outside.yaml", "description": "配信元の外"},
+            {"key": "server.port", "file": "config/broken.yaml", "description": "構文の誤り"},
+            {"key": "server.none", "file": "config/defaults.yaml", "description": "無いキー"},
+            {
+                "key": "notifies[].webhook_url",
+                "file": "config/defaults.yaml",
+                "description": "配列の要素のキー",
+            },
+        ],
+    }
+    nothing: PlainDict = {
+        "id": "c3",
+        "title": "設定 c3",
+        "settings": [
+            {"key": "SAMPLE_PORT", "file": "環境変数", "description": "数"},
+            {"key": "SAMPLE_HOST", "file": "環境変数", "description": "名前"},
+        ],
+    }
+    source = config_source(write_index, {"c2": partial, "c3": nothing})
+    (source.repo.parent / "outside.yaml").write_text("outside: outside-value\n", encoding="utf-8")
+    env = make_server(write_index)
+    # 実行
+    some = env.client.get("/_api/sources/sample/docs/configs/c2")
+    none = env.client.get("/_api/sources/sample/docs/configs/c3")
+    # 検証
+    assert some.status_code == 200, some.json()
+    assert some.json()["conversionError"] is None
+    rows = table_rows(cast("str", some.json()["markdown"]), "キー一覧")
+    assert _column(rows, "説明") == [
+        "取得できる",
+        "無いファイル",
+        "ホーム",
+        "環境変数",
+        "配信元の外",
+        "構文の誤り",
+        "無いキー",
+        "配列の要素のキー",
+    ]
+    assert _column(rows, "既定値") == ["8080", "", "", "", "", "", "", ""]
+    assert "home-only-value" not in some.text
+    assert "outside-value" not in some.text
+    assert none.status_code == 200, none.json()
+    assert table_rows(cast("str", none.json()["markdown"]), "キー一覧") == [
+        ["キー", "ファイル", "説明"],
+        [r"SAMPLE\_PORT", "環境変数", "数"],
+        [r"SAMPLE\_HOST", "環境変数", "名前"],
+    ]
+
+
+def test_normal_when_config_defaults_in_document(
+    write_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """設計書が `default`・`value` を持つ行は設計書の値、持たない行は設定ファイルの値を返却する（正常系）。"""
+    # 準備
+    document: PlainDict = {
+        "id": "old-c4",
+        "title": "設定 c4",
+        "settings": [
+            {
+                "key": "server.port",
+                "file": "config/defaults.yaml",
+                "default": "7000",
+                "description": "設計書の値",
+            },
+            {
+                "key": "server.timeout",
+                "file": "config/defaults.yaml",
+                "description": "設定ファイルの値",
+            },
+        ],
+        "overrides": [
+            {
+                "file": "config/settings.prod.yaml",
+                "key": "server.port",
+                "value": "7001",
+                "description": "設計書の差分",
+            }
+        ],
+    }
+    config_source(write_index, {"old-c4": document})
+    env = make_server(write_index)
+    # 実行
+    response = env.client.get("/_api/sources/sample/docs/configs/old-c4")
+    # 検証
+    assert response.status_code == 200, response.json()
+    markdown = cast("str", response.json()["markdown"])
+    assert table_rows(markdown, "キー一覧") == [
+        ["キー", "ファイル", "既定値", "説明"],
+        ["server.port", "config/defaults.yaml", "7000", "設計書の値"],
+        ["server.timeout", "config/defaults.yaml", "45", "設定ファイルの値"],
+    ]
+    assert table_rows(markdown, "環境ごとの差分") == [
+        ["ファイル", "キー", "値", "説明"],
+        ["config/settings.prod.yaml", "server.port", "7001", "設計書の差分"],
+    ]

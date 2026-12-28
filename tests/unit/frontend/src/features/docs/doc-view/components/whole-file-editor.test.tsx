@@ -105,6 +105,31 @@ test("test_whole_file_editor_when_invalid", async () => {
   expect(lastMarkdown()).toBe("# n1");
 });
 
+test("test_whole_file_editor_when_invalid_position_unknown", async () => {
+  preview({
+    conversionError: {
+      reason: "invalid_yaml",
+      kind: "note",
+      detail: "month must be in 1..12, not 13",
+      file: "notes/n1.yaml",
+      line: null,
+      column: null,
+    },
+  });
+  renderEditor();
+
+  await userEvent.type(
+    screen.getByRole("textbox", { name: "notes/n1.yaml" }),
+    "{Enter}date: 2026-13-45",
+  );
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(
+    /^YAML として解析できませんmonth must be in 1\.\.12, not 13。/,
+  );
+  expect(alert).not.toHaveTextContent(/行|列/);
+});
+
 test("test_whole_file_editor_when_fallback", async () => {
   preview({ markdown: "# n1", fallback: true });
   renderEditor();

@@ -663,6 +663,90 @@ def test_get_document_when_edit_other_ref(
     assert not any(item.url.path == "/settings/sources" for item in fake_index.requests)
 
 
+# 設定の設計書の行のスキーマ（`default` を定義しない）
+CONFIG_SCHEMA: PlainDict = {
+    "title": "config",
+    "x-kind": "config",
+    "type": "object",
+    "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "settings": {
+            "type": "array",
+            "title": "キー一覧",
+            "x-heading": "キー一覧",
+            "x-shape": "table",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "key": {"type": "string", "title": "キー"},
+                    "file": {"type": "string", "title": "ファイル"},
+                    "description": {"type": "string", "title": "説明"},
+                },
+            },
+        },
+    },
+}
+CONFIG_VALUE: PlainDict = {
+    "id": "a",
+    "name": "A",
+    "settings": [{"key": "port", "file": "config/a.yaml", "description": "待ち受け"}],
+}
+
+
+def _serve_config(fake_index: FakeIndex) -> None:
+    """既定のブランチの先頭に、本文を編集できる設定の設計書を配置する。"""
+    _serve_editable(fake_index)
+    fake_index.configs["sample"] = config_json(
+        "sample", documents=[{"id": "rules", "paths": ["docs/*.yaml"], "schema": CONFIG_SCHEMA}]
+    )
+    document = doc_json("a", "docs/a.yaml", name="A", data=CONFIG_VALUE, version="v-a")
+    fake_index.docs["sample"] = {None: [document], HEAD_COMMIT: [document]}
+    fake_index.details["sample", "docs/a.yaml"] = {"content": "id: a\nname: A\n"}
+
+
+def test_get_document_when_config_defaults(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """設定の設計書の既定値（正常系）。"""
+    # 準備
+    _serve_config(fake_index)
+    fake_index.files["sample", "config/a.yaml", HEAD_COMMIT] = (b"port: 48080\n", "text/plain")
+    # 実行
+    response = _get(make_handlers(), "docs/a")
+    # 検証
+    assert response.markdown is not None
+    assert "| キー | ファイル | 既定値 | 説明 |" in response.markdown
+    assert "| port | config/a.yaml | 48080 | 待ち受け |" in response.markdown
+    assert response.edit is not None
+    assert response.edit.source == "id: a\nname: A\n"
+    block = next(item for item in response.edit.blocks if item.path == "settings")
+    assert block.value == [{"key": "port", "file": "config/a.yaml", "description": "待ち受け"}]
+    assert block.columns == ["key", "file", "description"]
+    file = next(item for item in fake_index.requests if item.url.path.endswith("config/a.yaml"))
+    assert file.url.params.get("ref") == HEAD_COMMIT
+
+
+def test_get_document_when_config_defaults_unreachable(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """設定ファイルの取得で project-index につながらない（異常系）。"""
+    # 準備
+    _serve_config(fake_index)
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if "/files/" in request.url.path:
+            raise httpx.ConnectError("refused", request=request)
+        return fake_index.handle(request)
+
+    client = ProjectIndexClient(
+        "http://127.0.0.1:8786", timeout=60, transport=httpx.MockTransport(handle)
+    )
+    # 実行・検証
+    with pytest.raises(ProjectIndexUnreachableError, match="refused"):
+        _get(make_handlers(project_index=client), "docs/a")
+
+
 # 本文の `body` を持つ文書の行のスキーマ
 BODY_SCHEMA: PlainDict = {
     "title": "rule",

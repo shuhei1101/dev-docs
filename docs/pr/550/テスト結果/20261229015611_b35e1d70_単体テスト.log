@@ -1,0 +1,388 @@
+# 実装の前の Red（commit b35e1d70）
+# 失敗は、config_defaults.py が無いこと・load_yaml が位置を持たない失敗を変換しないこと・画面が位置の無い場合を扱わないことによる。変更したファイルで pass したテストは、変更前から存在するテストのみ
+
+$ uv run pytest tests/unit/
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-server-config-default-values
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collected 1037 items / 1 error
+
+==================================== ERRORS ====================================
+__ ERROR collecting tests/unit/dev_docs/features/view/test_config_defaults.py __
+ImportError while importing test module '/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-server-config-default-values/tests/unit/dev_docs/features/view/test_config_defaults.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/dev_docs/features/view/test_config_defaults.py:13: in <module>
+    from dev_docs.features.view.config_defaults import (
+E   ModuleNotFoundError: No module named 'dev_docs.features.view.config_defaults'
+=========================== short test summary info ============================
+ERROR tests/unit/dev_docs/features/view/test_config_defaults.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 3.37s ===============================
+
+$ uv run pytest tests/unit/dev_docs/features/view/test_document.py tests/unit/dev_docs/features/view/test_edit.py tests/unit/dev_docs/shared/test_yaml_io.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-server-config-default-values
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collected 81 items
+
+tests/unit/dev_docs/features/view/test_document.py ..................... [ 25%]
+...FF............                                                        [ 46%]
+tests/unit/dev_docs/features/view/test_edit.py ......................... [ 77%]
+FF....                                                                   [ 85%]
+tests/unit/dev_docs/shared/test_yaml_io.py ...FF.......                  [100%]
+
+=================================== FAILURES ===================================
+____________________ test_get_document_when_config_defaults ____________________
+
+fake_index = FakeIndex(configs={'sample': {'_source': 'sample', '_git': True, 'nav': None, 'documents': [{'id': 'rules', 'paths': [...Request('GET', 'http://127.0.0.1:8786/sources/sample/docs/docs/a.yaml?ref=1111111111111111111111111111111111111111')>])
+make_handlers = <function make_handlers.<locals>._make at 0x73eaf5dd54e0>
+
+    def test_get_document_when_config_defaults(
+        fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+    ) -> None:
+        """設定の設計書の既定値（正常系）。"""
+        # 準備
+        _serve_config(fake_index)
+        fake_index.files["sample", "config/a.yaml", HEAD_COMMIT] = (b"port: 48080\n", "text/plain")
+        # 実行
+        response = _get(make_handlers(), "docs/a")
+        # 検証
+        assert response.markdown is not None
+>       assert "| キー | ファイル | 既定値 | 説明 |" in response.markdown
+E       assert '| キー | ファイル | 既定値 | 説明 |' in '# A\n\n**id**: [A](a.yaml)\n\n## キー一覧\n\n<!-- table: {"kind": "data", "columns": {"説明": {"width": {"mode": "nowrap"}}}} -->\n| キー | ファイル | 説明 |\n| --- | --- | --- |\n| port | config/a.yaml | 待ち受け |\n<!-- /table -->\n'
+E        +  where '# A\n\n**id**: [A](a.yaml)\n\n## キー一覧\n\n<!-- table: {"kind": "data", "columns": {"説明": {"width": {"mode": "nowrap"}}}} -->\n| キー | ファイル | 説明 |\n| --- | --- | --- |\n| port | config/a.yaml | 待ち受け |\n<!-- /table -->\n' = DocumentResponse(source='sample', ref='develop', path='docs/a', body_path=None, markdown='# A\n\n**id**: [A](a.yaml)\n... type='string', markdown='# A', value='A', options=None, columns=None)), name='A', kind_title='rules', item_anchors={}).markdown
+
+tests/unit/dev_docs/features/view/test_document.py:719: AssertionError
+______________ test_get_document_when_config_defaults_unreachable ______________
+
+fake_index = FakeIndex(configs={'sample': {'_source': 'sample', '_git': True, 'nav': None, 'documents': [{'id': 'rules', 'paths': [...Request('GET', 'http://127.0.0.1:8786/sources/sample/docs/docs/a.yaml?ref=1111111111111111111111111111111111111111')>])
+make_handlers = <function make_handlers.<locals>._make at 0x73eaf7835220>
+
+    def test_get_document_when_config_defaults_unreachable(
+        fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+    ) -> None:
+        """設定ファイルの取得で project-index につながらない（異常系）。"""
+        # 準備
+        _serve_config(fake_index)
+    
+        def handle(request: httpx.Request) -> httpx.Response:
+            if "/files/" in request.url.path:
+                raise httpx.ConnectError("refused", request=request)
+            return fake_index.handle(request)
+    
+        client = ProjectIndexClient(
+            "http://127.0.0.1:8786", timeout=60, transport=httpx.MockTransport(handle)
+        )
+        # 実行・検証
+>       with pytest.raises(ProjectIndexUnreachableError, match="refused"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ProjectIndexUnreachableError
+
+tests/unit/dev_docs/features/view/test_document.py:746: Failed
+_________________ test_preview_document_when_position_unknown __________________
+
+fake_index = FakeIndex(configs={'sample': {'_source': 'sample', '_git': True, 'nav': None, 'documents': [{'id': 'note', 'paths': ['...ple/docs?values=true&common_keys=true')>, <Request('GET', 'http://127.0.0.1:8786/sources/sample/docs/notes/n1.yaml')>])
+make_handlers = <function make_handlers.<locals>._make at 0x73eaf44f8930>
+
+    def test_preview_document_when_position_unknown(
+        fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+    ) -> None:
+        """位置が分からない読み込みの失敗（正常系）。"""
+        # 準備
+        _serve_note(fake_index, [doc_json("n1", "notes/n1.yaml", kind="note", data=N1_VALUE)])
+        # 実行
+>       response = _preview(make_handlers(), "notes/n1", "title: n1\nsummary: 2026-13-45\n")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/dev_docs/features/view/test_edit.py:705: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/dev_docs/features/view/test_edit.py:613: in _preview
+    return asyncio.run(preview_document("sample", request, handlers=handlers))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+src/dev_docs/features/view/edit.py:397: in preview_document
+    return await _preview(source_id, request, handlers=handlers)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/dev_docs/features/view/edit.py:422: in _preview
+    value = load_yaml(request.content, file=document.path)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/dev_docs/shared/yaml_io.py:88: in load_yaml
+    return yaml.load(text)
+           ^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/main.py:454: in load
+    return constructor.get_single_data()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/constructor.py:119: in get_single_data
+    return self.construct_document(node)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/constructor.py:128: in construct_document
+    for _dummy in generator:
+                  ^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/constructor.py:629: in construct_yaml_map
+    value = self.construct_mapping(node)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/constructor.py:425: in construct_mapping
+    return BaseConstructor.construct_mapping(self, node, deep=deep)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/constructor.py:247: in construct_mapping
+    value = self.construct_object(value_node, deep=deep)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/constructor.py:150: in construct_object
+    data = self.construct_non_recursive_object(node)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/constructor.py:184: in construct_non_recursive_object
+    data = constructor(self, node)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/constructor.py:546: in construct_yaml_timestamp
+    return create_timestamp(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+year = 2026, month = 13, day = 45, t = None, hour = None, minute = None
+second = None, fraction = None, tz = None, tz_sign = None, tz_hour = None
+tz_minute = None
+
+    def create_timestamp(
+        year: Any,
+        month: Any,
+        day: Any,
+        t: Any,
+        hour: Any,
+        minute: Any,
+        second: Any,
+        fraction: Any,
+        tz: Any,
+        tz_sign: Any,
+        tz_hour: Any,
+        tz_minute: Any,
+    ) -> Union[datetime.datetime, datetime.date]:
+        # create a timestamp from matching against timestamp_regexp
+        MAX_FRAC = 999999
+        year = int(year)
+        month = int(month)
+        day = int(day)
+        if hour is None:
+>           return datetime.date(year, month, day)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           ValueError: month must be in 1..12, not 13
+
+.venv/lib/python3.14/site-packages/ruamel/yaml/util.py:85: ValueError
+__________________ test_preview_document_when_config_defaults __________________
+
+fake_index = FakeIndex(configs={'sample': {'_source': 'sample', '_git': True, 'nav': None, 'documents': [{'id': 'note', 'paths': ['...ple/docs?values=true&common_keys=true')>, <Request('GET', 'http://127.0.0.1:8786/sources/sample/docs/notes/n1.yaml')>])
+make_handlers = <function make_handlers.<locals>._make at 0x73eaf7845e80>
+
+    def test_preview_document_when_config_defaults(
+        fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+    ) -> None:
+        """設定の設計書の既定値（正常系）。"""
+        # 準備
+        schema: PlainDict = {
+            "x-kind": "config",
+            "properties": {
+                "settings": {
+                    "x-shape": "table",
+                    "items": {"properties": {"key": {"title": "キー"}, "file": {"title": "ファイル"}}},
+                }
+            },
+        }
+        _serve_note(
+            fake_index,
+            [doc_json("n1", "notes/n1.yaml", kind="note", data={"id": "n1", "settings": []})],
+            documents=[{"id": "note", "paths": ["notes/*.yaml"], "schema": schema}],
+        )
+        fake_index.files["sample", "config/a.yaml", None] = (b"port: 48080\n", "text/plain")
+        content = "id: n1\nsettings:\n  - key: port\n    file: config/a.yaml\n"
+        # 実行
+        response = _preview(make_handlers(), "notes/n1", content)
+        # 検証
+        assert response.markdown is not None
+>       assert "| port | config/a.yaml | 48080 |" in response.markdown
+E       assert '| port | config/a.yaml | 48080 |' in '# N1\n\n<!-- table: {"kind": "data"} -->\n| キー | ファイル |\n| --- | --- |\n| port | config/a.yaml |\n<!-- /table -->\n\n**id**: [N1](n1.yaml)\n'
+E        +  where '# N1\n\n<!-- table: {"kind": "data"} -->\n| キー | ファイル |\n| --- | --- |\n| port | config/a.yaml |\n<!-- /table -->\n\n**id**: [N1](n1.yaml)\n' = PreviewResponse(markdown='# N1\n\n<!-- table: {"kind": "data"} -->\n| キー | ファイル |\n| --- | --- |\n| port | config/a.yaml |\n<!-- /table -->\n\n**id**: [N1](n1.yaml)\n', conversion_error=None, fallback=False).markdown
+
+tests/unit/dev_docs/features/view/test_edit.py:739: AssertionError
+___________ test_load_yaml_when_position_unknown[control_character] ____________
+
+text = 'a: \x07\n'
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            pytest.param("a: \x07\n", id="control_character"),
+            pytest.param("a: 2026-13-45\n", id="invalid_date"),
+        ],
+    )
+    def test_load_yaml_when_position_unknown(text: str) -> None:
+        """位置を持たない失敗（異常系）。"""
+        # 実行
+        with pytest.raises(YamlLoadError) as exc_info:
+>           load_yaml(text)
+
+tests/unit/dev_docs/shared/test_yaml_io.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/dev_docs/shared/yaml_io.py:88: in load_yaml
+    return yaml.load(text)
+           ^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/main.py:452: in load
+    constructor, parser = self.get_constructor_parser(stream)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/main.py:503: in get_constructor_parser
+    self.reader.stream = stream
+    ^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/reader.py:107: in stream
+    self.check_printable(val)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <ruamel.yaml.reader.Reader object at 0x73eaf5e0ac10>, data = 'a: \x07\n'
+
+    def check_printable(self, data: Any) -> None:
+        non_printable_match = self._get_non_printable(data)
+        if non_printable_match is not None:
+            start, character = non_printable_match
+            position = self.index + (len(self.buffer) - self.pointer) + start
+>           raise ReaderError(
+                self.name,
+                position,
+                ord(character),
+                'unicode',
+                'special characters are not allowed',
+            )
+E           ruamel.yaml.reader.ReaderError: unacceptable character #x0007: special characters are not allowed
+E             in "<unicode string>", position 3
+
+.venv/lib/python3.14/site-packages/ruamel/yaml/reader.py:221: ReaderError
+______________ test_load_yaml_when_position_unknown[invalid_date] ______________
+
+text = 'a: 2026-13-45\n'
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            pytest.param("a: \x07\n", id="control_character"),
+            pytest.param("a: 2026-13-45\n", id="invalid_date"),
+        ],
+    )
+    def test_load_yaml_when_position_unknown(text: str) -> None:
+        """位置を持たない失敗（異常系）。"""
+        # 実行
+        with pytest.raises(YamlLoadError) as exc_info:
+>           load_yaml(text)
+
+tests/unit/dev_docs/shared/test_yaml_io.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/dev_docs/shared/yaml_io.py:88: in load_yaml
+    return yaml.load(text)
+           ^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/main.py:454: in load
+    return constructor.get_single_data()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/constructor.py:119: in get_single_data
+    return self.construct_document(node)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/constructor.py:128: in construct_document
+    for _dummy in generator:
+                  ^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/constructor.py:629: in construct_yaml_map
+    value = self.construct_mapping(node)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/constructor.py:425: in construct_mapping
+    return BaseConstructor.construct_mapping(self, node, deep=deep)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/constructor.py:247: in construct_mapping
+    value = self.construct_object(value_node, deep=deep)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/constructor.py:150: in construct_object
+    data = self.construct_non_recursive_object(node)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/constructor.py:184: in construct_non_recursive_object
+    data = constructor(self, node)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/ruamel/yaml/constructor.py:546: in construct_yaml_timestamp
+    return create_timestamp(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+year = 2026, month = 13, day = 45, t = None, hour = None, minute = None
+second = None, fraction = None, tz = None, tz_sign = None, tz_hour = None
+tz_minute = None
+
+    def create_timestamp(
+        year: Any,
+        month: Any,
+        day: Any,
+        t: Any,
+        hour: Any,
+        minute: Any,
+        second: Any,
+        fraction: Any,
+        tz: Any,
+        tz_sign: Any,
+        tz_hour: Any,
+        tz_minute: Any,
+    ) -> Union[datetime.datetime, datetime.date]:
+        # create a timestamp from matching against timestamp_regexp
+        MAX_FRAC = 999999
+        year = int(year)
+        month = int(month)
+        day = int(day)
+        if hour is None:
+>           return datetime.date(year, month, day)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           ValueError: month must be in 1..12, not 13
+
+.venv/lib/python3.14/site-packages/ruamel/yaml/util.py:85: ValueError
+=========================== short test summary info ============================
+FAILED tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_config_defaults
+FAILED tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_config_defaults_unreachable
+FAILED tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_position_unknown
+FAILED tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_config_defaults
+FAILED tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml_when_position_unknown[control_character]
+FAILED tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml_when_position_unknown[invalid_date]
+========================= 6 failed, 75 passed in 4.61s =========================
+
+$ npx vitest run --config frontend/vitest.config.ts tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx
+
+ RUN  v5.0.5 /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-server-config-default-values
+
+ ❯ tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx (7 tests | 1 failed) 3909ms
+   × test_whole_file_editor_when_invalid_position_unknown 619ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx > test_whole_file_editor_when_invalid_position_unknown
+Error: expect(element).toHaveTextContent()
+
+Expected element to have text content:
+  /^YAML として解析できませんmonth must be in 1\.\.12, not 13。/
+Received:
+  YAML として解析できません 行 列: month must be in 1..12, not 13。このままでは差分確認とコミットでエラーが発生します。
+ ❯ tests/unit/frontend/src/features/docs/doc-view/components/whole-file-editor.test.tsx:127:17
+    125|
+    126|   const alert = await screen.findByRole("alert");
+    127|   expect(alert).toHaveTextContent(
+       |                 ^
+    128|     /^YAML として解析できませんmonth must be in 1\.\.12, not 13。/,
+    129|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  01:55:16
+   Duration  10.34s (tests 38%, environment 26%, import 20%, transform 8%, setup 8%)
+

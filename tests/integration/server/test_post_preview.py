@@ -4,6 +4,9 @@ import json
 import re
 import subprocess
 from collections.abc import Callable
+from typing import cast
+
+from dev_docs.shared.plain_value import PlainDict, as_mapping
 
 from .conftest import (
     COMMAND_WAIT_SEC,
@@ -11,10 +14,12 @@ from .conftest import (
     RealIndex,
     ServerEnv,
     body_source,
+    config_source,
     doc,
     note_value,
     row,
     sample_docs,
+    table_rows,
 )
 
 URL = "/_api/sources/{source}/preview"
@@ -131,6 +136,51 @@ def test_normal_when_custom_converter(
     assert data["fallback"] is True
     assert "## 手順" in data["markdown"]
     assert "カスタム変換" not in data["markdown"]
+
+
+def test_normal_when_config_defaults_added(
+    write_index: RealIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """書き換えた設定の設計書のキーから、既定のブランチの設定ファイルの値を加えて返却する（正常系）。"""
+    # 準備
+    document = {
+        "id": "c1",
+        "title": "設定 c1",
+        "settings": [
+            {"key": "server.port", "file": "config/defaults.yaml", "description": "元のキー"}
+        ],
+    }
+    config_source(write_index, {"c1": document})
+    env = make_server(write_index)
+    fetched = cast("PlainDict", env.client.get("/_api/sources/sample/docs/configs/c1").json())
+    original = as_mapping(fetched["edit"])["source"]
+    added = [
+        *document["settings"],
+        {"key": "server.timeout", "file": "config/defaults.yaml", "description": "追加したキー"},
+        {
+            "key": "auth.preview_token",
+            "file": "config/defaults.yaml",
+            "description": "追加した秘密",
+            "secret": True,
+        },
+    ]
+    rewritten = json.dumps({**document, "settings": added}, ensure_ascii=False)
+    url = URL.format(source="sample")
+    # 実行
+    response = env.client.post(url, json={"path": "configs/c1", "content": rewritten})
+    unchanged = env.client.post(url, json={"path": "configs/c1", "content": original})
+    # 検証
+    assert response.status_code == 200, response.json()
+    rows = table_rows(cast("str", response.json()["markdown"]), "キー一覧")
+    assert [cells[:4] for cells in rows] == [
+        ["キー", "ファイル", "既定値", "説明"],
+        ["server.port", "config/defaults.yaml", "8080", "元のキー"],
+        ["server.timeout", "config/defaults.yaml", "45", "追加したキー"],
+        [r"auth.preview\_token", "config/defaults.yaml", "", "追加した秘密"],
+    ]
+    assert "dummy-preview-secret" not in response.text
+    assert unchanged.status_code == 200, unchanged.json()
+    assert unchanged.json()["markdown"] == fetched["markdown"]
 
 
 def test_error_when_not_found(

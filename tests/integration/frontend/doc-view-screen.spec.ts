@@ -3764,6 +3764,22 @@ test.describe("ファイル全体のエディタとプレビュー", () => {
     await expect(editor).toHaveAttribute("aria-invalid", "true");
   });
 
+  // 位置が分からない解析の失敗は、行と列を省いて理由のみを出す（異常系）
+  test("whole_file_invalid_position_unknown", async ({ page }) => {
+    await openEditable(page, `${RULE_URL}?edit=file`, {
+      preview: (content) =>
+        content.includes("2026-02-30")
+          ? { markdown: null, conversionError: { line: null, column: null, detail: "day is out of range for month" }, fallback: false }
+          : { markdown: "元の説明", conversionError: null, fallback: false },
+    });
+    const editor = page.getByRole("textbox", { name: "docs/rule/rule-sample.yaml" });
+    await editor.fill(`${RULE_SOURCE}reviewed: 2026-02-30\n`);
+    const alert = page.getByRole("alert").filter({ hasText: "YAML として解析できません" });
+    await expect(alert).toContainText("day is out of range for month。このままでは差分確認とコミットでエラーが発生します。");
+    await expect(alert).not.toContainText("行");
+    await expect(editor).toHaveAttribute("aria-invalid", "true");
+  });
+
   // 変換のスクリプトを指す種類は、標準の変換で表示している旨を出す（正常系）
   test("whole_file_fallback", async ({ page }) => {
     await openEditable(page, `${RULE_URL}?edit=file`, {
