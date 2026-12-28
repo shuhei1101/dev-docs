@@ -1,7 +1,6 @@
-import { Alert, Badge, Button, Skeleton, Stack, Tabs, Text, TextInput, Title, VisuallyHidden } from "@mantine/core";
+import { Badge, Skeleton, Stack, Tabs, TextInput, Title, VisuallyHidden } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { CircleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { NotFoundScreen } from "@/features/docs/not-found/not-found-screen";
@@ -14,6 +13,7 @@ import { type PendingEdit, useBaseCommit, usePendingEdits } from "@/shared/store
 import { getMetadataGetMetadataQueryOptions } from "@/shared/api/generated/metadata/metadata";
 import type { MetadataResponse, SettingsSourcesView } from "@/shared/api/generated/model";
 import { useSettingsGetSettingsSources } from "@/shared/api/generated/settings/settings";
+import { FetchFailedAlert } from "@/shared/components/fetch-failed-alert";
 import {
   ProjectIndexUnreachableAlert,
   toProjectIndexUnreachable,
@@ -43,20 +43,6 @@ const MetadataSkeleton = () => (
     <Skeleton height={192} />
   </Stack>
 );
-
-/** project-index から受け取れないとき以外の取得の失敗 */
-const FetchFailed = ({ error, onReload }: { error: unknown; onReload: () => void }) => {
-  const detail =
-    error instanceof AppError ? (error.problem?.detail ?? `HTTP ${error.status}`) : String(error);
-  return (
-    <Alert color="red" icon={<CircleAlert aria-hidden="true" />} title="メタデータを取得できませんでした">
-      <Stack gap="sm" align="flex-start">
-        <Text size="sm">{detail}</Text>
-        <Button onClick={onReload}>再読み込み</Button>
-      </Stack>
-    </Alert>
-  );
-};
 
 /** 変更の行へ移動した先の行（`count` は移動の回数） */
 type LocatedEdit = { editKey: string; kind: string; docId: string; label: string; count: number };
@@ -283,7 +269,11 @@ export const MetadataScreen = ({ source }: Props) => {
           />
         )}
         {metadata.isError && unreachable === null && (
-          <FetchFailed error={metadata.error} onReload={() => void metadata.refetch()} />
+          <FetchFailedAlert
+            title="メタデータを取得できませんでした"
+            error={metadata.error}
+            onReload={() => void metadata.refetch()}
+          />
         )}
         {metadata.data !== undefined && (
           <KindTabs

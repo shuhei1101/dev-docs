@@ -740,6 +740,9 @@ scenarios:
         notes: dev-docs の端末の設定の `project_index` がこのサーバーを指す
       - name: dev-docs
         description: 偽の project-index につないで起動した dev-docs
+      - name: 端末の設定
+        description: project-index への問い合わせの制限時間に、非機能要件の決定値より短い値を記載した `settings.yaml`
+        notes: 文書の取得の制限時間は記載しない（既定の値の方が長いため、最初の問い合わせが記載した値で打ち切られる）
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -752,13 +755,14 @@ scenarios:
         UI-->>U: 読み込み中の表示
         UI->>API: 文書の取得
         API->>PI: 問い合わせる（応答が無い）
-        API->>API: 文書の取得の制限時間で打ち切る
-        API-->>UI: 503（応答が無かったことと project-index のアドレス）
+        API->>API: project-index への問い合わせの制限時間で打ち切る
+        API-->>UI: 503（応答が無かったこと・制限時間の値と設定のキー・project-index のアドレス）
         UI-->>U: 応答が無かった理由と再読み込み
       ```
     expected:
       - 読み込み中の表示が消え、project-index から応答が無かったことと、接続先のアドレス・再読み込みが出る
-      - 画面を開いてから理由が出るまでが、非機能要件の文書の取得の制限時間に、非機能要件で決める許容の時間を加えた時間以内。project-index への問い合わせを何回重ねても同じ
+      - 理由に、端末の設定に記載した制限時間の値と、その設定のキーが出る
+      - 画面を開いてから理由が出るまでが、端末の設定に記載した制限時間に、非機能要件で決める許容の時間を加えた時間以内
     test: test_error_when_project_index_slow
   - name: 正常シナリオ（フロー図のノードから文書へ移る）
     setup:
@@ -1535,7 +1539,7 @@ preconditions:
   - dev-docs が起動し、画面のビルドを配信している
   - dev-docs がつながる project-index が、配信元を配信している
 success_guarantee: 開いた配信元・リビジョンの文書が、変換した Markdown を mdmark で描いた本文で出る。
-minimal_guarantee: 無い配信元・文書・リビジョンは見つからない画面で、何が無いかを出す。変換に失敗した文書は、失敗したことと原因を出し、他の文書は参照できる。project-index から応答が無いときは、文書の取得の制限時間の中で読み込み中の表示をやめ、理由を出す。
+minimal_guarantee: 無い配信元・文書・リビジョンは見つからない画面で、何が無いかを出す。変換に失敗した文書は、失敗したことと原因を出し、他の文書は参照できる。project-index から応答が無いときは、文書の取得の制限時間の中で読み込み中の表示をやめ、制限時間の値と、それを変更する設定のキーを含む理由を出す。
 frequency: 作業のたび
 priority: 高
 refs:

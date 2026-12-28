@@ -275,7 +275,7 @@ class FakePort:
 
 
 UNREACHABLE = ProjectIndexUnreachableError(
-    address=PROJECT_INDEX, reason="45 秒以内に応答がありませんでした"
+    address=PROJECT_INDEX, reason="接続を拒否されました（Connection refused）"
 )
 SEND_KEYS = {"id", "config", "enabled", "scope", "outside_read"}
 

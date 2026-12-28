@@ -70,8 +70,15 @@ components:
         condition: mdmark の読み込みが失敗した状態で描き、エディタに入力する
         mock: MSW のハンドラ・mdmark の読み込み（`vi.mock`、例外を送信する偽物）・ロガー
         expected: '`role="alert"` に `プレビューを表示できませんでした`・原因・`再読み込み` が出て、入力した値がストアに残る'
+      - name: test_whole_file_editor_when_preview_failed
+        case: 異常
+        summary: プレビューの取得に失敗する
+        condition: YAML の文書を書き換え、1 回目の本文のプレビューが 503（`detail` を持つ）。続けて書き換え、2 回目は 200
+        mock: MSW のハンドラ・mdmark（`vi.mock`、`mount` を記録する偽物）
+        expected: 1 回目の後は `role="alert"` に `プレビューを表示できませんでした` と `detail` が出て、プレビューは最初の内容のまま。警告は 2 回目の応答まで残り、応答の後は消えて変換した内容になる
     notes:
       読み込みの失敗: '`useMdmarkLoadError` の失敗がある間は、エディタを残し、プレビューの区画の先頭に `MdmarkLoadFailedAlert`（見出し `プレビューを表示できませんでした`）を出す。Markdown のプレビューは空のまま残す'
+      プレビューの取得の失敗: 本文のプレビューの問い合わせが失敗した場合は、プレビューの区画の先頭に [取得の失敗の警告](id:MOD-548-3#components[FetchFailedAlert])（見出しは `プレビューを表示できませんでした`。再読み込みのボタンは持たない）を出し、プレビューは最後に変換できた内容のまま残す。入力のたびに表示が点滅しないように、失敗を状態に持ち、次の取得が成功した場合（`isPlaceholderData` でない応答）と、元の内容に戻した場合に解除する
 refs:
   - to: SCR-155-1
     item: elements[ファイル全体のエディタ]

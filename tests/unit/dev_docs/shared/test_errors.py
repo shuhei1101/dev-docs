@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import pytest
+
 from dev_docs.shared.errors import (
     CrossOriginError,
     FileTooLargeError,
     ProjectIndexUnreachableError,
     SourceNotServedError,
     Violation,
+    timeout_reason,
+    timeout_setting_guide,
 )
 
 
@@ -92,3 +96,36 @@ def test_file_too_large_error() -> None:
     # 検証
     assert details == {"limit_bytes": 1024, "size_bytes": 2048}
     assert error.status == 422
+
+
+@pytest.mark.parametrize(
+    ("limit", "expected"),
+    [
+        pytest.param(
+            60.0,
+            "待つ上限の 60 秒を超えました。"
+            "上限は、端末の設定の timeouts.document.fetch_sec で変更できます。",
+            id="integer",
+        ),
+        pytest.param(
+            0.2,
+            "待つ上限の 0.2 秒を超えました。"
+            "上限は、端末の設定の timeouts.document.fetch_sec で変更できます。",
+            id="decimal",
+        ),
+    ],
+)
+def test_timeout_reason(limit: float, expected: str) -> None:
+    """秒数と設定のキーを含める（正常系）。"""
+    # 実行
+    result = timeout_reason(limit, "timeouts.document.fetch_sec")
+    # 検証
+    assert result == expected
+
+
+def test_timeout_setting_guide() -> None:
+    """設定のキーを案内する（正常系）。"""
+    # 実行
+    result = timeout_setting_guide("timeouts.project_index.write_sec")
+    # 検証
+    assert result == "上限は、端末の設定の timeouts.project_index.write_sec で変更できます。"

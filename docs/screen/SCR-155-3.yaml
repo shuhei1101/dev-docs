@@ -56,12 +56,12 @@ elements:
     description: 追加のダイアログを開く
     label: '`配信元を追加`'
     visible_when: 常時
-    enabled_when: project-index に接続できているとき（接続できない間は押せず、`aria-describedby` で project-index から受け取れないときの表示の見出しを指す）
+    enabled_when: 端末の設定を取得できているとき（取得に失敗した場合は押せず、`aria-describedby` で、project-index から受け取れないときの表示か、配信元の一覧の取得の失敗の見出しを指す）
     action: クリックで配信元のダイアログを追加で開く
     label_display: icon_and_text
     icon: Plus
     confirm: none
-    disabled_reason: 押せない間は `aria-describedby` で project-index から受け取れないときの表示の見出しを指し、理由をその表示で出す
+    disabled_reason: 押せない間は `aria-describedby` で project-index から受け取れないときの表示か、配信元の一覧の取得の失敗の見出しを指し、理由をその表示で出す
   - name: project-index から受け取れないときの表示
     kind: alert
     position: 本文 > 配信元のセクション（配信元の一覧の代わり）
@@ -411,8 +411,8 @@ elements:
     kind: toast
     position: 画面の右下
     description: 保存が 422 以外で失敗した結果
-    label: '`端末の設定を保存できませんでした。`。502・503 のときは続けて応答の `detail`（503 は `project-index（{接続先}）に接続できませんでした。{理由}`）'
-    visible_when: 追加・保存が 422 以外で失敗したとき
+    label: '保存されなかった場合は `端末の設定を保存できませんでした。`。502・503 のときは続けて応答の `detail`（503 は `project-index（{接続先}）に接続できませんでした。{理由}`）。保存されたかが分からない場合（`projectIndex.kind` が `timeout` の 503 と、応答が無い場合）は、`端末の設定が保存されたかを確認できませんでした。`・理由（503 は `detail`、応答が無い場合は文書の画面の補足「画面の API の時間切れ」の理由）・`再読み込みして確認してください。`'
+    visible_when: 追加・保存・削除が 422 以外で失敗したときと、応答が無かった場合
     source: 端末の設定の保存（502・503 の `detail`）
     notes:
       読み上げ: '`role="alert"` で読み上げる'
@@ -582,6 +582,7 @@ elements:
       読み上げ: '`role="alert"` で、出たときに読み上げる'
       長い原因: スマホ幅でも横にはみ出さない
       印刷: '`再読み込み` のボタンを除いて出力する'
+      待つ上限: 待つ上限を超えた場合の原因は、文書の画面の「本文表示の失敗」と同じ文
     overflow:
       type: wrap
       unbounded: true
@@ -598,6 +599,20 @@ elements:
     initial_focus: '`キャンセル`'
     return_focus: '`キャンセル` は閉じようとする前にフォーカスしていた配信元のダイアログの要素、`破棄して閉じる` は配信元のダイアログを開いたボタン'
     action: '`破棄して閉じる` で入力を捨てて配信元のダイアログも閉じ、`キャンセル`・外側のクリック・Esc で入力を残したまま配信元のダイアログに戻る'
+  - name: 配信元の一覧の取得の失敗
+    kind: alert
+    position: 本文 > 配信元のセクション（配信元の一覧の代わり）
+    description: 端末の設定の取得が 502・503 以外で失敗したことと理由
+    label: 見出し `配信元の一覧を取得できませんでした`。続けて理由（Problem Details の `detail`、無ければ状態コード。応答が無い場合は、文書の画面の補足「画面の API の時間切れ」の理由）と、ボタン `再読み込み`
+    visible_when: 端末の設定の取得が 502・503 以外の失敗を返却した場合と、応答が無かった場合
+    action: '`再読み込み` のクリックで端末の設定の取得を再度呼び出す'
+    action_ref: IF-155-20#
+    notes:
+      読み上げ: '`role="alert"` で、出たときに読み上げる'
+      長い理由: スマホ幅でも横にはみ出さずに折り返す
+    overflow:
+      type: wrap
+      unbounded: true
 screen: frontend/src/features/settings/settings/settings-screen.tsx
 mock: frontend/src/features/settings/settings/settings-screen.stories.tsx
 lead: '端末の設定の配信元を状態とともに並べ、追加・編集・削除する設定画面の要素と振る舞いを定め、設定画面を修正するときに参照する。'

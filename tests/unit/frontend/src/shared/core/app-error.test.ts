@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { AppError, ClientValueError, NotFoundError } from "@/shared/core/app-error";
+import { AppError, ClientValueError, NoResponseError, NotFoundError, reasonOf } from "@/shared/core/app-error";
 
 const problemResponse = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {
@@ -57,4 +57,24 @@ test("test_from_response_when_not_problem", async () => {
   expect(error.constructor).toBe(AppError);
   expect(error.problem).toBeNull();
   expect(error.message).toBe("HTTP 502");
+});
+
+// 例外の種類ごとの理由（正常系）
+test.each([
+  [
+    new AppError("x", 500, {
+      type: "about:blank",
+      title: "InternalError",
+      status: 500,
+      detail: "詳細",
+      nextSteps: [],
+    }),
+    "詳細",
+  ],
+  [new AppError("HTTP 502", 502), "HTTP 502"],
+  [new NoResponseError("x"), "x"],
+  [new Error("y"), "Error: y"],
+])("test_reason_of: %s", (error, expected) => {
+  // 実行・検証
+  expect(reasonOf(error)).toBe(expected);
 });

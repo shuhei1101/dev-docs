@@ -3,7 +3,7 @@ from __future__ import annotations
 import subprocess
 from collections.abc import Callable
 
-from .conftest import IndexSource, RealIndex, ServerEnv, sample_docs
+from .conftest import COMMAND_WAIT_SEC, IndexSource, RealIndex, ServerEnv, sample_docs
 
 
 def test_normal(real_index: RealIndex, make_server: Callable[..., ServerEnv]) -> None:
@@ -12,7 +12,13 @@ def test_normal(real_index: RealIndex, make_server: Callable[..., ServerEnv]) ->
     real_index.serve("sample", IndexSource(docs={None: sample_docs()}))
     repo = real_index.root / "sources" / "sample"
     for args in (["branch", "feat/x"], ["tag", "v0.1.0"]):
-        subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+        subprocess.run(
+            ["git", *args],
+            cwd=repo,
+            check=True,
+            capture_output=True,
+            timeout=COMMAND_WAIT_SEC,
+        )
     env = make_server(real_index)
     # 実行
     response = env.client.get("/_api/sources/sample/refs")

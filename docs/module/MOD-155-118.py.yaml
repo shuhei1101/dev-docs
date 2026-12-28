@@ -28,6 +28,12 @@ functions:
         required: true
         passing: keyword
         description: '`handlers.restart`'
+      - name: timeout
+        title: 打ち切りの秒数
+        type: float
+        required: true
+        passing: keyword
+        description: コマンド 1 つの終了を待つ上限。端末の設定の `timeouts.update.command_sec`
     returns:
       type: UpdateResult
       description: 更新の結果
@@ -58,9 +64,9 @@ functions:
       - name: test_update_clone
         case: 正常
         summary: 取り込んで移し替えが要らなければ再起動を要求する
-        condition: HEAD が変わる。`migrate --plan` の標準出力が空。`pyproject.toml` の `version` が `0.3.0`
+        condition: HEAD が変わる。`migrate --plan` の標準出力が空。`pyproject.toml` の `version` が `0.3.0`。`timeout` が `30.0`
         mock: '`subprocess.run`（コマンドごとの終了コードと標準出力）'
-        expected: '`version` が `0.3.0`、`updated`・`restarting` が `True`、`control.requested` が `True`。呼んだコマンドが `rev-parse`・`pull --ff-only`・`rev-parse`・`uv sync`・`migrate --plan` の順。どのコマンドの `timeout` にも `COMMAND_TIMEOUT_SEC` を指定する'
+        expected: '`version` が `0.3.0`、`updated`・`restarting` が `True`、`control.requested` が `True`。呼んだコマンドが `rev-parse`・`pull --ff-only`・`rev-parse`・`uv sync`・`migrate --plan` の順。どのコマンドの `timeout` にも `30.0` を指定する'
       - name: test_update_clone_when_up_to_date
         case: 正常
         summary: 新しい commit が無ければ何もしない
@@ -102,9 +108,9 @@ functions:
       - name: test_update_clone_when_timeout
         case: 異常
         summary: コマンドを打ち切る
-        condition: '`git pull --ff-only` で `subprocess.run` が `TimeoutExpired` を送出する'
+        condition: '`git pull --ff-only` で `subprocess.run` が `TimeoutExpired` を送出する。`timeout` が `30.0`'
         mock: '`subprocess.run`'
-        expected: '`UpdateFailedError`'
+        expected: '`UpdateFailedError` で、本文が `git pull --ff-only: 待つ上限の 30 秒を超えました。上限は、端末の設定の timeouts.update.command_sec で変更できます。`'
         exception: コマンドの実行から伝わる
       - name: test_update_clone_when_not_found
         case: 異常
@@ -139,11 +145,17 @@ functions:
         required: true
         passing: keyword
         description: クローン
+      - name: timeout
+        title: 打ち切りの秒数
+        type: float
+        required: true
+        passing: keyword
+        description: 終了を待つ上限
     returns:
       type: str
       description: 標準出力
     process: |-
-      1. `subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=COMMAND_TIMEOUT_SEC)` を実行する
+      1. `subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=timeout)` を実行する
          - コマンドが見つからない場合、`UpdateFailedError` を送出する
          - 打ち切った場合、`UpdateFailedError` を送出する
          - 終了コードが 0 以外の場合、`UpdateFailedError` を送出する
@@ -154,8 +166,8 @@ functions:
         condition: コマンドが見つからない
         message: '`{コマンド}: コマンドが見つかりません`'
       - name: UpdateFailedError
-        condition: '`COMMAND_TIMEOUT_SEC` を超えた'
-        message: '`{コマンド}: {秒数} 秒で打ち切りました`'
+        condition: '`timeout` を超えた'
+        message: '`{コマンド}: {時間切れの理由}`（[時間切れの理由](id:MOD-155-184#functions[timeout_reason])。キーは `COMMAND_TIMEOUT_KEY`）'
       - name: UpdateFailedError
         condition: 終了コードが 0 以外
         message: '`{コマンド}: 終了コード {コード}`（`command`・`stderr` を持つ）'

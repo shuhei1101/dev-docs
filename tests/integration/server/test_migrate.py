@@ -13,7 +13,7 @@ from dev_docs.__main__ import main
 from dev_docs.shared.plain_value import PlainValue, as_mapping, mappings_of
 from dev_docs.shared.yaml_io import load_yaml
 
-from .conftest import IndexSource, MockIndex, RealIndex, materialize
+from .conftest import HTTP_WAIT_SEC, IndexSource, MockIndex, RealIndex, materialize
 
 SETTINGS_V1 = 'version: "1"\nclone: /x\nlog_dir: /logs\n'
 SOURCES_V1 = (
@@ -367,7 +367,7 @@ def test_normal_when_sources_moved_to_real_project_index(
     code = main(["migrate", "--project-index", address])
     # 検証
     written = as_mapping(load_yaml(settings.read_text(encoding="utf-8")))
-    with urllib.request.urlopen(f"{address}/settings/sources", timeout=30) as response:
+    with urllib.request.urlopen(f"{address}/settings/sources", timeout=HTTP_WAIT_SEC) as response:
         rows = {row["id"]: row for row in json.load(response)["sources"]}
     assert code == 0
     assert "sources" not in written

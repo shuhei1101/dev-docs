@@ -6,6 +6,7 @@ from dev_docs.features.admin.types import (
     ServerStatus,
     SourceState,
     TerminalState,
+    TimeoutsState,
 )
 
 SETTINGS_FILE = "/home/u/.config/dev-docs/settings.yaml"
@@ -28,6 +29,7 @@ def _status(
             address="http://127.0.0.1:8786", reachable=error is None, error=error
         ),
         sources=sources,
+        timeouts=TimeoutsState(shutdown_wait_sec=120.0),
         leftover_sources=leftover_sources or [],
     )
 
@@ -51,6 +53,7 @@ def test_render_status() -> None:
     assert result.splitlines() == [
         "http://127.0.0.1:8781/ dev-docs 0.3.0（pid 4242）",
         f"端末の設定: {SETTINGS_FILE}（current）",
+        "停止の待ち: 120 秒",
         "project-index: http://127.0.0.1:8786（つながっている）",
         "| source | 状態 |",
         "| --- | --- |",
@@ -66,7 +69,7 @@ def test_render_status_when_no_sources() -> None:
     # 実行
     result = render_status(status)
     # 検証
-    assert result.splitlines()[3] == "配信元: なし"
+    assert result.splitlines()[4] == "配信元: なし"
 
 
 def test_render_status_when_unreachable() -> None:
@@ -76,7 +79,7 @@ def test_render_status_when_unreachable() -> None:
     # 実行
     result = render_status(status)
     # 検証
-    assert result.splitlines()[2:4] == [
+    assert result.splitlines()[3:5] == [
         f"project-index: http://127.0.0.1:8786（つながらない: {REFUSED}）",
         "配信元: project-index につながらないため取得できません",
     ]
@@ -101,4 +104,4 @@ def test_render_status_when_not_served() -> None:
     # 実行
     result = render_status(status)
     # 検証
-    assert result.splitlines()[5] == "| broken | not_served（a: 誤り、b: 誤り） |"
+    assert result.splitlines()[6] == "| broken | not_served（a: 誤り、b: 誤り） |"

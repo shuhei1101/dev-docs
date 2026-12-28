@@ -39,11 +39,11 @@ constraints:
     constraint: '`paths` を指定したときは `paths` の結合テストだけを回し、省いたときは層の全件を回す。結合テストでない層に `paths` を指定したとき、`paths` の値が層の結合テストのフォルダの外にあるとき、`..` を含むとき、許可する文字（英数字と `_`・`.`・`/`・`-`・空白。`^[A-Za-z0-9_./ -]+$`）以外を含むときは、テストを回さずに失敗で終える'
     notes: 作業 PR では判定フローチャート『結合テストの実行範囲』で決めた範囲だけを回す
   - item: 無出力の時間
-    constraint: step「層の全件を回す」で、`test.log` の大きさが変わらない時間が上限を超えたら、テストを止めて失敗で終える。上限は `backend-unit` 7 秒、`backend-integration` 62 秒、`frontend-unit` 19 秒、`frontend-integration` 75 秒
-    notes: 手元で測った出力の間隔の最長（`backend-unit` 0.64 秒・`backend-integration` 6.14 秒・`frontend-unit` 1.84 秒・`frontend-integration` 7.48 秒）の 10 倍を秒に切り上げた値。大きさは 1 秒ごとに確認する
+    constraint: step「層の全件を回す」で、`test.log` の大きさが変わらない時間が上限を超えたら、テストを止めて失敗で終える。上限は `backend-unit` 60 秒、`backend-integration` 300 秒、`frontend-unit` 90 秒、`frontend-integration` 300 秒
+    notes: ランナーで測った出力の間隔の最長（`backend-unit` 3.1 秒・`backend-integration` 47.9 秒・`frontend-unit` 2.8 秒・`frontend-integration` 13.8 秒）と、テスト 1 件の上限（`frontend-unit` 60 秒・`frontend-integration` 180 秒。pytest の 2 つの層は持たない）から決めた値。`backend-unit` は間隔の 10 倍を切り上げた値、画面の 2 つの層はテスト 1 件の上限に余裕を加えた値にする。`backend-integration` は、10 倍では止まったことの検知に 8 分かかるため、約 6 倍の 5 分にする。大きさは 1 秒ごとに確認する
   - item: タイムアウト
-    constraint: step「層の全件を回す」の `timeout-minutes` を、`backend-unit` 1 分、`backend-integration` 17 分、`frontend-unit` 3 分、`frontend-integration` 18 分にする。ジョブ `test`・`cache` の `timeout-minutes` は指定せず、GitHub Actions の 1 ジョブの上限で止める
-    notes: step の値は無出力の時間の外側の止め役で、手元の全件実行の実測（`backend-unit` 5.4 秒・`backend-integration` 100.5 秒・`frontend-unit` 14.4 秒・`frontend-integration` 105.5 秒）の 10 倍を分に切り上げた値。道具の導入の step は実測が無いため、外側の作業の上限（ジョブの上限）で止める
+    constraint: step「層の全件を回す」の `timeout-minutes` を、`backend-unit` 10 分、`backend-integration` 15 分、`frontend-unit` 10 分、`frontend-integration` 40 分にする。ジョブ `test`・`cache` の `timeout-minutes` は指定せず、GitHub Actions の 1 ジョブの上限で止める
+    notes: step の値は無出力の時間の外側の上限で、ランナーの全件実行の実測（`backend-unit` 12 秒・`backend-integration` 238 秒・`frontend-unit` 70 秒・`frontend-integration` 709 秒）の 3 倍と 10 分の長い方を切り上げた値。止まったことは無出力の時間で先に検知するため、10 倍にはしない。道具の導入の step は実測が無いため、外側の作業の上限（ジョブの上限）で止める
   - item: キャッシュ
     constraint: '`backend-` の層は `.venv` と uv のキャッシュのフォルダ（`uv cache dir` で取得したパス）と uv が Python を入れるフォルダ（`uv python dir` で取得したパス）をキー `python-uv-deps-{runner.os}-{uv.lock と .python-version のハッシュ}`、`backend-integration` は `~/.npm/_npx` をキー `mdmark-npx-{runner.os}-node24-{mdmark-version.ini のハッシュ}`、`frontend-` の層は `node_modules` をキー `npm-deps-{runner.os}-node24-{package-lock.json のハッシュ}`、`frontend-integration` は `~/.cache/ms-playwright` をキー `chromium-{runner.os}-{package-lock.json のハッシュ}` で `actions/cache` により保存・復元する。mdmark のキャッシュは `restore-keys` を指定しない。`astral-sh/setup-uv` は `enable-cache: false` を指定し、uv のキャッシュを Actions のキャッシュに保存・復元しない。ジョブ `test` とジョブ `cache` は同じパス・キーにする'
     notes: キーの元は依存を固定したファイル（規約『Git フックと CI で動かすもの』）。mdmark は lockfile を持たないため、タグで固定した `mdmark-version.ini` を元にする。`npx` は指定の文字列ごとに `~/.npm/_npx` のフォルダを分け、前のタグのキャッシュは使用しないため、復元しない。Chromium のバージョンは `package-lock.json` の `@playwright/test` のバージョンが決める。uv のキャッシュを `.venv` と同じキャッシュに含めるのは、`uv sync --frozen` を実行して wheel を取得したジョブだけが uv のキャッシュを保存するため（結合テスト（バック）の `dev_docs_clone` は `UV_OFFLINE=1` で uv のキャッシュから依存をインストールする）
@@ -302,8 +302,8 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: '`tests/unit/` に、何も出力せずに 60 秒待つテスト 1 件を追加し、キャッシュのキーに一致するキャッシュが無いブランチ（補足『キャッシュの無いブランチ』）'
-        notes: '`layer: backend-unit`（上限 7 秒）'
+        description: '`tests/unit/` に、何も出力せずに 300 秒待つテスト 1 件を追加し、キャッシュのキーに一致するキャッシュが無いブランチ（補足『キャッシュの無いブランチ』）'
+        notes: '`layer: backend-unit`（上限 60 秒）'
     flow: |-
       <!-- map -->
 
@@ -385,16 +385,17 @@ notes:
     | ログを成果物に上げる | `if: always()` で `actions/upload-artifact` により `test.log` を成果物 `test-log` に上げる |
   タイムアウトの決め方: |-
     判定フローチャート『タイムアウトの決め方』では、自分の処理の完了を待つだけで、進み具合の出力（pytest の `-v`・vitest の `verbose`・Playwright の `list` のテスト 1 件ごとの行）があるため、無出力の時間で止まったことを検知する（制約の「無出力の時間」）。
-    step の `timeout-minutes` は、無出力の時間の外側の止め役として、実測の 10 倍で決める。
+    ランナーがテスト 1 件の上限を持つ層（vitest・Playwright）では、テスト 1 件の上限を内側の待ちとして扱い、無出力の時間をそれより長くする。止まったテストの名前と理由が出力され、残りのテストも実行される。
+    step の `timeout-minutes` は、無出力の時間の外側の止め役として、全件の実測の 3 倍と 10 分の長い方で決める。
 
-    | 層 | 全件 | 出力の間隔の最長 | 件数 |
-    | --- | --- | --- | --- |
-    | `backend-unit` | 5.4 秒 | 0.64 秒 | 500 件 |
-    | `backend-integration` | 100.5 秒 | 6.14 秒 | 89 件 |
-    | `frontend-unit` | 14.4 秒 | 1.84 秒 | 166 件 |
-    | `frontend-integration` | 105.5 秒 | 7.48 秒 | 258 件 |
+    | 層 | 全件 | 出力の間隔の最長 |
+    | --- | --- | --- |
+    | `backend-unit` | 12 秒 | 3.1 秒 |
+    | `backend-integration` | 238 秒 | 47.9 秒 |
+    | `frontend-unit` | 70 秒 | 2.8 秒 |
+    | `frontend-integration` | 709 秒 | 13.8 秒 |
 
-    手元の WSL（8 コア）で、各層の全件実行に出力の詳細のオプションを付けて回し、行ごとの時刻から測った（2026-11-17）。
+    ランナーの実行のログにある行ごとの時刻から測った（2026-12-28）。出力の間隔は、保存されている過去の実行を含めた最長。
   キャッシュの無いブランチ: キャッシュのキーの元の `uv.lock` と `package-lock.json` の末尾に空行を 1 つ追加したブランチ。依存の中身を変えずにキーのハッシュを変え、作業ブランチにも develop にも一致するキャッシュが無い状態で起動する。
   Chromium の OS の依存: |-
     キャッシュを復元できたときも、Chromium の OS の依存は「Chromium の OS の依存を入れる」で入れる。

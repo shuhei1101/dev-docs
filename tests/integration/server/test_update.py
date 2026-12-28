@@ -13,7 +13,7 @@ import httpx
 
 from dev_docs.shared.plain_value import PlainDict, as_mapping, as_sequence
 
-from .conftest import DevDocsClone, MockIndex
+from .conftest import HTTP_WAIT_SEC, THREAD_WAIT_SEC, DevDocsClone, MockIndex
 
 SETTINGS_QUERY = "src/dev_docs/features/settings/query.py"
 MIGRATION_STEPS = (
@@ -28,6 +28,8 @@ UPDATE_CALL = json.dumps(
     }
 )
 NO_RESTART_WAIT_SEC = 3
+# `update` の 3 つのコマンドの終了を待つ上限（テスト用のクローンでの実測は最大 7.7 秒）
+UPDATE_WAIT_SEC = 120
 # 保留した要求がモックへ届くのを待つ上限
 REQUEST_WAIT_SEC = 30
 
@@ -57,7 +59,7 @@ def _slow_update(port: int) -> tuple[socket.socket, bytes]:
         f"Content-Length: {len(body)}\r\n"
         "Connection: close\r\n\r\n"
     ).encode("ascii")
-    sock = socket.create_connection(("127.0.0.1", port), timeout=30)
+    sock = socket.create_connection(("127.0.0.1", port), timeout=HTTP_WAIT_SEC)
     sock.sendall(head + body[:10])
     return sock, body[10:]
 
@@ -95,10 +97,10 @@ def test_normal(
     upstream = dev_docs_clone.push_upstream(dev_docs_clone.bump_version("999.0.0"), "bump")
     started = started_count(state_dir)
     # 実行
-    with httpx.Client(timeout=300) as client:
+    with httpx.Client(timeout=UPDATE_WAIT_SEC) as client:
         result = call_tool(client, port, "/_admin/mcp/", "update")
     wait_for_restart(state_dir, port, started)
-    with httpx.Client(timeout=30) as client:
+    with httpx.Client(timeout=HTTP_WAIT_SEC) as client:
         status = call_tool(client, port, "/_admin/mcp/", "status", format="json")
     # 検証
     assert result["structuredContent"] == {
@@ -132,7 +134,7 @@ def test_normal_when_up_to_date(
     started = started_count(state_dir)
     head = dev_docs_clone.head()
     # 実行
-    with httpx.Client(timeout=300) as client:
+    with httpx.Client(timeout=UPDATE_WAIT_SEC) as client:
         result = call_tool(client, port, "/_admin/mcp/", "update")
     time.sleep(NO_RESTART_WAIT_SEC)
     # 検証
@@ -176,10 +178,10 @@ def test_normal_when_migration_needed(
     started = started_count(state_dir)
     before = settings.read_text(encoding="utf-8")
     # 実行
-    with httpx.Client(timeout=300) as client:
+    with httpx.Client(timeout=UPDATE_WAIT_SEC) as client:
         result = call_tool(client, port, "/_admin/mcp/", "update")
     time.sleep(NO_RESTART_WAIT_SEC)
-    with httpx.Client(timeout=30) as client:
+    with httpx.Client(timeout=HTTP_WAIT_SEC) as client:
         status = call_tool(client, port, "/_admin/mcp/", "status", format="json")
     # 検証
     data = as_mapping(result["structuredContent"])
@@ -214,7 +216,7 @@ def test_error_when_pull_fails(
     dev_docs_clone.push_upstream(dev_docs_clone.bump_version("999.0.0"), "upstream")
     started = started_count(state_dir)
     # 実行
-    with httpx.Client(timeout=300) as client:
+    with httpx.Client(timeout=UPDATE_WAIT_SEC) as client:
         result = call_tool(client, port, "/_admin/mcp/", "update")
     time.sleep(NO_RESTART_WAIT_SEC)
     # 検証
@@ -254,20 +256,20 @@ def test_error_when_restart_in_progress(
     sample_index.hold.clear()
 
     def fetch() -> None:
-        httpx.get(f"http://127.0.0.1:{port}/_api/sources/sample/docs", timeout=60)
+        httpx.get(f"http://127.0.0.1:{port}/_api/sources/sample/docs", timeout=HTTP_WAIT_SEC)
 
     pending = threading.Thread(target=fetch)
     # 実行（project-index が応答しない文書の取得の途中で、update の要求を送信しかけたまま restart を呼び、残りを送信する）
     pending.start()
     _wait_for_docs_request(sample_index)
     sock, rest = _slow_update(port)
-    with httpx.Client(timeout=30) as client:
+    with httpx.Client(timeout=HTTP_WAIT_SEC) as client:
         call_tool(client, port, "/_admin/mcp/", "restart")
     sock.sendall(rest)
     result = _read_result(sock)
     sock.close()
     sample_index.hold.set()
-    pending.join(timeout=60)
+    pending.join(timeout=THREAD_WAIT_SEC)
     wait_for_restart(state_dir, port, started)
     # 検証
     assert result["isError"] is True

@@ -20,17 +20,17 @@ def _free_port() -> int:
         return int(sock.getsockname()[1])
 
 
-def _always_listening(port: int) -> bool:
+def _always_listening(port: int, *, timeout: float) -> bool:
     """どのポートも待ち受けている。"""
     return True
 
 
-def _never_listening(port: int) -> bool:
+def _never_listening(port: int, *, timeout: float) -> bool:
     """どのポートも待ち受けていない。"""
     return False
 
 
-def _unit_present(unit: str) -> bool:
+def _unit_present(unit: str, *, timeout: float) -> bool:
     """どの unit もある。"""
     return True
 
@@ -186,7 +186,7 @@ def test_is_listening(load_hook: Callable[[str], ModuleType]) -> None:
     hook = load_hook("session_start")
     # 実行・検証
     with _listening() as port:
-        assert hook.is_listening(port) is True
+        assert hook.is_listening(port, timeout=10) is True
 
 
 def test_is_listening_when_closed(load_hook: Callable[[str], ModuleType]) -> None:
@@ -195,7 +195,7 @@ def test_is_listening_when_closed(load_hook: Callable[[str], ModuleType]) -> Non
     hook = load_hook("session_start")
     port = _free_port()
     # 実行
-    result = hook.is_listening(port)
+    result = hook.is_listening(port, timeout=10)
     # 検証
     assert result is False
 
@@ -318,8 +318,12 @@ def test_main_when_unit_exists(
     # 準備
     hook, started = _down_unit_hook(load_hook, monkeypatch)
     units: list[str] = []
+
+    def record(unit: str, *, timeout: float) -> None:
+        units.append(unit)
+
     monkeypatch.setattr(hook, "unit_exists", _unit_present)
-    monkeypatch.setattr(hook, "start_unit", units.append)
+    monkeypatch.setattr(hook, "start_unit", record)
     # 実行
     code = hook.main()
     # 検証
@@ -339,7 +343,7 @@ def test_main_when_unit_start_fails(
     # 準備
     hook, started = _down_unit_hook(load_hook, monkeypatch)
 
-    def fail(unit: str) -> None:
+    def fail(unit: str, *, timeout: float) -> None:
         raise hook.UnitStartError("Failed to start")
 
     monkeypatch.setattr(hook, "unit_exists", _unit_present)
@@ -364,11 +368,14 @@ def test_main_when_unit_check_times_out(
     hook, started = _down_unit_hook(load_hook, monkeypatch)
     units: list[str] = []
 
-    def timeout(unit: str) -> bool:
-        raise hook.UnitStartError("systemctl --user cat が 0.1 秒で終わらなかった")
+    def check(unit: str, *, timeout: float) -> bool:
+        raise hook.UnitStartError("systemctl --user cat が、待つ上限の 10 秒で終わりませんでした")
 
-    monkeypatch.setattr(hook, "unit_exists", timeout)
-    monkeypatch.setattr(hook, "start_unit", units.append)
+    def record(unit: str, *, timeout: float) -> None:
+        units.append(unit)
+
+    monkeypatch.setattr(hook, "unit_exists", check)
+    monkeypatch.setattr(hook, "start_unit", record)
     # 実行
     code = hook.main()
     # 検証
@@ -409,8 +416,8 @@ def test_unit_exists(
     hook = load_hook("session_start")
     _systemctl(tmp_path, monkeypatch, '[ "$3" = "ok.service" ] && exit 0\nexit 1')
     # 実行
-    found = hook.unit_exists("ok.service")
-    missing = hook.unit_exists("ng.service")
+    found = hook.unit_exists("ok.service", timeout=10)
+    missing = hook.unit_exists("ng.service", timeout=10)
     # 検証
     assert found is True
     assert missing is False
@@ -426,7 +433,7 @@ def test_unit_exists_when_no_systemctl(
     empty.mkdir()
     monkeypatch.setenv("PATH", str(empty))
     # 実行
-    result = hook.unit_exists("dev-docs.service")
+    result = hook.unit_exists("dev-docs.service", timeout=10)
     # 検証
     assert result is False
 
@@ -439,8 +446,10 @@ def test_unit_exists_when_timeout(
     hook = load_hook("session_start")
     _systemctl(tmp_path, monkeypatch, "sleep 1")
     # 実行・検証
-    with pytest.raises(hook.UnitStartError, match="systemctl --user cat"):
-        hook.unit_exists("dev-docs.service")
+    with pytest.raises(hook.UnitStartError, match="systemctl --user cat") as caught:
+        hook.unit_exists("dev-docs.service", timeout=0.1)
+    assert "0.1 秒" in str(caught.value)
+    assert "DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC" in str(caught.value)
 
 
 def test_start_unit(
@@ -452,7 +461,7 @@ def test_start_unit(
     record = tmp_path / "args.txt"
     _systemctl(tmp_path, monkeypatch, f'echo "$@" > "{record}"')
     # 実行
-    hook.start_unit("x.service")
+    hook.start_unit("x.service", timeout=10)
     # 検証
     assert record.read_text(encoding="utf-8").strip() == "--user start --no-block x.service"
 
@@ -466,4 +475,92 @@ def test_start_unit_when_failed(
     _systemctl(tmp_path, monkeypatch, 'echo "Failed to start x.service" >&2\nexit 1')
     # 実行・検証
     with pytest.raises(hook.UnitStartError, match="Failed to start"):
-        hook.start_unit("x.service")
+        hook.start_unit("x.service", timeout=10)
+
+
+@pytest.mark.parametrize(
+    ("listening", "units", "guided"),
+    [
+        pytest.param(True, [], False, id="listening"),
+        pytest.param(False, [("x.service", 10.0)], True, id="unit"),
+    ],
+)
+def test_main_when_timeout_env_invalid(
+    load_hook: Callable[[str], ModuleType],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    listening: bool,
+    units: list[tuple[str, float]],
+    guided: bool,
+) -> None:
+    """範囲の外の環境変数を案内する（正常系）。"""
+    # 準備
+    hook, _ = _down_unit_hook(load_hook, monkeypatch)
+    called: list[tuple[str, float]] = []
+
+    def check(port: int, *, timeout: float) -> bool:
+        return listening
+
+    def record(unit: str, *, timeout: float) -> None:
+        called.append((unit, timeout))
+
+    monkeypatch.setattr(hook, "is_listening", check)
+    monkeypatch.setattr(hook, "unit_exists", _unit_present)
+    monkeypatch.setattr(hook, "start_unit", record)
+    monkeypatch.setenv("DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC", "5")
+    monkeypatch.setenv("DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC", "abc")
+    # 実行
+    hook.main()
+    # 検証
+    context = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    assert "DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC" in context
+    assert "DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC" in context
+    assert context.count("10〜30") == 2
+    assert (hook.RECONNECT_GUIDE in context) is guided
+    assert called == units
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        pytest.param("10", 10, id="minimum"),
+        pytest.param("12.5", 12.5, id="decimal"),
+        pytest.param("30", 30, id="maximum"),
+    ],
+)
+def test_timeout_sec(load_hook: Callable[[str], ModuleType], value: str, expected: float) -> None:
+    """範囲の中の値（正常系）。"""
+    # 準備
+    hook = load_hook("session_start")
+    # 実行
+    result = hook.timeout_sec({"X_SEC": value}, "X_SEC", 20.0)
+    # 検証
+    assert result == (expected, None)
+
+
+@pytest.mark.parametrize("env", [{}, {"X_SEC": ""}])
+def test_timeout_sec_when_unset(
+    load_hook: Callable[[str], ModuleType], env: dict[str, str]
+) -> None:
+    """未設定と空の文字列（正常系）。"""
+    # 準備
+    hook = load_hook("session_start")
+    # 実行
+    result = hook.timeout_sec(env, "X_SEC", 20.0)
+    # 検証
+    assert result == (20.0, None)
+
+
+@pytest.mark.parametrize("value", ["9.9", "30.1", "abc", "nan"])
+def test_timeout_sec_when_invalid(load_hook: Callable[[str], ModuleType], value: str) -> None:
+    """範囲の外と数値でない値（異常系）。"""
+    # 準備
+    hook = load_hook("session_start")
+    # 実行
+    seconds, guide = hook.timeout_sec({"X_SEC": value}, "X_SEC", 20.0)
+    # 検証
+    assert seconds == 20.0
+    assert guide == (
+        "環境変数 X_SEC は、10〜30 の秒数で指定してください。既定の 20 秒で動作しました。"
+    )

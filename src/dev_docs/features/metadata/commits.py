@@ -15,7 +15,11 @@ from dev_docs.features.convert.service import ConvertService
 from dev_docs.features.metadata.metadata import KIND_SPECS, RULE_INDEX_KIND, key_mapping
 from dev_docs.features.view.edit import WHOLE_FILE_PATH, body_item_paths
 from dev_docs.integrations.project_index import models
-from dev_docs.integrations.project_index.client import ProjectIndexClient, problem_errors
+from dev_docs.integrations.project_index.client import (
+    WRITE_TIMEOUT_KEY,
+    ProjectIndexClient,
+    problem_errors,
+)
 from dev_docs.shared.api_model import ApiModel
 from dev_docs.shared.errors import (
     DevDocsError,
@@ -23,6 +27,8 @@ from dev_docs.shared.errors import (
     ProjectIndexResponseError,
     ProjectIndexTimeoutError,
     RefNotFoundError,
+    timeout_reason,
+    timeout_setting_guide,
 )
 from dev_docs.shared.plain_value import PlainDict
 from dev_docs.shared.yaml_io import YamlLoadError, load_yaml
@@ -727,6 +733,16 @@ def to_conflict(
     )
 
 
+def _timeout_message(limit: float, *, dry_run: bool) -> str:
+    """書き込みの API の時間切れの説明を、差分確認とコミットで分けて作る。"""
+    if dry_run:
+        return f"project-index の応答を{timeout_reason(limit, WRITE_TIMEOUT_KEY)}"
+    return (
+        f"project-index の応答を待つ上限の {limit:g} 秒を超えたため、"
+        f"コミットされたかが分かりません。{timeout_setting_guide(WRITE_TIMEOUT_KEY)}"
+    )
+
+
 async def commit_edits(
     client: ProjectIndexClient,
     source_id: str,
@@ -765,9 +781,10 @@ async def commit_edits(
             len(request.edits),
         )
         raise EditsRejectedError(
-            message="project-index の応答を待つ上限を超えたため、コミットされたかが分かりません。",
+            message=_timeout_message(error.limit_sec, dry_run=request.dry_run),
             status_code=HTTP_GATEWAY_TIMEOUT,
-            next_steps=[NEXT_STEP_RELOAD],
+            # 差分確認はコミットしないため、反映されたかの確認を案内しない
+            next_steps=[] if request.dry_run else [NEXT_STEP_RELOAD],
         ) from error
     except ProjectIndexResponseError as error:
         logger.warning("直コミットの応答が契約と違う（%s・%d）", source_id, error.status_code)

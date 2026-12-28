@@ -173,10 +173,17 @@ constraints:
     constraint: '`uv sync` の後に `{clone}/.venv/bin/python -m dev_docs migrate --plan` を実行し、適用する手順があれば要るとする'
     notes: 新しいバージョンのコードで判定するため、動いているプロセスでは判定しない
   - item: コマンドのタイムアウト
-    constraint: '`git pull`・`uv sync`・`migrate --plan` はそれぞれ 300 秒で打ち切り、`UpdateFailedError` にする'
-    notes: 未実測。結合テストで測って見直す
+    constraint: '`git pull`・`uv sync`・`migrate --plan` はそれぞれ 600 秒で打ち切り、`UpdateFailedError` にする。上限は端末の設定の `timeouts.update.command_sec` で変更できる。例外の本文に、上限の秒数と設定のキーを含める'
+    notes: 規約『資源値の決め方』の、長い処理の完了を待つタイムアウトの下限値。2026-12-28 に一時のクローンで、端末の負荷が高い状態（load average 68）で計測した所要時間は、`git pull` が 1.8 秒、依存を全て取得する `uv sync` が 24.3 秒、`migrate --plan` が 14.9 秒で、10 倍しても下限値に収まる
+    decided_by: CFG-155-2#settings[timeouts.update.command_sec]
   - item: 作業ツリーの変更
     constraint: クローンに commit していない変更があって `git pull --ff-only` が失敗したときも、変更に触らず `UpdateFailedError` を返却する
+  - item: クライアントの待ち
+    constraint: プラグインの `.mcp.json` の管理の MCP の行に、`timeout` を 2,400,000 ミリ秒（40 分）で記載する
+    notes: 3 つのコマンドが、どれも設定の範囲の上限の 780 秒である場合の合計 2,340 秒に、余裕の 60 秒を加えた値。指定が無い場合、Claude Code は 60 秒で打ち切る（[公式ドキュメント](https://code.claude.com/docs/en/mcp)）。対話セッションでは、120 秒を超えた呼び出しがバックグラウンドへ移り、完了後に結果が届く（[project-index の PoC](https://github.com/shuhei1101/project-index/pull/461)）
+  - item: 実行中の停止
+    constraint: コマンドの実行中にサーバーを外部から停止した場合は、停止の待ちの上限で打ち切る
+    notes: '`update` は冪等のため、起動した後に再実行する'
 test_file: tests/integration/server/test_update.py
 tags:
   - name: topic:更新

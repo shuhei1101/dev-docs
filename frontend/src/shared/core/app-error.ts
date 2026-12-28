@@ -56,3 +56,13 @@ export class NotFoundError extends AppError {}
 export class VersionConflictError extends AppError {}
 /** 429 */
 export class RateLimitError extends AppError {}
+/** 応答を受け取れなかった（時間切れ・通信の失敗）。`message` は画面に出す理由 */
+export class NoResponseError extends AppError {
+  constructor(message: string) {
+    super(message, 0);
+  }
+}
+
+/** 例外から、画面に出す理由の文を取り出す */
+export const reasonOf = (error: unknown): string =>
+  error instanceof AppError ? (error.problem?.detail ?? error.message) : String(error);

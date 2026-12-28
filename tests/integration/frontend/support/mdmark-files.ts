@@ -80,6 +80,13 @@ export const expectLoadFailedAlert = async (alert: Locator, title: string, file:
   await expect(alert.getByRole("button", { name: "再読み込み" })).toBeVisible();
 };
 
+/** 読み込みを待つ上限を超えた失敗の警告に、上限の秒数と設定のキーを含む原因があることを確かめる */
+export const expectLoadTimedOut = async (alert: Locator, file: MdmarkFile, limitSec: number) => {
+  await expect(alert).toContainText(
+    `原因: mdmark のファイルを読み込めませんでした: ${MDMARK_FILES[file]}（待つ上限の ${String(limitSec)} 秒を超えました。上限は、端末の設定の timeouts.screen.mdmark_sec で変更できます）`,
+  );
+};
+
 /** 印刷のメディアで、読み込みの失敗の警告の見出し・説明・原因が見え、再読み込みのボタンが見えないことを確かめる */
 export const expectLoadFailedPrinted = async (alert: Locator, title: string) => {
   await expect(alert.getByText(title)).toBeVisible();

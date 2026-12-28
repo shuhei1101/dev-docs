@@ -24,11 +24,11 @@ constants:
     summary: 設定の配置先の親から端末の設定までの相対パス
     value: '"dev-docs/settings.yaml"'
   - name: CONNECT_TIMEOUT_SEC
-    title: 接続の打ち切り
+    title: 接続の打ち切りの既定値
     container: hooks/session_start.py
     usecase: 起動
-    summary: ポートへの TCP 接続を打ち切る秒数
-    value: '0.5'
+    summary: '`CONNECT_TIMEOUT_ENV` が無いか範囲の外の場合に、ポートへの TCP 接続を打ち切る秒数（導出はインターフェース定義の制約）'
+    value: '10.0'
   - name: RECONNECT_GUIDE
     title: 再接続の案内
     container: hooks/session_start.py
@@ -48,11 +48,35 @@ constants:
     summary: '`DEV_DOCS_UNIT` が無いときの unit の名前'
     value: '"dev-docs.service"'
   - name: SYSTEMCTL_TIMEOUT_SEC
-    title: systemctl の打ち切り
+    title: systemctl の打ち切りの既定値
     container: hooks/session_start.py
     usecase: 起動
-    summary: '`systemctl --user` の呼び出しを打ち切る秒数（導出はインターフェース定義の制約）'
-    value: '0.1'
+    summary: '`SYSTEMCTL_TIMEOUT_ENV` が無いか範囲の外の場合に、`systemctl --user` の呼び出しを打ち切る秒数（導出はインターフェース定義の制約）'
+    value: '10.0'
+  - name: CONNECT_TIMEOUT_ENV
+    title: 接続の打ち切りの環境変数
+    container: hooks/session_start.py
+    usecase: 起動
+    summary: ポートへの TCP 接続を打ち切る秒数を持つ環境変数
+    value: '"DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC"'
+  - name: SYSTEMCTL_TIMEOUT_ENV
+    title: systemctl の打ち切りの環境変数
+    container: hooks/session_start.py
+    usecase: 起動
+    summary: '`systemctl --user` の呼び出しを打ち切る秒数を持つ環境変数'
+    value: '"DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC"'
+  - name: TIMEOUT_MIN_SEC
+    title: 制限時間の下限
+    container: hooks/session_start.py
+    usecase: 起動
+    summary: 2 つの環境変数が受け付ける最小の秒数
+    value: '10'
+  - name: TIMEOUT_MAX_SEC
+    title: 制限時間の上限
+    container: hooks/session_start.py
+    usecase: 起動
+    summary: 2 つの環境変数が受け付ける最大の秒数。`hooks.json` の `timeout` は、3 つの待ちがこの値の場合も収まる
+    value: '30'
 functions:
   - name: main
     title: フックのエントリーポイント
@@ -70,13 +94,14 @@ functions:
     process: |-
       1. stdin を JSON として読み込む。ポートは `DEV_DOCS_PORT`（無ければ `DEFAULT_PORT`）
          - JSON として読み込めない場合と、読み込んだ値が辞書でない場合、何も出さず 0 を返却する
-      2. ポートにつながるか確認する（待ち受けの確認）。つながる場合、`source` によらず文を作らない
-      3. つながらない場合、unit の名前を決め（unit の名前）、名前があり unit があれば（unit の有無）unit を起動し（unit の起動）、`RECONNECT_GUIDE` を `additionalContext` にする
+      2. `CONNECT_TIMEOUT_ENV`・`SYSTEMCTL_TIMEOUT_ENV` から制限時間を決める（制限時間の読み取り）。範囲の外の環境変数の案内は、以降の結果によらず `additionalContext` に入れる
+      3. ポートにつながるか確認する（待ち受けの確認）。つながる場合、`source` によらず、制限時間の案内のほかに文を作らない
+      4. つながらない場合、unit の名前を決め（unit の名前）、名前があり unit があれば（unit の有無）unit を起動し（unit の起動）、`RECONNECT_GUIDE` を `additionalContext` にする
          - `UnitStartError` の場合、`dev-docs の unit {unit} を起動できませんでした（{理由}）。systemctl --user status {unit} で状態を確認してください。` を `additionalContext` にし、切り離して起動しない
-      4. unit の名前が無いか unit が無い場合、端末の設定（端末の設定のパス）からクローンを読み込み（クローンの読み取り）、サーバーを起動し（サーバーの起動）、`RECONNECT_GUIDE` を `additionalContext` にする
+      5. unit の名前が無いか unit が無い場合、端末の設定（端末の設定のパス）からクローンを読み込み（クローンの読み取り）、サーバーを起動し（サーバーの起動）、`RECONNECT_GUIDE` を `additionalContext` にする
          - 端末の設定・`clone`・`{clone}/.venv/bin/python` のどれかが無い場合、`dev-docs を起動できませんでした（{無いもののパス}）。/dev-docs:global-setup で端末の設定を作ってください。` を `additionalContext` にする
          - 起動が `OSError` の場合、理由を添えて同じ文を `additionalContext` にする
-      5. 文を作った場合だけ `{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ...}}` を標準出力に出す。予期しない例外も含め 0 を返却する
+      6. 文を作った場合だけ、改行でつないで `{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ...}}` を標準出力に出す。予期しない例外も含め 0 を返却する
     unit_tests:
       - name: test_main_when_listening
         case: 正常
@@ -128,6 +153,12 @@ functions:
         mock: 待ち受けの確認（`False`）・unit の有無（`UnitStartError`）・unit の起動とサーバーの起動（呼ばれないことを確認する）
         expected: 0 を返却し、`additionalContext` に `x.service`。unit の起動もサーバーの起動も呼ばない
         exception: unit を起動できない
+      - name: test_main_when_timeout_env_invalid
+        case: 正常
+        summary: 範囲の外の環境変数を案内する
+        condition: 2 つの環境変数が `5` と `abc`。つながる場合と、unit を起動する場合
+        mock: 待ち受けの確認（`True` と `False`）・unit の有無（`True`）・unit の起動（受け取った引数を記録する）
+        expected: どちらも `additionalContext` に 2 つの環境変数の名前と範囲がある。後者のみに `RECONNECT_GUIDE` があり、`timeout` は既定値
   - name: is_listening
     title: 待ち受けの確認
     container: hooks/session_start.py
@@ -144,11 +175,17 @@ functions:
         required: true
         passing: positional
         description: サーバーのポート
+      - name: timeout
+        title: 打ち切りの秒数
+        type: float
+        required: true
+        passing: keyword
+        description: 接続を待つ上限
     returns:
       type: bool
       description: つながれば `True`
     process: |-
-      1. `socket.create_connection(("127.0.0.1", port), timeout=CONNECT_TIMEOUT_SEC)` でつなぎ、すぐに閉じて `True` を返却する
+      1. `socket.create_connection(("127.0.0.1", port), timeout=timeout)` でつなぎ、すぐに閉じて `True` を返却する
          - `OSError` の場合、`False` を返却する
     unit_tests:
       - name: test_is_listening
@@ -334,13 +371,19 @@ functions:
         required: true
         passing: positional
         description: unit の名前
+      - name: timeout
+        title: 打ち切りの秒数
+        type: float
+        required: true
+        passing: keyword
+        description: '`systemctl` の終了を待つ上限'
     returns:
       type: bool
       description: 終了コード 0 なら `True`
     process: |-
-      1. `subprocess.run(["systemctl", "--user", "cat", unit], stdin/stdout/stderr=DEVNULL, timeout=SYSTEMCTL_TIMEOUT_SEC)` を呼ぶ
+      1. `subprocess.run(["systemctl", "--user", "cat", unit], stdin/stdout/stderr=DEVNULL, timeout=timeout)` を呼ぶ
          - `FileNotFoundError`（`systemctl` が無い）の場合、`False` を返却する
-         - `subprocess.TimeoutExpired` の場合、`UnitStartError("systemctl --user cat が {秒} 秒で終わらなかった")` を送出する
+         - `subprocess.TimeoutExpired` の場合、`UnitStartError("systemctl --user cat が、待つ上限の {timeout:g} 秒で終わりませんでした。上限は、環境変数 {SYSTEMCTL_TIMEOUT_ENV} で変更できます")` を送出する
       2. 終了コードが 0 なら `True`、それ以外は `False` を返却する
     exceptions:
       - name: UnitStartError
@@ -362,9 +405,9 @@ functions:
       - name: test_unit_exists_when_timeout
         case: 異常
         summary: 打ち切られる
-        condition: '`PATH` の先頭に、1 秒待って終わる `systemctl` を配置する'
+        condition: '`PATH` の先頭に、1 秒待って終わる `systemctl` を配置し、`timeout` に 0.1 を指定する'
         mock: '`systemctl`（スクリプト）'
-        expected: '`UnitStartError`'
+        expected: '`UnitStartError` で、本文に `0.1 秒` と `DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC` がある'
         exception: 打ち切られた
   - name: start_unit
     title: unit の起動
@@ -383,12 +426,19 @@ functions:
         required: true
         passing: positional
         description: unit の名前
+      - name: timeout
+        title: 打ち切りの秒数
+        type: float
+        required: true
+        passing: keyword
+        description: '`systemctl` の終了を待つ上限'
     returns:
       type: None
       description: なし
     process: |-
-      1. `subprocess.run(["systemctl", "--user", "start", "--no-block", unit], stdin=DEVNULL, stdout=DEVNULL, stderr=PIPE, text=True, timeout=SYSTEMCTL_TIMEOUT_SEC)` を呼ぶ
-         - `subprocess.TimeoutExpired`・`OSError` の場合、理由を本文にした `UnitStartError` を送出する
+      1. `subprocess.run(["systemctl", "--user", "start", "--no-block", unit], stdin=DEVNULL, stdout=DEVNULL, stderr=PIPE, text=True, timeout=timeout)` を呼ぶ
+         - `subprocess.TimeoutExpired` の場合、unit の有無と同じ書式（`cat` を `start` にする）の `UnitStartError` を送出する
+         - `OSError` の場合、理由を本文にした `UnitStartError` を送出する
       2. 終了コードが 0 以外なら、標準エラーの前後の空白を除いた文（空なら終了コード）を本文にした `UnitStartError` を送出する
     exceptions:
       - name: UnitStartError
@@ -408,6 +458,60 @@ functions:
         mock: '`systemctl`（スクリプト）'
         expected: 本文に `Failed to start` を持つ `UnitStartError`
         exception: 0 以外で終わる
+  - name: timeout_sec
+    title: 制限時間の読み取り
+    container: hooks/session_start.py
+    usecase: 起動
+    role: 解決
+    summary: 環境変数から制限時間を決め、範囲の外なら既定値と案内の文を返却する
+    kind: 関数
+    scope: public
+    is_async: false
+    args:
+      - name: env
+        title: 環境変数
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: '`os.environ`'
+      - name: name
+        title: 環境変数の名前
+        type: str
+        required: true
+        passing: positional
+        description: '`CONNECT_TIMEOUT_ENV` か `SYSTEMCTL_TIMEOUT_ENV`'
+      - name: default
+        title: 既定値
+        type: float
+        required: true
+        passing: positional
+        description: '`CONNECT_TIMEOUT_SEC` か `SYSTEMCTL_TIMEOUT_SEC`'
+    returns:
+      type: tuple[float, str | None]
+      description: 使用する秒数と、範囲の外の場合の案内の文
+    process: |-
+      1. 値が無いか空の文字列なら、`default` と `None` を返却する
+      2. 値を数値にし、`TIMEOUT_MIN_SEC` 以上 `TIMEOUT_MAX_SEC` 以下なら、その値と `None` を返却する
+      3. 数値にできないか範囲の外なら、`default` と、`環境変数 {name} は、{下限}〜{上限} の秒数で指定してください。既定の {default:g} 秒で動作しました。` を返却する
+    unit_tests:
+      - name: test_timeout_sec
+        case: 正常
+        summary: 範囲の中の値
+        condition: '`"10"`・`"12.5"`・`"30"`'
+        mock: なし
+        expected: それぞれの秒数と `None`
+      - name: test_timeout_sec_when_unset
+        case: 正常
+        summary: 未設定と空の文字列
+        condition: 環境変数が無い場合と `""`
+        mock: なし
+        expected: 既定値と `None`
+      - name: test_timeout_sec_when_invalid
+        case: 異常
+        summary: 範囲の外と数値でない値
+        condition: '`"9.9"`・`"30.1"`・`"abc"`・`"nan"`'
+        mock: なし
+        expected: 既定値と、環境変数の名前・10〜30・既定値を持つ文
 refs:
   - to: IF-155-1
     type: requires

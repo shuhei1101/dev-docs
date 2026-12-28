@@ -135,3 +135,21 @@ test("test_source_delete_dialog_when_closed", async () => {
 
   await waitFor(() => expect(screen.getByRole("button", { name: "外部のボタン" })).toHaveFocus());
 });
+
+// 応答が無い（異常系）
+test("test_source_delete_dialog_when_no_response", async () => {
+  // 準備
+  vi.mocked(toast.error).mockClear();
+  server.use(http.put("/_api/settings/sources", () => HttpResponse.error()));
+  const onOpenChange = renderDialog();
+
+  // 実行
+  await userEvent.click(screen.getByRole("button", { name: "削除" }));
+
+  // 検証
+  await waitFor(() => {
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/^端末の設定が保存されたかを確認できませんでした。/));
+  });
+  expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+});

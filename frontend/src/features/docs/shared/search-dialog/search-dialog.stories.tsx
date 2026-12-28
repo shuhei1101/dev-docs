@@ -340,7 +340,7 @@ export const AllSourcesSearchFailed: Story = {
                 title: "Service Unavailable",
                 status: 503,
                 detail:
-                  "project-index（http://127.0.0.1:8786）に接続できませんでした。応答がありませんでした（45 秒）",
+                  "project-index（http://127.0.0.1:8786）から応答がありませんでした。待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.project_index.read_sec で変更できます。",
                 nextSteps: [],
               },
               {

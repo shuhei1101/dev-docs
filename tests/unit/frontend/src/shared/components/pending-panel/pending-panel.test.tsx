@@ -386,3 +386,55 @@ test("test_commit_confirm_when_unmounted", async () => {
 
   await waitForClosed(DISCARD_TITLE);
 });
+
+const NO_RESPONSE = "サーバーから応答がありませんでした";
+const COMMIT_UNKNOWN = /コミットされたかが分かりません。/;
+
+// 応答が無い場合の説明を操作ごとに分ける（異常系）
+test.each([
+  [
+    "差分確認",
+    async () => {
+      await userEvent.click(screen.getByRole("button", { name: "差分確認" }));
+    },
+    0,
+  ],
+  ["コミット", () => commitWith(), 1],
+])("test_pending_panel_when_no_response: %s", async (_name, send, unknown) => {
+  // 準備
+  server.use(http.post("/_api/sources/sample/commits", () => HttpResponse.error()));
+  renderPanel();
+
+  // 実行
+  await send();
+
+  // 検証
+  expect(await screen.findByText(NO_RESPONSE)).toBeInTheDocument();
+  expect(screen.getByText(/サーバーとの通信に失敗しました。/)).toBeInTheDocument();
+  expect(screen.getByText("編集中の変更はそのままです。")).toBeInTheDocument();
+  expect(screen.queryAllByText(COMMIT_UNKNOWN)).toHaveLength(unknown);
+});
+
+// 最新の内容で続ける操作の応答が無い（異常系）
+test("test_pending_panel_when_restart_no_response", async () => {
+  // 準備
+  server.use(
+    http.post("/_api/sources/sample/commits", () =>
+      HttpResponse.json(problem(409, { title: "BaseCommitUnusableError", detail: "not_ancestor" }), {
+        status: 409,
+        headers: PROBLEM_HEADERS,
+      }),
+    ),
+    http.get("/_api/sources/sample/metadata", () => HttpResponse.error()),
+  );
+  renderPanel();
+  await commitWith();
+
+  // 実行
+  await userEvent.click(await screen.findByRole("button", { name: "最新の内容で続ける" }));
+
+  // 検証
+  expect(await screen.findByText(NO_RESPONSE)).toBeInTheDocument();
+  expect(screen.queryByText(COMMIT_UNKNOWN)).toBeNull();
+  expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
+});

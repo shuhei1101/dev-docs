@@ -189,11 +189,14 @@ scenarios:
         SK->>SD: クローンの dev-docs serve を起動する unit を書き、有効にして起動する
         SD->>DD: dev-docs serve を起動する
         SK->>DD: /_admin/mcp につながり、画面の API で project-index の配信元の一覧が取れることを確かめる
+        SK->>DD: status から停止の待ちの上限を取得する
+        SK->>SD: unit の停止の上限を、停止の待ちより長くする
         SK-->>U: 作ったもの（unit を含む）・つながった結果を出す
       ```
     expected:
       - unit のファイルが、クローンの `.venv` の `python -m dev_docs serve` を起動し、端末の設定のパスを `DEV_DOCS_CONFIG` に指定し、ポートの使用中の終了コードでは再起動しない
       - unit が有効で active になり、`127.0.0.1:8781` を待ち受ける dev-docs のプロセスが 1 つだけで、その pid が unit の `MainPID` と同じ
+      - '`systemctl --user show` の `TimeoutStopUSec` が、`status` の停止の待ちの上限に 60 秒を加えた値'
       - スキルの最後の応答に、作った unit の名前とファイルのパスがある
       - 同じ名前の unit が既にあるときは、書き換える前の unit のバックアップがある
     test: test_normal_when_systemd_user_available

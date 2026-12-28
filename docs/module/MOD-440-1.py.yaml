@@ -75,7 +75,7 @@ functions:
       type: ImageFile
       description: ファイルの中身と応答のヘッダー
     process: |-
-      0. 手順 1〜3 を `asyncio.timeout(DOCUMENT_FETCH_TIMEOUT_SEC)` の中で行い、超えたら文書の取得と同じ `ProjectIndexUnreachableError`（`kind` が `timeout`）を送出する
+      0. 手順 1〜3 を [文書の取得の打ち切り](id:MOD-548-1#functions[fetch_deadline]) の中で行う
       1. `path` を `/` で分けたセグメントに `..`・`.`・空があれば、問い合わせずに `DocumentNotFoundError`（`missing` が `[path]`）を送出する
       2. `ref` が文書の一覧の保持の commit の形式（`document_lists.COMMIT_PATTERN`、7〜40 桁の 16 進数）に該当すれば、project-indexの呼び出し.ファイルの中身の取得とリビジョンの一覧の取得（`commits=0`）を同時に呼ぶ。それ以外はファイルの中身の取得のみを呼ぶ
       3. `cache_control` は、`ref` が commit の形式に該当し、リビジョンの一覧の `git` が `True` で、`ref` がその一覧のブランチ・タグの名前に無ければ `IMMUTABLE_CACHE`、それ以外は `no-cache` にする
@@ -107,7 +107,7 @@ functions:
       - name: test_get_file_when_total_timeout
         case: 異常
         summary: 制限時間を超える
-        condition: ファイルの中身の取得が応答しない、`DOCUMENT_FETCH_TIMEOUT_SEC` を短く差し替える
+        condition: ファイルの中身の取得が応答しない、端末の設定の `timeouts.document.fetch_sec` を 0.1 秒にする
         mock: project-indexの呼び出しを差し替える
         expected: '`ProjectIndexUnreachableError`（`kind` が `timeout`）を送出する'
       - name: test_get_file_when_short_commit

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import html
-from collections.abc import Sequence
+import json
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
@@ -11,6 +12,7 @@ from fastapi.responses import FileResponse, HTMLResponse, Response
 from starlette.routing import BaseRoute, Match
 from starlette.types import Scope
 
+from dev_docs.features.settings.types import ScreenTimeouts
 from dev_docs.shared.errors import ScreenBuildMissingError
 
 SCREEN_DIST_DIR = Path(__file__).parent.parent / "screen"
@@ -20,9 +22,13 @@ IMMUTABLE_CACHE = "public, max-age=31536000, immutable"
 NO_CACHE = "no-cache"
 ASSETS_PREFIX = "assets/"
 MDMARK_VERSION_META = "mdmark-version"
+# 画面の制限時間（秒）の JSON を入れる meta の名前
+TIMEOUTS_META = "dev-docs-timeouts"
 
 
-def build_screen_router(dist_dir: Path, *, mdmark_version: str) -> APIRouter:
+def build_screen_router(
+    dist_dir: Path, *, mdmark_version: str, timeouts: ScreenTimeouts
+) -> APIRouter:
     """画面のビルド（`index.html` と `assets/`）を返却するルーターを作る。"""
     router = APIRouter()
 
@@ -46,7 +52,15 @@ def build_screen_router(dist_dir: Path, *, mdmark_version: str) -> APIRouter:
                 ],
             )
         return HTMLResponse(
-            _with_mdmark_version(index.read_text(encoding="utf-8"), mdmark_version),
+            _with_metas(
+                index.read_text(encoding="utf-8"),
+                {
+                    MDMARK_VERSION_META: mdmark_version,
+                    TIMEOUTS_META: json.dumps(
+                        {"apiSec": timeouts.api_sec, "mdmarkSec": timeouts.mdmark_sec}
+                    ),
+                },
+            ),
             headers={"Cache-Control": NO_CACHE},
         )
 
@@ -82,7 +96,9 @@ def _allowed_methods(routes: Sequence[BaseRoute], scope: Scope, own: APIRouter) 
     return list(dict.fromkeys(allowed))
 
 
-def _with_mdmark_version(index_html: str, mdmark_version: str) -> str:
-    """`index.html` の最初の `<head>` の直後に、mdmark のバージョンの meta を入れる。"""
-    meta = f'<meta name="{MDMARK_VERSION_META}" content="{html.escape(mdmark_version)}">'
-    return index_html.replace("<head>", f"<head>{meta}", 1)
+def _with_metas(index_html: str, metas: Mapping[str, str]) -> str:
+    """`index.html` の最初の `<head>` の直後に、名前ごとの値の meta を入れる。"""
+    tags = "".join(
+        f'<meta name="{name}" content="{html.escape(content)}">' for name, content in metas.items()
+    )
+    return index_html.replace("<head>", f"<head>{tags}", 1)

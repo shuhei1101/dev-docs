@@ -8,11 +8,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import cast
 
-import pytest
-
 from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_mapping, as_sequence
 
 from .conftest import (
+    COMMAND_WAIT_SEC,
     SAME_ORIGIN,
     DirectSource,
     IndexSource,
@@ -34,7 +33,12 @@ MESSAGE = "用語とタグを修正する"
 def _git(cwd: Path, *args: str) -> str:
     """git を実行して標準出力を返却する。"""
     return subprocess.run(
-        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True
+        ["git", *args],
+        cwd=cwd,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=COMMAND_WAIT_SEC,
     ).stdout.strip()
 
 
@@ -439,18 +443,13 @@ def test_error_when_remote_unreachable(
 
 
 def test_error_when_write_timed_out(
-    mock_index: MockIndex,
-    make_server: Callable[..., ServerEnv],
-    monkeypatch: pytest.MonkeyPatch,
+    mock_index: MockIndex, make_server: Callable[..., ServerEnv]
 ) -> None:
-    """書き込みの API が待ちの上限までに応答しないときは 504 を返却する（異常系）。"""
+    """待ちの上限で打ち切り、コミットの要求では、コミットされたかが分からないことを返却する（異常系）。"""
     # 準備
     mock_index.serve("sample", IndexSource())
     mock_index.path_delays["/sources/sample/commits"] = 3.0
-    monkeypatch.setattr(
-        "dev_docs.integrations.project_index.client.PROJECT_INDEX_WRITE_TIMEOUT_SEC", 1.0
-    )
-    env = make_server(mock_index)
+    env = make_server(mock_index, timeouts={"project_index": {"write_sec": 1}})
     edit = {
         "key": "tags:n1:update",
         "kind": "tags",
@@ -475,21 +474,30 @@ def test_error_when_write_timed_out(
                 "itemVersions": {"tags": "t1"},
             },
         )
-    ]
+    ] * 2
+    body = {"edits": [edit], "message": MESSAGE, "baseCommit": "0a1b2c3"}
+    # 実行（1 回目はコミット、2 回目は差分確認）
     started = time.monotonic()
-    # 実行
-    response = env.client.post(
-        URL,
-        json={"edits": [edit], "message": MESSAGE, "baseCommit": "0a1b2c3"},
-        headers=SAME_ORIGIN,
-    )
+    commit = env.client.post(URL, json=body, headers=SAME_ORIGIN)
+    commit_elapsed = time.monotonic() - started
+    started = time.monotonic()
+    dry_run = env.client.post(URL, json={**body, "dryRun": True}, headers=SAME_ORIGIN)
+    dry_run_elapsed = time.monotonic() - started
     # 検証
-    elapsed = time.monotonic() - started
-    data = response.json()
-    assert response.status_code == 504, data
-    assert "コミットされたか" in data["detail"]
-    assert any("再読み込み" in step for step in data["nextSteps"])
-    assert elapsed < 2.0
+    committed = as_mapping(commit.json())
+    checked = as_mapping(dry_run.json())
+    assert commit.status_code == 504, committed
+    assert "コミットされたか" in str(committed["detail"])
+    assert "上限の 1 秒" in str(committed["detail"])
+    assert "timeouts.project_index.write_sec" in str(committed["detail"])
+    assert any("再読み込み" in step for step in map(str, as_sequence(committed["nextSteps"])))
+    assert commit_elapsed < 2.0
+    assert dry_run.status_code == 504, checked
+    assert "上限の 1 秒" in str(checked["detail"])
+    assert "timeouts.project_index.write_sec" in str(checked["detail"])
+    assert "コミットされたか" not in str(checked["detail"])
+    assert checked.get("nextSteps", []) == []
+    assert dry_run_elapsed < 2.0
 
 
 def test_normal_when_tags_mapped(

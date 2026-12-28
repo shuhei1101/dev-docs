@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
 import { ErrorFallback } from "@/app/error-fallback";
-import { AppError } from "@/shared/core/app-error";
+import { AppError, NoResponseError } from "@/shared/core/app-error";
 import { logger } from "@/shared/lib/logger";
 import { renderWithTheme } from "@tests/helpers/render";
 
@@ -53,4 +53,19 @@ test("test_error_fallback_when_project_index_failed", () => {
   expect(vi.mocked(logger.error).mock.calls[0]?.[0]).toBe(
     "project_index_unreachable",
   );
+});
+
+// サーバーから応答が無い理由を出す（正常系）
+test("test_error_fallback_when_no_response", () => {
+  // 実行
+  const view = renderWithTheme(<ErrorFallback error={new NoResponseError("x")} reset={() => {}} />);
+
+  // 検証
+  expect(screen.getByText("画面を表示できませんでした。")).toBeInTheDocument();
+  expect(screen.getByText("x")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "再読み込み" })).toBeInTheDocument();
+  view.unmount();
+
+  renderWithTheme(<ErrorFallback error={new Error("y")} reset={() => {}} />);
+  expect(screen.queryByText(/y/)).toBeNull();
 });

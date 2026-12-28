@@ -22,8 +22,11 @@ from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_
 from dev_docs.shared.yaml_io import load_yaml
 
 from .conftest import (
+    COMMAND_WAIT_SEC,
+    DOWNLOAD_WAIT_SEC,
     GUIDE_BODY,
     REPO_ROOT,
+    THREAD_WAIT_SEC,
     IndexSource,
     MockIndex,
     RealIndex,
@@ -1510,6 +1513,7 @@ def test_normal_when_diagrams_checked(
         ],
         input=markdown,
         capture_output=True,
+        timeout=DOWNLOAD_WAIT_SEC,
         text=True,
         cwd=REPO_ROOT,
         check=False,
@@ -1699,16 +1703,14 @@ def test_error_when_project_index_unreachable(
 
 
 def test_error_when_project_index_timed_out(
-    mock_index: MockIndex,
-    make_server: Callable[..., ServerEnv],
-    monkeypatch: pytest.MonkeyPatch,
+    mock_index: MockIndex, make_server: Callable[..., ServerEnv]
 ) -> None:
     """project-index が文書の取得の制限時間を過ぎても応答しなければ打ち切って 503 を返却する（異常系）。"""
     # 準備（問い合わせごとの制限時間は、文書の取得の制限時間より長くする）
-    monkeypatch.setattr("dev_docs.main.PROJECT_INDEX_TIMEOUT_SEC", 10)
-    monkeypatch.setattr("dev_docs.features.view.document.DOCUMENT_FETCH_TIMEOUT_SEC", 1)
     mock_index.serve("sample", IndexSource(docs={None: _sample()}))
-    env = make_server(mock_index)
+    env = make_server(
+        mock_index, timeouts={"project_index": {"read_sec": 10}, "document": {"fetch_sec": 1}}
+    )
     mock_index.delay_sec = 3
     started = time.monotonic()
     # 実行
@@ -1720,7 +1722,8 @@ def test_error_when_project_index_timed_out(
     problem = response.json()["projectIndex"]
     assert problem["kind"] == "timeout"
     assert problem["address"] == mock_index.address
-    assert "1 秒以内に応答がありませんでした" in problem["reason"]
+    assert "待つ上限の 1 秒を超えました" in problem["reason"]
+    assert "timeouts.document.fetch_sec" in problem["reason"]
     assert elapsed < 2.5
 
 
@@ -1849,18 +1852,15 @@ def _send_together(env: ServerEnv, paths: list[str]) -> list[_Response]:
     for thread in threads:
         thread.start()
     for thread in threads:
-        thread.join(timeout=30)
+        thread.join(timeout=THREAD_WAIT_SEC)
     return [responses[n] for n in range(len(paths))]
 
 
 def test_normal_when_document_list_shared(
-    mock_index: MockIndex,
-    make_server: Callable[..., ServerEnv],
-    monkeypatch: pytest.MonkeyPatch,
+    mock_index: MockIndex, make_server: Callable[..., ServerEnv]
 ) -> None:
     """同じ組の文書の一覧を取得している間に届いた取得は、その問い合わせの結果を共有する（正常系）。"""
     # 準備（文書の一覧の問い合わせだけ 1 秒待つ偽物）
-    monkeypatch.setattr("dev_docs.main.PROJECT_INDEX_TIMEOUT_SEC", 10)
     mock_index.serve("sample", _cached_source())
     mock_index.path_delays["/sources/sample/docs"] = 1
     paths = [
@@ -1901,8 +1901,8 @@ def test_normal_when_document_list_shared(
 
 
 def _wait_for_list(mock: MockIndex) -> None:
-    """偽物が文書の一覧の要求を受け付けるまで待つ（5 秒で打ち切る）。"""
-    deadline = time.monotonic() + 5
+    """偽物が文書の一覧の要求を受け付けるまで待つ（10 秒で打ち切る）。"""
+    deadline = time.monotonic() + 10
     while not _list_refs(mock) and time.monotonic() < deadline:
         time.sleep(0.05)
 
@@ -2168,13 +2168,24 @@ def test_normal_when_not_editable(
         extra_files=files,
     )
     old = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=source.develop, check=True, capture_output=True, text=True
+        ["git", "rev-parse", "HEAD"],
+        cwd=source.develop,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=COMMAND_WAIT_SEC,
     ).stdout.strip()
     (source.develop / "notes" / "n1.yaml").write_text(
         json.dumps(note_value("n1", summary="修正後の概要"), ensure_ascii=False), encoding="utf-8"
     )
     for args in (["commit", "-qam", "概要"], ["push", "-q"]):
-        subprocess.run(["git", *args], cwd=source.develop, check=True, capture_output=True)
+        subprocess.run(
+            ["git", *args],
+            cwd=source.develop,
+            check=True,
+            capture_output=True,
+            timeout=COMMAND_WAIT_SEC,
+        )
     # SQLite の表は配信元のフォルダのファイルを読み込む
     _sqlite_log(source.repo / "logs.db")
     env = make_server(write_index)

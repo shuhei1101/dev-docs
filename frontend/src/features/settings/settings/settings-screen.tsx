@@ -10,6 +10,7 @@ import { SourceSkeleton } from "@/features/settings/settings/components/source-s
 import { SourceTable } from "@/features/settings/settings/components/source-table";
 import type { SettingsSourceRow } from "@/shared/api/generated/model";
 import { useSettingsGetSettingsSources } from "@/shared/api/generated/settings/settings";
+import { FetchFailedAlert } from "@/shared/components/fetch-failed-alert";
 import {
   ProjectIndexUnreachableAlert,
   toProjectIndexUnreachable,
@@ -24,7 +25,8 @@ import { useColorSchemeToggle } from "@/shared/hooks/use-color-scheme-toggle";
 import { usePreferencesStore } from "@/shared/stores/preferences";
 
 const LOADING_DELAY_MS = 1000;
-const UNREACHABLE_TITLE_ID = "project-index-unreachable-title";
+/** 配信元の一覧を取得できなかったことの警告の見出しの id */
+const FETCH_FAILED_TITLE_ID = "sources-fetch-failed-title";
 
 type Dialog =
   | { kind: "edit"; index: number | null }
@@ -95,11 +97,30 @@ const SourceDialogs = ({
   );
 };
 
+type SourcesFailedProps = { error: unknown; onReload: () => void };
+
+/** 配信元の一覧を取得できなかったことの警告。project-index から受け取れないときは接続先も出す */
+const SourcesFailed = ({ error, onReload }: SourcesFailedProps) => {
+  const unreachable = toProjectIndexUnreachable(error);
+  if (unreachable !== null) {
+    return (
+      <ProjectIndexUnreachableAlert {...unreachable} titleId={FETCH_FAILED_TITLE_ID} onReload={onReload} />
+    );
+  }
+  return (
+    <FetchFailedAlert
+      title="配信元の一覧を取得できませんでした"
+      titleId={FETCH_FAILED_TITLE_ID}
+      error={error}
+      onReload={onReload}
+    />
+  );
+};
+
 /** 設定画面。端末の設定の配信元を状態とともに並べ、追加・編集・削除をダイアログで行う */
 export const SettingsScreen = () => {
   const query = useSettingsGetSettingsSources();
   const sources = query.data?.sources;
-  const unreachable = toProjectIndexUnreachable(query.error);
   const loading = useDelayedFlag(query.isPending, LOADING_DELAY_MS);
   const router = useRouter();
   const lastDoc = useLastDocStore((state) => state.href);
@@ -160,21 +181,16 @@ export const SettingsScreen = () => {
               <Button
                 variant="filled"
                 leftSection={<Plus size={16} />}
-                disabled={unreachable !== null}
-                aria-describedby={unreachable ? UNREACHABLE_TITLE_ID : undefined}
+                // 一覧が無いまま保存すると既存の配信元が失われるため、取得できている間だけ追加できる
+                disabled={!query.isSuccess}
+                aria-describedby={query.isError ? FETCH_FAILED_TITLE_ID : undefined}
                 onClick={() => setDialog({ kind: "edit", index: null })}
               >
                 配信元を追加
               </Button>
             </Group>
-            {unreachable ? (
-              <ProjectIndexUnreachableAlert
-                address={unreachable.address}
-                reason={unreachable.reason}
-                kind={unreachable.kind}
-                titleId={UNREACHABLE_TITLE_ID}
-                onReload={() => void query.refetch()}
-              />
+            {query.isError ? (
+              <SourcesFailed error={query.error} onReload={() => void query.refetch()} />
             ) : (
               <SourceList sources={sources} loading={loading} onEdit={handleEdit} onRemove={handleRemove} />
             )}

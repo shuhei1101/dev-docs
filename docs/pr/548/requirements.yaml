@@ -1,0 +1,128 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 参照・編集・配信元の追加と除外・更新の流れは変わらない。待ちの上限の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: changed
+    detail: 文書を取得できない場合に理由が出るまでの時間と、理由の文が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: changed
+    detail: 設定の移し替えの前提に記載した制限時間（45 秒）が変わる。更新のコマンドを待つ上限と、打ち切りの文も変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-10.yaml
+    impact: run_only
+    detail: 追加した設定を省略しても、今の設定ファイルのまま起動できることと、セッションの開始での起動を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-2.yaml
+    impact: changed
+    detail: unit の停止の上限を、サーバーの停止の待ちから設定する。プラグインのフックの登録と設定の雛形も変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 直コミットの結果を待つ上限と、打ち切りの文の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: 配信元の追加の保存を待つ上限の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-11.yaml
+    impact: run_only
+    detail: 配信元の除外の保存を待つ上限の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: メタデータの取得を待つ上限の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: none
+    detail: コメントの記入と送信は、待ちの上限を持たない
+    depends_on: []
+docs:
+  - page: docs/nonfunctional/NFR-155-1.yaml
+    new: false
+    change: NFR-14・NFR-15・NFR-18・NFR-19 の値と導き方を、新基準で決定した値に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T05:38:12.804509+00:00'
+  - page: docs/config/CFG-155-2.yaml
+    new: false
+    change: タイムアウトのキーと環境変数を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T05:12:46.094969+00:00'
+  - page: docs/test-procedure/TP-155-1.yaml
+    new: false
+    change: コマンドの待ちの上限を点検し、変更する場合は同じコマンドの全ての箇所を統一する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T07:24:15.703368+00:00'
+  - page: docs/dev-command/CMD-155-1.yaml
+    new: false
+    change: 待ち受けを待つ上限（120 秒）の記載を、変更後の値に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T07:24:15.703368+00:00'
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: セッション開始のフックの 2 秒の記載を、変更後の値に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T07:24:15.703368+00:00'
+  - page: docs/library/LIB-155-32.yaml
+    new: false
+    change: httpx の待ちの上限の指定の説明を、設定から受け取る処理に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T07:24:15.703368+00:00'
+  - page: docs/guide/導入/guide-setup-install.yaml
+    new: false
+    change: 時間切れになる場合に、待ちの上限を設定で変更する方法を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T07:24:15.703368+00:00'
+  - page: docs/external-api/API-155-1.yaml
+    new: false
+    change: timeout の 45 秒の記載を、非機能要件（NFR-14）の参照のみに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T05:38:12.804509+00:00'
+  - page: docs/library/LIB-155-8.yaml
+    new: false
+    change: 変更の通知の購読を受け付けない引数と、停止の待ちへの影響の検証結果を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T05:38:16.949608+00:00'
+  - page: docs/library/LIB-155-27.yaml
+    new: false
+    change: 停止の待ちの上限を指定する引数と、検証結果を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T05:38:16.949608+00:00'
+  - page: content/prompts/mcp/admin/tools/status.yaml
+    new: false
+    change: status の説明文の返却する項目に、停止の待ちの上限を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T05:45:46.295091+00:00'
+scope_out:
+  - item: project-index の上限（変換のスクリプト 30 秒・書き込みの応答 48 秒など）の点検
+    reason: project-index のリポジトリの値で、同じ点検の Issue が進行中のため
+    plan: shuhei1101/project-index#460
+  - item: 過去の作業 PR の反映作業のスクリプト（docs/pr/ の配下）が持つ待ちの上限の変更
+    reason: 実行を終えた作業の記録で、再実行しないため
+    plan: none
+  - item: 画面の表示の遅延・入力の間引き・通知の表示時間と、性能の要件（NFR-13・NFR-16）の値の変更
+    reason: 待ちの上限ではないため。一覧には理由を記載する
+    plan: none

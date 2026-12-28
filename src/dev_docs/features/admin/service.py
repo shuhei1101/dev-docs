@@ -11,6 +11,7 @@ from dev_docs.features.admin.types import (
     ServerStatus,
     SourceState,
     TerminalState,
+    TimeoutsState,
     VersionState,
 )
 from dev_docs.features.settings.query import SETTINGS_VERSION, listen_port
@@ -61,5 +62,6 @@ async def get_status(handlers: Handlers, *, env: Mapping[str, str]) -> ServerSta
             address=client.address, reachable=error is None, error=error
         ),
         sources=sources,
+        timeouts=TimeoutsState(shutdown_wait_sec=terminal.timeouts.shutdown.wait_sec),
         leftover_sources=list(terminal.leftover_sources),
     )

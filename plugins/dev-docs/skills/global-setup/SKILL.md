@@ -46,6 +46,7 @@ argument-hint: "[クローンのパス]"
      - 一致しない（unit が終了コード 3 で止まった）ときは、ポートを持つプロセスの pid とコマンドラインを示し、そのプロセスを止めるかを AskUserQuestion で利用者に確認する
        - 止めると答えたら、そのプロセスを止めてから `systemctl --user start {unit の名前}` を実行し、照合し直す
        - 止めないと答えたら、ポートを持つプロセスの pid と、そのプロセスを止めてから `systemctl --user start {unit の名前}` を実行する案内を結果に出す
+     - 一致したら、管理の MCP の `status` を `format: json` で呼び、`timeouts.shutdown_wait_sec` に 60 を加えた秒数（小数は切り上げる）を、unit の `[Service]` に `TimeoutStopSec={秒数}` で書いて `systemctl --user daemon-reload` を実行する。サーバーは再起動しない
    - unit を使用しないか systemd --user を使用できず、待ち受けていなければ、`{clone}/.venv/bin/python -m dev_docs serve` を切り離して起動する。環境変数 `DEV_DOCS_CONFIG` に端末の設定のパスを指定する
    - `http://127.0.0.1:${DEV_DOCS_PORT:-8781}/_admin/mcp` の `status` を呼び、project-index につながっていることを確認する
 

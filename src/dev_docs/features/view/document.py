@@ -15,6 +15,7 @@ from dev_docs.features.convert.embed import embed_paths
 from dev_docs.features.convert.service import ConvertService
 from dev_docs.features.convert.types import ConvertFailure, ForeignSource, RenderContext
 from dev_docs.features.documents.aliases import collect_aliases
+from dev_docs.features.view.deadline import fetch_deadline
 from dev_docs.features.view.document_lists import CachedDocumentList, resolve_commit
 from dev_docs.features.view.edit import DocumentEdit, build_document_edit
 from dev_docs.features.view.nav import (
@@ -47,7 +48,6 @@ from dev_docs.integrations.project_index.types import (
 from dev_docs.shared.errors import (
     DevDocsError,
     DocumentNotFoundError,
-    ProjectIndexUnreachableError,
     RefNotFoundError,
     SourceNotServedError,
     UnknownSourceError,
@@ -61,9 +61,6 @@ logger = logging.getLogger(__name__)
 
 # 本文の配信元をまたぐ `id:{配信元の ID}/`（リンクと Mermaid の `click` の双方）
 FOREIGN_ID = re.compile(r"id:(?P<source>[^/\s)\"'#]+)/")
-
-# 文書の取得全体を打ち切る秒数（非機能要件の document_fetch_timeout）
-DOCUMENT_FETCH_TIMEOUT_SEC: float = 70
 
 
 def _aliases(view: SourceView, documents: Sequence[IndexedDocument]) -> list[AliasItem]:
@@ -345,19 +342,8 @@ async def get_document(
     diff_ref: str | None,
 ) -> DocumentResponse:
     """配信元の文書を変換した Markdown と、タブ・差分の項目・列の設定を返却する。"""
-    # 文書の取得全体の制限時間。途中の問い合わせも取り消すため、問い合わせごとの制限時間は残り時間を超えない
-    limit = DOCUMENT_FETCH_TIMEOUT_SEC
-    try:
-        async with asyncio.timeout(limit):
-            return await _get_document(
-                source_id, path, handlers=handlers, ref=ref, diff_ref=diff_ref
-            )
-    except TimeoutError as error:
-        raise ProjectIndexUnreachableError(
-            address=handlers.project_index.address,
-            reason=f"{limit:g} 秒以内に応答がありませんでした",
-            kind="timeout",
-        ) from error
+    async with fetch_deadline(handlers):
+        return await _get_document(source_id, path, handlers=handlers, ref=ref, diff_ref=diff_ref)
 
 
 async def _get_document(

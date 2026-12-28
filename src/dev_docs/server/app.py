@@ -95,5 +95,11 @@ def build_app(
     app.include_router(build_view_router(handlers))
     app.include_router(build_metadata_router(handlers))
     # 全てのパスに該当するため、最後に登録する
-    app.include_router(build_screen_router(screen_dir, mdmark_version=mdmark_version))
+    app.include_router(
+        build_screen_router(
+            screen_dir,
+            mdmark_version=mdmark_version,
+            timeouts=handlers.terminal.timeouts.screen,
+        )
+    )
     return app

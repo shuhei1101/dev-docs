@@ -59,7 +59,7 @@ def _unit_env(tmp_path: Path, bin_dir: Path, port: int) -> tuple[dict[str, str],
     return env, args_file, pid_file
 
 
-def _wait_for(path: Path, timeout_sec: float = 5) -> str:
+def _wait_for(path: Path, timeout_sec: float = 10) -> str:
     """ファイルができるまで待ち、中身を返却する。"""
     deadline = time.monotonic() + timeout_sec
     while not path.exists() and time.monotonic() < deadline:
@@ -117,7 +117,7 @@ def test_normal_when_server_down(
         assert elapsed < 10
     finally:
         with contextlib.suppress(OSError, ValueError):
-            os.kill(int(_wait_for(pid_file, 1)), signal.SIGTERM)
+            os.kill(int(_wait_for(pid_file)), signal.SIGTERM)
 
 
 def test_normal_when_xdg_config_home_set(
@@ -150,7 +150,7 @@ def test_normal_when_xdg_config_home_set(
     finally:
         for pid_file in (xdg_pid, home_pid):
             with contextlib.suppress(OSError, ValueError):
-                os.kill(int(_wait_for(pid_file, 1)), signal.SIGTERM)
+                os.kill(int(_wait_for(pid_file)), signal.SIGTERM)
 
 
 def test_normal_when_terminal_config_missing(
@@ -216,8 +216,8 @@ def test_normal_when_unit_check_times_out(
     tmp_path: Path, run_hook: Callable[..., HookRun], free_port: Callable[[], int]
 ) -> None:
     """`systemctl --user cat` が打ち切られたら、理由を文脈に入れ、切り離しては起動しない（正常系）。"""
-    # 準備（1 秒は打ち切りの 0.1 秒を超える値）
-    bin_dir, record = _fake_systemctl(tmp_path, "sleep 1")
+    # 準備（30 秒は打ち切りの既定値の 10 秒を超える値）
+    bin_dir, record = _fake_systemctl(tmp_path, "exec sleep 30")
     env, args_file, _ = _unit_env(tmp_path, bin_dir, free_port())
     # 実行
     result = run_hook("session_start", EVENT, env)
@@ -226,5 +226,48 @@ def test_normal_when_unit_check_times_out(
     assert result.code == 0
     assert UNIT in context
     assert "systemctl --user cat" in context
+    assert "上限の 10 秒" in context
+    assert "DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC" in context
     assert not any("start" in line for line in record.read_text(encoding="utf-8").splitlines())
+    assert not args_file.exists()
+
+
+def test_normal_when_timeout_env_out_of_range(
+    tmp_path: Path,
+    run_hook: Callable[..., HookRun],
+    context_server: Callable[..., AbstractContextManager[ContextServer]],
+    free_port: Callable[[], int],
+) -> None:
+    """範囲の外の環境変数は既定値で動作し、名前と範囲を文脈に入れる（正常系）。"""
+    # 準備
+    clone, args_file, pid_file = _clone_with_recorder(tmp_path)
+    settings = tmp_path / "settings.yaml"
+    settings.write_text(f'version: "1"\nclone: {clone}\n', encoding="utf-8")
+    env = {
+        "DEV_DOCS_CONFIG": str(settings),
+        "DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC": "5",
+        "DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC": "abc",
+    }
+    # 実行（1 回目は落ちているサーバー、2 回目は待ち受けているサーバー）
+    down = run_hook("session_start", EVENT, {**env, "DEV_DOCS_PORT": str(free_port())})
+    try:
+        recorded = _wait_for(args_file)
+    finally:
+        with contextlib.suppress(OSError, ValueError):
+            os.kill(int(_wait_for(pid_file)), signal.SIGTERM)
+    args_file.unlink()
+    with context_server() as server:
+        listening = run_hook("session_start", EVENT, {**env, "DEV_DOCS_PORT": str(server.port)})
+    # 検証
+    guides = [
+        "環境変数 DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC は、10〜30 の秒数で",
+        "環境変数 DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC は、10〜30 の秒数で",
+    ]
+    assert down.code == 0
+    assert recorded == "-m dev_docs serve"
+    assert "再接続して" in down.context
+    assert [guide for guide in guides if guide in down.context] == guides
+    assert listening.code == 0
+    assert [guide for guide in guides if guide in listening.context] == guides
+    assert "再接続して" not in listening.context
     assert not args_file.exists()

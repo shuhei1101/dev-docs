@@ -80,12 +80,12 @@ functions:
       type: mcp.server.mcpserver.MCPServer
       description: 管理の MCP
     process: |-
-      1. `MCPServer(ADMIN_MCP_NAME)` を作る
+      1. `MCPServer(ADMIN_MCP_NAME, subscriptions=False)` を作る（変更の通知の購読を受け付けず、開いたままの応答で停止を待たせない）
       2. `ADMIN_TOOL_NAMES` のツールを、`description` を `handlers.prompts.render(tool_prompt_id("admin", 名前))` にして `TOOL_ANNOTATIONS` の注釈で登録する。引数はインターフェース定義の `request` をキーワード引数で受ける
       3. 各ツールは次のサービスを呼び、結果をツールの結果にする
          - `status`: 状態の取得（`await`。`env` は `os.environ`）。`render` は状態の文
          - `restart`: 再起動の制御の再起動の要求（`handlers.restart.request()`）。`render` は `None`
-         - `update`: クローンの更新（`asyncio.to_thread`。クローンは端末の設定の `clone`、`control` は `handlers.restart`）。`render` は `None`
+         - `update`: クローンの更新（`asyncio.to_thread`。クローンは端末の設定の `clone`、`control` は `handlers.restart`、`timeout` は端末の設定の `timeouts.update.command_sec`）。`render` は `None`
          - `DevDocsError` と `pydantic.ValidationError` はツールのエラーの変換の結果を返却する。それ以外の例外は `[error]` ツールの処理に失敗した（ツール名・例外）を記載して MCP の既定に任せる
       4. 作った MCP を返却する
     unit_tests:
@@ -113,6 +113,18 @@ functions:
         condition: '`list_tools` と `initialize` を呼ぶ'
         mock: 配線済みの関数（偽物。`prompts` は同梱した YAML を読み込んだ一式）
         expected: 3 つのツールの説明がそれぞれ `prompts.render(tool_prompt_id("admin", 名前))` と同じで、`instructions` が無い
+      - name: test_build_admin_mcp_when_subscribed
+        case: 異常
+        summary: 変更の通知の購読を断る
+        condition: '`streamable_http_app` を `TestClient` で動かし、`subscriptions/listen` を POST する'
+        mock: 配線済みの関数（偽物）
+        expected: JSON-RPC のエラーの `Method not found` を返却し、応答が閉じる
+      - name: test_build_admin_mcp_when_update
+        case: 正常
+        summary: 更新のコマンドの上限の受け渡し
+        condition: 端末の設定の `timeouts.update.command_sec` を 30 にして `update` を呼ぶ
+        mock: クローンの更新（受け取った引数を記録する偽物）
+        expected: '`timeout` が 30'
 tags:
   - name: tool:mcp
     main: true

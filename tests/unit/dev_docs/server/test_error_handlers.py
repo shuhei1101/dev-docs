@@ -16,6 +16,7 @@ from dev_docs.shared.errors import (
     ProjectIndexResponseError,
     ProjectIndexUnreachableError,
     Violation,
+    timeout_reason,
 )
 
 
@@ -140,7 +141,7 @@ def test_register_error_handlers_when_project_index_unreachable(
     # 準備
     app = FastAPI()
     register_error_handlers(app)
-    reason = "45 秒以内に応答がありませんでした"
+    reason = "接続を拒否されました（Connection refused）"
 
     @app.get("/boom")
     def boom() -> None:
@@ -207,7 +208,7 @@ def test_register_error_handlers_when_project_index_timed_out() -> None:
     # 準備
     app = FastAPI()
     register_error_handlers(app)
-    reason = "70 秒以内に応答がありませんでした"
+    reason = timeout_reason(60, "timeouts.document.fetch_sec")
 
     @app.get("/boom")
     def boom() -> None:

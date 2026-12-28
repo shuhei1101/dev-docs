@@ -11,7 +11,8 @@ import {
   settingsSource,
   settingsView,
 } from "./support/fixtures";
-import { MDMARK_FILES, columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
+import { MDMARK_FILES, columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, expectLoadTimedOut, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
+import { NO_RESPONSES, dropResponse } from "./support/no-response";
 import { SETTINGS_WIDTHS, expectSettingsHiddenWhenClosed } from "./support/table-settings";
 import { expect, test } from "./support/test";
 
@@ -222,8 +223,10 @@ test.describe("配信元の読み込み中の表示", () => {
     const skeleton = page.locator('[aria-busy="true"]');
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("設定");
     await expect(skeleton).toHaveCount(0);
-    await expect(skeleton).toBeVisible({ timeout: 2000 });
+    await expect(page.getByRole("button", { name: "配信元を追加" })).toBeDisabled();
+    await expect(skeleton).toBeVisible();
     await expect(page.getByRole("table")).toBeVisible();
+    await expect(page.getByRole("button", { name: "配信元を追加" })).toBeEnabled();
     await expect(skeleton).toHaveCount(0);
   });
 });
@@ -1242,7 +1245,114 @@ test.describe("project-index から受け取れないときの表示", () => {
   }
 });
 
+test.describe("配信元の一覧の取得の失敗", () => {
+  const TITLE = "配信元の一覧を取得できませんでした";
+
+  // 502・503 以外の失敗で、一覧の代わりに見出しと理由を出し、配信元の追加を押せなくし、再読み込みで一覧を出す（異常系）
+  test("sources_fetch_failed", async ({ page }) => {
+    // 準備
+    let failing = true;
+    await mockApi(page, {
+      settings: () => (failing ? problem(500, { detail: "端末の設定の取得に失敗しました" }) : { body: settingsView() }),
+    });
+    // 実行
+    await page.goto("/_settings");
+    // 検証
+    const alert = page.getByRole("main").getByRole("alert").filter({ hasText: TITLE });
+    await expect(alert).toContainText("端末の設定の取得に失敗しました");
+    await expect(page.getByRole("table")).toHaveCount(0);
+    const add = page.getByRole("button", { name: "配信元を追加" });
+    await expect(add).toBeDisabled();
+    await expect(add).toHaveAccessibleDescription(TITLE);
+    // 実行（再読み込み）
+    failing = false;
+    await alert.getByRole("button", { name: "再読み込み" }).click();
+    // 検証（再読み込み）
+    await expect(page.getByRole("table")).toBeVisible();
+    await expect(alert).toHaveCount(0);
+    await expect(add).toBeEnabled();
+  });
+
+  // Problem Details の無い失敗では、理由に状態コードを出す（異常系）
+  test("sources_fetch_failed_without_detail", async ({ page }) => {
+    // 準備
+    await mockApi(page);
+    await page.route("**/_api/settings/sources", (route) => route.fulfill({ status: 500, body: "error" }));
+    // 実行
+    await page.goto("/_settings");
+    // 検証
+    await expect(page.getByRole("main").getByRole("alert").filter({ hasText: TITLE })).toContainText("HTTP 500");
+  });
+
+  for (const { name, reason } of NO_RESPONSES) {
+    // 応答が無いと、理由を出して配信元の追加を押せなくし、スマホ幅でも横にはみ出さない（異常系）
+    test(`sources_fetch_no_response_${name}`, async ({ page }) => {
+      // 準備
+      await page.setViewportSize({ width: 390, height: 844 });
+      await mockApi(page);
+      await dropResponse(page, { path: /\/_api\/settings\/sources$/, method: "GET", how: name });
+      // 実行
+      await page.goto("/_settings");
+      // 検証
+      const alert = page.getByRole("main").getByRole("alert").filter({ hasText: TITLE });
+      await expect(alert).toContainText(reason);
+      await expect(page.getByRole("button", { name: "配信元を追加" })).toBeDisabled();
+      expect(await alert.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    });
+  }
+});
+
 test.describe("保存の失敗の通知", () => {
+  const UNCONFIRMED = "端末の設定が保存されたかを確認できませんでした。";
+  const TIMEOUT_DETAIL =
+    "project-index（http://127.0.0.1:8786）から応答がありませんでした。待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.project_index.read_sec で変更できます。";
+
+  /** 配信元の追加を保存する */
+  const saveAdded = async (page: Page) => {
+    await openAdd(page);
+    await fillValid(page);
+    await dialog(page).getByRole("button", { name: "追加", exact: true }).click();
+  };
+
+  /** sample を削除して保存する */
+  const saveDeleted = async (page: Page) => {
+    await page.getByRole("button", { name: "sample を削除" }).click();
+    await deleteConfirm(page).getByRole("button", { name: "削除" }).click();
+  };
+
+  for (const [operation, save] of [["add", saveAdded], ["delete", saveDeleted]] as const) {
+    // 保存が時間切れの 503 のとき、保存されたかを確認できなかったことと、理由・再読み込みでの確認を出す（異常系）
+    test(`save_unconfirmed_toast_when_${operation}_timed_out`, async ({ page }) => {
+      // 準備
+      await open(page, {
+        putSettings: () =>
+          problem(503, {
+            detail: TIMEOUT_DETAIL,
+            projectIndex: { address: "http://127.0.0.1:8786", reason: "待つ上限の 60 秒を超えました。", kind: "timeout" },
+          }),
+      });
+      // 実行
+      await save(page);
+      // 検証
+      await expect(page.getByText(`${UNCONFIRMED}${TIMEOUT_DETAIL}再読み込みして確認してください。`)).toBeVisible();
+      await expect(page.getByText("端末の設定を保存できませんでした。")).toHaveCount(0);
+    });
+
+    // 保存の応答が無いとき、保存されたかを確認できなかったことと、理由・再読み込みでの確認を出す（異常系）
+    test(`save_unconfirmed_toast_when_${operation}_no_response`, async ({ page }) => {
+      // 準備
+      await mockApi(page);
+      await dropResponse(page, { path: /\/_api\/settings\/sources$/, method: "PUT", how: "timeout" });
+      await page.goto("/_settings");
+      // 実行
+      await save(page);
+      // 検証
+      await expect(
+        page.getByText(`${UNCONFIRMED}${NO_RESPONSES[0].reason}再読み込みして確認してください。`),
+      ).toBeVisible();
+    });
+  }
+
   // 保存が 503 のとき、ダイアログを開いたまま、失敗と接続先・理由の通知を出す（異常系）
   test("save_failure_toast_when_unreachable", async ({ page }) => {
     // 準備
@@ -1738,6 +1848,20 @@ test.describe("表の部品の読み込みの失敗", () => {
     await mockApi(page);
     await page.goto("/_settings");
   };
+
+  // CSS の応答が無いまま上限が過ぎると、原因に上限の秒数と設定のキーを出す（異常系）
+  test("table_load_failed_when_no_response", async ({ page }) => {
+    // 準備
+    await page.clock.install();
+    await mockApi(page);
+    const stylesheet = await holdStylesheet(page);
+    // 実行
+    await page.goto("/_settings", { waitUntil: "commit" });
+    await stylesheet.requested;
+    await page.clock.fastForward(15_000);
+    // 検証
+    await expectLoadTimedOut(alertOf(page), "css", 15);
+  });
 
   for (const file of ["css", "js"] as const) {
     // 表の代わりに警告を出し、「再読み込み」で画面を再読み込みして表を描く（異常系）

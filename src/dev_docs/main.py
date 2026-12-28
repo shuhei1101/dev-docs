@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import errno
 import logging
+import math
 import os
 import socket
 import sys
@@ -20,7 +21,7 @@ from typing import TYPE_CHECKING
 
 from dev_docs.features.convert.service import ConvertService
 from dev_docs.features.lifecycle.control import RestartControl
-from dev_docs.features.lifecycle.types import SERVE_ARGV, SHUTDOWN_WAIT_FACTOR
+from dev_docs.features.lifecycle.types import SERVE_ARGV
 from dev_docs.features.prompt_doc.runtime import PromptSet, load_prompts, prompts_dir
 from dev_docs.features.prompt_doc.types import PromptInvalidError
 from dev_docs.features.settings.query import config_path, listen_port, load_terminal_config
@@ -34,7 +35,7 @@ from dev_docs.integrations.project_index.client import (
 from dev_docs.integrations.project_index.types import SettingsSourcesView
 from dev_docs.server.mcp.result import mcp_prompt_ids
 from dev_docs.shared.errors import ProjectIndexUnreachableError
-from dev_docs.shared.plain_value import PlainDict, text_of
+from dev_docs.shared.plain_value import PlainDict, PlainMapping, mapping_of, text_of
 
 if TYPE_CHECKING:
     from dev_docs.features.migrate.types import SourcesPort
@@ -161,8 +162,8 @@ def run_serve(args: argparse.Namespace) -> int:
                 host=terminal.bind,
                 port=port,
                 log_config=None,
-                # 処理中の要求を待つ上限（project-index の応答を待つ要求が一番長い）
-                timeout_graceful_shutdown=int(PROJECT_INDEX_TIMEOUT_SEC * SHUTDOWN_WAIT_FACTOR),
+                # 処理中の要求を待つ上限（uvicorn は整数の秒数を受ける）
+                timeout_graceful_shutdown=math.ceil(terminal.timeouts.shutdown.wait_sec),
             )
         )
         handlers.restart.attach(server)
@@ -190,7 +191,9 @@ def announce_sources(terminal: TerminalConfig) -> threading.Thread:
     """待ち受けの後に project-index の配信元の状態を問い合わせ、配信中の配信元か、つながらないことを通知する。"""
 
     async def ask() -> None:
-        client = ProjectIndexClient(terminal.project_index, timeout=PROJECT_INDEX_TIMEOUT_SEC)
+        client = ProjectIndexClient(
+            terminal.project_index, timeout=terminal.timeouts.project_index.read_sec
+        )
         try:
             for state in await client.list_sources():
                 if state.status == "serving":
@@ -310,7 +313,11 @@ def build_handlers(terminal: TerminalConfig) -> Handlers:
     state_dir.mkdir(parents=True, exist_ok=True)
     return Handlers(
         terminal=terminal,
-        project_index=ProjectIndexClient(terminal.project_index, timeout=PROJECT_INDEX_TIMEOUT_SEC),
+        project_index=ProjectIndexClient(
+            terminal.project_index,
+            timeout=terminal.timeouts.project_index.read_sec,
+            write_timeout=terminal.timeouts.project_index.write_sec,
+        ),
         converter=ConvertService(),
         columns=ColumnSettings(state_dir / COLUMNS_DIR),
         restart=RestartControl(),
@@ -327,14 +334,23 @@ def _project_index_address(given: str | None, env: Mapping[str, str]) -> str:
     return f"http://127.0.0.1:{port}"
 
 
-def _sources_port(address: str) -> SourcesPort:
+def _read_timeout_of(data: PlainMapping) -> float:
+    """移し替えの対象の設定から、project-index の応答を待つ上限を決める（数値でなければ既定値）。"""
+    value = mapping_of(mapping_of(data.get("timeouts")).get("project_index")).get("read_sec")
+    # 移し替えの対象は検証の前の設定のため、数値でない値は使用しない（真偽値も数値として扱わない）
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        return float(value)
+    return PROJECT_INDEX_TIMEOUT_SEC
+
+
+def _sources_port(address: str, *, timeout: float) -> SourcesPort:
     """取得・保存を呼ぶたびに 1 回の `asyncio.run` で project-index の呼び出しを作って閉じる API を返却する。"""
     # 移し替えの型は起動の定数を参照するため、呼ぶときに読み込む
     from dev_docs.features.migrate.types import SourcesPort
 
     def fetch() -> SettingsSourcesView:
         async def run() -> SettingsSourcesView:
-            client = ProjectIndexClient(address, timeout=PROJECT_INDEX_TIMEOUT_SEC)
+            client = ProjectIndexClient(address, timeout=timeout)
             try:
                 return await client.settings_sources()
             finally:
@@ -344,7 +360,7 @@ def _sources_port(address: str) -> SourcesPort:
 
     def save(rows: list[PlainDict], expected_version: str | None) -> None:
         async def run() -> None:
-            client = ProjectIndexClient(address, timeout=PROJECT_INDEX_TIMEOUT_SEC)
+            client = ProjectIndexClient(address, timeout=timeout)
             try:
                 await client.save_settings_sources(rows, expected_version=expected_version)
             finally:
@@ -394,7 +410,9 @@ def run_migrate(args: argparse.Namespace) -> int:
             data,
             steps,
             allow_destructive=args.allow_destructive,
-            sources_port=_sources_port(address) if exports else None,
+            sources_port=(
+                _sources_port(address, timeout=_read_timeout_of(data)) if exports else None
+            ),
             project_index=address,
             now=datetime.now(UTC),
         )

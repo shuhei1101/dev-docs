@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
-import { AppError } from "@/shared/core/app-error";
+import { AppError, NoResponseError } from "@/shared/core/app-error";
 import { handleAppError } from "@/shared/core/handle-app-error";
 import { logger } from "@/shared/lib/logger";
 import { toast } from "@/shared/lib/toast";
@@ -47,4 +47,14 @@ test("test_handle_app_error_when_unknown", () => {
   handleAppError(new TypeError("y"));
 
   expect(toast.error).toHaveBeenCalledWith("予期しないエラーが起きました。");
+});
+
+// 応答が無い理由で通知する（正常系）
+test("test_handle_app_error_when_no_response", () => {
+  // 実行
+  handleAppError(new NoResponseError("z"));
+
+  // 検証
+  expect(toast.error).toHaveBeenCalledTimes(1);
+  expect(toast.error).toHaveBeenCalledWith("z");
 });

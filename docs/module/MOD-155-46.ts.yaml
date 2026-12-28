@@ -42,7 +42,7 @@ functions:
       3. `submit` は、`gone` なら保存しない。それ以外は検証を通した入力を `applySource`（取得した位置）で `sources[]` にし、`useSaveSources` で `version` を添えて保存する
       4. `VersionConflictError`（409）なら `conflict` を `true` にし、入力を残したまま全ての問い合わせを再読み込みする
       5. `ClientValueError` なら `toFieldErrors` の `fields` を `setError`、`summary` を状態に入れ、最初の違反の項目へフォーカスする
-      6. それ以外の失敗は `handleAppError(error, {message: "端末の設定を保存できませんでした。"})`
+      6. それ以外の失敗は `handleAppError(error, {message: saveFailureMessage(error)})`（MOD-155-47 の『保存の失敗の通知の文』）
     unit_tests:
       - name: test_use_source_form
         case: 正常
@@ -74,6 +74,12 @@ functions:
         condition: '`b` を編集して開き、`sources` を `a` だけにしてから保存する'
         mock: MSW（PUT を記録する）
         expected: '`gone` が `true` で、PUT が呼ばれない'
+      - name: test_use_source_form_when_no_response
+        case: 異常
+        summary: 応答が無い
+        condition: 通る入力で `submit`
+        mock: MSW（`HttpResponse.error()`）・`@/shared/lib/toast` の `toast`
+        expected: 通知が `端末の設定が保存されたかを確認できませんでした。` で始まり、`onSaved` は呼ばれない
 tags:
   - name: topic:設定画面
     main: true

@@ -1,10 +1,11 @@
-import { Button, Container, Stack, Title } from "@mantine/core";
+import { Button, Container, Stack, Text, Title } from "@mantine/core";
 import { useEffect } from "react";
 
 import {
   ProjectIndexUnreachableAlert,
   toProjectIndexUnreachable,
 } from "@/shared/components/project-index-unreachable";
+import { NoResponseError } from "@/shared/core/app-error";
 import { logger } from "@/shared/lib/logger";
 
 type Props = {
@@ -35,6 +36,7 @@ export const ErrorFallback = ({ error, reset }: Props) => {
         <Title order={1} size="h4">
           画面を表示できませんでした。
         </Title>
+        {error instanceof NoResponseError && <Text size="sm">{error.message}</Text>}
         <Button onClick={reload}>再読み込み</Button>
       </Stack>
     </Container>

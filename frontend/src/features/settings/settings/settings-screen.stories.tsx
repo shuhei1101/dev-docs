@@ -112,6 +112,29 @@ export const ProjectIndexUnreachable: Story = {
   },
 };
 
+/** サーバーが配信元の一覧の取得に失敗した（配信元を追加できない） */
+export const SourcesFetchFailed: Story = {
+  parameters: {
+    msw: [
+      http.get(SETTINGS, () =>
+        HttpResponse.json(
+          {
+            type: "about:blank",
+            title: "InternalError",
+            status: 500,
+            detail: "端末の設定の取得に失敗しました",
+            nextSteps: [],
+          },
+          {
+            status: 500,
+            headers: { "Content-Type": "application/problem+json" },
+          },
+        ),
+      ),
+    ],
+  },
+};
+
 export const OutsideReadDisabled: Story = {
   parameters: { msw: [listed(sourcesWithOutsideReadDisabled)] },
 };

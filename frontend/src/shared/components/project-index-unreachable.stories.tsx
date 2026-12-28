@@ -32,7 +32,7 @@ export const Unreachable: Story = {
 export const TimedOut: Story = {
   args: {
     kind: "timeout",
-    reason: "45 秒以内に応答がありませんでした",
+    reason: "待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.document.fetch_sec で変更できます。",
   },
 };
 

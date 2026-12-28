@@ -254,6 +254,31 @@ flows:
       - 標準出力に slow が、読み込み中であることを添えて出る
       - モックが受けた要求のクエリに `include_loading=true` がある
     test: test_normal_when_source_loading
+  - name: 異常系（制限時間が違反する・TerminalConfigInvalidError）
+    summary: 制限時間が範囲の外か、外側の値が内側の値を下回ると、待ち受けずに終わる
+    setup:
+      - name: Mock
+        description: なし
+      - name: 範囲の外の端末の設定
+        description: '`timeouts.project_index.read_sec: 5`'
+      - name: 入れ子の関係を満たさない端末の設定
+        description: '`timeouts.shutdown.wait_sec: 30`'
+        notes: 最も長い内側の値は、既定値の 60 秒
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant U as クライアント
+        participant T as dev-docs serve
+
+        U->>T: dev-docs serve（端末の設定ごと）
+        T->>T: 制限時間の検証に失敗する
+        T-->>U: 違反を標準エラーに出して終わる
+      ```
+    expected:
+      - どちらも終了コードが 2 で、ポートを待ち受けない
+      - '範囲の外の設定では、標準エラーに `{ファイル}: timeouts.project_index.read_sec` の違反がある'
+      - '入れ子の関係を満たさない設定では、標準エラーに `{ファイル}: timeouts.shutdown.wait_sec` の違反と、内側の値の 60 秒がある'
+    test: test_error_when_timeouts_invalid
 lead: 端末の設定を読み込み、配信元を 1 プロセス・1 ポートで画面の API と管理の MCP に配信する `dev-docs serve` の入出力を定め、起動を修正するときに参照する。
 identifier: serve
 permissions: なし
@@ -361,6 +386,9 @@ constraints:
   - item: ポートを持っているプロセスの pid
     constraint: '`/proc/net/tcp`（IPv6 のアドレスは `/proc/net/tcp6`）から待ち受けのアドレスとポートの LISTEN の行の inode を取得し、`/proc/*/fd` でその inode を持つプロセスを探す。`/proc` が無い・参照できない・見つからないときは、pid を取れなかったことを出して終了コード 3 で終わる'
     notes: 別の利用者のプロセスの `fd` は読めず、取れない扱いになる
+  - item: 制限時間の検証
+    constraint: 端末の設定の `timeouts` の範囲を検証し、続けて、指定された外側の値が、最も長い内側の値を下回らないことを確認する。どちらの違反も、スキーマの違反と同じ書式で標準エラーに出し、終了コード 2 で終わる
+    decided_by: CFG-155-2#
 refs:
   - to: SC-155-10
     item: scenarios[正常シナリオ]

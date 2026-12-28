@@ -1,0 +1,1064 @@
+# 結合テストの実行範囲の表の範囲。GitHub Actions は 2027-01-01 まで利用制限中でジョブが開始されないため、手元で実行した
+# 1. 結合テスト（バック）: e2313d53・並列数 1
+# 2. 結合テスト（フロント）: e2313d53・並列数 2。1 件が失敗（原因はテストの待ちの上限。885bb134 で修正）
+# 3. 失敗したテストと、修正した openStory を使用するテストの再実行: 885bb134・並列数 2
+# 4. 非機能要件テスト: e2313d53（待ちの処理を変更したため実行）
+# e2313d53 と 885bb134 の間の変更は、tests/integration/frontend/support/storybook.ts のみ
+
+ 18:07:06 up 8 days,  1:30,  1 user,  load average: 41.09, 128.93, 126.97
+$ uv run pytest -v tests/integration/plugin/test_session_start.py tests/integration/server/test_get_document.py tests/integration/server/test_get_file.py tests/integration/server/test_get_metadata.py tests/integration/server/test_get_status.py tests/integration/server/test_list_refs.py tests/integration/server/test_migrate.py tests/integration/server/test_post_commits.py tests/integration/server/test_post_preview.py tests/integration/server/test_restart.py tests/integration/server/test_serve.py tests/integration/server/test_serve_screen.py tests/integration/server/test_update.py 
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-timeout-resource-value-baseline/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-timeout-resource-value-baseline
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 143 items
+
+tests/integration/plugin/test_session_start.py::test_normal_when_server_listening PASSED [  0%]
+tests/integration/plugin/test_session_start.py::test_normal_when_server_down PASSED [  1%]
+tests/integration/plugin/test_session_start.py::test_normal_when_xdg_config_home_set PASSED [  2%]
+tests/integration/plugin/test_session_start.py::test_normal_when_terminal_config_missing PASSED [  2%]
+tests/integration/plugin/test_session_start.py::test_normal_when_unit_exists PASSED [  3%]
+tests/integration/plugin/test_session_start.py::test_normal_when_unit_start_fails PASSED [  4%]
+tests/integration/plugin/test_session_start.py::test_normal_when_unit_check_times_out PASSED [  4%]
+tests/integration/plugin/test_session_start.py::test_normal_when_timeout_env_out_of_range PASSED [  5%]
+tests/integration/server/test_get_document.py::test_normal PASSED        [  6%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_missing PASSED [  6%]
+tests/integration/server/test_get_document.py::test_normal_when_ref_given PASSED [  7%]
+tests/integration/server/test_get_document.py::test_normal_when_diff_given PASSED [  8%]
+tests/integration/server/test_get_document.py::test_normal_when_custom_converter PASSED [  9%]
+tests/integration/server/test_get_document.py::test_normal_when_custom_converter_link_resolved PASSED [  9%]
+tests/integration/server/test_get_document.py::test_normal_when_item_anchors_returned PASSED [ 10%]
+tests/integration/server/test_get_document.py::test_normal_when_conversion_failed PASSED [ 11%]
+tests/integration/server/test_get_document.py::test_normal_when_not_in_nav PASSED [ 11%]
+tests/integration/server/test_get_document.py::test_error_when_not_found PASSED [ 12%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_filtered_by_tags PASSED [ 13%]
+tests/integration/server/test_get_document.py::test_normal_when_aliases_returned PASSED [ 13%]
+tests/integration/server/test_get_document.py::test_normal_when_body_path_given PASSED [ 14%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_folder PASSED [ 15%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_files_index_grouped_by_folder PASSED [ 16%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_folder_depth_limited PASSED [ 16%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_common_keys PASSED [ 17%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_main_tag_path PASSED [ 18%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_tag_prefix PASSED [ 18%]
+tests/integration/server/test_get_document.py::test_normal_when_schema_document_drawn PASSED [ 19%]
+tests/integration/server/test_get_document.py::test_normal_when_mermaid_not_mappable PASSED [ 20%]
+tests/integration/server/test_get_document.py::test_normal_when_er_diagram_drawn PASSED [ 20%]
+tests/integration/server/test_get_document.py::test_normal_when_diagrams_checked PASSED [ 21%]
+tests/integration/server/test_get_document.py::test_normal_when_id_link_resolved PASSED [ 22%]
+tests/integration/server/test_get_document.py::test_normal_when_diagram_node_id_link_resolved PASSED [ 23%]
+tests/integration/server/test_get_document.py::test_normal_when_mermaid_click_id_resolved PASSED [ 23%]
+tests/integration/server/test_get_document.py::test_normal_when_decision_linked PASSED [ 24%]
+tests/integration/server/test_get_document.py::test_normal_when_decision_document_returned PASSED [ 25%]
+tests/integration/server/test_get_document.py::test_error_when_project_index_unreachable PASSED [ 25%]
+tests/integration/server/test_get_document.py::test_error_when_project_index_timed_out PASSED [ 26%]
+tests/integration/server/test_get_document.py::test_normal_when_requests_sent_concurrently PASSED [ 27%]
+tests/integration/server/test_get_document.py::test_normal_when_document_list_reused PASSED [ 27%]
+tests/integration/server/test_get_document.py::test_normal_when_document_list_shared PASSED [ 28%]
+tests/integration/server/test_get_document.py::test_normal_when_revision_or_config_changed PASSED [ 29%]
+tests/integration/server/test_get_document.py::test_normal_when_cache_limit_exceeded PASSED [ 30%]
+tests/integration/server/test_get_document.py::test_normal_when_document_list_not_cacheable PASSED [ 30%]
+tests/integration/server/test_get_document.py::test_normal_when_gzip_accepted PASSED [ 31%]
+tests/integration/server/test_get_document.py::test_error_when_project_index_failed PASSED [ 32%]
+tests/integration/server/test_get_document.py::test_normal_when_search_excluded PASSED [ 32%]
+tests/integration/server/test_get_document.py::test_normal_when_edit_returned PASSED [ 33%]
+tests/integration/server/test_get_document.py::test_normal_when_not_editable PASSED [ 34%]
+tests/integration/server/test_get_document.py::test_normal_when_cross_source_id_link_resolved PASSED [ 34%]
+tests/integration/server/test_get_document.py::test_normal_when_image_path_resolved PASSED [ 35%]
+tests/integration/server/test_get_document.py::test_normal_when_image_path_resolved_without_git PASSED [ 36%]
+tests/integration/server/test_get_document.py::test_normal_when_link_ref_returned PASSED [ 37%]
+tests/integration/server/test_get_document.py::test_normal_when_unserved_link_rewritten_to_github PASSED [ 37%]
+tests/integration/server/test_get_document.py::test_normal_when_unserved_link_kept_without_github PASSED [ 38%]
+tests/integration/server/test_get_document.py::test_normal_when_generated_link_kept PASSED [ 39%]
+tests/integration/server/test_get_document.py::test_normal_when_cell_link_and_image_rewritten PASSED [ 39%]
+tests/integration/server/test_get_document.py::test_normal_when_embedded_link_and_image_rewritten[markdown-body] PASSED [ 40%]
+tests/integration/server/test_get_document.py::test_normal_when_embedded_link_and_image_rewritten[schema] PASSED [ 41%]
+tests/integration/server/test_get_document.py::test_normal_when_embedded_link_and_image_rewritten[converter] PASSED [ 41%]
+tests/integration/server/test_get_document.py::test_normal_when_angle_brackets_in_value PASSED [ 42%]
+tests/integration/server/test_get_document.py::test_normal_when_symbols_in_value PASSED [ 43%]
+tests/integration/server/test_get_file.py::test_normal PASSED            [ 44%]
+tests/integration/server/test_get_file.py::test_error_when_not_found PASSED [ 44%]
+tests/integration/server/test_get_file.py::test_error_when_too_large PASSED [ 45%]
+tests/integration/server/test_get_file.py::test_error_when_project_index_unavailable PASSED [ 46%]
+tests/integration/server/test_get_file.py::test_normal_when_source_not_git PASSED [ 46%]
+tests/integration/server/test_get_metadata.py::test_normal PASSED        [ 47%]
+tests/integration/server/test_get_metadata.py::test_normal_when_rule_index_not_served PASSED [ 48%]
+tests/integration/server/test_get_metadata.py::test_error_when_source_missing PASSED [ 48%]
+tests/integration/server/test_get_metadata.py::test_error_when_project_index_unreachable PASSED [ 49%]
+tests/integration/server/test_get_status.py::test_normal PASSED          [ 50%]
+tests/integration/server/test_get_status.py::test_normal_when_project_index_unreachable PASSED [ 51%]
+tests/integration/server/test_get_status.py::test_normal_when_leftover_sources PASSED [ 51%]
+tests/integration/server/test_get_status.py::test_normal_when_source_loading PASSED [ 52%]
+tests/integration/server/test_list_refs.py::test_normal PASSED           [ 53%]
+tests/integration/server/test_list_refs.py::test_normal_when_non_git_source PASSED [ 53%]
+tests/integration/server/test_list_refs.py::test_error_when_source_not_found PASSED [ 54%]
+tests/integration/server/test_migrate.py::test_normal PASSED             [ 55%]
+tests/integration/server/test_migrate.py::test_normal_when_record_only PASSED [ 55%]
+tests/integration/server/test_migrate.py::test_error_when_config_invalid PASSED [ 56%]
+tests/integration/server/test_migrate.py::test_error_when_step_fails PASSED [ 57%]
+tests/integration/server/test_migrate.py::test_error_when_destructive_step_blocked PASSED [ 58%]
+tests/integration/server/test_migrate.py::test_error_when_config_newer PASSED [ 58%]
+tests/integration/server/test_migrate.py::test_normal_when_sources_moved_to_project_index PASSED [ 59%]
+tests/integration/server/test_migrate.py::test_normal_when_save_response_exceeds_timeout PASSED [ 60%]
+tests/integration/server/test_migrate.py::test_error_when_project_index_rejects_save PASSED [ 60%]
+tests/integration/server/test_migrate.py::test_error_when_save_unconfirmed_after_timeout PASSED [ 61%]
+tests/integration/server/test_migrate.py::test_error_when_project_index_unreachable PASSED [ 62%]
+tests/integration/server/test_migrate.py::test_normal_when_sources_moved_to_real_project_index PASSED [ 62%]
+tests/integration/server/test_post_commits.py::test_normal PASSED        [ 63%]
+tests/integration/server/test_post_commits.py::test_normal_when_rules_edited PASSED [ 64%]
+tests/integration/server/test_post_commits.py::test_normal_when_dry_run PASSED [ 65%]
+tests/integration/server/test_post_commits.py::test_error_when_cross_origin PASSED [ 65%]
+tests/integration/server/test_post_commits.py::test_error_when_body_invalid PASSED [ 66%]
+tests/integration/server/test_post_commits.py::test_error_when_validation_failed PASSED [ 67%]
+tests/integration/server/test_post_commits.py::test_error_when_base_commit_unusable PASSED [ 67%]
+tests/integration/server/test_post_commits.py::test_error_when_direct_commit_not_permitted PASSED [ 68%]
+tests/integration/server/test_post_commits.py::test_error_when_read_only_kind PASSED [ 69%]
+tests/integration/server/test_post_commits.py::test_error_when_remote_unreachable PASSED [ 69%]
+tests/integration/server/test_post_commits.py::test_error_when_write_timed_out PASSED [ 70%]
+tests/integration/server/test_post_commits.py::test_normal_when_tags_mapped PASSED [ 71%]
+tests/integration/server/test_post_commits.py::test_normal_when_other_item_changed PASSED [ 72%]
+tests/integration/server/test_post_commits.py::test_normal_when_conflict_kept_on_branch PASSED [ 72%]
+tests/integration/server/test_post_commits.py::test_normal_when_conflict_script_not_configured PASSED [ 73%]
+tests/integration/server/test_post_commits.py::test_normal_when_conflict_script_failed PASSED [ 74%]
+tests/integration/server/test_post_commits.py::test_normal_when_dry_run_conflicted PASSED [ 74%]
+tests/integration/server/test_post_commits.py::test_normal_when_document_body_edited PASSED [ 75%]
+tests/integration/server/test_post_commits.py::test_normal_when_whole_file_edit_conflicted PASSED [ 76%]
+tests/integration/server/test_post_commits.py::test_normal_when_whole_file_has_non_json_value PASSED [ 76%]
+tests/integration/server/test_post_commits.py::test_error_when_whole_file_unparsable PASSED [ 77%]
+tests/integration/server/test_post_commits.py::test_error_when_whole_file_not_json_value PASSED [ 78%]
+tests/integration/server/test_post_commits.py::test_error_when_document_body_invalid PASSED [ 79%]
+tests/integration/server/test_post_commits.py::test_error_when_whole_file_and_item_edits_mixed PASSED [ 79%]
+tests/integration/server/test_post_preview.py::test_normal PASSED        [ 80%]
+tests/integration/server/test_post_preview.py::test_normal_when_yaml_invalid PASSED [ 81%]
+tests/integration/server/test_post_preview.py::test_normal_when_custom_converter PASSED [ 81%]
+tests/integration/server/test_post_preview.py::test_error_when_not_found PASSED [ 82%]
+tests/integration/server/test_restart.py::test_normal PASSED             [ 83%]
+tests/integration/server/test_restart.py::test_error_when_restart_in_progress PASSED [ 83%]
+tests/integration/server/test_restart.py::test_normal_when_client_subscribes PASSED [ 84%]
+tests/integration/server/test_serve.py::test_normal PASSED               [ 85%]
+tests/integration/server/test_serve.py::test_normal_when_project_index_unreachable PASSED [ 86%]
+tests/integration/server/test_serve.py::test_error_when_terminal_config_invalid PASSED [ 86%]
+tests/integration/server/test_serve.py::test_error_when_timeouts_invalid PASSED [ 87%]
+tests/integration/server/test_serve.py::test_error_when_port_in_use PASSED [ 88%]
+tests/integration/server/test_serve.py::test_error_when_started_twice PASSED [ 88%]
+tests/integration/server/test_serve.py::test_normal_when_mcp_path_without_slash PASSED [ 89%]
+tests/integration/server/test_serve.py::test_normal_when_xdg_dirs_set PASSED [ 90%]
+tests/integration/server/test_serve.py::test_normal_when_mcp_text_from_prompts PASSED [ 90%]
+tests/integration/server/test_serve.py::test_error_when_prompt_invalid PASSED [ 91%]
+tests/integration/server/test_serve.py::test_normal_when_source_loading PASSED [ 92%]
+tests/integration/server/test_serve_screen.py::test_normal PASSED        [ 93%]
+tests/integration/server/test_serve_screen.py::test_normal_when_mdmark_version_pinned PASSED [ 93%]
+tests/integration/server/test_serve_screen.py::test_normal_when_timeouts_configured PASSED [ 94%]
+tests/integration/server/test_serve_screen.py::test_error_when_not_found PASSED [ 95%]
+tests/integration/server/test_serve_screen.py::test_error_when_excluded_not_get PASSED [ 95%]
+tests/integration/server/test_serve_screen.py::test_error_when_build_missing PASSED [ 96%]
+tests/integration/server/test_update.py::test_normal PASSED              [ 97%]
+tests/integration/server/test_update.py::test_normal_when_up_to_date PASSED [ 97%]
+tests/integration/server/test_update.py::test_normal_when_migration_needed PASSED [ 98%]
+tests/integration/server/test_update.py::test_error_when_pull_fails PASSED [ 99%]
+tests/integration/server/test_update.py::test_error_when_restart_in_progress PASSED [100%]
+
+============================= slowest 10 durations =============================
+16.57s call     tests/integration/server/test_get_document.py::test_normal_when_diagrams_checked
+10.11s call     tests/integration/server/test_update.py::test_normal_when_migration_needed
+10.04s call     tests/integration/plugin/test_session_start.py::test_normal_when_unit_check_times_out
+8.76s call     tests/integration/server/test_update.py::test_normal
+7.99s call     tests/integration/server/test_update.py::test_error_when_pull_fails
+7.35s call     tests/integration/server/test_restart.py::test_normal
+6.50s call     tests/integration/server/test_serve.py::test_normal_when_xdg_dirs_set
+6.40s call     tests/integration/server/test_update.py::test_error_when_restart_in_progress
+6.14s call     tests/integration/server/test_update.py::test_normal_when_up_to_date
+5.03s call     tests/integration/server/test_post_commits.py::test_normal_when_tags_mapped
+======================= 143 passed in 395.00s (0:06:34) ========================
+終了コード 0
+ 18:13:21 up 8 days,  1:37,  1 user,  load average: 36.84, 61.84, 95.74
+
+
+ 18:15:45 up 8 days,  1:40,  1 user,  load average: 38.59, 52.05, 86.96
+Mem:           32098       22655        2379         124        7557        9443
+$ npx playwright test --config tests/integration/frontend/playwright.config.ts --workers=2 tests/integration/frontend/alert-contrast.spec.ts tests/integration/frontend/doc-view-screen.spec.ts tests/integration/frontend/metadata-screen.spec.ts tests/integration/frontend/pending-panel.spec.ts tests/integration/frontend/search-dialog.spec.ts tests/integration/frontend/settings-screen.spec.ts 
+
+Running 665 tests using 2 workers
+
+  ✓    2 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › project_index_unreachable_alert (8.5s)
+  ✓    1 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › project_index_unreachable_alert_dark (9.9s)
+  ✘    3 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › doc_view_conversion_error (17.7s)
+  ✓    5 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › mdmark_load_failed (8.7s)
+  ✓    4 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › doc_view_conversion_error_dark (26.9s)
+  ✓    6 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › mdmark_load_failed_dark (4.0s)
+  ✓    7 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › conflict_link (4.9s)
+  ✓    8 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › conflict_link_dark (4.3s)
+  ✓    9 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › conflict_script_failed (7.2s)
+  ✓   10 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › conflict_script_failed_dark (5.7s)
+  ✓   11 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:204:3 › ページのタイトル › page_title (1.5s)
+  ✓   12 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:219:3 › ページのタイトル › page_title_when_unlisted (1.9s)
+  ✓   13 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:210:3 › ページのタイトル › page_title_when_empty_tab (2.3s)
+  ✓   14 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:227:3 › 本文へスキップ › skip_link (3.1s)
+  ✓   15 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:243:3 › トップバー › topbar_source_select (2.9s)
+  ✓   16 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:251:3 › トップバー › topbar_ref_select (2.6s)
+  ✓   17 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:259:3 › トップバー › topbar_compare_start_when_default_ref (2.2s)
+  ✓   19 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:275:3 › トップバー › topbar_search_open (2.2s)
+  ✓   18 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:267:3 › トップバー › topbar_compare_start_when_other_ref (2.9s)
+  ✓   21 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:292:3 › トップバー › topbar_sidebar_open (3.0s)
+  ✓   20 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:282:3 › トップバー › topbar_comment_panel_toggle (3.9s)
+  ✓   23 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:323:3 › トップバー › topbar_sources_from_settings (2.9s)
+  ✓   22 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:300:3 › トップバー › topbar_color_scheme_toggle (3.6s)
+  ✓   24 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:345:3 › 種類のタブ › tabs_order_and_current (2.3s)
+  ✓   25 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:353:3 › 種類のタブ › tabs_click (3.7s)
+  ✓   26 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:360:3 › 種類のタブ › tabs_click_when_doc_in_two_tabs (3.1s)
+  ✓   27 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:375:3 › 種類のタブ › tabs_click_when_empty (2.9s)
+  ✓   28 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:383:3 › 種類のタブ › tabs_cursor_when_empty (2.2s)
+  ✓   29 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:389:3 › 種類のタブ › tabs_current_when_unlisted (2.4s)
+  ✓   30 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:397:3 › 種類のタブ › tabs_sidebar_when_unlisted_with_tab (2.4s)
+  ✓   31 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:406:3 › 文書の一覧 › sidebar_groups_and_pages (2.2s)
+  ✓   32 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:415:3 › 文書の一覧 › sidebar_click_keeps_rev_and_base (2.2s)
+  ✓   33 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:422:3 › 文書の一覧 › sidebar_click_when_path_has_hash (2.1s)
+  ✓   34 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:434:3 › 文書の一覧 › open_url_when_path_has_hash (2.5s)
+  ✓   35 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:446:3 › 文書の一覧 › sidebar_click_when_deleted (3.5s)
+  ✓   36 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:453:3 › 文書の一覧 › sidebar_hidden_when_narrow (2.8s)
+  ✓   37 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:462:3 › 文書の変化のマーカー › change_markers (3.3s)
+  ✓   38 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:472:3 › 文書の変化のマーカー › change_markers_without_base (3.5s)
+  ✓   40 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:491:3 › 文書の一覧のドロワー › drawer_closes_on_escape (3.3s)
+  ✓   39 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:482:3 › 文書の一覧のドロワー › drawer_closes_on_navigate (4.5s)
+  ✓   41 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:530:3 › group の開閉ボタン › group_toggle_initial (2.8s)
+  ✓   42 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:539:3 › group の開閉ボタン › group_toggle_click (2.9s)
+  ✓   43 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:554:3 › group の開閉ボタン › group_toggle_keyboard (2.4s)
+  ✓   44 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:565:3 › group の開閉ボタン › group_opens_when_current_changed (3.2s)
+  ✓   45 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:581:3 › group の開閉ボタン › group_opens_when_change_appeared (4.2s)
+  ✓   46 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:594:3 › group の開閉ボタン › group_keeps_closed (4.5s)
+  ✓   47 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:606:3 › group の開閉ボタン › group_nested (3.7s)
+  ✓   48 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:620:3 › group の開閉ボタン › group_toggle_in_drawer (3.7s)
+  ✓   49 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:643:3 › サイドバーを閉じるボタン › sidebar_close_button (2.8s)
+  ✓   51 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:671:3 › サイドバーを閉じるボタン › sidebar_close_hidden_when_narrow (3.6s)
+  ✓   50 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:655:3 › サイドバーを閉じるボタン › sidebar_close (5.3s)
+  ✓   53 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:702:3 › サイドバーの境目 › separator_initial (2.9s)
+  ✓   52 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:681:3 › サイドバーを開くボタン › sidebar_open_restores_width (6.6s)
+  ✓   54 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:711:3 › サイドバーの境目 › separator_drag (6.9s)
+  ✓   55 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:730:3 › サイドバーの境目 › separator_drag_range (4.2s)
+  ✓   57 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:764:3 › サイドバーの境目 › separator_double_click (2.5s)
+  ✓   56 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:748:3 › サイドバーの境目 › separator_keyboard (3.2s)
+  ✓   58 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:777:3 › パンくず › breadcrumb (3.0s)
+  ✓   59 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:786:3 › パンくず › breadcrumb_source_link (3.8s)
+  ✓   60 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:793:3 › パンくず › breadcrumb_tab_link (2.8s)
+  ✓   61 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:800:3 › パンくず › breadcrumb_when_nested_group (3.0s)
+  ✓   62 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:809:3 › パンくず › breadcrumb_when_empty_tab (2.9s)
+  ✓   63 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:821:3 › パンくず › breadcrumb_when_unlisted (2.9s)
+  ✓   64 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:830:3 › パンくず › breadcrumb_when_no_kind_title (2.8s)
+  ✓   65 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:840:3 › 文書のタイトル › doc_title (1.6s)
+  ✓   67 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:871:3 › 文書のタイトル › doc_title_when_unlisted (2.1s)
+  ✓   66 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:846:3 › 文書のタイトル › doc_title_matches_mdmark_h1 (2.5s)
+  ✓   69 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:891:3 › 文書の情報 › doc_info_when_unlisted (2.3s)
+  ✓   68 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:879:3 › 文書の情報 › doc_info (2.8s)
+  ✓   70 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:899:3 › 文書の情報 › doc_info_when_no_kind_title (2.9s)
+  ✓   71 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:909:3 › 読み込み中の表示 › loading_skeleton (4.6s)
+  ✓   73 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:944:3 › 差分の案内 › diff_banner_visible (1.9s)
+  ✓   72 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:924:3 › 読み込み中の表示 › loading_keeps_previous_doc (4.4s)
+  ✓   75 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:959:3 › 差分の案内 › diff_banner_hidden_when_non_git (2.4s)
+  ✓   74 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:953:3 › 差分の案内 › diff_banner_hidden_without_base (2.8s)
+  ✓   77 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:994:3 › 比較先の選択 › head_select (3.7s)
+  ✓   76 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:972:3 › 比較元の選択 › base_select (5.0s)
+  ✓   78 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1006:3 › 差分の強調を解除 › diff_clear (2.9s)
+  ✓   79 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1015:3 › 差分の強調を解除 › diff_clear_body (3.3s)
+  ✓   80 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1030:3 › 文書の本文の差分 › body_diff_highlight (2.4s)
+  ✓   81 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1037:3 › 文書の本文の差分 › body_diff_highlight_when_block_deleted (3.0s)
+  ✓   82 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1084:3 › 文書の本文の差分 › body_diff_highlight_when_only_link_ref_changed (3.1s)
+  ✓   83 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1111:3 › 文書の本文の差分 › body_diff_highlight_when_linked_content_changed (2.6s)
+  ✓   84 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1137:3 › 文書の本文の差分 › body_diff_highlight_when_direct_url_changed (2.4s)
+  ✓   85 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1150:3 › 文書の本文の差分 › body_diff_highlight_when_image_deleted (3.2s)
+  ✓   86 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1168:3 › 文書の本文の差分 › body_diff_highlight_without_base (3.2s)
+  ✓   87 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1183:3 › 変換の失敗 › conversion_error_when_timeout (2.1s)
+  ✓   88 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1199:3 › 変換の失敗 › conversion_error_when_invalid_yaml (2.2s)
+  ✓   89 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1216:3 › 再読み込み › reload_button (2.0s)
+  ✓   90 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1241:3 › 文書が無いことの表示 › empty_tab_message (2.8s)
+  ✓   91 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1251:3 › 文書が無いことの表示 › empty_tab_message_when_non_git (2.6s)
+  ✓   92 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1266:3 › 本文 › body_without_first_h1 (2.6s)
+  ✓   93 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1273:5 › 本文 › body_width_without_upper_limit_1920 (2.9s)
+  ✓   94 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1273:5 › 本文 › body_width_without_upper_limit_2880 (2.7s)
+  ✓   95 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1290:5 › 本文 › body_table_right_edge_390 (2.5s)
+  ✓   96 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1290:5 › 本文 › body_table_right_edge_768 (3.3s)
+  ✓   97 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1290:5 › 本文 › body_table_right_edge_1280 (2.9s)
+  ✓   98 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1341:5 › 本文 › body_table_menu_button_right_edge_390 (3.5s)
+  ✓   99 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1341:5 › 本文 › body_table_menu_button_right_edge_768 (3.9s)
+  ✓  100 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1341:5 › 本文 › body_table_menu_button_right_edge_1280 (2.1s)
+  ✓  101 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1389:3 › 本文 › body_without_preflight (2.3s)
+  ✓  102 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1462:3 › 本文 › frame_keeps_preflight (2.8s)
+  ✓  103 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1484:3 › 本文 › body_left_aligned_with_title (2.3s)
+  ✓  104 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1500:3 › 本文 › body_internal_link (3.2s)
+  ✓  105 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1514:3 › 本文 › body_foreign_link (3.0s)
+  ✓  106 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1542:3 › 本文 › body_api_link (2.0s)
+  ✓  107 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1556:3 › 本文 › body_external_link (3.2s)
+  ✓  108 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1570:3 › 本文 › body_unserved_link (2.0s)
+  ✓  109 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1590:3 › 本文 › body_mermaid_click_link (2.6s)
+  ✓  110 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1616:3 › 本文 › body_internal_link_when_missing (2.8s)
+  ✓  111 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1631:3 › 本文 › body_table_no_pinned_column_initially (2.4s)
+  ✓  112 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1741:3 › 本文の見出しへの移動 › body_item_link (3.5s)
+  ✓  113 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1756:3 › 本文の見出しへの移動 › body_heading_link (3.0s)
+  ✓  114 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1769:3 › 本文の見出しへの移動 › body_item_link_when_same_doc (2.5s)
+  ✓  115 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1783:3 › 本文の見出しへの移動 › open_url_when_item_in_closed_section (4.2s)
+  ✓  116 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1797:3 › 本文の見出しへの移動 › body_item_link_when_missing (3.3s)
+  ✓  118 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1841:3 › 列の表示のメニュー › columns_menu_visible (2.5s)
+  ✓  117 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1813:3 › 本文の見出しへの移動 › body_item_link_when_missing_in_same_doc (3.2s)
+  ✓  120 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1850:5 › 列の表示のメニュー › table_settings_hidden_when_closed_768 (2.7s)
+  ✓  119 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1850:5 › 列の表示のメニュー › table_settings_hidden_when_closed_1280 (3.4s)
+  ✓  121 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1850:5 › 列の表示のメニュー › table_settings_hidden_when_closed_767 (2.6s)
+  ✓  122 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1850:5 › 列の表示のメニュー › table_settings_hidden_when_closed_390 (2.8s)
+  ✓  124 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1867:3 › 列の表示のメニュー › columns_menu_hidden_columns (2.6s)
+  ✓  123 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1858:3 › 列の表示のメニュー › columns_menu_first_column_locked (3.2s)
+  ✓  126 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1894:3 › 列の表示のメニュー › columns_menu_save_failure (2.6s)
+  ✓  125 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1878:3 › 列の表示のメニュー › columns_menu_save (3.0s)
+  ✓  127 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1908:3 › 列の表示のメニュー › columns_menu_save_no_response (3.6s)
+  ✓  128 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1923:3 › 列の表示のメニュー › columns_menu_save_when_tables_mixed (3.8s)
+  ✓  130 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1995:3 › 目次 › toc_items (2.6s)
+  ✓  129 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:1953:3 › 列の表示のメニュー › columns_menu_json_marker (3.0s)
+  ✓  132 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2012:3 › 目次 › toc_after_doc_changed (2.6s)
+  ✓  131 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2004:3 › 目次 › toc_change_marker (3.0s)
+  ✓  133 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2037:3 › 目次 › toc_hidden_without_headings (2.9s)
+  ✓  134 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2048:3 › 目次 › toc_click (3.6s)
+  ✓  136 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2140:5 › 目次 › table_head_below_tabs_when_scrolled (2.9s)
+  ✓  135 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2081:3 › 目次 › toc_below_tabs_when_scrolled (4.3s)
+  ✓  137 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2140:5 › 目次 › table_head_below_tabs_when_scrolled_without_timeline (3.5s)
+  ✓  138 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2160:3 › 目次 › toc_below_tabs_when_scrolled_narrow (3.1s)
+  ✓  140 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2195:5 › 目次 › toc_toggle_not_over_text_when_narrow_paragraph (3.3s)
+  ✓  139 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2195:5 › 目次 › toc_toggle_not_over_text_when_narrow_heading (3.9s)
+  ✓  141 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2195:5 › 目次 › toc_toggle_not_over_text_when_narrow_table (3.1s)
+  ✓  142 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2221:3 › コメントの追加 › comment_add (4.1s)
+  ✓  143 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2235:3 › コメントのパネル › panel_heading (2.8s)
+  ✓  144 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2244:3 › コメントのパネル › panel_lists_other_docs (3.4s)
+  ✓  145 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2254:3 › コメントのパネルの位置 › panel_position_on_the_right (4.0s)
+  ✓  146 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2263:3 › コメントのパネルの位置 › panel_position_when_narrow (3.7s)
+  ✓  147 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2279:5 › コメントのパネルの位置 › panel_height_when_narrow_390x844 (3.4s)
+  ✓  148 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2279:5 › コメントのパネルの位置 › panel_height_when_narrow_360x640 (2.5s)
+  ✓  149 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2279:5 › コメントのパネルの位置 › panel_height_when_narrow_390x307 (3.5s)
+  ✓  150 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2301:3 › コメントのパネルの位置 › panel_height_below_switch (4.2s)
+  ✓  151 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2316:3 › コメントのパネルを閉じる › panel_close_button (3.4s)
+  ✓  152 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2326:3 › コメントのパネルを閉じる › panel_close_by_escape (3.2s)
+  ✓  153 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2337:3 › コメントのパネルを閉じる › panel_close_by_escape_with_hover_tooltip (3.1s)
+  ✓  154 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2349:3 › コメントのパネルを閉じる › panel_close_by_escape_with_focus_tooltip (3.8s)
+  ✓  155 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2364:3 › コメントのパネルを閉じる › panel_close_by_escape_in_panel_with_tooltip (4.1s)
+  ✓  156 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2387:3 › すべて選択 › select_all_state (4.1s)
+  ✓  157 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2396:3 › すべて選択 › select_all_toggle (3.6s)
+  ✓  158 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2407:3 › すべて選択 › select_all_hidden_when_empty (2.6s)
+  ✓  159 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2415:3 › コメントの選択 › comment_select (4.2s)
+  ✓  160 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2433:3 › コメントの場所 › place_text (3.2s)
+  ✓  162 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2461:3 › コメントの場所への移動 › place_scroll_same_doc (3.4s)
+  ✓  161 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2441:3 › コメントの場所 › place_click_other_doc (4.6s)
+  ✓  164 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2515:3 › コメントの場所への移動 › place_scroll_other_doc (3.7s)
+  ✓  163 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2477:3 › コメントの場所への移動 › place_scroll_cleared_when_doc_left (5.8s)
+  ✓  165 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2533:3 › コメントの引用 › quote_text (3.2s)
+  ✓  166 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2545:3 › コメントの本文 › comment_body (3.7s)
+  ✓  167 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2561:3 › コメントの修正 › edit_button (3.6s)
+  ✓  168 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2569:3 › コメントの修正 › edit_field_focus (3.1s)
+  ✓  169 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2576:3 › コメントの修正 › edit_save (4.1s)
+  ✓  170 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2586:3 › コメントの修正 › edit_save_redraws_mark (4.0s)
+  ✓  171 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2600:3 › コメントの修正 › edit_cancel (3.6s)
+  ✓  172 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2611:3 › コメントの修正 › edit_cancel_by_escape (3.2s)
+  ✓  173 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2621:3 › コメントの修正 › edit_save_when_blank (4.1s)
+  ✓  174 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2633:3 › コメントの削除 › delete_button (4.0s)
+  ✓  176 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2662:3 › 選択をコピー › copy_button (2.8s)
+  ✓  175 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2643:3 › コメントの削除 › delete_button_redraws_mark (3.5s)
+  ✓  177 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2678:3 › 選択をコピー › copy_button_disabled_when_none_selected (3.7s)
+  ✓  178 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2686:3 › 選択をコピー › copy_button_when_clipboard_denied (3.7s)
+  ✓  180 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2726:3 › Issue を作成 › issue_button_hidden_without_github (3.5s)
+  ✓  179 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2706:3 › Issue を作成 › issue_button (3.9s)
+  ✓  181 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2736:3 › Issue を作成 › issue_button_disabled_when_none_selected (4.9s)
+  ✓  182 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2743:3 › Issue を作成 › issue_button_when_url_too_long (5.8s)
+  ✓  183 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2770:3 › コメントが無いことの表示 › comment_empty_message (3.4s)
+  ✓  184 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2779:3 › 通知 › toast_position (4.4s)
+  ✓  185 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2795:3 › 検索のダイアログ › search_dialog_result_select (4.0s)
+  ✓  186 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2810:3 › ショートカットの一覧 › shortcut_dialog (2.3s)
+  ✓  188 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2828:3 › キーボードのショートカット › shortcut_slash (2.3s)
+  ✓  187 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2821:3 › キーボードのショートカット › shortcut_ctrl_k (3.1s)
+  ✓  190 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2850:3 › キーボードのショートカット › shortcut_ignored_in_dialog (2.6s)
+  ✓  189 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2835:3 › キーボードのショートカット › shortcut_ignored_in_input (4.5s)
+  ✓  191 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2858:3 › キーボードのショートカット › shortcut_single_key_off (2.9s)
+  ✓  192 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2879:3 › ランドマーク › landmarks_unique (4.2s)
+  ✓  193 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2912:3 › 本文の用語のツールチップ › term_tooltip (2.8s)
+  ✓  194 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2926:3 › 本文の用語のツールチップ › term_tooltip_when_doc_alias (3.1s)
+  ✓  195 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2939:3 › 本文の用語のツールチップ › term_tooltip_when_no_aliases (2.9s)
+[WebServer] 6:21:31 PM [vite] (client) [console.error] AppError: project-index（http://127.0.0.1:8786）に接続できませんでした。接続を拒否されました（Connection refused）
+[WebServer]     at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:28:20)
+[WebServer]     at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)
+[WebServer] 
+[WebServer] The above error occurred in the <MatchInnerImpl> component.
+[WebServer] 
+[WebServer] React will try to recreate this component tree from scratch using the error boundary you provided, CatchBoundary.
+[WebServer] 
+[WebServer] 6:21:31 PM [vite] (client) [console.warn] Warning: Error in route match: /$source/$/sample/docs/doc-1{}
+[WebServer] 6:21:31 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:21:31.345Z","level":"error","event":"project_index_unreachable","address":"http://127.0.0.1:8786","reason":"接続を拒否されました（Connection refused）","kind":"unreachable"}
+[WebServer] 6:21:31 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:21:31.346Z","level":"error","event":"project_index_unreachable","address":"http://127.0.0.1:8786","reason":"接続を拒否されました（Connection refused）","kind":"unreachable"}
+[WebServer] 6:21:31 PM [vite] (client) [console.error] AppError: project-index（http://127.0.0.1:8786）から応答がありませんでした。待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.document.fetch_sec で変更できます。
+[WebServer]     at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:28:20)
+[WebServer]     at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)
+[WebServer] 
+[WebServer] The above error occurred in the <MatchInnerImpl> component.
+[WebServer] 
+[WebServer] React will try to recreate this component tree from scratch using the error boundary you provided, CatchBoundary.
+[WebServer] 
+[WebServer] 6:21:31 PM [vite] (client) [console.warn] Warning: Error in route match: /$source/$/sample/docs/doc-1{}
+[WebServer] 6:21:31 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:21:31.434Z","level":"error","event":"project_index_unreachable","address":"http://127.0.0.1:8786","reason":"待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.document.fetch_sec で変更できます。","kind":"timeout"}
+[WebServer] 6:21:31 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:21:31.437Z","level":"error","event":"project_index_unreachable","address":"http://127.0.0.1:8786","reason":"待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.document.fetch_sec で変更できます。","kind":"timeout"}
+  ✓  197 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2979:3 › project-index から文書を受け取れないときの表示 › project_index_timeout_alert (1.9s)
+[WebServer] 6:21:33 PM [vite] (client) [console.error] AppError: project-index（http://127.0.0.1:8786）が要求を処理できませんでした。git archive --format=tar 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef: 20 秒を超えたため止めました
+[WebServer]     at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:28:20)
+[WebServer]     at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)
+[WebServer] 
+[WebServer] The above error occurred in the <MatchInnerImpl> component.
+[WebServer] 
+[WebServer] React will try to recreate this component tree from scratch using the error boundary you provided, CatchBoundary.
+[WebServer] 
+[WebServer] 6:21:33 PM [vite] (client) [console.warn] Warning: Error in route match: /$source/$/sample/docs/doc-1{}
+[WebServer] 6:21:33 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:21:33.430Z","level":"error","event":"project_index_unreachable","address":"http://127.0.0.1:8786","reason":"git archive --format=tar 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef: 20 秒を超えたため止めました","kind":"failed"}
+[WebServer] 6:21:33 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:21:33.433Z","level":"error","event":"project_index_unreachable","address":"http://127.0.0.1:8786","reason":"git archive --format=tar 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef: 20 秒を超えたため止めました","kind":"failed"}
+[WebServer] 6:21:33 PM [vite] (client) [console.error] AppError: project-index（http://127.0.0.1:8786）に接続できませんでした。接続を拒否されました（Connection refused）
+[WebServer]     at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:28:20)
+[WebServer]     at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)
+[WebServer] 
+[WebServer] The above error occurred in the <MatchInnerImpl> component.
+[WebServer] 
+[WebServer] React will try to recreate this component tree from scratch using the error boundary you provided, CatchBoundary.
+[WebServer] 
+[WebServer] 6:21:33 PM [vite] (client) [console.warn] Warning: Error in route match: /$source/$/sample/docs/doc-1{}
+[WebServer] 6:21:33 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:21:33.483Z","level":"error","event":"project_index_unreachable","address":"http://127.0.0.1:8786","reason":"接続を拒否されました（Connection refused）","kind":"unreachable"}
+[WebServer] 6:21:33 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:21:33.489Z","level":"error","event":"project_index_unreachable","address":"http://127.0.0.1:8786","reason":"接続を拒否されました（Connection refused）","kind":"unreachable"}
+  ✓  198 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3006:3 › project-index から文書を受け取れないときの表示 › project_index_failed_alert (2.0s)
+  ✓  196 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:2951:3 › project-index から文書を受け取れないときの表示 › project_index_unreachable_alert (4.5s)
+[WebServer] 6:21:36 PM [vite] (client) [console.error] NoResponseError: サーバーとの通信に失敗しました。
+[WebServer]     at toFailure (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:25:10)
+[WebServer]     at apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:35:9)
+[WebServer] 
+[WebServer] The above error occurred in the <MatchInnerImpl> component.
+[WebServer] 
+[WebServer] React will try to recreate this component tree from scratch using the error boundary you provided, CatchBoundary.
+[WebServer] 
+[WebServer] 6:21:36 PM [vite] (client) [console.warn] Warning: Error in route match: /$source/$/sample/docs/doc-1{}
+[WebServer] 6:21:36 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:21:36.497Z","level":"error","event":"render_failed","error":{"name":"NoResponseError","message":"サーバーとの通信に失敗しました。","stack":"NoResponseError: サーバーとの通信に失敗しました。\n    at toFailure (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:25:10)\n    at apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:35:9)"}}
+[WebServer] 6:21:36 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:21:36.499Z","level":"error","event":"render_failed","error":{"name":"NoResponseError","message":"サーバーとの通信に失敗しました。","stack":"NoResponseError: サーバーとの通信に失敗しました。\n    at toFailure (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:25:10)\n    at apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:35:9)"}}
+  ✓  200 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3036:5 › サーバーから応答が無い場合の表示 › no_response_alert_disconnected (4.3s)
+[WebServer] 6:21:39 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:21:39.879Z","level":"error","event":"app_error","status":0,"error":{"name":"NoResponseError","message":"サーバーとの通信に失敗しました。","stack":"NoResponseError: サーバーとの通信に失敗しました。\n    at toFailure (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:25:10)\n    at apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:35:9)"}}
+[WebServer] 6:21:39 PM [vite] (client) [console.error] NoResponseError: サーバーとの通信に失敗しました。
+[WebServer]     at toFailure (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:25:10)
+[WebServer]     at apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:35:9)
+[WebServer] 
+[WebServer] The above error occurred in the <MatchInnerImpl> component.
+[WebServer] 
+[WebServer] React will try to recreate this component tree from scratch using the error boundary you provided, CatchBoundary.
+[WebServer] 
+[WebServer] 6:21:39 PM [vite] (client) [console.warn] Warning: Error in route match: //
+[WebServer] 6:21:39 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:21:39.960Z","level":"error","event":"render_failed","error":{"name":"NoResponseError","message":"サーバーとの通信に失敗しました。","stack":"NoResponseError: サーバーとの通信に失敗しました。\n    at toFailure (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:25:10)\n    at apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:35:9)"}}
+[WebServer] 6:21:39 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:21:39.965Z","level":"error","event":"render_failed","error":{"name":"NoResponseError","message":"サーバーとの通信に失敗しました。","stack":"NoResponseError: サーバーとの通信に失敗しました。\n    at toFailure (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:25:10)\n    at apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:35:9)"}}
+  ✓  201 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3056:3 › サーバーから応答が無い場合の表示 › no_response_alert_on_root (1.5s)
+  ✓  199 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3036:5 › サーバーから応答が無い場合の表示 › no_response_alert_timeout (8.3s)
+  ✓  202 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3068:3 › サーバーから応答が無い場合の表示 › no_response_alert_when_narrow (5.4s)
+  ✓  203 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3085:3 › 画面の API の応答が無い場合の通知 › refs_no_response_toast (5.3s)
+  ✓  205 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3112:3 › レビュー中のボタン › open_pending_panel (2.3s)
+  ✓  204 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3097:3 › 画面の API の応答が無い場合の通知 › search_no_response (5.8s)
+  ✓  206 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3125:3 › レビュー中のボタン › open_pending_panel_with_hidden_tooltip (3.5s)
+  ✓  207 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3140:3 › レビュー中のボタン › open_pending_panel_with_tooltip (3.1s)
+  ✓  208 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3166:3 › その他の操作のメニュー › overflow_menu_items (2.0s)
+  ✓  210 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3191:5 › その他の操作のメニュー › overflow_menu_open_settings (2.5s)
+[WebServer] 6:21:56 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:21:56.114Z","level":"error","event":"app_error","status":404,"type":"urn:dev-docs:error:Error","error":{"name":"NotFoundError","message":"失敗しました","stack":"NotFoundError: 失敗しました\n    at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:25:21)\n    at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)"}}
+  ✓  209 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3191:5 › その他の操作のメニュー › overflow_menu_open_metadata (3.6s)
+  ✓  211 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3202:3 › その他の操作のメニュー › overflow_menu_color_scheme (3.3s)
+  ✓  212 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3230:5 › その他の操作のメニュー › overflow_menu_pending_panel_closed_by_button (4.0s)
+  ✓  213 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3230:5 › その他の操作のメニュー › overflow_menu_pending_panel_closed_by_escape (3.4s)
+  ✓  214 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3250:3 › その他の操作のメニュー › overflow_menu_pending_panel_toggle (3.7s)
+  ✓  215 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3275:5 › その他の操作のメニュー › pending_panel_restored_on_reload (4.3s)
+  ✓  216 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3275:5 › その他の操作のメニュー › pending_panel_restored_on_back (3.7s)
+  ✓  217 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3289:3 › その他の操作のメニュー › pending_panel_restored_on_url (2.4s)
+  ✓  218 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3316:3 › 検索から除外のマーカー › sidebar_excluded_marker (3.0s)
+  ✓  219 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3455:3 › 編集のボタン › edit_button_yaml (2.0s)
+  ✓  220 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3463:3 › 編集のボタン › edit_button_markdown (2.5s)
+  ✓  221 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3471:3 › 編集のボタン › edit_button_hidden (2.2s)
+  ✓  223 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3491:3 › 編集の方式の切り替え › edit_mode_toggle_disabled (3.1s)
+  ✓  222 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3480:3 › 編集の方式の切り替え › edit_mode_toggle (3.4s)
+  ✓  224 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3500:3 › 編集の方式の切り替え › edit_mode_toggle_markdown (1.9s)
+  ✓  225 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3508:3 › 編集を終了 › edit_finish (2.9s)
+  ✓  226 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3520:3 › 項目のブロックとその場の入力欄 › inline_string (3.5s)
+  ✓  227 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3537:3 › 項目のブロックとその場の入力欄 › inline_revert (2.7s)
+  ✓  228 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3546:3 › 項目のブロックとその場の入力欄 › inline_enum (3.3s)
+  ✓  229 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3555:3 › 項目のブロックとその場の入力欄 › inline_title (2.9s)
+  ✓  231 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3578:3 › 表のセルの入力欄 › table_cells_tab_order (2.8s)
+  ✓  230 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3565:3 › 表のセルの入力欄 › table_cells_cursor (3.3s)
+  ✓  232 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3587:3 › 表のセルの入力欄 › table_cells (3.7s)
+  ✓  233 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3629:3 › Markdown の項目のパネル › markdown_field_panel (3.8s)
+  ✓  234 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3650:3 › Markdown の項目のパネル › markdown_field_panel_close_with_tooltip (3.0s)
+  ✓  235 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3665:3 › Markdown の項目のパネル › markdown_field_panel_narrow (2.7s)
+  ✓  236 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3685:5 › Markdown の項目のパネル › markdown_field_panel_scroll_1280 (2.9s)
+  ✓  237 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3685:5 › Markdown の項目のパネル › markdown_field_panel_scroll_390 (3.0s)
+  ✓  238 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3704:3 › Markdown の項目のパネル › markdown_field_panel_above_switch (4.2s)
+  ✓  239 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3721:3 › Markdown の項目のパネル › markdown_field_panel_below_switch (4.1s)
+  ✓  240 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3737:3 › ファイル全体のエディタとプレビュー › whole_file_yaml (2.8s)
+  ✓  241 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3753:3 › ファイル全体のエディタとプレビュー › whole_file_invalid (2.5s)
+  ✓  242 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3768:3 › ファイル全体のエディタとプレビュー › whole_file_fallback (2.8s)
+  ✓  243 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3794:3 › ファイル全体のエディタとプレビュー › whole_file_preview_failed (3.9s)
+  ✓  245 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3826:3 › ファイル全体のエディタとプレビュー › whole_file_markdown (1.4s)
+  ✓  244 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3815:3 › ファイル全体のエディタとプレビュー › whole_file_preview_no_response (2.7s)
+  ✓  246 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3835:3 › ファイル全体のエディタとプレビュー › whole_file_preview_box_sizing (2.3s)
+  ✓  247 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3880:3 › レビュー中のパネル（文書の画面） › pending_panel_on_doc_view (3.2s)
+  ✓  248 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3894:3 › レビュー中のパネル（文書の画面） › pending_count_in_overflow_menu (2.4s)
+  ✓  249 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3923:5 › レビュー中のパネル（文書の画面） › commit_discard_cancel_on_doc_view_outside (3.1s)
+  ✓  250 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3923:5 › レビュー中のパネル（文書の画面） › commit_discard_cancel_on_doc_view_escape (3.0s)
+  ✓  251 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3923:5 › レビュー中のパネル（文書の画面） › commit_discard_cancel_on_doc_view_close_button (2.9s)
+  ✓  252 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3923:5 › レビュー中のパネル（文書の画面） › commit_discard_cancel_on_doc_view_cancel_button (3.1s)
+  ✓  253 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3940:3 › レビュー中のパネル（文書の画面） › commit_discard_confirm_on_doc_view (3.8s)
+  ✓  254 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:3954:3 › レビュー中のパネル（文書の画面） › refetch_after_commit (3.9s)
+  ✓  255 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4003:5 › 本文のスクロール › body_scroll_without_page_scrollbar_1280 (4.7s)
+  ✓  256 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4040:5 › 本文のスクロール › back_to_top_below_last_line_1280 (3.3s)
+  ✓  257 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4003:5 › 本文のスクロール › body_scroll_without_page_scrollbar_390 (3.0s)
+  ✓  258 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4040:5 › 本文のスクロール › back_to_top_below_last_line_390 (3.1s)
+  ✓  260 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4102:3 › 文書の一覧の長い名前 › sidebar_long_names_truncated (3.4s)
+  ✓  259 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4054:3 › 本文のスクロール › body_bottom_space_without_back_to_top (5.1s)
+  ✓  261 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4138:3 › 差分の案内の文字色 › diff_banner_label_contrast (2.5s)
+  ✓  262 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4156:3 › コメントのパネルの URL › comment_panel_in_url (3.7s)
+  ✓  263 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4170:3 › コメントの削除の取り消し › delete_undo (3.2s)
+  ✓  264 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4188:3 › 本文のスクロール位置 › body_scroll_restored_on_back (2.2s)
+  ✓  265 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4230:3 › 本文のスクロール位置 › body_scroll_restored_on_back_when_item_link (2.9s)
+  ✓  266 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4249:3 › 本文のスクロール位置 › body_scroll_restored_on_forward_when_item_link (3.4s)
+  ✓  268 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4299:3 › 離脱の警告 › leave_guard_on_unload (1.8s)
+  ✓  267 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4265:3 › 本文のスクロール位置 › body_scroll_restored_on_reload_when_item_link (4.7s)
+  ✓  269 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4324:3 › 文書のタイトル（狭い幅と長い値） › doc_title_when_long (1.9s)
+  ✓  270 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4361:3 › 文書のタイトル（狭い幅と長い値） › doc_title_row_when_narrow (3.0s)
+  ✓  271 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4368:3 › 文書のタイトル（狭い幅と長い値） › doc_title_row_when_narrow_and_long (2.9s)
+  ✓  272 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4377:5 › 文書のタイトル（狭い幅と長い値） › doc_title_row_when_narrow_editing_fields (3.5s)
+  ✓  273 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4377:5 › 文書のタイトル（狭い幅と長い値） › doc_title_row_when_narrow_editing_file (3.0s)
+  ✓  274 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4391:3 › 文書のタイトル（狭い幅と長い値） › doc_title_row_when_wide_editing (2.5s)
+  ✓  275 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4409:3 › 差分の案内（狭い幅と長い値） › diff_banner_single_row_when_narrow (2.9s)
+  ✓  276 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4425:3 › 差分の案内（狭い幅と長い値） › diff_banner_labels_when_wide (2.8s)
+  ✓  277 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4434:3 › 差分の案内（狭い幅と長い値） › diff_clear_icon_only_when_narrow (3.7s)
+  ✓  278 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4451:3 › 差分の案内（狭い幅と長い値） › diff_select_when_long_ref (2.7s)
+  ✓  279 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4467:3 › コメントのパネル（読み上げ名の時点） › panel_name_when_opening (2.2s)
+  ✓  280 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4511:5 › 印刷 › print_body_to_end_1280 (3.2s)
+  ✓  281 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4511:5 › 印刷 › print_body_to_end_390 (2.9s)
+  ✓  282 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4534:3 › 印刷 › print_parts (2.9s)
+  ✓  283 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4562:3 › 印刷 › print_when_sidebar_closed (3.9s)
+  ✓  284 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4575:3 › 印刷 › print_when_text_selected (2.6s)
+  ✓  286 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4607:5 › 印刷 › print_without_overlay_pending (3.2s)
+  ✓  285 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4607:5 › 印刷 › print_without_overlay_comments (4.1s)
+  ✓  287 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4607:5 › 印刷 › print_without_overlay_search (2.2s)
+  ✓  288 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4607:5 › 印刷 › print_without_overlay_shortcuts (1.8s)
+  ✓  289 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4607:5 › 印刷 › print_without_overlay_drawer (2.6s)
+  ✓  290 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4607:5 › 印刷 › print_without_overlay_markdown_field (2.4s)
+  ✓  292 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4639:3 › 印刷 › print_conversion_error (1.9s)
+  ✓  291 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4623:3 › 印刷 › print_without_toast (2.9s)
+[WebServer] 6:23:56 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:23:56.216Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  293 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4662:3 › 印刷 › print_load_failed (1.9s)
+  ✓  294 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4675:3 › 印刷 › print_empty_tab (2.0s)
+  ✓  295 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4690:3 › 印刷 › print_diff_banner (2.1s)
+  ✓  296 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4707:3 › 印刷 › print_edit_fields (2.1s)
+  ✓  297 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4738:3 › 印刷 › print_edit_file (2.9s)
+  ✓  298 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4758:3 › 印刷 › print_edit_file_when_invalid (2.4s)
+  ✓  299 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4773:3 › 印刷 › print_without_margin (1.8s)
+  ✓  300 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4787:3 › 印刷 › print_color_scheme (2.0s)
+  ✓  302 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4840:3 › CSS の応答が遅れた場合の列幅 › body_table_widths_when_stylesheet_delayed (4.2s)
+  ✓  301 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4813:3 › 印刷 › print_mermaid_color_scheme (6.5s)
+[WebServer] 6:24:09 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:09.864Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  303 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4855:3 › CSS の応答が遅れた場合の列幅 › field_table_widths_when_stylesheet_delayed (5.6s)
+  ✓  304 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4885:5 › 本文の表示の失敗 › load_failed_css (4.2s)
+[WebServer] 6:24:14 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:14.313Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+[WebServer] 6:24:14 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:14.593Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  305 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4902:5 › 本文の表示の失敗 › load_failed_recovered_by_other_doc_css (2.4s)
+[WebServer] 6:24:15 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:15.048Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+[WebServer] 6:24:15 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:15.548Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  306 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4917:5 › 本文の表示の失敗 › load_failed_comment_list_recovered_by_body_css (3.8s)
+[WebServer] 6:24:16 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:16.445Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  307 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4942:5 › 本文の表示の失敗 › load_failed_recovered_by_comment_panel_css (2.6s)
+[WebServer] 6:24:18 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:18.071Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  308 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4957:5 › 本文の表示の失敗 › load_failed_file_preview_recovered_by_comment_panel_css (2.6s)
+[WebServer] 6:24:19 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:19.876Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at importMdmark (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:73:9)\n    at async waitUntil (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:61:10)"}}
+[WebServer] 6:24:20 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:20.934Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at importMdmark (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:73:9)\n    at async waitUntil (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:61:10)"}}
+  ✓  310 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4902:5 › 本文の表示の失敗 › load_failed_recovered_by_other_doc_js (2.7s)
+  ✓  309 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4885:5 › 本文の表示の失敗 › load_failed_js (4.2s)
+[WebServer] 6:24:23 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:23.974Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at importMdmark (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:73:9)\n    at async waitUntil (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:61:10)"}}
+[WebServer] 6:24:24 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:24.124Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at importMdmark (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:73:9)\n    at async waitUntil (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:61:10)"}}
+[WebServer] 6:24:24 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:24.374Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at importMdmark (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:73:9)\n    at async waitUntil (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:61:10)\n    at async requestMdmark (http://127.0.0.1:5199/src/shared/stores/mdmark-load-store.ts:10:18)\n    at async draw (http://127.0.0.1:5199/src/features/docs/doc-view/hooks/use-mdmark.ts:67:20)"}}
+[WebServer] 6:24:24 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:24.834Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at importMdmark (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:73:9)\n    at async waitUntil (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:61:10)"}}
+  ✓  312 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4942:5 › 本文の表示の失敗 › load_failed_recovered_by_comment_panel_js (3.1s)
+  ✓  311 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4917:5 › 本文の表示の失敗 › load_failed_comment_list_recovered_by_body_js (4.1s)
+[WebServer] 6:24:27 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:27.481Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+[WebServer] 6:24:27 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:27.651Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at importMdmark (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:73:9)\n    at async waitUntil (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:61:10)"}}
+  ✓  314 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4973:3 › 本文の表示の失敗 › load_failed_recovered_by_edit (2.4s)
+  ✓  313 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4957:5 › 本文の表示の失敗 › load_failed_file_preview_recovered_by_comment_panel_js (3.6s)
+[WebServer] 6:24:30 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:30.181Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  315 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:4987:3 › 本文の表示の失敗 › load_failed_comment_list (2.1s)
+[WebServer] 6:24:30 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:30.607Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  316 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5003:3 › 本文の表示の失敗 › load_failed_comment_list_when_body_not_shown (2.5s)
+[WebServer] 6:24:30 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:30.693Z","level":"error","event":"app_error","status":0,"error":{"name":"NoResponseError","message":"サーバーとの通信に失敗しました。","stack":"NoResponseError: サーバーとの通信に失敗しました。\n    at toFailure (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:25:10)\n    at apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:47:9)"}}
+[WebServer] 6:24:30 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:30.699Z","level":"error","event":"app_error","status":0,"error":{"name":"NoResponseError","message":"サーバーとの通信に失敗しました。","stack":"NoResponseError: サーバーとの通信に失敗しました。\n    at toFailure (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:25:10)\n    at apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:47:9)"}}
+[WebServer] 6:24:32 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:32.548Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  318 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5042:3 › 本文の表示の失敗 › load_failed_markdown_field_preview (3.8s)
+[WebServer] 6:24:33 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:33.020Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  317 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5024:3 › 本文の表示の失敗 › load_failed_edit_fields (4.7s)
+[WebServer] 6:24:35 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:35.292Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  319 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5061:3 › 本文の表示の失敗 › load_failed_edit_file (2.5s)
+[WebServer] 6:24:36 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:36.229Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  320 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5072:3 › 本文の表示の失敗 › load_failed_when_narrow (3.6s)
+[WebServer] 6:24:37 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:24:52.698Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css（待つ上限の 15 秒を超えました。上限は、端末の設定の timeouts.screen.mdmark_sec で変更できます）","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css（待つ上限の 15 秒を超えました。上限は、端末の設定の timeouts.screen.mdmark_sec で変更できます）\n    at http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:57:11\n    at ClockController._callFirstTimer (<anonymous>:285:20)\n    at ClockController._runTo (<anonymous>:120:33)\n    at ClockController._innerFastForwardTo (<anonymous>:207:16)\n    at <anonymous>:197:18\n    at ClockController._runWithDisabledRealTimeSync (<anonymous>:189:13)\n    at async ClockController.fastForward (<anonymous>:196:5)\n    at async <anonymous>:396:30"}}
+  ✓  321 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5087:3 › 本文の表示の失敗 › load_failed_when_no_response (3.2s)
+  ✓  322 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5112:3 › 本文の表示の失敗の待つ上限 › load_failed_when_timeout_configured (2.7s)
+  ✓  323 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5148:5 › コメントの入力欄の閉じ方 › comment_input_closes_when_empty (3.3s)
+  ✓  324 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5148:5 › コメントの入力欄の閉じ方 › comment_input_closes_when_blank (3.8s)
+  ✓  325 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5164:3 › コメントの入力欄の閉じ方 › comment_input_confirm_accepted (3.2s)
+  ✓  326 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5189:5 › コメントの入力欄の閉じ方 › comment_input_confirm_dismissed_topbar (2.6s)
+  ✓  327 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5189:5 › コメントの入力欄の閉じ方 › comment_input_confirm_dismissed_sidebar (2.4s)
+  ✓  328 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5189:5 › コメントの入力欄の閉じ方 › comment_input_confirm_dismissed_sidebar_link (2.2s)
+  ✓  329 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5189:5 › コメントの入力欄の閉じ方 › comment_input_confirm_dismissed_body_link (2.1s)
+  ✓  330 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5215:5 › コメントの入力欄の閉じ方 › comment_input_confirm_by_cancel (1.8s)
+  ✓  331 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5215:5 › コメントの入力欄の閉じ方 › comment_input_confirm_by_escape (2.4s)
+  ✓  332 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5241:3 › コメントの入力欄の閉じ方 › comment_editor_closes_when_unchanged (2.6s)
+  ✓  333 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5261:5 › コメントの入力欄の閉じ方 › comment_editor_confirm_dismissed_outside (2.6s)
+  ✓  334 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5261:5 › コメントの入力欄の閉じ方 › comment_editor_confirm_dismissed_cancel (3.3s)
+  ✓  335 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5261:5 › コメントの入力欄の閉じ方 › comment_editor_confirm_dismissed_escape (2.6s)
+  ✓  336 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5261:5 › コメントの入力欄の閉じ方 › comment_editor_confirm_dismissed_close_button (2.1s)
+  ✓  337 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5276:3 › コメントの入力欄の閉じ方 › comment_editor_confirm_accepted (2.3s)
+  ✓  338 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5419:5 › 修正の破棄の確認のダイアログ › edit_discard_cancel_topbar_button (3.9s)
+  ✓  339 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5437:5 › 修正の破棄の確認のダイアログ › edit_discard_ok_topbar_button (4.1s)
+  ✓  340 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5419:5 › 修正の破棄の確認のダイアログ › edit_discard_cancel_close_button (2.9s)
+  ✓  341 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5437:5 › 修正の破棄の確認のダイアログ › edit_discard_ok_close_button (4.7s)
+  ✓  342 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5419:5 › 修正の破棄の確認のダイアログ › edit_discard_cancel_panel_escape (4.1s)
+  ✓  344 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5419:5 › 修正の破棄の確認のダイアログ › edit_discard_cancel_pending_panel (3.8s)
+  ✓  343 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5437:5 › 修正の破棄の確認のダイアログ › edit_discard_ok_panel_escape (4.3s)
+  ✓  346 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5419:5 › 修正の破棄の確認のダイアログ › edit_discard_cancel_edit_other (3.2s)
+  ✓  345 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5437:5 › 修正の破棄の確認のダイアログ › edit_discard_ok_pending_panel (3.7s)
+  ✓  347 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5437:5 › 修正の破棄の確認のダイアログ › edit_discard_ok_edit_other (3.6s)
+  ✓  348 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5419:5 › 修正の破棄の確認のダイアログ › edit_discard_cancel_cancel_button (3.5s)
+  ✓  349 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5437:5 › 修正の破棄の確認のダイアログ › edit_discard_ok_cancel_button (4.5s)
+  ✓  350 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5419:5 › 修正の破棄の確認のダイアログ › edit_discard_cancel_field_escape (4.3s)
+  ✓  351 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5437:5 › 修正の破棄の確認のダイアログ › edit_discard_ok_field_escape (3.7s)
+  ✓  352 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5419:5 › 修正の破棄の確認のダイアログ › edit_discard_cancel_delete (3.5s)
+  ✓  353 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5437:5 › 修正の破棄の確認のダイアログ › edit_discard_ok_delete (4.2s)
+  ✓  354 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5419:5 › 修正の破棄の確認のダイアログ › edit_discard_cancel_other_doc (4.2s)
+  ✓  355 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5437:5 › 修正の破棄の確認のダイアログ › edit_discard_ok_other_doc (3.2s)
+  ✓  356 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5419:5 › 修正の破棄の確認のダイアログ › edit_discard_cancel_breadcrumb_source (3.5s)
+  ✓  357 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5437:5 › 修正の破棄の確認のダイアログ › edit_discard_ok_breadcrumb_source (4.0s)
+  ✓  358 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5419:5 › 修正の破棄の確認のダイアログ › edit_discard_cancel_settings_screen (3.7s)
+  ✓  360 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5451:5 › 修正の破棄の確認のダイアログ › edit_discard_on_back_cancel (3.2s)
+  ✓  359 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5437:5 › 修正の破棄の確認のダイアログ › edit_discard_ok_settings_screen (3.4s)
+  ✓  362 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5478:5 › 修正の破棄の確認のダイアログ › edit_discard_dismiss_outside (3.5s)
+  ✓  361 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5451:5 › 修正の破棄の確認のダイアログ › edit_discard_on_back_ok (4.0s)
+  ✓  364 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5478:5 › 修正の破棄の確認のダイアログ › edit_discard_dismiss_cancel_button (3.2s)
+  ✓  363 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5478:5 › 修正の破棄の確認のダイアログ › edit_discard_dismiss_escape (3.6s)
+  ✓  366 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5510:5 › 修正の破棄の確認のダイアログ › edit_close_when_unchanged (4.5s)
+  ✓  365 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5494:3 › 修正の破棄の確認のダイアログ › edit_discard_focus_from_search (4.8s)
+  ✓  368 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5526:3 › 修正の破棄の確認のダイアログ › edit_keeps_on_heading_link (4.6s)
+  ✓  367 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5510:5 › 修正の破棄の確認のダイアログ › edit_close_when_reverted (5.4s)
+  ✓  369 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5544:3 › 修正の破棄の確認のダイアログ › edit_keeps_on_body_edit (3.8s)
+  ✓  370 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5558:3 › 修正の破棄の確認のダイアログ › edit_keeps_on_empty_tab (3.4s)
+  ✓  371 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5584:5 › 修正の破棄の確認のダイアログ › edit_saved_in_popover_when_unchanged (3.3s)
+  ✓  372 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5584:5 › 修正の破棄の確認のダイアログ › edit_saved_in_popover_when_changed (3.4s)
+  ✓  373 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5604:5 › 修正の破棄の確認のダイアログ › edit_discard_cancel_overflow_menu_pending (3.6s)
+  ✓  374 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5604:5 › 修正の破棄の確認のダイアログ › edit_discard_cancel_overflow_menu_settings (4.2s)
+  ✓  375 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5624:3 › 修正の破棄の確認のダイアログ › edit_save_after_popover (3.6s)
+  ✓  376 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5641:3 › 修正の破棄の確認のダイアログ › edit_deleted_in_popover (3.3s)
+  ✓  377 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5657:5 › 修正の破棄の確認のダイアログ › edit_leave_guard_on_unload_with_draft (3.2s)
+  ✓  378 [chromium] › tests/integration/frontend/doc-view-screen.spec.ts:5657:5 › 修正の破棄の確認のダイアログ › edit_leave_guard_on_unload_with_draft_and_pending_edit (2.9s)
+  ✓  379 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:196:3 › ページのタイトルと種類のタブ › page_title (1.9s)
+  ✓  380 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:205:3 › ページのタイトルと種類のタブ › tab_in_url (3.2s)
+  ✓  381 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:216:3 › 絞り込み › filter_rows (1.8s)
+  ✓  382 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:231:3 › 種類を配信していない・参照のみ › kind_not_served (1.8s)
+  ✓  383 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:239:3 › 種類を配信していない・参照のみ › read_only_kind (2.0s)
+  ✓  385 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:288:3 › 編集・差分確認・コミット › add_and_delete_rows (2.0s)
+  ✓  384 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:250:3 › 編集・差分確認・コミット › commit_edits (3.1s)
+  ✓  386 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:302:3 › 編集・差分確認・コミット › add_row_invalid_id (1.9s)
+  ✓  387 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:311:3 › 編集・差分確認・コミット › add_rule_row (3.0s)
+  ✓  388 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:343:3 › 編集・差分確認・コミット › add_rule_row_blank (3.0s)
+  ✓  389 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:366:3 › 編集・差分確認・コミット › keep_edits_on_reload (3.4s)
+  ✓  390 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:400:3 › 変更の行へ移動 › locate_edit (2.9s)
+  ✓  391 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:416:3 › 変更の行へ移動 › locate_added_and_deleted_rows (3.0s)
+  ✓  392 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:447:3 › 変更の行へ移動 › locate_filtered_row (4.2s)
+  ✓  393 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:481:5 › 変更の行へ移動 › locate_deleted_row_tab_stop_following (2.6s)
+  ✓  394 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:481:5 › 変更の行へ移動 › locate_deleted_row_tab_stop_preceding (2.4s)
+  ✓  395 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:500:3 › 変更の行へ移動 › locate_outline_on_pinned_column (2.2s)
+  ✓  396 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:516:3 › 変更の行へ移動 › locate_kept_when_panel_closed (3.6s)
+  ✓  397 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:543:5 › 変更の行へ移動 › locate_cleared_by_tab (3.9s)
+  ✓  398 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:543:5 › 変更の行へ移動 › locate_cleared_by_undo (3.9s)
+  ✓  399 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:543:5 › 変更の行へ移動 › locate_cleared_by_commit (4.3s)
+  ✓  401 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:556:3 › 種類の表のキーボード › grid_single_tab_stop (2.0s)
+  ✓  400 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:543:5 › 変更の行へ移動 › locate_cleared_by_reload (4.8s)
+  ✓  402 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:565:3 › 種類の表のキーボード › grid_tab_to_actions (2.3s)
+  ✓  403 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:575:3 › 種類の表のキーボード › grid_tab_from_link (2.3s)
+  ✓  404 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:583:3 › 種類の表のキーボード › grid_arrow_keys (1.8s)
+  ✓  405 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:603:3 › 種類の表のキーボード › grid_edit_enter (2.4s)
+  ✓  406 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:618:3 › 種類の表のキーボード › grid_focus_after_unchanged_enter (2.2s)
+  ✓  407 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:634:3 › 種類の表のキーボード › grid_focus_after_edit_escape (2.3s)
+  ✓  408 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:650:3 › 種類の表のキーボード › grid_role (2.6s)
+  ✓  410 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:676:3 › 種類の表と種類のタブのカーソル › table_link_cursor (2.1s)
+  ✓  409 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:664:3 › 種類の表と種類のタブのカーソル › table_cursor (2.6s)
+  ✓  411 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:684:3 › 種類の表と種類のタブのカーソル › kind_tab_badge_cursor (2.8s)
+  ✓  412 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:694:5 › 閉じたテーブル設定のパネル › table_settings_hidden_when_closed_1280 (2.9s)
+  ✓  413 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:694:5 › 閉じたテーブル設定のパネル › table_settings_hidden_when_closed_768 (2.6s)
+  ✓  414 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:694:5 › 閉じたテーブル設定のパネル › table_settings_hidden_when_closed_767 (2.5s)
+  ✓  415 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:694:5 › 閉じたテーブル設定のパネル › table_settings_hidden_when_closed_390 (3.0s)
+  ✓  416 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:704:3 › 送信の失敗 › validation_failed (4.0s)
+  ✓  417 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:728:3 › 送信の失敗 › base_commit_unusable (4.0s)
+  ✓  418 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:759:3 › 送信の失敗 › write_timed_out (4.0s)
+  ✓  420 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:793:5 › 送信の失敗 › commit_no_response_disconnected (3.5s)
+  ✓  421 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:817:3 › 送信の失敗 › latest_no_response (3.9s)
+  ✓  419 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:793:5 › 送信の失敗 › commit_no_response_timeout (9.9s)
+  ✓  422 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:838:3 › 送信の失敗 › conflict_kept_on_branch (4.0s)
+  ✓  423 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:880:3 › 送信の失敗 › dry_run_conflicted (4.0s)
+[WebServer] 6:27:18 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:27:18.606Z","level":"error","event":"app_error","status":404,"type":"urn:dev-docs:error:Error","error":{"name":"NotFoundError","message":"失敗しました","stack":"NotFoundError: 失敗しました\n    at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:25:21)\n    at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)"}}
+  ✓  425 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:931:3 › 取得の失敗 › source_not_found (1.8s)
+  ✓  424 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:920:3 › 行が指す文書のリンク › open_row_document (3.5s)
+[WebServer] 6:27:20 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:27:20.658Z","level":"error","event":"app_error","status":500,"type":"urn:dev-docs:error:Error","error":{"name":"AppError","message":"失敗しました","stack":"AppError: 失敗しました\n    at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:28:20)\n    at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)"}}
+  ✓  426 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:938:3 › 取得の失敗 › fetch_failed (1.9s)
+[WebServer] 6:27:22 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:27:22.232Z","level":"error","event":"app_error","status":0,"error":{"name":"NoResponseError","message":"サーバーとの通信に失敗しました。","stack":"NoResponseError: サーバーとの通信に失敗しました。\n    at toFailure (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:25:10)\n    at apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:35:9)"}}
+  ✓  428 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:946:5 › 取得の失敗 › fetch_no_response_disconnected (1.9s)
+  ✓  429 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:969:5 › キャンセル › cancel_new_row_button (1.4s)
+  ✓  427 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:946:5 › 取得の失敗 › fetch_no_response_timeout (5.5s)
+  ✓  430 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:969:5 › キャンセル › cancel_new_row_escape (2.1s)
+  ✓  431 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:983:5 › キャンセル › cancel_commit_button (4.3s)
+  ✓  432 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:983:5 › キャンセル › cancel_commit_escape (4.3s)
+  ✓  433 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1014:3 › コミットの確認のダイアログ › commit_message_initial (3.9s)
+  ✓  434 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1027:5 › コミットの確認のダイアログ › commit_close_when_blank_outside (4.0s)
+  ✓  435 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1027:5 › コミットの確認のダイアログ › commit_close_when_blank_close_button (4.2s)
+  ✓  436 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1045:5 › コミットの確認のダイアログ › commit_discard_cancel_outside (4.8s)
+  ✓  437 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1045:5 › コミットの確認のダイアログ › commit_discard_cancel_escape (4.7s)
+  ✓  438 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1045:5 › コミットの確認のダイアログ › commit_discard_cancel_close_button (3.9s)
+  ✓  439 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1045:5 › コミットの確認のダイアログ › commit_discard_cancel_cancel_button (3.3s)
+  ✓  440 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1066:5 › コミットの確認のダイアログ › commit_discard_dismiss_outside (3.6s)
+  ✓  441 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1066:5 › コミットの確認のダイアログ › commit_discard_dismiss_escape (4.0s)
+  ✓  442 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1066:5 › コミットの確認のダイアログ › commit_discard_dismiss_cancel_button (3.8s)
+  ✓  443 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1088:3 › コミットの確認のダイアログ › commit_discard_confirm (4.1s)
+  ✓  444 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1107:3 › コミットの確認のダイアログ › commit_message_empty_after_failure (3.8s)
+[WebServer] 6:27:54 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:27:54.977Z","level":"error","event":"app_error","status":503,"type":"urn:dev-docs:error:Error","error":{"name":"AppError","message":"失敗しました","stack":"AppError: 失敗しました\n    at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:28:20)\n    at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)"}}
+  ✓  446 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1144:3 › project-index から受け取れない › project_index_unreachable (2.1s)
+  ✓  447 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1180:3 › 行の値の入力位置 › row_value_caret_at_click (2.2s)
+  ✓  445 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1122:3 › コミットの確認のダイアログ › commit_discard_closed_on_back (6.6s)
+  ✓  448 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1192:3 › 行の値の入力位置 › row_value_caret_at_right_space (3.6s)
+  ✓  449 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1206:5 › 行の値の入力位置 › row_value_caret_on_enter (3.3s)
+  ✓  450 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1206:5 › 行の値の入力位置 › row_value_caret_on_f2 (3.4s)
+  ✓  451 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1223:3 › 本文の幅 › table_width_without_cap (3.0s)
+  ✓  453 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1252:3 › 本文の幅 › filter_width (2.8s)
+  ✓  452 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1237:3 › 本文の幅 › long_value_after_measured_rows (7.1s)
+  ✓  454 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1293:5 › 表の見出しの行の位置 › table_header_below_topbar_1280 (4.3s)
+  ✓  455 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1293:5 › 表の見出しの行の位置 › table_header_below_topbar_390 (6.1s)
+  ✓  456 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1382:7 › 画面の下に重なるパネルと変更の行へ移動 › 390x844 › locate_row_above_panel (11.0s)
+  ✓  457 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1392:7 › 画面の下に重なるパネルと変更の行へ移動 › 390x844 › locate_row_hidden_by_panel (8.2s)
+  ✓  458 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1404:7 › 画面の下に重なるパネルと変更の行へ移動 › 390x844 › locate_visible_row_without_scroll (8.9s)
+  ✓  459 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1421:9 › 画面の下に重なるパネルと変更の行へ移動 › 390x844 › locate_tall_row_fits (8.6s)
+  ✓  460 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1421:9 › 画面の下に重なるパネルと変更の行へ移動 › 390x844 › locate_tall_row_exceeds (8.1s)
+  ✓  461 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1442:7 › 画面の下に重なるパネルと変更の行へ移動 › 390x844 › focus_cell_above_panel (10.6s)
+  ✓  462 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1463:7 › 画面の下に重なるパネルと変更の行へ移動 › 390x844 › locate_kept_while_tabbing_in_panel (10.3s)
+  ✓  463 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1382:7 › 画面の下に重なるパネルと変更の行へ移動 › 667x375 › locate_row_above_panel (11.7s)
+  ✓  464 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1392:7 › 画面の下に重なるパネルと変更の行へ移動 › 667x375 › locate_row_hidden_by_panel (9.0s)
+  ✓  465 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1404:7 › 画面の下に重なるパネルと変更の行へ移動 › 667x375 › locate_visible_row_without_scroll (8.0s)
+  ✓  466 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1421:9 › 画面の下に重なるパネルと変更の行へ移動 › 667x375 › locate_tall_row_fits (8.5s)
+  ✓  467 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1421:9 › 画面の下に重なるパネルと変更の行へ移動 › 667x375 › locate_tall_row_exceeds (6.7s)
+  ✓  468 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1442:7 › 画面の下に重なるパネルと変更の行へ移動 › 667x375 › focus_cell_above_panel (6.7s)
+  ✓  469 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1463:7 › 画面の下に重なるパネルと変更の行へ移動 › 667x375 › locate_kept_while_tabbing_in_panel (8.4s)
+  ✓  470 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1480:3 › 画面の下に重なるパネルと変更の行へ移動 › locate_after_panel_resized (8.0s)
+  ✓  471 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1494:3 › 画面の下に重なるパネルと変更の行へ移動 › bottom_space_only_while_panel_open (5.4s)
+  ✓  472 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1511:3 › 画面の下に重なるパネルと変更の行へ移動 › bottom_space_none_when_wide (4.1s)
+  ✓  473 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1526:3 › 狭い幅とアクセシビリティ › kind_tabs_single_row (3.5s)
+  ✓  474 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1537:3 › 狭い幅とアクセシビリティ › selected_kind_tab_in_view (3.6s)
+  ✓  475 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1552:3 › 狭い幅とアクセシビリティ › narrow_viewport (3.8s)
+  ✓  477 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1598:3 › 文書の本文の変更 › locate_body_edit (4.5s)
+  ✓  476 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1560:3 › 狭い幅とアクセシビリティ › axe (7.2s)
+  ✓  478 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1610:3 › 文書の本文の変更 › locate_whole_file_edit (4.5s)
+  ✓  479 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1619:3 › 文書の本文の変更 › restart_with_body_edit (4.3s)
+  ✓  481 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1680:3 › トップバーの明暗 › topbar_color_scheme_toggle (3.4s)
+  ✓  480 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1663:3 › 絞り込みの URL › filter_query_in_url (3.5s)
+  ✓  482 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1705:3 › 検索とショートカットの一覧 › search_and_shortcut_dialogs (3.6s)
+  ✓  483 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1726:3 › レビュー中のパネルを閉じる › pending_panel_close_with_tooltip (4.2s)
+  ✓  484 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1741:3 › 離脱の警告 › leave_guard_on_unload (3.8s)
+  ✓  485 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1759:3 › 行の削除のツールチップ › delete_button_tooltip (3.5s)
+[WebServer] 6:29:48 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:30:03.816Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css（待つ上限の 15 秒を超えました。上限は、端末の設定の timeouts.screen.mdmark_sec で変更できます）","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css（待つ上限の 15 秒を超えました。上限は、端末の設定の timeouts.screen.mdmark_sec で変更できます）\n    at http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:57:11\n    at ClockController._callFirstTimer (<anonymous>:285:20)\n    at ClockController._runTo (<anonymous>:120:33)\n    at ClockController._innerFastForwardTo (<anonymous>:207:16)\n    at <anonymous>:197:18\n    at ClockController._runWithDisabledRealTimeSync (<anonymous>:189:13)\n    at async ClockController.fastForward (<anonymous>:196:5)\n    at async <anonymous>:396:30"}}
+  ✓  487 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1792:3 › 表の部品の読み込みの失敗 › table_load_failed_when_no_response (3.1s)
+[WebServer] 6:29:51 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:29:51.698Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  486 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1771:3 › CSS の応答が遅れた場合の列幅 › table_widths_when_stylesheet_delayed (7.4s)
+  ✓  488 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1808:5 › 表の部品の読み込みの失敗 › table_load_failed_css (6.0s)
+[WebServer] 6:29:56 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:29:56.484Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at importMdmark (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:73:9)\n    at async waitUntil (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:61:10)"}}
+[WebServer] 6:29:59 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:29:59.497Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  490 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1826:3 › 表の部品の読み込みの失敗 › table_load_failed_when_narrow (4.7s)
+  ✓  489 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1808:5 › 表の部品の読み込みの失敗 › table_load_failed_js (7.2s)
+[WebServer] 6:30:03 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:30:03.264Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  491 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1840:3 › 表の部品の読み込みの失敗 › table_load_failed_print (3.9s)
+[WebServer] 6:30:07 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:30:07.052Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  492 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1853:5 › 表の部品の読み込みの失敗 › table_load_failed_recovered_by_tab_css (7.9s)
+[WebServer] 6:30:09 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:30:09.896Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at importMdmark (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:73:9)\n    at async waitUntil (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:61:10)"}}
+  ✓  493 [chromium] › tests/integration/frontend/metadata-screen.spec.ts:1853:5 › 表の部品の読み込みの失敗 › table_load_failed_recovered_by_tab_js (8.9s)
+  ✓  494 [chromium] › tests/integration/frontend/pending-panel.spec.ts:15:3 › MetadataEdits › metadata_edits (8.4s)
+  ✓  495 [chromium] › tests/integration/frontend/pending-panel.spec.ts:31:3 › BodyEdits › body_edits (6.7s)
+  ✓  496 [chromium] › tests/integration/frontend/pending-panel.spec.ts:46:3 › DryRunDiff › dry_run_diff (6.6s)
+  ✓  497 [chromium] › tests/integration/frontend/pending-panel.spec.ts:59:3 › BodyEditInvalid › body_edit_invalid (3.9s)
+  ✓  499 [chromium] › tests/integration/frontend/pending-panel.spec.ts:89:3 › Empty › empty (4.2s)
+  ✓  498 [chromium] › tests/integration/frontend/pending-panel.spec.ts:72:3 › Conflict › conflict (5.1s)
+  ✓  501 [chromium] › tests/integration/frontend/pending-panel.spec.ts:141:3 › Narrow › narrow (3.5s)
+  ✓  500 [chromium] › tests/integration/frontend/pending-panel.spec.ts:101:3 › LongLabels › long_labels (4.4s)
+  ✓  502 [chromium] › tests/integration/frontend/pending-panel.spec.ts:156:3 › Narrow › narrow_small_screen (4.7s)
+  ✓  503 [chromium] › tests/integration/frontend/pending-panel.spec.ts:169:3 › Narrow › narrow_above_switch_height (9.7s)
+  ✓  504 [chromium] › tests/integration/frontend/pending-panel.spec.ts:182:3 › Narrow › narrow_below_switch_height (9.3s)
+  ✓  505 [chromium] › tests/integration/frontend/search-dialog.spec.ts:18:3 › Empty › empty (6.8s)
+  ✓  507 [chromium] › tests/integration/frontend/search-dialog.spec.ts:45:3 › Results › results_keyboard (5.0s)
+  ✓  506 [chromium] › tests/integration/frontend/search-dialog.spec.ts:31:3 › Results › results (7.9s)
+  ✓  508 [chromium] › tests/integration/frontend/search-dialog.spec.ts:61:3 › NoResults › no_results (6.4s)
+  ✓  509 [chromium] › tests/integration/frontend/search-dialog.spec.ts:72:3 › Loading › loading (6.2s)
+  ✓  510 [chromium] › tests/integration/frontend/search-dialog.spec.ts:82:3 › Failed › failed (4.7s)
+  ✓  511 [chromium] › tests/integration/frontend/search-dialog.spec.ts:91:3 › NonGitSource › non_git_source (4.9s)
+  ✓  513 [chromium] › tests/integration/frontend/search-dialog.spec.ts:115:3 › IncludeExcluded › include_excluded (5.3s)
+  ✓  512 [chromium] › tests/integration/frontend/search-dialog.spec.ts:100:3 › ExcludedCount › excluded_count (5.9s)
+  ✓  515 [chromium] › tests/integration/frontend/search-dialog.spec.ts:138:3 › IncludeExcluded › include_excluded_keyboard (4.7s)
+  ✓  514 [chromium] › tests/integration/frontend/search-dialog.spec.ts:129:3 › IncludeExcluded › include_excluded_cursor (5.1s)
+  ✓  517 [chromium] › tests/integration/frontend/search-dialog.spec.ts:163:3 › ProjectIndexUnreachable › project_index_unreachable (5.5s)
+  ✓  516 [chromium] › tests/integration/frontend/search-dialog.spec.ts:151:3 › OnlyExcludedMatched › only_excluded_matched (6.6s)
+  ✓  518 [chromium] › tests/integration/frontend/search-dialog.spec.ts:174:3 › ManyResults › many_results (4.7s)
+  ✓  519 [chromium] › tests/integration/frontend/search-dialog.spec.ts:197:3 › SortedByName › sorted_by_name (4.8s)
+  ✓  520 [chromium] › tests/integration/frontend/search-dialog.spec.ts:211:3 › SortedByName › sorted_by_name_keyboard (4.8s)
+  ✓  521 [chromium] › tests/integration/frontend/search-dialog.spec.ts:227:3 › AllSources › all_sources (5.7s)
+  ✓  522 [chromium] › tests/integration/frontend/search-dialog.spec.ts:242:3 › AllSourcesPartialFailure › all_sources_partial_failure (4.7s)
+  ✓  523 [chromium] › tests/integration/frontend/search-dialog.spec.ts:257:3 › AllSourcesPending › all_sources_pending (4.2s)
+  ✓  524 [chromium] › tests/integration/frontend/search-dialog.spec.ts:268:3 › AllSourcesSearchFailed › all_sources_search_failed (5.1s)
+  ✓  525 [chromium] › tests/integration/frontend/search-dialog.spec.ts:284:3 › Mobile › mobile_full_screen (3.7s)
+  ✓  527 [chromium] › tests/integration/frontend/settings-screen.spec.ts:101:3 › ページのタイトル › page_title (2.5s)
+  ✓  526 [chromium] › tests/integration/frontend/search-dialog.spec.ts:301:3 › RealMatchCount › real_match_count (4.6s)
+  ✓  528 [chromium] › tests/integration/frontend/settings-screen.spec.ts:109:3 › 本文へスキップ › skip_link (2.1s)
+  ✓  529 [chromium] › tests/integration/frontend/settings-screen.spec.ts:125:3 › トップバー › topbar_home_link (3.2s)
+  ✓  530 [chromium] › tests/integration/frontend/settings-screen.spec.ts:132:3 › トップバー › topbar_color_scheme_toggle (3.9s)
+  ✓  531 [chromium] › tests/integration/frontend/settings-screen.spec.ts:155:3 › トップバー › topbar_only_title_and_color_scheme (3.0s)
+  ✓  532 [chromium] › tests/integration/frontend/settings-screen.spec.ts:165:3 › 文書の画面に戻る › back_link_to_previous_doc (3.4s)
+  ✓  533 [chromium] › tests/integration/frontend/settings-screen.spec.ts:180:3 › 文書の画面に戻る › back_link_without_previous_doc (3.6s)
+  ✓  534 [chromium] › tests/integration/frontend/settings-screen.spec.ts:187:3 › 文書の画面に戻る › back_link_when_none_serving (2.3s)
+  ✓  536 [chromium] › tests/integration/frontend/settings-screen.spec.ts:201:3 › 見出し › sources_heading (3.3s)
+  ✓  535 [chromium] › tests/integration/frontend/settings-screen.spec.ts:195:3 › 見出し › heading (4.0s)
+  ✓  537 [chromium] › tests/integration/frontend/settings-screen.spec.ts:207:3 › 見出し › keyboard_heading (3.7s)
+  ✓  539 [chromium] › tests/integration/frontend/settings-screen.spec.ts:236:3 › 配信元が無いことの表示 › empty_message (1.7s)
+  ✓  538 [chromium] › tests/integration/frontend/settings-screen.spec.ts:215:3 › 配信元の読み込み中の表示 › loading_skeleton (6.4s)
+  ✓  540 [chromium] › tests/integration/frontend/settings-screen.spec.ts:245:3 › 配信元の一覧 › table_columns_and_order (2.4s)
+  ✓  541 [chromium] › tests/integration/frontend/settings-screen.spec.ts:259:3 › 配信元の一覧 › table_cursor (3.3s)
+  ✓  542 [chromium] › tests/integration/frontend/settings-screen.spec.ts:273:3 › 配信元の一覧 › table_tab_order (3.4s)
+  ✓  543 [chromium] › tests/integration/frontend/settings-screen.spec.ts:291:5 › 閉じたテーブル設定のパネル › table_settings_hidden_when_closed_1280 (2.9s)
+  ✓  544 [chromium] › tests/integration/frontend/settings-screen.spec.ts:291:5 › 閉じたテーブル設定のパネル › table_settings_hidden_when_closed_768 (2.8s)
+  ✓  545 [chromium] › tests/integration/frontend/settings-screen.spec.ts:291:5 › 閉じたテーブル設定のパネル › table_settings_hidden_when_closed_767 (2.8s)
+  ✓  546 [chromium] › tests/integration/frontend/settings-screen.spec.ts:291:5 › 閉じたテーブル設定のパネル › table_settings_hidden_when_closed_390 (3.0s)
+  ✓  547 [chromium] › tests/integration/frontend/settings-screen.spec.ts:305:5 › 配信元の一覧の見出しの行の位置 › table_header_below_topbar_1280 (4.0s)
+  ✓  548 [chromium] › tests/integration/frontend/settings-screen.spec.ts:305:5 › 配信元の一覧の見出しの行の位置 › table_header_below_topbar_390 (4.7s)
+  ✓  549 [chromium] › tests/integration/frontend/settings-screen.spec.ts:330:3 › 配信元の ID › id_link_when_serving (4.0s)
+  ✓  550 [chromium] › tests/integration/frontend/settings-screen.spec.ts:340:3 › 配信元の ID › id_not_link_when_not_serving (2.9s)
+  ✓  552 [chromium] › tests/integration/frontend/settings-screen.spec.ts:370:3 › 状態 › status_serving (2.0s)
+  ✓  551 [chromium] › tests/integration/frontend/settings-screen.spec.ts:353:3 › 設定ファイル › config_paths (3.1s)
+  ✓  553 [chromium] › tests/integration/frontend/settings-screen.spec.ts:376:3 › 状態 › status_not_served (2.8s)
+  ✓  554 [chromium] › tests/integration/frontend/settings-screen.spec.ts:384:3 › 状態 › status_disabled (2.9s)
+  ✓  555 [chromium] › tests/integration/frontend/settings-screen.spec.ts:392:3 › 状態 › status_pending_reload (2.3s)
+  ✓  556 [chromium] › tests/integration/frontend/settings-screen.spec.ts:401:5 › 状態 › status_contrast_light (3.6s)
+  ✓  557 [chromium] › tests/integration/frontend/settings-screen.spec.ts:401:5 › 状態 › status_contrast_dark (3.5s)
+  ✓  558 [chromium] › tests/integration/frontend/settings-screen.spec.ts:422:3 › 状態 › status_wrapped_at_768 (2.0s)
+  ✓  559 [chromium] › tests/integration/frontend/settings-screen.spec.ts:449:3 › 状態 › no_layout_transition (2.4s)
+  ✓  560 [chromium] › tests/integration/frontend/settings-screen.spec.ts:479:3 › 状態の補足 › status_note_when_not_served (2.4s)
+  ✓  561 [chromium] › tests/integration/frontend/settings-screen.spec.ts:493:3 › 状態の補足 › status_note_when_config_version_old (2.7s)
+  ✓  562 [chromium] › tests/integration/frontend/settings-screen.spec.ts:503:3 › 状態の補足 › status_note_when_disabled (3.0s)
+  ✓  563 [chromium] › tests/integration/frontend/settings-screen.spec.ts:511:3 › 状態の補足 › status_note_when_pending_reload (3.1s)
+  ✓  564 [chromium] › tests/integration/frontend/settings-screen.spec.ts:519:3 › 状態の補足 › status_note_when_serving (3.6s)
+  ✓  565 [chromium] › tests/integration/frontend/settings-screen.spec.ts:528:3 › 配信元を追加 › add_button (4.5s)
+  ✓  566 [chromium] › tests/integration/frontend/settings-screen.spec.ts:537:3 › 編集ボタン › edit_button (4.4s)
+  ✓  567 [chromium] › tests/integration/frontend/settings-screen.spec.ts:558:3 › 削除ボタン › delete_button (3.3s)
+  ✓  568 [chromium] › tests/integration/frontend/settings-screen.spec.ts:567:3 › 1 文字のショートカットのスイッチ › single_key_switch_initial (2.8s)
+  ✓  570 [chromium] › tests/integration/frontend/settings-screen.spec.ts:583:3 › 1 文字のショートカットのスイッチ › single_key_switch_toggle (2.8s)
+  ✓  569 [chromium] › tests/integration/frontend/settings-screen.spec.ts:576:3 › 1 文字のショートカットのスイッチ › single_key_switch_cursor (3.6s)
+  ✓  572 [chromium] › tests/integration/frontend/settings-screen.spec.ts:610:3 › ショートカットの一覧 › shortcut_key (2.5s)
+  ✓  571 [chromium] › tests/integration/frontend/settings-screen.spec.ts:603:3 › ショートカットの一覧 › shortcut_open_button (3.5s)
+  ✓  573 [chromium] › tests/integration/frontend/settings-screen.spec.ts:619:3 › 配信元のダイアログのタイトル › dialog_title_when_add (4.0s)
+  ✓  574 [chromium] › tests/integration/frontend/settings-screen.spec.ts:626:3 › 配信元のダイアログのタイトル › dialog_title_when_edit (3.6s)
+  ✓  576 [chromium] › tests/integration/frontend/settings-screen.spec.ts:652:3 › 配信元の ID の入力欄 › id_input_when_edit (3.0s)
+  ✓  575 [chromium] › tests/integration/frontend/settings-screen.spec.ts:636:3 › 配信元の ID の入力欄 › id_input_when_add (3.5s)
+  ✓  577 [chromium] › tests/integration/frontend/settings-screen.spec.ts:659:3 › 配信元の ID の入力欄 › id_input_keeps_value (3.5s)
+  ✓  578 [chromium] › tests/integration/frontend/settings-screen.spec.ts:669:3 › 設定ファイルの入力欄 › config_input_when_add (3.5s)
+  ✓  579 [chromium] › tests/integration/frontend/settings-screen.spec.ts:682:3 › 設定ファイルの入力欄 › config_input_when_edit (3.6s)
+  ✓  580 [chromium] › tests/integration/frontend/settings-screen.spec.ts:700:3 › 配信のスイッチ › enabled_switch_heading (3.6s)
+  ✓  581 [chromium] › tests/integration/frontend/settings-screen.spec.ts:709:3 › 配信のスイッチ › enabled_switch_cursor (4.3s)
+  ✓  582 [chromium] › tests/integration/frontend/settings-screen.spec.ts:716:3 › 配信のスイッチ › enabled_switch_when_add (4.7s)
+  ✓  583 [chromium] › tests/integration/frontend/settings-screen.spec.ts:726:3 › 配信のスイッチ › enabled_switch_when_edit (3.7s)
+  ✓  584 [chromium] › tests/integration/frontend/settings-screen.spec.ts:737:3 › 読み取りの範囲の入力欄 › read_input_when_add (4.0s)
+  ✓  585 [chromium] › tests/integration/frontend/settings-screen.spec.ts:750:3 › 読み取りの範囲の入力欄 › read_input_when_edit (3.4s)
+  ✓  586 [chromium] › tests/integration/frontend/settings-screen.spec.ts:763:3 › 書き込みの範囲の入力欄 › write_input_when_add (4.4s)
+  ✓  587 [chromium] › tests/integration/frontend/settings-screen.spec.ts:775:3 › 書き込みの範囲の入力欄 › write_input_when_edit (4.0s)
+  ✓  588 [chromium] › tests/integration/frontend/settings-screen.spec.ts:798:3 › 配信元のダイアログのキャンセル › cancel_button (4.1s)
+  ✓  589 [chromium] › tests/integration/frontend/settings-screen.spec.ts:810:3 › 配信元のダイアログのキャンセル › cancel_by_escape (3.5s)
+  ✓  590 [chromium] › tests/integration/frontend/settings-screen.spec.ts:821:3 › 追加・保存ボタン › submit_label (4.2s)
+  ✓  591 [chromium] › tests/integration/frontend/settings-screen.spec.ts:831:3 › 追加・保存ボタン › submit_add_success (4.1s)
+  ✓  593 [chromium] › tests/integration/frontend/settings-screen.spec.ts:878:3 › 追加・保存ボタン › submit_failure_422 (3.4s)
+  ✓  592 [chromium] › tests/integration/frontend/settings-screen.spec.ts:862:3 › 追加・保存ボタン › submit_disabled_while_saving (6.2s)
+  ✓  594 [chromium] › tests/integration/frontend/settings-screen.spec.ts:899:3 › 保存の失敗のまとめ › failure_summary_when_invalid (3.1s)
+  ✓  595 [chromium] › tests/integration/frontend/settings-screen.spec.ts:910:3 › 保存の失敗のまとめ › failure_summary_when_422 (3.2s)
+  ✓  596 [chromium] › tests/integration/frontend/settings-screen.spec.ts:935:5 › 保存の失敗のまとめ › failure_summary_link_contrast_light (4.5s)
+  ✓  597 [chromium] › tests/integration/frontend/settings-screen.spec.ts:935:5 › 保存の失敗のまとめ › failure_summary_link_contrast_dark (4.9s)
+  ✓  598 [chromium] › tests/integration/frontend/settings-screen.spec.ts:956:3 › 保存の失敗のまとめ › failure_summary_row_click (3.6s)
+  ✓  599 [chromium] › tests/integration/frontend/settings-screen.spec.ts:977:5 › 削除の確認 › delete_confirm_contrast_light (3.7s)
+  ✓  600 [chromium] › tests/integration/frontend/settings-screen.spec.ts:977:5 › 削除の確認 › delete_confirm_contrast_dark (3.0s)
+  ✓  601 [chromium] › tests/integration/frontend/settings-screen.spec.ts:992:3 › 削除の確認 › delete_title (2.5s)
+  ✓  602 [chromium] › tests/integration/frontend/settings-screen.spec.ts:999:3 › 削除の確認 › delete_description (2.9s)
+  ✓  603 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1010:3 › 削除の確認 › delete_cancel (3.4s)
+  ✓  604 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1025:3 › 削除の確認 › delete_outside_click (2.8s)
+  ✓  605 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1040:3 › 削除の確認 › delete_not_closed_while_saving (3.1s)
+  ✓  606 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1059:3 › 削除の確認 › delete_confirm_success (3.7s)
+[WebServer] 6:33:48 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:33:48.319Z","level":"error","event":"app_error","status":500,"type":"urn:dev-docs:error:Error","error":{"name":"AppError","message":"端末の設定を書き込めませんでした","stack":"AppError: 端末の設定を書き込めませんでした\n    at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:28:20)\n    at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)"}}
+  ✓  607 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1087:3 › 削除の確認 › delete_confirm_failure (3.3s)
+  ✓  608 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1100:3 › 削除の確認 › delete_confirm_disabled_while_saving (2.5s)
+  ✓  610 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1127:3 › 入力チェック › id_input_check_when_invalid_char (2.4s)
+  ✓  609 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1120:3 › 入力チェック › id_input_check_when_empty (3.7s)
+  ✓  611 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1137:3 › 入力チェック › id_input_check_when_duplicated (3.8s)
+  ✓  612 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1147:3 › 入力チェック › id_input_check_revalidates_on_input (3.7s)
+  ✓  613 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1157:3 › 入力チェック › config_input_check_when_blank (3.4s)
+  ✓  614 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1165:3 › 入力チェック › read_input_check_when_blank (3.3s)
+  ✓  615 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1172:3 › 入力チェック › read_input_check_when_contains_blank (2.9s)
+  ✓  616 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1182:3 › 入力チェック › write_input_check_when_contains_blank (3.0s)
+[WebServer] 6:34:02 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:34:02.110Z","level":"error","event":"app_error","status":503,"type":"urn:dev-docs:error:Error","error":{"name":"AppError","message":"project-index（http://127.0.0.1:8786）に接続できませんでした。接続を拒否されました（Connection refused）","stack":"AppError: project-index（http://127.0.0.1:8786）に接続できませんでした。接続を拒否されました（Connection refused）\n    at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:28:20)\n    at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)"}}
+[WebServer] 6:34:02 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:34:02.272Z","level":"error","event":"app_error","status":503,"type":"urn:dev-docs:error:Error","error":{"name":"AppError","message":"project-index（http://127.0.0.1:8786）に接続できませんでした。接続を拒否されました（Connection refused）","stack":"AppError: project-index（http://127.0.0.1:8786）に接続できませんでした。接続を拒否されました（Connection refused）\n    at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:28:20)\n    at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)"}}
+[WebServer] 6:34:02 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:34:02.465Z","level":"error","event":"app_error","status":502,"type":"urn:dev-docs:error:Error","error":{"name":"AppError","message":"project-index が要求を処理できませんでした","stack":"AppError: project-index が要求を処理できませんでした\n    at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:28:20)\n    at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)"}}
+  ✓  617 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1202:3 › project-index から受け取れないときの表示 › project_index_unreachable_alert (2.3s)
+  ✓  618 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1227:5 › project-index から受け取れないときの表示 › project_index_failed_alert (2.1s)
+[WebServer] 6:34:04 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:34:04.177Z","level":"error","event":"app_error","status":503,"type":"urn:dev-docs:error:Error","error":{"name":"AppError","message":"project-index から応答がありませんでした","stack":"AppError: project-index から応答がありませんでした\n    at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:28:20)\n    at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)"}}
+  ✓  619 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1227:5 › project-index から受け取れないときの表示 › project_index_timeout_alert (2.0s)
+[WebServer] 6:34:04 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:34:04.645Z","level":"error","event":"app_error","status":500,"type":"urn:dev-docs:error:Error","error":{"name":"AppError","message":"端末の設定の取得に失敗しました","stack":"AppError: 端末の設定の取得に失敗しました\n    at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:28:20)\n    at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)"}}
+  ✓  620 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1252:3 › 配信元の一覧の取得の失敗 › sources_fetch_failed (3.3s)
+[WebServer] 6:34:06 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:34:06.191Z","level":"error","event":"app_error","status":500,"error":{"name":"AppError","message":"HTTP 500","stack":"AppError: HTTP 500\n    at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:28:20)\n    at apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:32)"}}
+  ✓  621 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1277:3 › 配信元の一覧の取得の失敗 › sources_fetch_failed_without_detail (1.8s)
+[WebServer] 6:34:08 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:34:08.301Z","level":"error","event":"app_error","status":0,"error":{"name":"NoResponseError","message":"サーバーとの通信に失敗しました。","stack":"NoResponseError: サーバーとの通信に失敗しました。\n    at toFailure (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:25:10)\n    at apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:35:9)"}}
+  ✓  623 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1289:5 › 配信元の一覧の取得の失敗 › sources_fetch_no_response_disconnected (2.0s)
+[WebServer] 6:34:10 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:34:10.660Z","level":"error","event":"app_error","status":503,"type":"urn:dev-docs:error:Error","error":{"name":"AppError","message":"project-index（http://127.0.0.1:8786）から応答がありませんでした。待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.project_index.read_sec で変更できます。","stack":"AppError: project-index（http://127.0.0.1:8786）から応答がありませんでした。待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.project_index.read_sec で変更できます。\n    at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:28:20)\n    at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)"}}
+  ✓  624 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1325:5 › 保存の失敗の通知 › save_unconfirmed_toast_when_add_timed_out (2.3s)
+  ✓  622 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1289:5 › 配信元の一覧の取得の失敗 › sources_fetch_no_response_timeout (5.6s)
+[WebServer] 6:34:13 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:34:13.963Z","level":"error","event":"app_error","status":503,"type":"urn:dev-docs:error:Error","error":{"name":"AppError","message":"project-index（http://127.0.0.1:8786）から応答がありませんでした。待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.project_index.read_sec で変更できます。","stack":"AppError: project-index（http://127.0.0.1:8786）から応答がありませんでした。待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.project_index.read_sec で変更できます。\n    at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:28:20)\n    at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)"}}
+  ✓  626 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1325:5 › 保存の失敗の通知 › save_unconfirmed_toast_when_delete_timed_out (2.5s)
+  ✓  625 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1342:5 › 保存の失敗の通知 › save_unconfirmed_toast_when_add_no_response (5.8s)
+[WebServer] 6:34:18 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:34:18.778Z","level":"error","event":"app_error","status":503,"type":"urn:dev-docs:error:Error","error":{"name":"AppError","message":"project-index（http://127.0.0.1:8786）に接続できませんでした。接続を拒否されました（Connection refused）","stack":"AppError: project-index（http://127.0.0.1:8786）に接続できませんでした。接続を拒否されました（Connection refused）\n    at AppError.fromResponse (http://127.0.0.1:5199/src/shared/core/app-error.ts:28:20)\n    at async apiClient (http://127.0.0.1:5199/src/shared/adapters/api-client.ts:38:17)"}}
+  ✓  628 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1357:3 › 保存の失敗の通知 › save_failure_toast_when_unreachable (2.4s)
+  ✓  627 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1342:5 › 保存の失敗の通知 › save_unconfirmed_toast_when_delete_no_response (5.3s)
+  ✓  629 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1373:3 › 範囲の外からの参照の補足 › outside_read_note (2.5s)
+  ✓  630 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1390:3 › 範囲の外からの参照のスイッチ › outside_read_switch_cursor (2.5s)
+  ✓  631 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1397:3 › 範囲の外からの参照のスイッチ › outside_read_switch_when_add (3.2s)
+  ✓  632 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1408:3 › 範囲の外からの参照のスイッチ › outside_read_switch_when_edit (3.4s)
+  ✓  633 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1435:3 › 他の変更の表示 › save_conflict (2.5s)
+  ✓  634 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1469:3 › 配信元が削除されたときの表示 › save_after_source_removed (2.6s)
+  ✓  635 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1497:3 › 削除の他の変更の表示 › delete_conflict (2.4s)
+  ✓  636 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1512:3 › 削除する配信元が削除されたときの表示 › delete_after_source_removed (2.8s)
+  ✓  637 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1539:3 › 読み書きの方法のセレクト › storage_select_when_add (2.1s)
+  ✓  638 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1554:3 › 読み書きの方法のセレクト › storage_select_when_stored (1.9s)
+  ✓  639 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1571:3 › 読み書きの方法のセレクト › storage_select_when_saved (2.5s)
+  ✓  640 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1599:5 › 配信元のダイアログの閉じ方 › dialog_close_when_clean_outside (2.5s)
+  ✓  641 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1599:5 › 配信元のダイアログの閉じ方 › dialog_close_when_clean_close_button (2.9s)
+  ✓  642 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1613:3 › 配信元のダイアログの閉じ方 › dialog_close_when_reverted (2.5s)
+  ✓  643 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1630:3 › 配信元のダイアログの閉じ方 › dialog_not_closed_while_saving (2.6s)
+  ✓  644 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1663:5 › 破棄の確認のダイアログ › source_discard_cancel_outside (2.2s)
+  ✓  645 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1663:5 › 破棄の確認のダイアログ › source_discard_cancel_escape (2.2s)
+  ✓  646 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1663:5 › 破棄の確認のダイアログ › source_discard_cancel_close_button (2.2s)
+  ✓  647 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1663:5 › 破棄の確認のダイアログ › source_discard_cancel_cancel_button (2.5s)
+  ✓  648 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1682:5 › 破棄の確認のダイアログ › source_discard_dismiss_outside (2.8s)
+  ✓  649 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1682:5 › 破棄の確認のダイアログ › source_discard_dismiss_escape (2.2s)
+  ✓  650 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1682:5 › 破棄の確認のダイアログ › source_discard_dismiss_cancel_button (2.2s)
+  ✓  652 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1714:3 › 保存を待つ間の表示 › submit_spinner_while_saving (3.0s)
+  ✓  651 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1698:3 › 破棄の確認のダイアログ › source_discard_confirm (3.9s)
+  ✓  653 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1744:5 › 移動の確認のダイアログ › navigation_confirm_dismiss_outside (4.1s)
+  ✓  654 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1744:5 › 移動の確認のダイアログ › navigation_confirm_dismiss_escape (4.3s)
+  ✓  656 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1782:3 › 移動の確認のダイアログ › navigation_confirm_cancel (3.2s)
+  ✓  655 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1763:3 › 移動の確認のダイアログ › navigation_confirm_replaces_discard (4.3s)
+  ✓  658 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1819:3 › 操作のボタンのツールチップ › edit_button_tooltip (3.2s)
+  ✓  657 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1802:3 › 移動の確認のダイアログ › navigation_confirm_discard (4.4s)
+[WebServer] 6:35:01 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:35:16.334Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css（待つ上限の 15 秒を超えました。上限は、端末の設定の timeouts.screen.mdmark_sec で変更できます）","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css（待つ上限の 15 秒を超えました。上限は、端末の設定の timeouts.screen.mdmark_sec で変更できます）\n    at http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:57:11\n    at ClockController._callFirstTimer (<anonymous>:285:20)\n    at ClockController._runTo (<anonymous>:120:33)\n    at ClockController._innerFastForwardTo (<anonymous>:207:16)\n    at <anonymous>:197:18\n    at ClockController._runWithDisabledRealTimeSync (<anonymous>:189:13)\n    at async ClockController.fastForward (<anonymous>:196:5)\n    at async <anonymous>:396:30"}}
+  ✓  660 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1853:3 › 表の部品の読み込みの失敗 › table_load_failed_when_no_response (2.3s)
+[WebServer] 6:35:03 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:35:03.989Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  659 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1830:3 › CSS の応答が遅れた場合の列幅 › table_widths_when_stylesheet_delayed (6.2s)
+  ✓  661 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1868:5 › 表の部品の読み込みの失敗 › table_load_failed_css (5.5s)
+[WebServer] 6:35:07 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:35:07.113Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.js\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at importMdmark (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:73:9)\n    at async waitUntil (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:61:10)"}}
+  ✓  662 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1868:5 › 表の部品の読み込みの失敗 › table_load_failed_js (5.2s)
+[WebServer] 6:35:10 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:35:10.339Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  663 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1886:3 › 表の部品の読み込みの失敗 › table_load_failed_when_narrow (3.8s)
+[WebServer] 6:35:12 PM [vite] (client) [console.error] {"ts":"2026-12-28T09:35:12.740Z","level":"error","event":"mdmark_load_failed","error":{"name":"Error","message":"mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css","stack":"Error: mdmark のファイルを読み込めませんでした: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.17.2/dist/index.css\n    at loadError (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:24:35)\n    at link.addEventListener.once (http://127.0.0.1:5199/src/shared/adapters/mdmark.ts:43:11)"}}
+  ✓  664 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1900:3 › 表の部品の読み込みの失敗 › table_load_failed_print (3.1s)
+  ✓  665 [chromium] › tests/integration/frontend/settings-screen.spec.ts:1912:3 › 表の部品の読み込みの失敗 › table_load_failed_when_no_sources (2.2s)
+
+
+  1) [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › doc_view_conversion_error 
+
+    TimeoutError: locator.waitFor: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for locator('body.sb-show-main, body.sb-show-errordisplay')
+
+
+       at support/storybook.ts:9
+
+       7 | export const openStory = async (page: Page, id: string): Promise<void> => {
+       8 |   await page.goto(`${STORYBOOK}/iframe.html?id=${id}&viewMode=story`);
+    >  9 |   await page.locator("body.sb-show-main, body.sb-show-errordisplay").waitFor({ state: "attached" });
+         |                                                                      ^
+      10 |   if (await page.locator("body.sb-show-errordisplay").count()) {
+      11 |     throw new Error(`ストーリー ${id} を開けませんでした: ${await page.locator("#error-message").innerText()}`);
+      12 |   }
+        at openStory (/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-timeout-resource-value-baseline/tests/integration/frontend/support/storybook.ts:9:70)
+        at /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-timeout-resource-value-baseline/tests/integration/frontend/alert-contrast.spec.ts:101:5
+
+    Error Context: test-results/alert-contrast-doc-view-conversion-error-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › doc_view_conversion_error 
+  664 passed (20.7m)
+終了コード 1
+ 18:35:14 up 8 days,  2:00,  1 user,  load average: 37.09, 38.46, 50.98
+
+
+ 18:35:51 up 8 days,  2:01,  1 user,  load average: 43.38, 39.91, 50.94
+$ npx playwright test --config tests/integration/frontend/playwright.config.ts --workers=2 tests/integration/frontend/alert-contrast.spec.ts tests/integration/frontend/pending-panel.spec.ts tests/integration/frontend/search-dialog.spec.ts
+
+Running 43 tests using 2 workers
+
+  ✓   2 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › project_index_unreachable_alert_dark (12.3s)
+  ✓   1 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › project_index_unreachable_alert (13.2s)
+  ✓   4 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › doc_view_conversion_error_dark (20.4s)
+  ✓   3 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › doc_view_conversion_error (22.3s)
+  ✓   5 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › mdmark_load_failed (7.5s)
+  ✓   6 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › mdmark_load_failed_dark (7.7s)
+  ✓   7 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › conflict_link (6.5s)
+  ✓   8 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › conflict_link_dark (6.4s)
+  ✓  10 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › conflict_script_failed_dark (7.2s)
+  ✓   9 [chromium] › tests/integration/frontend/alert-contrast.spec.ts:100:3 › conflict_script_failed (9.2s)
+  ✓  11 [chromium] › tests/integration/frontend/pending-panel.spec.ts:15:3 › MetadataEdits › metadata_edits (5.8s)
+  ✓  12 [chromium] › tests/integration/frontend/pending-panel.spec.ts:31:3 › BodyEdits › body_edits (6.9s)
+  ✓  14 [chromium] › tests/integration/frontend/pending-panel.spec.ts:59:3 › BodyEditInvalid › body_edit_invalid (3.8s)
+  ✓  13 [chromium] › tests/integration/frontend/pending-panel.spec.ts:46:3 › DryRunDiff › dry_run_diff (5.8s)
+  ✓  16 [chromium] › tests/integration/frontend/pending-panel.spec.ts:89:3 › Empty › empty (5.2s)
+  ✓  15 [chromium] › tests/integration/frontend/pending-panel.spec.ts:72:3 › Conflict › conflict (6.8s)
+  ✓  17 [chromium] › tests/integration/frontend/pending-panel.spec.ts:101:3 › LongLabels › long_labels (4.1s)
+  ✓  18 [chromium] › tests/integration/frontend/pending-panel.spec.ts:141:3 › Narrow › narrow (5.0s)
+  ✓  19 [chromium] › tests/integration/frontend/pending-panel.spec.ts:156:3 › Narrow › narrow_small_screen (4.3s)
+  ✓  20 [chromium] › tests/integration/frontend/pending-panel.spec.ts:169:3 › Narrow › narrow_above_switch_height (8.8s)
+  ✓  21 [chromium] › tests/integration/frontend/pending-panel.spec.ts:182:3 › Narrow › narrow_below_switch_height (7.6s)
+  ✓  22 [chromium] › tests/integration/frontend/search-dialog.spec.ts:18:3 › Empty › empty (6.0s)
+  ✓  23 [chromium] › tests/integration/frontend/search-dialog.spec.ts:31:3 › Results › results (6.1s)
+  ✓  24 [chromium] › tests/integration/frontend/search-dialog.spec.ts:45:3 › Results › results_keyboard (6.0s)
+  ✓  25 [chromium] › tests/integration/frontend/search-dialog.spec.ts:61:3 › NoResults › no_results (6.3s)
+  ✓  26 [chromium] › tests/integration/frontend/search-dialog.spec.ts:72:3 › Loading › loading (7.4s)
+  ✓  27 [chromium] › tests/integration/frontend/search-dialog.spec.ts:82:3 › Failed › failed (6.1s)
+  ✓  28 [chromium] › tests/integration/frontend/search-dialog.spec.ts:91:3 › NonGitSource › non_git_source (7.2s)
+  ✓  29 [chromium] › tests/integration/frontend/search-dialog.spec.ts:100:3 › ExcludedCount › excluded_count (9.4s)
+  ✓  30 [chromium] › tests/integration/frontend/search-dialog.spec.ts:115:3 › IncludeExcluded › include_excluded (6.4s)
+  ✓  31 [chromium] › tests/integration/frontend/search-dialog.spec.ts:129:3 › IncludeExcluded › include_excluded_cursor (5.0s)
+  ✓  32 [chromium] › tests/integration/frontend/search-dialog.spec.ts:138:3 › IncludeExcluded › include_excluded_keyboard (6.8s)
+  ✓  33 [chromium] › tests/integration/frontend/search-dialog.spec.ts:151:3 › OnlyExcludedMatched › only_excluded_matched (7.2s)
+  ✓  34 [chromium] › tests/integration/frontend/search-dialog.spec.ts:163:3 › ProjectIndexUnreachable › project_index_unreachable (5.5s)
+  ✓  35 [chromium] › tests/integration/frontend/search-dialog.spec.ts:174:3 › ManyResults › many_results (5.3s)
+  ✓  37 [chromium] › tests/integration/frontend/search-dialog.spec.ts:211:3 › SortedByName › sorted_by_name_keyboard (4.1s)
+  ✓  36 [chromium] › tests/integration/frontend/search-dialog.spec.ts:197:3 › SortedByName › sorted_by_name (5.5s)
+  ✓  39 [chromium] › tests/integration/frontend/search-dialog.spec.ts:242:3 › AllSourcesPartialFailure › all_sources_partial_failure (4.0s)
+  ✓  38 [chromium] › tests/integration/frontend/search-dialog.spec.ts:227:3 › AllSources › all_sources (5.8s)
+  ✓  40 [chromium] › tests/integration/frontend/search-dialog.spec.ts:257:3 › AllSourcesPending › all_sources_pending (6.2s)
+  ✓  41 [chromium] › tests/integration/frontend/search-dialog.spec.ts:268:3 › AllSourcesSearchFailed › all_sources_search_failed (5.5s)
+  ✓  42 [chromium] › tests/integration/frontend/search-dialog.spec.ts:284:3 › Mobile › mobile_full_screen (5.5s)
+  ✓  43 [chromium] › tests/integration/frontend/search-dialog.spec.ts:301:3 › RealMatchCount › real_match_count (5.4s)
+
+  43 passed (2.9m)
+終了コード 0
+ 18:38:36 up 8 days,  2:04,  1 user,  load average: 42.77, 41.81, 49.85
+
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-timeout-resource-value-baseline/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-timeout-resource-value-baseline
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 1 item
+
+tests/nfr/test_listen_start_time.py::test_listen_start_time PASSED       [100%]
+
+============================== 1 passed in 18.53s ==============================
+

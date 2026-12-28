@@ -343,28 +343,42 @@ def test_commit_edits_when_forbidden_other_problem(
     assert caught.value.message == "読み取り専用の種類には書き込めません"
 
 
+@pytest.mark.parametrize(
+    ("dry_run", "unknown", "next_steps"),
+    [
+        pytest.param(False, True, 1, id="commit"),
+        pytest.param(True, False, 0, id="dry_run"),
+    ],
+)
 def test_commit_edits_when_timed_out(
     fake_index: FakeIndex,
     make_client: Callable[..., ProjectIndexClient],
     monkeypatch: pytest.MonkeyPatch,
+    *,
+    dry_run: bool,
+    unknown: bool,
+    next_steps: int,
 ) -> None:
     """待ちの上限（異常系）。"""
 
     # 準備
     async def timed_out(*_: object, **__: object) -> NoReturn:
-        raise ProjectIndexTimeoutError(address="http://127.0.0.1:8786", reason="72 秒")
+        raise ProjectIndexTimeoutError(address="http://127.0.0.1:8786", limit_sec=60)
 
     fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
     fake_index.responses[N1_PATH] = (200, value_json("notes/n1.yaml", item_versions=N1_VERSIONS))
     client = make_client()
     monkeypatch.setattr(client, "commit_documents", timed_out)
-    request = _request()
+    request = _request(dry_run=dry_run)
     # 実行
     with pytest.raises(EditsRejectedError) as caught:
         asyncio.run(commit_edits(client, "sample", request, convert=ConvertService()))
     # 検証
     assert caught.value.status_code == 504
-    assert "コミットされたか" in caught.value.message
+    assert "60 秒" in caught.value.message
+    assert "timeouts.project_index.write_sec" in caught.value.message
+    assert ("コミットされたか" in caught.value.message) is unknown
+    assert len(caught.value.next_steps) == next_steps
 
 
 def test_commit_edits_when_dry_run(

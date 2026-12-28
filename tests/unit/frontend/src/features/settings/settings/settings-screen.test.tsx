@@ -1,8 +1,9 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeEach, expect, test, vi } from "vitest";
 
+import { defined } from "@tests/helpers/defined";
 import { settingsSource, settingsView } from "@tests/helpers/fixtures";
 import { installFakeMdmarkElements, tableElement } from "@tests/helpers/mdmark-elements";
 import { server } from "@tests/helpers/msw-server";
@@ -87,4 +88,40 @@ test("test_settings_screen_when_project_index_failed", async () => {
     expect(screen.queryByText(/project-index を起動してから/)).toBeNull();
     unmount();
   }
+});
+
+// 一覧を取得できない（異常系）
+test.each([
+  [
+    "500",
+    () =>
+      HttpResponse.json(
+        { type: "about:blank", title: "InternalError", status: 500, detail: "内部のエラー", nextSteps: [] },
+        { status: 500, headers: { "Content-Type": "application/problem+json" } },
+      ),
+    "内部のエラー",
+  ],
+  ["応答が無い", () => HttpResponse.error(), "サーバーとの通信に失敗しました。"],
+])("test_settings_screen_when_fetch_failed: %s", async (_name, respond, reason) => {
+  // 準備
+  server.use(http.get("/_api/settings/sources", respond));
+
+  // 実行
+  renderApp("/_settings");
+
+  // 検証
+  const title = await screen.findByText("配信元の一覧を取得できませんでした");
+  const alert = within(defined(title.closest<HTMLElement>('[role="alert"]') ?? undefined));
+  expect(alert.getByText(reason)).toBeInTheDocument();
+  const add = screen.getByRole("button", { name: "配信元を追加" });
+  expect(add).toBeDisabled();
+  expect(title).toHaveAttribute("id", add.getAttribute("aria-describedby"));
+
+  // 実行（再読み込み）
+  useSources([settingsSource("a")]);
+  await userEvent.click(screen.getByRole("button", { name: "再読み込み" }));
+
+  // 検証
+  expect((await drawnTable()).valueOf("rows")).toHaveLength(1);
+  expect(add).toBeEnabled();
 });

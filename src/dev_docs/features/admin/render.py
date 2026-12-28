@@ -26,6 +26,7 @@ def render_status(status: ServerStatus) -> str:
     lines = [
         f"{status.address} dev-docs {status.version}（pid {status.pid}）",
         f"端末の設定: {status.terminal.file}（{status.terminal.version_state}）",
+        f"停止の待ち: {status.timeouts.shutdown_wait_sec:g} 秒",
         f"project-index: {status.project_index.address}（{connection}）",
     ]
     if not status.project_index.reachable:

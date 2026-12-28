@@ -20,8 +20,9 @@ DEFAULT_PORT = 8781
 # `XDG_CONFIG_HOME` が無いか空の文字列か相対パスのときの設定の配置先の親
 DEFAULT_CONFIG_HOME = "~/.config"
 CONFIG_FILE = "dev-docs/settings.yaml"
-# ポートへの TCP 接続を打ち切る秒数
-CONNECT_TIMEOUT_SEC = 0.5
+# ポートへの TCP 接続を打ち切る秒数を持つ環境変数と、既定値
+CONNECT_TIMEOUT_ENV = "DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC"
+CONNECT_TIMEOUT_SEC = 10.0
 # 起動したときに文脈に入れる文
 RECONNECT_GUIDE = (
     "dev-docs を起動しました。"
@@ -31,18 +32,40 @@ CLONE_KEY = "clone:"
 # 起動に使用する systemd --user の unit の名前を持つ環境変数（空の文字列は unit を使用しない）
 UNIT_ENV = "DEV_DOCS_UNIT"
 DEFAULT_UNIT = "dev-docs.service"
-# `systemctl --user` の呼び出しを打ち切る秒数（実測の最大 0.04 秒に 50% を乗せて切り上げた値）
-SYSTEMCTL_TIMEOUT_SEC = 0.1
+# `systemctl --user` の呼び出しを打ち切る秒数を持つ環境変数と、既定値
+SYSTEMCTL_TIMEOUT_ENV = "DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC"
+SYSTEMCTL_TIMEOUT_SEC = 10.0
+# 2 つの環境変数が受け付ける秒数の範囲（hooks.json の `timeout` は、3 つの待ちが上限の場合も収まる）
+TIMEOUT_MIN_SEC = 10
+TIMEOUT_MAX_SEC = 30
 
 
 class UnitStartError(Exception):
     """unit があるか分からないか、unit の起動に失敗したことを表す。本文が理由。"""
 
 
-def is_listening(port: int) -> bool:
+def timeout_sec(env: Mapping[str, str], name: str, default: float) -> tuple[float, str | None]:
+    """環境変数から制限時間を決め、範囲の外なら既定値と案内の文を返却する。"""
+    raw = env.get(name)
+    if not raw:
+        return default, None
+    try:
+        value = float(raw)
+    except ValueError:
+        value = float("nan")
+    # 数値でない値（nan）は、比較が偽になるため範囲の外として扱う
+    if TIMEOUT_MIN_SEC <= value <= TIMEOUT_MAX_SEC:
+        return value, None
+    return default, (
+        f"環境変数 {name} は、{TIMEOUT_MIN_SEC}〜{TIMEOUT_MAX_SEC} の秒数で指定してください。"
+        f"既定の {default:g} 秒で動作しました。"
+    )
+
+
+def is_listening(port: int, *, timeout: float) -> bool:
     """`127.0.0.1:{port}` に TCP でつながるかを返却する。"""
     try:
-        socket.create_connection(("127.0.0.1", port), timeout=CONNECT_TIMEOUT_SEC).close()
+        socket.create_connection(("127.0.0.1", port), timeout=timeout).close()
     except OSError:
         return False
     return True
@@ -97,7 +120,15 @@ def unit_name(env: Mapping[str, str]) -> str | None:
     return value.strip() or None
 
 
-def unit_exists(unit: str) -> bool:
+def _systemctl_timed_out(command: str, timeout: float) -> UnitStartError:
+    """`systemctl --user` が上限までに終わらないことを表す例外を作る。"""
+    return UnitStartError(
+        f"systemctl --user {command} が、待つ上限の {timeout:g} 秒で終わりませんでした。"
+        f"上限は、環境変数 {SYSTEMCTL_TIMEOUT_ENV} で変更できます"
+    )
+
+
+def unit_exists(unit: str, *, timeout: float) -> bool:
     """`systemctl --user cat {unit}` で unit があるかを返却する。"""
     try:
         completed = subprocess.run(
@@ -105,7 +136,7 @@ def unit_exists(unit: str) -> bool:
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
-            timeout=SYSTEMCTL_TIMEOUT_SEC,
+            timeout=timeout,
             check=False,
         )
     except FileNotFoundError:
@@ -113,13 +144,11 @@ def unit_exists(unit: str) -> bool:
         return False
     except subprocess.TimeoutExpired as error:
         # 遅いだけで unit はありうるので、unit が無い扱いにはしない
-        raise UnitStartError(
-            f"systemctl --user cat が {SYSTEMCTL_TIMEOUT_SEC} 秒で終わらなかった"
-        ) from error
+        raise _systemctl_timed_out("cat", timeout) from error
     return completed.returncode == 0
 
 
-def start_unit(unit: str) -> None:
+def start_unit(unit: str, *, timeout: float) -> None:
     """`systemctl --user start --no-block {unit}` で unit の起動を依頼し、待たずに戻る。"""
     try:
         completed = subprocess.run(
@@ -128,13 +157,11 @@ def start_unit(unit: str) -> None:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             text=True,
-            timeout=SYSTEMCTL_TIMEOUT_SEC,
+            timeout=timeout,
             check=False,
         )
     except subprocess.TimeoutExpired as error:
-        raise UnitStartError(
-            f"systemctl --user start が {SYSTEMCTL_TIMEOUT_SEC} 秒で終わらなかった"
-        ) from error
+        raise _systemctl_timed_out("start", timeout) from error
     except OSError as error:
         raise UnitStartError(str(error)) from error
     if completed.returncode != 0:
@@ -175,18 +202,18 @@ def _start_context(clone: Path | None, config: Path) -> str:
     return RECONNECT_GUIDE
 
 
-def _context(event: Mapping[str, object]) -> str | None:
-    """フックの入力から、セッションの文脈に入れる文を決める（入れないときは `None`）。"""
+def _context(connect_timeout: float, systemctl_timeout: float) -> str | None:
+    """サーバーが落ちていれば起動し、セッションの文脈に入れる文を決める（入れないときは `None`）。"""
     port = int(os.environ.get("DEV_DOCS_PORT") or DEFAULT_PORT)
     # 待ち受けているサーバーには何も依頼しない
-    if is_listening(port):
+    if is_listening(port, timeout=connect_timeout):
         return None
     # 落ちているサーバーは、unit があれば unit で起動する
     unit = unit_name(os.environ)
     if unit is not None:
         try:
-            if unit_exists(unit):
-                start_unit(unit)
+            if unit_exists(unit, timeout=systemctl_timeout):
+                start_unit(unit, timeout=systemctl_timeout)
                 return RECONNECT_GUIDE
         except UnitStartError as error:
             # unit の外にプロセスを残さないため、切り離した起動へは切り替えない
@@ -209,14 +236,25 @@ def main() -> int:
         return 0
     if event is None:
         return 0
+    connect, connect_guide = timeout_sec(os.environ, CONNECT_TIMEOUT_ENV, CONNECT_TIMEOUT_SEC)
+    systemctl, systemctl_guide = timeout_sec(
+        os.environ, SYSTEMCTL_TIMEOUT_ENV, SYSTEMCTL_TIMEOUT_SEC
+    )
     try:
-        context = _context(event)
+        context = _context(connect, systemctl)
     except Exception as error:  # noqa: BLE001
         # どの失敗でもセッションを止めない
         context = f"dev-docs のフックが失敗しました（{error}）。"
-    if context is None:
+    # 範囲の外の環境変数の案内は、サーバーの状態によらず入れる
+    lines = [line for line in (connect_guide, systemctl_guide, context) if line is not None]
+    if not lines:
         return 0
-    output = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": context}}
+    output = {
+        "hookSpecificOutput": {
+            "hookEventName": "SessionStart",
+            "additionalContext": "\n".join(lines),
+        }
+    }
     print(json.dumps(output, ensure_ascii=False))
     return 0
 

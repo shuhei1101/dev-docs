@@ -6,9 +6,9 @@ import asyncio
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dev_docs.features.view import document as document_module
+from dev_docs.features.view.deadline import fetch_deadline
 from dev_docs.features.view.document_lists import COMMIT_PATTERN
-from dev_docs.shared.errors import DocumentNotFoundError, ProjectIndexUnreachableError
+from dev_docs.shared.errors import DocumentNotFoundError
 
 if TYPE_CHECKING:
     from dev_docs.integrations.project_index.types import FileContent, RefList
@@ -16,8 +16,6 @@ if TYPE_CHECKING:
 
 # `ref` が commit で Git の配信元の応答の `Cache-Control`
 IMMUTABLE_CACHE = "public, max-age=31536000, immutable"
-# 取得全体の制限時間（文書の取得と同じ値）
-DOCUMENT_FETCH_TIMEOUT_SEC: float = document_module.DOCUMENT_FETCH_TIMEOUT_SEC
 NO_CACHE = "no-cache"
 
 
@@ -65,13 +63,5 @@ async def get_file(
     handlers: Handlers, source: str, path: str, *, ref: str | None = None
 ) -> ImageFile:
     """配信元・リビジョン・パスのファイルを project-index から取得し、キャッシュの指定を決める。"""
-    limit = DOCUMENT_FETCH_TIMEOUT_SEC
-    try:
-        async with asyncio.timeout(limit):
-            return await _fetch(handlers, source, path, ref)
-    except TimeoutError as error:
-        raise ProjectIndexUnreachableError(
-            address=handlers.project_index.address,
-            reason=f"{limit:g} 秒以内に応答がありませんでした",
-            kind="timeout",
-        ) from error
+    async with fetch_deadline(handlers):
+        return await _fetch(handlers, source, path, ref)

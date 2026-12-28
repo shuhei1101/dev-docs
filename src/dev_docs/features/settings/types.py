@@ -8,16 +8,30 @@ from typing import TYPE_CHECKING, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from dev_docs.integrations.project_index.client import PROJECT_INDEX_DEFAULT
+from dev_docs.features.lifecycle.types import COMMAND_TIMEOUT_SEC
+from dev_docs.integrations.project_index.client import (
+    PROJECT_INDEX_DEFAULT,
+    PROJECT_INDEX_TIMEOUT_SEC,
+    PROJECT_INDEX_WRITE_TIMEOUT_SEC,
+)
 from dev_docs.integrations.project_index.types import OUTSIDE_READ_DEFAULT
 from dev_docs.shared.api_model import ApiModel
 from dev_docs.shared.errors import DevDocsError, Violation
+from dev_docs.shared.plain_value import PlainDict, PlainMapping, mapping_of
 
 if TYPE_CHECKING:
     from dev_docs.integrations.project_index.types import (
         SettingsSourcesView as ProjectIndexSettingsView,
     )
     from dev_docs.integrations.project_index.types import SourceState, SourceStateKind
+
+
+# 文書の取得全体を待つ上限の既定値（秒）
+DOCUMENT_FETCH_TIMEOUT_SEC = 60.0
+# 画面が mdmark の読み込みを待つ上限の既定値（秒）。画面の screen-timeouts.ts の既定値と同じ値にする
+MDMARK_LOAD_TIMEOUT_SEC = 15.0
+# 最も長い内側の待ちに加えて、停止の待ちと画面の API の待ちの既定値にする秒数
+OUTER_MARGIN_SEC = 60.0
 
 
 class SourceScope(BaseModel):
@@ -65,6 +79,88 @@ class SourceEntry(BaseModel):
         return [value] if isinstance(value, str) else value
 
 
+class ProjectIndexTimeouts(BaseModel):
+    """project-index の応答を待つ上限（秒）。"""
+
+    model_config = ConfigDict(frozen=True)
+
+    read_sec: float = PROJECT_INDEX_TIMEOUT_SEC
+    write_sec: float = PROJECT_INDEX_WRITE_TIMEOUT_SEC
+
+
+class DocumentTimeouts(BaseModel):
+    """文書の取得全体を待つ上限（秒）。"""
+
+    model_config = ConfigDict(frozen=True)
+
+    fetch_sec: float = DOCUMENT_FETCH_TIMEOUT_SEC
+
+
+class UpdateTimeouts(BaseModel):
+    """更新のコマンド 1 つを待つ上限（秒）。"""
+
+    model_config = ConfigDict(frozen=True)
+
+    command_sec: float = COMMAND_TIMEOUT_SEC
+
+
+class ShutdownTimeouts(BaseModel):
+    """停止するときに処理中の要求を待つ上限（秒）。"""
+
+    model_config = ConfigDict(frozen=True)
+
+    wait_sec: float
+
+
+class ScreenTimeouts(BaseModel):
+    """画面が待つ上限（秒）。"""
+
+    model_config = ConfigDict(frozen=True)
+
+    api_sec: float
+    mdmark_sec: float = MDMARK_LOAD_TIMEOUT_SEC
+
+
+def _longest_inner(project_index: ProjectIndexTimeouts, document: DocumentTimeouts) -> float:
+    """画面の API の処理が待つ上限のうち、最も長い秒数を返却する。"""
+    return max(project_index.read_sec, project_index.write_sec, document.fetch_sec)
+
+
+class TerminalTimeouts(BaseModel):
+    """端末の設定の `timeouts` に、既定値と計算した外側の値を埋めたもの。"""
+
+    model_config = ConfigDict(frozen=True)
+
+    project_index: ProjectIndexTimeouts
+    document: DocumentTimeouts
+    update: UpdateTimeouts
+    shutdown: ShutdownTimeouts
+    screen: ScreenTimeouts
+
+    def longest_inner_sec(self) -> float:
+        """画面の API の処理が待つ上限のうち、最も長い秒数を返却する。"""
+        return _longest_inner(self.project_index, self.document)
+
+
+def resolve_timeouts(value: PlainMapping) -> TerminalTimeouts:
+    """端末の設定の `timeouts` の値に、既定値と計算した外側の値を埋める。"""
+    # 1. 内側の値: 指定が無ければ既定値にする
+    project_index = ProjectIndexTimeouts.model_validate(mapping_of(value.get("project_index")))
+    document = DocumentTimeouts.model_validate(mapping_of(value.get("document")))
+    # 2. 外側の値の既定値: 最も長い内側の待ちに余裕を加える
+    outer = _longest_inner(project_index, document) + OUTER_MARGIN_SEC
+    shutdown: PlainDict = {"wait_sec": outer, **mapping_of(value.get("shutdown"))}
+    screen: PlainDict = {"api_sec": outer, **mapping_of(value.get("screen"))}
+    # 3. 指定された外側の値は、計算した値より優先する
+    return TerminalTimeouts(
+        project_index=project_index,
+        document=document,
+        update=UpdateTimeouts.model_validate(mapping_of(value.get("update"))),
+        shutdown=ShutdownTimeouts.model_validate(shutdown),
+        screen=ScreenTimeouts.model_validate(screen),
+    )
+
+
 class TerminalConfig(BaseModel):
     """検証に合格して既定値を埋めた端末の設定。"""
 
@@ -81,6 +177,7 @@ class TerminalConfig(BaseModel):
     bind: str = "127.0.0.1"
     project_index: str = PROJECT_INDEX_DEFAULT
     leftover_sources: list[str] = Field(default_factory=list)
+    timeouts: TerminalTimeouts = Field(default_factory=lambda: resolve_timeouts({}))
 
 
 class SettingsSourcesRequest(ApiModel):

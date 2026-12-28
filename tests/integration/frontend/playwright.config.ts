@@ -13,10 +13,12 @@ export default defineConfig({
   globalSetup: "./global-setup.ts",
   fullyParallel: true,
   reporter: "list",
-  timeout: 60_000,
+  timeout: 180_000,
   expect: { timeout: 15_000 },
   use: {
     baseURL: SCREEN_URL,
+    actionTimeout: 15_000,
+    navigationTimeout: 60_000,
     locale: "ja-JP",
     timezoneId: "Asia/Tokyo",
     viewport: { width: 1280, height: 800 },

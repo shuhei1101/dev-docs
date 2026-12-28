@@ -4,9 +4,11 @@ import asyncio
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, cast
 
+import httpx
 import pytest
 
 from dev_docs.features.convert.service import ConvertService
+from dev_docs.features.settings.types import resolve_timeouts
 from dev_docs.features.view.edit import (
     WHOLE_FILE_PATH,
     DocumentEdit,
@@ -28,13 +30,14 @@ from dev_docs.integrations.project_index.types import (
     IndexFailure,
     SourceView,
 )
-from dev_docs.shared.errors import DocumentNotFoundError
+from dev_docs.shared.errors import DocumentNotFoundError, ProjectIndexUnreachableError
 from dev_docs.shared.plain_value import PlainDict, PlainValue
 from dev_docs.shared.yaml_io import load_yaml
 
 from ...conftest import FakeIndex, config_json, doc_json
 
 if TYPE_CHECKING:
+    from dev_docs.features.settings.types import TerminalConfig
     from dev_docs.main import Handlers
 
 
@@ -730,3 +733,28 @@ def test_preview_document_when_missing(
     # 実行・検証
     with pytest.raises(DocumentNotFoundError, match="no-such-doc"):
         _preview(make_handlers(), "no-such-doc", "title: x\n")
+
+
+def test_preview_document_when_total_timeout(
+    fake_index: FakeIndex,
+    make_handlers: Callable[..., Handlers],
+    make_terminal_config: Callable[..., TerminalConfig],
+) -> None:
+    """制限時間を超える（異常系）。"""
+
+    # 準備
+    async def hang(request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(5)
+        return fake_index.handle(request)
+
+    client = ProjectIndexClient(
+        "http://127.0.0.1:8786", timeout=60, transport=httpx.MockTransport(hang)
+    )
+    terminal = make_terminal_config(timeouts=resolve_timeouts({"document": {"fetch_sec": 0.1}}))
+    handlers = make_handlers(project_index=client, terminal=terminal)
+    # 実行
+    with pytest.raises(ProjectIndexUnreachableError) as caught:
+        _preview(handlers, "notes/n1", "")
+    # 検証
+    assert caught.value.kind == "timeout"
+    assert "timeouts.document.fetch_sec" in caught.value.reason

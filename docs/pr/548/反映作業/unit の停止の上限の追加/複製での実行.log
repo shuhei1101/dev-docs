@@ -1,0 +1,45 @@
+==> 置き換えた箇所
+~/.config/systemd/user -> /tmp/unit548.V8oD/unit
+POST http://127.0.0.1:8781/_admin/mcp/（status）-> 複製用の応答 {"timeouts": {"shutdown_wait_sec": 120}}
+systemctl --user daemon-reload -> 複製の unit を読み込み済みの内容として記録する
+systemctl --user show -> 記録した内容から組み立てた応答（MainPID は 15994、行が無い場合の TimeoutStopUSec は 1min 30s）
+==> 複製に加えた別の作業のバックアップ
+dev-docs.service.bak-20990101-000000（TimeoutStopSec=9）
+==> 疎通確認
+unit のファイル: ok（/tmp/unit548.V8oD/unit/dev-docs.service）
+systemd --user: ok（MainPID 15994）
+管理の MCP の status: ok（停止の待ちの上限 120 秒）
+終了コード: 0
+==> 実行
+前提確認: ok
+--- /tmp/unit548.V8oD/unit/dev-docs.service
++++ /tmp/unit548.V8oD/unit/dev-docs.service
+@@ -2,6 +2,7 @@
+ Description=dev-docs の配信と MCP のサーバー
+ 
+ [Service]
++TimeoutStopSec=180
+ WorkingDirectory=/home/shuhei2441/repo/dev-docs/.claude/worktrees/develop
+ Environment=PATH=/home/shuhei2441/.local/bin:/home/shuhei2441/.bun/bin:/home/shuhei2441/.nvm/versions/node/v24.14.0/bin:/usr/local/bin:/usr/bin:/bin
+ Environment=KNOWLEDGE_ROOT=/home/shuhei2441/repo/knowledge/.claude/worktrees/develop
+退避: ok（/tmp/unit548.V8oD/unit/dev-docs.service.bak-20261228-165313-pr548）
+unit の書き換え: changed
+unit の読み込み: changed
+サーバーのプロセス: ok（MainPID 15994 のまま）
+終了コード: 0
+==> 確認
+停止の上限: ok（180 秒。サーバーの停止の待ちの上限 120 秒）
+サーバーのプロセス: ok（MainPID 15994）
+終了コード: 0
+==> 実行
+前提確認: ok
+unit の書き換え: skipped
+unit の読み込み: skipped
+終了コード: 0
+==> 切り戻し
+退避したファイル: ok（/tmp/unit548.V8oD/unit/dev-docs.service.bak-20261228-165313-pr548）
+unit の書き戻し: changed
+unit の読み込み: changed
+終了コード: 0
+==> 切り戻しの後の比較
+unit の内容: ok（元の内容と一致）

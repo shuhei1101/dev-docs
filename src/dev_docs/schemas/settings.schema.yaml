@@ -48,3 +48,76 @@ properties:
     title: mdmark のバージョン
     description: 画面が jsDelivr から読み込む mdmark のバージョン（`develop`・タグ・commit の SHA）。無ければ `mdmark-version.ini` のタグにする。
     pattern: ^(develop|v[0-9]+\.[0-9]+\.[0-9]+|[0-9a-f]{7,40})$
+  timeouts:
+    type: object
+    title: 待つ上限
+    description: 応答や処理の終了を待つ上限の秒数。無いキーは既定値にする。
+    additionalProperties: false
+    properties:
+      project_index:
+        type: object
+        title: project-index の応答
+        additionalProperties: false
+        properties:
+          read_sec:
+            type: number
+            title: 問い合わせ
+            description: project-index への 1 回の問い合わせの応答を待つ上限。
+            minimum: 10
+            maximum: 600
+          write_sec:
+            type: number
+            title: 書き込み
+            description: 編集中の変更の直コミットの応答を待つ上限。
+            minimum: 10
+            maximum: 600
+      document:
+        type: object
+        title: 文書の取得
+        additionalProperties: false
+        properties:
+          fetch_sec:
+            type: number
+            title: 取得全体
+            description: 文書の取得・本文のプレビュー・本文の画像の取得の、それぞれ全体を待つ上限。
+            minimum: 10
+            maximum: 600
+      update:
+        type: object
+        title: 更新のコマンド
+        additionalProperties: false
+        properties:
+          command_sec:
+            type: number
+            title: コマンド 1 つ
+            description: 管理の MCP の `update` が実行するコマンドの、それぞれの終了を待つ上限。
+            minimum: 10
+            maximum: 780
+      shutdown:
+        type: object
+        title: 停止
+        additionalProperties: false
+        properties:
+          wait_sec:
+            type: number
+            title: 処理中の要求
+            description: 停止と再起動のときに処理中の要求を待つ上限。無ければ最も長い内側の待ちに 60 秒を加える。
+            minimum: 10
+            maximum: 1800
+      screen:
+        type: object
+        title: 画面
+        additionalProperties: false
+        properties:
+          api_sec:
+            type: number
+            title: 画面の API
+            description: 画面が画面の API の応答を待つ上限。無ければ最も長い内側の待ちに 60 秒を加える。
+            minimum: 10
+            maximum: 1800
+          mdmark_sec:
+            type: number
+            title: mdmark の読み込み
+            description: 画面が mdmark の CSS と JS を読み込み終えるまで、合わせて待つ上限。
+            minimum: 10
+            maximum: 600

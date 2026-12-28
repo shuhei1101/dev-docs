@@ -14,6 +14,7 @@ import {
   usePendingBodyValue,
 } from "@/features/docs/doc-view/edit";
 import type { ConversionError, DocumentEdit } from "@/shared/api/generated/model";
+import { FetchFailedAlert } from "@/shared/components/fetch-failed-alert";
 import { MdmarkLoadFailedAlert } from "@/shared/components/mdmark-load-failed";
 import { useMdmarkLoadError } from "@/shared/stores/mdmark-load-store";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
@@ -26,6 +27,14 @@ const useSettledValue = (value: string, delayMs: number): string => {
     return () => clearTimeout(timer);
   }, [value, delayMs]);
   return settled;
+};
+
+/** 直前の取得の失敗。次の取得の結果が出るまで残し、入力のたびに警告を点滅させない */
+const useHeldFailure = (error: unknown, { recovered }: { recovered: boolean }): unknown => {
+  const [failure, setFailure] = useState<unknown>(null);
+  const next = recovered ? null : (error ?? failure);
+  if (next !== failure) setFailure(next);
+  return next;
 };
 
 type PreviewProps = {
@@ -46,10 +55,14 @@ const YamlPreview = ({ source, path, docId, initial, content, enabled, onError }
   const next = enabled ? preview.data?.markdown : initial;
   // 変換できた応答: 最後に変換できた内容を更新する（描画の中で前の値から求める）
   if (next !== undefined && next !== null && next !== last) setLast(next);
+  const failure = useHeldFailure(preview.error, {
+    recovered: !enabled || (preview.isSuccess && !preview.isPlaceholderData),
+  });
   const error = enabled ? (preview.data?.conversionError ?? null) : null;
   useEffect(() => onError(error), [error, onError]);
   return (
     <>
+      {failure !== null && <FetchFailedAlert title="プレビューを表示できませんでした" error={failure} />}
       {enabled && preview.data?.fallback && (
         <Text size="xs" c="dimmed" mb="xs">
           この種類のプレビューは、配信元の変換を使用できないため標準の変換で表示しています。

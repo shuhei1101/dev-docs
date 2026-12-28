@@ -144,6 +144,12 @@ data_models:
         type: str
         access: 公開
         description: 画面が jsDelivr から読み込む mdmark のバージョン（`develop`・タグ・commit の SHA。値の検証は端末の設定のスキーマ）。端末の設定に無い場合の値は、端末の設定の読み込みが `mdmark-version.ini` から埋める
+      - name: timeouts
+        title: 制限時間
+        type: TerminalTimeouts
+        access: 公開
+        default: resolve_timeouts({})
+        description: 端末の設定の `timeouts` に、既定値と計算した外側の値を埋めたもの
   - name: SettingsSourcesRequest
     title: 配信元の保存の要求
     container: features/settings/types.py
@@ -275,6 +281,49 @@ data_models:
         type: Literal['git', 'disk']
         access: 公開
         description: '`git` は `default_ref` から参照し、`disk` は Git を参照せずにフォルダのファイルを参照する。他の値は要求の検証で 400'
+  - name: TerminalTimeouts
+    title: 制限時間
+    container: features/settings/types.py
+    usecase: 端末の設定
+    role: DTO
+    summary: 端末の設定の `timeouts`。全ての値を埋めた後の秒数を持つ
+    description: '`pydantic.BaseModel`（`frozen=True`）。中のモデルも同じ。値の範囲は端末の設定のスキーマが検証する。外側の値（`shutdown`・`screen.api_sec`）は既定値を持たず、[制限時間の組み立て](id:MOD-155-149#functions[resolve_timeouts]) が必ず指定する'
+    properties:
+      - name: project_index
+        title: project-index の応答
+        type: ProjectIndexTimeouts
+        access: 公開
+        description: '`read_sec: float`（既定は `PROJECT_INDEX_TIMEOUT_SEC`）・`write_sec: float`（既定は `PROJECT_INDEX_WRITE_TIMEOUT_SEC`）'
+      - name: document
+        title: 文書の取得
+        type: DocumentTimeouts
+        access: 公開
+        description: '`fetch_sec: float`（既定は `DOCUMENT_FETCH_TIMEOUT_SEC`）'
+      - name: update
+        title: 更新のコマンド
+        type: UpdateTimeouts
+        access: 公開
+        description: '`command_sec: float`（既定は [更新のコマンドの打ち切りの既定値](id:MOD-155-117#constants[COMMAND_TIMEOUT_SEC])）'
+      - name: shutdown
+        title: 停止の待ち
+        type: ShutdownTimeouts
+        access: 公開
+        description: '`wait_sec: float`'
+      - name: screen
+        title: 画面の待ち
+        type: ScreenTimeouts
+        access: 公開
+        description: '`api_sec: float`・`mdmark_sec: float`（既定は `MDMARK_LOAD_TIMEOUT_SEC`）'
+    methods:
+      - name: longest_inner_sec
+        title: 最も長い内側の待ち
+        kind: メソッド
+        summary: 画面の API の処理が待つ上限のうち、最も長い秒数を返却する
+        scope: public
+        returns:
+          type: float
+          description: '`project_index.read_sec`・`project_index.write_sec`・`document.fetch_sec` の最大'
+        process: 1. 3 つの値の最大を返却する
 classes:
   - name: TerminalConfigInvalidError
     title: 端末の設定の違反
@@ -324,3 +373,84 @@ functions:
       type: SettingsStatusKind
       description: '`loading` は `pending_reload`、他はそのまま'
     process: 1. `loading` なら `pending_reload` を、それ以外は受けた状態を返却する（端末の設定の API は `loading` を返却しないが、状態の型を共有するため画面の型を広げない）
+  - name: resolve_timeouts
+    title: 制限時間の組み立て
+    kind: 関数
+    container: features/settings/types.py
+    usecase: 端末の設定
+    role: 変換
+    summary: 端末の設定の `timeouts` の値に、既定値と計算した外側の値を埋める
+    scope: public
+    args:
+      - name: value
+        title: timeouts の値
+        type: PlainMapping
+        required: true
+        passing: positional
+        description: スキーマの検証に合格した `timeouts` のオブジェクト。無ければ空
+    returns:
+      type: TerminalTimeouts
+      description: 全ての値を埋めた制限時間
+    process: |-
+      1. `project_index`・`document`・`update` と `screen.mdmark_sec` を、指定があればその値、無ければ既定値にする
+      2. 最も長い内側の待ちに `OUTER_MARGIN_SEC` を加えた値を求める
+      3. `shutdown.wait_sec` と `screen.api_sec` を、指定があればその値、無ければ 2 の値にする
+    unit_tests:
+      - name: test_resolve_timeouts
+        case: 正常
+        summary: 指定が無ければ既定値にする
+        condition: '`{}`'
+        mock: なし
+        expected: '`read_sec`・`write_sec`・`fetch_sec` が 60、`command_sec` が 600、`mdmark_sec` が 15、`wait_sec`・`api_sec` が 120'
+      - name: test_resolve_timeouts_when_inner_changed
+        case: 正常
+        summary: 内側の値から外側の値を計算する
+        condition: '`{"document": {"fetch_sec": 100}}` と `{"project_index": {"write_sec": 200}}`'
+        mock: なし
+        expected: '`wait_sec`・`api_sec` が、1 つ目は 160、2 つ目は 260。指定していない内側の値は既定値のまま'
+      - name: test_resolve_timeouts_when_outer_given
+        case: 正常
+        summary: 指定した外側の値を使用する
+        condition: '`{"shutdown": {"wait_sec": 90}}`'
+        mock: なし
+        expected: '`wait_sec` が 90、`api_sec` が 120'
+      - name: test_resolve_timeouts_when_update_changed
+        case: 正常
+        summary: 更新のコマンドの上限を外側の値に含めない
+        condition: '`{"update": {"command_sec": 780}}`'
+        mock: なし
+        expected: '`command_sec` が 780、`wait_sec`・`api_sec` が 120'
+constants:
+  - name: DOCUMENT_FETCH_TIMEOUT_SEC
+    title: 文書の取得の制限時間の既定値
+    container: features/settings/types.py
+    usecase: 端末の設定
+    summary: 端末の設定の `timeouts.document.fetch_sec` の既定値（非機能要件の `document_fetch_timeout`）
+    value: '60.0'
+  - name: MDMARK_LOAD_TIMEOUT_SEC
+    title: mdmark の読み込みを待つ上限の既定値
+    container: features/settings/types.py
+    usecase: 端末の設定
+    summary: 端末の設定の `timeouts.screen.mdmark_sec` の既定値。画面の screen-timeouts.ts の既定値と同時に変更する
+    value: '15.0'
+  - name: OUTER_MARGIN_SEC
+    title: 外側の待ちの余裕
+    container: features/settings/types.py
+    usecase: 端末の設定
+    summary: 最も長い内側の待ちに加えて、停止の待ちと画面の API の待ちの既定値にする秒数（設定『端末の設定』の「入れ子の待ち」）
+    value: '60.0'
+test_files:
+  - tests/unit/dev_docs/features/settings/test_types.py
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `TerminalTimeouts` と中の 5 つの型 | timeout・制限時間・待ち・上限 | `TerminalConfig`（直下に値を並べた型） | 新規作成する。設定のキーと同じ入れ子の構造にし、`TerminalConfig` が持つ |
+    | `resolve_timeouts` | 既定値・計算・resolve | 端末の設定の読み込み（`load_terminal_config`） | 別に新規作成する。設定のファイルを持たないテストと `TerminalConfig` の既定値でも、同じ計算を使用する |
+    | `OUTER_MARGIN_SEC` | 余裕・倍率・margin・factor | `SHUTDOWN_WAIT_FACTOR`（問い合わせの制限時間に掛ける倍率） | `SHUTDOWN_WAIT_FACTOR` を削除し、新規作成する。最も長い内側の待ちに加える秒数に変わるため |
+    | `DOCUMENT_FETCH_TIMEOUT_SEC` | 文書の取得・70 秒 | `document.py`・`files.py` の同じ名前の定数、`edit.py` の `PREVIEW_TIMEOUT_SEC` | 3 つを削除し、このファイルへ移す。値は端末の設定から取得する |
+    | `MDMARK_LOAD_TIMEOUT_SEC` | mdmark・読み込み・15 秒 | 画面の `mdmark.ts` の `MDMARK_LOAD_TIMEOUT_MS` | 言語をまたいで共用できないため、別に新規作成する |
+refs:
+  - to: MOD-548-2
+    type: change_together
+    when: 画面の制限時間の既定値を変える際に、画面の側の既定値と同じ値にする。

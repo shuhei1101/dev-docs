@@ -17,7 +17,14 @@ from dev_docs.server.mcp.result import mcp_prompt_ids, tool_prompt_id
 from dev_docs.shared.plain_value import PlainMapping, as_mapping
 from dev_docs.shared.yaml_io import load_yaml
 
-from .conftest import MCP_HEADERS, SERVE_WAIT_SEC, IndexSource, MockIndex, sample_docs
+from .conftest import (
+    HTTP_WAIT_SEC,
+    MCP_HEADERS,
+    SERVE_WAIT_SEC,
+    IndexSource,
+    MockIndex,
+    sample_docs,
+)
 
 ADMIN_TOOL_NAMES = ["restart", "status", "update"]
 # ツールの名前 → 引数のスキーマのキー
@@ -55,7 +62,7 @@ def _listening_addresses(port: int) -> set[str]:
 def _mcp(port: int, path: str, payload: PlainMapping) -> httpx.Response:
     """MCP の JSON-RPC を 1 つ送信する。"""
     return httpx.post(
-        f"http://127.0.0.1:{port}{path}", headers=MCP_HEADERS, json=payload, timeout=10
+        f"http://127.0.0.1:{port}{path}", headers=MCP_HEADERS, json=payload, timeout=HTTP_WAIT_SEC
     )
 
 
@@ -80,9 +87,9 @@ def test_normal(
     process = start_serve(settings, port)
     wait_until_serving(process, port)
     # 実行
-    screen = httpx.get(f"http://127.0.0.1:{port}/", timeout=10)
-    sample = httpx.get(f"http://127.0.0.1:{port}/_api/sources/sample/docs", timeout=10)
-    notes = httpx.get(f"http://127.0.0.1:{port}/_api/sources/notes/docs", timeout=10)
+    screen = httpx.get(f"http://127.0.0.1:{port}/", timeout=HTTP_WAIT_SEC)
+    sample = httpx.get(f"http://127.0.0.1:{port}/_api/sources/sample/docs", timeout=HTTP_WAIT_SEC)
+    notes = httpx.get(f"http://127.0.0.1:{port}/_api/sources/notes/docs", timeout=HTTP_WAIT_SEC)
     docs_mcp = _mcp(port, "/mcp/", INITIALIZE)
     admin = _mcp(port, "/_admin/mcp/", INITIALIZE)
     admin_tools = _mcp(port, "/_admin/mcp/", {"jsonrpc": "2.0", "id": 3, "method": "tools/list"})
@@ -122,7 +129,7 @@ def test_normal_when_project_index_unreachable(
     process = start_serve(settings, port)
     wait_until_serving(process, port)
     # 実行
-    docs = httpx.get(f"http://127.0.0.1:{port}/_api/sources/sample/docs", timeout=10)
+    docs = httpx.get(f"http://127.0.0.1:{port}/_api/sources/sample/docs", timeout=HTTP_WAIT_SEC)
     status = _mcp(
         port,
         "/_admin/mcp/",
@@ -178,6 +185,40 @@ def test_error_when_terminal_config_invalid(
     assert missing_code == 2
     assert str(missing_file) in missing_error
     assert _listening_addresses(port) == set()
+
+
+def test_error_when_timeouts_invalid(
+    tmp_path: Path,
+    write_settings: Callable[..., Path],
+    free_port: Callable[[], int],
+    start_serve: Callable[..., subprocess.Popen[str]],
+) -> None:
+    """制限時間が範囲の外か、外側の値が内側の値を下回ると、待ち受けずに終わる（異常系）。"""
+    # 準備
+    address = f"http://127.0.0.1:{free_port()}"
+    out_of_range = write_settings(
+        address, extra="timeouts:\n  project_index:\n    read_sec: 5\n", name="range.yaml"
+    )
+    nested = write_settings(
+        address, extra="timeouts:\n  shutdown:\n    wait_sec: 30\n", name="nested.yaml"
+    )
+    range_port = free_port()
+    nested_port = free_port()
+    # 実行
+    range_process = start_serve(out_of_range, range_port)
+    range_code = range_process.wait(timeout=SERVE_WAIT_SEC)
+    range_error = range_process.stderr.read() if range_process.stderr else ""
+    nested_process = start_serve(nested, nested_port)
+    nested_code = nested_process.wait(timeout=SERVE_WAIT_SEC)
+    nested_error = nested_process.stderr.read() if nested_process.stderr else ""
+    # 検証
+    assert range_code == 2
+    assert f"{out_of_range}: timeouts.project_index.read_sec" in range_error
+    assert _listening_addresses(range_port) == set()
+    assert nested_code == 2
+    assert f"{nested}: timeouts.shutdown.wait_sec" in nested_error
+    assert "60 秒" in nested_error
+    assert _listening_addresses(nested_port) == set()
 
 
 def test_error_when_port_in_use(
@@ -281,7 +322,7 @@ def test_normal_when_xdg_dirs_set(
         process = start_serve(None, port, extra_env={**env, **extra_env})
         wait_until_serving(process, port)
         code = httpx.get(
-            f"http://127.0.0.1:{port}/_api/sources/sample/docs", timeout=30
+            f"http://127.0.0.1:{port}/_api/sources/sample/docs", timeout=HTTP_WAIT_SEC
         ).status_code
         process.terminate()
         process.wait(timeout=15)

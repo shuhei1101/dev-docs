@@ -168,6 +168,16 @@ files:
   - topic:結合テスト
   - topic:エラー
   - action:読み込み
+- path: integration/frontend/support/no-response.ts
+  name: 画面の結合テストの応答が無い場面
+  description: 画面の結合テストで画面の制限時間の指定と、画面の API の応答の時間切れ・通信の失敗の再現を受け持ち、応答が無い場合の結合テストを修正する際に参照する。
+  tags:
+  - tool:playwright
+  - topic:結合テスト
+  - topic:画面
+  - topic:api
+  - topic:タイムアウト
+  - topic:エラー
 - path: integration/frontend/support/test.ts
   name: 画面の結合テストの test
   description: 画面の結合テストの全ての spec が使用する、jsDelivr への要求をキャッシュで応答する test を受け持ち、全てのテストに共通の準備を修正するときに参照する。
@@ -675,6 +685,16 @@ files:
   related:
   - to: src/dev_docs/features/settings/query.py
     type: tests
+- path: unit/dev_docs/features/settings/test_types.py
+  name: 端末の設定の制限時間の組み立ての単体テスト
+  description: 端末の設定の制限時間の組み立ての単体テストを受け持ち、types.py の振る舞いのテストを修正する際に参照する。
+  tags:
+  - topic:端末の設定
+  - topic:タイムアウト
+  - topic:単体テスト
+  related:
+  - to: src/dev_docs/features/settings/types.py
+    type: tests
 - path: unit/dev_docs/features/settings/test_route.py
   name: 端末の設定のルーター（`GET`・`PUT /_api/settings/sources`）の単体テスト
   description: 端末の設定のルーター（`GET`・`PUT /_api/settings/sources`）の単体テストを受け持ち、route.py の振る舞いのテストを修正するときに参照する。
@@ -728,6 +748,17 @@ files:
   - topic:単体テスト
   related:
   - to: src/dev_docs/features/view/edit.py
+    type: tests
+- path: unit/dev_docs/features/view/test_deadline.py
+  name: 文書の取得の打ち切りの単体テスト
+  description: 文書の取得の打ち切りの単体テストを受け持ち、deadline.py の振る舞いのテストを修正する際に参照する。
+  tags:
+  - topic:タイムアウト
+  - topic:api
+  - topic:文書
+  - topic:単体テスト
+  related:
+  - to: src/dev_docs/features/view/deadline.py
     type: tests
 - path: unit/dev_docs/features/view/test_files.py
   name: 本文の画像の取得の単体テスト
@@ -1728,6 +1759,16 @@ files:
   related:
   - to: frontend/src/shared/stores/table-state-store.ts
     type: tests
+- path: unit/frontend/src/shared/components/fetch-failed-alert.test.tsx
+  name: 取得の失敗の警告の単体テスト
+  description: 取得の失敗の警告の単体テストを受け持ち、fetch-failed-alert.tsx の振る舞いのテストを修正する際に参照する。
+  tags:
+  - topic:エラー
+  - topic:警告
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/fetch-failed-alert.tsx
+    type: tests
 - path: unit/frontend/src/shared/components/mdmark-load-failed.test.tsx
   name: mdmark を読み込めなかった場合の警告と案内の単体テスト
   description: mdmark を読み込めなかった場合の警告と案内の単体テストを受け持ち、mdmark-load-failed.tsx の振る舞いのテストを修正する際に参照する。
@@ -1785,6 +1826,16 @@ files:
   - topic:通知
   related:
   - to: frontend/src/shared/core/handle-app-error.ts
+    type: tests
+- path: unit/frontend/src/shared/core/screen-timeouts.test.ts
+  name: 画面の制限時間と時間切れの理由の単体テスト
+  description: 画面の制限時間と時間切れの理由の単体テストを受け持ち、screen-timeouts.ts の振る舞いのテストを修正する際に参照する。
+  tags:
+  - topic:ユーティリティ
+  - topic:タイムアウト
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/core/screen-timeouts.ts
     type: tests
 - path: unit/frontend/src/shared/core/shortcuts.test.ts
   name: キーボードのショートカットの定義の単体テスト
@@ -1868,6 +1919,17 @@ files:
   - tool:systemd
   related:
   - to: scripts/dev-docs-restart-resident.sh
+    type: tests
+- path: unit/scripts/test_server_wait.py
+  name: 再起動の後のサーバーの待ちの単体テスト
+  description: 再起動の後のサーバーの待ちのスクリプトの単体テストを受け持ち、dev-docs-server-wait.sh の振る舞いのテストを修正する際に参照する。
+  tags:
+  - topic:単体テスト
+  - topic:再起動
+  - topic:サーバー
+  - topic:タイムアウト
+  related:
+  - to: scripts/dev-docs-server-wait.sh
     type: tests
 - path: unit/dev_docs/features/metadata/test_metadata.py
   name: 配信元のメタデータを種類ごとの行と列に組み立てる処理の単体テスト

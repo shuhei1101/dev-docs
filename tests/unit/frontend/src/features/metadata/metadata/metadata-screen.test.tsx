@@ -5,6 +5,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 import classes from "@/features/metadata/metadata/metadata-screen.module.css";
 import { usePendingEditsStore } from "@/shared/stores/pending-edits-store";
+import { defined } from "@tests/helpers/defined";
 import {
   PROBLEM_HEADERS,
   metadataResponse,
@@ -388,4 +389,19 @@ test("test_metadata_screen_when_panel_open", async () => {
   await waitFor(() => {
     expect(root).not.toHaveAttribute("data-panel-open");
   });
+});
+
+// サーバーから応答が無い（異常系）
+test("test_metadata_screen_when_no_response", async () => {
+  // 準備
+  useMetadata(() => HttpResponse.error());
+
+  // 実行
+  renderApp("/sample/_metadata");
+
+  // 検証
+  const title = await screen.findByText("メタデータを取得できませんでした");
+  const alert = within(defined(title.closest<HTMLElement>('[role="alert"]') ?? undefined));
+  expect(alert.getByText("サーバーとの通信に失敗しました。")).toBeInTheDocument();
+  expect(alert.getByRole("button", { name: "再読み込み" })).toBeInTheDocument();
 });

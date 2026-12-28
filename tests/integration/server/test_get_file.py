@@ -3,7 +3,15 @@ from __future__ import annotations
 import subprocess
 from collections.abc import Callable
 
-from .conftest import IndexSource, MockIndex, RealIndex, ServerEnv, doc, sample_docs
+from .conftest import (
+    COMMAND_WAIT_SEC,
+    IndexSource,
+    MockIndex,
+    RealIndex,
+    ServerEnv,
+    doc,
+    sample_docs,
+)
 
 URL = "/_api/sources/{source}/files/{path}"
 WIDE = "docs/assets/doc-1/wide.png"
@@ -20,7 +28,12 @@ def _commit(index: RealIndex, source_id: str, ref: str) -> str:
     """本物の project-index へ配置した配信元のリポジトリで、ref の commit の SHA を返却する。"""
     repo = index.root / "sources" / source_id
     return subprocess.run(
-        ["git", "rev-parse", ref], cwd=repo, check=True, capture_output=True, text=True
+        ["git", "rev-parse", ref],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=COMMAND_WAIT_SEC,
     ).stdout.strip()
 
 

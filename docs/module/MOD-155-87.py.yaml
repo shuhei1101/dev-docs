@@ -94,6 +94,10 @@ data_models:
         title: 前のバージョンから残った配信元
         type: list[str]
         description: 端末の設定の `leftover_sources`
+      - name: timeouts
+        title: 制限時間
+        type: TimeoutsState
+        description: 動作中のサーバーの制限時間のうち、サーバーの外の待ちが参照する値
   - name: FormatRequest
     title: 返却する形式の指定
     container: features/admin/types.py
@@ -107,6 +111,18 @@ data_models:
         type: Literal['markdown', 'json']
         default: "'markdown'"
         description: '`markdown` は `render_status`・`render_reload` の文、`json` は結果の辞書'
+  - name: TimeoutsState
+    title: 動作中の制限時間
+    container: features/admin/types.py
+    usecase: 状態の取得
+    role: DTO
+    summary: '`status` の `timeouts`'
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: shutdown_wait_sec
+        title: 停止の待ち
+        type: float
+        description: 端末の設定の `timeouts.shutdown.wait_sec`（指定が無ければ計算した値）
 enums:
   - name: VersionState
     title: 設定のバージョンの新旧
@@ -130,3 +146,8 @@ tags:
   - name: action:管理
   - name: topic:型ヒント
   - name: topic:型
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `TimeoutsState` | timeout・制限時間・停止の待ち | 端末の設定の `TerminalTimeouts`（全ての制限時間） | 別に新規作成する。`status` の応答は、サーバーの外の待ちが参照する値のみを公開する |

@@ -420,7 +420,7 @@ def fake_index() -> FakeIndex:
 def make_client(fake_index: FakeIndex) -> Callable[..., ProjectIndexClient]:
     """偽物の project-index を `httpx.MockTransport` で呼ぶ project-indexの呼び出しを作る関数を返却する。"""
 
-    def _make(*, timeout: float = 45) -> ProjectIndexClient:
+    def _make(*, timeout: float = 60) -> ProjectIndexClient:
         return ProjectIndexClient(
             "http://127.0.0.1:8786",
             timeout=timeout,
