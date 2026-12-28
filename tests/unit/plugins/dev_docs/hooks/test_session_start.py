@@ -489,6 +489,7 @@ def test_main_when_timeout_env_invalid(
     load_hook: Callable[[str], ModuleType],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    *,
     listening: bool,
     units: list[tuple[str, float]],
     guided: bool,

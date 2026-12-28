@@ -354,6 +354,7 @@ def test_commit_edits_when_timed_out(
     fake_index: FakeIndex,
     make_client: Callable[..., ProjectIndexClient],
     monkeypatch: pytest.MonkeyPatch,
+    *,
     dry_run: bool,
     unknown: bool,
     next_steps: int,

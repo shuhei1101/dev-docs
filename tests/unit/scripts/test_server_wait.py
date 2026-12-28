@@ -109,7 +109,7 @@ def test_listening_when_timed_out(
     ],
 )
 def test_listening_when_limit_invalid(
-    wait_env: WaitEnv, value: str, by_env: bool, name: str
+    wait_env: WaitEnv, *, value: str, by_env: bool, name: str
 ) -> None:
     """上限が範囲の外（異常系）。"""
     # 準備
