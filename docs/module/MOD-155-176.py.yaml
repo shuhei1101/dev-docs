@@ -82,9 +82,9 @@ functions:
       - name: test_register_error_handlers_when_project_index_unreachable
         case: 正常
         summary: project-index につながらないときの 503
-        condition: '`ProjectIndexUnreachableError(address="http://127.0.0.1:8786", reason="45 秒以内に応答がありませんでした")` を送信するルートを GET'
+        condition: '`ProjectIndexUnreachableError(address="http://127.0.0.1:8786", reason="接続を拒否されました（Connection refused）")` を送信するルートを GET'
         mock: なし（テスト用のルート）
-        expected: 503、`detail` が `project-index（http://127.0.0.1:8786）に接続できませんでした。45 秒以内に応答がありませんでした`、`projectIndex` が `{address, reason}` で、1 段目に `address` が無い。エラーログに 1 行
+        expected: 503、`detail` が `project-index（http://127.0.0.1:8786）に接続できませんでした。接続を拒否されました（Connection refused）`、`projectIndex` が `{address, reason}` で、1 段目に `address` が無い。エラーログに 1 行
       - name: test_register_error_handlers_when_project_index_failed
         case: 正常
         summary: project-index が処理に失敗したときの problem+json
@@ -94,7 +94,7 @@ functions:
       - name: test_register_error_handlers_when_project_index_timed_out
         case: 正常
         summary: 応答が無かったときの problem+json
-        condition: ルートが `ProjectIndexUnreachableError(address=…, reason="70 秒以内に応答がありませんでした", kind="timeout")` を送信する
+        condition: ルートが `ProjectIndexUnreachableError(address=…, reason=timeout_reason(60, "timeouts.document.fetch_sec"), kind="timeout")` を送信する
         mock: なし
         expected: 503 で、`projectIndex.kind` が `timeout`、`detail` が `project-index（…）から応答がありませんでした。` で始まる
 tags:

@@ -148,7 +148,7 @@ functions:
       type: DocumentResponse
       description: 文書の取得の応答
     process: |-
-      0. 手順 1〜11 を `asyncio.timeout(DOCUMENT_FETCH_TIMEOUT_SEC)` の中で行う。超えたら `ProjectIndexUnreachableError`（`address` は project-indexの呼び出しの `address`、`reason` は `{DOCUMENT_FETCH_TIMEOUT_SEC} 秒以内に応答がありませんでした`、`kind` は `timeout`）を送信する。制限時間は途中の問い合わせを取り消すため、問い合わせごとの制限時間は残り時間を超えない
+      0. 手順 1〜11 を [文書の取得の打ち切り](id:MOD-548-1#functions[fetch_deadline]) の中で行う
       1. `asyncio.TaskGroup` の中で、次の 4 つのタスクを作る。グループが送出した `ExceptionGroup` は、中の最初の例外を取り出して送出する
          - `refs_task`: project-indexの呼び出し.リビジョンの一覧（`commits=0`）
          - `config_task`: project-indexの呼び出し.配信元の設定の取得
@@ -275,9 +275,9 @@ functions:
       - name: test_get_document_when_total_timeout
         case: 異常
         summary: 文書の取得の制限時間
-        condition: '`DOCUMENT_FETCH_TIMEOUT_SEC` を 0.2 秒にし、偽物は文書の要求で 0.15 秒ずつ待つ（問い合わせごとの制限時間は 45 秒のまま）'
+        condition: '端末の設定の `timeouts.document.fetch_sec` を 0.2 秒にし、偽物は文書の要求で 0.15 秒ずつ待つ（問い合わせごとの制限時間は既定値のまま）'
         mock: project-indexの呼び出し（`httpx.MockTransport`）
-        expected: '`ProjectIndexUnreachableError` で、`kind` が `timeout`、`reason` が `0.2 秒以内に応答がありませんでした`'
+        expected: '`ProjectIndexUnreachableError` で、`kind` が `timeout`、`reason` に `0.2 秒` と `timeouts.document.fetch_sec` がある'
         exception: project-index につながらない・問い合わせか文書の取得の制限時間を超えた（`kind` が `timeout`）
       - name: test_get_document_when_list_reused
         case: 正常
@@ -537,13 +537,6 @@ functions:
         condition: '`plain` と `other` を指す値と、`known` が `{plain}`。`plain` のみを指す値と、`known` が `{plain}`'
         mock: project-indexの呼び出しと文書の一覧の取り出しを差し替え、呼ばれた回数を数える
         expected: 1 つ目はキーが `other` のみ。2 つ目は空で、project-index へ問い合わせていない
-constants:
-  - name: DOCUMENT_FETCH_TIMEOUT_SEC
-    title: 文書の取得の制限時間
-    container: features/view/document.py
-    usecase: 文書の取得
-    value: '70'
-    summary: 文書の取得全体を打ち切る秒数。非機能要件の `document_fetch_timeout`
 tags:
   - name: topic:api
     main: true

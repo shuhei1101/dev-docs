@@ -32,7 +32,7 @@ components:
         description: 変更の行へ移動
     state:
       - name: outcome
-        type: '{kind: "diff"; result: CommitResult} | {kind: "committed"; result: CommitResult} | {kind: "conflict"; result: CommitResult; edits: PendingEdit[]} | {kind: "failed"; problem: ProblemDetails} | {kind: "dropped"; edits: PendingEdit[]} | null'
+        type: '{kind: "diff"; result: CommitResult} | {kind: "committed"; result: CommitResult} | {kind: "conflict"; result: CommitResult; edits: PendingEdit[]} | {kind: "failed"; problem: ProblemDetails | null; message: string; noResponse: boolean; committing: boolean} | {kind: "dropped"; edits: PendingEdit[]} | null'
         initial: 'null'
         description: 直前の差分確認・コミットの結果
         notes: '`useState`'
@@ -107,6 +107,22 @@ components:
         condition: タグの変更と `summary`・`@file` の本文の変更の 3 件で、`summary` の行を押す
         mock: なし
         expected: 3 行が並び、`summary` の行に `{変更前} → {変更後}`、`@file` の行に `差分確認で表示します` が出て、`onLocate` が `summary` の変更で呼ばれる
+      - name: test_pending_panel_when_no_response
+        case: 異常
+        summary: 応答が無い場合の説明を操作ごとに分ける
+        condition: 差分確認とコミットのそれぞれで、応答が無い
+        mock: MSW のハンドラ（`HttpResponse.error()`）
+        expected: どちらも見出しが `サーバーから応答がありませんでした` で、理由と `編集中の変更はそのままです。` が出る。`コミットされたかが分かりません。` はコミットのみに出る
+        exception: 応答が無い
+      - name: test_pending_panel_when_restart_no_response
+        case: 異常
+        summary: 最新の内容で続ける操作の応答が無い
+        condition: 409（`BaseCommitUnusableError`）の後に `最新の内容で続ける` を押し、メタデータの取得の応答が無い
+        mock: MSW の直コミット（409）とメタデータの取得（`HttpResponse.error()`）のハンドラ
+        expected: 見出しが `サーバーから応答がありませんでした` で、`コミットされたかが分かりません。` が無く、編集中の変更が残る
+        exception: 応答が無い
+    notes:
+      応答が無い場合の失敗のまとめ: 例外が `NoResponseError`（MOD-155-61）の場合は `noResponse` を、コミット（差分確認と最新の内容で続ける操作を除く）の場合は `committing` を `true` にする。`noResponse` の場合は、見出しを `サーバーから応答がありませんでした`、説明を例外の `message` にし、`committing` の場合のみ `コミットされたかが分かりません。メタデータを再読み込みし、変更が反映されたかを確認してください。` を続ける。504 は、サーバーが操作ごとに分けた `detail` と `nextSteps` をそのまま出す
   - name: CommitConfirm
     title: コミットの確認のダイアログ
     kind: コンポーネント

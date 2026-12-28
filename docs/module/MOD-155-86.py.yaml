@@ -37,7 +37,7 @@ functions:
       4. project-indexの呼び出し.配信元の状態の一覧 を呼ぶ
          - 応答したら `project_index.reachable` を `True`、`sources` を状態ごとの `SourceState`（`errors` は `{path}: {rule}`）にする
          - `ProjectIndexUnreachableError` なら `reachable` を `False`、`error` を `reason`、`sources` を空にする。`ProjectIndexResponseError` も同じく `error` を要約にする（例外を送信せずに返却する）
-      5. `leftover_sources` を端末の設定の `leftover_sources` にする
+      5. `leftover_sources` を端末の設定の `leftover_sources`、`timeouts.shutdown_wait_sec` を端末の設定の `timeouts.shutdown.wait_sec` にする
     exceptions:
       - name: TerminalConfigInvalidError
         condition: '`DEV_DOCS_PORT` がポートの範囲の外'
@@ -67,6 +67,12 @@ functions:
         condition: 端末の設定の `leftover_sources` が `[sample]`
         mock: project-indexの呼び出し（状態を返却するか例外を送信する偽物）
         expected: '`leftover_sources` が `[sample]`'
+      - name: test_get_status_when_timeouts
+        case: 正常
+        summary: 停止の待ち
+        condition: 端末の設定の `timeouts.shutdown.wait_sec` が 90
+        mock: project-indexの呼び出し（状態を返却するか例外を送信する偽物）
+        expected: '`timeouts.shutdown_wait_sec` が 90'
     callees:
       - '#functions[version_state]'
       - MOD-155-215#classes[ProjectIndexClient]

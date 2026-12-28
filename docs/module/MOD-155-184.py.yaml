@@ -86,6 +86,7 @@ classes:
       | `UpdateFailedError` | 更新のコマンドの失敗 | `command: list[str]`・`stderr: str` | 500 |
       | `ScreenBuildMissingError` | 画面のビルドが無い | - | 503 |
       | `ProjectIndexUnreachableError` | project-index につながらない | `address: str`・`reason: str`・`kind: Literal["unreachable", "timeout", "unsupported"]`（既定は `unreachable`） | 503 |
+      | `ProjectIndexTimeoutError` | project-index の書き込みの時間切れ | `address: str`・`limit_sec: float`（待った上限の秒数） | 504 |
       | `ProjectIndexRejectedError` | project-index が受け付けない | `violations: list[Violation]` | 422 |
       | `FileTooLargeError` | ファイルが大きさの上限を超える | `limit_bytes: int`・`size_bytes: int` | 422 |
       | `ProjectIndexResponseError` | project-index の想定しない応答 | `status_code: int`・`summary: str`・`address: str`・`reason: str`（project-index の `detail`。参照できなければ `summary`） | 502 |
@@ -167,5 +168,66 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `timeout_reason`・`timeout_setting_guide`（時間切れの理由と設定の案内の文） | 秒以内に応答・打ち切り・時間切れ・timeout | 呼び出し元 5 か所（`client.py` の 2 か所・`document.py`・`files.py`・`edit.py`）が、同じ文を個別に作成している | 新規作成してまとめる。設定のキーの案内が加わり、文の決まりが 1 つの知識になるため。例外と同じファイルに配置する |
+    | `ProjectIndexTimeoutError` の `limit_sec` | 上限・秒数 | `ProjectIndexTimeoutError` の `reason`（秒数を埋め込んだ文） | `reason` を `limit_sec` に置き換える。呼び出し元が、差分確認とコミットで異なる文を作るために秒数を使用する |
     | `FileTooLargeError` | 大きさ・上限・422 | `ProjectIndexRejectedError`（422） | 別途新規作成。上限と大きさを problem+json で返却するため、`violations` しか持たない既存の例外では表せない |
     | `ProjectIndexUnreachableError` の `kind` の `unsupported` | 経路・更新・503 | `ProjectIndexUnreachableError` | 既存を広げる。503 と `projectIndex` の応答の構造を同じに保つ |
+functions:
+  - name: timeout_reason
+    title: 時間切れの理由
+    kind: 関数
+    container: shared/errors.py
+    usecase: 共通
+    role: 変換
+    summary: 待つ上限の秒数と、上限を変更する端末の設定のキーから、時間切れの理由の文を作る
+    scope: public
+    args:
+      - name: limit
+        title: 上限
+        type: float
+        required: true
+        passing: positional
+        description: 待つ上限の秒数
+      - name: key
+        title: 設定のキー
+        type: str
+        required: true
+        passing: positional
+        description: 端末の設定のキー（`timeouts.document.fetch_sec` など）
+    returns:
+      type: str
+      description: '`待つ上限の {limit} 秒を超えました。` に設定の案内を続けた文'
+    process: 1. `limit` を `:g` の書式にし、[上限の設定の案内](id:MOD-155-184#functions[timeout_setting_guide]) を続けて返却する
+    unit_tests:
+      - name: test_timeout_reason
+        case: 正常
+        summary: 秒数と設定のキーを含める
+        condition: '`(60.0, "timeouts.document.fetch_sec")` と `(0.2, "timeouts.document.fetch_sec")`'
+        mock: なし
+        expected: '`待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.document.fetch_sec で変更できます。` と、秒数が `0.2` の同じ文'
+  - name: timeout_setting_guide
+    title: 上限の設定の案内
+    kind: 関数
+    container: shared/errors.py
+    usecase: 共通
+    role: 変換
+    summary: 上限を変更する端末の設定のキーを案内する文を作る
+    scope: public
+    args:
+      - name: key
+        title: 設定のキー
+        type: str
+        required: true
+        passing: positional
+        description: 端末の設定のキー
+    returns:
+      type: str
+      description: '`上限は、端末の設定の {key} で変更できます。`'
+    process: 1. キーを入れた文を返却する
+    unit_tests:
+      - name: test_timeout_setting_guide
+        case: 正常
+        summary: 設定のキーを案内する
+        condition: '`"timeouts.project_index.write_sec"`'
+        mock: なし
+        expected: '`上限は、端末の設定の timeouts.project_index.write_sec で変更できます。`'

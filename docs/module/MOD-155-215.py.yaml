@@ -32,7 +32,7 @@ classes:
     role: ゲートウェイ
     summary: project-index の API を `httpx.AsyncClient` で呼び、応答を型にする。要求ごとに問い合わせ、応答を記録しない
     description: |-
-      起動の『部品の配線』が端末の設定の `project_index` と非機能要件の `project_index_timeout` で 1 つ作り、アプリの停止で `aclose` する。`dev-docs migrate` は `asyncio.run` の中で同じ型を作る。
+      起動の『部品の配線』が端末の設定の `project_index` と `timeouts.project_index` で 1 つ作り、アプリの停止で `aclose` する。`dev-docs migrate` は `asyncio.run` の中で同じ型を作る。
       応答の本文は応答の検証で受ける。応答の検証は、project-index の OpenAPI から生成したモデル（`integrations/project_index/models.py` の `models`）の `model_validate_json` で本文を検証し、`pydantic.ValidationError` を `ProjectIndexResponseError`（`address` は `self.address`、`status_code` は応答のステータス、`summary` は本文の先頭 200 文字、`reason` は最初の違反の場所と理由）にして送出する（原因を連鎖する）。
       失敗の本文の `models.ProblemDetail` は例外ごとのモデル（`models.{例外名}Problem`）を `type` で判別する型の別名で `model_validate_json` を持たないため、モジュールで 1 つ作った `pydantic.TypeAdapter(models.ProblemDetail)` の `validate_json` で検証し、判別した例外ごとのモデルを得る。
     properties:
@@ -45,12 +45,18 @@ classes:
         title: 制限時間
         type: float
         access: 公開
-        description: 要求 1 回の全体の上限（秒）。`PROJECT_INDEX_TIMEOUT_SEC`。`httpx` の接続・読み取りなど待ちごとの上限にも同じ値を入れる
+        description: 要求 1 回の全体の上限（秒）。既定は `PROJECT_INDEX_TIMEOUT_SEC`。`httpx` の接続・読み取りなど待ちごとの上限にも同じ値を入れる
       - name: _client
         title: HTTP のクライアント
         type: httpx.AsyncClient
         access: 内部 (_)
         description: '`base_url` を `address`、`timeout` を `timeout` にしたもの。テストは `transport` を差し替える'
+      - name: write_timeout
+        title: 書き込みの待ち
+        type: float
+        access: 公開
+        default: PROJECT_INDEX_WRITE_TIMEOUT_SEC
+        description: 書き込みの API の応答を待つ上限の秒数。端末の設定の `timeouts.project_index.write_sec`
     methods:
       - name: request
         title: 呼び出しの共通の手順
@@ -99,7 +105,7 @@ classes:
         process: |-
           1. `asyncio.timeout(self.timeout)` の中で `self._client` で要求する。要求全体が `timeout` を超えるか接続できなければ `ProjectIndexUnreachableError`（`address` は `self.address`）を送信する
              - 接続を断られた（`httpx.ConnectError`）: `reason` を `接続を拒否されました（Connection refused）`
-             - 制限時間を超えた（`TimeoutError`・`httpx.TimeoutException`）: `reason` を `{timeout} 秒以内に応答がありませんでした`、`kind` を `timeout`（他は `unreachable`）
+             - 制限時間を超えた（`TimeoutError`・`httpx.TimeoutException`）: `reason` を [時間切れの理由](id:MOD-155-184#functions[timeout_reason])（キーは `READ_TIMEOUT_KEY`）、`kind` を `timeout`（他は `unreachable`）
              - そのほかの `httpx.TransportError`: `reason` を例外の文字列
           2. 応答のステータスで分ける。2xx・409 以外は、本文を失敗の本文の読み取りで例外ごとのモデルにする。参照するキーは例外ごとのモデルが宣言したものだけで、JSON として参照できない・検証に通らない本文と、そのキーを宣言しないモデルは、`detail`・`value`・`argument`・`current` を空の文字列、`disabled` を `False`、`errors[]` を空として扱う。検証に通った本文の `null` のキーも同じ値として扱う
              - 2xx・409: 応答を返却する
@@ -140,9 +146,9 @@ classes:
           - name: test_request_when_timeout
             case: 異常
             summary: 制限時間を超える
-            condition: '`MockTransport` が `httpx.ReadTimeout` を送信し、`timeout` が 45'
+            condition: '`MockTransport` が `httpx.ReadTimeout` を送信し、`timeout` が 60'
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
-            expected: '`ProjectIndexUnreachableError` で、`reason` が `45 秒以内に応答がありませんでした`'
+            expected: '`ProjectIndexUnreachableError` で、`reason` が `待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.project_index.read_sec で変更できます。`'
             exception: 接続できない・制限時間を超えた
           - name: test_request_when_not_found
             case: 異常
@@ -163,7 +169,7 @@ classes:
             summary: 要求全体の上限
             condition: '`timeout` を 0.2 にし、`MockTransport` がヘッダーを返却した後に本文を 0.15 秒ずつ 3 回に分けて返却する'
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
-            expected: '`ProjectIndexUnreachableError` で、`reason` が `0.2 秒以内に応答がありませんでした`'
+            expected: '`ProjectIndexUnreachableError` で、`reason` が `待つ上限の 0.2 秒を超えました。` で始まる'
             exception: 接続できない・制限時間を超えた
           - name: test_request_when_not_found_other_problem
             case: 異常
@@ -738,10 +744,10 @@ classes:
           type: tuple[int, models.CommitDocumentsResponse | models.ProblemDetail | None]
           description: 状態コードと、200 の応答（衝突したときは `conflict` を持つ）か problem+json（本文が JSON でなければ `None`）
         process: |-
-          1. 本文を別名のキーで、設定したフィールドだけの JSON の値にし（`onReferenced`・`branch`・`sourceConfig` など設定していないフィールドは送信しない）、`Origin` を付けずに POST `/sources/{source}/commits` を呼ぶ。待ちの上限は読み取りの `timeout` ではなく `PROJECT_INDEX_WRITE_TIMEOUT_SEC` にする
+          1. 本文を別名のキーで、設定したフィールドだけの JSON の値にし（`onReferenced`・`branch`・`sourceConfig` など設定していないフィールドは送信しない）、`Origin` を付けずに POST `/sources/{source}/commits` を呼ぶ。待ちの上限は読み取りの `timeout` ではなく `write_timeout` にする
           2. 200 は応答の検証で `models.CommitDocumentsResponse` にする。契約と違う本文は `ProjectIndexResponseError` を送出する
           3. 4xx・5xx も例外にせず、本文を `models.ProblemDetail` で検証して判別した例外ごとのモデルを状態コードと組で返却する（変更ごとの理由への戻しは呼び出し元が行う）。本文が JSON でない（手前のプロキシの HTML など）ときは `None` にし、JSON だが `models.ProblemDetail` に合わない（知らない `type` を含む）ときは、`status_code` をその状態コードにした `ProjectIndexResponseError` を送出する（読み取り API の失敗の本文の読み取りは使用しない）
-          4. 接続できないときは `ProjectIndexUnreachableError`、待ちの上限を超えたときは `ProjectIndexTimeoutError` を送出する
+          4. 接続できないときは `ProjectIndexUnreachableError`、待ちの上限を超えたときは、`limit_sec` に `write_timeout` を入れた `ProjectIndexTimeoutError` を送出する
         unit_tests:
           - name: test_commit_documents
             case: 正常
@@ -752,9 +758,9 @@ classes:
           - name: test_commit_documents_when_timed_out
             case: 異常
             summary: 待ちの上限
-            condition: 応答しない project-index と、待ちの上限 0.1 秒
+            condition: 応答しない project-index と、`write_timeout` が 0.1 の呼び出し
             mock: '`httpx.MockTransport`（`httpx.ReadTimeout` を送出する）'
-            expected: '`ProjectIndexTimeoutError`'
+            expected: '`ProjectIndexTimeoutError` で、`limit_sec` が 0.1'
             exception: 待ちの上限
           - name: test_commit_documents_when_conflict
             case: 正常
@@ -913,17 +919,29 @@ constants:
     summary: 端末の設定の `project_index` の既定値（外部 API『project-index の読み取り API』の手元の端末の `base_urls`）
     value: '"http://127.0.0.1:8786"'
   - name: PROJECT_INDEX_TIMEOUT_SEC
-    title: project-index への問い合わせの制限時間
+    title: project-index への問い合わせの制限時間の既定値
     container: integrations/project_index/client.py
     usecase: project-index の呼び出し
-    summary: 1 回の要求の上限（秒）。非機能要件の `project_index_timeout`
-    value: '45'
+    summary: 端末の設定の `timeouts.project_index.read_sec` の既定値。1 回の要求の上限の秒数（非機能要件の `project_index_timeout`）
+    value: '60.0'
   - name: PROJECT_INDEX_WRITE_TIMEOUT_SEC
-    title: project-index の書き込みの API の待ち
+    title: project-index の書き込みの API の待ちの既定値
     container: integrations/project_index/client.py
     usecase: 画面で編集中の変更をまとめて直コミットする
-    summary: 直コミットの書き込みの応答を待つ上限（秒）
-    value: '72.0'
+    summary: 端末の設定の `timeouts.project_index.write_sec` の既定値。直コミットの書き込みの応答を待つ上限の秒数
+    value: '60.0'
+  - name: READ_TIMEOUT_KEY
+    title: 問い合わせの制限時間の設定のキー
+    container: integrations/project_index/client.py
+    usecase: project-index の呼び出し
+    summary: 時間切れの理由に含める端末の設定のキー
+    value: '"timeouts.project_index.read_sec"'
+  - name: WRITE_TIMEOUT_KEY
+    title: 書き込みの API の待ちの設定のキー
+    container: integrations/project_index/client.py
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    summary: 直コミットの時間切れの説明に含める端末の設定のキー
+    value: '"timeouts.project_index.write_sec"'
 tags:
   - name: tool:project-index
     main: true

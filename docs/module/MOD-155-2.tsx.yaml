@@ -10,7 +10,7 @@ components:
     container: app/error-fallback.tsx
     usecase: 共通
     role: 例外の表示
-    summary: 'project-index から受け取れなかった例外（503・502 で `projectIndex` を持つ）は、project-index から受け取れないときの警告を理由の種類つきで出し、`[error]` `project_index_unreachable` を記載する。それ以外は `画面を表示できませんでした。` と再読み込みのボタンを出し、`[error]` `render_failed` を記載する'
+    summary: 'project-index から受け取れなかった例外（503・502 で `projectIndex` を持つ）は、project-index から受け取れないときの警告を理由の種類つきで出し、`[error]` `project_index_unreachable` を記載する。それ以外は `画面を表示できませんでした。` と再読み込みのボタン（NoResponseError の場合は、間に `message` の理由）を出し、`[error]` `render_failed` を記載する'
     props:
       - name: error
         type: unknown
@@ -33,6 +33,12 @@ components:
         condition: '`projectIndex.kind` が `failed` の 502 の `AppError` を指定する'
         mock: ロガー（`vi.mock`）
         expected: 見出し `project-index が要求を処理できませんでした` と理由があり、ロガーの `error` が `project_index_unreachable` で 1 回
+      - name: test_error_fallback_when_no_response
+        case: 正常
+        summary: サーバーから応答が無い理由を出す
+        condition: '`new NoResponseError("x")` を指定する'
+        mock: ロガー（`vi.mock`）
+        expected: '`画面を表示できませんでした。`・`x`・再読み込みのボタンがある。`new Error("y")` では `y` を出さない'
 notes:
   補足: ErrorBoundary とルートの `errorComponent` が使用する。
 tags:

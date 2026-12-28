@@ -40,7 +40,7 @@ components:
         initial: 'null'
         description: 変更の行へ移動した先の行（変更のキー・種類・行の ID・変更の名前・移動の回数）
         notes: '`useLocatedEdit` の `useState`。移動のたびに `count` を 1 増やす。種類のタブを切り替えると `null` にする。編集中の変更に `editKey` の変更が無くなると（元に戻す・コミット）、描画の中で `null` にする'
-    description: '種類のタブは URL の `tab` に保つ。読み込み中の表示は取得の待ちが 1 秒を超えたときだけ出す。種類の表には取得の `baseCommit` を指定する。取得が 404 なら見つからない画面、503 なら project-index から受け取れないときの表示（文書の画面と同じ部品）、それ以外の失敗は取得の失敗の表示を出す。変更の行へ移動は、タブを切り替え、絞り込みを空にし、選んだタブが移動する種類になった後に、その種類の表の `locate` に行の ID と増やした回数を指定する（ほかの種類の表は `null`）。フォーカスは押したボタンに残す。文書の本文の変更（`kind` が `body`）は、変更の `docPath` の文書の画面を、`edit` を（`values` に `@file` があれば `file`、無ければ `fields`）にし、`panel` を `edits` にして開く（文書の画面でもレビュー中のパネルを開いたままにする）。ページのタイトルは `メタデータ | {source} | dev-docs`。本文（`<main>`）は幅の上限を持たず、画面の横幅から左右の余白を除いた幅にする（絞り込みの入力欄だけ `metadata-screen.module.css` の `filter` で `rem(384px)` を上限にする）。種類のタブは折り返さず、収まらない幅ではタブの行の中で横にスクロールする（`metadata-screen.module.css` の `tabList`・`tab`）。選んだ種類が変わるたびに、選んだタブ（`[data-active]`）がタブの行（`Tabs.List`）からはみ出す分だけ、行の横のスクロールを動かす（同じファイルの `useActiveTabInView`。`getBoundingClientRect` で選んだタブと行の左端・右端を比べ、左にはみ出すときは左端の差、右にはみ出すときは右端の差を `list.scrollBy({ left })` に指定し、収まっていれば動かさない）。画面の縦のスクロールには触れない（`scrollIntoView` は画面全体も縦にスクロールし、変更の行へ移動した後の位置を種類のタブへ戻すため使用しない）。URL の `tab` で開いたときも移すため、タブの切り替えのハンドラでなく `tab` に応じた `useEffect` でブラウザのスクロールと同期する'
+    description: '種類のタブは URL の `tab` に保つ。読み込み中の表示は取得の待ちが 1 秒を超えたときだけ出す。種類の表には取得の `baseCommit` を指定する。取得が 404 なら見つからない画面、503 なら project-index から受け取れないときの表示（文書の画面と同じ部品）、それ以外の失敗（応答が無い場合を含む）は、[取得の失敗の警告](id:MOD-548-3#components[FetchFailedAlert])（見出しは `メタデータを取得できませんでした`）を出す。変更の行へ移動は、タブを切り替え、絞り込みを空にし、選んだタブが移動する種類になった後に、その種類の表の `locate` に行の ID と増やした回数を指定する（ほかの種類の表は `null`）。フォーカスは押したボタンに残す。文書の本文の変更（`kind` が `body`）は、変更の `docPath` の文書の画面を、`edit` を（`values` に `@file` があれば `file`、無ければ `fields`）にし、`panel` を `edits` にして開く（文書の画面でもレビュー中のパネルを開いたままにする）。ページのタイトルは `メタデータ | {source} | dev-docs`。本文（`<main>`）は幅の上限を持たず、画面の横幅から左右の余白を除いた幅にする（絞り込みの入力欄だけ `metadata-screen.module.css` の `filter` で `rem(384px)` を上限にする）。種類のタブは折り返さず、収まらない幅ではタブの行の中で横にスクロールする（`metadata-screen.module.css` の `tabList`・`tab`）。選んだ種類が変わるたびに、選んだタブ（`[data-active]`）がタブの行（`Tabs.List`）からはみ出す分だけ、行の横のスクロールを動かす（同じファイルの `useActiveTabInView`。`getBoundingClientRect` で選んだタブと行の左端・右端を比べ、左にはみ出すときは左端の差、右にはみ出すときは右端の差を `list.scrollBy({ left })` に指定し、収まっていれば動かさない）。画面の縦のスクロールには触れない（`scrollIntoView` は画面全体も縦にスクロールし、変更の行へ移動した後の位置を種類のタブへ戻すため使用しない）。URL の `tab` で開いたときも移すため、タブの切り替えのハンドラでなく `tab` に応じた `useEffect` でブラウザのスクロールと同期する'
     unit_tests:
       - name: test_metadata_screen
         case: 正常
@@ -122,6 +122,13 @@ components:
         condition: '`?panel=edits` で開き、続けてパネルを閉じる'
         mock: MSW のハンドラ
         expected: 画面の最上位の要素（`metadata-screen.module.css` の `screen`）が、開いている間は `data-panel-open` を持ち、閉じた後は持たない
+      - name: test_metadata_screen_when_no_response
+        case: 異常
+        summary: サーバーから応答が無い
+        condition: メタデータの取得の応答が無い
+        mock: MSW のハンドラ（`HttpResponse.error()`）
+        expected: '`メタデータを取得できませんでした`・`サーバーとの通信に失敗しました。`・`再読み込み` が出る'
+        exception: 応答が無い
     notes:
       検索とショートカット: 検索のダイアログ（`SearchDialog`。`source` は URL の配信元、`ref` は指定しない）とショートカットの一覧（`ShortcutDialog` の `screen` が `metadata`）を配置し、トップバーの `onSearchOpen` と `useShortcut("search")`・`useShortcut("help")` で開く。結果を選んだらその文書を文書の画面で開く
       離脱の警告: '`useLeaveGuard` に、配信元の編集中の変更が 1 件以上あるかを指定する。編集中の変更は `sessionStorage` に残るので、`navigation` は指定しない（タブを閉じる・再読み込みだけ警告する）'

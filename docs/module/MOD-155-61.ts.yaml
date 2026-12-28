@@ -42,7 +42,7 @@ classes:
       - name: status
         type: number
         access: public
-        description: HTTP のステータス（通信の失敗は 0）
+        description: HTTP のステータス（応答が無い場合は 0）
       - name: problem
         type: Problem | null
         access: public
@@ -125,7 +125,49 @@ classes:
     role: 例外
     summary: '429'
     inherits: AppError
+  - name: NoResponseError
+    title: 応答が無い
+    kind: クラス
+    container: shared/core/app-error.ts
+    usecase: 共通
+    role: 例外
+    summary: 応答を受け取れなかった（時間切れ・通信の失敗）。`status` は 0、`message` は画面に出す理由
+    inherits: AppError
 tags:
   - name: topic:ユーティリティ
     main: true
   - name: topic:エラー
+functions:
+  - name: reasonOf
+    title: 失敗の理由
+    kind: 関数
+    container: shared/core/app-error.ts
+    usecase: 共通
+    role: 変換
+    summary: 例外から、画面に出す理由の文を取り出す
+    scope: public
+    args:
+      - name: error
+        type: unknown
+        required: true
+        passing: positional
+        description: 取得した例外
+    returns:
+      type: string
+      description: 理由の文
+    process: |-
+      1. `AppError` は `problem.detail`、無ければ `message`（応答がある場合は `HTTP {status}`、無い場合は時間切れか通信の失敗の理由）を返却する
+      2. それ以外は、文字列にした値を返却する
+    unit_tests:
+      - name: test_reason_of
+        case: 正常
+        summary: 例外の種類ごとの理由
+        condition: '`detail` を持つ `AppError`・`problem` が null の 502 の `AppError`・`new NoResponseError("x")`・`new Error("y")`'
+        mock: なし
+        expected: '順に、`detail`・`HTTP 502`・`x`・`Error: y`'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `NoResponseError` | 通信の失敗・`status` 0・timeout | `AppError`（`status` が 0） | 新規作成する。応答が無い場合のみ表示が変わる画面が、`status` の値でなく型で見分ける |
+    | `reasonOf` | `problem?.detail`・`reasonOf`・理由 | `search-dialog.tsx` の `reasonOf`、`metadata-screen.tsx` の `FetchFailed` の中の同じ処理 | `search-dialog.tsx` の関数を共通の配置先へ移す。呼び出し元が 3 か所以上になるため |

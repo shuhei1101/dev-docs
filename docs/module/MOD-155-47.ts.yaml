@@ -36,6 +36,40 @@ functions:
         condition: '`sources[1].config[0]` と `sources[0].id` の違反、`index` が 1'
         mock: なし
         expected: '`fields` は `config` の 1 件、`summary` は 2 件'
+  - name: saveFailureMessage
+    title: 保存の失敗の通知の文
+    kind: 関数
+    container: features/settings/settings/problem-errors.ts
+    usecase: 配信元を設定する
+    role: 変換
+    summary: 端末の設定の保存の例外から、保存されなかった場合と、保存されたかが分からない場合の通知の文を作る
+    scope: public
+    args:
+      - name: error
+        type: unknown
+        required: true
+        passing: positional
+        description: 保存・削除の例外（422 と 409 を除く）
+    returns:
+      type: string
+      description: 通知の文
+    process: |-
+      1. `NoResponseError` の場合と、`projectIndex.kind` が `timeout` の 503（[project-index から受け取れなかった理由の取り出し](id:MOD-230-1#functions[toProjectIndexUnreachable])）の場合、`端末の設定が保存されたかを確認できませんでした。{理由}再読み込みして確認してください。`（理由は [失敗の理由](id:MOD-155-61#functions[reasonOf])）を返却する
+      2. そのほかの 502・503 で `problem.detail` がある場合、`端末の設定を保存できませんでした。{detail}` を返却する
+      3. それ以外は、`端末の設定を保存できませんでした。` を返却する
+    unit_tests:
+      - name: test_save_failure_message
+        case: 正常
+        summary: 保存されなかった場合
+        condition: '`kind` が `unreachable` の 503・`detail` を持つ 502・500'
+        mock: なし
+        expected: どれも `端末の設定を保存できませんでした。` で始まり、503 と 502 のみ `detail` が続く
+      - name: test_save_failure_message_when_unknown
+        case: 正常
+        summary: 保存されたかが分からない場合
+        condition: '`new NoResponseError("x。")` と、`kind` が `timeout` の 503'
+        mock: なし
+        expected: どちらも `端末の設定が保存されたかを確認できませんでした。` で始まり、理由が続き、`再読み込みして確認してください。` で終わる
 tags:
   - name: topic:設定画面
     main: true
@@ -46,3 +80,8 @@ tags:
   - name: topic:項目
   - name: topic:設定
   - name: topic:画面
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `saveFailureMessage` | 保存できませんでした・`handleAppError` | `use-source-form.ts` と `source-delete-dialog.tsx` の中の文の組み立て | 新規作成して 2 か所から使用する。保存されたかが分からない場合の判定は 1 つの知識のため |
