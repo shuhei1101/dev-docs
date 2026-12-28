@@ -32,7 +32,9 @@ docs:
   - page: docs/library/LIB-155-32.yaml
     new: false
     change: 通信の例外の文が空になる場合と、名前解決の失敗も ConnectError になることの実測を記録する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T18:00:55.984697+00:00'
 scope_out:
   - item: project-index が返却した 503（`SourceLoadingError`）の、読み込み中のエラーとしての表示
     reason: 同じ関数を変更するが、通信は成功しており、応答の解釈と画面の表示が目的の別の要望のため
@@ -40,3 +42,6 @@ scope_out:
   - item: 結合テスト `test_normal_when_conflict_script_not_configured` が並行実行中に 1 回失敗した原因の特定
     reason: 失敗の種類が記録されておらず、特定できない。今回の変更の後は、再発した場合に理由から特定できる
     plan: none
+  - item: 書き込みの API へ要求を送信した後に接続が切れた場合の、コミットされたかが分からないことの表示
+    reason: 要望は理由の内容で、応答のステータスと案内の変更を含まない。今の実装は、送信後の切断も接続できない場合の 503 として扱い、コミットされた可能性を案内しない。待ちの上限で打ち切った場合の 504 と扱いが異なるため、含めるかをレビューで確定する
+    plan: to_file
