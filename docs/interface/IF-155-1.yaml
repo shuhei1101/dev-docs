@@ -189,9 +189,9 @@ flows:
     summary: 範囲の外の環境変数は既定値で動作し、名前と範囲を文脈に入れる
     setup:
       - name: Mock
-        description: 正常系（落ちている）と同じ
+        description: 正常系（落ちている）と同じ。2 回目は正常系（待ち受けている）と同じ
       - name: 端末の設定・ポート
-        description: 正常系（落ちている）と同じ
+        description: 正常系（落ちている）と同じ。2 回目は `DEV_DOCS_PORT` に、待ち受けている Mock のポートを指定する
       - name: 環境変数
         description: '`DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC` に `5`、`DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC` に `abc`'
     flow: |-
@@ -201,16 +201,20 @@ flows:
         participant H as セッション開始のフック
         participant S as dev-docs serve
 
-        C->>H: stdin
+        C->>H: stdin（1 回目）
         H->>H: 環境変数が範囲の外のため、既定値を使用する
         H->>H: ポートにつながらない
         H->>S: 切り離して起動する
         H-->>C: additionalContext（再接続の案内と、環境変数の名前・範囲）
+        C->>H: stdin（2 回目）
+        H-->>S: ポートへの接続
+        H-->>C: additionalContext（環境変数の名前・範囲）
       ```
     expected:
-      - Mock が `-m dev_docs serve` を受けている
-      - '`additionalContext` に、2 つの環境変数の名前と範囲の 10〜60 がある'
-      - 終了コード 0
+      - 1 回目は、Mock が `-m dev_docs serve` を受けている
+      - どちらも、`additionalContext` に 2 つの環境変数の名前と範囲の 10〜60 がある
+      - 2 回目は、`additionalContext` に再接続の案内が無く、プロセスを起動していない
+      - どちらも終了コード 0
     test: test_normal_when_timeout_env_out_of_range
 lead: 落ちている画面のサーバーを systemd --user の unit か切り離した `dev-docs serve` で起動するセッション開始のフックの入出力を定め、セッション開始のフックを修正するときに参照する。
 identifier: hooks/session_start.py
@@ -292,7 +296,7 @@ response:
     description: 常に `SessionStart`
   - name: hookSpecificOutput.additionalContext
     type: str
-    description: 起動したときは `/mcp` の再接続の案内。起動できないときは理由と次の手。つながったときは出力しない
+    description: 起動したときは `/mcp` の再接続の案内。起動できないときは理由と次の手。範囲の外の環境変数がある場合は、その名前と範囲も入れる。つながったときは、範囲の外の環境変数が無ければ出力しない
   - name: 終了コード
     type: int
     description: 常に 0
@@ -302,7 +306,7 @@ response_example: |-
   ```
 exceptions:
   - name: なし（正常終了）
-    condition: 文脈を入れずに戻った、または起動して再接続を案内した
+    condition: 文脈を入れずに戻った、範囲の外の環境変数の名前と範囲を文脈に入れて戻った、または起動して再接続を案内した
   - name: なし（起動できない）
     condition: 端末の設定が無い・`clone` が無い・`{clone}/.venv/bin/python` が無い
     notes: 終了コード 0 で、理由と `/dev-docs:global-setup` の案内を文脈に入れる
@@ -339,7 +343,7 @@ constraints:
     decided_by: CFG-155-2#
 test_file: tests/integration/plugin/test_session_start.py
 notes:
-  補足: つながったときは何も依頼せず、文脈を入れずに戻る。入力は stdin の JSON と環境変数。
+  補足: つながったときは何も依頼せず、範囲の外の環境変数が無ければ、文脈を入れずに戻る。範囲の外の環境変数がある場合は、その名前と範囲のみを文脈に入れる。入力は stdin の JSON と環境変数。
 tags:
   - name: topic:フック
     main: true
