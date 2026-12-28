@@ -1954,7 +1954,7 @@ constraints:
     notes: project-index が再読み込みした配信元と文書は、dev-docs を再起動せずに次の要求から返る。文書は、文書の一覧から取得した文書のパスと ID で問い合わせるため、文書の一覧を待つ
     decided_by: NFR-155-1#requirements[再度開いた配信元の文書の取得の時間]
   - item: project-index から文書を受け取れないとき
-    constraint: project-index の読み取り API が問い合わせの制限時間で応答しないか接続を断られたら、503 と、つながらなかった project-index のアドレス・理由・種類を返却する。問い合わせごとの制限時間は、文書の取得の制限時間の残り時間を超えない。問い合わせを重ねた合計が文書の取得の制限時間を超えたら、残りの問い合わせをやめて 503（`kind` が `timeout`）を返却する。打ち切った場合の理由（`projectIndex.reason`）に、上限の秒数と、上限を変更する端末の設定のキー（問い合わせの制限時間は `timeouts.project_index.read_sec`、文書の取得の制限時間は `timeouts.document.fetch_sec`）を含める。問い合わせの制限時間が文書の取得の制限時間の残り時間以上の場合は、文書の取得の制限時間の秒数とキーを含める。project-index が 5xx を返却したら、502 と project-index のアドレス・`detail`（`kind` が `failed`）を返却する
+    constraint: project-index の読み取り API が問い合わせの制限時間で応答しない場合・接続を断られた場合・そのほかの通信に失敗した場合は、503 と、つながらなかった project-index のアドレス・理由・種類を返却する。問い合わせごとの制限時間は、文書の取得の制限時間の残り時間を超えない。問い合わせを重ねた合計が文書の取得の制限時間を超えたら、残りの問い合わせをやめて 503（`kind` が `timeout`）を返却する。打ち切った場合の理由（`projectIndex.reason`）に、上限の秒数と、上限を変更する端末の設定のキー（問い合わせの制限時間は `timeouts.project_index.read_sec`、文書の取得の制限時間は `timeouts.document.fetch_sec`）を含める。問い合わせの制限時間が文書の取得の制限時間の残り時間以上の場合は、文書の取得の制限時間の秒数とキーを含める。project-index が 5xx を返却したら、502 と project-index のアドレス・`detail`（`kind` が `failed`）を返却する
     decided_by: NFR-155-1#requirements[文書の取得の制限時間]
   - item: operationId
     constraint: '`{tag}-{関数名}`。`path` を含むエントリーポイントは `view-get_document`、`path` を省くエントリーポイントは `view-get_document_default`'
