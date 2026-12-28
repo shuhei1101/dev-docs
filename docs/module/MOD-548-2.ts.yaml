@@ -51,8 +51,8 @@ functions:
       type: ScreenTimeouts
       description: 画面の制限時間
     process: |-
-      1. `<meta>` が無い・JSON として読み込めない・スキーマに合わない場合、`DEFAULT_SCREEN_TIMEOUTS` を返却する
-      2. それ以外は、読み込んだ値を返却する
+      1. `<meta>` が無い場合、`DEFAULT_SCREEN_TIMEOUTS` を返却する
+      2. `content` を JSON として読み込み、スキーマで検証した値を返却する。不正な値は画面の配信の不具合のため、既定値に置き換えずに例外を送信する
     unit_tests:
       - name: test_read_screen_timeouts
         case: 正常
@@ -62,10 +62,21 @@ functions:
         expected: '`{ apiSec: 160, mdmarkSec: 90 }`'
       - name: test_read_screen_timeouts_when_missing
         case: 正常
-        summary: meta が無いか、値が不正
-        condition: '`<meta>` を持たない文書、`content` が `{`・`{"apiSec":"x"}`・`{"apiSec":0,"mdmarkSec":15}` の文書'
+        summary: meta が無い
+        condition: '`<meta>` を持たない文書'
         mock: なし
-        expected: どれも `DEFAULT_SCREEN_TIMEOUTS`
+        expected: '`DEFAULT_SCREEN_TIMEOUTS`'
+      - name: test_read_screen_timeouts_when_invalid
+        case: 異常
+        summary: meta の値が不正
+        condition: '`content` が `{`・`{"apiSec":"x"}`・`{"apiSec":0,"mdmarkSec":15}` の文書'
+        mock: なし
+        expected: どれも例外を送信する
+        exception: '`content` が JSON でない・スキーマに合わない'
+    exceptions:
+      - name: SyntaxError・ZodError
+        condition: '`content` が JSON でない・スキーマに合わない'
+        message: 標準のメッセージ
   - name: timeoutReason
     title: 時間切れの理由
     kind: 関数
@@ -79,13 +90,13 @@ functions:
         title: 上限
         type: number
         required: true
-        passing: positional
+        passing: keyword
         description: 待つ上限の秒数
       - name: key
         title: 設定のキー
         type: "\"timeouts.screen.api_sec\" | \"timeouts.screen.mdmark_sec\""
         required: true
-        passing: positional
+        passing: keyword
         description: 端末の設定のキー
     returns:
       type: string
@@ -95,7 +106,7 @@ functions:
       - name: test_timeout_reason
         case: 正常
         summary: 秒数と設定のキーを含める
-        condition: '`(15, "timeouts.screen.mdmark_sec")`'
+        condition: '`{ limitSec: 15, key: "timeouts.screen.mdmark_sec" }`'
         mock: なし
         expected: '`待つ上限の 15 秒を超えました。上限は、端末の設定の timeouts.screen.mdmark_sec で変更できます`'
 refs:
@@ -115,4 +126,5 @@ notes:
 tags:
   - name: topic:ユーティリティ
   - name: topic:タイムアウト
+    main: true
   - name: topic:画面
