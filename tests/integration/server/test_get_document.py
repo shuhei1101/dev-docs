@@ -3174,8 +3174,8 @@ def test_normal_when_config_default_unavailable(
     assert none.status_code == 200, none.json()
     assert table_rows(cast("str", none.json()["markdown"]), "キー一覧") == [
         ["キー", "ファイル", "説明"],
-        ["SAMPLE_PORT", "環境変数", "数"],
-        ["SAMPLE_HOST", "環境変数", "名前"],
+        [r"SAMPLE\_PORT", "環境変数", "数"],
+        [r"SAMPLE\_HOST", "環境変数", "名前"],
     ]
 
 

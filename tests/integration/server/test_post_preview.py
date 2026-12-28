@@ -176,7 +176,7 @@ def test_normal_when_config_defaults_added(
         ["キー", "ファイル", "既定値", "説明"],
         ["server.port", "config/defaults.yaml", "8080", "元のキー"],
         ["server.timeout", "config/defaults.yaml", "45", "追加したキー"],
-        ["auth.preview_token", "config/defaults.yaml", "", "追加した秘密"],
+        [r"auth.preview\_token", "config/defaults.yaml", "", "追加した秘密"],
     ]
     assert "dummy-preview-secret" not in response.text
     assert unchanged.status_code == 200, unchanged.json()
