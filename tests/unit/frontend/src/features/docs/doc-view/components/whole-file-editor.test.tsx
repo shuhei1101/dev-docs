@@ -157,3 +157,55 @@ test("test_whole_file_editor_when_load_failed", async () => {
     ["@file"],
   ]);
 });
+
+// プレビューの取得に失敗する（異常系）
+test("test_whole_file_editor_when_preview_failed", async () => {
+  // 準備
+  let calls = 0;
+  let deliver = () => {};
+  const delivered = new Promise<void>((resolve) => {
+    deliver = resolve;
+  });
+  server.use(
+    http.post("/_api/sources/s/preview", async () => {
+      calls += 1;
+      if (calls === 1) {
+        return HttpResponse.json(
+          { type: "about:blank", title: "ProjectIndexError", status: 503, detail: "応答がありません", nextSteps: [] },
+          { status: 503, headers: { "Content-Type": "application/problem+json" } },
+        );
+      }
+      await delivered;
+      return HttpResponse.json({ markdown: "# 修正後", conversionError: null, fallback: false });
+    }),
+  );
+  renderEditor();
+  const editor = screen.getByRole("textbox", { name: "notes/n1.yaml" });
+
+  // 実行（1 回目は 503）
+  await userEvent.type(editor, "a");
+
+  // 検証
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("プレビューを表示できませんでした");
+  expect(alert).toHaveTextContent("応答がありません");
+  expect(lastMarkdown()).toBe("# n1");
+
+  // 実行（2 回目の応答を待つ間）
+  await userEvent.type(editor, "b");
+  await waitFor(() => {
+    expect(calls).toBe(2);
+  });
+
+  // 検証
+  expect(screen.getByRole("alert")).toBeInTheDocument();
+
+  // 実行（2 回目は 200）
+  deliver();
+
+  // 検証
+  await waitFor(() => {
+    expect(lastMarkdown()).toBe("# 修正後");
+  });
+  expect(screen.queryByRole("alert")).toBeNull();
+});

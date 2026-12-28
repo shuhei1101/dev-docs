@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { DEFAULT_SCREEN_TIMEOUTS } from "@/shared/core/screen-timeouts";
 import { holdStylesheets, settleStylesheet } from "@/testing/stylesheet-links";
 import { defined } from "@tests/helpers/defined";
 
@@ -156,21 +157,29 @@ test("test_load_mdmark_when_stylesheet_failed", async () => {
 test("test_load_mdmark_when_stylesheet_timeout", async () => {
   vi.useFakeTimers();
   holdStylesheets();
+  const timeouts = document.createElement("meta");
+  timeouts.name = "dev-docs-timeouts";
+  timeouts.content = JSON.stringify({ apiSec: 120, mdmarkSec: 20 });
+  document.head.append(timeouts);
   const factory = vi.fn(() => ({ mount: vi.fn() }));
   vi.doMock(MDMARK_URL, factory);
-  const { loadMdmark, MDMARK_LOAD_TIMEOUT_MS } = await loadAdapter();
+  const { loadMdmark } = await loadAdapter();
   const onFailed = vi.fn<(error: Error) => void>();
 
   void loadMdmark().catch(onFailed);
   await settleTasks();
   const link = defined(stylesheets()[0]);
-  await vi.advanceTimersByTimeAsync(MDMARK_LOAD_TIMEOUT_MS - 1);
+  timeouts.remove();
+  await vi.advanceTimersByTimeAsync(20_000 - 1);
 
   expect(onFailed).not.toHaveBeenCalled();
 
   await vi.advanceTimersByTimeAsync(1);
 
-  expect(onFailed.mock.calls[0]?.[0].message).toContain(MDMARK_CSS);
+  const message = onFailed.mock.calls[0]?.[0].message;
+  expect(message).toContain(MDMARK_CSS);
+  expect(message).toContain("20 秒");
+  expect(message).toContain("timeouts.screen.mdmark_sec");
   expect(stylesheets()).toHaveLength(0);
 
   vi.useRealTimers();
@@ -191,11 +200,11 @@ test("test_load_mdmark_when_script_timeout", async () => {
   });
   const factory = vi.fn(() => delivered);
   vi.doMock(MDMARK_URL, factory);
-  const { loadMdmark, MDMARK_LOAD_TIMEOUT_MS } = await loadAdapter();
+  const { loadMdmark } = await loadAdapter();
   const onFailed = vi.fn<(error: Error) => void>();
 
   void loadMdmark().catch(onFailed);
-  await vi.advanceTimersByTimeAsync(MDMARK_LOAD_TIMEOUT_MS);
+  await vi.advanceTimersByTimeAsync(DEFAULT_SCREEN_TIMEOUTS.mdmarkSec * 1000);
 
   expect(onFailed.mock.calls[0]?.[0].message).toContain(MDMARK_URL);
 

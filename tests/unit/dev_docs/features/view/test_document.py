@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, cast
 import httpx
 import pytest
 
-from dev_docs.features.view import document as document_module
+from dev_docs.features.settings.types import resolve_timeouts
 from dev_docs.features.view.document import (
     collect_foreign_sources,
     get_document,
@@ -27,6 +27,7 @@ from dev_docs.shared.plain_value import PlainDict, PlainValue
 from ...conftest import RULE_SCHEMA, FakeIndex, config_json, doc_json, problem_json
 
 if TYPE_CHECKING:
+    from dev_docs.features.settings.types import TerminalConfig
     from dev_docs.main import Handlers
 
 
@@ -422,12 +423,13 @@ def _rules_source(fake_index: FakeIndex) -> None:
 def test_get_document_when_requests_concurrent(
     fake_index: FakeIndex,
     make_handlers: Callable[..., Handlers],
-    monkeypatch: pytest.MonkeyPatch,
+    make_terminal_config: Callable[..., TerminalConfig],
 ) -> None:
     """配信元の設定とリビジョンの一覧を同時に問い合わせ、文書の一覧を配信元の設定の応答より前に問い合わせる（正常系）。"""
     # 準備
     _rules_source(fake_index)
-    monkeypatch.setattr(document_module, "DOCUMENT_FETCH_TIMEOUT_SEC", 2.0)
+    # 直列に問い合わせると終わらないため、テストの待ちを短くする
+    terminal = make_terminal_config(timeouts=resolve_timeouts({"document": {"fetch_sec": 10}}))
     waiting = {"refs", "docs"}
     arrived: set[str] = set()
     gate = asyncio.Event()
@@ -443,10 +445,10 @@ def test_get_document_when_requests_concurrent(
         return fake_index.handle(request)
 
     client = ProjectIndexClient(
-        "http://127.0.0.1:8786", timeout=45, transport=httpx.MockTransport(handle)
+        "http://127.0.0.1:8786", timeout=60, transport=httpx.MockTransport(handle)
     )
     # 実行
-    response = _get(make_handlers(project_index=client), None)
+    response = _get(make_handlers(project_index=client, terminal=terminal), None)
     # 検証
     assert response.path == "docs/a"
     assert arrived == {"refs", "docs"}
@@ -455,12 +457,12 @@ def test_get_document_when_requests_concurrent(
 def test_get_document_when_total_timeout(
     fake_index: FakeIndex,
     make_handlers: Callable[..., Handlers],
-    monkeypatch: pytest.MonkeyPatch,
+    make_terminal_config: Callable[..., TerminalConfig],
 ) -> None:
     """文書の取得の制限時間（異常系）。"""
     # 準備
     _rules_source(fake_index)
-    monkeypatch.setattr(document_module, "DOCUMENT_FETCH_TIMEOUT_SEC", 0.2)
+    terminal = make_terminal_config(timeouts=resolve_timeouts({"document": {"fetch_sec": 0.2}}))
 
     async def handle(request: httpx.Request) -> httpx.Response:
         if request.url.path.endswith("/docs/docs/a.yaml"):
@@ -469,14 +471,15 @@ def test_get_document_when_total_timeout(
         return fake_index.handle(request)
 
     client = ProjectIndexClient(
-        "http://127.0.0.1:8786", timeout=45, transport=httpx.MockTransport(handle)
+        "http://127.0.0.1:8786", timeout=60, transport=httpx.MockTransport(handle)
     )
     # 実行
     with pytest.raises(ProjectIndexUnreachableError) as caught:
-        _get(make_handlers(project_index=client), None)
+        _get(make_handlers(project_index=client, terminal=terminal), None)
     # 検証
     assert caught.value.kind == "timeout"
-    assert caught.value.reason == "0.2 秒以内に応答がありませんでした"
+    assert "0.2 秒" in caught.value.reason
+    assert "timeouts.document.fetch_sec" in caught.value.reason
 
 
 def _refs(default_ref: str, branches: dict[str, str]) -> PlainDict:

@@ -1,22 +1,31 @@
 from __future__ import annotations
 
+import json
+from html.parser import HTMLParser
 from pathlib import Path
+from typing import override
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from dev_docs.features.settings.types import ScreenTimeouts
 from dev_docs.server.error_handlers import register_error_handlers
 from dev_docs.server.screen import build_screen_router
 
 INDEX = "<html><head><title>dev-docs</title></head><body>index</body></html>"
 
 
-def _client(dist_dir: Path, mdmark_version: str = "develop") -> TestClient:
+def _client(
+    dist_dir: Path, mdmark_version: str = "develop", *, api_sec: float = 120, mdmark_sec: float = 15
+) -> TestClient:
     """画面の配信だけを持つアプリのクライアントを返却する。"""
     app = FastAPI()
     register_error_handlers(app)
-    app.include_router(build_screen_router(dist_dir, mdmark_version=mdmark_version))
+    timeouts = ScreenTimeouts(api_sec=api_sec, mdmark_sec=mdmark_sec)
+    app.include_router(
+        build_screen_router(dist_dir, mdmark_version=mdmark_version, timeouts=timeouts)
+    )
     return TestClient(app)
 
 
@@ -39,7 +48,10 @@ def test_build_screen_router(dist_dir: Path) -> None:
     # 検証
     assert response.status_code == 200
     assert response.text == INDEX.replace(
-        "<head>", '<head><meta name="mdmark-version" content="develop">'
+        "<head>",
+        '<head><meta name="mdmark-version" content="develop">'
+        '<meta name="dev-docs-timeouts" '
+        'content="{&quot;apiSec&quot;: 120.0, &quot;mdmarkSec&quot;: 15.0}">',
     )
     assert response.headers["cache-control"] == "no-cache"
 
@@ -160,3 +172,32 @@ def test_build_screen_router_when_build_missing(tmp_path: Path) -> None:
     assert response.status_code == 503
     assert body["type"] == "urn:dev-docs:error:ScreenBuildMissingError"
     assert any("vite build" in step for step in body["nextSteps"])
+
+
+class _MetaParser(HTMLParser):
+    """`dev-docs-timeouts` の `<meta>` の `content` を集める。"""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.contents: list[str] = []
+
+    @override
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        if tag == "meta" and values.get("name") == "dev-docs-timeouts":
+            self.contents.append(values.get("content") or "")
+
+
+def test_build_screen_router_when_timeouts(dist_dir: Path) -> None:
+    """画面の制限時間を meta に入れる（正常系）。"""
+    # 準備
+    client = _client(dist_dir, api_sec=160, mdmark_sec=90)
+    parser = _MetaParser()
+    # 実行
+    response = client.get("/")
+    # 検証
+    parser.feed(response.text)
+    assert [json.loads(content) for content in parser.contents] == [
+        {"apiSec": 160, "mdmarkSec": 90}
+    ]
+    assert (dist_dir / "index.html").read_text(encoding="utf-8") == INDEX

@@ -389,3 +389,17 @@ test("test_metadata_screen_when_panel_open", async () => {
     expect(root).not.toHaveAttribute("data-panel-open");
   });
 });
+
+// サーバーから応答が無い（異常系）
+test("test_metadata_screen_when_no_response", async () => {
+  // 準備
+  useMetadata(() => HttpResponse.error());
+
+  // 実行
+  renderApp("/sample/_metadata");
+
+  // 検証
+  expect(await screen.findByText("メタデータを取得できませんでした")).toBeInTheDocument();
+  expect(screen.getByText("サーバーとの通信に失敗しました。")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "再読み込み" })).toBeInTheDocument();
+});

@@ -34,11 +34,17 @@ from ...conftest import FakeIndex, config_json, doc_json, problem_json, value_js
 
 
 def _client(
-    handler: Callable[[httpx.Request], httpx.Response], *, timeout: float = 45
+    handler: Callable[[httpx.Request], httpx.Response],
+    *,
+    timeout: float = 60,
+    write_timeout: float = 60,
 ) -> ProjectIndexClient:
     """受け手の関数を `httpx.MockTransport` で呼ぶ project-indexの呼び出しを作る。"""
     return ProjectIndexClient(
-        "http://127.0.0.1:8786/", timeout=timeout, transport=httpx.MockTransport(handler)
+        "http://127.0.0.1:8786/",
+        timeout=timeout,
+        write_timeout=write_timeout,
+        transport=httpx.MockTransport(handler),
     )
 
 
@@ -65,12 +71,15 @@ def test_request_when_timeout() -> None:
     def slow(request: httpx.Request) -> httpx.Response:
         raise httpx.ReadTimeout("timeout", request=request)
 
-    client = _client(slow, timeout=45)
+    client = _client(slow, timeout=60)
     # 実行
     with pytest.raises(ProjectIndexUnreachableError) as caught:
         asyncio.run(client.request("GET", "/sources"))
     # 検証
-    assert caught.value.reason == "45 秒以内に応答がありませんでした"
+    assert caught.value.reason == (
+        "待つ上限の 60 秒を超えました。"
+        "上限は、端末の設定の timeouts.project_index.read_sec で変更できます。"
+    )
 
 
 def test_request_when_total_timeout() -> None:
@@ -90,7 +99,7 @@ def test_request_when_total_timeout() -> None:
     with pytest.raises(ProjectIndexUnreachableError) as caught:
         asyncio.run(client.request("GET", "/sources"))
     # 検証
-    assert caught.value.reason == "0.2 秒以内に応答がありませんでした"
+    assert caught.value.reason.startswith("待つ上限の 0.2 秒を超えました。")
 
 
 def _source_id(error: Exception) -> object:
@@ -830,22 +839,20 @@ def test_commit_documents() -> None:
     assert "origin" not in requests[0].headers
 
 
-def test_commit_documents_when_timed_out(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_commit_documents_when_timed_out() -> None:
     """待ちの上限（異常系）。"""
     # 準備
     from dev_docs.shared.errors import ProjectIndexTimeoutError
 
-    monkeypatch.setattr(
-        "dev_docs.integrations.project_index.client.PROJECT_INDEX_WRITE_TIMEOUT_SEC", 0.1
-    )
-
     def slow(request: httpx.Request) -> httpx.Response:
         raise httpx.ReadTimeout("timeout", request=request)
 
-    client = _client(slow)
+    client = _client(slow, write_timeout=0.1)
     # 実行
-    with pytest.raises(ProjectIndexTimeoutError):
+    with pytest.raises(ProjectIndexTimeoutError) as caught:
         asyncio.run(client.commit_documents("sample", models.CommitDocumentsBody(message="m")))
+    # 検証
+    assert caught.value.limit_sec == 0.1
 
 
 def test_commit_documents_when_conflict() -> None:

@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from dev_docs.features.lifecycle.control import RestartControl
-from dev_docs.features.lifecycle.types import COMMAND_TIMEOUT_SEC
 from dev_docs.features.lifecycle.update import update_clone
 from dev_docs.shared.errors import RestartInProgressError, UpdateFailedError
 
@@ -72,7 +71,7 @@ def test_update_clone(
     fake = FakeRun(_ok("aaa\n"), _ok(), _ok("bbb\n"), _ok(), _ok(""))
     _install(monkeypatch, fake)
     # 実行
-    result = update_clone(clone, control=control)
+    result = update_clone(clone, control=control, timeout=30.0)
     # 検証
     assert result.version == "0.3.0"
     assert result.updated is True
@@ -88,7 +87,7 @@ def test_update_clone(
     assert fake.calls[4][0] == str(clone / ".venv" / "bin" / "python")
     assert fake.calls[4][1:] == ["-m", "dev_docs", "migrate", "--plan"]
     assert {call["cwd"] for call in fake.kwargs} == {clone}
-    assert {call["timeout"] for call in fake.kwargs} == {COMMAND_TIMEOUT_SEC}
+    assert {call["timeout"] for call in fake.kwargs} == {30.0}
 
 
 def test_update_clone_when_up_to_date(
@@ -99,7 +98,7 @@ def test_update_clone_when_up_to_date(
     fake = FakeRun(_ok("aaa\n"), _ok(), _ok("aaa\n"))
     _install(monkeypatch, fake)
     # 実行
-    result = update_clone(clone, control=control)
+    result = update_clone(clone, control=control, timeout=30.0)
     # 検証
     assert result.updated is False
     assert result.restarting is False
@@ -116,7 +115,7 @@ def test_update_clone_when_migration_needed(
     fake = FakeRun(_ok("aaa\n"), _ok(), _ok("bbb\n"), _ok(), _ok("2: rename a to b\n"))
     _install(monkeypatch, fake)
     # 実行
-    result = update_clone(clone, control=control)
+    result = update_clone(clone, control=control, timeout=30.0)
     # 検証
     assert result.migration_needed is True
     assert result.restarting is False
@@ -133,7 +132,7 @@ def test_update_clone_when_in_progress(
     control.request()
     # 実行・検証
     with pytest.raises(RestartInProgressError):
-        update_clone(clone, control=control)
+        update_clone(clone, control=control, timeout=30.0)
     assert fake.calls == []
 
 
@@ -144,9 +143,9 @@ def test_update_clone_when_up_to_date_then_again(
     # 準備
     fake = FakeRun(_ok("aaa\n"), _ok(), _ok("aaa\n"), _ok("aaa\n"), _ok(), _ok("aaa\n"))
     _install(monkeypatch, fake)
-    update_clone(clone, control=control)
+    update_clone(clone, control=control, timeout=30.0)
     # 実行
-    result = update_clone(clone, control=control)
+    result = update_clone(clone, control=control, timeout=30.0)
     # 検証
     assert result.updated is False
 
@@ -165,9 +164,9 @@ def test_update_clone_when_failed_then_again(
     )
     _install(monkeypatch, fake)
     with pytest.raises(UpdateFailedError):
-        update_clone(clone, control=control)
+        update_clone(clone, control=control, timeout=30.0)
     # 実行
-    result = update_clone(clone, control=control)
+    result = update_clone(clone, control=control, timeout=30.0)
     # 検証
     assert result.updated is False
 
@@ -181,7 +180,7 @@ def test_update_clone_when_failed(
     _install(monkeypatch, fake)
     # 実行・検証
     with pytest.raises(UpdateFailedError) as exc_info:
-        update_clone(clone, control=control)
+        update_clone(clone, control=control, timeout=30.0)
     assert exc_info.value.command == ["git", "pull", "--ff-only"]
     assert exc_info.value.stderr == "Not possible to fast-forward"
 
@@ -193,12 +192,16 @@ def test_update_clone_when_timeout(
     # 準備
     fake = FakeRun(
         _ok("aaa\n"),
-        subprocess.TimeoutExpired(["git", "pull", "--ff-only"], COMMAND_TIMEOUT_SEC),
+        subprocess.TimeoutExpired(["git", "pull", "--ff-only"], 30.0),
     )
     _install(monkeypatch, fake)
     # 実行・検証
-    with pytest.raises(UpdateFailedError):
-        update_clone(clone, control=control)
+    with pytest.raises(UpdateFailedError) as caught:
+        update_clone(clone, control=control, timeout=30.0)
+    assert caught.value.message == (
+        "git pull --ff-only: 待つ上限の 30 秒を超えました。"
+        "上限は、端末の設定の timeouts.update.command_sec で変更できます。"
+    )
 
 
 def test_update_clone_when_not_found(
@@ -210,4 +213,4 @@ def test_update_clone_when_not_found(
     _install(monkeypatch, fake)
     # 実行・検証
     with pytest.raises(UpdateFailedError):
-        update_clone(clone, control=control)
+        update_clone(clone, control=control, timeout=30.0)

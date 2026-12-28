@@ -14,7 +14,7 @@ from dev_docs.features.settings.query import (
     xdg_base_dir,
 )
 from dev_docs.features.settings.types import TerminalConfig, TerminalConfigInvalidError
-from dev_docs.shared.plain_value import PlainDict
+from dev_docs.shared.plain_value import PlainDict, PlainValue
 
 
 def test_config_path() -> None:
@@ -311,3 +311,115 @@ def test_listen_port_when_invalid(make_terminal_config: Callable[..., TerminalCo
     with pytest.raises(TerminalConfigInvalidError) as exc_info:
         listen_port(config, {"DEV_DOCS_PORT": "abc"})
     assert "DEV_DOCS_PORT" in exc_info.value.message
+
+
+@pytest.mark.parametrize(
+    ("text", "fetch_sec", "wait_sec"),
+    [
+        pytest.param("", 60, 120, id="default"),
+        pytest.param("timeouts:\n  document:\n    fetch_sec: 100\n", 100, 160, id="given"),
+    ],
+)
+def test_load_terminal_config_when_timeouts(
+    tmp_path: Path, text: str, fetch_sec: float, wait_sec: float
+) -> None:
+    """制限時間を読み込む（正常系）。"""
+    # 準備
+    file = tmp_path / "settings.yaml"
+    file.write_text(f'version: "2"\nclone: /x\n{text}', encoding="utf-8")
+    # 実行
+    result = load_terminal_config(file, env={})
+    # 検証
+    assert result.timeouts.document.fetch_sec == fetch_sec
+    assert result.timeouts.shutdown.wait_sec == wait_sec
+
+
+# `timeouts` のキーごとの範囲の下限と上限（秒）
+TIMEOUT_RANGES = [
+    ("project_index", "read_sec", 10, 600),
+    ("project_index", "write_sec", 10, 600),
+    ("document", "fetch_sec", 10, 600),
+    ("update", "command_sec", 10, 780),
+    ("shutdown", "wait_sec", 10, 1800),
+    ("screen", "api_sec", 10, 1800),
+    ("screen", "mdmark_sec", 10, 600),
+]
+
+
+@pytest.mark.parametrize(
+    ("group", "key", "value"),
+    [
+        *(
+            pytest.param(group, key, low - 1, id=f"{key}-below")
+            for group, key, low, _ in TIMEOUT_RANGES
+        ),
+        *(
+            pytest.param(group, key, high + 1, id=f"{key}-above")
+            for group, key, _, high in TIMEOUT_RANGES
+        ),
+        *(pytest.param(group, key, "60", id=f"{key}-text") for group, key, _, _ in TIMEOUT_RANGES),
+        pytest.param("document", "unknown", 60, id="unknown-key"),
+    ],
+)
+def test_validate_terminal_config_when_timeouts_out_of_range(
+    group: str, key: str, value: PlainValue
+) -> None:
+    """制限時間が範囲の外（異常系）。"""
+    # 準備
+    settings = _valid_settings()
+    settings["timeouts"] = {group: {key: value}}
+    # 実行
+    result = validate_terminal_config(settings)
+    # 検証
+    assert [violation.path for violation in result] == [f"timeouts.{group}.{key}"]
+
+
+@pytest.mark.parametrize(
+    "timeouts",
+    [
+        # 外側の値は、内側の値の下限と組み合わせて下限ちょうどを確認する
+        pytest.param(
+            {
+                "project_index": {"read_sec": 10, "write_sec": 10},
+                "document": {"fetch_sec": 10},
+                "update": {"command_sec": 10},
+                "shutdown": {"wait_sec": 10},
+                "screen": {"api_sec": 10, "mdmark_sec": 10},
+            },
+            id="minimum",
+        ),
+        pytest.param(
+            {
+                "project_index": {"read_sec": 600, "write_sec": 600},
+                "document": {"fetch_sec": 600},
+                "update": {"command_sec": 780},
+                "shutdown": {"wait_sec": 1800},
+                "screen": {"api_sec": 1800, "mdmark_sec": 600},
+            },
+            id="maximum",
+        ),
+    ],
+)
+def test_validate_terminal_config_when_timeouts_at_bounds(timeouts: PlainDict) -> None:
+    """範囲の下限と上限ちょうどの制限時間（正常系）。"""
+    # 準備
+    settings = _valid_settings()
+    settings["timeouts"] = timeouts
+    # 実行
+    result = validate_terminal_config(settings)
+    # 検証
+    assert result == []
+
+
+def test_validate_terminal_config_when_outer_shorter() -> None:
+    """外側の値が内側の値を下回る（異常系）。"""
+    # 準備
+    settings = _valid_settings()
+    settings["timeouts"] = {"shutdown": {"wait_sec": 30}, "screen": {"api_sec": 30}}
+    # 実行
+    result = validate_terminal_config(settings)
+    # 検証
+    assert [(violation.path, violation.rule) for violation in result] == [
+        ("timeouts.shutdown.wait_sec", "内側の待ちの 60 秒以上にしてください"),
+        ("timeouts.screen.api_sec", "内側の待ちの 60 秒以上にしてください"),
+    ]

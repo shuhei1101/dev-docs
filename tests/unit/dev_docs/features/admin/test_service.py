@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dev_docs.features.admin.service import get_status, version_state
+from dev_docs.features.settings.types import resolve_timeouts
 
 from ...conftest import FakeIndex
 
@@ -76,6 +77,19 @@ def test_get_status_when_leftover_sources(
     result = asyncio.run(get_status(handlers, env={}))
     # 検証
     assert result.leftover_sources == ["sample"]
+
+
+def test_get_status_when_timeouts(
+    make_handlers: Callable[..., Handlers], make_terminal_config: Callable[..., TerminalConfig]
+) -> None:
+    """停止の待ち（正常系）。"""
+    # 準備
+    timeouts = resolve_timeouts({"shutdown": {"wait_sec": 90}})
+    handlers = make_handlers(terminal=make_terminal_config(timeouts=timeouts))
+    # 実行
+    result = asyncio.run(get_status(handlers, env={}))
+    # 検証
+    assert result.timeouts.shutdown_wait_sec == 90
 
 
 @pytest.mark.parametrize(

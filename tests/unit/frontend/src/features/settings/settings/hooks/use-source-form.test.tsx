@@ -8,6 +8,9 @@ import { useSourceForm } from "@/features/settings/settings/hooks/use-source-for
 import { PROBLEM_HEADERS, problem, settingsSource } from "@tests/helpers/fixtures";
 import { server } from "@tests/helpers/msw-server";
 import { createTestQueryClient } from "@tests/helpers/render";
+import { toast } from "@/shared/lib/toast";
+
+vi.mock("@/shared/lib/toast", () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
 const sources = [settingsSource("a")];
 
@@ -120,4 +123,20 @@ test("test_use_source_form_when_gone", async () => {
 
   expect(view.result.current.gone).toBe(true);
   expect(save).not.toHaveBeenCalled();
+});
+
+// 応答が無い（異常系）
+test("test_use_source_form_when_no_response", async () => {
+  // 準備
+  server.use(http.put("/_api/settings/sources", () => HttpResponse.error()));
+  const { result, onSaved } = setup();
+
+  // 実行
+  await act(async () => result.current.submit());
+
+  // 検証
+  await waitFor(() => {
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/^端末の設定が保存されたかを確認できませんでした。/));
+  });
+  expect(onSaved).not.toHaveBeenCalled();
 });

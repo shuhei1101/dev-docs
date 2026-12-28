@@ -34,7 +34,13 @@ class ResidentRepo:
         """一時リポジトリで git を実行して標準出力を返却する。"""
         env = {**os.environ, **GIT_ENV}
         done = subprocess.run(
-            ["git", *args], cwd=self.root, env=env, check=True, capture_output=True, text=True
+            ["git", *args],
+            cwd=self.root,
+            env=env,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
         return done.stdout.strip()
 
@@ -67,7 +73,15 @@ class ResidentRepo:
             return []
         return path.read_text(encoding="utf-8").splitlines()
 
-    def run(self, *, uv_exit: int = 0, systemctl_exit: int = 0) -> subprocess.CompletedProcess[str]:
+    def add_stub(self, name: str, var: str) -> None:
+        """引数を記録し、環境変数 `var` の終了コードで終わるコマンドを加える。"""
+        stub = self.stub_dir / name
+        stub.write_text(STUB.format(var=var), encoding="utf-8")
+        stub.chmod(0o755)
+
+    def run(
+        self, *, uv_exit: int = 0, systemctl_exit: int = 0, **extra: str
+    ) -> subprocess.CompletedProcess[str]:
         """スタブを PATH の先頭に置いてスクリプトを実行する。"""
         env = {
             **os.environ,
@@ -76,10 +90,16 @@ class ResidentRepo:
             "STUB_CALLS": str(self.stub_dir / "calls"),
             "UV_EXIT": str(uv_exit),
             "SYSTEMCTL_EXIT": str(systemctl_exit),
+            **extra,
         }
         script = self.root / "scripts" / SCRIPT.name
         return subprocess.run(
-            ["bash", str(script)], cwd=self.root, env=env, capture_output=True, text=True
+            ["bash", str(script)],
+            cwd=self.root,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
 
 
@@ -88,17 +108,16 @@ def resident_repo(tmp_path: Path) -> ResidentRepo:
     """スクリプトを `scripts/` に配置した一時リポジトリと、`uv`・`systemctl` のスタブを用意する。"""
     root = tmp_path / "repo"
     (root / "scripts").mkdir(parents=True)
-    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    subprocess.run(["git", "init", "-q", str(root)], check=True, timeout=60)
     # スクリプトがまだ無いときは配置せず、実行が失敗する
     if SCRIPT.exists():
         shutil.copy(SCRIPT, root / "scripts" / SCRIPT.name)
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
-    for name, var in (("uv", "UV_EXIT"), ("systemctl", "SYSTEMCTL_EXIT")):
-        stub = stub_dir / name
-        stub.write_text(STUB.format(var=var), encoding="utf-8")
-        stub.chmod(0o755)
-    return ResidentRepo(root=root, stub_dir=stub_dir, state_dir=tmp_path / "state")
+    repo = ResidentRepo(root=root, stub_dir=stub_dir, state_dir=tmp_path / "state")
+    repo.add_stub("uv", "UV_EXIT")
+    repo.add_stub("systemctl", "SYSTEMCTL_EXIT")
+    return repo
 
 
 # --- main ---
@@ -224,3 +243,37 @@ def test_main_when_restart_failed(resident_repo: ResidentRepo) -> None:
         "systemctl --user restart dev-docs.service",
     ]
     assert resident_repo.record() == previous
+
+
+def test_main_when_sync_timed_out(resident_repo: ResidentRepo) -> None:
+    """依存の導入が上限を超えたときは起動し直さず、記録を作らない（異常系）。"""
+    # 準備
+    resident_repo.commit({"src/app.py": "a = 1\n"})
+    resident_repo.add_stub("timeout", "TIMEOUT_EXIT")
+
+    # 実行
+    result = resident_repo.run(TIMEOUT_EXIT="124")
+
+    # 検証
+    assert result.returncode == 124
+    assert resident_repo.calls() == ["timeout -k 30 600 uv sync --frozen"]
+    assert "600 秒" in result.stderr
+    assert "DEV_DOCS_RESIDENT_SYNC_TIMEOUT_SEC" in result.stderr
+    assert resident_repo.record() is None
+
+
+@pytest.mark.parametrize("value", ["9", "3601", "abc"])
+def test_main_when_sync_timeout_invalid(resident_repo: ResidentRepo, value: str) -> None:
+    """上限の環境変数が範囲の外のときは何も実行しない（異常系）。"""
+    # 準備
+    resident_repo.commit({"src/app.py": "a = 1\n"})
+
+    # 実行
+    result = resident_repo.run(DEV_DOCS_RESIDENT_SYNC_TIMEOUT_SEC=value)
+
+    # 検証
+    assert result.returncode == 1
+    assert "DEV_DOCS_RESIDENT_SYNC_TIMEOUT_SEC" in result.stderr
+    assert "10〜3600" in result.stderr
+    assert resident_repo.calls() == []
+    assert resident_repo.record() is None

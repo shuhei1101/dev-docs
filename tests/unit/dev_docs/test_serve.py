@@ -19,9 +19,9 @@ import pytest
 import uvicorn
 
 from dev_docs import main as main_module
-from dev_docs.features.settings.types import TerminalConfig
+from dev_docs.features.settings.types import TerminalConfig, resolve_timeouts
 from dev_docs.features.view.document_lists import DOCUMENT_LIST_CACHE_SIZE
-from dev_docs.integrations.project_index.client import PROJECT_INDEX_TIMEOUT_SEC
+from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.main import (
     Handlers,
     PortInUseError,
@@ -305,7 +305,22 @@ def test_run_serve_when_restart(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     run_serve(argparse.Namespace())
     # 検証
     assert executed == [(sys.executable, [sys.executable, "-m", "dev_docs", "serve"])]
-    assert configs[0]["timeout_graceful_shutdown"] == int(PROJECT_INDEX_TIMEOUT_SEC * 1.5)
+    assert configs[0]["timeout_graceful_shutdown"] == 120
+
+
+def test_run_serve_when_timeouts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """停止の待ちを端末の設定から決める（正常系）。"""
+    # 準備
+    _serve_settings(
+        tmp_path, monkeypatch, _closed_address(), "timeouts:\n  shutdown:\n    wait_sec: 90.5\n"
+    )
+    monkeypatch.setenv("DEV_DOCS_PORT", str(_free_port()))
+    configs = _record_config(monkeypatch)
+    monkeypatch.setattr(uvicorn.Server, "run", _started)
+    # 実行
+    run_serve(argparse.Namespace())
+    # 検証
+    assert configs[0]["timeout_graceful_shutdown"] == 91
 
 
 def test_run_serve_when_leftover_sources(
@@ -423,6 +438,20 @@ def test_build_handlers(
     assert "mcp/admin/tools/status" in handlers.prompts.prompts
     assert "mcp/docs/instructions" not in handlers.prompts.prompts
     assert handlers.document_lists.max_entries == DOCUMENT_LIST_CACHE_SIZE
+
+
+def test_build_handlers_when_timeouts(
+    make_terminal_config: Callable[..., TerminalConfig],
+) -> None:
+    """問い合わせの制限時間を端末の設定から決める（正常系）。"""
+    # 準備
+    timeouts = resolve_timeouts({"project_index": {"read_sec": 20, "write_sec": 30}})
+    terminal = make_terminal_config(timeouts=timeouts)
+    # 実行
+    handlers = build_handlers(terminal)
+    # 検証
+    assert handlers.project_index.timeout == 20
+    assert handlers.project_index.write_timeout == 30
 
 
 def test_build_handlers_when_prompt_invalid(
@@ -694,6 +723,39 @@ def test_run_migrate_when_project_index_unreachable(
     assert address in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    ("read_sec", "expected"),
+    [pytest.param("20", 20, id="number"), pytest.param("abc", 60, id="text")],
+)
+def test_run_migrate_when_timeouts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    write_steps: Callable[..., None],
+    read_sec: str,
+    expected: float,
+) -> None:
+    """問い合わせの制限時間を対象の設定から決める（正常系）。"""
+    # 準備
+    extra = f"timeouts:\n  project_index:\n    read_sec: {read_sec}\n"
+    _write_settings(tmp_path, monkeypatch, SOURCES_V1 + extra)
+    write_steps(
+        "settings",
+        "2",
+        [{"op": "export_sources", "path": "sources", "description": "移す"}],
+    )
+    used: list[float] = []
+
+    def _recording_client(address: str, *, timeout: float) -> ProjectIndexClient:
+        used.append(timeout)
+        return ProjectIndexClient(address, timeout=timeout)
+
+    monkeypatch.setattr(main_module, "ProjectIndexClient", _recording_client)
+    # 実行
+    run_migrate(_migrate_args(project_index=_closed_address()))
+    # 検証
+    assert used == [expected]
+
+
 def test_run_migrate_when_no_export(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -709,7 +771,7 @@ def test_run_migrate_when_no_export(
     )
     ports: list[str] = []
 
-    def _record(address: str) -> None:
+    def _record(address: str, **_: object) -> None:
         ports.append(address)
 
     monkeypatch.setattr(main_module, "_sources_port", _record)

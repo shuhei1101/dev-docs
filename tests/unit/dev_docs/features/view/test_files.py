@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import httpx
 import pytest
 
-from dev_docs.features.view import files as files_module
+from dev_docs.features.settings.types import resolve_timeouts
 from dev_docs.features.view.files import IMMUTABLE_CACHE, get_file
 from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.shared.errors import DocumentNotFoundError, ProjectIndexUnreachableError
@@ -15,6 +15,7 @@ from dev_docs.shared.errors import DocumentNotFoundError, ProjectIndexUnreachabl
 from ...conftest import FakeIndex, config_json
 
 if TYPE_CHECKING:
+    from dev_docs.features.settings.types import TerminalConfig
     from dev_docs.main import Handlers
 
 
@@ -139,21 +140,21 @@ def test_get_file_when_dot_segment(
 def test_get_file_when_total_timeout(
     fake_index: FakeIndex,
     make_handlers: Callable[..., Handlers],
-    monkeypatch: pytest.MonkeyPatch,
+    make_terminal_config: Callable[..., TerminalConfig],
 ) -> None:
     """制限時間を超える（異常系）。"""
     # 準備
     _serve(fake_index)
-    monkeypatch.setattr(files_module, "DOCUMENT_FETCH_TIMEOUT_SEC", 0.1)
+    terminal = make_terminal_config(timeouts=resolve_timeouts({"document": {"fetch_sec": 0.1}}))
 
     async def handle(request: httpx.Request) -> httpx.Response:
         await asyncio.sleep(0.3)
         return fake_index.handle(request)
 
     client = ProjectIndexClient(
-        "http://127.0.0.1:8786", timeout=45, transport=httpx.MockTransport(handle)
+        "http://127.0.0.1:8786", timeout=60, transport=httpx.MockTransport(handle)
     )
-    handlers = make_handlers(project_index=client)
+    handlers = make_handlers(project_index=client, terminal=terminal)
     # 実行
     with pytest.raises(ProjectIndexUnreachableError) as caught:
         asyncio.run(get_file(handlers, "sample", "docs/a.png", ref="main"))
