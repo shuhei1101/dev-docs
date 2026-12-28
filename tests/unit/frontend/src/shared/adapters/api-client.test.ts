@@ -23,7 +23,8 @@ const unfinished = (status: number) =>
         controller.enqueue(new TextEncoder().encode("{"));
       },
     }),
-    { status, headers: PROBLEM_HEADERS },
+    // 長さを指定し、打ち切った後の接続の終了が、本文の完了として扱われないようにする
+    { status, headers: { ...PROBLEM_HEADERS, "Content-Length": "100" } },
   );
 
 afterEach(() => {
