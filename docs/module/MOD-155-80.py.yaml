@@ -383,7 +383,7 @@ functions:
     process: |-
       1. `subprocess.run(["systemctl", "--user", "cat", unit], stdin/stdout/stderr=DEVNULL, timeout=timeout)` を呼ぶ
          - `FileNotFoundError`（`systemctl` が無い）の場合、`False` を返却する
-         - `subprocess.TimeoutExpired` の場合、`UnitStartError("systemctl --user cat が、待つ上限の {秒} 秒で終わりませんでした。上限は、環境変数 {SYSTEMCTL_TIMEOUT_ENV} で変更できます")` を送出する
+         - `subprocess.TimeoutExpired` の場合、`UnitStartError("systemctl --user cat が、待つ上限の {timeout:g} 秒で終わりませんでした。上限は、環境変数 {SYSTEMCTL_TIMEOUT_ENV} で変更できます")` を送出する
       2. 終了コードが 0 なら `True`、それ以外は `False` を返却する
     exceptions:
       - name: UnitStartError
@@ -492,7 +492,7 @@ functions:
     process: |-
       1. 値が無いか空の文字列なら、`default` と `None` を返却する
       2. 値を数値にし、`TIMEOUT_MIN_SEC` 以上 `TIMEOUT_MAX_SEC` 以下なら、その値と `None` を返却する
-      3. 数値にできないか範囲の外なら、`default` と、`環境変数 {name} は、{下限}〜{上限} の秒数で指定してください。既定の {default} 秒で動作しました。` を返却する
+      3. 数値にできないか範囲の外なら、`default` と、`環境変数 {name} は、{下限}〜{上限} の秒数で指定してください。既定の {default:g} 秒で動作しました。` を返却する
     unit_tests:
       - name: test_timeout_sec
         case: 正常

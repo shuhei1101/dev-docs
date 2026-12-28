@@ -113,6 +113,19 @@ tips:
       端末の設定で `port` を変更してサーバーを再起動するか、環境変数 `DEV_DOCS_PORT` を指定してください。
       プラグインの MCP 接続先は `DEV_DOCS_PORT` を参照するため、変更した場合は Claude Code の `env` にも記載してください。
       設定のキーは [端末の設定](id:CFG-155-2) を参照してください。
+  - title: 待つ時間の上限を変更する
+    body: |-
+      応答を待つ時間の上限は、端末の設定の `timeouts` で変更できます。
+      変更した後は、サーバーを再起動してください。
+
+      ```yaml
+      timeouts:
+        document:
+          fetch_sec: 90
+      ```
+
+      キーの一覧と指定できる範囲は、[端末の設定](id:CFG-155-2) を参照してください。
+      上限を長くすると、Project Index が応答しない場合に、エラーが表示されるまでの時間も長くなります。
 troubleshooting:
   - problem: '`/mcp` で `dev-docs-admin` に接続できない'
     solution: サーバーが起動していない。Claude Code の新しいセッションを開始すると、フックが起動する。起動した直後のセッションでは、`/mcp` で再接続する
@@ -122,6 +135,8 @@ troubleshooting:
     solution: unit の起動に失敗している。`systemctl --user status dev-docs.service` で理由を確認して解消する
   - problem: ポートが使用中と表示されてサーバーが起動しない
     solution: 別のプロセスが同じポートを使用している。表示された pid のプロセスを停止するか、ポートを変更する
+  - problem: 「待つ上限の 60 秒を超えました」のように、上限の秒数が表示される
+    solution: Project Index かサーバーの応答が遅い。Project Index の起動直後は、しばらく待ってから再度開く。繰り返す場合は、表示された設定のキーの値を大きくしてサーバーを再起動する
 tags:
   - name: scope:使い方
   - name: topic:セットアップ
@@ -137,3 +152,4 @@ tags:
   - name: action:導入
   - name: topic:端末
   - name: topic:設定
+  - name: topic:タイムアウト

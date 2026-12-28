@@ -30,9 +30,9 @@ functions:
     process: |-
       1. `Accept: application/json`（本文があれば `Content-Type: application/json`）を付けて `fetch` する。`signal` は、`init.signal` と `AbortSignal.timeout`（[画面の制限時間の読み取り](id:MOD-548-2#functions[readScreenTimeouts]) の `apiSec`）を `AbortSignal.any` でまとめたものにする
       2. `init.signal` が中止されている場合は、受けた例外をそのまま送信する（画面の移動などによる中止）
-      3. 応答の本文の読み込みを含めて時間切れになった場合は、`message` を `サーバーの応答を{時間切れの理由}。`（[時間切れの理由](id:MOD-548-2#functions[timeoutReason])。キーは `timeouts.screen.api_sec`）にした NoResponseError を送信する
+      3. 応答の本文の読み込み（`ok` でない応答の本文を読み込む `AppError.fromResponse` を含む）までに時間切れになった場合は、`message` を `サーバーの応答を{時間切れの理由}。`（[時間切れの理由](id:MOD-548-2#functions[timeoutReason])。キーは `timeouts.screen.api_sec`）にした NoResponseError を送信する
       4. そのほかの通信の失敗は、`message` を `サーバーとの通信に失敗しました。` にした NoResponseError を送信する
-      5. `ok` でなければ `AppError.fromResponse` の例外を送信する
+      5. `ok` でなければ `AppError.fromResponse` の例外を送信する。`fromResponse` は本文の読み込みの失敗を例外にしないため、送信する前に 2 と 3 を判定する
       6. 204 は `undefined`、それ以外は `response.json()` を返却する
     exceptions:
       - name: AppError
@@ -61,9 +61,9 @@ functions:
       - name: test_api_client_when_timeout
         case: 異常
         summary: 応答が上限までに無い
-        condition: '`apiSec` が 0.05 の `<meta>` を配置し、MSW が応答しない場合と、本文を返却し終えない場合'
+        condition: '`apiSec` が 0.05 の `<meta>` を配置し、MSW が応答しない場合と、200 と 504 のそれぞれで本文を返却し終えない場合'
         mock: MSW のハンドラ（`delay("infinite")` と、閉じないストリーム）
-        expected: どちらも NoResponseError で、`message` が `サーバーの応答を待つ上限の 0.05 秒を超えました。上限は、端末の設定の timeouts.screen.api_sec で変更できます。`
+        expected: どれも NoResponseError で、`message` が `サーバーの応答を待つ上限の 0.05 秒を超えました。上限は、端末の設定の timeouts.screen.api_sec で変更できます。`
         exception: AppError
       - name: test_api_client_when_aborted
         case: 異常
