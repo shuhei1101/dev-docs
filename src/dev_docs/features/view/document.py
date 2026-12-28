@@ -15,6 +15,7 @@ from dev_docs.features.convert.embed import embed_paths
 from dev_docs.features.convert.service import ConvertService
 from dev_docs.features.convert.types import ConvertFailure, ForeignSource, RenderContext
 from dev_docs.features.documents.aliases import collect_aliases
+from dev_docs.features.view.config_defaults import with_config_defaults
 from dev_docs.features.view.deadline import fetch_deadline
 from dev_docs.features.view.document_lists import CachedDocumentList, resolve_commit
 from dev_docs.features.view.edit import DocumentEdit, build_document_edit
@@ -454,17 +455,19 @@ async def _get_document(
         detail, decisions = await asyncio.gather(detail_task, client.decisions(view.id))
     else:
         detail, decisions = await detail_task, DecisionIndex(counts={})
+    # 設定の設計書: 設定ファイルの既定値を、変換にのみ使用する値へ加える（編集の情報と差分は元の値から作る）
+    shown_view, shown = await with_config_defaults(client, view, detail, ref=detail_ref)
     foreign = (
-        await collect_foreign_sources(handlers, view.id, [detail.document.data, detail.markdown])
-        if detail.document is not None
+        await collect_foreign_sources(handlers, view.id, [shown.document.data, shown.markdown])
+        if shown.document is not None
         else {}
     )
     item_ranges: list[tuple[str, str]] = []
     image_ref = _image_ref(view, refs_task.result(), detail_ref)
     rendered = await asyncio.to_thread(
         handlers.converter.render,
-        view,
-        detail,
+        shown_view,
+        shown,
         listed.documents,
         linkable=decisions.linkable,
         item_ranges=item_ranges,

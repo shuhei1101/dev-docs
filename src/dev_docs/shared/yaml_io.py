@@ -8,7 +8,7 @@ from typing import Protocol, override
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
-from ruamel.yaml.error import MarkedYAMLError
+from ruamel.yaml.error import MarkedYAMLError, YAMLError
 from ruamel.yaml.nodes import ScalarNode
 
 from dev_docs.shared.plain_value import PlainValue
@@ -86,7 +86,8 @@ def load_yaml(text: str, *, file: str | None = None) -> PlainValue:
     yaml = _safe(YAML(typ="safe", pure=True))
     try:
         return yaml.load(text)
-    except MarkedYAMLError as error:
+    # 位置を持たない YAMLError（使用できない制御文字）と ValueError（無い日付など）も、読み込めない YAML として扱う
+    except (YAMLError, ValueError) as error:
         raise _error_from(error, file, text) from error
 
 
