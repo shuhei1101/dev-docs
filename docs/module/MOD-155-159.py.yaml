@@ -27,6 +27,7 @@ diagrams:
         文書の一覧の取り出し ..> リビジョンの解決
         文書の取得 ..> 配信元の表示の設定の組み立て
         文書の取得 ..> 本文の編集の情報の組み立て
+        文書の取得 ..> 設定ファイルの既定値の追加
         class 画面のエントリーポイント {
           <<function>>
         }
@@ -104,6 +105,10 @@ diagrams:
           <<function>>
         }
         click 本文の編集の情報の組み立て href "id:MOD-155-229#functions[build_document_edit]"
+        class 設定ファイルの既定値の追加 {
+          <<function>>
+        }
+        click 設定ファイルの既定値の追加 href "id:MOD-550-1#functions[with_config_defaults]"
 functions:
   - name: get_document
     title: 文書の取得
@@ -160,8 +165,8 @@ functions:
       4. 返却する文書を決める
          - `path` が無ければ、一番左のタブのタブの最初の文書。文書が 1 つも無ければ `DocumentNotFoundError`
          - `path` があれば文書のページの特定。無ければ project-indexの呼び出し.文書の詳細の取得（`path` を拡張子を付けずに指定し、`ref`）を呼び、`failure` の `reason` が `invalid_yaml` なら、`markdown` を `None`、`conversion_error` をその `IndexFailure` と同じフィールドの `ConversionError`、`name` を `path`、`kind_title` を `view.documents` の `IndexFailure.kind` の行の文書の行の名前（行が無ければ `IndexFailure.kind`）にして 8 へ進む。それ以外か `DocumentNotFoundError` なら `DocumentNotFoundError`（`missing` に `path`）
-      5. project-indexの呼び出し.文書の詳細の取得（文書の `path`・`ref`（`settings_task` を作ったときは `refs_task` の `defaultRef` の行の `commit`）。管理用の YAML の行の文書は `document_id` に文書の ID を指定する）と、`view.decision_folders` があれば project-indexの呼び出し.検討事項の一覧の取得 を同時に呼ぶ
-      6. 変換.描画する を `asyncio.to_thread` で呼ぶ（`item_ranges` は空のリスト。`documents` は `listed.documents`、`linkable` は検討事項の一覧の `linkable`、無ければ空。`foreign` は文書の値と文書の詳細の `markdown`（変換スクリプトの出力。スクリプトが値から組み立てた `id:` のリンクを含む）のリストでリンク先の配信元の取得を呼んだ結果。`image_ref` は `view.git` なら文書の取得に使用したリビジョンを解決した commit（解決できなければ指したリビジョン）、そうでなければ `None`）。`ConvertFailure` なら `markdown` を `None`、`conversion_error` を同じフィールドの `ConversionError` にして 8 へ進む
+      5. project-indexの呼び出し.文書の詳細の取得（文書の `path`・`ref`（`settings_task` を作ったときは `refs_task` の `defaultRef` の行の `commit`）。管理用の YAML の行の文書は `document_id` に文書の ID を指定する）と、`view.decision_folders` があれば project-indexの呼び出し.検討事項の一覧の取得 を同時に呼ぶ。続けて [設定ファイルの既定値の追加](id:MOD-550-1#functions[with_config_defaults])（`view`・文書の詳細・文書の詳細の取得と同じ `ref`）を呼び、結果を変換用の配信元の表示の設定と文書の詳細にする。変換用の値は手順 6 のみで使用し、手順 7 以降は元の `view` と文書の詳細を使用する
+      6. 変換用の配信元の表示の設定と文書の詳細で、変換.描画する を `asyncio.to_thread` で呼ぶ（`item_ranges` は空のリスト。`documents` は `listed.documents`、`linkable` は検討事項の一覧の `linkable`、無ければ空。`foreign` は変換用の文書の値と文書の詳細の `markdown`（変換スクリプトの出力。スクリプトが値から組み立てた `id:` のリンクを含む）のリストでリンク先の配信元の取得を呼んだ結果。`image_ref` は `view.git` なら文書の取得に使用したリビジョンを解決した commit（解決できなければ指したリビジョン）、そうでなければ `None`）。`ConvertFailure` なら `markdown` を `None`、`conversion_error` を同じフィールドの `ConversionError` にして 8 へ進む
       7. 埋め込みのパスの取り出しのパスごとに project-indexの呼び出し.文書の詳細の取得（`ref`）を同時に呼び、値（文書が無い・`DocumentNotFoundError` のときは `None`）を集める。集めた値でリンク先の配信元の取得（`known` は手順 6 の `foreign` のキー）を呼び、結果に手順 6 の `foreign` を合わせて、変換.埋め込みの描画の文脈（文書の詳細の文書・`listed.documents`・手順 6 と同じ `image_ref`）を作る。変換.仕上げる で `markdown` と `table_keys` を作り、手順 6 の `item_ranges` の Markdown も同じ値と文脈で仕上げる。文脈の作成と仕上げるは `asyncio.to_thread` で呼ぶ。続けて 変換.項目の見出し を `asyncio.to_thread` で呼び、`item_anchors` にする
       8. `diff_ref` があり `view.git` なら、文書の一覧の取り出し（`diff_ref`・手順 1 の `refs_task`・`view_task`）で比較元の文書を取り、`diff` を `DocumentDiff(base=diff_ref, ...)` にする。Git 管理外は `diff` を `None` にする
          - `change` は、比較元に同じ ID の文書が無ければ `added`、`version` が違えば `modified`、同じなら `None`
@@ -376,6 +381,19 @@ functions:
         condition: '`git: true` の配信元の文書の値に `![x](./x.png)`。`ref` に、commit `c` に解決する `main` と、commit に解決できない `main~1` を順に指定する'
         mock: project-indexの呼び出しを差し替える
         expected: '`link_ref` が `c` と `main~1` になり、画像の URL の `?ref=` の値と一致する'
+      - name: test_get_document_when_config_defaults
+        case: 正常
+        summary: 設定の設計書の既定値
+        condition: '`x-kind: config` の行の、`default` を持たない `settings[]` の文書を、`ref` を省いて取得する。本文を編集でき、`config/a.yaml` に値がある'
+        mock: project-indexの呼び出し（`httpx.MockTransport` で要求を記録する偽物）
+        expected: '`markdown` の「既定値」の列に値がある。`edit.source`・`edit.blocks[].value`・`edit.blocks[].columns` に設定ファイルの値と列が無い。設定ファイルの要求の `ref` が、文書の詳細の要求の `ref` と同じ'
+      - name: test_get_document_when_config_defaults_unreachable
+        case: 異常
+        summary: 設定ファイルの取得で project-index につながらない
+        condition: 文書の詳細までは応答し、設定ファイルの要求の接続を断る
+        mock: project-indexの呼び出し（`httpx.MockTransport` の偽物）
+        expected: '`ProjectIndexUnreachableError`'
+        exception: project-index につながらない・問い合わせか文書の取得の制限時間を超えた（`kind` が `timeout`）
     is_async: true
   - name: not_found_fields
     title: 見つからなかったもの

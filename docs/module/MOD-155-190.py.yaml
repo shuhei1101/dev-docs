@@ -97,10 +97,10 @@ functions:
       description: 参照した値。空の文字列は `None`
     process: |-
       1. ruamel.yaml の安全なローダー（`typ="safe"`、Python 実装）で参照する
-      2. 参照できない場合、誤りの位置（`problem_mark`）から行と列を 1 始まりで取り、`YamlLoadError` を送信する。キーの重複は重なったキーの名前を理由に添える
+      2. 参照できない場合、誤りの位置（`problem_mark`）から行と列を 1 始まりで取り、`YamlLoadError` を送信する。キーの重複は重なったキーの名前を理由に添える。位置を持たない失敗（使用できない制御文字の `YAMLError`・無い日付などの `ValueError`）は、行と列を `None` にする
     exceptions:
       - name: YamlLoadError
-        condition: YAML として読み込めない（構文の誤り・キーの重複）
+        condition: YAML として読み込めない（構文の誤り・キーの重複・使用できない制御文字・無い日付）
         message: '`{file}:{line}:{column}: {reason}`'
     unit_tests:
       - name: test_load_yaml
@@ -122,6 +122,13 @@ functions:
         condition: '`a: 1` と `a: 2` の 2 行'
         mock: なし
         expected: '`YamlLoadError` の `reason` に `a` が載る'
+        exception: YAML として読み込めない
+      - name: test_load_yaml_when_position_unknown
+        case: 異常
+        summary: 位置を持たない失敗
+        condition: 制御文字（`U+0007`）を含む値と、無い日付（`2026-13-45`）の値を順に読み込む
+        mock: なし
+        expected: どちらも `YamlLoadError` で、`line` と `column` が `None`
         exception: YAML として読み込めない
   - name: load_roundtrip
     title: 往復編集の読み込み
