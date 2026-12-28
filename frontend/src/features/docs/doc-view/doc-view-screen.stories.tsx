@@ -777,7 +777,7 @@ export const BodyEditInvalid: Story = {
             title: "EditsRejectedError",
             detail: "検査に合格しませんでした",
             nextSteps: [],
-            errors: [{ key: "body:docs/a:description", path: "description" }],
+            errors: [{ key: "body:docs-a:description", path: "description", reason: "空にできません" }],
           },
           { status: 422, headers: { "Content-Type": "application/problem+json" } },
         ),
