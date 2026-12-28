@@ -173,10 +173,17 @@ constraints:
     constraint: '`uv sync` の後に `{clone}/.venv/bin/python -m dev_docs migrate --plan` を実行し、適用する手順があれば要るとする'
     notes: 新しいバージョンのコードで判定するため、動いているプロセスでは判定しない
   - item: コマンドのタイムアウト
-    constraint: '`git pull`・`uv sync`・`migrate --plan` はそれぞれ 300 秒で打ち切り、`UpdateFailedError` にする'
-    notes: 未実測。結合テストで測って見直す
+    constraint: '`git pull`・`uv sync`・`migrate --plan` はそれぞれ 600 秒で打ち切り、`UpdateFailedError` にする。上限は端末の設定の `timeouts.update.command_sec` で変更できる。例外の本文に、上限の秒数と設定のキーを含める'
+    notes: 規約『資源値の決め方』の、長い処理の完了を待つタイムアウトの下限値。ネットワークの速度で変わるため未実測で、測る作業を残す
+    decided_by: CFG-155-2#settings[timeouts.update.command_sec]
   - item: 作業ツリーの変更
     constraint: クローンに commit していない変更があって `git pull --ff-only` が失敗したときも、変更に触らず `UpdateFailedError` を返却する
+  - item: クライアントの待ち
+    constraint: プラグインの `.mcp.json` の管理の MCP の行に、`timeout` を 14,400,000 ミリ秒（4 時間）で記載する
+    notes: 3 つのコマンドが、どれも設定の範囲の上限の 3,600 秒である場合の合計 10,800 秒に、余裕を加えて切り上げた値。指定が無い場合、Claude Code は 60 秒で打ち切る（[公式ドキュメント](https://code.claude.com/docs/en/mcp)）。対話セッションでは、120 秒を超えた呼び出しがバックグラウンドへ移り、完了後に結果が届く（[project-index の PoC](https://github.com/shuhei1101/project-index/pull/461)）
+  - item: 実行中の停止
+    constraint: コマンドの実行中にサーバーを外部から停止した場合は、停止の待ちの上限で打ち切る
+    notes: '`update` は冪等のため、起動した後に再実行する'
 test_file: tests/integration/server/test_update.py
 tags:
   - name: topic:更新

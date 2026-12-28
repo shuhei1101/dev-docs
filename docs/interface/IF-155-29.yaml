@@ -208,7 +208,7 @@ constraints:
   - item: project-index への送信
     constraint: '`POST /sources/{source}/commits` を `Origin` を付けずに 1 回だけ呼ぶ。`writes`・`deletes`・`message`・`dryRun`・`baseCommit` を送信し、`branch`・`onReferenced` は送信しない（既定のブランチ・`fail`）'
   - item: 書き込みの API の待ち
-    constraint: project-index の書き込みの API の応答を待つ上限で打ち切り、504 を返却する
+    constraint: project-index の書き込みの API の応答を待つ上限で打ち切り、504 を返却する。`detail` に、上限の秒数と、上限を変更する端末の設定のキー `timeouts.project_index.write_sec` を含める
     decided_by: NFR-155-1#requirements[project-index の書き込みの API の待ち]
   - item: 認可
     constraint: 制限なし（`127.0.0.1` でだけ待ち受ける）。直コミットの許可は project-index が判定する
@@ -476,7 +476,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - 504 で、`detail` にコミットされたかが分からないこと、`nextSteps` にメタデータの再読み込みがある
+      - 504 で、`detail` にコミットされたかが分からないこと・上限の秒数・`timeouts.project_index.write_sec`、`nextSteps` にメタデータの再読み込みがある
       - 要求から 2 秒以内に応答する
     test: test_error_when_write_timed_out
   - name: 正常系（対応づけたキーのタグ）

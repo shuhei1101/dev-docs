@@ -29,7 +29,8 @@ flows:
       - '`/` と `/sample/docs/doc-1` が 200 で、本文がビルドの `index.html`、`Content-Type` が `text/html`、`Cache-Control` が `no-cache`'
       - '`/assets/{JS のファイル}` が 200 で、本文がそのファイル、`Content-Type` が JavaScript、`Cache-Control` が `immutable` を含む'
       - '`/_api/sources/sample/docs` は画面ではなく文書の取得の JSON を返却する'
-      - '`index.html` の `<head>` に `<meta name="mdmark-version" content="{mdmark-version.ini の 1 行目のタグ}">` がある（端末の設定に `mdmark_version` が無いときの既定）'
+      - '`index.html` の `<head>` に `<meta name="mdmark-version" content="{mdmark-version.ini の 1 行目のタグ}">` がある（端末の設定に `mdmark_version` が無い場合の既定）'
+      - '`index.html` の `<head>` の `dev-docs-timeouts` の `<meta>` の JSON が、`apiSec` 1260・`mdmarkSec` 60（端末の設定に `timeouts` が無い場合の既定）'
     test: test_normal
   - name: 正常系（mdmark のバージョンを固定する）
     summary: 端末の設定の `mdmark_version` の値を、`index.html` の `mdmark-version` の `<meta>` に入れて返却する
@@ -50,8 +51,8 @@ flows:
         E-->>C: 200 index.html
       ```
     expected:
-      - '`index.html` の `<head>` に `<meta name="mdmark-version" content="v0.13.0">` が 1 つだけある'
-      - '`<meta>` のほかの `index.html` の中身は、ビルドの `index.html` と同じ'
+      - '`index.html` の `<head>` に `<meta name="mdmark-version" content="v0.13.0">` が 1 つのみある'
+      - '`mdmark-version` と `dev-docs-timeouts` の `<meta>` のほかの `index.html` の中身は、ビルドの `index.html` と同じ'
     test: test_normal_when_mdmark_version_pinned
   - name: 異常系（無い静的ファイル・無い API・404）
     summary: '`assets/` の無いファイルと `/_api/` の無いパスは `index.html` を返却せず 404 を返却する'
@@ -124,6 +125,28 @@ flows:
       - '`/sample/docs/doc-1` が 503 で、`nextSteps` に画面をビルドすることがある'
       - '`/_api/sources/sample/docs` は 200 を返却する'
     test: test_error_when_build_missing
+  - name: 正常系（制限時間を変更する）
+    summary: 端末の設定の `timeouts` から計算した画面の制限時間を、`index.html` の `<meta>` に入れて返却する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 画面のビルド
+        description: 正常系と同じビルドのフォルダ
+      - name: 端末の設定
+        description: '`timeouts.project_index.read_sec: 100`・`timeouts.screen.mdmark_sec: 90`'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /{path}
+
+        C->>E: GET /sample/docs/doc-1
+        E-->>C: 200 index.html
+      ```
+    expected:
+      - '`dev-docs-timeouts` の `<meta>` が 1 つのみあり、`content` の JSON の `mdmarkSec` が 90'
+      - '`apiSec` が 1860（問い合わせの制限時間 100 秒の 11 回分に 50% を加えた 1,650 秒を、10 分単位に切り上げた 1,800 秒 + 60 秒）'
+    test: test_normal_when_timeouts_configured
 lead: 'ビルドした画面の `index.html` と静的ファイルを返却する画面の配信の入出力を定め、画面の配信を修正するときに参照する。'
 identifier: serve_screen
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
@@ -169,6 +192,9 @@ constraints:
   - item: mdmark のバージョン
     constraint: 画面のパスに返却する `index.html` の `<head>` に、端末の設定の `mdmark_version`（無ければ `mdmark-version.ini` の 1 行目のタグ）を `<meta name="mdmark-version" content="{値}">` で 1 つ入れる。画面はこの値で mdmark の読み込み先を組み立てる。ビルドの `index.html` のファイルは書き換えない
     decided_by: CFG-155-2#settings[mdmark_version]
+  - item: 画面の制限時間
+    constraint: 画面のパスに返却する `index.html` の `<head>` に、画面の API の応答を待つ上限と mdmark の読み込みを待つ上限の秒数を、`<meta name="dev-docs-timeouts" content="{JSON}">` で 1 つ入れる。JSON のキーは `apiSec`・`mdmarkSec`。値は、端末の設定の `timeouts.screen.api_sec`・`timeouts.screen.mdmark_sec`、無ければ既定値。ビルドの `index.html` のファイルは書き換えない
+    decided_by: CFG-155-2#settings[timeouts.screen.api_sec]
 test_file: tests/integration/server/test_serve_screen.py
 notes:
   補足: 画面のパスは全て `index.html` を返却し、どの画面を出すかは画面が決める。
