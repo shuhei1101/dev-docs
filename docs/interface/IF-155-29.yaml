@@ -193,7 +193,7 @@ status_codes:
     notes: project-index のステータスと `detail` を `detail` に入れる
   - code: '503'
     condition: project-index につながらない
-    notes: つながらなかった project-index のアドレスと理由（`projectIndex.address`・`projectIndex.reason`）
+    notes: つながらなかった project-index のアドレスと理由（`projectIndex.address`・`projectIndex.reason`）。理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う
   - code: '504'
     condition: project-index が書き込みの期限を過ぎた（504）、または待ちの上限で打ち切った
     notes: 打ち切ったときは、`dryRun` が `false` の場合のみ、コミットされたかが分からないことを `detail` に入れ、メタデータの再読み込みを `nextSteps` に入れる
@@ -953,6 +953,35 @@ flows:
       - 追加したエントリが、`id` と `new-1` を持たない
       - リモートのコミットが 1 つ増えている
     test: test_normal_when_rules_edited
+  - name: 異常系（書き込みの API の応答の前に接続が切れる・503）
+    summary: 書き込みの API との通信に失敗したら、失敗の種類が分かる理由を返却する
+    setup:
+      - name: Mock
+        description: 文書の取得には応答し、書き込みの API は要求を受けた後に応答せずに接続をリセットする project-index のモック
+        notes: httpx の例外の文が空になる失敗
+      - name: 入力
+        description: n1 のタグの `update` と `message`
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as POST /_api/sources/{source}/commits
+        participant PI as project-index（モック）
+
+        C->>E: edits, message
+        E->>PI: POST /sources/sample/commits
+        PI--xE: 接続をリセットする
+        E-->>C: 503（project-index のアドレスと失敗の種類）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 応答が 503 の `application/problem+json` で、`projectIndex.address` が project-index のアドレス
+      - '`projectIndex.reason` に例外の型の `ReadError` がある'
+      - エラーログの project-index につながらない行に、同じ理由がある
+    test: test_error_when_write_disconnected
 refs:
   - to: API-155-1
     type: requires
