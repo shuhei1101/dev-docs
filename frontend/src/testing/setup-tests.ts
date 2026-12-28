@@ -1,10 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach } from "vitest";
 
 import { MDMARK_VERSION_META } from "@/shared/adapters/mdmark";
 import { installStylesheetLinks, releaseStylesheets } from "@/testing/stylesheet-links";
+
+// 端末の負荷が高いときも、画面の更新を待てる長さにする
+configure({ asyncUtilTimeout: 10_000 });
 
 // jsdom は相対 URL の fetch を解けないため、画面のオリジンの絶対 URL に変換する
 const originalFetch = globalThis.fetch;

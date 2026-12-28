@@ -15,6 +15,7 @@ from dev_docs.features.convert.schema_node import MARKDOWN_MEDIA_TYPE, SchemaNod
 from dev_docs.features.convert.service import ConvertService
 from dev_docs.features.convert.types import ConvertFailure
 from dev_docs.features.documents.fields import is_markdown_body
+from dev_docs.features.view.deadline import fetch_deadline
 from dev_docs.features.view.paths import find_page
 from dev_docs.features.view.types import ConversionError, DocumentResponse
 from dev_docs.integrations.project_index import models
@@ -27,7 +28,7 @@ from dev_docs.integrations.project_index.types import (
     parse_document_list,
 )
 from dev_docs.shared.api_model import ApiModel
-from dev_docs.shared.errors import DevDocsError, DocumentNotFoundError, ProjectIndexUnreachableError
+from dev_docs.shared.errors import DevDocsError, DocumentNotFoundError
 from dev_docs.shared.plain_value import (
     PlainMapping,
     PlainValue,
@@ -44,8 +45,6 @@ if TYPE_CHECKING:
 
 # 直コミットの `edits[].values` のファイル全体の編集のキー
 WHOLE_FILE_PATH = "@file"
-# 本文のプレビュー全体を打ち切る秒数（文書の取得と同じ非機能要件の document_fetch_timeout）
-PREVIEW_TIMEOUT_SEC: float = 70
 # 本文のファイルが Markdown の文書の拡張子
 MARKDOWN_SUFFIX = ".md"
 
@@ -394,15 +393,8 @@ async def preview_document(
     source_id: str, request: PreviewRequest, *, handlers: Handlers
 ) -> PreviewResponse:
     """書き換えた YAML を、文書の取得と同じスキーマ駆動の変換で Markdown にする。"""
-    try:
-        async with asyncio.timeout(PREVIEW_TIMEOUT_SEC):
-            return await _preview(source_id, request, handlers=handlers)
-    except TimeoutError as error:
-        raise ProjectIndexUnreachableError(
-            address=handlers.project_index.address,
-            reason=f"{PREVIEW_TIMEOUT_SEC:g} 秒以内に応答がありませんでした",
-            kind="timeout",
-        ) from error
+    async with fetch_deadline(handlers):
+        return await _preview(source_id, request, handlers=handlers)
 
 
 async def _preview(

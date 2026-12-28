@@ -2,6 +2,7 @@ import { Alert, Button, Group, Modal, Stack, Text } from "@mantine/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
+import { saveFailureMessage } from "@/features/settings/settings/problem-errors";
 import { useSaveSources } from "@/features/settings/settings/queries";
 import {
   findSource,
@@ -9,7 +10,7 @@ import {
   sourceKey,
 } from "@/features/settings/settings/form";
 import type { SettingsSourceRow } from "@/shared/api/generated/model";
-import { AppError, VersionConflictError } from "@/shared/core/app-error";
+import { AppError, VersionConflictError, reasonOf } from "@/shared/core/app-error";
 import { handleAppError } from "@/shared/core/handle-app-error";
 
 type Props = {
@@ -73,10 +74,10 @@ export const SourceDeleteDialog = ({
       }
       setFailure(
         error instanceof AppError
-          ? (error.problem?.detail ?? error.message)
+          ? reasonOf(error)
           : "端末の設定を保存できませんでした。",
       );
-      handleAppError(error, { message: "端末の設定を保存できませんでした。" });
+      handleAppError(error, { message: saveFailureMessage(error) });
     }
   };
 

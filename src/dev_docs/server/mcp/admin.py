@@ -94,7 +94,8 @@ def _register[RequestT: BaseModel, ResultT](
 
 def build_admin_mcp(handlers: Handlers) -> MCPServer:
     """3 つのツールを持つ管理の MCP を作る。"""
-    mcp = MCPServer(ADMIN_MCP_NAME)
+    # 変更の通知の購読は応答を開いたままにして停止を待たせるため、受け付けない
+    mcp = MCPServer(ADMIN_MCP_NAME, subscriptions=False)
     _register(
         mcp,
         "status",
@@ -116,6 +117,10 @@ def build_admin_mcp(handlers: Handlers) -> MCPServer:
         "update",
         handlers.prompts.render(tool_prompt_id("admin", "update")),
         NoArguments,
-        lambda request: update_clone(handlers.terminal.clone, control=handlers.restart),
+        lambda request: update_clone(
+            handlers.terminal.clone,
+            control=handlers.restart,
+            timeout=handlers.terminal.timeouts.update.command_sec,
+        ),
     )
     return mcp

@@ -29,7 +29,7 @@ import {
 import type { CommitResult, ConflictResult, ConflictScript } from "@/shared/api/generated/model";
 import classes from "@/shared/components/pending-panel/pending-panel.module.css";
 import { SidePanel } from "@/shared/components/side-panel/side-panel";
-import { AppError, type Problem } from "@/shared/core/app-error";
+import { AppError, NoResponseError, type Problem } from "@/shared/core/app-error";
 import { useDiscardGuard } from "@/shared/hooks/use-discard-guard";
 
 const OP_LABEL = { update: "変更", add: "追加", delete: "削除" } as const;
@@ -42,9 +42,26 @@ type Outcome =
   | { kind: "diff"; result: CommitResult }
   | { kind: "committed"; result: CommitResult }
   | { kind: "conflict"; conflict: ConflictResult; labels: string[] }
-  | { kind: "failed"; problem: Problem | null; message: string }
+  | {
+      kind: "failed";
+      problem: Problem | null;
+      message: string;
+      /** 応答を受け取れなかったか */
+      noResponse: boolean;
+      /** コミットの送信か（差分確認と「最新の内容で続ける」は `false`） */
+      committing: boolean;
+    }
   | { kind: "dropped"; labels: string[] }
   | null;
+
+/** 送信の例外を失敗の結果にする */
+const toFailed = (error: unknown, { committing }: { committing: boolean }): Outcome => ({
+  kind: "failed",
+  problem: error instanceof AppError ? error.problem : null,
+  message: error instanceof Error ? error.message : String(error),
+  noResponse: error instanceof NoResponseError,
+  committing,
+});
 
 const toText = (value: EditValue | undefined): string =>
   Array.isArray(value) ? value.map((item) => (typeof item === "string" ? item : JSON.stringify(item))).join(", ") : (value ?? "");
@@ -201,8 +218,25 @@ const CommitConfirm = ({ open, source, branch, count, busy, onOpenChange, onComm
   );
 };
 
+type FailedOutcome = Extract<Outcome, { kind: "failed" }>;
+
+/** 応答が無かったことのまとめ。コミットの場合のみ、コミットされたかの確認方法を続ける */
+const NoResponseSummary = ({ outcome }: { outcome: FailedOutcome }) => (
+  <Alert color="red" role="alert" title="サーバーから応答がありませんでした">
+    <Stack gap="xs">
+      <Text size="sm">
+        {outcome.message}
+        {outcome.committing &&
+          "コミットされたかが分かりません。メタデータを再読み込みし、変更が反映されたかを確認してください。"}
+      </Text>
+      <Text size="sm">編集中の変更はそのままです。</Text>
+    </Stack>
+  </Alert>
+);
+
 /** 送信の失敗のまとめ */
-const FailureSummary = ({ outcome }: { outcome: Extract<Outcome, { kind: "failed" }> }) => {
+const FailureSummary = ({ outcome }: { outcome: FailedOutcome }) => {
+  if (outcome.noResponse) return <NoResponseSummary outcome={outcome} />;
   const hasReasons = (outcome.problem?.errors ?? []).some((item) => item.key);
   const unusable = outcome.problem?.title === BASE_COMMIT_UNUSABLE;
   return (
@@ -393,11 +427,7 @@ export const PendingPanel = ({ source, branch, open, onOpenChange, onLocate }: P
       }
       setOutcome({ kind: dryRun ? "diff" : "committed", result });
     } catch (error) {
-      setOutcome({
-        kind: "failed",
-        problem: error instanceof AppError ? error.problem : null,
-        message: error instanceof Error ? error.message : String(error),
-      });
+      setOutcome(toFailed(error, { committing: !dryRun }));
     }
   };
 
@@ -407,11 +437,7 @@ export const PendingPanel = ({ source, branch, open, onOpenChange, onLocate }: P
       const { dropped } = await restart.mutateAsync();
       setOutcome(dropped.length > 0 ? { kind: "dropped", labels: dropped.map((edit) => edit.label) } : null);
     } catch (error) {
-      setOutcome({
-        kind: "failed",
-        problem: error instanceof AppError ? error.problem : null,
-        message: error instanceof Error ? error.message : String(error),
-      });
+      setOutcome(toFailed(error, { committing: false }));
     }
   };
 

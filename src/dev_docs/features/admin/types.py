@@ -38,6 +38,13 @@ class ProjectIndexState:
 
 
 @dataclass(frozen=True)
+class TimeoutsState:
+    """`status` の `timeouts`（動作中の制限時間のうち、サーバーの外の待ちが参照する値）。"""
+
+    shutdown_wait_sec: float
+
+
+@dataclass(frozen=True)
 class ServerStatus:
     """`status` の結果。"""
 
@@ -47,6 +54,7 @@ class ServerStatus:
     terminal: TerminalState
     project_index: ProjectIndexState
     sources: list[SourceState]
+    timeouts: TimeoutsState
     leftover_sources: list[str] = field(default_factory=list)
 
 

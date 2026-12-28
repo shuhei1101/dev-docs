@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-# `git pull`・`uv sync`・`migrate --plan` それぞれの打ち切りの秒数
-COMMAND_TIMEOUT_SEC = 300
-# 処理中の要求を待つ上限を `PROJECT_INDEX_TIMEOUT_SEC` の何倍にするか
-SHUTDOWN_WAIT_FACTOR = 1.5
+# `git pull`・`uv sync`・`migrate --plan` それぞれの打ち切りの既定値（秒）と、変更する端末の設定のキー
+COMMAND_TIMEOUT_SEC = 600.0
+COMMAND_TIMEOUT_KEY = "timeouts.update.command_sec"
 # `os.execv` に指定する `sys.executable` の後ろの引数
 SERVE_ARGV = ("-m", "dev_docs", "serve")
 

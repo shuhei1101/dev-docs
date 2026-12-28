@@ -7,7 +7,11 @@ from collections.abc import Mapping
 from importlib import resources
 from pathlib import Path
 
-from dev_docs.features.settings.types import TerminalConfig, TerminalConfigInvalidError
+from dev_docs.features.settings.types import (
+    TerminalConfig,
+    TerminalConfigInvalidError,
+    resolve_timeouts,
+)
 from dev_docs.shared.errors import Violation
 from dev_docs.shared.mdmark_version import (
     MDMARK_VERSION_FILE,
@@ -15,7 +19,14 @@ from dev_docs.shared.mdmark_version import (
     read_mdmark_version,
 )
 from dev_docs.shared.paths import normalize_path
-from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, mappings_of, text_of
+from dev_docs.shared.plain_value import (
+    PlainDict,
+    PlainMapping,
+    PlainValue,
+    mapping_of,
+    mappings_of,
+    text_of,
+)
 from dev_docs.shared.schema_check import schema_violations
 from dev_docs.shared.yaml_io import YamlLoadError, load_yaml
 
@@ -80,7 +91,25 @@ def validate_terminal_config(value: PlainValue) -> list[Violation]:
     version = value.get("version")
     if isinstance(version, str) and version.isdigit() and int(version) > int(SETTINGS_VERSION):
         violations.append(Violation(path="version", rule="このサーバーより新しい設定です"))
+    # 制限時間の値が全てスキーマに合格したときのみ、入れ子の待ちの長さを比べる
+    if not any(item.path.split(".")[0] == "timeouts" for item in violations):
+        violations.extend(_nested_timeout_violations(mapping_of(value.get("timeouts"))))
     return violations
+
+
+def _nested_timeout_violations(value: PlainMapping) -> list[Violation]:
+    """指定された外側の待ちが、最も長い内側の待ちを下回る違反を並べる。"""
+    timeouts = resolve_timeouts(value)
+    inner = timeouts.longest_inner_sec()
+    outer = {
+        "timeouts.shutdown.wait_sec": timeouts.shutdown.wait_sec,
+        "timeouts.screen.api_sec": timeouts.screen.api_sec,
+    }
+    return [
+        Violation(path=path, rule=f"内側の待ちの {inner:g} 秒以上にしてください")
+        for path, seconds in outer.items()
+        if seconds < inner
+    ]
 
 
 def load_terminal_config(
@@ -133,6 +162,7 @@ def load_terminal_config(
             "state_dir": state_dir,
             "log_dir": log_dir,
             "leftover_sources": _leftover_ids(config.get("sources")),
+            "timeouts": resolve_timeouts(mapping_of(config.get("timeouts"))),
             **values,
         }
     )

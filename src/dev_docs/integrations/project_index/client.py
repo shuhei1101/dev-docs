@@ -48,13 +48,17 @@ from dev_docs.shared.errors import (
     SourceNotServedError,
     UnknownSourceError,
     Violation,
+    timeout_reason,
 )
 from dev_docs.shared.plain_value import PlainDict, PlainValue, mapping_of
 
 PROJECT_INDEX_DEFAULT = "http://127.0.0.1:8786"
-PROJECT_INDEX_TIMEOUT_SEC = 45
-# 直コミットの書き込みの応答を待つ上限（秒）
-PROJECT_INDEX_WRITE_TIMEOUT_SEC = 72.0
+# 1 回の要求の応答を待つ上限の既定値（秒）と、上限を変更する端末の設定のキー
+PROJECT_INDEX_TIMEOUT_SEC = 60.0
+READ_TIMEOUT_KEY = "timeouts.project_index.read_sec"
+# 直コミットの書き込みの応答を待つ上限の既定値（秒）と、上限を変更する端末の設定のキー
+PROJECT_INDEX_WRITE_TIMEOUT_SEC = 60.0
+WRITE_TIMEOUT_KEY = "timeouts.project_index.write_sec"
 SUMMARY_CHARS = 200
 REFUSED_REASON = "接続を拒否されました（Connection refused）"
 HTTP_CONFLICT = 409
@@ -138,10 +142,12 @@ class ProjectIndexClient:
         address: str,
         *,
         timeout: float = PROJECT_INDEX_TIMEOUT_SEC,
+        write_timeout: float = PROJECT_INDEX_WRITE_TIMEOUT_SEC,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.address = address.rstrip("/")
         self.timeout = timeout
+        self.write_timeout = write_timeout
         self._client = httpx.AsyncClient(
             base_url=self.address, timeout=timeout, transport=transport
         )
@@ -197,7 +203,6 @@ class ProjectIndexClient:
         project-index に後から入った経路の呼び出しが指定する。
         """
         query = {key: value for key, value in (params or {}).items() if value is not None}
-        timed_out = f"{self.timeout:g} 秒以内に応答がありませんでした"
         try:
             async with asyncio.timeout(self.timeout):
                 response = await self._client.request(method, path, params=query, json=body)
@@ -205,7 +210,9 @@ class ProjectIndexClient:
         except httpx.ConnectError as error:
             raise self._unreachable(REFUSED_REASON) from error
         except (TimeoutError, httpx.TimeoutException) as error:
-            raise self._unreachable(timed_out, kind="timeout") from error
+            raise self._unreachable(
+                timeout_reason(self.timeout, READ_TIMEOUT_KEY), kind="timeout"
+            ) from error
         except httpx.TransportError as error:
             raise self._unreachable(str(error)) from error
         status = response.status_code
@@ -517,7 +524,7 @@ class ProjectIndexClient:
     ) -> tuple[int, models.CommitDocumentsResponse | models.ProblemDetail | None]:
         """書き込みの API へ 1 回送信し、状態コードと、生成したモデルで検証した本文を返却する。"""
         # 書き込みは検査・コミット・プッシュまで待つため、読み取りの制限時間ではなく書き込みの上限で打ち切る
-        limit = PROJECT_INDEX_WRITE_TIMEOUT_SEC
+        limit = self.write_timeout
         try:
             async with asyncio.timeout(limit):
                 # 設定していないキー（onReferenced・branch・sourceConfig など）は送信せず、project-index の既定に任せる
@@ -533,7 +540,7 @@ class ProjectIndexClient:
             raise ProjectIndexTimeoutError(
                 message=f"project-index（{self.address}）が {limit:g} 秒以内に応答しませんでした",
                 address=self.address,
-                reason=f"{limit:g} 秒以内に応答がありませんでした",
+                limit_sec=limit,
             ) from error
         except httpx.TransportError as error:
             raise self._unreachable(str(error)) from error

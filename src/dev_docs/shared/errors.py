@@ -11,6 +11,16 @@ from typing import ClassVar, Literal, cast, override
 from dev_docs.shared.plain_value import PlainDict, PlainValue
 
 
+def timeout_setting_guide(key: str) -> str:
+    """待つ上限を変更する端末の設定のキーを案内する文を作る。"""
+    return f"上限は、端末の設定の {key} で変更できます。"
+
+
+def timeout_reason(limit: float, key: str) -> str:
+    """待つ上限の秒数と設定のキーから、時間切れの理由の文を作る。"""
+    return f"待つ上限の {limit:g} 秒を超えました。{timeout_setting_guide(key)}"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Violation:
     """違反 1 件の項目のパス・決まり・修正方法。"""
@@ -194,7 +204,8 @@ class ProjectIndexTimeoutError(DevDocsError):
 
     status: ClassVar[int] = 504
     address: str = ""
-    reason: str = ""
+    # 待った上限（秒）
+    limit_sec: float = 0
 
 
 @dataclass(kw_only=True)

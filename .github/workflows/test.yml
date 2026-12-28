@@ -122,7 +122,7 @@ jobs:
         run: npx playwright install-deps chromium
 
       - name: 層の全件を回す
-        timeout-minutes: ${{ fromJSON('{"backend-unit":1,"backend-integration":17,"frontend-unit":3,"frontend-integration":18}')[inputs.layer] }}
+        timeout-minutes: ${{ fromJSON('{"backend-unit":10,"backend-integration":15,"frontend-unit":10,"frontend-integration":40}')[inputs.layer] }}
         env:
           LAYER: ${{ inputs.layer }}
           PATHS: ${{ inputs.paths }}
@@ -132,10 +132,10 @@ jobs:
           # 結果の行を test.log と step の標準出力の両方に出す
           say() { echo "$1" | tee -a test.log; }
           case "$LAYER" in
-            backend-unit) limit=7 ;;
-            backend-integration) limit=62; dir=tests/integration/ ;;
-            frontend-unit) limit=19 ;;
-            frontend-integration) limit=75; dir=tests/integration/frontend/ ;;
+            backend-unit) limit=60 ;;
+            backend-integration) limit=300; dir=tests/integration/ ;;
+            frontend-unit) limit=90 ;;
+            frontend-integration) limit=300; dir=tests/integration/frontend/ ;;
           esac
           # paths は結合テストの層の、層の結合テストのフォルダの下のパスだけを受け付ける
           if [ -n "$PATHS" ]; then

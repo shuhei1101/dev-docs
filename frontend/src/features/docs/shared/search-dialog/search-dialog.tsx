@@ -21,7 +21,7 @@ import { type KeyboardEvent, useEffect, useId, useState } from "react";
 
 import classes from "@/features/docs/shared/search-dialog/search-dialog.module.css";
 import { splitHighlight } from "@/features/docs/shared/search-dialog/highlight";
-import { AppError } from "@/shared/core/app-error";
+import { reasonOf } from "@/shared/core/app-error";
 import { getViewSearchPageQueryOptions } from "@/shared/api/generated/view/view";
 import type { ScreenSearchItem } from "@/shared/api/generated/model";
 
@@ -49,11 +49,6 @@ type Props = {
 type Row = ScreenSearchItem & { source: string; matches: number };
 
 type Failure = { source: string; reason: string };
-
-const reasonOf = (error: unknown) =>
-  error instanceof AppError
-    ? (error.problem?.detail ?? error.message)
-    : String(error);
 
 type StatusProps = {
   sent: string;

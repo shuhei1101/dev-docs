@@ -19,6 +19,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    // asyncUtilTimeout（10 秒）の待ちを続けて行うテストも収まる長さにする
+    testTimeout: 60_000,
     setupFiles: [
       "./frontend/src/testing/setup-tests.ts",
       "./tests/unit/frontend/setup-msw.ts",

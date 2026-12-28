@@ -1,5 +1,7 @@
 import type { DetailedHTMLProps, HTMLAttributes, Ref } from "react";
 
+import { readScreenTimeouts, timeoutReason } from "@/shared/core/screen-timeouts";
+
 import mdmarkVersionIni from "../../../../mdmark-version.ini?raw";
 
 /** タグを読み込む、バージョンより前の部分（jsDelivr の npm。integrity は付けない） */
@@ -16,9 +18,6 @@ export const MDMARK_VERSION_META = "mdmark-version";
 
 /** meta が無いとき（Vite の開発サーバーなど）に読み込む mdmark のバージョン（追従しているタグ） */
 export const DEFAULT_MDMARK_VERSION = mdmarkVersionIni.split("\n", 1)[0] ?? "";
-
-/** CSS と JS の読み込みを合わせて待つ時間の上限（ミリ秒） */
-export const MDMARK_LOAD_TIMEOUT_MS = 15_000;
 
 export type MdmarkTableValue = string | number | null | string[];
 
@@ -178,17 +177,26 @@ const loadStylesheet = async (css: string): Promise<void> => {
   });
 };
 
-/** `task` を `deadline` まで待つ。上限を超えたら `onTimeout` を呼んで失敗にする */
+type WaitOptions = {
+  limitSec: number;
+  /** 待ち始めた時刻（続けて待つ `task` と上限を共有する） */
+  startedAt: number;
+  url: string;
+  onTimeout?: () => void;
+};
+
+/** `task` を、`startedAt` から `limitSec` 秒まで待つ。上限を超えたら `onTimeout` を呼んで失敗にする */
 const waitUntil = async <T>(
   task: Promise<T>,
-  { deadline, url, onTimeout }: { deadline: number; url: string; onTimeout?: () => void },
+  { limitSec, startedAt, url, onTimeout }: WaitOptions,
 ): Promise<T> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const expired = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
       onTimeout?.();
-      reject(loadError(url));
-    }, deadline - Date.now());
+      const reason = timeoutReason({ limitSec, key: "timeouts.screen.mdmark_sec" });
+      reject(new Error(`${loadError(url).message}（${reason}）`));
+    }, startedAt + limitSec * 1000 - Date.now());
   });
   try {
     return await Promise.race([task, expired]);
@@ -208,15 +216,15 @@ const importMdmark = async (js: string): Promise<MdmarkModule> => {
 /** CSS を適用してから JS を実行する（実行した時点で、描いてある表の列幅を計測するため） */
 const loadInOrder = async (): Promise<MdmarkModule> => {
   const { js, css } = mdmarkUrls();
-  const deadline = Date.now() + MDMARK_LOAD_TIMEOUT_MS;
+  const wait = { limitSec: readScreenTimeouts().mdmarkSec, startedAt: Date.now() };
   // CSS を待つ間に JS を取得しておく
   if (findLink("modulepreload", js) === null) appendLink("modulepreload", js);
   await waitUntil(loadStylesheet(css), {
-    deadline,
+    ...wait,
     url: css,
     onTimeout: () => findLink("stylesheet", css)?.remove(),
   });
-  return waitUntil(importMdmark(js), { deadline, url: js });
+  return waitUntil(importMdmark(js), { ...wait, url: js });
 };
 
 let loading: Promise<MdmarkModule> | null = null;
