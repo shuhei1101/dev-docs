@@ -45,6 +45,23 @@ def test_load_yaml_when_duplicate_key() -> None:
     assert "a" in exc_info.value.reason
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param("a: \x07\n", id="control_character"),
+        pytest.param("a: 2026-13-45\n", id="invalid_date"),
+    ],
+)
+def test_load_yaml_when_position_unknown(text: str) -> None:
+    """位置を持たない失敗（異常系）。"""
+    # 実行
+    with pytest.raises(YamlLoadError) as exc_info:
+        load_yaml(text)
+    # 検証
+    assert exc_info.value.line is None
+    assert exc_info.value.column is None
+
+
 def test_load_roundtrip() -> None:
     """コメントを保つ（正常系）。"""
     # 準備

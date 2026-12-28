@@ -695,6 +695,52 @@ def test_preview_document_when_yaml_invalid(
     assert response.conversion_error.line == 3
 
 
+def test_preview_document_when_position_unknown(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """位置が分からない読み込みの失敗（正常系）。"""
+    # 準備
+    _serve_note(fake_index, [doc_json("n1", "notes/n1.yaml", kind="note", data=N1_VALUE)])
+    # 実行
+    response = _preview(make_handlers(), "notes/n1", "title: n1\nsummary: 2026-13-45\n")
+    # 検証
+    assert response.markdown is None
+    assert response.conversion_error is not None
+    assert response.conversion_error.reason == "invalid_yaml"
+    assert response.conversion_error.line is None
+    assert response.conversion_error.column is None
+
+
+def test_preview_document_when_config_defaults(
+    fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
+) -> None:
+    """設定の設計書の既定値（正常系）。"""
+    # 準備
+    schema: PlainDict = {
+        "x-kind": "config",
+        "properties": {
+            "settings": {
+                "x-shape": "table",
+                "items": {"properties": {"key": {"title": "キー"}, "file": {"title": "ファイル"}}},
+            }
+        },
+    }
+    _serve_note(
+        fake_index,
+        [doc_json("n1", "notes/n1.yaml", kind="note", data={"id": "n1", "settings": []})],
+        documents=[{"id": "note", "paths": ["notes/*.yaml"], "schema": schema}],
+    )
+    fake_index.files["sample", "config/a.yaml", None] = (b"port: 48080\n", "text/plain")
+    content = "id: n1\nsettings:\n  - key: port\n    file: config/a.yaml\n"
+    # 実行
+    response = _preview(make_handlers(), "notes/n1", content)
+    # 検証
+    assert response.markdown is not None
+    assert "| port | config/a.yaml | 48080 |" in response.markdown
+    file = next(item for item in fake_index.requests if item.url.path.endswith("config/a.yaml"))
+    assert "ref" not in file.url.params
+
+
 def test_preview_document_when_converter(
     fake_index: FakeIndex, make_handlers: Callable[..., Handlers]
 ) -> None:
