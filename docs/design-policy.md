@@ -38,7 +38,7 @@ dev-docs の画面全体に通すデザインの方向性。
 | 面 | ホバー・選択中の行・本文の外のコード・補足の文字 | `--mantine-color-default` / `--mantine-color-default-hover` / `--mantine-color-dimmed` | `--mantine-color-dimmed` は、背景と 4.5:1 の差を持つよう、ライトは `--mantine-color-gray-7`、ダークは `--mantine-color-dark-1` にする |
 | 線 | 区切り・入力欄の枠 | `--mantine-color-default-border` | - |
 | 差し色 | 主ボタン・リンク・フォーカス・選択中 | `--mantine-primary-color-filled` / `--mantine-color-anchor` / `--mantine-primary-color-light` | 青 1 色。テーマの `primaryColor` は `blue`、`primaryShade` は 8。アラートの中のリンクは `--mantine-color-alert-anchor` にし、ライトは淡い背景と 4.5:1 の差を持つ `--mantine-color-blue-9` にする |
-| 状態色 | 削除・エラー | `--mantine-color-error` / `--mantine-color-red-*` | - |
+| 状態色 | 削除・エラー | `--mantine-color-error` / `--mantine-color-red-*` | `--mantine-color-error` は、文字に使用しても背景と 4.5:1 の差を持つよう、ライトは `--mantine-color-red-9`、ダークは `--mantine-color-red-4` にする |
 | 差分 | 差分の追加・変更・削除 | `--mantine-color-green-*` / `--mantine-color-yellow-*` / `--mantine-color-red-*` | - |
 | 強調 | 検索の一致 | `--mantine-color-yellow-*` | - |
 

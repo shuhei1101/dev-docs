@@ -66,7 +66,7 @@ elements:
     kind: alert
     position: 本文 > 配信元のセクション（配信元の一覧の代わり）
     description: 端末の設定の取得が project-index から受け取れず 503・502 を返却したとき、理由の種類ごとの見出しと説明、接続先と理由を出す
-    label: 文書の画面の『project-index から文書を受け取れないときの表示』と同じ、理由の種類（`projectIndex.kind`）の `unreachable`・`timeout`・`failed` ごとの見出しと説明。続けて `接続先`・`理由` の一覧と、ボタン `再読み込み`
+    label: 文書の画面の『project-index から文書を受け取れないときの表示』と同じ、理由の種類（`projectIndex.kind`）の `unreachable`・`timeout`・`failed` ごとの見出しと説明。続けて `接続先`・`理由`（文面は同じ表示の補足「通信の失敗の理由」）の一覧と、ボタン `再読み込み`
     visible_when: 端末の設定の取得が 503 か 502 を返却したとき
     source: 端末の設定の取得（503・502 の `projectIndex.address`・`projectIndex.reason`・`projectIndex.kind`）
     action: '`再読み込み` のクリックで端末の設定の取得を再度呼び出す'
@@ -656,6 +656,7 @@ notes:
   URL: '`/_settings`。配信元の ID は `^[a-z0-9-]+$` で `_` を含まないため、配信元のトップの URL と重ならない'
   422 の受け方: 入力チェックを通した後も、サーバーの検証（ファイルが無い・設定のスキーマに合わない等）で 422 になる。`errors[]` の `reason` をそのまま項目のエラーの文言にする
   補足: 保存は `sources[]` を丸ごと送信し、スキーマに通ったときだけ書き換わる。
+  エラーの文字色: 文書の画面の補足「エラーの文字色」と同じにする
 refs:
   - to: IF-155-20
     type: references
