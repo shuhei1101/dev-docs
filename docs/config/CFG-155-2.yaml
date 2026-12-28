@@ -198,7 +198,8 @@ notes:
 
     | 使用する側 | 範囲 | 範囲の外か数値でない場合 |
     | --- | --- | --- |
-    | サーバーと画面（`timeouts`）の、`timeouts.update.command_sec` を除くキー | 10〜3,600 | スキーマの違反として、起動が終了コード 2 で終わる |
+    | `timeouts.project_index`・`timeouts.document`・`timeouts.screen.mdmark_sec` | 10〜600 | スキーマの違反として、起動が終了コード 2 で終わる |
+    | `timeouts.shutdown.wait_sec`・`timeouts.screen.api_sec` | 10〜1,800 | 同上 |
     | `timeouts.update.command_sec` | 10〜780。3 回分がプラグインの `.mcp.json` の `timeout` に収まる値 | 同上 |
     | フック（`DEV_DOCS_HOOK_` で始まる環境変数） | 変数ごとに 10〜30 | その変数のみ既定値で動作し、名前と範囲を文脈に入れる。フックは終了コード 0 で戻る決まりのため、起動を止めない |
     | 再起動の後のサーバーの待ちのスクリプト（`DEV_DOCS_LISTENING_TIMEOUT_SEC` と引数） | 10〜3,600 | 名前と範囲を標準エラーに出し、終了コード 1 で終わる |
