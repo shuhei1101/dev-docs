@@ -1792,9 +1792,11 @@ test.describe("表の部品の読み込みの失敗", () => {
   test("table_load_failed_when_no_response", async ({ page }) => {
     // 準備
     await page.clock.install();
+    await mockApi(page);
+    await page.route(`**${METADATA_PATH}*`, (route) => route.fulfill({ json: metadataResponse() }));
     const stylesheet = await holdStylesheet(page);
-    // 実行
-    await openWithoutTable(page);
+    // 実行（CSS の応答を保留している間は画面の読み込みが終わらないため、読み込みの完了を待たずに開く）
+    await page.goto(`/${SOURCE}/_metadata`, { waitUntil: "commit" });
     await stylesheet.requested;
     await page.clock.fastForward(15_000);
     // 検証
