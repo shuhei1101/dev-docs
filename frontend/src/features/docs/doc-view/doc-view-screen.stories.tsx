@@ -777,7 +777,7 @@ export const BodyEditInvalid: Story = {
             title: "EditsRejectedError",
             detail: "検査に合格しませんでした",
             nextSteps: [],
-            errors: [{ key: "body:docs/a:description", path: "description", reason: "空にできません" }],
+            errors: [{ key: "body:docs/a:description", path: "description" }],
           },
           { status: 422, headers: { "Content-Type": "application/problem+json" } },
         ),
@@ -1024,8 +1024,6 @@ type ConfigKey = {
   description: string;
   envVar?: string;
   secret?: boolean;
-  /** 既定値を取得できない理由（案 B で表示する） */
-  reason?: string;
 };
 
 const DEFAULTS_FILE = "config/defaults.yaml";
@@ -1036,15 +1034,15 @@ const configKeys: ConfigKey[] = [
   { key: "server.debug", title: "デバッグ", file: DEFAULTS_FILE, type: "bool", value: "false", description: "デバッグのログを出力するか" },
   { key: "server.prefix", title: "パスの接頭辞", file: DEFAULTS_FILE, type: "str", value: '""', description: "全てのパスに付ける接頭辞" },
   { key: "server.origins", title: "許可するオリジン", file: DEFAULTS_FILE, type: "list[str]", value: "http://localhost:3000・http://localhost:8000", description: "要求を受け付けるオリジン" },
-  { key: "server.host", title: "待ち受けのアドレス", file: DEFAULTS_FILE, type: "str", value: null, description: "待ち受けのアドレス。省略すると 127.0.0.1", reason: "値なし" },
-  { key: "auth.token", title: "認証のトークン", file: DEFAULTS_FILE, type: "str", value: null, description: "API の認証に使用するトークン", secret: true, reason: "秘密の値" },
-  { key: "state\\_dir", title: "状態の配置先", file: HOME_FILE, type: "str", value: null, description: "実行中の状態を配置するフォルダ", reason: "リポジトリ外" },
-  { key: "LOG\\_LEVEL", title: "ログのレベル", file: "環境変数", type: "str", value: null, description: "出力するログの最低のレベル", envVar: "LOG\\_LEVEL", reason: "リポジトリ外" },
+  { key: "server.host", title: "待ち受けのアドレス", file: DEFAULTS_FILE, type: "str", value: null, description: "待ち受けのアドレス。省略すると 127.0.0.1" },
+  { key: "auth.token", title: "認証のトークン", file: DEFAULTS_FILE, type: "str", value: null, description: "API の認証に使用するトークン", secret: true },
+  { key: "state\\_dir", title: "状態の配置先", file: HOME_FILE, type: "str", value: null, description: "実行中の状態を配置するフォルダ" },
+  { key: "LOG\\_LEVEL", title: "ログのレベル", file: "環境変数", type: "str", value: null, description: "出力するログの最低のレベル", envVar: "LOG\\_LEVEL" },
 ];
 
-/** 設定の設計書の Markdown。`missing` は既定値を取得できないキーのセルの文字、`null` は列を出力しない */
-const configMarkdown = (keys: ConfigKey[], missing: (key: ConfigKey) => string) => {
-  const cells = keys.map((key) => key.value ?? missing(key));
+/** 設定の設計書の Markdown。既定値を取得できないキーのセルは空欄にする */
+const configMarkdown = (keys: ConfigKey[]) => {
+  const cells = keys.map((key) => key.value ?? "");
   // 変換は、全ての行が空の列を出力しない
   const hasDefault = cells.some((cell) => cell !== "");
   const row = (values: string[]) => `| ${values.join(" | ")} |`;
@@ -1076,9 +1074,9 @@ const configMarkdown = (keys: ConfigKey[], missing: (key: ConfigKey) => string) 
   ].join("\n");
 };
 
-const configStory = (keys: ConfigKey[], missing: (key: ConfigKey) => string = () => ""): Story => ({
+const configStory = (keys: ConfigKey[]): Story => ({
   beforeEach: withSidebar({}),
-  parameters: { msw: handlers(documentResponse({ markdown: configMarkdown(keys, missing) })) },
+  parameters: { msw: handlers(documentResponse({ markdown: configMarkdown(keys) })) },
 });
 
 /** 長さが `length` の、切れ目の無い文字・桁の多い数・負の数の既定値 */
@@ -1101,14 +1099,8 @@ const manyConfigKeysOf = (count: number): ConfigKey[] =>
     description: `${String(index + 1)} 件目の上限`,
   }));
 
-/** 設定の設計書のキー一覧に既定値を表示する。取得できないキーと秘密のキーは空欄にする（案 A） */
+/** 設定の設計書のキー一覧に既定値を表示する。取得できないキーと秘密のキーは空欄にする */
 export const ConfigDefaults: Story = configStory(configKeys);
-
-/** 取得できないキーと秘密のキーに、理由を短い文言で表示する（案 B） */
-export const ConfigDefaultsReason: Story = configStory(configKeys, (key) => key.reason ?? "");
-
-/** 取得できないキーと秘密のキーに「—」を表示する（案 C） */
-export const ConfigDefaultsDash: Story = configStory(configKeys, () => "—");
 
 /** 既定値が 300 文字のとき */
 export const ConfigDefaultsLongText: Story = configStory(longConfigKeysOf(LONG_TEXT_LENGTH));
