@@ -222,7 +222,7 @@ limitations:
     notes: 'テーマの `Badge.extend` の `classNames` で `root` に CSS Modules のクラスを付け、押せる要素の中に限り `cursor: inherit` を指定する'
   - item: 通知の `role="status"` の読み上げ
     content: 通知は、表示の時点で文を含む要素ごと追加される。`role="status"` の要素を文ごと追加した場合は、NVDA（Chrome・Edge・Firefox）・JAWS（Chrome・Edge）・macOS の VoiceOver などが読み上げない（[ライブリージョンの対応の実測](https://patrickhlauke.github.io/aria/tests/live-regions/results.html)、2024-04-27 時点）。`role="alert"` は読み上げる
-    notes: 要素を追加した後に、文を中へ追加する。同じ実測では、要素の追加から 150 ミリ秒後に文を追加した場合に、これらの組み合わせが読み上げている
+    notes: '要素を追加した後に、文の要素を作り直して中へ追加する。同じ実測では、要素の追加から 150 ミリ秒後に文を追加した場合に、これらの組み合わせが読み上げている。既にある文の `aria-hidden` の解除は、読み上げの実測が無いため使用しない（近い条件の、文を含む要素の `display: none` の解除は、これらの組み合わせが読み上げていない）。実測の要素は追加の時点で空だが、通知の要素は追加の時点で閉じるボタンを持つため、この差は実測の範囲外'
   - item: Alert の既定のロール
     content: '`Alert` は、`role` を省くと `alert` になる'
     notes: エラーでない表示には `role` を指定する
