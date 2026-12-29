@@ -12,18 +12,18 @@ def test_resolve_timeouts() -> None:
     result = resolve_timeouts({})
     # 検証
     assert result.model_dump() == {
-        "project_index": {"read_sec": 60.0, "write_sec": 60.0},
+        "project_index": {"read_sec": 60.0, "write_sec": 90.0},
         "document": {"fetch_sec": 60.0},
         "update": {"command_sec": 600.0},
-        "shutdown": {"wait_sec": 120.0},
-        "screen": {"api_sec": 120.0, "mdmark_sec": 15.0},
+        "shutdown": {"wait_sec": 150.0},
+        "screen": {"api_sec": 150.0, "mdmark_sec": 15.0},
     }
 
 
 @pytest.mark.parametrize(
     ("value", "inner", "outer"),
     [
-        pytest.param({"document": {"fetch_sec": 100}}, (60, 60, 100), 160, id="document"),
+        pytest.param({"document": {"fetch_sec": 100}}, (60, 90, 100), 160, id="document"),
         pytest.param({"project_index": {"write_sec": 200}}, (60, 200, 60), 260, id="write"),
     ],
 )
@@ -46,7 +46,7 @@ def test_resolve_timeouts_when_outer_given() -> None:
     result = resolve_timeouts({"shutdown": {"wait_sec": 90}})
     # 検証
     assert result.shutdown.wait_sec == 90
-    assert result.screen.api_sec == 120
+    assert result.screen.api_sec == 150
 
 
 def test_resolve_timeouts_when_update_changed() -> None:
@@ -55,5 +55,5 @@ def test_resolve_timeouts_when_update_changed() -> None:
     result = resolve_timeouts({"update": {"command_sec": 780}})
     # 検証
     assert result.update.command_sec == 780
-    assert result.shutdown.wait_sec == 120
-    assert result.screen.api_sec == 120
+    assert result.shutdown.wait_sec == 150
+    assert result.screen.api_sec == 150

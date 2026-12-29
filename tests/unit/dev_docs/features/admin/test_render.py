@@ -29,7 +29,7 @@ def _status(
             address="http://127.0.0.1:8786", reachable=error is None, error=error
         ),
         sources=sources,
-        timeouts=TimeoutsState(shutdown_wait_sec=120.0),
+        timeouts=TimeoutsState(shutdown_wait_sec=150.0),
         leftover_sources=leftover_sources or [],
     )
 
@@ -53,7 +53,7 @@ def test_render_status() -> None:
     assert result.splitlines() == [
         "http://127.0.0.1:8781/ dev-docs 0.3.0（pid 4242）",
         f"端末の設定: {SETTINGS_FILE}（current）",
-        "停止の待ち: 120 秒",
+        "停止の待ち: 150 秒",
         "project-index: http://127.0.0.1:8786（つながっている）",
         "| source | 状態 |",
         "| --- | --- |",

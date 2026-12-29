@@ -58,3 +58,17 @@ test("test_handle_app_error_when_no_response", () => {
   expect(toast.error).toHaveBeenCalledTimes(1);
   expect(toast.error).toHaveBeenCalledWith("z");
 });
+
+// 画面が別の場所に表示する場合は通知しない（正常系）
+test("test_handle_app_error_when_not_notified", async () => {
+  // 準備
+  const error = await serverError();
+
+  // 実行
+  handleAppError(error, { notify: false });
+
+  // 検証
+  expect(toast.error).not.toHaveBeenCalled();
+  expect(logger.error).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(logger.error).mock.calls[0]?.[0]).toBe("app_error");
+});

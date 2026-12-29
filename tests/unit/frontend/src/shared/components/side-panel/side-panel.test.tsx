@@ -272,11 +272,14 @@ const BOTTOM_HEIGHT = "--mantine-bottom-panel-height";
 /** `<html>` に指定した、画面の下に重なるパネルの高さ（指定が無ければ空） */
 const bottomHeight = () => document.documentElement.style.getPropertyValue(BOTTOM_HEIGHT);
 
-/** パネルの要素の高さを返す `getBoundingClientRect` の偽物。返した関数で高さを変える */
+/** `<html>` に指定した、画面の右に重なるパネルの幅（指定が無ければ空） */
+const sideWidth = () => document.documentElement.style.getPropertyValue("--mantine-side-panel-width");
+
+/** パネルの要素の高さと幅（380px）を返す `getBoundingClientRect` の偽物。返した関数で高さを変える */
 const mockPanelHeight = (initial: number) => {
   let height = initial;
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-    return new DOMRect(0, 0, 0, this.getAttribute("role") === "dialog" ? height : 0);
+    return this.getAttribute("role") === "dialog" ? new DOMRect(0, 0, 380, height) : new DOMRect();
   });
   return (next: number) => {
     height = next;
@@ -335,13 +338,25 @@ test("test_side_panel_when_bottom_height", async () => {
   expect(bottomHeight()).toBe("");
 });
 
-test("test_side_panel_when_bottom_height_wide", async () => {
+// 広い幅では、高さでなく画面の右に重なる幅を公開する（正常系）
+test("test_side_panel_when_side_width", async () => {
+  // 準備
   mockWidth(true);
   mockPanelHeight(211);
-  renderWithTheme(shortPanel(true));
 
+  // 実行
+  const view = renderWithTheme(shortPanel(true));
   await screen.findByRole("dialog", { name: "レビュー中" });
 
+  // 検証
+  expect(sideWidth()).toBe("380px");
+  expect(bottomHeight()).toBe("");
+
+  // 実行
+  view.rerender(shortPanel(false));
+
+  // 検証
+  expect(sideWidth()).toBe("");
   expect(bottomHeight()).toBe("");
 });
 
@@ -378,6 +393,7 @@ test("test_side_panel_when_bottom_height_widened", async () => {
   renderWithTheme(shortPanel(true));
   const panel = await screen.findByRole("dialog", { name: "レビュー中" });
   expect(bottomHeight()).toBe("211px");
+  expect(sideWidth()).toBe("");
 
   act(() => {
     widen();
@@ -385,6 +401,7 @@ test("test_side_panel_when_bottom_height_widened", async () => {
 
   expect(panel).toHaveAttribute("data-position", "right");
   expect(bottomHeight()).toBe("");
+  expect(sideWidth()).toBe("380px");
 });
 
 test("test_side_panel_when_bottom_height_unmounted", async () => {

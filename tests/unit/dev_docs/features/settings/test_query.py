@@ -316,7 +316,7 @@ def test_listen_port_when_invalid(make_terminal_config: Callable[..., TerminalCo
 @pytest.mark.parametrize(
     ("text", "fetch_sec", "wait_sec"),
     [
-        pytest.param("", 60, 120, id="default"),
+        pytest.param("", 60, 150, id="default"),
         pytest.param("timeouts:\n  document:\n    fetch_sec: 100\n", 100, 160, id="given"),
     ],
 )
@@ -420,6 +420,6 @@ def test_validate_terminal_config_when_outer_shorter() -> None:
     result = validate_terminal_config(settings)
     # 検証
     assert [(violation.path, violation.rule) for violation in result] == [
-        ("timeouts.shutdown.wait_sec", "内側の待ちの 60 秒以上にしてください"),
-        ("timeouts.screen.api_sec", "内側の待ちの 60 秒以上にしてください"),
+        ("timeouts.shutdown.wait_sec", "内側の待ちの 90 秒以上にしてください"),
+        ("timeouts.screen.api_sec", "内側の待ちの 90 秒以上にしてください"),
     ]

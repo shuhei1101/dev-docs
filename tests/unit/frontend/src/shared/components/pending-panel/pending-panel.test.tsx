@@ -90,6 +90,8 @@ test("test_pending_panel_when_rejected", async () => {
   await userEvent.click(within(dialog).getByRole("button", { name: "コミット" }));
 
   expect(await screen.findByText("tags: 使用できないタグです")).toBeInTheDocument();
+  expect(screen.getByText("コミットできませんでした")).toBeInTheDocument();
+  expect(screen.getByText(/変更ごとの理由を確認してください。/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "再試行" })).toBeInTheDocument();
   expect(screen.getByText(/編集中の変更はそのままです。/)).toBeInTheDocument();
 });
@@ -436,5 +438,83 @@ test("test_pending_panel_when_restart_no_response", async () => {
   // 検証
   expect(await screen.findByText(NO_RESPONSE)).toBeInTheDocument();
   expect(screen.queryByText(COMMIT_UNKNOWN)).toBeNull();
+  expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
+});
+
+// 見出しを操作ごとに分ける（異常系）
+test.each([
+  [
+    "差分確認",
+    async () => {
+      await userEvent.click(screen.getByRole("button", { name: "差分確認" }));
+    },
+    "差分を確認できませんでした",
+  ],
+  ["コミット", () => commitWith(), "コミットできませんでした"],
+])("test_pending_panel_when_failed: %s", async (_name, send, title) => {
+  // 準備
+  server.use(
+    http.post("/_api/sources/sample/commits", () =>
+      HttpResponse.json(problem(502, { title: "EditsRejectedError", detail: "project-index の失敗の理由" }), {
+        status: 502,
+        headers: PROBLEM_HEADERS,
+      }),
+    ),
+  );
+  renderPanel();
+
+  // 実行
+  await send();
+
+  // 検証
+  expect(await screen.findByText(title)).toBeInTheDocument();
+  expect(screen.getByText(/project-index の失敗の理由/)).toBeInTheDocument();
+  expect(screen.queryByText(/EditsRejectedError/)).toBeNull();
+});
+
+// コミットされたかが分からない（異常系）
+test("test_pending_panel_when_outcome_unknown", async () => {
+  // 準備
+  server.use(
+    http.post("/_api/sources/sample/commits", () =>
+      HttpResponse.json(
+        problem(503, { detail: "接続が切れました。", nextSteps: ["再読み込みしてください。"], outcomeUnknown: true }),
+        { status: 503, headers: PROBLEM_HEADERS },
+      ),
+    ),
+  );
+  renderPanel();
+
+  // 実行
+  await commitWith();
+
+  // 検証
+  expect(await screen.findByText("コミットされたかを確認できませんでした")).toBeInTheDocument();
+  expect(screen.getByText(/接続が切れました。/)).toBeInTheDocument();
+  expect(screen.getByText(/再読み込みしてください。/)).toBeInTheDocument();
+});
+
+// 最新の内容で続ける操作の失敗（異常系）
+test("test_pending_panel_when_restart_failed", async () => {
+  // 準備
+  server.use(
+    http.post("/_api/sources/sample/commits", () =>
+      HttpResponse.json(problem(409, { title: "BaseCommitUnusableError", detail: "not_ancestor" }), {
+        status: 409,
+        headers: PROBLEM_HEADERS,
+      }),
+    ),
+    http.get("/_api/sources/sample/metadata", () =>
+      HttpResponse.json(problem(503), { status: 503, headers: PROBLEM_HEADERS }),
+    ),
+  );
+  renderPanel();
+  await commitWith();
+
+  // 実行
+  await userEvent.click(await screen.findByRole("button", { name: "最新の内容で続ける" }));
+
+  // 検証
+  expect(await screen.findByText("最新の内容を取得できませんでした")).toBeInTheDocument();
   expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
 });
