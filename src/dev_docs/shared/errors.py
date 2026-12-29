@@ -38,6 +38,8 @@ class DevDocsError(Exception):
 
     message: str = ""
     next_steps: list[str] = field(default_factory=list)
+    # 書き込みの要求を送信した後の失敗で、書き込まれたかが分からないか
+    outcome_unknown: bool = False
     status: ClassVar[int] = 500
 
     @override
@@ -167,16 +169,20 @@ class ScreenBuildMissingError(DevDocsError):
 
 @dataclass(kw_only=True)
 class ProjectIndexUnreachableError(DevDocsError):
-    """project-index につながらない・制限時間を超えた。"""
+    """project-index につながらない・制限時間を超えた・配信元を読み込み中。"""
 
     status: ClassVar[int] = 503
     address: str = ""
     reason: str = ""
     # 接続を断られた（unreachable）か、制限時間の中で応答が無かった（timeout）か、
-    # 要求の経路を持たない古い project-index か（unsupported）
-    kind: Literal["unreachable", "timeout", "unsupported"] = "unreachable"
+    # 配信元を読み込み中か（loading）、要求の経路を持たない古い project-index か（unsupported）
+    kind: Literal["unreachable", "timeout", "loading", "unsupported"] = "unreachable"
 
     def __post_init__(self) -> None:
+        # 配信元を読み込み中: 接続先と理由を含めず、待ってからの再試行のみを案内する
+        if self.kind == "loading":
+            self.message = self.message or _LOADING_MESSAGE
+            return
         if not self.message:
             self.message = (
                 f"project-index（{self.address}）{_UNREACHABLE_MESSAGES[self.kind]}{self.reason}"
@@ -185,6 +191,9 @@ class ProjectIndexUnreachableError(DevDocsError):
             self.next_steps = [_UNREACHABLE_NEXT_STEPS[self.kind]]
 
 
+_LOADING_MESSAGE = (
+    "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。"
+)
 # project-index につながらない理由ごとの本文（接続先の後ろに続ける）と次の手
 _UNREACHABLE_MESSAGES: dict[str, str] = {
     "unreachable": "に接続できませんでした。",

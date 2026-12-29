@@ -85,13 +85,13 @@ classes:
       | `SettingsVersionConflictError` | 端末の設定の内容のバージョンの食い違い | `current: str`（project-index の今の内容のバージョン） | 409 |
       | `UpdateFailedError` | 更新のコマンドの失敗 | `command: list[str]`・`stderr: str` | 500 |
       | `ScreenBuildMissingError` | 画面のビルドが無い | - | 503 |
-      | `ProjectIndexUnreachableError` | project-index につながらない | `address: str`・`reason: str`・`kind: Literal["unreachable", "timeout", "unsupported"]`（既定は `unreachable`） | 503 |
+      | `ProjectIndexUnreachableError` | project-index につながらない | `address: str`・`reason: str`・`kind: Literal["unreachable", "timeout", "loading", "unsupported"]`（既定は `unreachable`） | 503 |
       | `ProjectIndexTimeoutError` | project-index の書き込みの時間切れ | `address: str`・`limit_sec: float`（待った上限の秒数） | 504 |
       | `ProjectIndexRejectedError` | project-index が受け付けない | `violations: list[Violation]` | 422 |
       | `FileTooLargeError` | ファイルが大きさの上限を超える | `limit_bytes: int`・`size_bytes: int` | 422 |
       | `ProjectIndexResponseError` | project-index の想定しない応答 | `status_code: int`・`summary: str`・`address: str`・`reason: str`（project-index の `detail`。参照できなければ `summary`） | 502 |
 
-      `ProjectIndexUnreachableError` の `message` は `kind` が `unreachable` のとき `project-index（{address}）に接続できませんでした。{reason}`、`timeout` のとき `project-index（{address}）から応答がありませんでした。{reason}`、`unsupported` のとき `project-index（{address}）がこの要求の経路を持ちません。{reason}`。`next_steps` は `unreachable` のとき `project-index を起動してから、再読み込みしてください。`、`timeout` のとき `しばらく待ってから、再読み込みしてください。`、`unsupported` のとき `project-index を更新してから、再読み込みしてください。`。`FileTooLargeError` の `message` は project-index の `detail`。
+      `ProjectIndexUnreachableError` の `message` は `kind` が `unreachable` のとき `project-index（{address}）に接続できませんでした。{reason}`、`timeout` のとき `project-index（{address}）から応答がありませんでした。{reason}`、`unsupported` のとき `project-index（{address}）がこの要求の経路を持ちません。{reason}`、`loading` のとき `project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。`（`address`・`reason` は含めない）。`next_steps` は `unreachable` のとき `project-index を起動してから、再読み込みしてください。`、`timeout` のとき `しばらく待ってから、再読み込みしてください。`、`unsupported` のとき `project-index を更新してから、再読み込みしてください。`、`loading` のとき空。`FileTooLargeError` の `message` は project-index の `detail`。
       `ProjectIndexResponseError` の画面の API の `detail` は `project-index（{address}）が要求を処理できませんでした。{reason}`（起動の『例外の変換の登録』）。
       読み書きの権限・書き込み・検査・配信元の設定の読み込みのエラーは、それを送信する処理ごと project-index へ移した。
     properties:
@@ -116,6 +116,12 @@ classes:
         type: int
         access: 公開
         description: 画面の API で返却するステータス（説明の表の HTTP の列）。クラスの属性で持つ
+      - name: outcome_unknown
+        title: 書き込みの結果が分からない
+        type: bool
+        access: 公開
+        default: 'False'
+        description: 書き込みの要求を送信した後の失敗で、書き込まれたかが分からないか。基底のプロパティのため `details()` には含めない
     methods:
       - name: details
         title: 詳細
@@ -159,6 +165,12 @@ classes:
             condition: '`FileTooLargeError(message="…", limit_bytes=1024, size_bytes=2048)`'
             mock: なし
             expected: '`details()` が `{"limit_bytes": 1024, "size_bytes": 2048}`、`status` が 422'
+          - name: test_project_index_unreachable_error_when_loading
+            case: 正常
+            summary: 配信元を読み込み中の本文
+            condition: '`ProjectIndexUnreachableError(address="http://127.0.0.1:8786", reason="配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）", kind="loading", outcome_unknown=True)`'
+            mock: なし
+            expected: '`message` が `project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。`、`next_steps` が空、`status` が 503、`details()` が `address`・`reason`・`kind` のみを持つ'
 tags:
   - name: topic:ユーティリティ
     main: true
@@ -172,6 +184,8 @@ notes:
     | `ProjectIndexTimeoutError` の `limit_sec` | 上限・秒数 | `ProjectIndexTimeoutError` の `reason`（秒数を埋め込んだ文） | `reason` を `limit_sec` に置き換える。呼び出し元が、差分確認とコミットで異なる文を作るために秒数を使用する |
     | `FileTooLargeError` | 大きさ・上限・422 | `ProjectIndexRejectedError`（422） | 別途新規作成。上限と大きさを problem+json で返却するため、`violations` しか持たない既存の例外では表せない |
     | `ProjectIndexUnreachableError` の `kind` の `unsupported` | 経路・更新・503 | `ProjectIndexUnreachableError` | 既存を広げる。503 と `projectIndex` の応答の構造を同じに保つ |
+    | `ProjectIndexUnreachableError` の `kind` の `loading` | 読み込み中・503・`SourceLoadingError` | `ProjectIndexUnreachableError` | 既存を広げる。受け取れない理由の種類の 1 つで、画面の既存の分岐を使用できる |
+    | `DevDocsError` の `outcome_unknown` | 結果・分からない・`unconfirmed`・保存されたか | `ProjectIndexTimeoutError`（直コミットの時間切れのみを表す）、`ProjectIndexUnreachableMigrationError` の `unconfirmed`（移し替えの案内のみに使用する） | 別途新規作成する。保存の後の再取得の失敗は種類を問わないため、個々の例外でなく基底に持つ |
 functions:
   - name: timeout_reason
     title: 時間切れの理由

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import ClassVar
+from typing import ClassVar, cast
 
 import pytest
 from fastapi import FastAPI, HTTPException
@@ -18,6 +18,7 @@ from dev_docs.shared.errors import (
     Violation,
     timeout_reason,
 )
+from dev_docs.shared.plain_value import PlainDict
 
 
 class HiddenBody(BaseModel):
@@ -226,3 +227,81 @@ def test_register_error_handlers_when_project_index_timed_out() -> None:
     assert body["detail"] == (
         f"project-index（http://127.0.0.1:8786）から応答がありませんでした。{reason}"
     )
+
+
+def test_register_error_handlers_when_source_loading(caplog: pytest.LogCaptureFixture) -> None:
+    """配信元を読み込み中の problem+json（正常系）。"""
+    # 準備
+    app = FastAPI()
+    register_error_handlers(app)
+    reason = "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）"
+
+    @app.get("/boom")
+    def boom() -> None:
+        raise ProjectIndexUnreachableError(
+            address="http://127.0.0.1:8786", reason=reason, kind="loading"
+        )
+
+    client = TestClient(app)
+    # 実行
+    with caplog.at_level(logging.ERROR):
+        response = client.get("/boom")
+    # 検証
+    body = cast("PlainDict", response.json())
+    assert response.status_code == 503
+    assert body["projectIndex"] == {
+        "address": "http://127.0.0.1:8786",
+        "reason": reason,
+        "kind": "loading",
+    }
+    assert body["detail"] == (
+        "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。"
+    )
+    assert body["nextSteps"] == []
+    assert "outcomeUnknown" not in body
+    assert reason in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("error", "status"),
+    [
+        pytest.param(
+            ProjectIndexUnreachableError(
+                address="http://127.0.0.1:8786",
+                reason="通信に失敗しました（ReadError）",
+                outcome_unknown=True,
+            ),
+            503,
+            id="unreachable",
+        ),
+        pytest.param(
+            ProjectIndexResponseError(
+                message="project-index が 500 を返却しました: ...",
+                address="http://127.0.0.1:8786",
+                status_code=500,
+                summary="...",
+                reason="...",
+                outcome_unknown=True,
+            ),
+            502,
+            id="failed",
+        ),
+    ],
+)
+def test_register_error_handlers_when_outcome_unknown(error: DevDocsError, status: int) -> None:
+    """書き込みの結果が分からない失敗（正常系）。"""
+    # 準備
+    app = FastAPI()
+    register_error_handlers(app)
+
+    @app.get("/boom")
+    def boom() -> None:
+        raise error
+
+    client = TestClient(app)
+    # 実行
+    response = client.get("/boom")
+    # 検証
+    assert response.status_code == status
+    body = cast("PlainDict", response.json())
+    assert body["outcomeUnknown"] is True

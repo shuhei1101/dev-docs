@@ -3002,6 +3002,36 @@ test.describe("project-index から文書を受け取れないときの表示", 
     ]);
   });
 
+  // 文書の取得が 503 の loading のとき、読み込み中の見出しと説明を出し、起動の案内を出さず、スマホ幅で多数の配信元の理由を折り返す（異常系）
+  test("project_index_loading_alert", async ({ page }) => {
+    // 準備
+    const sources = Array.from({ length: 20 }, (_, index) => `source-with-long-name-${String(index + 1)}`).join("・");
+    const reason = `配信元 ${sources} を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）`;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockApi(page, {
+      document: () =>
+        problem(503, {
+          detail: "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。",
+          projectIndex: { address: "http://127.0.0.1:8786", reason, kind: "loading" },
+        }),
+    });
+    // 実行
+    await page.goto("/sample/docs/doc-1");
+    // 検証
+    const alert = page.getByRole("alert").filter({ hasText: "project-index が配信元を読み込み中です" });
+    await expect(alert).toContainText(
+      "読み込みが終わると表示できます。しばらく待ってから、再読み込みしてください。",
+    );
+    await expect(alert).not.toContainText("project-index を起動してから");
+    await expect(alert.locator("dd")).toHaveText(["http://127.0.0.1:8786", reason]);
+    await expect(alert.getByRole("button", { name: "再読み込み" })).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+  });
+
   // 文書の取得が 502 のとき、処理に失敗した見出しと説明と project-index の理由を出し、スマホ幅で長い理由を折り返す（異常系）
   test("project_index_failed_alert", async ({ page }) => {
     // 準備

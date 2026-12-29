@@ -1,10 +1,19 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import cast
 
 from dev_docs.shared.plain_value import PlainDict, PlainValue, as_mapping, as_sequence
 
-from .conftest import IndexSource, MockIndex, RealIndex, ServerEnv, materialize, sample_docs
+from .conftest import (
+    SOURCE_LOADING_ANSWER,
+    IndexSource,
+    MockIndex,
+    RealIndex,
+    ServerEnv,
+    materialize,
+    sample_docs,
+)
 
 ORIGIN = {"Origin": "http://127.0.0.1:8781"}
 SAMPLE_ROW: PlainDict = {
@@ -299,3 +308,64 @@ def test_normal_when_storage_sent(
     assert saved["local"]["storage"] == {"type": "disk"}
     assert saved["scratch"]["storage"] == {"type": "disk"}
     assert "storage" not in saved["sample"]
+
+
+def test_error_when_save_unconfirmed(
+    mock_index: MockIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """保存の送信後の切断・時間切れと、保存の後の再取得の失敗は、保存されたかが分からないことを返却する（異常系）。"""
+    # 準備
+    mock_index.serve(
+        "sample", IndexSource(docs={None: sample_docs()}), scope={"read": ["/repo/**"]}
+    )
+    env = make_server(mock_index, timeouts={"project_index": {"read_sec": 1}})
+    body = {"sources": [SAMPLE_ROW, EXTRA_ROW]}
+    # 実行（1 回目は切断、2 回目は時間切れ、3 回目は保存に成功した後の再取得の失敗）
+    mock_index.resetting = {"PUT /settings/sources"}
+    disconnected = env.client.put("/_api/settings/sources", json=body, headers=ORIGIN)
+    mock_index.resetting = set()
+    mock_index.put_delay_sec = 3
+    timed_out = env.client.put("/_api/settings/sources", json=body, headers=ORIGIN)
+    mock_index.put_delay_sec = 0
+    mock_index.queued[("GET", "/settings/sources")] = [SOURCE_LOADING_ANSWER]
+    refetch_failed = env.client.put("/_api/settings/sources", json=body, headers=ORIGIN)
+    # 検証
+    bodies = [
+        as_mapping(cast("PlainValue", response.json()))
+        for response in (disconnected, timed_out, refetch_failed)
+    ]
+    problems = [as_mapping(item["projectIndex"]) for item in bodies]
+    assert [item["status"] for item in bodies] == [503, 503, 503]
+    assert [item.get("outcomeUnknown") for item in bodies] == [True, True, True]
+    assert [item["kind"] for item in problems] == ["unreachable", "timeout", "loading"]
+    assert "ReadError" in str(problems[0]["reason"])
+
+
+def test_error_when_save_not_applied(
+    mock_index: MockIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """接続の拒否と、保存の要求への読み込み中の応答は、保存されたかが分からないことを返却しない（異常系）。"""
+    # 準備
+    mock_index.serve(
+        "sample", IndexSource(docs={None: sample_docs()}), scope={"read": ["/repo/**"]}
+    )
+    env = make_server(mock_index)
+    body = {"sources": [SAMPLE_ROW, EXTRA_ROW]}
+    port = mock_index.port
+    # 実行（1 回目は接続の拒否、2 回目は読み込み中）
+    mock_index.stop()
+    refused = env.client.put("/_api/settings/sources", json=body, headers=ORIGIN)
+    mock_index.start(port)
+    mock_index.queued[("PUT", "/settings/sources")] = [SOURCE_LOADING_ANSWER]
+    loading = env.client.put("/_api/settings/sources", json=body, headers=ORIGIN)
+    # 検証
+    bodies = [as_mapping(cast("PlainValue", response.json())) for response in (refused, loading)]
+    assert [item["status"] for item in bodies] == [503, 503]
+    assert ["outcomeUnknown" in item for item in bodies] == [False, False]
+    assert [as_mapping(item["projectIndex"])["kind"] for item in bodies] == [
+        "unreachable",
+        "loading",
+    ]
+    assert bodies[1]["detail"] == (
+        "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。"
+    )

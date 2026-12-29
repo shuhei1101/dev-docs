@@ -1,0 +1,2425 @@
+# 単体テスト（実装の前の Red）
+# 実行場所: 手元。GitHub Actions が利用制限中（2027-01-01 まで）でジョブが開始されないため、`run_runner` を実行せず `run_all` を実行した
+# fail と読み込み時の error: 全て実装が無いことによる（`ProjectIndexUnreachableError` の `outcome_unknown`・`kind` の `loading`、例外の変換、`saveFailureMessage` の `outcomeUnknown`）
+#   読み込み時の error の 3 ファイルは、テストの値の作成に未実装の引数を使用するため、ファイル内の既存のテストも実行されていない
+# 実装の前から pass した、追加・変更したテスト
+#   - test_save_failure_message（503・loading）: 既存の振る舞い（`problem-errors.ts` の 502・503 で `detail` を続ける分岐、commit 5076518a）
+#   - test_project_index_unreachable_alert（loading）: 既存の振る舞い（`project-index-unreachable.tsx` の見出し、モック作成の commit 84090881）
+#   - test_save_failure_message_when_unknown（timeout）: 既存の振る舞い（`problem-errors.ts` の `kind` が `timeout` の分岐、commit 5076518a）
+
+$ uv run pytest tests/unit/ -v --continue-on-collection-errors
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 1047 items / 3 errors
+
+tests/unit/dev_docs/features/admin/test_render.py::test_render_status PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_no_sources PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_unreachable PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_leftover_sources PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_render.py::test_render_status_when_not_served PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_service.py::test_get_status PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_service.py::test_get_status_when_port_env PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_service.py::test_get_status_when_unreachable PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_service.py::test_get_status_when_leftover_sources PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_service.py::test_get_status_when_timeouts PASSED [  0%]
+tests/unit/dev_docs/features/admin/test_service.py::test_version_state[same] PASSED [  1%]
+tests/unit/dev_docs/features/admin/test_service.py::test_version_state[older] PASSED [  1%]
+tests/unit/dev_docs/features/admin/test_service.py::test_version_state[newer] PASSED [  1%]
+tests/unit/dev_docs/features/admin/test_service.py::test_version_state_when_not_integer PASSED [  1%]
+tests/unit/dev_docs/features/changes/test_compare.py::test_changed_keys PASSED [  1%]
+tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id PASSED [  1%]
+tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[other] PASSED [  1%]
+tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[outside] PASSED [  1%]
+tests/unit/dev_docs/features/convert/test_decisions.py::test_decision_page_id_when_other[lowercase] PASSED [  1%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds PASSED [  1%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_class_missing PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_class_unused PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_default_node_kind_missing PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_default_line_in_lines PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_arrow_in_lines PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_constants PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagram_kinds.py::test_load_diagram_kinds_when_extra_key PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[actor] PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[external] PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[process] PASSED [  2%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[system] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[store] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[start] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[question] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[action] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[result] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_node_kinds[none] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_hint_and_tip PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unknown_line PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[flowchart] PASSED [  3%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[dataflow] PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[architecture] PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_direction[dataflow-td] PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_frame PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unsafe_id PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state_representative PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_state_without_representative PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_er PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_er_relation_dropped PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_marker_text PASSED [  4%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_unknown_kind PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_er_table_titles PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_er_table_titles_when_duplicated_or_untitled PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[flowchart] PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[graph] PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[er] PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[state-v2] PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_kinds[state] PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_not_mappable PASSED [  5%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_clicks PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_diagram_when_clicks_unsafe_id PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_id_click PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_diagrams.py::test_render_mermaid_when_id_click_not_flowchart PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_embed_paths PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_in_code_block PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_missing PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_angle_brackets PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_symbols PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_embed.py::test_expand_embeds_when_link PASSED [  6%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_list_headings PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_list_headings_when_follows_heading PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_list_headings_when_code_block PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_list_headings_when_used_shared PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_follows_heading PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_not_rendered PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_same_name PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_no_target PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_multiple_arrays PASSED [  7%]
+tests/unit/dev_docs/features/convert/test_headings.py::test_match_item_anchors_when_many PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_mermaid PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_tree PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_steps PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_issue PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_heading_link PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_no_issue_url PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_choices PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_id_link PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_id_link_no_heading PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_mermaid_click PASSED [  8%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference_when_heading PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference_when_unknown PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_decisions PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_heading_anchor PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_target PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_target_when_unknown PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_target_when_foreign PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_target_when_foreign_unknown PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_target_when_slash_in_local_id PASSED [  9%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_target_when_converted PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_images PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_images_when_parent PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_images_when_not_relative PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_images_when_no_source PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_unserved_links PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_unserved_links_when_served PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_unserved_links_when_decision PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_unserved_links_when_not_relative PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_unserved_links_when_escaped_text PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_unserved_links_when_no_repository PASSED [ 10%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_unserved_links_when_root_and_query PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_unserved_link PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_unserved_links_when_ref_has_slash PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_links PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_links_when_nested_fence PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_links_when_indented_fence PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_links_when_tilde_fence PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_links_when_double_backtick PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_links_when_code_in_name PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_links_when_list_fence_in_code PASSED [ 11%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_angle_brackets PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_choice_angle_brackets PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_link_in_code PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference_when_angle_brackets PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets[unknown_tags] PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets[after_word] PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets[closing_tag] PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets[known_tag] PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets[declaration] PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_kept[line_break] PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_kept[https_link] PASSED [ 12%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_kept[http_link] PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_kept[less_than] PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_kept[arrow] PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_escaped[one_backslash] PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_escaped[two_backslashes] PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_comment[closed] PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_comment[unclosed] PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_inline_code PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_angle_brackets_when_code_block PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_symbols[plain] PASSED [ 13%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_symbols[markdown] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_symbols_only[plain] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_symbols_only[markdown] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_choice_symbols[plain] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_text_when_choice_symbols[markdown] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_link_reference_when_symbols PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks[glob] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks[identifier] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks[placeholder] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks[strikethrough] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks[highlight] PASSED [ 14%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks[single_equal] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks[inline_footnote] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks[caret] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks[regex] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks[star_only] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_angle_brackets[tag] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_angle_brackets[after_backslash] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_angle_brackets[line_break] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_kept[url] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_kept[www] PASSED [ 15%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_kept[mail] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_kept[mailto] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_kept[angle_link] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_kept[comment] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_kept[inline_code] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_kept[code_block] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_kept[list_item] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_after_url[wide] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_after_url[closing_bracket] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_after_url[closing_quote] PASSED [ 16%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_after_url[paired_bracket] PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_after_url[not_url] PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_link[link] PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_link[escaped] PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_link[image] PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_link[inline_code] PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_star_line[list] PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_star_line[thematic_break] PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_marks_when_star_line[two_stars] PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines[star] PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines[hyphen] PASSED [ 17%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines[plus] PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines[hash] PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines[quote] PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines[number_dot] PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines[number_bracket] PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines[thematic_break] PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines[spaced_hyphens] PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines[comparison] PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines[heading_hyphens] PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines[heading_equal] PASSED [ 18%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines_when_text_follows[list] PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines_when_text_follows[number] PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines_when_text_follows[heading] PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines_when_text_follows[quote] PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_escape_format_lines_when_text_follows[code_block] PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_cut_text[plain] PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_cut_text[short] PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_cut_text[link_ends_at_limit] PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_cut_text_when_link[id_link] PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_cut_text_when_link[id_link_with_item] PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_cut_text_when_link[titled_link] PASSED [ 19%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_cut_text_when_link[image] PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_cut_text_when_url[url] PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_cut_text_when_url[angle_url] PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_cut_text_when_url[mail] PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_cut_text_when_inline_code[inline_code] PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_cut_text_when_inline_code[inline_code_in_link] PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_embedded_links PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_embedded_links_when_no_repository PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_inline.py::test_rewrite_embedded_links_when_code PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown PASSED [ 20%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_no_schema PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_title_and_lead PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_hidden PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_attributes PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_multiline PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections_markdown_body PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections_single_child PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections_attributes PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_sections_mapping PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[bullet] PASSED [ 21%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[ordered] PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[heading] PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[quote] PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[negative_number] PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[issue_number] PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_block_start[comparison] PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_diagram PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_er PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_section PASSED [ 22%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_not_heading PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_nested_brackets PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[unclosed] PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[extra_close] PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[reversed] PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[name_after_close] PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_unbalanced_brackets[empty_name] PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order[order] PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order[same_value_first] PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[over] PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[zero] PASSED [ 23%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[no_element] PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_order_out_of_range[superscript] PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[key] PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[title] PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_dict_key[missing] PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_consecutive_brackets PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[name] PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[dict_key] PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_empty[inside_empty] PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[name] PASSED [ 24%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[dict_key] PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_item_heading_when_hidden[inside_hidden] PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_other_item PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_text_heading PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_code_block PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_hidden PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_not_atx PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_closing_hashes PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_tilde_fence PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_heading_anchors_when_same_as_title PASSED [ 25%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_test_files PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_examples PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key_physical_name PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_foreign_key_duplicate_heading PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_no_table_key_markers PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_objects PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_physical_name PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_closed_and_hidden PASSED [ 26%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_decisions PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_wide PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_decisions PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes_when_long PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_item_ranges PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_no_table_key_markers PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_angle_brackets PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_angle_brackets PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_foreign_key_angle_brackets PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes_when_angle_brackets PASSED [ 27%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_symbols PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_schema_to_markdown_when_markdown_declared PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_symbols PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes_when_symbols PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_link PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_table_when_no_context PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_markdown.py::test_render_attributes_when_link PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_of_when_not_mapping PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_title_or[title] PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_title_or[empty] PASSED [ 28%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_title_or[missing] PASSED [ 29%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_heading_or[heading] PASSED [ 29%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_heading_or[title] PASSED [ 29%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_heading_or[key] PASSED [ 29%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_properties PASSED [ 29%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_properties_when_missing[missing] PASSED [ 29%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_properties_when_missing[null] PASSED [ 29%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown[markdown] PASSED [ 29%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown[html] PASSED [ 29%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown[string] PASSED [ 29%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown[missing] PASSED [ 29%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_all_of[only] PASSED [ 30%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_all_of[with_title] PASSED [ 30%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_all_of[nested] PASSED [ 30%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_additional_properties[additional] PASSED [ 30%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_additional_properties[declared_key] PASSED [ 30%]
+tests/unit/dev_docs/features/convert/test_schema_node.py::test_is_markdown_when_additional_properties[not_allowed] PASSED [ 30%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render PASSED [ 30%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_converter PASSED [ 30%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_failure PASSED [ 30%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_markdown PASSED [ 30%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_records PASSED [ 31%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_id_link PASSED [ 31%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_id_link_duplicate PASSED [ 31%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_foreign_link PASSED [ 31%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_image PASSED [ 31%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_unserved_link PASSED [ 31%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_converter_link PASSED [ 31%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_render_when_link_to_converted PASSED [ 31%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish PASSED [ 31%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish_when_table_marker PASSED [ 31%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish_when_embed PASSED [ 31%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_finish_when_embed_link PASSED [ 32%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_embed_context PASSED [ 32%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_item_anchors PASSED [ 32%]
+tests/unit/dev_docs/features/convert/test_service.py::test_convert_service_item_anchors_when_schema_driven PASSED [ 32%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_alias_schema PASSED [ 32%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document PASSED [ 32%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document_when_aliases_number PASSED [ 32%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document_when_required_missing PASSED [ 32%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_check_alias_document_when_aliases_string PASSED [ 32%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_collect_aliases PASSED [ 32%]
+tests/unit/dev_docs/features/documents/test_aliases.py::test_collect_aliases_when_no_alias_rows PASSED [ 33%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path PASSED [ 33%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path_when_invalid[empty-key] PASSED [ 33%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path_when_invalid[bad-index] PASSED [ 33%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_parse_field_path_when_selector PASSED [ 33%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_get_field PASSED [ 33%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_missing[a.x] PASSED [ 33%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_missing[a.b[3].c] PASSED [ 33%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_missing[a.b.c] PASSED [ 33%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_get_field_when_selector PASSED [ 33%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[markdown] PASSED [ 34%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[upper-case] PASSED [ 34%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[source-code] PASSED [ 34%]
+tests/unit/dev_docs/features/documents/test_fields.py::test_is_markdown_body[no-body-file] PASSED [ 34%]
+tests/unit/dev_docs/features/filter/test_fields.py::test_field_values PASSED [ 34%]
+tests/unit/dev_docs/features/filter/test_fields.py::test_field_values_when_columns PASSED [ 34%]
+tests/unit/dev_docs/features/filter/test_fields.py::test_heading_lines PASSED [ 34%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_parse_compare_value PASSED [ 34%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_parse_compare_value_when_invalid PASSED [ 34%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter PASSED [ 34%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_match_all PASSED [ 34%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_case_sensitive PASSED [ 35%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_regex_lines PASSED [ 35%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_not PASSED [ 35%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_match_filter_when_glob PASSED [ 35%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_check_filter_when_group_keys PASSED [ 35%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_check_filter_when_not_child PASSED [ 35%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_check_filter_when_matches PASSED [ 35%]
+tests/unit/dev_docs/features/filter/test_filters.py::test_compile_regex PASSED [ 35%]
+tests/unit/dev_docs/features/lifecycle/test_control.py::test_attach PASSED [ 35%]
+tests/unit/dev_docs/features/lifecycle/test_control.py::test_request PASSED [ 35%]
+tests/unit/dev_docs/features/lifecycle/test_control.py::test_request_when_in_progress PASSED [ 36%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone PASSED [ 36%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_up_to_date PASSED [ 36%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_migration_needed PASSED [ 36%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_in_progress PASSED [ 36%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_up_to_date_then_again PASSED [ 36%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_failed_then_again PASSED [ 36%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_failed PASSED [ 36%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_timeout PASSED [ 36%]
+tests/unit/dev_docs/features/lifecycle/test_update.py::test_update_clone_when_not_found PASSED [ 36%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_key_mapping PASSED [ 36%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_mapped PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_rule_index_missing PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_unreachable PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_ref_omitted PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_ref PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_metadata.py::test_build_metadata_when_ref_not_found PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_route.py::test_build_metadata_router_when_metadata PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_route.py::test_build_metadata_router_when_cross_origin PASSED [ 37%]
+tests/unit/dev_docs/features/metadata/test_route.py::test_build_metadata_router_when_ref PASSED [ 37%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_load_steps PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_load_steps_when_none PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_load_steps_when_invalid_op PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_rename PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_add PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_delete PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_rename_conflict PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_delete_value PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_lift PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_unwrap PASSED [ 38%]
+tests/unit/dev_docs/features/migrate/test_steps.py::test_apply_step_when_lift_conflict PASSED [ 38%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_flatten_vars PASSED [ 39%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_environment PASSED [ 39%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_environment_when_traced PASSED [ 39%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_values PASSED [ 39%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_build_values_when_type_mismatch PASSED [ 39%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_compile_parts PASSED [ 39%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_compile_parts_when_syntax_error PASSED [ 39%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_compile_parts_when_condition_braced PASSED [ 39%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example PASSED [ 39%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_condition_false PASSED [ 39%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_hook PASSED [ 40%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_agent PASSED [ 40%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_lang_missing PASSED [ 40%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_undefined PASSED [ 40%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_syntax_error PASSED [ 40%]
+tests/unit/dev_docs/features/prompt_doc/test_render.py::test_render_example_when_runtime_error PASSED [ 40%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompt_set_render PASSED [ 40%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompt_set_render_when_lang_missing PASSED [ 40%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompts_dir PASSED [ 40%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_prompts_dir_when_env PASSED [ 40%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts PASSED [ 40%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_agent PASSED [ 41%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_schema_violation PASSED [ 41%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_many_violations PASSED [ 41%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_id_mismatch PASSED [ 41%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_syntax_error PASSED [ 41%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_undefined_variable PASSED [ 41%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_required_missing PASSED [ 41%]
+tests/unit/dev_docs/features/prompt_doc/test_runtime.py::test_load_prompts_when_bundled PASSED [ 41%]
+tests/unit/dev_docs/features/settings/test_query.py::test_config_path PASSED [ 41%]
+tests/unit/dev_docs/features/settings/test_query.py::test_config_path_when_unset PASSED [ 41%]
+tests/unit/dev_docs/features/settings/test_query.py::test_config_path_when_xdg_config_home_set PASSED [ 42%]
+tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir PASSED [ 42%]
+tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir_when_unset_or_relative[env0] PASSED [ 42%]
+tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir_when_unset_or_relative[env1] PASSED [ 42%]
+tests/unit/dev_docs/features/settings/test_query.py::test_xdg_base_dir_when_unset_or_relative[env2] PASSED [ 42%]
+tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path PASSED [ 42%]
+tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path_when_config_value PASSED [ 42%]
+tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path_when_xdg_state_home_set PASSED [ 42%]
+tests/unit/dev_docs/features/settings/test_query.py::test_state_dir_path_when_unset PASSED [ 42%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config PASSED [ 42%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_mdmark_version PASSED [ 42%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_state_dir_env_set PASSED [ 43%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_missing PASSED [ 43%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_yaml_broken PASSED [ 43%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_schema_invalid PASSED [ 43%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_version_file_invalid[missing] PASSED [ 43%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_version_file_invalid[not-tag] PASSED [ 43%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_leftover_sources PASSED [ 43%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config PASSED [ 43%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_newer_version PASSED [ 43%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_project_index_invalid PASSED [ 43%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_leftover_sources PASSED [ 44%]
+tests/unit/dev_docs/features/settings/test_query.py::test_listen_port PASSED [ 44%]
+tests/unit/dev_docs/features/settings/test_query.py::test_listen_port_when_unset PASSED [ 44%]
+tests/unit/dev_docs/features/settings/test_query.py::test_listen_port_when_invalid PASSED [ 44%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_timeouts[default] PASSED [ 44%]
+tests/unit/dev_docs/features/settings/test_query.py::test_load_terminal_config_when_timeouts[given] PASSED [ 44%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[read_sec-below] PASSED [ 44%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[write_sec-below] PASSED [ 44%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[fetch_sec-below] PASSED [ 44%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[command_sec-below] PASSED [ 44%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[wait_sec-below] PASSED [ 44%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[api_sec-below] PASSED [ 45%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[mdmark_sec-below] PASSED [ 45%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[read_sec-above] PASSED [ 45%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[write_sec-above] PASSED [ 45%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[fetch_sec-above] PASSED [ 45%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[command_sec-above] PASSED [ 45%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[wait_sec-above] PASSED [ 45%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[api_sec-above] PASSED [ 45%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[mdmark_sec-above] PASSED [ 45%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[read_sec-text] PASSED [ 45%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[write_sec-text] PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[fetch_sec-text] PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[command_sec-text] PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[wait_sec-text] PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[api_sec-text] PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[mdmark_sec-text] PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_out_of_range[unknown-key] PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_at_bounds[minimum] PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_timeouts_at_bounds[maximum] PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_query.py::test_validate_terminal_config_when_outer_shorter PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_get PASSED [ 46%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_put PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_pending_reload PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_rejected PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_unexpected_status PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_unreachable PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_version_conflict PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_route.py::test_build_settings_router_when_storage PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_defaults PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_outside_read_false PASSED [ 47%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_rejected PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_expected_version PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_version_conflict PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_service.py::test_save_sources_when_storage PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_types.py::test_resolve_timeouts PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_types.py::test_resolve_timeouts_when_inner_changed[document] PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_types.py::test_resolve_timeouts_when_inner_changed[write] PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_types.py::test_resolve_timeouts_when_outer_given PASSED [ 48%]
+tests/unit/dev_docs/features/settings/test_types.py::test_resolve_timeouts_when_update_changed PASSED [ 48%]
+tests/unit/dev_docs/features/view/test_columns.py::test_save PASSED      [ 48%]
+tests/unit/dev_docs/features/view/test_columns.py::test_get_when_not_list_value PASSED [ 48%]
+tests/unit/dev_docs/features/view/test_columns.py::test_get_when_not_iterable_value PASSED [ 49%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_with_config_defaults PASSED [ 49%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_with_config_defaults_when_not_target[other_kind] PASSED [ 49%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_with_config_defaults_when_not_target[converter] PASSED [ 49%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_with_config_defaults_when_not_target[no_row] PASSED [ 49%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_with_config_defaults_when_not_target[no_file] PASSED [ 49%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_with_config_defaults_when_not_target[no_document] PASSED [ 49%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_with_config_defaults_when_concurrent PASSED [ 49%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_with_config_defaults_when_file_missing PASSED [ 49%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_with_config_defaults_when_file_unusable PASSED [ 49%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_with_config_defaults_when_unreachable PASSED [ 50%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_with_config_defaults_when_server_error PASSED [ 50%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_list_config_files PASSED [ 50%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_list_config_files_when_path_invalid[parent] PASSED [ 50%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_list_config_files_when_path_invalid[parent_inside] PASSED [ 50%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_list_config_files_when_path_invalid[current] PASSED [ 50%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_list_config_files_when_path_invalid[absolute] PASSED [ 50%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_list_config_files_when_path_invalid[empty_segment] PASSED [ 50%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_list_config_files_when_path_invalid[not_path] PASSED [ 50%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_list_config_files_when_path_invalid[dotenv] PASSED [ 50%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_list_config_files_when_path_invalid[other_suffix] PASSED [ 51%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_list_config_files_when_path_invalid[no_file] PASSED [ 51%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_list_config_files_when_row_excluded PASSED [ 51%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_list_config_files_when_similar_to_secret PASSED [ 51%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_load_config_file[yaml_bom] PASSED [ 51%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_load_config_file[yml] PASSED [ 51%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_load_config_file[json] PASSED [ 51%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_load_config_file[toml] PASSED [ 51%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_load_config_file_when_not_mapping[empty] PASSED [ 51%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_load_config_file_when_not_mapping[yaml_list] PASSED [ 51%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_load_config_file_when_not_mapping[json_list] PASSED [ 51%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_load_config_file_when_syntax_error[yaml] PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_load_config_file_when_syntax_error[json] PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_load_config_file_when_syntax_error[toml] PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_load_config_file_when_position_unknown[not_utf8] PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_load_config_file_when_position_unknown[invalid_date] PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_load_config_file_when_position_unknown[control_character] PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_load_config_file_when_position_unknown[too_deep] PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default[int] PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default[float] PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default[small_float] PASSED [ 52%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default[large_float] PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default[true] PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default[false] PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default[none] PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default[empty_string] PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default[empty_list] PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default[empty_mapping] PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default[date] PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default[datetime] PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default[time] PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default[string] PASSED [ 53%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default_when_list[origins] PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default_when_list[origins[]] PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default_when_unavailable[missing] PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default_when_unavailable[child_of_string] PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default_when_unavailable[mapping] PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default_when_unavailable[list_of_mapping] PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default_when_unavailable[list_of_list] PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default_when_unavailable[recursive] PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_find_default_when_unavailable[bytes] PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_add_config_defaults PASSED [ 54%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_add_config_defaults_when_in_document PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_config_defaults.py::test_add_config_defaults_when_secret PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_deadline.py::test_fetch_deadline PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_deadline.py::test_fetch_deadline_when_expired PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_deadline.py::test_fetch_deadline_when_inner_expires_together PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_deadline.py::test_fetch_deadline_when_inner_expires_first PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_diff PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_convert_failed PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_yaml_unreadable PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_missing PASSED [ 55%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_not_git PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_aliases PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_decision PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_decision_name PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_not_in_nav PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_decision_ambiguous PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_body_path PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_embed PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_unreachable PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document.py::test_not_found_fields PASSED [ 56%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_requests_concurrent PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_total_timeout PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_list_reused PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_diff_list_reused PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_config_changed PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_list_not_cacheable PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_source_unknown PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_edit PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_edit_other_ref PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_config_defaults PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_config_defaults_unreachable PASSED [ 57%]
+tests/unit/dev_docs/features/view/test_document.py::test_collect_foreign_sources PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_document.py::test_collect_foreign_sources_when_none PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_document.py::test_collect_foreign_sources_when_failed PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_foreign_link_and_image PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_image_not_git PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_link_ref[resolved] PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_link_ref[unresolved] PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_converter_foreign_link PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_item_anchors PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_document.py::test_collect_foreign_sources_when_known PASSED [ 58%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_embedded_link PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_document.py::test_get_document_when_embedded_link_editable PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_get_when_used PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_put_when_limit_exceeded PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_fetch_when_shared PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_fetch_when_failed PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_fetch_when_waiter_cancelled PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit_when_unresolvable[expression] PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit_when_unresolvable[unknown-branch] PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_document_lists.py::test_resolve_commit_when_unresolvable[not-git] PASSED [ 59%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_record PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_markdown PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[not-write-api-kind] PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[sqlite] PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[metadata-only] PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_not_editable[not-markdown-body] PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_converter PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_build_document_edit_when_failure PASSED [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_dump_source PASSED  [ 60%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_keyed_array PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_sections PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_hidden PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_edit.py::test_collect_blocks_when_ranges_missing PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_markdown PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[not-markdown-body] PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[metadata-only] PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_editable[not-write-api-kind] PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_edit.py::test_body_item_paths_when_not_rendered PASSED [ 61%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_foreign_link_and_image PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_embedded_link PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_yaml_invalid PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_position_unknown PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_config_defaults PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_converter PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_markdown PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_missing PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_edit.py::test_preview_document_when_total_timeout PASSED [ 62%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_commit PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_short_commit PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_hex_branch PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_branch PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_not_git PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_dot_segment[parent] PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_dot_segment[current] PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_dot_segment[empty] PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_files.py::test_get_file_when_total_timeout PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav PASSED     [ 63%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_no_nav PASSED [ 63%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_metadata_filter PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_metadata_column_renamed PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_folder PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_folder_depth PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_invalid_folder_depth[zero] PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_invalid_folder_depth[negative] PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_invalid_folder_depth[bool] PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_invalid_folder_depth[string] PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_invalid_folder_depth[float] PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_common_keys PASSED [ 64%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_main_tag_path PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_all_tags PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_tag_prefix PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_group_by_yaml_kind PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_nav.py::test_folder_items PASSED  [ 65%]
+tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_multiple_globs PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_records PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_record_without_body PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_records_of_multiple_rows PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_nav.py::test_folder_items_when_depth PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_nav.py::test_mark_nav_changes PASSED [ 65%]
+tests/unit/dev_docs/features/view/test_nav.py::test_mark_nav_changes_when_deleted PASSED [ 66%]
+tests/unit/dev_docs/features/view/test_nav.py::test_mark_nav_changes_when_group_missing PASSED [ 66%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_filter PASSED [ 66%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_records_filter PASSED [ 66%]
+tests/unit/dev_docs/features/view/test_nav.py::test_build_nav_when_excluded PASSED [ 66%]
+tests/unit/dev_docs/features/view/test_nav.py::test_row_title PASSED     [ 66%]
+tests/unit/dev_docs/features/view/test_nav.py::test_row_title_when_no_title PASSED [ 66%]
+tests/unit/dev_docs/features/view/test_paths.py::test_page_path PASSED   [ 66%]
+tests/unit/dev_docs/features/view/test_paths.py::test_find_page PASSED   [ 66%]
+tests/unit/dev_docs/features/view/test_paths.py::test_find_page_when_body_path PASSED [ 66%]
+tests/unit/dev_docs/features/view/test_paths.py::test_find_page_when_missing PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_document PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_document_missing PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_search PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_query_too_long PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_refs PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_columns PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_cross_origin PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_project_index_unreachable PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_preview PASSED [ 67%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_preview_not_yaml PASSED [ 68%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_file PASSED [ 68%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_file_missing PASSED [ 68%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_file_source_missing[source] PASSED [ 68%]
+tests/unit/dev_docs/features/view/test_route.py::test_build_view_router_when_file_source_missing[ref] PASSED [ 68%]
+tests/unit/dev_docs/features/view/test_search.py::test_screen_search PASSED [ 68%]
+tests/unit/dev_docs/features/view/test_search.py::test_screen_search_when_unreachable PASSED [ 68%]
+tests/unit/dev_docs/features/view/test_search.py::test_screen_search_when_excluded PASSED [ 68%]
+tests/unit/dev_docs/features/view/test_search.py::test_screen_search_when_match_count PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_refused[cause] PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_refused[exception_group] PASSED [ 68%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_refused[context] PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_transport_failed[empty_message] PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_transport_failed[disconnected] PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_transport_failed[name_resolution] PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_transport_failed[empty_message_while_refused] PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_transport_failed[disconnected_while_refused] PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_transport_failed[name_resolution_while_refused] PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_timeout PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_total_timeout PASSED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_source_loading FAILED [ 69%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_outcome_unknown[put_read_error] FAILED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_outcome_unknown[put_write_error] FAILED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_outcome_unknown[put_read_timeout] FAILED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_outcome_unknown[put_connect_error] FAILED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_outcome_unknown[get_read_error] FAILED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_outcome_unknown[get_write_error] FAILED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_outcome_unknown[get_read_timeout] FAILED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_outcome_unknown[get_connect_error] FAILED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[source] PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[not_served] PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[ref] PASSED [ 70%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found[doc] PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found_other_problem[http_error] PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_not_found_other_problem[unknown_type] PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_unexpected_status PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_sources PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view_when_not_git PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_view_when_source_unknown PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_source_config PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_build_source_view_when_not_git PASSED [ 71%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_problem_errors[declared] PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_problem_errors[null] PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_problem_errors[not_declared] PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_problem_errors[no_body] PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_documents PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_fetch_document_list PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_fetch_document_list_when_contract_violated PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_documents_when_records PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_failure PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_record PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_content PASSED [ 72%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_document_when_yaml_unreadable PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_decisions PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_decision_when_ambiguous PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_search PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_refs_when_not_git PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_settings_sources PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_rejected PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_expected_version PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_conflict PASSED [ 73%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_refetch_failed[source_loading] FAILED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_refetch_failed[failed] FAILED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_source_loading FAILED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources PASSED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources_when_conflict PASSED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_save_settings_sources_when_invalid PASSED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_list_sources_when_loading PASSED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents PASSED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_timed_out PASSED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_transport_failed[refused] FAILED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_transport_failed[empty_message] FAILED [ 74%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_transport_failed[empty_message_dry_run] FAILED [ 75%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_source_loading FAILED [ 75%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_conflict PASSED [ 75%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_response_invalid PASSED [ 75%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_problem_unparsable PASSED [ 75%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_problem_invalid PASSED [ 75%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_problem_unknown_type PASSED [ 75%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_item_versions PASSED [ 75%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_item_versions_when_missing PASSED [ 75%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_search_when_excluded PASSED [ 75%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_search_when_match_count PASSED [ 76%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_file PASSED [ 76%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_file_when_too_large PASSED [ 76%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_file_when_route_missing[http_error] PASSED [ 76%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_file_when_route_missing[plain_json] PASSED [ 76%]
+tests/unit/dev_docs/integrations/project_index/test_client.py::test_file_when_not_found PASSED [ 76%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document PASSED [ 76%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_when_value_null PASSED [ 76%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_when_common_keys_null PASSED [ 76%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_list_when_records PASSED [ 76%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_parse_document_when_excluded PASSED [ 76%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_indexed_document_name PASSED [ 77%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_indexed_document_name_when_no_name[missing] PASSED [ 77%]
+tests/unit/dev_docs/integrations/project_index/test_types.py::test_indexed_document_name_when_no_name[empty] PASSED [ 77%]
+tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp PASSED [ 77%]
+tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_status PASSED [ 77%]
+tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_restart_in_progress PASSED [ 77%]
+tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_descriptions PASSED [ 77%]
+tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_subscribed PASSED [ 77%]
+tests/unit/dev_docs/server/mcp/test_admin.py::test_build_admin_mcp_when_update PASSED [ 77%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_to_tool_result PASSED [ 77%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_to_tool_result_when_json PASSED [ 78%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_tool_error PASSED    [ 78%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_tool_error_when_validation PASSED [ 78%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_tool_prompt_id PASSED [ 78%]
+tests/unit/dev_docs/server/mcp/test_result.py::test_mcp_prompt_ids PASSED [ 78%]
+tests/unit/dev_docs/server/test_app.py::test_build_app PASSED            [ 78%]
+tests/unit/dev_docs/server/test_app.py::test_build_app_when_openapi PASSED [ 78%]
+tests/unit/dev_docs/server/test_app.py::test_build_app_when_screen PASSED [ 78%]
+tests/unit/dev_docs/server/test_app.py::test_build_app_when_mcp_without_slash PASSED [ 78%]
+tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware PASSED [ 78%]
+tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[with_slash] PASSED [ 78%]
+tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[prefix] PASSED [ 79%]
+tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[removed] PASSED [ 79%]
+tests/unit/dev_docs/server/test_app.py::test_slashless_mcp_path_middleware_when_other_path[lifespan] PASSED [ 79%]
+tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware PASSED  [ 79%]
+tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware_when_other_path[/_admin/mcp/] PASSED [ 79%]
+tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware_when_other_path[/] PASSED [ 79%]
+tests/unit/dev_docs/server/test_app.py::test_api_gzip_middleware_when_other_path[/_apix] PASSED [ 79%]
+tests/unit/dev_docs/server/test_app.py::test_build_app_when_gzip PASSED  [ 79%]
+tests/unit/dev_docs/server/test_app.py::test_route_operation_id PASSED   [ 79%]
+tests/unit/dev_docs/server/test_app.py::test_route_operation_id_when_no_tag PASSED [ 79%]
+tests/unit/dev_docs/server/test_lifespan.py::test_build_lifespan PASSED  [ 80%]
+tests/unit/dev_docs/server/test_origin.py::test_require_same_origin PASSED [ 80%]
+tests/unit/dev_docs/server/test_origin.py::test_require_same_origin_when_fetch_site PASSED [ 80%]
+tests/unit/dev_docs/server/test_origin.py::test_require_same_origin_when_cross_origin PASSED [ 80%]
+tests/unit/dev_docs/server/test_origin.py::test_require_same_origin_when_unknown PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_mdmark_version PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_asset PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_asset_missing PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded[/_api/none] PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded[/mcp/none] PASSED [ 80%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded[/_admin/none] PASSED [ 81%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_not_get[post-admin] PASSED [ 81%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_not_get[put-api] PASSED [ 81%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_not_get[delete-admin] PASSED [ 81%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_excluded_wrong_method PASSED [ 81%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_not_get PASSED [ 81%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_build_missing PASSED [ 81%]
+tests/unit/dev_docs/server/test_screen.py::test_build_screen_router_when_timeouts PASSED [ 81%]
+tests/unit/dev_docs/shared/test_errors.py::test_dev_docs_error_details PASSED [ 81%]
+tests/unit/dev_docs/shared/test_errors.py::test_dev_docs_error_details_when_no_extra PASSED [ 81%]
+tests/unit/dev_docs/shared/test_errors.py::test_project_index_unreachable_error PASSED [ 82%]
+tests/unit/dev_docs/shared/test_errors.py::test_project_index_unreachable_error_when_unsupported PASSED [ 82%]
+tests/unit/dev_docs/shared/test_errors.py::test_project_index_unreachable_error_when_loading FAILED [ 82%]
+tests/unit/dev_docs/shared/test_errors.py::test_file_too_large_error PASSED [ 82%]
+tests/unit/dev_docs/shared/test_errors.py::test_timeout_reason[integer] PASSED [ 82%]
+tests/unit/dev_docs/shared/test_errors.py::test_timeout_reason[decimal] PASSED [ 82%]
+tests/unit/dev_docs/shared/test_errors.py::test_timeout_setting_guide PASSED [ 82%]
+tests/unit/dev_docs/shared/test_files.py::test_replace_file PASSED       [ 82%]
+tests/unit/dev_docs/shared/test_files.py::test_replace_file_when_new_folder PASSED [ 82%]
+tests/unit/dev_docs/shared/test_files.py::test_replace_file_when_replace_fails PASSED [ 82%]
+tests/unit/dev_docs/shared/test_hashing.py::test_content_hash PASSED     [ 82%]
+tests/unit/dev_docs/shared/test_hashing.py::test_value_hash PASSED       [ 83%]
+tests/unit/dev_docs/shared/test_mdmark_version.py::test_read_mdmark_version PASSED [ 83%]
+tests/unit/dev_docs/shared/test_mdmark_version.py::test_read_mdmark_version_when_default PASSED [ 83%]
+tests/unit/dev_docs/shared/test_mdmark_version.py::test_read_mdmark_version_when_missing PASSED [ 83%]
+tests/unit/dev_docs/shared/test_mdmark_version.py::test_read_mdmark_version_when_invalid[empty] PASSED [ 83%]
+tests/unit/dev_docs/shared/test_mdmark_version.py::test_read_mdmark_version_when_invalid[branch] PASSED [ 83%]
+tests/unit/dev_docs/shared/test_mdmark_version.py::test_read_mdmark_version_when_invalid[without-v] PASSED [ 83%]
+tests/unit/dev_docs/shared/test_mdmark_version.py::test_read_mdmark_version_when_invalid[pre-release] PASSED [ 83%]
+tests/unit/dev_docs/shared/test_mdmark_version.py::test_read_mdmark_version_when_invalid[second-line] PASSED [ 83%]
+tests/unit/dev_docs/shared/test_paths.py::test_normalize_path PASSED     [ 83%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_as_mapping PASSED   [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_as_mapping_when_not_mapping PASSED [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_as_sequence PASSED  [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_as_sequence_when_str PASSED [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_text_of PASSED      [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_missing[missing] PASSED [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_missing[none] PASSED [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_missing[empty] PASSED [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_missing[default_omitted] PASSED [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_falsy_value[zero] PASSED [ 84%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_text_of_when_falsy_value[false] PASSED [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_sequence_of PASSED  [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_sequence_of_when_not_sequence[none] PASSED [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_sequence_of_when_not_sequence[str] PASSED [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_sequence_of_when_not_sequence[dict] PASSED [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_mappings_of PASSED  [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_mappings_of_when_not_sequence PASSED [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_mapping_of PASSED   [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_mapping_of_when_not_mapping[none] PASSED [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_mapping_of_when_not_mapping[list] PASSED [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_object_items PASSED [ 85%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_object_items_when_not_list PASSED [ 86%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_object_entries PASSED [ 86%]
+tests/unit/dev_docs/shared/test_plain_value.py::test_object_entries_when_not_dict PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_format_path PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_format_path_when_index_first PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_format_path_when_empty PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_many PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_registry PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_required PASSED [ 86%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_additional_properties PASSED [ 87%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_type PASSED [ 87%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_enum PASSED [ 87%]
+tests/unit/dev_docs/shared/test_schema_check.py::test_schema_violations_when_other PASSED [ 87%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml PASSED        [ 87%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml_when_syntax_error PASSED [ 87%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml_when_duplicate_key PASSED [ 87%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml_when_position_unknown[control_character] PASSED [ 87%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_yaml_when_position_unknown[invalid_date] PASSED [ 87%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_roundtrip PASSED   [ 87%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_roundtrip_when_quotes PASSED [ 87%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_load_roundtrip_when_not_mapping PASSED [ 88%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_dump_roundtrip PASSED   [ 88%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_dump_yaml PASSED        [ 88%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_roundtrip_entries PASSED [ 88%]
+tests/unit/dev_docs/shared/test_yaml_io.py::test_rename_roundtrip_key PASSED [ 88%]
+tests/unit/dev_docs/test_main.py::test_build_parser PASSED               [ 88%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_serve PASSED    [ 88%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_migrate PASSED  [ 88%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_plan_and_record PASSED [ 88%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_removed_command[files] PASSED [ 88%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_removed_command[prompt-doc] PASSED [ 89%]
+tests/unit/dev_docs/test_main.py::test_build_parser_when_removed_command[migrate-source] PASSED [ 89%]
+tests/unit/dev_docs/test_main.py::test_main_when_version PASSED          [ 89%]
+tests/unit/dev_docs/test_main.py::test_main_when_help PASSED             [ 89%]
+tests/unit/dev_docs/test_main.py::test_main_when_no_command PASSED       [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_serve PASSED                 [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_config_invalid PASSED [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_port_in_use PASSED [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_startup_fails PASSED [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_prompt_invalid PASSED [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_restart PASSED    [ 89%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_timeouts PASSED   [ 90%]
+tests/unit/dev_docs/test_serve.py::test_run_serve_when_leftover_sources PASSED [ 90%]
+tests/unit/dev_docs/test_serve.py::test_check_port PASSED                [ 90%]
+tests/unit/dev_docs/test_serve.py::test_check_port_when_time_wait PASSED [ 90%]
+tests/unit/dev_docs/test_serve.py::test_check_port_when_in_use PASSED    [ 90%]
+tests/unit/dev_docs/test_serve.py::test_find_port_owner PASSED           [ 90%]
+tests/unit/dev_docs/test_serve.py::test_find_port_owner_when_bind_is_hostname PASSED [ 90%]
+tests/unit/dev_docs/test_serve.py::test_find_port_owner_when_not_listening PASSED [ 90%]
+tests/unit/dev_docs/test_serve.py::test_find_port_owner_when_proc_missing PASSED [ 90%]
+tests/unit/dev_docs/test_serve.py::test_build_handlers PASSED            [ 90%]
+tests/unit/dev_docs/test_serve.py::test_build_handlers_when_timeouts PASSED [ 91%]
+tests/unit/dev_docs/test_serve.py::test_build_handlers_when_prompt_invalid PASSED [ 91%]
+tests/unit/dev_docs/test_serve.py::test_announce_sources PASSED          [ 91%]
+tests/unit/dev_docs/test_serve.py::test_announce_sources_when_unreachable PASSED [ 91%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_plan PASSED     [ 91%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate PASSED               [ 91%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_current PASSED  [ 91%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_record PASSED   [ 91%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_destructive PASSED [ 91%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_newer PASSED    [ 91%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_config_invalid PASSED [ 91%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_sources_moved PASSED [ 92%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_project_index_unreachable PASSED [ 92%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_timeouts[number] PASSED [ 92%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_timeouts[text] PASSED [ 92%]
+tests/unit/dev_docs/test_serve.py::test_run_migrate_when_no_export PASSED [ 92%]
+tests/unit/dev_docs/test_serve.py::test_announce_sources_when_loading PASSED [ 92%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_listening PASSED [ 92%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_cleared PASSED [ 92%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_down PASSED [ 92%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_config_missing PASSED [ 92%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_input_unparsable PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_is_listening PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_is_listening_when_closed PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_xdg_config_home_set PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_unset_or_relative[env0] PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_unset_or_relative[env1] PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_config_path_when_unset_or_relative[env2] PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_read_clone PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_read_clone_when_missing PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_server PASSED [ 93%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_server_when_no_venv PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_unit_exists PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_unit_start_fails PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_unit_check_times_out PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_name PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_name_when_empty PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_exists PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_exists_when_no_systemctl PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_unit_exists_when_timeout PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_unit PASSED [ 94%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_start_unit_when_failed PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_timeout_env_invalid[listening] PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_main_when_timeout_env_invalid[unit] PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_timeout_sec[minimum] PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_timeout_sec[decimal] PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_timeout_sec[maximum] PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_timeout_sec_when_unset[env0] PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_timeout_sec_when_unset[env1] PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_timeout_sec_when_invalid[9.9] PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_timeout_sec_when_invalid[30.1] PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_timeout_sec_when_invalid[abc] PASSED [ 95%]
+tests/unit/plugins/dev_docs/hooks/test_session_start.py::test_timeout_sec_when_invalid[nan] PASSED [ 96%]
+tests/unit/scripts/test_guide_markdown.py::test_main PASSED              [ 96%]
+tests/unit/scripts/test_guide_markdown.py::test_main_when_invalid_yaml PASSED [ 96%]
+tests/unit/scripts/test_guide_markdown.py::test_main_when_not_mapping PASSED [ 96%]
+tests/unit/scripts/test_guide_markdown.py::test_main_when_unexpected PASSED [ 96%]
+tests/unit/scripts/test_guide_markdown.py::test_render_guide PASSED      [ 96%]
+tests/unit/scripts/test_guide_markdown.py::test_render_guide_when_optional_missing[missing] PASSED [ 96%]
+tests/unit/scripts/test_guide_markdown.py::test_render_guide_when_optional_missing[empty] PASSED [ 96%]
+tests/unit/scripts/test_guide_markdown.py::test_render_guide_when_related_without_when PASSED [ 96%]
+tests/unit/scripts/test_guide_markdown.py::test_render_guide_when_metadata PASSED [ 96%]
+tests/unit/scripts/test_guide_markdown.py::test_render_guide_when_required_missing[name] PASSED [ 97%]
+tests/unit/scripts/test_guide_markdown.py::test_render_guide_when_required_missing[lead] PASSED [ 97%]
+tests/unit/scripts/test_guide_markdown.py::test_render_guide_when_required_missing[mechanism] PASSED [ 97%]
+tests/unit/scripts/test_guide_markdown.py::test_render_guide_when_required_missing[diagram] PASSED [ 97%]
+tests/unit/scripts/test_guide_markdown.py::test_render_guide_when_required_missing[steps] PASSED [ 97%]
+tests/unit/scripts/test_guide_markdown.py::test_render_guide_when_required_missing[steps_empty] PASSED [ 97%]
+tests/unit/scripts/test_guide_markdown.py::test_render_steps PASSED      [ 97%]
+tests/unit/scripts/test_guide_markdown.py::test_render_steps_when_ten PASSED [ 97%]
+tests/unit/scripts/test_guide_markdown.py::test_render_steps_when_body_missing PASSED [ 97%]
+tests/unit/scripts/test_guide_markdown.py::test_render_table PASSED      [ 97%]
+tests/unit/scripts/test_guide_markdown.py::test_render_table_when_escaped PASSED [ 97%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_no_record PASSED [ 98%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_runtime_changed PASSED [ 98%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_runtime_unchanged PASSED [ 98%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_mdmark_version_changed PASSED [ 98%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_record_unknown PASSED [ 98%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_sync_failed PASSED [ 98%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_restart_failed PASSED [ 98%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_sync_timed_out PASSED [ 98%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_sync_timeout_invalid[9] PASSED [ 98%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_sync_timeout_invalid[3601] PASSED [ 98%]
+tests/unit/scripts/test_restart_resident.py::test_main_when_sync_timeout_invalid[abc] PASSED [ 99%]
+tests/unit/scripts/test_server_wait.py::test_listening PASSED            [ 99%]
+tests/unit/scripts/test_server_wait.py::test_listening_when_timed_out[default] PASSED [ 99%]
+tests/unit/scripts/test_server_wait.py::test_listening_when_timed_out[argument] PASSED [ 99%]
+tests/unit/scripts/test_server_wait.py::test_listening_when_timed_out[environment] PASSED [ 99%]
+tests/unit/scripts/test_server_wait.py::test_listening_when_limit_invalid[argument-9] PASSED [ 99%]
+tests/unit/scripts/test_server_wait.py::test_listening_when_limit_invalid[argument-3601] PASSED [ 99%]
+tests/unit/scripts/test_server_wait.py::test_listening_when_limit_invalid[argument-abc] PASSED [ 99%]
+tests/unit/scripts/test_server_wait.py::test_listening_when_limit_invalid[environment-9] PASSED [ 99%]
+tests/unit/scripts/test_server_wait.py::test_listening_when_limit_invalid[environment-3601] PASSED [ 99%]
+tests/unit/scripts/test_server_wait.py::test_listening_when_limit_invalid[environment-abc] PASSED [100%]
+
+==================================== ERRORS ====================================
+____ ERROR collecting tests/unit/dev_docs/features/metadata/test_commits.py ____
+tests/unit/dev_docs/features/metadata/test_commits.py:434: in <module>
+    ProjectIndexUnreachableError(
+<string>:8: in __init__
+    ???
+src/dev_docs/shared/errors.py:182: in __post_init__
+    f"project-index（{self.address}）{_UNREACHABLE_MESSAGES[self.kind]}{self.reason}"
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'loading'
+____ ERROR collecting tests/unit/dev_docs/features/migrate/test_service.py _____
+tests/unit/dev_docs/features/migrate/test_service.py:282: in <module>
+    DISCONNECTED = ProjectIndexUnreachableError(
+E   TypeError: ProjectIndexUnreachableError.__init__() got an unexpected keyword argument 'outcome_unknown'
+______ ERROR collecting tests/unit/dev_docs/server/test_error_handlers.py ______
+tests/unit/dev_docs/server/test_error_handlers.py:269: in <module>
+    ProjectIndexUnreachableError(
+E   TypeError: ProjectIndexUnreachableError.__init__() got an unexpected keyword argument 'outcome_unknown'
+=================================== FAILURES ===================================
+_______________________ test_request_when_source_loading _______________________
+
+    def test_request_when_source_loading() -> None:
+        """配信元を読み込み中（異常系）。"""
+        # 準備
+        client = _client(_loading)
+        # 実行
+        with pytest.raises(ProjectIndexUnreachableError) as caught:
+>           asyncio.run(client.request("GET", "/sources/sample/docs"))
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:235: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <dev_docs.integrations.project_index.client.ProjectIndexClient object at 0x7c4e1bc1b770>
+method = 'GET', path = '/sources/sample/docs', params = None, body = None
+unsupported_on_route_not_found = False
+
+    async def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: Mapping[str, str | int | None] | None = None,
+        body: PlainValue = None,
+        unsupported_on_route_not_found: bool = False,
+    ) -> httpx.Response:
+        """project-index へ 1 回要求し、つながらない・打ち切った・断られたことを例外に変える。
+    
+        `unsupported_on_route_not_found` が真なら、経路の無い要求への 404（`HttpError` か
+        problem+json でない本文）を、経路を持たない古い project-index として扱う。
+        project-index に後から入った経路の呼び出しが指定する。
+        """
+        query = {key: value for key, value in (params or {}).items() if value is not None}
+        try:
+            async with asyncio.timeout(self.timeout):
+                response = await self._client.request(method, path, params=query, json=body)
+                await response.aread()
+        except (TimeoutError, httpx.TimeoutException) as error:
+            raise self._unreachable(
+                timeout_reason(self.timeout, READ_TIMEOUT_KEY), kind="timeout"
+            ) from error
+        except httpx.TransportError as error:
+            raise self._unreachable(_transport_reason(error)) from error
+        status = response.status_code
+        if SUCCESS_MIN <= status <= SUCCESS_MAX or status == HTTP_CONFLICT:
+            return response
+        problem = _problem(response)
+        media_type = response.headers.get("content-type", "").split(";")[0].strip()
+        # 経路の無い要求への 404: project-index が返却する HttpError か、problem+json でない本文
+        route_missing = isinstance(problem, models.HttpErrorProblem) or media_type != PROBLEM_JSON
+        if status == HTTP_NOT_FOUND and unsupported_on_route_not_found and route_missing:
+            raise self._unreachable(f"{method} {path}", kind="unsupported")
+        # 本文を参照できない・キーを宣言しない・null のときは、文字列を空・`errors[]` を空として扱う
+        detail = (problem.detail if problem is not None else None) or ""
+        errors = problem_errors(problem)
+        if status == HTTP_NOT_FOUND:
+            # 404 は例外ごとのモデルで分ける
+            match problem:
+                case models.UnknownSourceErrorProblem():
+                    value = problem.value or ""
+                    raise UnknownSourceError(
+                        message=detail or f"配信元がありません: {value}", source_id=value
+                    )
+                case models.SourceNotServedErrorProblem():
+                    value = problem.value or ""
+                    raise SourceNotServedError(
+                        message=detail or f"{value} は配信していません",
+                        violations=_violations(errors),
+                        disabled=problem.disabled,
+                    )
+                case models.RefNotFoundErrorProblem():
+                    raise RefNotFoundError(
+                        message=detail or f"ref を解決できません: {problem.value}",
+                        argument=problem.argument or "ref",
+                        value=problem.value,
+                    )
+                case (
+                    models.DocumentNotFoundErrorProblem()
+                    | models.DecisionNotFoundErrorProblem()
+                    | models.SourceFileNotFoundErrorProblem()
+                ):
+                    value = problem.value or ""
+                case _:
+                    value = ""
+            raise DocumentNotFoundError(
+                message=detail or f"文書がありません: {value}", missing=[value]
+            )
+        if status == HTTP_BAD_REQUEST:
+            raise InvalidArgumentError(message=detail, violations=_violations(errors))
+        if status == HTTP_UNPROCESSABLE and isinstance(problem, models.FileTooLargeErrorProblem):
+            raise FileTooLargeError(
+                message=detail, limit_bytes=problem.limit_bytes, size_bytes=problem.size_bytes
+            )
+        if status == HTTP_UNPROCESSABLE:
+            raise ProjectIndexRejectedError(
+                message=detail or "project-index が要求を受け付けませんでした",
+                violations=_violations(errors),
+            )
+        summary = response.text[:SUMMARY_CHARS]
+>       raise ProjectIndexResponseError(
+            message=f"project-index が {status} を返却しました: {summary}",
+            status_code=status,
+            summary=summary,
+            address=self.address,
+            reason=detail or summary,
+        )
+E       dev_docs.shared.errors.ProjectIndexResponseError: project-index が 503 を返却しました: {"type":"urn:project-index:error:SourceLoadingError","title":"SourceLoadingError","status":503,"detail":"配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）"}
+
+src/dev_docs/integrations/project_index/client.py:305: ProjectIndexResponseError
+______________ test_request_when_outcome_unknown[put_read_error] _______________
+
+method = 'PUT', error = ReadError(''), expected = True
+
+    @pytest.mark.parametrize(
+        ("method", "error", "expected"),
+        [
+            pytest.param("PUT", httpx.ReadError(""), True, id="put_read_error"),
+            pytest.param("PUT", httpx.WriteError(""), True, id="put_write_error"),
+            pytest.param("PUT", httpx.ReadTimeout("timeout"), True, id="put_read_timeout"),
+            pytest.param("PUT", httpx.ConnectError("refused"), False, id="put_connect_error"),
+            pytest.param("GET", httpx.ReadError(""), False, id="get_read_error"),
+            pytest.param("GET", httpx.WriteError(""), False, id="get_write_error"),
+            pytest.param("GET", httpx.ReadTimeout("timeout"), False, id="get_read_timeout"),
+            pytest.param("GET", httpx.ConnectError("refused"), False, id="get_connect_error"),
+        ],
+    )
+    def test_request_when_outcome_unknown(method: str, error: Exception, *, expected: bool) -> None:
+        """書き込みの結果が分からない失敗（異常系）。"""
+        # 準備
+        client = _client(_raising(error))
+        # 実行
+        with pytest.raises(ProjectIndexUnreachableError) as caught:
+            asyncio.run(client.request(method, "/settings/sources"))
+        # 検証
+>       assert caught.value.outcome_unknown is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'ProjectIndexUnreachableError' object has no attribute 'outcome_unknown'
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:264: AttributeError
+______________ test_request_when_outcome_unknown[put_write_error] ______________
+
+method = 'PUT', error = WriteError(''), expected = True
+
+    @pytest.mark.parametrize(
+        ("method", "error", "expected"),
+        [
+            pytest.param("PUT", httpx.ReadError(""), True, id="put_read_error"),
+            pytest.param("PUT", httpx.WriteError(""), True, id="put_write_error"),
+            pytest.param("PUT", httpx.ReadTimeout("timeout"), True, id="put_read_timeout"),
+            pytest.param("PUT", httpx.ConnectError("refused"), False, id="put_connect_error"),
+            pytest.param("GET", httpx.ReadError(""), False, id="get_read_error"),
+            pytest.param("GET", httpx.WriteError(""), False, id="get_write_error"),
+            pytest.param("GET", httpx.ReadTimeout("timeout"), False, id="get_read_timeout"),
+            pytest.param("GET", httpx.ConnectError("refused"), False, id="get_connect_error"),
+        ],
+    )
+    def test_request_when_outcome_unknown(method: str, error: Exception, *, expected: bool) -> None:
+        """書き込みの結果が分からない失敗（異常系）。"""
+        # 準備
+        client = _client(_raising(error))
+        # 実行
+        with pytest.raises(ProjectIndexUnreachableError) as caught:
+            asyncio.run(client.request(method, "/settings/sources"))
+        # 検証
+>       assert caught.value.outcome_unknown is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'ProjectIndexUnreachableError' object has no attribute 'outcome_unknown'
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:264: AttributeError
+_____________ test_request_when_outcome_unknown[put_read_timeout] ______________
+
+method = 'PUT', error = ReadTimeout('timeout'), expected = True
+
+    @pytest.mark.parametrize(
+        ("method", "error", "expected"),
+        [
+            pytest.param("PUT", httpx.ReadError(""), True, id="put_read_error"),
+            pytest.param("PUT", httpx.WriteError(""), True, id="put_write_error"),
+            pytest.param("PUT", httpx.ReadTimeout("timeout"), True, id="put_read_timeout"),
+            pytest.param("PUT", httpx.ConnectError("refused"), False, id="put_connect_error"),
+            pytest.param("GET", httpx.ReadError(""), False, id="get_read_error"),
+            pytest.param("GET", httpx.WriteError(""), False, id="get_write_error"),
+            pytest.param("GET", httpx.ReadTimeout("timeout"), False, id="get_read_timeout"),
+            pytest.param("GET", httpx.ConnectError("refused"), False, id="get_connect_error"),
+        ],
+    )
+    def test_request_when_outcome_unknown(method: str, error: Exception, *, expected: bool) -> None:
+        """書き込みの結果が分からない失敗（異常系）。"""
+        # 準備
+        client = _client(_raising(error))
+        # 実行
+        with pytest.raises(ProjectIndexUnreachableError) as caught:
+            asyncio.run(client.request(method, "/settings/sources"))
+        # 検証
+>       assert caught.value.outcome_unknown is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'ProjectIndexUnreachableError' object has no attribute 'outcome_unknown'
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:264: AttributeError
+_____________ test_request_when_outcome_unknown[put_connect_error] _____________
+
+method = 'PUT', error = ConnectError('refused'), expected = False
+
+    @pytest.mark.parametrize(
+        ("method", "error", "expected"),
+        [
+            pytest.param("PUT", httpx.ReadError(""), True, id="put_read_error"),
+            pytest.param("PUT", httpx.WriteError(""), True, id="put_write_error"),
+            pytest.param("PUT", httpx.ReadTimeout("timeout"), True, id="put_read_timeout"),
+            pytest.param("PUT", httpx.ConnectError("refused"), False, id="put_connect_error"),
+            pytest.param("GET", httpx.ReadError(""), False, id="get_read_error"),
+            pytest.param("GET", httpx.WriteError(""), False, id="get_write_error"),
+            pytest.param("GET", httpx.ReadTimeout("timeout"), False, id="get_read_timeout"),
+            pytest.param("GET", httpx.ConnectError("refused"), False, id="get_connect_error"),
+        ],
+    )
+    def test_request_when_outcome_unknown(method: str, error: Exception, *, expected: bool) -> None:
+        """書き込みの結果が分からない失敗（異常系）。"""
+        # 準備
+        client = _client(_raising(error))
+        # 実行
+        with pytest.raises(ProjectIndexUnreachableError) as caught:
+            asyncio.run(client.request(method, "/settings/sources"))
+        # 検証
+>       assert caught.value.outcome_unknown is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'ProjectIndexUnreachableError' object has no attribute 'outcome_unknown'
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:264: AttributeError
+______________ test_request_when_outcome_unknown[get_read_error] _______________
+
+method = 'GET', error = ReadError(''), expected = False
+
+    @pytest.mark.parametrize(
+        ("method", "error", "expected"),
+        [
+            pytest.param("PUT", httpx.ReadError(""), True, id="put_read_error"),
+            pytest.param("PUT", httpx.WriteError(""), True, id="put_write_error"),
+            pytest.param("PUT", httpx.ReadTimeout("timeout"), True, id="put_read_timeout"),
+            pytest.param("PUT", httpx.ConnectError("refused"), False, id="put_connect_error"),
+            pytest.param("GET", httpx.ReadError(""), False, id="get_read_error"),
+            pytest.param("GET", httpx.WriteError(""), False, id="get_write_error"),
+            pytest.param("GET", httpx.ReadTimeout("timeout"), False, id="get_read_timeout"),
+            pytest.param("GET", httpx.ConnectError("refused"), False, id="get_connect_error"),
+        ],
+    )
+    def test_request_when_outcome_unknown(method: str, error: Exception, *, expected: bool) -> None:
+        """書き込みの結果が分からない失敗（異常系）。"""
+        # 準備
+        client = _client(_raising(error))
+        # 実行
+        with pytest.raises(ProjectIndexUnreachableError) as caught:
+            asyncio.run(client.request(method, "/settings/sources"))
+        # 検証
+>       assert caught.value.outcome_unknown is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'ProjectIndexUnreachableError' object has no attribute 'outcome_unknown'
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:264: AttributeError
+______________ test_request_when_outcome_unknown[get_write_error] ______________
+
+method = 'GET', error = WriteError(''), expected = False
+
+    @pytest.mark.parametrize(
+        ("method", "error", "expected"),
+        [
+            pytest.param("PUT", httpx.ReadError(""), True, id="put_read_error"),
+            pytest.param("PUT", httpx.WriteError(""), True, id="put_write_error"),
+            pytest.param("PUT", httpx.ReadTimeout("timeout"), True, id="put_read_timeout"),
+            pytest.param("PUT", httpx.ConnectError("refused"), False, id="put_connect_error"),
+            pytest.param("GET", httpx.ReadError(""), False, id="get_read_error"),
+            pytest.param("GET", httpx.WriteError(""), False, id="get_write_error"),
+            pytest.param("GET", httpx.ReadTimeout("timeout"), False, id="get_read_timeout"),
+            pytest.param("GET", httpx.ConnectError("refused"), False, id="get_connect_error"),
+        ],
+    )
+    def test_request_when_outcome_unknown(method: str, error: Exception, *, expected: bool) -> None:
+        """書き込みの結果が分からない失敗（異常系）。"""
+        # 準備
+        client = _client(_raising(error))
+        # 実行
+        with pytest.raises(ProjectIndexUnreachableError) as caught:
+            asyncio.run(client.request(method, "/settings/sources"))
+        # 検証
+>       assert caught.value.outcome_unknown is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'ProjectIndexUnreachableError' object has no attribute 'outcome_unknown'
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:264: AttributeError
+_____________ test_request_when_outcome_unknown[get_read_timeout] ______________
+
+method = 'GET', error = ReadTimeout('timeout'), expected = False
+
+    @pytest.mark.parametrize(
+        ("method", "error", "expected"),
+        [
+            pytest.param("PUT", httpx.ReadError(""), True, id="put_read_error"),
+            pytest.param("PUT", httpx.WriteError(""), True, id="put_write_error"),
+            pytest.param("PUT", httpx.ReadTimeout("timeout"), True, id="put_read_timeout"),
+            pytest.param("PUT", httpx.ConnectError("refused"), False, id="put_connect_error"),
+            pytest.param("GET", httpx.ReadError(""), False, id="get_read_error"),
+            pytest.param("GET", httpx.WriteError(""), False, id="get_write_error"),
+            pytest.param("GET", httpx.ReadTimeout("timeout"), False, id="get_read_timeout"),
+            pytest.param("GET", httpx.ConnectError("refused"), False, id="get_connect_error"),
+        ],
+    )
+    def test_request_when_outcome_unknown(method: str, error: Exception, *, expected: bool) -> None:
+        """書き込みの結果が分からない失敗（異常系）。"""
+        # 準備
+        client = _client(_raising(error))
+        # 実行
+        with pytest.raises(ProjectIndexUnreachableError) as caught:
+            asyncio.run(client.request(method, "/settings/sources"))
+        # 検証
+>       assert caught.value.outcome_unknown is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'ProjectIndexUnreachableError' object has no attribute 'outcome_unknown'
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:264: AttributeError
+_____________ test_request_when_outcome_unknown[get_connect_error] _____________
+
+method = 'GET', error = ConnectError('refused'), expected = False
+
+    @pytest.mark.parametrize(
+        ("method", "error", "expected"),
+        [
+            pytest.param("PUT", httpx.ReadError(""), True, id="put_read_error"),
+            pytest.param("PUT", httpx.WriteError(""), True, id="put_write_error"),
+            pytest.param("PUT", httpx.ReadTimeout("timeout"), True, id="put_read_timeout"),
+            pytest.param("PUT", httpx.ConnectError("refused"), False, id="put_connect_error"),
+            pytest.param("GET", httpx.ReadError(""), False, id="get_read_error"),
+            pytest.param("GET", httpx.WriteError(""), False, id="get_write_error"),
+            pytest.param("GET", httpx.ReadTimeout("timeout"), False, id="get_read_timeout"),
+            pytest.param("GET", httpx.ConnectError("refused"), False, id="get_connect_error"),
+        ],
+    )
+    def test_request_when_outcome_unknown(method: str, error: Exception, *, expected: bool) -> None:
+        """書き込みの結果が分からない失敗（異常系）。"""
+        # 準備
+        client = _client(_raising(error))
+        # 実行
+        with pytest.raises(ProjectIndexUnreachableError) as caught:
+            asyncio.run(client.request(method, "/settings/sources"))
+        # 検証
+>       assert caught.value.outcome_unknown is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'ProjectIndexUnreachableError' object has no attribute 'outcome_unknown'
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:264: AttributeError
+________ test_put_settings_sources_when_refetch_failed[source_loading] _________
+
+fake_index = FakeIndex(configs={}, docs={}, unreadable={}, details={}, decisions={}, decision_texts={}, sources=[], search_results=...s.source_load_sec）'})}, files={}, refused=False, requests=[<Request('PUT', 'http://127.0.0.1:8786/settings/sources')>])
+make_client = <function make_client.<locals>._make at 0x7c4e1ba617a0>
+status = 503
+body = {'type': 'urn:project-index:error:SourceLoadingError', 'title': 'SourceLoadingError', 'status': 503, 'detail': '配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）'}
+expected = <class 'dev_docs.shared.errors.ProjectIndexUnreachableError'>
+
+    @pytest.mark.parametrize(
+        ("status", "body", "expected"),
+        [
+            pytest.param(
+                503,
+                problem_json(503, "SourceLoadingError", LOADING_REASON),
+                ProjectIndexUnreachableError,
+                id="source_loading",
+            ),
+            pytest.param(
+                500,
+                problem_json(500, "GitCommandError", "失敗しました"),
+                ProjectIndexResponseError,
+                id="failed",
+            ),
+        ],
+    )
+    def test_put_settings_sources_when_refetch_failed(
+        fake_index: FakeIndex,
+        make_client: Callable[..., ProjectIndexClient],
+        status: int,
+        body: PlainDict,
+        expected: type[DevDocsError],
+    ) -> None:
+        """保存に成功した後の再取得の失敗（異常系）。"""
+        # 準備
+        fake_index.responses[("GET", "/settings/sources")] = (status, body)
+        # 実行
+        with pytest.raises(expected) as caught:
+>           asyncio.run(make_client().put_settings_sources([{"id": "a"}]))
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:905: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+src/dev_docs/integrations/project_index/client.py:525: in put_settings_sources
+    response = await self.request("PUT", "/settings/sources", body=body)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/dev_docs/integrations/project_index/client.py:241: in request
+    response = await self._client.request(method, path, params=query, json=body)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_client.py:1540: in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+.venv/lib/python3.14/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+.venv/lib/python3.14/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_transports/mock.py:34: in handle_async_request
+    response = self.handler(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+tests/unit/dev_docs/conftest.py:411: in handle
+    return self._settings(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = FakeIndex(configs={}, docs={}, unreadable={}, details={}, decisions={}, decision_texts={}, sources=[], search_results=...s.source_load_sec）'})}, files={}, refused=False, requests=[<Request('PUT', 'http://127.0.0.1:8786/settings/sources')>])
+request = <Request('PUT', 'http://127.0.0.1:8786/settings/sources')>
+
+    def _settings(self, request: httpx.Request) -> httpx.Response:
+        """端末の設定の API（IF-30〜IF-32）に応答する。"""
+        if request.method == "POST":
+            return httpx.Response(
+                201,
+                json={
+                    "result": "added",
+                    "same": None,
+                    "sources": [],
+                    "version": self.settings.get("version", "v-settings"),
+                },
+            )
+        if request.method == "PUT":
+            rows = json.loads(request.content)["sources"]
+            self.settings = {
+                **self.settings,
+                "sources": [
+                    {
+                        "id": row.get("id"),
+                        "config": row["config"]
+>                       if isinstance(row["config"], list)
+                                      ^^^^^^^^^^^^^
+                        else [row["config"]],
+                        "enabled": row.get("enabled", True),
+                        "scope": {
+                            "read": row.get("scope", {}).get("read", []),
+                            "write": row.get("scope", {}).get("write"),
+                        },
+                        "outsideRead": row.get("outside_read", True),
+                        "status": "serving" if row.get("enabled", True) else "disabled",
+                        "errors": [],
+                        "configVersion": None,
+                    }
+                    for row in rows
+                ],
+            }
+E           KeyError: 'config'
+
+tests/unit/dev_docs/conftest.py:364: KeyError
+____________ test_put_settings_sources_when_refetch_failed[failed] _____________
+
+fake_index = FakeIndex(configs={}, docs={}, unreadable={}, details={}, decisions={}, decision_texts={}, sources=[], search_results=... 'detail': '失敗しました'})}, files={}, refused=False, requests=[<Request('PUT', 'http://127.0.0.1:8786/settings/sources')>])
+make_client = <function make_client.<locals>._make at 0x7c4e1ba61850>
+status = 500
+body = {'type': 'urn:project-index:error:GitCommandError', 'title': 'GitCommandError', 'status': 500, 'detail': '失敗しました'}
+expected = <class 'dev_docs.shared.errors.ProjectIndexResponseError'>
+
+    @pytest.mark.parametrize(
+        ("status", "body", "expected"),
+        [
+            pytest.param(
+                503,
+                problem_json(503, "SourceLoadingError", LOADING_REASON),
+                ProjectIndexUnreachableError,
+                id="source_loading",
+            ),
+            pytest.param(
+                500,
+                problem_json(500, "GitCommandError", "失敗しました"),
+                ProjectIndexResponseError,
+                id="failed",
+            ),
+        ],
+    )
+    def test_put_settings_sources_when_refetch_failed(
+        fake_index: FakeIndex,
+        make_client: Callable[..., ProjectIndexClient],
+        status: int,
+        body: PlainDict,
+        expected: type[DevDocsError],
+    ) -> None:
+        """保存に成功した後の再取得の失敗（異常系）。"""
+        # 準備
+        fake_index.responses[("GET", "/settings/sources")] = (status, body)
+        # 実行
+        with pytest.raises(expected) as caught:
+>           asyncio.run(make_client().put_settings_sources([{"id": "a"}]))
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:905: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+src/dev_docs/integrations/project_index/client.py:525: in put_settings_sources
+    response = await self.request("PUT", "/settings/sources", body=body)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/dev_docs/integrations/project_index/client.py:241: in request
+    response = await self._client.request(method, path, params=query, json=body)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_client.py:1540: in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+.venv/lib/python3.14/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+.venv/lib/python3.14/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.14/site-packages/httpx/_transports/mock.py:34: in handle_async_request
+    response = self.handler(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+tests/unit/dev_docs/conftest.py:411: in handle
+    return self._settings(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = FakeIndex(configs={}, docs={}, unreadable={}, details={}, decisions={}, decision_texts={}, sources=[], search_results=... 'detail': '失敗しました'})}, files={}, refused=False, requests=[<Request('PUT', 'http://127.0.0.1:8786/settings/sources')>])
+request = <Request('PUT', 'http://127.0.0.1:8786/settings/sources')>
+
+    def _settings(self, request: httpx.Request) -> httpx.Response:
+        """端末の設定の API（IF-30〜IF-32）に応答する。"""
+        if request.method == "POST":
+            return httpx.Response(
+                201,
+                json={
+                    "result": "added",
+                    "same": None,
+                    "sources": [],
+                    "version": self.settings.get("version", "v-settings"),
+                },
+            )
+        if request.method == "PUT":
+            rows = json.loads(request.content)["sources"]
+            self.settings = {
+                **self.settings,
+                "sources": [
+                    {
+                        "id": row.get("id"),
+                        "config": row["config"]
+>                       if isinstance(row["config"], list)
+                                      ^^^^^^^^^^^^^
+                        else [row["config"]],
+                        "enabled": row.get("enabled", True),
+                        "scope": {
+                            "read": row.get("scope", {}).get("read", []),
+                            "write": row.get("scope", {}).get("write"),
+                        },
+                        "outsideRead": row.get("outside_read", True),
+                        "status": "serving" if row.get("enabled", True) else "disabled",
+                        "errors": [],
+                        "configVersion": None,
+                    }
+                    for row in rows
+                ],
+            }
+E           KeyError: 'config'
+
+tests/unit/dev_docs/conftest.py:364: KeyError
+________________ test_put_settings_sources_when_source_loading _________________
+
+fake_index = FakeIndex(configs={}, docs={}, unreadable={}, details={}, decisions={}, decision_texts={}, sources=[], search_results=...s.source_load_sec）'})}, files={}, refused=False, requests=[<Request('PUT', 'http://127.0.0.1:8786/settings/sources')>])
+make_client = <function make_client.<locals>._make at 0x7c4e1ba50ca0>
+
+    def test_put_settings_sources_when_source_loading(
+        fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+    ) -> None:
+        """保存の要求への読み込み中の応答（異常系）。"""
+        # 準備
+        fake_index.responses[("PUT", "/settings/sources")] = (
+            503,
+            problem_json(503, "SourceLoadingError", LOADING_REASON),
+        )
+        # 実行
+        with pytest.raises(ProjectIndexUnreachableError) as caught:
+>           asyncio.run(make_client().put_settings_sources([{"id": "a"}]))
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:922: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+src/dev_docs/integrations/project_index/client.py:525: in put_settings_sources
+    response = await self.request("PUT", "/settings/sources", body=body)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <dev_docs.integrations.project_index.client.ProjectIndexClient object at 0x7c4e1a5cda90>
+method = 'PUT', path = '/settings/sources', params = None
+body = {'sources': [{'id': 'a'}]}, unsupported_on_route_not_found = False
+
+    async def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: Mapping[str, str | int | None] | None = None,
+        body: PlainValue = None,
+        unsupported_on_route_not_found: bool = False,
+    ) -> httpx.Response:
+        """project-index へ 1 回要求し、つながらない・打ち切った・断られたことを例外に変える。
+    
+        `unsupported_on_route_not_found` が真なら、経路の無い要求への 404（`HttpError` か
+        problem+json でない本文）を、経路を持たない古い project-index として扱う。
+        project-index に後から入った経路の呼び出しが指定する。
+        """
+        query = {key: value for key, value in (params or {}).items() if value is not None}
+        try:
+            async with asyncio.timeout(self.timeout):
+                response = await self._client.request(method, path, params=query, json=body)
+                await response.aread()
+        except (TimeoutError, httpx.TimeoutException) as error:
+            raise self._unreachable(
+                timeout_reason(self.timeout, READ_TIMEOUT_KEY), kind="timeout"
+            ) from error
+        except httpx.TransportError as error:
+            raise self._unreachable(_transport_reason(error)) from error
+        status = response.status_code
+        if SUCCESS_MIN <= status <= SUCCESS_MAX or status == HTTP_CONFLICT:
+            return response
+        problem = _problem(response)
+        media_type = response.headers.get("content-type", "").split(";")[0].strip()
+        # 経路の無い要求への 404: project-index が返却する HttpError か、problem+json でない本文
+        route_missing = isinstance(problem, models.HttpErrorProblem) or media_type != PROBLEM_JSON
+        if status == HTTP_NOT_FOUND and unsupported_on_route_not_found and route_missing:
+            raise self._unreachable(f"{method} {path}", kind="unsupported")
+        # 本文を参照できない・キーを宣言しない・null のときは、文字列を空・`errors[]` を空として扱う
+        detail = (problem.detail if problem is not None else None) or ""
+        errors = problem_errors(problem)
+        if status == HTTP_NOT_FOUND:
+            # 404 は例外ごとのモデルで分ける
+            match problem:
+                case models.UnknownSourceErrorProblem():
+                    value = problem.value or ""
+                    raise UnknownSourceError(
+                        message=detail or f"配信元がありません: {value}", source_id=value
+                    )
+                case models.SourceNotServedErrorProblem():
+                    value = problem.value or ""
+                    raise SourceNotServedError(
+                        message=detail or f"{value} は配信していません",
+                        violations=_violations(errors),
+                        disabled=problem.disabled,
+                    )
+                case models.RefNotFoundErrorProblem():
+                    raise RefNotFoundError(
+                        message=detail or f"ref を解決できません: {problem.value}",
+                        argument=problem.argument or "ref",
+                        value=problem.value,
+                    )
+                case (
+                    models.DocumentNotFoundErrorProblem()
+                    | models.DecisionNotFoundErrorProblem()
+                    | models.SourceFileNotFoundErrorProblem()
+                ):
+                    value = problem.value or ""
+                case _:
+                    value = ""
+            raise DocumentNotFoundError(
+                message=detail or f"文書がありません: {value}", missing=[value]
+            )
+        if status == HTTP_BAD_REQUEST:
+            raise InvalidArgumentError(message=detail, violations=_violations(errors))
+        if status == HTTP_UNPROCESSABLE and isinstance(problem, models.FileTooLargeErrorProblem):
+            raise FileTooLargeError(
+                message=detail, limit_bytes=problem.limit_bytes, size_bytes=problem.size_bytes
+            )
+        if status == HTTP_UNPROCESSABLE:
+            raise ProjectIndexRejectedError(
+                message=detail or "project-index が要求を受け付けませんでした",
+                violations=_violations(errors),
+            )
+        summary = response.text[:SUMMARY_CHARS]
+>       raise ProjectIndexResponseError(
+            message=f"project-index が {status} を返却しました: {summary}",
+            status_code=status,
+            summary=summary,
+            address=self.address,
+            reason=detail or summary,
+        )
+E       dev_docs.shared.errors.ProjectIndexResponseError: project-index が 503 を返却しました: {"type":"urn:project-index:error:SourceLoadingError","title":"SourceLoadingError","status":503,"detail":"配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）"}
+
+src/dev_docs/integrations/project_index/client.py:305: ProjectIndexResponseError
+_____________ test_commit_documents_when_transport_failed[refused] _____________
+
+error = ConnectError('refused'), reason = '接続を拒否されました（Connection refused）'
+dry_run = False, outcome_unknown = False
+
+    @pytest.mark.parametrize(
+        ("error", "reason", "dry_run", "outcome_unknown"),
+        [
+            pytest.param(
+                _connect_error("refused", cause=ConnectionRefusedError(111, "Connection refused")),
+                "接続を拒否されました（Connection refused）",
+                False,
+                False,
+                id="refused",
+            ),
+            pytest.param(
+                httpx.ReadError(""),
+                "通信に失敗しました（ReadError）",
+                False,
+                True,
+                id="empty_message",
+            ),
+            pytest.param(
+                httpx.ReadError(""),
+                "通信に失敗しました（ReadError）",
+                True,
+                False,
+                id="empty_message_dry_run",
+            ),
+        ],
+    )
+    def test_commit_documents_when_transport_failed(
+        error: Exception, reason: str, *, dry_run: bool, outcome_unknown: bool
+    ) -> None:
+        """通信の失敗（異常系）。"""
+        # 準備
+        client = _client(_raising(error))
+        body = models.CommitDocumentsBody(message="m", dry_run=dry_run)
+        # 実行
+        with pytest.raises(ProjectIndexUnreachableError) as caught:
+            asyncio.run(client.commit_documents("sample", body))
+        # 検証
+        assert caught.value.address == "http://127.0.0.1:8786"
+        assert caught.value.reason == reason
+>       assert caught.value.outcome_unknown is outcome_unknown
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'ProjectIndexUnreachableError' object has no attribute 'outcome_unknown'
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:1112: AttributeError
+__________ test_commit_documents_when_transport_failed[empty_message] __________
+
+error = ReadError(''), reason = '通信に失敗しました（ReadError）', dry_run = False
+outcome_unknown = True
+
+    @pytest.mark.parametrize(
+        ("error", "reason", "dry_run", "outcome_unknown"),
+        [
+            pytest.param(
+                _connect_error("refused", cause=ConnectionRefusedError(111, "Connection refused")),
+                "接続を拒否されました（Connection refused）",
+                False,
+                False,
+                id="refused",
+            ),
+            pytest.param(
+                httpx.ReadError(""),
+                "通信に失敗しました（ReadError）",
+                False,
+                True,
+                id="empty_message",
+            ),
+            pytest.param(
+                httpx.ReadError(""),
+                "通信に失敗しました（ReadError）",
+                True,
+                False,
+                id="empty_message_dry_run",
+            ),
+        ],
+    )
+    def test_commit_documents_when_transport_failed(
+        error: Exception, reason: str, *, dry_run: bool, outcome_unknown: bool
+    ) -> None:
+        """通信の失敗（異常系）。"""
+        # 準備
+        client = _client(_raising(error))
+        body = models.CommitDocumentsBody(message="m", dry_run=dry_run)
+        # 実行
+        with pytest.raises(ProjectIndexUnreachableError) as caught:
+            asyncio.run(client.commit_documents("sample", body))
+        # 検証
+        assert caught.value.address == "http://127.0.0.1:8786"
+        assert caught.value.reason == reason
+>       assert caught.value.outcome_unknown is outcome_unknown
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'ProjectIndexUnreachableError' object has no attribute 'outcome_unknown'
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:1112: AttributeError
+______ test_commit_documents_when_transport_failed[empty_message_dry_run] ______
+
+error = ReadError(''), reason = '通信に失敗しました（ReadError）', dry_run = True
+outcome_unknown = False
+
+    @pytest.mark.parametrize(
+        ("error", "reason", "dry_run", "outcome_unknown"),
+        [
+            pytest.param(
+                _connect_error("refused", cause=ConnectionRefusedError(111, "Connection refused")),
+                "接続を拒否されました（Connection refused）",
+                False,
+                False,
+                id="refused",
+            ),
+            pytest.param(
+                httpx.ReadError(""),
+                "通信に失敗しました（ReadError）",
+                False,
+                True,
+                id="empty_message",
+            ),
+            pytest.param(
+                httpx.ReadError(""),
+                "通信に失敗しました（ReadError）",
+                True,
+                False,
+                id="empty_message_dry_run",
+            ),
+        ],
+    )
+    def test_commit_documents_when_transport_failed(
+        error: Exception, reason: str, *, dry_run: bool, outcome_unknown: bool
+    ) -> None:
+        """通信の失敗（異常系）。"""
+        # 準備
+        client = _client(_raising(error))
+        body = models.CommitDocumentsBody(message="m", dry_run=dry_run)
+        # 実行
+        with pytest.raises(ProjectIndexUnreachableError) as caught:
+            asyncio.run(client.commit_documents("sample", body))
+        # 検証
+        assert caught.value.address == "http://127.0.0.1:8786"
+        assert caught.value.reason == reason
+>       assert caught.value.outcome_unknown is outcome_unknown
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'ProjectIndexUnreachableError' object has no attribute 'outcome_unknown'
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:1112: AttributeError
+__________________ test_commit_documents_when_source_loading ___________________
+
+self = <dev_docs.integrations.project_index.client.ProjectIndexClient object at 0x7c4e1bb15160>
+source_id = 'sample'
+body = CommitDocumentsBody(writes=[], deletes=[], on_referenced=<OnReferenced.fail: 'fail'>, message='m', branch=None, dry_run=False, base_commit=None, source_config=None)
+
+    async def commit_documents(
+        self, source_id: str, body: models.CommitDocumentsBody
+    ) -> tuple[int, models.CommitDocumentsResponse | models.ProblemDetail | None]:
+        """書き込みの API へ 1 回送信し、状態コードと、生成したモデルで検証した本文を返却する。"""
+        # 書き込みは検査・コミット・プッシュまで待つため、読み取りの制限時間ではなく書き込みの上限で打ち切る
+        limit = self.write_timeout
+        try:
+            async with asyncio.timeout(limit):
+                # 設定していないキー（onReferenced・branch・sourceConfig など）は送信せず、project-index の既定に任せる
+                response = await self._client.post(
+                    f"/sources/{_seg(source_id)}/commits",
+                    json=body.model_dump(mode="json", by_alias=True, exclude_unset=True),
+                    timeout=limit,
+                )
+                await response.aread()
+        except (TimeoutError, httpx.TimeoutException) as error:
+            raise ProjectIndexTimeoutError(
+                message=f"project-index（{self.address}）が {limit:g} 秒以内に応答しませんでした",
+                address=self.address,
+                limit_sec=limit,
+            ) from error
+        except httpx.TransportError as error:
+            raise self._unreachable(_transport_reason(error)) from error
+        if response.status_code == HTTPStatus.OK:
+            return response.status_code, self._validate(models.CommitDocumentsResponse, response)
+        # 4xx・5xx も例外にせず、変更ごとの理由への戻しは呼び出し元に任せる
+        try:
+            json.loads(response.content)
+        except ValueError:
+            # 手前のプロキシの HTML など、JSON でない本文は状態コードだけで返却する
+            return response.status_code, None
+        try:
+>           return response.status_code, PROBLEM_ADAPTER.validate_json(response.content)
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src/dev_docs/integrations/project_index/client.py:585: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = TypeAdapter(ProblemDetail)
+data = b'{"type":"urn:project-index:error:SourceLoadingError","title":"SourceLoadingError","status":503,"detail":"\xe9\x85\x8...xa7\x92\xe3\x83\xbb\xe8\xa8\xad\xe5\xae\x9a\xe3\x81\xae\xe3\x82\xad\xe3\x83\xbc timeouts.source_load_sec\xef\xbc\x89"}'
+strict = None, extra = None, context = None, experimental_allow_partial = False
+by_alias = None, by_name = None
+
+    def validate_json(
+        self,
+        data: str | bytes | bytearray,
+        /,
+        *,
+        strict: bool | None = None,
+        extra: ExtraValues | None = None,
+        context: Any | None = None,
+        experimental_allow_partial: bool | Literal['off', 'on', 'trailing-strings'] = False,
+        by_alias: bool | None = None,
+        by_name: bool | None = None,
+    ) -> T:
+        """!!! abstract "Usage Documentation"
+            [JSON Parsing](../concepts/json.md#json-parsing)
+    
+        Validate a JSON string or bytes against the model.
+    
+        JSON validated this way often comes from an external source, where a
+        [`ValidationError`][pydantic_core.ValidationError] can be the first sign that the source changed
+        shape. [Logfire](../integrations/logfire.md) retains the complete document and trace context
+        alongside the errors — see [Troubleshooting validation errors](../errors/troubleshooting.md).
+    
+        Args:
+            data: The JSON data to validate against the model.
+            strict: Whether to strictly check types.
+            extra: Whether to ignore, allow, or forbid extra data during model validation.
+                See the [`extra` configuration value][pydantic.ConfigDict.extra] for details.
+            context: Additional context to use during validation.
+            experimental_allow_partial: **Experimental** whether to enable
+                [partial validation](../concepts/experimental.md#partial-validation), e.g. to process streams.
+                * False / 'off': Default behavior, no partial validation.
+                * True / 'on': Enable partial validation.
+                * 'trailing-strings': Enable partial validation and allow trailing strings in the input.
+            by_alias: Whether to use the field's alias when validating against the provided input data.
+            by_name: Whether to use the field's name when validating against the provided input data.
+    
+        Returns:
+            The validated object.
+        """
+        if by_alias is False and by_name is not True:
+            raise PydanticUserError(
+                'At least one of `by_alias` or `by_name` must be set to True.',
+                code='validate-by-alias-and-name-false',
+            )
+    
+>       return self.validator.validate_json(
+            data,
+            strict=strict,
+            extra=extra,
+            context=context,
+            allow_partial=experimental_allow_partial,
+            by_alias=by_alias,
+            by_name=by_name,
+        )
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for tagged-union[BaseCommitUnusableErrorProblem,BranchNotAllowedErrorProblem,CommitWorktreeNotFoundErrorProblem,ConfigNotFoundErrorProblem,ConfigParseErrorProblem,ConvertScriptErrorProblem,ConverterNotDefinedErrorProblem,CrossOriginErrorProblem,DecisionNotFoundErrorProblem,DeleteNotAllowedErrorProblem,DirectCommitGeneratorErrorProblem,DirectCommitNotConfiguredErrorProblem,DirectCommitNotPermittedErrorProblem,DocumentNotFoundErrorProblem,DocumentReferencedErrorProblem,FetchFailedErrorProblem,FileTooLargeErrorProblem,InvalidArgumentErrorProblem,KindNotServedErrorProblem,LastReadNotFoundErrorProblem,NavInvalidErrorProblem,PushFailedErrorProblem,PushRejectedErrorProblem,ReadOnlyKindErrorProblem,RefNotFoundErrorProblem,RestartInProgressErrorProblem,RevisionExportTimeoutErrorProblem,SettingsEnvInvalidErrorProblem,SettingsVersionMismatchErrorProblem,SourceConfigNotPermittedErrorProblem,SourceConfigSplitErrorProblem,SourceFileNotFoundErrorProblem,SourceNotReadableErrorProblem,SourceNotServedErrorProblem,SourceNotWritableErrorProblem,SourceRowNotFoundErrorProblem,TargetIsCloneErrorProblem,TerminalConfigInvalidErrorProblem,UncommittedChangesErrorProblem,UnknownKindErrorProblem,UnknownSourceErrorProblem,UnpushedCommitsErrorProblem,UpdateFailedErrorProblem,ValidationFailedErrorProblem,VersionMismatchErrorProblem,WorktreeLoadingErrorProblem,WorktreeNotMatchedErrorProblem,WriteDeadlineExceededErrorProblem,HttpErrorProblem]
+E         Input tag 'urn:project-index:error:SourceLoadingError' found using 'type' does not match any of the expected tags: 'urn:project-index:error:BaseCommitUnusableError', 'urn:project-index:error:BranchNotAllowedError', 'urn:project-index:error:CommitWorktreeNotFoundError', 'urn:project-index:error:ConfigNotFoundError', 'urn:project-index:error:ConfigParseError', 'urn:project-index:error:ConvertScriptError', 'urn:project-index:error:ConverterNotDefinedError', 'urn:project-index:error:CrossOriginError', 'urn:project-index:error:DecisionNotFoundError', 'urn:project-index:error:DeleteNotAllowedError', 'urn:project-index:error:DirectCommitGeneratorError', 'urn:project-index:error:DirectCommitNotConfiguredError', 'urn:project-index:error:DirectCommitNotPermittedError', 'urn:project-index:error:DocumentNotFoundError', 'urn:project-index:error:DocumentReferencedError', 'urn:project-index:error:FetchFailedError', 'urn:project-index:error:FileTooLargeError', 'urn:project-index:error:InvalidArgumentError', 'urn:project-index:error:KindNotServedError', 'urn:project-index:error:LastReadNotFoundError', 'urn:project-index:error:NavInvalidError', 'urn:project-index:error:PushFailedError', 'urn:project-index:error:PushRejectedError', 'urn:project-index:error:ReadOnlyKindError', 'urn:project-index:error:RefNotFoundError', 'urn:project-index:error:RestartInProgressError', 'urn:project-index:error:RevisionExportTimeoutError', 'urn:project-index:error:SettingsEnvInvalidError', 'urn:project-index:error:SettingsVersionMismatchError', 'urn:project-index:error:SourceConfigNotPermittedError', 'urn:project-index:error:SourceConfigSplitError', 'urn:project-index:error:SourceFileNotFoundError', 'urn:project-index:error:SourceNotReadableError', 'urn:project-index:error:SourceNotServedError', 'urn:project-index:error:SourceNotWritableError', 'urn:project-index:error:SourceRowNotFoundError', 'urn:project-index:error:TargetIsCloneError', 'urn:project-index:error:TerminalConfigInvalidError', 'urn:project-index:error:UncommittedChangesError', 'urn:project-index:error:UnknownKindError', 'urn:project-index:error:UnknownSourceError', 'urn:project-index:error:UnpushedCommitsError', 'urn:project-index:error:UpdateFailedError', 'urn:project-index:error:ValidationFailedError', 'urn:project-index:error:VersionMismatchError', 'urn:project-index:error:WorktreeLoadingError', 'urn:project-index:error:WorktreeNotMatchedError', 'urn:project-index:error:WriteDeadlineExceededError', 'urn:project-index:error:HttpError' [type=union_tag_invalid, input_value={'type': 'urn:project-ind...uts.source_load_sec）'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.14/v/union_tag_invalid
+
+.venv/lib/python3.14/site-packages/pydantic/type_adapter.py:466: ValidationError
+
+The above exception was the direct cause of the following exception:
+
+    def test_commit_documents_when_source_loading() -> None:
+        """配信元を読み込み中（異常系）。"""
+        # 準備
+        client = _client(_loading)
+        # 実行
+        with pytest.raises(ProjectIndexUnreachableError) as caught:
+>           asyncio.run(client.commit_documents("sample", models.CommitDocumentsBody(message="m")))
+
+tests/unit/dev_docs/integrations/project_index/test_client.py:1121: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <dev_docs.integrations.project_index.client.ProjectIndexClient object at 0x7c4e1bb15160>
+source_id = 'sample'
+body = CommitDocumentsBody(writes=[], deletes=[], on_referenced=<OnReferenced.fail: 'fail'>, message='m', branch=None, dry_run=False, base_commit=None, source_config=None)
+
+    async def commit_documents(
+        self, source_id: str, body: models.CommitDocumentsBody
+    ) -> tuple[int, models.CommitDocumentsResponse | models.ProblemDetail | None]:
+        """書き込みの API へ 1 回送信し、状態コードと、生成したモデルで検証した本文を返却する。"""
+        # 書き込みは検査・コミット・プッシュまで待つため、読み取りの制限時間ではなく書き込みの上限で打ち切る
+        limit = self.write_timeout
+        try:
+            async with asyncio.timeout(limit):
+                # 設定していないキー（onReferenced・branch・sourceConfig など）は送信せず、project-index の既定に任せる
+                response = await self._client.post(
+                    f"/sources/{_seg(source_id)}/commits",
+                    json=body.model_dump(mode="json", by_alias=True, exclude_unset=True),
+                    timeout=limit,
+                )
+                await response.aread()
+        except (TimeoutError, httpx.TimeoutException) as error:
+            raise ProjectIndexTimeoutError(
+                message=f"project-index（{self.address}）が {limit:g} 秒以内に応答しませんでした",
+                address=self.address,
+                limit_sec=limit,
+            ) from error
+        except httpx.TransportError as error:
+            raise self._unreachable(_transport_reason(error)) from error
+        if response.status_code == HTTPStatus.OK:
+            return response.status_code, self._validate(models.CommitDocumentsResponse, response)
+        # 4xx・5xx も例外にせず、変更ごとの理由への戻しは呼び出し元に任せる
+        try:
+            json.loads(response.content)
+        except ValueError:
+            # 手前のプロキシの HTML など、JSON でない本文は状態コードだけで返却する
+            return response.status_code, None
+        try:
+            return response.status_code, PROBLEM_ADAPTER.validate_json(response.content)
+        except ValidationError as error:
+>           raise self._contract_error(response, error) from error
+E           dev_docs.shared.errors.ProjectIndexResponseError: project-index の応答が契約と違います: : Input tag 'urn:project-index:error:SourceLoadingError' found using 'type' does not match any of the expected tags: 'urn:project-index:error:BaseCommitUnusableError', 'urn:project-index:error:BranchNotAllowedError', 'urn:project-index:error:CommitWorktreeNotFoundError', 'urn:project-index:error:ConfigNotFoundError', 'urn:project-index:error:ConfigParseError', 'urn:project-index:error:ConvertScriptError', 'urn:project-index:error:ConverterNotDefinedError', 'urn:project-index:error:CrossOriginError', 'urn:project-index:error:DecisionNotFoundError', 'urn:project-index:error:DeleteNotAllowedError', 'urn:project-index:error:DirectCommitGeneratorError', 'urn:project-index:error:DirectCommitNotConfiguredError', 'urn:project-index:error:DirectCommitNotPermittedError', 'urn:project-index:error:DocumentNotFoundError', 'urn:project-index:error:DocumentReferencedError', 'urn:project-index:error:FetchFailedError', 'urn:project-index:error:FileTooLargeError', 'urn:project-index:error:InvalidArgumentError', 'urn:project-index:error:KindNotServedError', 'urn:project-index:error:LastReadNotFoundError', 'urn:project-index:error:NavInvalidError', 'urn:project-index:error:PushFailedError', 'urn:project-index:error:PushRejectedError', 'urn:project-index:error:ReadOnlyKindError', 'urn:project-index:error:RefNotFoundError', 'urn:project-index:error:RestartInProgressError', 'urn:project-index:error:RevisionExportTimeoutError', 'urn:project-index:error:SettingsEnvInvalidError', 'urn:project-index:error:SettingsVersionMismatchError', 'urn:project-index:error:SourceConfigNotPermittedError', 'urn:project-index:error:SourceConfigSplitError', 'urn:project-index:error:SourceFileNotFoundError', 'urn:project-index:error:SourceNotReadableError', 'urn:project-index:error:SourceNotServedError', 'urn:project-index:error:SourceNotWritableError', 'urn:project-index:error:SourceRowNotFoundError', 'urn:project-index:error:TargetIsCloneError', 'urn:project-index:error:TerminalConfigInvalidError', 'urn:project-index:error:UncommittedChangesError', 'urn:project-index:error:UnknownKindError', 'urn:project-index:error:UnknownSourceError', 'urn:project-index:error:UnpushedCommitsError', 'urn:project-index:error:UpdateFailedError', 'urn:project-index:error:ValidationFailedError', 'urn:project-index:error:VersionMismatchError', 'urn:project-index:error:WorktreeLoadingError', 'urn:project-index:error:WorktreeNotMatchedError', 'urn:project-index:error:WriteDeadlineExceededError', 'urn:project-index:error:HttpError'
+
+src/dev_docs/integrations/project_index/client.py:587: ProjectIndexResponseError
+______________ test_project_index_unreachable_error_when_loading _______________
+
+    def test_project_index_unreachable_error_when_loading() -> None:
+        """配信元を読み込み中の本文（正常系）。"""
+        # 準備
+        reason = "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）"
+>       error = ProjectIndexUnreachableError(
+            address="http://127.0.0.1:8786", reason=reason, kind="loading", outcome_unknown=True
+        )
+E       TypeError: ProjectIndexUnreachableError.__init__() got an unexpected keyword argument 'outcome_unknown'
+
+tests/unit/dev_docs/shared/test_errors.py:94: TypeError
+=========================== short test summary info ============================
+ERROR tests/unit/dev_docs/features/metadata/test_commits.py - KeyError: 'load...
+ERROR tests/unit/dev_docs/features/migrate/test_service.py - TypeError: Proje...
+ERROR tests/unit/dev_docs/server/test_error_handlers.py - TypeError: ProjectI...
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_source_loading
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_outcome_unknown[put_read_error]
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_outcome_unknown[put_write_error]
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_outcome_unknown[put_read_timeout]
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_outcome_unknown[put_connect_error]
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_outcome_unknown[get_read_error]
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_outcome_unknown[get_write_error]
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_outcome_unknown[get_read_timeout]
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_request_when_outcome_unknown[get_connect_error]
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_refetch_failed[source_loading]
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_refetch_failed[failed]
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_put_settings_sources_when_source_loading
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_transport_failed[refused]
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_transport_failed[empty_message]
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_transport_failed[empty_message_dry_run]
+FAILED tests/unit/dev_docs/integrations/project_index/test_client.py::test_commit_documents_when_source_loading
+FAILED tests/unit/dev_docs/shared/test_errors.py::test_project_index_unreachable_error_when_loading
+================== 17 failed, 1030 passed, 3 errors in 37.45s ==================
+終了コード: 1
+
+$ npm run test:unit
+
+> test:unit
+> vitest run --config frontend/vitest.config.ts
+
+
+ RUN  v5.0.5 /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading
+
+ ❯ tests/unit/frontend/src/features/settings/settings/problem-errors.test.ts (10 tests | 3 failed) 97ms
+   × test_save_failure_message_when_unknown: AppError: x。 16ms
+   × test_save_failure_message_when_unknown: AppError: x。 1ms
+   × test_save_failure_message_when_unknown_loading 23ms
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/frontend/src/features/settings/settings/problem-errors.test.ts > test_save_failure_message_when_unknown: AppError: x。
+ FAIL  tests/unit/frontend/src/features/settings/settings/problem-errors.test.ts > test_save_failure_message_when_unknown: AppError: x。
+AssertionError: expected '端末の設定を保存できませんでした。x。' to be '端末の設定が保存されたかを確認できませんでした。x。再読み込みして確認して…' // Object.is equality
+
+Expected: "端末の設定が保存されたかを確認できませんでした。x。再読み込みして確認してください。"
+Received: "端末の設定を保存できませんでした。x。"
+
+ ❯ tests/unit/frontend/src/features/settings/settings/problem-errors.test.ts:51:37
+     49| ])("test_save_failure_message_when_unknown: %s", (error) => {
+     50|   // 実行・検証
+     51|   expect(saveFailureMessage(error)).toBe(
+       |                                     ^
+     52|     "端末の設定が保存されたかを確認できませんでした。x。再読み込みして確認してください。",
+     53|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/unit/frontend/src/features/settings/settings/problem-errors.test.ts > test_save_failure_message_when_unknown_loading
+AssertionError: expected '端末の設定を保存できませんでした。x。' to be '端末の設定が保存されたかを確認できませんでした。project-index…' // Object.is equality
+
+Expected: "端末の設定が保存されたかを確認できませんでした。project-index が配信元を読み込み中です。しばらく待ってから、再読み込みして確認してください。"
+Received: "端末の設定を保存できませんでした。x。"
+
+ ❯ tests/unit/frontend/src/features/settings/settings/problem-errors.test.ts:62:37
+     60|
+     61|   // 実行・検証
+     62|   expect(saveFailureMessage(error)).toBe(
+       |                                     ^
+     63|     "端末の設定が保存されたかを確認できませんでした。project-index が配信元を読み込み中です。しばらく待ってから、再読み込…
+     64|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+
+ Test Files  1 failed | 86 passed (87)
+      Tests  3 failed | 509 passed (512)
+   Start at  18:02:39
+   Duration  83.36s (environment 35%, tests 34%, import 18%, setup 11%, transform 2%, worker 1%)
+
+Environment  jsdom was created 87 times · 185.57s total, 35% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+終了コード: 1

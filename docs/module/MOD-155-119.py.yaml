@@ -277,7 +277,7 @@ functions:
       description: 移さなかった行の ID（`kept`）と、ID を求められなかった行の `config`（`unresolved`）
     process: |-
       1. `port.fetch()` で project-index の端末の設定を取得する。取得した行の `id` が `sources[{n}]` の書式のときは、`id` を省いた行として扱う（project-index は、配信していない `id` 省略の行の `id` に状態の ID の `sources[{n}]` を返却し、再読み込みの途中の行では `null` を返却する）。取得した行ごとの配信元の ID は、手順 2 と同じく行の `id`、無ければ `config` の設定を重ねた `name` にする（状態の `id` は使用しない。再取得も同じ求め方）
-         - `ProjectIndexUnreachableError` の場合、`ProjectIndexUnreachableMigrationError`（`unconfirmed` は `False`）を送出する
+         - `ProjectIndexUnreachableError` の場合、`ProjectIndexUnreachableMigrationError`（`unconfirmed` は `False`、`loading` は `kind` が `loading` か）を送出する
          - `ProjectIndexResponseError` の場合、ステータスと要約で `MigrationFailedError` を送出する
       2. `sources` の行ごとに、前のバージョンの配信元の行（`LegacySourceRow`。取得した行も同じ型にする）にし、配信元の ID を求める。ID は `id`、無ければ `config` の各ファイルを YAML として読み込み、読めた辞書を上から順に重ねた `name`（参照できないファイルは飛ばす）
          - ID を求められない行は `sources` に残し、`config` を `, ` でつないだ文字列を `unresolved` に加える。`LegacySourceRow` の検証に合格しない行（`ValidationError`）も同じく残し、元の行の `config` が配列なら要素を文字列にして `, ` でつないだ文字列、文字列ならその文字列（どちらでもなければ空の文字列）を `unresolved` に加える
@@ -285,7 +285,8 @@ functions:
          - 同じ ID で内容が違う行は `sources` に残し、ID を `kept` に加える
          - それ以外の行は加える行にする
       3. 加える行がある場合、取得した行と加える行をこの順に `id`・`config`・`enabled`・`scope`・`outside_read`・`storage` のキーだけにして並べ（`storage` は値を変えずに送信する）（取得した行の `outside_read` は値を変えずに送信し、`id` を省いたと扱う行は `id` を送信しない）、`port.save(rows, view.version)` で保存する
-         - `ProjectIndexUnreachableError` の場合、もう一度 `port.fetch()` で取得し、加える行が全て同じ ID・同じ内容であれば保存したとして続ける。無い場合は `unconfirmed` を `True`、再取得も `ProjectIndexUnreachableError` の場合は `False` にして `ProjectIndexUnreachableMigrationError` を送出する
+         - `kind` が `loading` の `ProjectIndexUnreachableError` の場合、再取得せずに `ProjectIndexUnreachableMigrationError`（`loading` は `True`）を送出する
+         - ほかの `ProjectIndexUnreachableError` の場合、もう一度 `port.fetch()` で取得し、加える行が全て同じ ID・同じ内容であれば保存したとして続ける。無い場合は `ProjectIndexUnreachableMigrationError` を送出する。再取得も `ProjectIndexUnreachableError` の場合は、再取得の `address`・`reason`・`kind` で同じ例外を送出する。どちらも `unconfirmed` は、保存の例外の `outcome_unknown` にする。再取得が `ProjectIndexResponseError`・`InvalidArgumentError` の場合は `MigrationFailedError` を送出し、保存の例外の `outcome_unknown` が `True` なら、本文に `UNCONFIRMED_SAVE_GUIDE` を続ける
          - `InvalidArgumentError`・`ProjectIndexRejectedError` の場合、`violations` の `path` が `sources[{n}]` で始まるものを保存した n 番目の行の配信元の ID に読み替え、`{ID}: {rule}` を並べて `MigrationFailedError` を送出する（それ以外の違反は `{path}: {rule}`）
          - `ProjectIndexResponseError` の場合、ステータスと要約で `MigrationFailedError` を送出する。409 は、取得した後に project-index の端末の設定が変わったため再実行する案内を添える
       4. 移した行（同じ内容の行と加えた行）を `sources` から除く。`sources` が空になったら `sources` のキーを削除し、`project_index` が無ければ `project_index` を追記する
@@ -324,9 +325,9 @@ functions:
       - name: test_export_sources_when_save_unconfirmed
         case: 異常
         summary: 再取得しても保存を確認できない
-        condition: 偽物の保存が `ProjectIndexUnreachableError` を送出し、2 回目の取得が sample を返却しない
+        condition: 偽物の保存が、`outcome_unknown` が `True` と `False` の `ProjectIndexUnreachableError` を送出し、2 回目の取得が sample を返却しない
         mock: 移す先の端末の設定の API（取得の応答を返却し、保存を記録するか例外を送出する偽物）
-        expected: '`ProjectIndexUnreachableMigrationError` で `unconfirmed` が `True`'
+        expected: '`ProjectIndexUnreachableMigrationError` で `unconfirmed` が、保存の例外の `outcome_unknown` と同じ'
         exception: project-index につながらない、または保存が制限時間を超えて再取得しても移す行が無い
       - name: test_export_sources_when_fetch_unreachable
         case: 異常
@@ -367,6 +368,18 @@ functions:
         condition: 'project-index の今の行に `storage.type: disk` の local、`sources` に `storage` の無い sample'
         mock: '`SourcesPort` の偽物（保存した行を記録する）'
         expected: '保存した local の行に `storage: {type: disk}` があり、sample の行に `storage` が無い'
+      - name: test_export_sources_when_source_loading
+        case: 異常
+        summary: 取得か保存が読み込み中
+        condition: 偽物の最初の取得と、偽物の保存のそれぞれが、`kind` が `loading` の `ProjectIndexUnreachableError` を送出する
+        mock: 移す先の端末の設定の API（取得の応答を返却し、保存を記録するか例外を送出する偽物）
+        expected: どちらも `ProjectIndexUnreachableMigrationError` で、`loading` が `True`、`unconfirmed` が `False`。本文に読み込みが終わってから再実行する案内があり、project-index を起動する案内が無い。保存の場合も取得は 1 回
+      - name: test_export_sources_when_refetch_failed
+        case: 異常
+        summary: 保存を確認する再取得の失敗
+        condition: 偽物の保存が、`outcome_unknown` が `True` と `False` の `ProjectIndexUnreachableError` を送出し、2 回目の取得が、`kind` が `unreachable`・`loading` の `ProjectIndexUnreachableError` と `ProjectIndexResponseError(status_code=500)` を送出する
+        mock: 移す先の端末の設定の API（取得の応答を返却し、保存を記録するか例外を送出する偽物）
+        expected: 順に `ProjectIndexUnreachableMigrationError`・`loading` が `True` の同じ例外・`MigrationFailedError`。本文の `UNCONFIRMED_SAVE_GUIDE` は、`outcome_unknown` が `True` の場合のみある
     callees:
       - MOD-155-190#functions[roundtrip_entries]
       - MOD-155-243#functions[object_items]
@@ -386,6 +399,7 @@ notes:
     | 保存する行の値（内部の関数。端末の設定の取得の行のモデルから、保存の要求が持つキーだけを辞書にする） | `model_dump`・`SettingsSourceRow`・保存する行 | 端末の設定の画面の行の変換（MOD-155-148 の `_row`） | 別に新規作成する。画面の行は状態を加えた画面の型を作り、移し替えは保存の要求にそのまま指定する辞書を作る |
     | 取得した行の前のバージョンの行への変換（内部の関数 `_view_row`。取得の行のモデルの保存の要求が持つキーだけを `LegacySourceRow` にする） | `_row_value`・`model_dump`・`LegacySourceRow` | このファイルの内部の関数 `_row_value`（同じキーを辞書にする） | 既存を広げる。`_row_value` を改名し、戻り値を辞書から `LegacySourceRow` にする |
     | `config` の表示の文字列（内部の関数 `_config_label`。`LegacySourceRow` の検証に合格しない行の元の `config` を `unresolved` に加える文字列にする） | `config`・`unresolved`・`join`・`sequence_of`・`_config_list` | 共通の `sequence_of`（配列の要素の並び）、migrate/types.py の `LegacySourceRow._config_list`（検証の前に `config` を配列にする） | 別に新規作成する。`sequence_of` は文字列を空の並びにし、`_config_list` は検証の中でだけ動くため、検証に合格しない行の文字列の `config` をそのまま表示できない |
+    | project-index から受け取れない場合の例外の作成（内部の関数 `_unreachable`。`ProjectIndexUnreachableError` の `address`・`reason`・`kind` と `unconfirmed` から `ProjectIndexUnreachableMigrationError` を作成する） | `ProjectIndexUnreachableMigrationError(`・`_unreachable` | `client.py` の `_unreachable`（`ProjectIndexUnreachableError` を作成する） | 別に新規作成する。作成する例外が異なる。同じ変換を 4 か所で使用するため、このファイルの 1 つの関数にまとめる |
 refs:
   - to: MOD-155-190
     type: requires

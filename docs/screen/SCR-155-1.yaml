@@ -225,14 +225,14 @@ elements:
     kind: alert
     position: 画面全体（トップバーと本文の代わり）
     description: 文書の取得が 503・502 を返却したとき、受け取れなかった理由の種類ごとの見出しと説明、接続先と理由を出す
-    label: 理由の種類（文書の取得の `projectIndex.kind`）ごとの見出しと説明。接続を断られたか、そのほかの通信に失敗した（`unreachable`）は見出し `project-index に接続できませんでした`・説明 `project-index を起動してから、再読み込みしてください。`、応答が無かった（`timeout`）は見出し `project-index から応答がありませんでした`・説明 `project-index が配信元を初めて読み込む間は、時間がかかることがあります。しばらく待ってから、再読み込みしてください。`、処理に失敗した（`failed`）は見出し `project-index が要求を処理できませんでした`・説明 `時間をおいて再読み込みすると、開けることがあります。続くときは、project-index のログで原因を確認してください。`。続けて `接続先`・`理由` の一覧と、ボタン `再読み込み`
+    label: 理由の種類（文書の取得の `projectIndex.kind`）ごとの見出しと説明。接続を断られたか、そのほかの通信に失敗した（`unreachable`）は見出し `project-index に接続できませんでした`・説明 `project-index を起動してから、再読み込みしてください。`、応答が無かった（`timeout`）は見出し `project-index から応答がありませんでした`・説明 `project-index が配信元を初めて読み込む間は、時間がかかることがあります。しばらく待ってから、再読み込みしてください。`、配信元を読み込み中（`loading`）は見出し `project-index が配信元を読み込み中です`・説明 `読み込みが終わると表示できます。しばらく待ってから、再読み込みしてください。`、処理に失敗した（`failed`）は見出し `project-index が要求を処理できませんでした`・説明 `時間をおいて再読み込みすると、開けることがあります。続くときは、project-index のログで原因を確認してください。`。続けて `接続先`・`理由` の一覧と、ボタン `再読み込み`
     visible_when: 文書の取得が 503 か 502 を返却したとき
     source: 文書の取得（503・502 の `projectIndex.address`・`projectIndex.reason`・`projectIndex.kind`）
     action: '`再読み込み` のクリックで画面を再読み込みする'
     action_ref: IF-155-10#
     notes:
       読み上げ: '`role="alert"` で、出たときに読み上げる'
-      長い理由: 理由の欄は、長い理由（project-index の `detail`）をスマホ幅でも横にはみ出さずに折り返す
+      長い理由: 理由の欄は、長い理由（project-index の `detail`。読み込み中の場合は、読み込み中の配信元の ID を全て含む）をスマホ幅でも横にはみ出さずに折り返す
       文言: 見出しと説明は[配信元を選んだときの最初の表示の文言の確認ログ](https://github.com/shuhei1101/dev-docs/blob/develop/docs/pr/230/%E7%A2%BA%E8%AA%8D%E3%83%AD%E3%82%B0.yaml)で決定した文言
       時間切れの理由: 理由は `待つ上限の {秒数} 秒を超えました。上限は、端末の設定の {キー} で変更できます。`。キーは `timeouts.project_index.read_sec` か `timeouts.document.fetch_sec`
       通信の失敗の理由: |-

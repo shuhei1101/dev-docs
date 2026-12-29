@@ -32,3 +32,21 @@ export const ProjectIndexUnreachable: Story = {
     }),
   },
 };
+
+/** 文書の取得で、project-index が配信元を読み込み中 */
+export const SourceLoading: Story = {
+  args: {
+    error: new AppError("配信元を読み込み中です", 503, {
+      type: "about:blank",
+      title: "ProjectIndexUnreachableError",
+      status: 503,
+      detail: "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。",
+      nextSteps: [],
+      projectIndex: {
+        address: "http://127.0.0.1:8786",
+        reason: "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）",
+        kind: "loading",
+      },
+    }),
+  },
+};

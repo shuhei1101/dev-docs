@@ -1,0 +1,106 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 参照・編集・配信元の追加と除外の流れは変わらない。失敗の表示の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: changed
+    detail: 配信元の読み込みが上限までに終わらない場合に、読み込み中であることと、時間を空けた再実行の案内を表示する異常シナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 編集とコミットの流れは変わらない。送信後に接続が切れた場合と、読み込み中の場合の案内の追加の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: メタデータを参照する流れは変わらない。読み込み中の表示の追加の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: 配信元を追加する流れは変わらない。保存されたかが分からない場合の通知の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-11.yaml
+    impact: run_only
+    detail: 配信元を除外する流れは変わらない。保存されたかが分からない場合の通知の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-10.yaml
+    impact: run_only
+    detail: 起動の流れは変わらない。project-index から受け取れない場合の分類の追加の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: run_only
+    detail: 更新の流れは変わらない。設定の移し替えで project-index から受け取れない場合の停止と案内への影響を確認する
+    depends_on: []
+docs:
+  - page: docs/external-api/API-155-1.yaml
+    new: false
+    change: 503 の SourceLoadingError を追加し、複製元の commit の記載を更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T09:15:52.496454+00:00'
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: project-index.openapi.json の複製元の commit を更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T09:15:52.496454+00:00'
+  - page: docs/dev-command/CMD-155-1.yaml
+    new: false
+    change: 応答のモデルの再生成を確認した記録を更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T09:15:52.496454+00:00'
+  - page: docs/guide/文書の参照/guide-view-document.yaml
+    new: false
+    change: 読み込み中と表示された場合の対処を追加する。文面はモック作成で決定した文言に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T08:54:32.736047+00:00'
+  - page: docs/guide/文書の編集/guide-edit-metadata.yaml
+    new: false
+    change: 「再試行」が表示された場合の対処を、読み込み中の場合と、コミットされたかが分からない場合の案内に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T08:54:32.736047+00:00'
+  - page: docs/guide/配信元/guide-source-settings.yaml
+    new: false
+    change: 読み込み中と表示された場合と、保存されたかが分からない場合の対処を追加する。文面はモック作成で決定した文言に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T08:54:32.736047+00:00'
+  - page: docs/guide/導入/guide-setup-migrate-settings.yaml
+    new: false
+    change: project-index が配信元を読み込み中の場合に停止した際の対処を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T08:54:32.736047+00:00'
+  - page: docs/library/LIB-155-32.yaml
+    new: false
+    change: ConnectError・TimeoutException・TransportError の用途に、接続の失敗と送信後の切断の区別を反映する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T08:54:32.736047+00:00'
+scope_out:
+  - item: dev-docs migrate の保存（save_settings_sources）の、送信後の切断の案内の変更
+    reason: 保存の失敗の後に端末の設定を再取得し、保存されたかを確認済みのため。再取得にも失敗した場合の案内は、今回の変更に含める
+    plan: none
+  - item: project-index の読み込みの上限（timeouts.source_load_sec）と、dev-docs の待ちの上限の変更
+    reason: 読み取りの上限の既定値（60 秒）は project-index の既定値（50 秒）より長く、503 を受け取れるため
+    plan: none
+  - item: 画面の右下の通知の閉じるボタンに、読み上げ用の名前を付けること
+    reason: 全ての通知に共通する、今回の変更の前からの不具合で、案内の文言と関係しないため
+    plan: '#558'
+  - item: レビュー中のパネルの送信の失敗の見出しに、内部の名前（EditsRejectedError など）を表示しないこと
+    reason: 規約『入力と文言』の「内部の用語やエラーコードを主なメッセージにしない」への逸脱だが、全ての失敗に共通する以前からの表示で、今回の要望に含まれないため
+    plan: '#560'
+  - item: 画面の右下のエラーの通知を、自動で閉じないようにすること
+    reason: 規約『入力と文言』の「対応が要る通知は、自動で閉じない」への逸脱だが、全てのエラーの通知に共通する以前からの動作で、今回の要望に含まれないため
+    plan: '#561'

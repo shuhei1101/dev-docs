@@ -21,6 +21,8 @@ export const ProblemSchema = z
           .passthrough(),
       )
       .optional(),
+    // 書き込みの結果が分からない失敗か（端末の設定の保存）
+    outcomeUnknown: z.boolean().optional(),
   })
   .passthrough();
 
@@ -29,7 +31,7 @@ export const ProjectIndexUnreachableSchema = z.object({
   projectIndex: z.object({
     address: z.string(),
     reason: z.string(),
-    kind: z.enum(["unreachable", "timeout", "failed"]).default("unreachable"),
+    kind: z.enum(["unreachable", "timeout", "loading", "failed"]).default("unreachable"),
   }),
 });
 

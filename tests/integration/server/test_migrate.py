@@ -13,7 +13,15 @@ from dev_docs.__main__ import main
 from dev_docs.shared.plain_value import PlainValue, as_mapping, mappings_of
 from dev_docs.shared.yaml_io import load_yaml
 
-from .conftest import HTTP_WAIT_SEC, IndexSource, MockIndex, RealIndex, materialize
+from .conftest import (
+    HTTP_WAIT_SEC,
+    SOURCE_LOADING_ANSWER,
+    SOURCE_LOADING_REASON,
+    IndexSource,
+    MockIndex,
+    RealIndex,
+    materialize,
+)
 
 SETTINGS_V1 = 'version: "1"\nclone: /x\nlog_dir: /logs\n'
 SOURCES_V1 = (
@@ -339,6 +347,63 @@ def test_error_when_project_index_unreachable(
     assert code == 7
     assert address in error
     assert "project-index を起動してから" in error
+    assert settings.read_text(encoding="utf-8") == SOURCES_V1
+    assert _backups(tmp_path) == []
+
+
+def test_error_when_source_loading(
+    tmp_path: Path,
+    mock_index: MockIndex,
+    write_steps: Callable[..., None],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """保存に読み込み中の応答が返却されると、読み込みの終了後の再実行を案内して終了コード 7 で止める（異常系）。"""
+    # 準備
+    write_steps("settings", "2", [EXPORT_SOURCES])
+    mock_index.rows.append({"id": "extra", "config": ["/repo/other/project-index.yaml"]})
+    mock_index.queued[("PUT", "/settings/sources")] = [SOURCE_LOADING_ANSWER]
+    settings = _write_v1(tmp_path, monkeypatch, "settings.yaml")
+    # 実行
+    code = main(["migrate", "--project-index", mock_index.address])
+    # 検証
+    error = capsys.readouterr().err
+    assert code == 7
+    assert SOURCE_LOADING_REASON in error
+    assert "読み込みが終わってから、dev-docs migrate を再実行してください。" in error
+    assert "project-index を起動してから" not in error
+    assert "後から反映される" not in error
+    assert len(_requests(mock_index, "GET")) == 1
+    assert len(_requests(mock_index, "PUT")) == 1
+    assert settings.read_text(encoding="utf-8") == SOURCES_V1
+    assert _backups(tmp_path) == []
+
+
+def test_error_when_refetch_source_loading(
+    tmp_path: Path,
+    mock_index: MockIndex,
+    write_steps: Callable[..., None],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """保存の送信後の切断に続く再取得が読み込み中なら、保存を確認できないことも案内して終了コード 7 で止める（異常系）。"""
+    # 準備
+    write_steps("settings", "2", [EXPORT_SOURCES])
+    mock_index.rows.append({"id": "extra", "config": ["/repo/other/project-index.yaml"]})
+    # 1 回目の取得は通常の応答、2 回目の取得は読み込み中
+    fetched = mock_index.answer("GET", "/settings/sources", None)
+    mock_index.queued[("GET", "/settings/sources")] = [fetched, SOURCE_LOADING_ANSWER]
+    mock_index.resetting = {"PUT /settings/sources"}
+    settings = _write_v1(tmp_path, monkeypatch, "settings.yaml")
+    # 実行
+    code = main(["migrate", "--project-index", mock_index.address])
+    # 検証
+    error = capsys.readouterr().err
+    assert code == 7
+    assert SOURCE_LOADING_REASON in error
+    assert "読み込みが終わってから、dev-docs migrate を再実行してください。" in error
+    assert "後から反映される" in error
+    assert "project-index を起動してから" not in error
     assert settings.read_text(encoding="utf-8") == SOURCES_V1
     assert _backups(tmp_path) == []
 

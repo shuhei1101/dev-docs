@@ -176,10 +176,10 @@ status_codes:
     condition: ファイルが project-index の大きさの上限を超える
     notes: '`limitBytes`・`sizeBytes` を project-index の応答から引き継ぐ'
   - code: '503'
-    condition: project-index につながらない、制限時間の中で応答が無い、または project-index がファイルの中身の取得を持たない
-    notes: '`projectIndex.address`・`projectIndex.reason`・`projectIndex.kind`（`unreachable`・`timeout`・`unsupported`）。理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う。`unsupported` は `nextSteps` に project-index を更新すること'
+    condition: project-index につながらない、制限時間の中で応答が無い、project-index が配信元を読み込み中、または project-index がファイルの中身の取得を持たない
+    notes: '`projectIndex.address`・`projectIndex.reason`・`projectIndex.kind`（`unreachable`・`timeout`・`loading`・`unsupported`）。理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う。配信元を読み込み中の場合の応答は、文書の取得の制約 [配信元を読み込み中の応答](id:IF-155-10#constraints[配信元を読み込み中の応答]) に従う。`unsupported` は `nextSteps` に project-index を更新すること'
   - code: '502'
-    condition: project-index が 5xx を返却した
+    condition: project-index が 5xx（配信元を読み込み中の 503 を除く）を返却した
     notes: 文書の取得と同じ（`projectIndex.kind` が `failed`）
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`missing`・`limitBytes`・`sizeBytes`・`projectIndex`・`nextSteps`）
 constraints:

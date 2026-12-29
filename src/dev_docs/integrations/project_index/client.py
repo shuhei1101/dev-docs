@@ -36,6 +36,7 @@ from dev_docs.integrations.project_index.types import (
     parse_document_list,
 )
 from dev_docs.shared.errors import (
+    DevDocsError,
     DocumentNotFoundError,
     FileTooLargeError,
     InvalidArgumentError,
@@ -216,9 +217,12 @@ class ProjectIndexClient:
         self,
         reason: str,
         *,
-        kind: Literal["unreachable", "timeout", "unsupported"] = "unreachable",
+        kind: Literal["unreachable", "timeout", "loading", "unsupported"] = "unreachable",
+        outcome_unknown: bool = False,
     ) -> ProjectIndexUnreachableError:
-        return ProjectIndexUnreachableError(address=self.address, reason=reason, kind=kind)
+        return ProjectIndexUnreachableError(
+            address=self.address, reason=reason, kind=kind, outcome_unknown=outcome_unknown
+        )
 
     async def request(
         self,
@@ -236,16 +240,23 @@ class ProjectIndexClient:
         project-index に後から入った経路の呼び出しが指定する。
         """
         query = {key: value for key, value in (params or {}).items() if value is not None}
+        # 書き込みの要求は、接続した後の失敗では書き込まれたかが分からない
+        writes = method != "GET"
         try:
             async with asyncio.timeout(self.timeout):
                 response = await self._client.request(method, path, params=query, json=body)
                 await response.aread()
         except (TimeoutError, httpx.TimeoutException) as error:
             raise self._unreachable(
-                timeout_reason(self.timeout, READ_TIMEOUT_KEY), kind="timeout"
+                timeout_reason(self.timeout, READ_TIMEOUT_KEY),
+                kind="timeout",
+                outcome_unknown=writes,
             ) from error
         except httpx.TransportError as error:
-            raise self._unreachable(_transport_reason(error)) from error
+            raise self._unreachable(
+                _transport_reason(error),
+                outcome_unknown=writes and not isinstance(error, httpx.ConnectError),
+            ) from error
         status = response.status_code
         if SUCCESS_MIN <= status <= SUCCESS_MAX or status == HTTP_CONFLICT:
             return response
@@ -301,6 +312,9 @@ class ProjectIndexClient:
                 message=detail or "project-index が要求を受け付けませんでした",
                 violations=_violations(errors),
             )
+        # 配信元を読み込み中: 要求は処理されていないため、待ってから再試行できる失敗にする
+        if isinstance(problem, models.SourceLoadingErrorProblem):
+            raise self._unreachable(problem.detail, kind="loading")
         summary = response.text[:SUMMARY_CHARS]
         raise ProjectIndexResponseError(
             message=f"project-index が {status} を返却しました: {summary}",
@@ -530,7 +544,12 @@ class ProjectIndexClient:
                 current=_conflict_current(response),
             )
         # PUT の応答は行（`config`・`scope`）を持たないため、取得し直す
-        return await self.settings_sources()
+        try:
+            return await self.settings_sources()
+        except DevDocsError as error:
+            # 保存は受け付けられたが、保存した後の行を確認できない
+            error.outcome_unknown = True
+            raise
 
     async def save_settings_sources(
         self, rows: list[PlainDict], *, expected_version: str | None
@@ -572,19 +591,28 @@ class ProjectIndexClient:
                 limit_sec=limit,
             ) from error
         except httpx.TransportError as error:
-            raise self._unreachable(_transport_reason(error)) from error
+            # 接続した後の失敗は、コミットされたかが分からない（差分確認はコミットしない）
+            raise self._unreachable(
+                _transport_reason(error),
+                outcome_unknown=body.dry_run is not True
+                and not isinstance(error, httpx.ConnectError),
+            ) from error
         if response.status_code == HTTPStatus.OK:
             return response.status_code, self._validate(models.CommitDocumentsResponse, response)
-        # 4xx・5xx も例外にせず、変更ごとの理由への戻しは呼び出し元に任せる
+        # 読み込み中を除く 4xx・5xx は例外にせず、変更ごとの理由への戻しは呼び出し元に任せる
         try:
             json.loads(response.content)
         except ValueError:
             # 手前のプロキシの HTML など、JSON でない本文は状態コードだけで返却する
             return response.status_code, None
         try:
-            return response.status_code, PROBLEM_ADAPTER.validate_json(response.content)
+            problem = PROBLEM_ADAPTER.validate_json(response.content)
         except ValidationError as error:
             raise self._contract_error(response, error) from error
+        # 配信元を読み込み中: 何も書き込まれないため、変更ごとの理由への戻しを必要としない
+        if isinstance(problem, models.SourceLoadingErrorProblem):
+            raise self._unreachable(problem.detail, kind="loading")
+        return response.status_code, problem
 
 
 def build_source_view(source: str, config: SourceConfig, refs: RefList) -> SourceView:

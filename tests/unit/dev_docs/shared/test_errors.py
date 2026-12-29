@@ -87,6 +87,24 @@ def test_project_index_unreachable_error_when_unsupported() -> None:
     assert status == 503
 
 
+def test_project_index_unreachable_error_when_loading() -> None:
+    """配信元を読み込み中の本文（正常系）。"""
+    # 準備
+    reason = "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）"
+    error = ProjectIndexUnreachableError(
+        address="http://127.0.0.1:8786", reason=reason, kind="loading", outcome_unknown=True
+    )
+    # 実行
+    details = error.details()
+    # 検証
+    assert error.message == (
+        "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。"
+    )
+    assert error.next_steps == []
+    assert error.status == 503
+    assert details == {"address": "http://127.0.0.1:8786", "reason": reason, "kind": "loading"}
+
+
 def test_file_too_large_error() -> None:
     """大きさの上限を超えるファイル（正常系）。"""
     # 準備

@@ -6,7 +6,7 @@ constants:
     title: 問題の詳細のスキーマ
     container: shared/core/schema.ts
     usecase: 共通
-    summary: problem+json の本文（`type`・`title`・`status`・`detail`・`nextSteps`・`errors[]`、他のキーは `passthrough`）
+    summary: problem+json の本文（`type`・`title`・`status`・`detail`・`nextSteps`・`errors[]`・`outcomeUnknown`（省略できる真偽値。書き込みの結果が分からないか）、他のキーは `passthrough`）
     value: z.object({...}).passthrough()
   - name: MissingSchema
     title: 見つからなかったもののスキーマ
@@ -18,8 +18,8 @@ constants:
     title: project-index から受け取れないときのスキーマ
     container: shared/core/schema.ts
     usecase: 共通
-    summary: 画面の API の 503・502 の problem+json の `projectIndex`（`address`・`reason`・`kind`。`kind` は `unreachable`・`timeout`・`failed` で、無いときは `unreachable`）
-    value: 'z.object({projectIndex: z.object({address: z.string(), reason: z.string(), kind: z.enum(["unreachable", "timeout", "failed"]).default("unreachable")})})'
+    summary: 画面の API の 503・502 の problem+json の `projectIndex`（`address`・`reason`・`kind`。`kind` は `unreachable`・`timeout`・`loading`・`failed` で、無いときは `unreachable`）
+    value: 'z.object({projectIndex: z.object({address: z.string(), reason: z.string(), kind: z.enum(["unreachable", "timeout", "loading", "failed"]).default("unreachable")})})'
 notes:
   補足: API の型は orval が生成し、ここには生成しないものだけを配置する。
 tags:

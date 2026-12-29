@@ -204,6 +204,23 @@ class IndexSource:
         return ref or self.default_ref
 
 
+# 配信元の読み込みが上限までに終わらない場合の project-index の理由と失敗の応答
+SOURCE_LOADING_REASON = (
+    "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）"
+)
+SOURCE_LOADING_ANSWER: tuple[int, PlainDict] = (
+    503,
+    {
+        "error": "SourceLoadingError",
+        "detail": SOURCE_LOADING_REASON,
+        "nextSteps": ["しばらく待ってから、もう一度実行してください。"],
+        "sources": ["sample"],
+        "limitSec": 50,
+        "limitKey": "timeouts.source_load_sec",
+    },
+)
+
+
 class MockIndex:
     """project-index の読み取り API と端末の設定の API を、127.0.0.1 の空きポートで待ち受ける偽物。
 
@@ -235,7 +252,9 @@ class MockIndex:
         self.path_holds: dict[str, threading.Event] = {}
         self.path_delays: dict[str, float] = {}
         self.failing: set[str] = set()
-        # 要求を受けた後に、応答せずに接続をリセットするパス
+        # 全ての要求に、配信元を読み込み中の 503 を返却するか
+        self.source_loading = False
+        # 要求を受けた後に、応答せずに接続をリセットするパス（`PUT /path` の形式は、そのメソッドのみ）
         self.resetting: set[str] = set()
         # （`received` か `answered`・パス・時刻）を受け付けた順と応答した順に並べる
         self.timeline: list[tuple[str, str, float]] = []
@@ -269,7 +288,7 @@ class MockIndex:
                 raw = self.rfile.read(length) if length else b""
                 body = json.loads(raw) if raw else None
                 path = unquote(urlsplit(self.path).path)
-                if path in mock.resetting:
+                if {path, f"{self.command} {path}"} & mock.resetting:
                     mock.received.append((self.command, self.path, body))
                     self._reset()
                     return
@@ -409,6 +428,8 @@ class MockIndex:
 
     def _respond(self, method: str, raw_path: str, body: PlainValue) -> tuple[int, PlainValue]:
         """要求 1 つの応答を作る。"""
+        if self.source_loading:
+            return SOURCE_LOADING_ANSWER
         url = urlsplit(raw_path)
         path = unquote(url.path)
         query = {key: values[0] for key, values in parse_qs(url.query).items()}
@@ -944,10 +965,10 @@ def wait_for_restart(started_count: Callable[[Path], int]) -> Callable[..., None
     return _wait
 
 
-# 結合テストの相手にする本物の project-index（shuhei1101/project-index の develop の b8af890）。パッケージとして入れるとクローンの
+# 結合テストの相手にする本物の project-index（shuhei1101/project-index の develop の 8ec88e7）。パッケージとして入れるとクローンの
 # `templates/`・`content/` が見つからないため、クローンを用意してそこから起動する
 PROJECT_INDEX_REPOSITORY = "https://github.com/shuhei1101/project-index"
-PROJECT_INDEX_COMMIT = "b8af89087b8be2ce47b767747ac5a0cb6a0a2657"
+PROJECT_INDEX_COMMIT = "8ec88e7400e90fb44fc277254d738a3b4e276e1e"
 # 起動の待ち受けを待つ上限。2026-11-13 の実測で 1 回 4〜6 秒。負荷の高いときの dev-docs の起動
 # （SERVE_WAIT_SEC）と同じ 60 秒にする
 REAL_INDEX_WAIT_SEC = 60

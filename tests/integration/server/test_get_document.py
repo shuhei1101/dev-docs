@@ -27,6 +27,7 @@ from .conftest import (
     DOWNLOAD_WAIT_SEC,
     GUIDE_BODY,
     REPO_ROOT,
+    SOURCE_LOADING_REASON,
     THREAD_WAIT_SEC,
     IndexSource,
     MockIndex,
@@ -1729,6 +1730,36 @@ def test_error_when_project_index_disconnected(
     logged = [text for text in caplog.messages if "project-index につながらない" in text]
     assert len(logged) == 1
     assert reason in logged[0]
+
+
+def test_error_when_source_loading(
+    mock_index: MockIndex,
+    make_server: Callable[..., ServerEnv],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """project-index が配信元を読み込み中なら、時間を空けた再実行を案内する 503 を返却する（異常系）。"""
+    # 準備
+    mock_index.serve("sample", IndexSource(docs={None: _sample()}))
+    env = make_server(mock_index)
+    mock_index.source_loading = True
+    # 実行
+    response = env.client.get("/_api/sources/sample/docs")
+    # 検証
+    body = as_mapping(cast("PlainValue", response.json()))
+    assert response.status_code == 503
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert body["projectIndex"] == {
+        "address": mock_index.address,
+        "reason": SOURCE_LOADING_REASON,
+        "kind": "loading",
+    }
+    assert body["detail"] == (
+        "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。"
+    )
+    assert body["nextSteps"] == []
+    logged = [text for text in caplog.messages if "project-index につながらない" in text]
+    assert len(logged) == 1
+    assert SOURCE_LOADING_REASON in logged[0]
 
 
 def test_error_when_project_index_timed_out(

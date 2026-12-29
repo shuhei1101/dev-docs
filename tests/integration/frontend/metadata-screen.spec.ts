@@ -788,6 +788,52 @@ test.describe("送信の失敗", () => {
     await expect(failureOf(page)).toContainText(KEPT);
   });
 
+  // コミットの送信後に project-index との接続が切れると、コミットされたかが分からないことと確認の方法を出す（異常系）
+  test("commit_disconnected", async ({ page }) => {
+    // 準備
+    const detail = "project-index との接続が切れたため、コミットされたかが分かりません。通信に失敗しました（ReadError）";
+    const nextStep = "メタデータを再読み込みし、変更が反映されたかを確認してください。";
+    await open(page, {
+      commit: () =>
+        problem(503, { title: "ProjectIndexUnreachableError", detail, nextSteps: [nextStep] }) as CommitReply,
+    });
+    await editTag(page, "topic:b");
+    await page.getByRole("button", { name: "レビュー中 1 件" }).click();
+    // 実行
+    await commitFromPanel(page, "タグを修正する");
+    // 検証
+    await expect(failureOf(page)).toContainText("ProjectIndexUnreachableError");
+    await expect(failureOf(page)).toContainText(detail);
+    await expect(failureOf(page)).toContainText(nextStep);
+    await expect(failureOf(page)).toContainText(KEPT);
+    await expect(page.getByRole("button", { name: "レビュー中 1 件" })).toBeVisible();
+  });
+
+  // project-index が配信元を読み込み中だと、差分確認とコミットのどちらも、時間を空けた再実行のみを出す（異常系）
+  test("commit_source_loading", async ({ page }) => {
+    // 準備
+    const detail = "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。";
+    const api = await open(page, {
+      commit: () => problem(503, { title: "ProjectIndexUnreachableError", detail, nextSteps: [] }) as CommitReply,
+    });
+    await editTag(page, "topic:b");
+    await page.getByRole("button", { name: "レビュー中 1 件" }).click();
+    // 実行（差分確認）
+    await panel(page).getByRole("button", { name: "差分確認" }).click();
+    // 検証（差分確認）
+    await expect(failureOf(page)).toContainText(detail);
+    await expect(failureOf(page)).toContainText(KEPT);
+    // 実行（コミット）
+    await commitFromPanel(page, "タグを修正する");
+    // 検証（コミット）。表示は差分確認と同じため、コミットの要求を送信したことも確認する
+    await expect.poll(() => api.commits.length).toBe(2);
+    expect(api.commits[1]?.["dryRun"]).not.toBe(true);
+    await expect(failureOf(page)).toContainText("ProjectIndexUnreachableError");
+    await expect(failureOf(page)).toContainText(detail);
+    await expect(failureOf(page)).toContainText(KEPT);
+    await expect(failureOf(page)).not.toContainText("コミットされたかが分かりません");
+  });
+
   for (const { name, reason } of NO_RESPONSES) {
     // 送信の応答が無いと、差分確認では理由のみを、コミットではコミットされたかの確認の方法も出す（異常系）
     test(`commit_no_response_${name}`, async ({ page }) => {
@@ -1159,6 +1205,21 @@ test.describe("project-index から受け取れない", () => {
     await expect(page.getByText("http://127.0.0.1:8786")).toBeVisible();
     await expect(page.getByText("接続を拒否されました")).toBeVisible();
     await expect(page.getByRole("button", { name: "再読み込み" })).toBeVisible();
+  });
+
+  // メタデータの取得の 503 の loading で、読み込み中の見出しと説明・理由・再読み込みを出す（異常系）
+  test("project_index_loading", async ({ page }) => {
+    // 準備・実行
+    const reason = "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）";
+    await openFailed(page, 503, {
+      title: "ProjectIndexUnreachableError",
+      projectIndex: { address: "http://127.0.0.1:8786", reason, kind: "loading" },
+    });
+    // 検証
+    const alert = page.getByRole("alert", { name: "project-index が配信元を読み込み中です" });
+    await expect(alert).toContainText("読み込みが終わると表示できます。しばらく待ってから、再読み込みしてください。");
+    await expect(alert).toContainText(reason);
+    await expect(alert.getByRole("button", { name: "再読み込み" })).toBeVisible();
   });
 });
 

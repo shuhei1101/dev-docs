@@ -4,6 +4,9 @@ import { fn } from "storybook/test";
 
 import { ProjectIndexUnreachableAlert } from "@/shared/components/project-index-unreachable";
 
+const LOADING_REASON =
+  "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）";
+
 const meta = {
   title: "Shared/ProjectIndexUnreachableAlert",
   component: ProjectIndexUnreachableAlert,
@@ -50,5 +53,18 @@ export const Failed: Story = {
     kind: "failed",
     reason:
       "要求の処理に失敗した（GET・/sources/project-index/config・git archive --format=tar 006a49034a210dfb1eb2f8b998abad760c002f5b: 20 秒を超えたため止めました）",
+  },
+};
+
+/** project-index が配信元を読み込み中 */
+export const SourceLoading: Story = {
+  args: { kind: "loading", reason: LOADING_REASON },
+};
+
+/** 読み込み中の配信元が多く、理由が長い */
+export const SourceLoadingLongReason: Story = {
+  args: {
+    kind: "loading",
+    reason: `配信元 ${Array.from({ length: 20 }, (_, index) => `mindstella-workspace-with-a-long-name-${String(index + 1).padStart(2, "0")}`).join(", ")} を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）`,
   },
 };

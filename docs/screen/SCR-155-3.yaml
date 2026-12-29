@@ -66,7 +66,7 @@ elements:
     kind: alert
     position: 本文 > 配信元のセクション（配信元の一覧の代わり）
     description: 端末の設定の取得が project-index から受け取れず 503・502 を返却したとき、理由の種類ごとの見出しと説明、接続先と理由を出す
-    label: 文書の画面の『project-index から文書を受け取れないときの表示』と同じ、理由の種類（`projectIndex.kind`）の `unreachable`・`timeout`・`failed` ごとの見出しと説明。続けて `接続先`・`理由`（文面は同じ表示の補足「通信の失敗の理由」）の一覧と、ボタン `再読み込み`
+    label: 文書の画面の『project-index から文書を受け取れないときの表示』と同じ、理由の種類（`projectIndex.kind`）の `unreachable`・`timeout`・`loading`・`failed` ごとの見出しと説明。続けて `接続先`・`理由`（文面は同じ表示の補足「通信の失敗の理由」）の一覧と、ボタン `再読み込み`
     visible_when: 端末の設定の取得が 503 か 502 を返却したとき
     source: 端末の設定の取得（503・502 の `projectIndex.address`・`projectIndex.reason`・`projectIndex.kind`）
     action: '`再読み込み` のクリックで端末の設定の取得を再度呼び出す'
@@ -411,11 +411,12 @@ elements:
     kind: toast
     position: 画面の右下
     description: 保存が 422 以外で失敗した結果
-    label: '保存されなかった場合は `端末の設定を保存できませんでした。`。502・503 のときは続けて応答の `detail`（503 は `project-index（{接続先}）に接続できませんでした。{理由}`）。保存されたかが分からない場合（`projectIndex.kind` が `timeout` の 503 と、応答が無い場合）は、`端末の設定が保存されたかを確認できませんでした。`・理由（503 は `detail`、応答が無い場合は文書の画面の補足「画面の API の時間切れ」の理由）・`再読み込みして確認してください。`'
+    label: '保存されなかった場合は `端末の設定を保存できませんでした。`。502・503 のときは続けて応答の `detail`（503 は、接続できない場合は `project-index（{接続先}）に接続できませんでした。{理由}`、配信元を読み込み中の場合は `project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。`）。保存されたかが分からない場合（応答の `outcomeUnknown` が `true` の場合と、応答が無い場合）は、`端末の設定が保存されたかを確認できませんでした。`・理由（502・503 は `detail`、応答が無い場合は文書の画面の補足「画面の API の時間切れ」の理由。`projectIndex.kind` が `loading` の場合は、`detail` の代わりに `project-index が配信元を読み込み中です。しばらく待ってから、`）・`再読み込みして確認してください。`'
     visible_when: 追加・保存・削除が 422 以外で失敗したときと、応答が無かった場合
-    source: 端末の設定の保存（502・503 の `detail`）
+    source: 端末の設定の保存（502・503 の `detail`・`outcomeUnknown`・`projectIndex.kind`）
     notes:
       読み上げ: '`role="alert"` で読み上げる'
+      読み込み中の再取得の失敗: 保存に成功した後の再取得が読み込み中の場合は、保存済みの可能性があるため、`detail` の「もう一度お試しください」を表示せず、再読み込みによる確認のみを案内する
   - name: 保存の通知
     kind: toast
     position: 画面の右下

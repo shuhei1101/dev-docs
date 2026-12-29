@@ -17,6 +17,7 @@ from dev_docs.features.migrate.steps import apply_step, load_steps
 from dev_docs.features.migrate.types import (
     BACKUP_FORMAT,
     BACKUP_TIME_FORMAT,
+    UNCONFIRMED_SAVE_GUIDE,
     ConfigNewerError,
     DestructiveStepBlockedError,
     LegacySourceRow,
@@ -144,9 +145,18 @@ def _fetch(port: SourcesPort) -> SettingsSourcesView:
     try:
         return port.fetch()
     except ProjectIndexUnreachableError as error:
-        raise ProjectIndexUnreachableMigrationError(error.address, error.reason) from error
+        raise _unreachable(error) from error
     except (ProjectIndexResponseError, ProjectIndexRejectedError, InvalidArgumentError) as error:
         raise MigrationFailedError(str(error.message)) from error
+
+
+def _unreachable(
+    error: ProjectIndexUnreachableError, *, unconfirmed: bool = False
+) -> ProjectIndexUnreachableMigrationError:
+    """project-index から受け取れなかったことを、移し替えの例外にする。"""
+    return ProjectIndexUnreachableMigrationError(
+        error.address, error.reason, unconfirmed=unconfirmed, loading=error.kind == "loading"
+    )
 
 
 def _save(
@@ -162,19 +172,22 @@ def _save(
     try:
         port.save(payload, view.version)
     except ProjectIndexUnreachableError as error:
+        # 配信元を読み込み中: 保存は処理されていないため、確認せずに停止する
+        if error.kind == "loading":
+            raise _unreachable(error) from error
         # 保存した後の読み直しを待てなかっただけのことがあるため、取得し直して確かめる
+        unconfirmed = error.outcome_unknown
         try:
             again = port.fetch()
         except ProjectIndexUnreachableError as retry:
-            raise ProjectIndexUnreachableMigrationError(retry.address, retry.reason) from retry
+            raise _unreachable(retry, unconfirmed=unconfirmed) from retry
         except (ProjectIndexResponseError, InvalidArgumentError) as retry:
-            raise MigrationFailedError(str(retry.message)) from retry
+            guide = f"\n{UNCONFIRMED_SAVE_GUIDE}" if unconfirmed else ""
+            raise MigrationFailedError(f"{retry.message}{guide}") from retry
         saved = _current_rows(again)
         if all(saved.get(source_id) == _content(row) for source_id, row in adding):
             return
-        raise ProjectIndexUnreachableMigrationError(
-            error.address, error.reason, unconfirmed=True
-        ) from error
+        raise _unreachable(error, unconfirmed=unconfirmed) from error
     except (InvalidArgumentError, ProjectIndexRejectedError) as error:
         lines = [f"project-index が {error.status} を返しました: {error.message}"]
         for violation in error.violations:

@@ -169,6 +169,19 @@ test.describe("ProjectIndexUnreachable", () => {
   });
 });
 
+test.describe("SourceLoading", () => {
+  // project-index が配信元を読み込み中で 503 を返却し、読み込み中であることと再検索の案内を件数の文言に出す（異常系）
+  test("source_loading", async ({ page }) => {
+    // 準備・実行
+    await openStory(page, "docs-searchdialog--source-loading");
+    // 検証
+    await expect(dialog(page).getByRole("status")).toHaveText(
+      "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。",
+    );
+    await expect(dialog(page).getByRole("option")).toHaveCount(0);
+  });
+});
+
 test.describe("ManyResults", () => {
   // 一覧の高さを超える 30 件。一覧の中で縦にスクロールして 30 件目まで参照でき、一致した行の数の多い順に並ぶ（正常系）
   test("many_results", async ({ page }) => {

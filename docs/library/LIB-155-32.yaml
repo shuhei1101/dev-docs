@@ -19,7 +19,7 @@ catalogs:
         purpose: 接続・読み取りなど、待ちごとの上限。値は呼び出し元が端末の設定（`timeouts.project_index`）から指定する。要求全体の上限は `asyncio.timeout` で別にかける
       - name: ConnectError・TimeoutException・TransportError
         kind: 例外
-        purpose: 接続を断られた・制限時間を超えた・そのほかの通信に失敗したことを、project-index につながらない（503）に変える
+        purpose: 接続を断られた・制限時間を超えた・そのほかの通信に失敗したことを、project-index につながらない（503）に変える。書き込みの要求では、送信前の失敗（`ConnectError`）と、送信された可能性がある失敗（それ以外）を区別し、後者は書き込みの結果が分からない失敗として扱う
       - name: MockTransport
         kind: クラス
         purpose: 単体テストで project-index の応答を返却する

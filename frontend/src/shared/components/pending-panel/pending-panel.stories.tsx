@@ -79,6 +79,31 @@ const withEdits = (edits: PendingEdit[]) => () => {
   });
 };
 
+/** パネルのコミットから確認のダイアログを経てコミットする */
+const commitFromPanel = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  const canvas = within(canvasElement.ownerDocument.body);
+  await userEvent.click(await canvas.findByRole("button", { name: "コミット" }));
+  await userEvent.type(await canvas.findByRole("textbox", { name: /^コミットの説明/ }), "概要を修正する");
+  const dialog = await canvas.findByRole("dialog", { name: /コミット/ });
+  await userEvent.click(within(dialog).getByRole("button", { name: "コミット" }));
+};
+
+/** 直コミットが 503 で失敗した応答 */
+const commitFailed = (detail: string, nextSteps: string[]) => ({
+  msw: {
+    handlers: [
+      http.post(COMMITS, () =>
+        HttpResponse.json(
+          { type: "about:blank", title: "ProjectIndexUnreachableError", status: 503, detail, nextSteps },
+          { status: 503, headers: PROBLEM_HEADERS },
+        ),
+      ),
+    ],
+  },
+});
+
+const RELOAD_STEP = "メタデータを再読み込みし、変更が反映されたかを確認してください。";
+
 const meta = {
   title: "Layout/PendingPanel",
   component: PendingPanel,
@@ -168,13 +193,27 @@ export const Conflict: Story = {
       ],
     },
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await canvas.findByRole("button", { name: "コミット" }));
-    await userEvent.type(await canvas.findByRole("textbox", { name: /^コミットの説明/ }), "概要を修正する");
-    const dialog = await canvas.findByRole("dialog", { name: /コミット/ });
-    await userEvent.click(within(dialog).getByRole("button", { name: "コミット" }));
-  },
+  play: commitFromPanel,
+};
+
+/** コミットの送信後に project-index との接続が切れた */
+export const CommitDisconnected: Story = {
+  beforeEach: withEdits([summaryEdit]),
+  parameters: commitFailed(
+    "project-index との接続が切れたため、コミットされたかが分かりません。通信に失敗しました（ReadError）",
+    [RELOAD_STEP],
+  ),
+  play: commitFromPanel,
+};
+
+/** コミットで、project-index が配信元を読み込み中 */
+export const CommitSourceLoading: Story = {
+  beforeEach: withEdits([summaryEdit]),
+  parameters: commitFailed(
+    "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。",
+    [],
+  ),
+  play: commitFromPanel,
 };
 
 /** 編集中の変更が 0 件 */

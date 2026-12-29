@@ -96,6 +96,9 @@ def problem_of(error: DevDocsError, fields: PlainMapping | None = None) -> JSONR
             {"path": item.path, "reason": item.rule, **({"fix": item.fix} if item.fix else {})}
             for item in violations
         ]
+    # 書き込まれたかが分からない失敗のみ、画面が「失敗した」場合と区別できるようにする
+    if error.outcome_unknown:
+        extra["outcomeUnknown"] = True
     return _problem(error.name, error.http_status(), detail, {**extra, **(fields or {})})
 
 

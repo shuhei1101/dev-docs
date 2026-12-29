@@ -88,6 +88,24 @@ states:
         value: sample
       - name: open
         value: 'true'
+  - name: CommitDisconnected
+    description: コミットの送信後に project-index との接続が切れた。コミットされたかが分からないことと、メタデータの再読み込みの案内を、パネルの中で最後まで参照できる
+    args:
+      - name: source
+        value: sample
+      - name: branch
+        value: develop
+      - name: open
+        value: 'true'
+  - name: CommitSourceLoading
+    description: コミットで、project-index が配信元を読み込み中の 503 を返却した。読み込み中であることと、時間を空けた再実行の案内を出す
+    args:
+      - name: source
+        value: sample
+      - name: branch
+        value: develop
+      - name: open
+        value: 'true'
 notes:
   モック: 文書の画面のストーリー `Docs/DocViewScreen` の `PendingPanelOnDocView`・`PendingPanelLongLabels`・`BodyEditInvalid`
   API: 差分確認とコミットは編集中の変更の直コミット（`POST /_api/sources/{source}/commits`）を呼ぶ。ストーリーは MSW の handler で応答を差し替える

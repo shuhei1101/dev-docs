@@ -1,0 +1,91 @@
+# lint（単体テスト作成の工程）。残る basedpyright の違反は、実装が無いことによるもの
+$ (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; t=$(mktemp); cp .basedpyright/baseline.json "$t"; uv run basedpyright --writebaseline --baselinefile "$t" || rc=1; cmp -s "$t" .basedpyright/baseline.json || { echo "basedpyright の今の違反がベースラインと一致しません"; rc=1; }; rm -f "$t"; uv run lint-imports || rc=1; uv run datamodel-codegen --check || rc=1; claude plugin validate . || rc=1; npm run lint || rc=1; npm run typecheck || rc=1; uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.11.0.1 actionlint || rc=1; for u in $(grep -hoE '^[[:space:]-]*uses:[[:space:]]*[^./][^[:space:]#]*@[^[:space:]#]+' .github/workflows/*.y*ml | sed -E 's/.*uses:[[:space:]]*//' | grep -v '^docker://' | sort -u); do gh api "repos/$(echo "${u%@*}" | cut -d/ -f1-2)/commits/${u##*@}" --silent || { echo "uses のバージョンがありません: $u"; rc=1; }; done; exit $rc)
+All checks passed!
+184 files already formatted
+updated undefined with 500 errors (went up by 18)
+/home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/features/metadata/test_commits.py
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/features/metadata/test_commits.py:400:13 - error: No parameter named "outcome_unknown" (reportCallIssue)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/features/metadata/test_commits.py:420:12 - error: Type of "outcome_unknown" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/features/metadata/test_commits.py:420:25 - error: Cannot access attribute "outcome_unknown" for class "ProjectIndexUnreachableError"
+    Attribute "outcome_unknown" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/features/metadata/test_commits.py:437:22 - error: Argument of type "Literal['loading']" cannot be assigned to parameter "kind" of type "Literal['unreachable', 'timeout', 'unsupported']" in function "__init__"
+    Type "Literal['loading']" is not assignable to type "Literal['unreachable', 'timeout', 'unsupported']"
+      "Literal['loading']" is not assignable to type "Literal['unreachable']"
+      "Literal['loading']" is not assignable to type "Literal['timeout']"
+      "Literal['loading']" is not assignable to type "Literal['unsupported']" (reportArgumentType)
+/home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/features/migrate/test_service.py
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/features/migrate/test_service.py:283:59 - error: No parameter named "outcome_unknown" (reportCallIssue)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/features/migrate/test_service.py:286:63 - error: Argument of type "Literal['loading']" cannot be assigned to parameter "kind" of type "Literal['unreachable', 'timeout', 'unsupported']" in function "__init__"
+    Type "Literal['loading']" is not assignable to type "Literal['unreachable', 'timeout', 'unsupported']"
+      "Literal['loading']" is not assignable to type "Literal['unreachable']"
+      "Literal['loading']" is not assignable to type "Literal['timeout']"
+      "Literal['loading']" is not assignable to type "Literal['unsupported']" (reportArgumentType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/features/migrate/test_service.py:496:12 - error: Type of "loading" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/features/migrate/test_service.py:496:25 - error: Cannot access attribute "loading" for class "ProjectIndexUnreachableMigrationError"
+    Attribute "loading" is unknown (reportAttributeAccessIssue)
+/home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/integrations/project_index/test_client.py
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/integrations/project_index/test_client.py:264:12 - error: Type of "outcome_unknown" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/integrations/project_index/test_client.py:264:25 - error: Cannot access attribute "outcome_unknown" for class "ProjectIndexUnreachableError"
+    Attribute "outcome_unknown" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/integrations/project_index/test_client.py:907:12 - error: Type of "outcome_unknown" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/integrations/project_index/test_client.py:907:25 - error: Cannot access attribute "outcome_unknown" for class "DevDocsError"
+    Attribute "outcome_unknown" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/integrations/project_index/test_client.py:1112:12 - error: Type of "outcome_unknown" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/integrations/project_index/test_client.py:1112:25 - error: Cannot access attribute "outcome_unknown" for class "ProjectIndexUnreachableError"
+    Attribute "outcome_unknown" is unknown (reportAttributeAccessIssue)
+/home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/server/test_error_handlers.py
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/server/test_error_handlers.py:242:66 - error: Argument of type "Literal['loading']" cannot be assigned to parameter "kind" of type "Literal['unreachable', 'timeout', 'unsupported']" in function "__init__"
+    Type "Literal['loading']" is not assignable to type "Literal['unreachable', 'timeout', 'unsupported']"
+      "Literal['loading']" is not assignable to type "Literal['unreachable']"
+      "Literal['loading']" is not assignable to type "Literal['timeout']"
+      "Literal['loading']" is not assignable to type "Literal['unsupported']" (reportArgumentType)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/server/test_error_handlers.py:272:17 - error: No parameter named "outcome_unknown" (reportCallIssue)
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/server/test_error_handlers.py:284:17 - error: No parameter named "outcome_unknown" (reportCallIssue)
+/home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/shared/test_errors.py
+  /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/tests/unit/dev_docs/shared/test_errors.py:95:73 - error: No parameter named "outcome_unknown" (reportCallIssue)
+18 errors, 0 warnings, 0 notes
+basedpyright の今の違反がベースラインと一致しません
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 88 files, 260 dependencies.
+------------------------------------
+
+dev_docs の層 KEPT (5 ignored imports)
+
+Contracts: 1 kept, 0 broken.
+Validating marketplace manifest: /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/.claude-plugin/marketplace.json
+
+⚠ Found 3 warnings:
+
+  ❯ description: No marketplace description provided. Adding a description helps users understand what this marketplace offers
+  ❯ plugins[0] plugin.json → version: No version specified. Consider adding a version following semver (e.g., "1.0.0")
+  ❯ plugins[0] plugin.json → author: No author information provided. Consider adding author details for plugin attribution
+
+ℹ Advice (does not change the verdict):
+
+  ❯ /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-shared-write-disconnect-and-source-loading/README.md: This README has no line that installs "dev-docs" from a marketplace. Add the install line, which works in one step on Claude Code 2.1.275 or later. In it, replace <owner>/<repo> with the repository that holds the marketplace.
+      /plugin install dev-docs --marketplace <owner>/<repo>
+
+✔ Validation passed with warnings
+
+> lint
+> eslint frontend tests/unit/frontend tests/integration/frontend eslint.config.js stylelint.config.mjs && stylelint "frontend/src/**/*.css"
+
+
+> typecheck
+> node node_modules/typescript-native/bin/tsc --noEmit -p frontend/tsconfig.json
+
+終了コード: 1
