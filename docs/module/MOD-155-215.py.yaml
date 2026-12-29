@@ -35,7 +35,7 @@ classes:
       起動の『部品の配線』が端末の設定の `project_index` と `timeouts.project_index` で 1 つ作り、アプリの停止で `aclose` する。`dev-docs migrate` は `asyncio.run` の中で同じ型を作る。
       応答の本文は応答の検証で受ける。応答の検証は、project-index の OpenAPI から生成したモデル（`integrations/project_index/models.py` の `models`）の `model_validate_json` で本文を検証し、`pydantic.ValidationError` を `ProjectIndexResponseError`（`address` は `self.address`、`status_code` は応答のステータス、`summary` は本文の先頭 200 文字、`reason` は最初の違反の場所と理由）にして送出する（原因を連鎖する）。
       失敗の本文の `models.ProblemDetail` は例外ごとのモデル（`models.{例外名}Problem`）を `type` で判別する型の別名で `model_validate_json` を持たないため、モジュールで 1 つ作った `pydantic.TypeAdapter(models.ProblemDetail)` の `validate_json` で検証し、判別した例外ごとのモデルを得る。
-      通信の失敗の理由の作成は、時間切れ以外の `httpx.TransportError` から理由を作成する。例外の原因（`__cause__`、無ければ `__context__`）を順にたどり、`ConnectionRefusedError` か、それを含む `ExceptionGroup`（接続先のアドレスが複数ある場合）があれば `接続を拒否されました（Connection refused）`、無ければ `通信に失敗しました（{例外の型}: {例外の文}）` にする。例外の文が空の場合は `通信に失敗しました（{例外の型}）` にする。
+      通信の失敗の理由の作成は、時間切れ以外の `httpx.TransportError` から理由を作成する。`httpx.ConnectError` の場合のみ、例外の原因（`__cause__`。無く、`__suppress_context__` が真なら `__context__`）を順にたどり、`ConnectionRefusedError` か、それを含む `ExceptionGroup`（接続先のアドレスが複数ある場合）があれば `接続を拒否されました（Connection refused）`、無ければ `通信に失敗しました（{例外の型}: {例外の文}）` にする。例外の文が空の場合は `通信に失敗しました（{例外の型}）` にする。`__suppress_context__` が偽の `__context__` は、呼び出し元が処理中の別の例外のことがあるため、たどらない。
     properties:
       - name: address
         title: 接続先
@@ -139,7 +139,7 @@ classes:
           - name: test_request_when_refused
             case: 異常
             summary: 接続を断られる
-            condition: '`MockTransport` が、原因に `ConnectionRefusedError` を持つ `httpx.ConnectError` と、原因に `ConnectionRefusedError` 2 件の `ExceptionGroup` を持つ `httpx.ConnectError` と、`__cause__` が無く `__context__` に `OSError`（原因が `ConnectionRefusedError`）を持つ例外を原因に持つ `httpx.ConnectError` を送出する'
+            condition: '`MockTransport` が、原因に `ConnectionRefusedError` を持つ `httpx.ConnectError` と、原因に `ConnectionRefusedError` 2 件の `ExceptionGroup` を持つ `httpx.ConnectError` と、`__cause__` が無く `__suppress_context__` が真で `__context__` に `OSError`（原因が `ConnectionRefusedError`）を持つ例外を原因に持つ `httpx.ConnectError` を送出する'
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
             expected: '`ProjectIndexUnreachableError` で、`address` が `self.address`、`reason` が `接続を拒否されました（Connection refused）`'
             exception: 接続できない・制限時間を超えた
@@ -181,9 +181,9 @@ classes:
           - name: test_request_when_transport_failed
             case: 異常
             summary: 接続の拒否と時間切れ以外の通信の失敗
-            condition: '`MockTransport` が、文が空の `httpx.ReadError`、文が `Server disconnected without sending a response.` の `httpx.RemoteProtocolError`、原因に `socket.gaierror` を持ち文が `[Errno -2] Name or service not known` の `httpx.ConnectError` を送出する'
+            condition: '`MockTransport` が、文が空の `httpx.ReadError`、文が `Server disconnected without sending a response.` の `httpx.RemoteProtocolError`、原因に `socket.gaierror` を持ち文が `[Errno -2] Name or service not known` の `httpx.ConnectError` を送出する。続けて、`ConnectionRefusedError` の処理中に送出された同じ 3 件を送出する'
             mock: '`httpx.MockTransport` で project-index との通信の失敗を送出する'
-            expected: '`ProjectIndexUnreachableError` で、`kind` が `unreachable`、`reason` が順に `通信に失敗しました（ReadError）`・`通信に失敗しました（RemoteProtocolError: Server disconnected without sending a response.）`・`通信に失敗しました（ConnectError: [Errno -2] Name or service not known）`'
+            expected: '`ProjectIndexUnreachableError` で、`kind` が `unreachable`、`reason` が順に `通信に失敗しました（ReadError）`・`通信に失敗しました（RemoteProtocolError: Server disconnected without sending a response.）`・`通信に失敗しました（ConnectError: [Errno -2] Name or service not known）`。`ConnectionRefusedError` の処理中の 3 件も同じ理由'
             exception: 接続できない・制限時間を超えた
       - name: list_sources
         title: 配信元の状態の一覧
