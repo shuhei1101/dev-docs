@@ -107,15 +107,17 @@ classes:
           1. `asyncio.timeout(self.timeout)` の中で `self._client` で要求する。要求全体が `timeout` を超えるか接続できなければ `ProjectIndexUnreachableError`（`address` は `self.address`）を送信する
              - 制限時間を超えた（`TimeoutError`・`httpx.TimeoutException`）: `reason` を [時間切れの理由](id:MOD-155-184#functions[timeout_reason])（キーは `READ_TIMEOUT_KEY`）、`kind` を `timeout`（他は `unreachable`）
              - そのほかの `httpx.TransportError`（接続を断られた場合を含む）: `reason` を通信の失敗の理由の作成の結果
+             - `method` が `GET` 以外で、`httpx.ConnectError` 以外の失敗（制限時間を超えた場合を含む）の場合、`outcome_unknown` を `True` にする
           2. 応答のステータスで分ける。2xx・409 以外は、本文を失敗の本文の読み取りで例外ごとのモデルにする。参照するキーは例外ごとのモデルが宣言したものだけで、JSON として参照できない・検証に通らない本文と、そのキーを宣言しないモデルは、`detail`・`value`・`argument`・`current` を空の文字列、`disabled` を `False`、`errors[]` を空として扱う。検証に通った本文の `null` のキーも同じ値として扱う
              - 2xx・409: 応答を返却する
              - 404: `unsupported_on_route_not_found` が `True` で、本文が `models.HttpErrorProblem`（project-index が経路の無い要求に返却する）か応答の `Content-Type` が `application/problem+json` でなければ、`ProjectIndexUnreachableError`（`kind` が `unsupported`）を送信する。それ以外は例外ごとのモデルで分ける。`models.UnknownSourceErrorProblem` なら `UnknownSourceError`（`source_id` は `value`）、`models.SourceNotServedErrorProblem` なら `SourceNotServedError`（`violations` は `errors[]` の `{path, reason}` を `Violation(path, rule=reason)` にしたもの、`disabled` は応答の `disabled`）、`models.RefNotFoundErrorProblem` なら `RefNotFoundError`（`argument` は応答の `argument`、無ければ `ref`。`value` は応答の `value`）、それ以外（`models.DocumentNotFoundErrorProblem`・`models.DecisionNotFoundErrorProblem`・検証に通らない本文）は `DocumentNotFoundError`（`missing` は `[value]`、`candidates` は空）
              - 400: `InvalidArgumentError`（`message` は `detail`、`violations` は `errors[]` を `Violation` にしたもの）を送信する
              - 422: `models.FileTooLargeErrorProblem` なら `FileTooLargeError`（`message` は `detail`、`limit_bytes`・`size_bytes` は応答の `limitBytes`・`sizeBytes`）を送信する。それ以外は `ProjectIndexRejectedError`（`violations` は `errors[]` を `Violation` にしたもの）を送信する
+             - 503 で、本文が `models.SourceLoadingErrorProblem`: `ProjectIndexUnreachableError`（`kind` が `loading`、`reason` は `detail`）を送出する
              - それ以外: `ProjectIndexResponseError`（`address` は `self.address`、`status_code` は応答のステータス、`summary` は本文の先頭 200 文字、`reason` は problem+json の `detail`（`detail` が空の文字列なら `summary`））を送信する
         exceptions:
           - name: ProjectIndexUnreachableError
-            condition: 接続できない・制限時間を超えた
+            condition: 接続できない・制限時間を超えた・配信元を読み込み中
             message: '`project-index（{address}）に接続できませんでした。{reason}`'
           - name: UnknownSourceError
             condition: 404 で本文が `models.UnknownSourceErrorProblem`
@@ -142,14 +144,14 @@ classes:
             condition: '`MockTransport` が、原因に `ConnectionRefusedError` を持つ `httpx.ConnectError` と、原因に `ConnectionRefusedError` 2 件の `ExceptionGroup` を持つ `httpx.ConnectError` と、`__cause__` が無く `__suppress_context__` が真で `__context__` に `OSError`（原因が `ConnectionRefusedError`）を持つ例外を原因に持つ `httpx.ConnectError` を送出する'
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
             expected: '`ProjectIndexUnreachableError` で、`address` が `self.address`、`reason` が `接続を拒否されました（Connection refused）`'
-            exception: 接続できない・制限時間を超えた
+            exception: 接続できない・制限時間を超えた・配信元を読み込み中
           - name: test_request_when_timeout
             case: 異常
             summary: 制限時間を超える
             condition: '`MockTransport` が `httpx.ReadTimeout` を送信し、`timeout` が 60'
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
             expected: '`ProjectIndexUnreachableError` で、`reason` が `待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.project_index.read_sec で変更できます。`'
-            exception: 接続できない・制限時間を超えた
+            exception: 接続できない・制限時間を超えた・配信元を読み込み中
           - name: test_request_when_not_found
             case: 異常
             summary: 404 の例外ごとのモデルごとの例外
@@ -170,7 +172,7 @@ classes:
             condition: '`timeout` を 0.2 にし、`MockTransport` がヘッダーを返却した後に本文を 0.15 秒ずつ 3 回に分けて返却する'
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
             expected: '`ProjectIndexUnreachableError` で、`reason` が `待つ上限の 0.2 秒を超えました。` で始まる'
-            exception: 接続できない・制限時間を超えた
+            exception: 接続できない・制限時間を超えた・配信元を読み込み中
           - name: test_request_when_not_found_other_problem
             case: 異常
             summary: 404 で value を宣言しない例外ごとのモデルと知らない type
@@ -184,7 +186,21 @@ classes:
             condition: '`MockTransport` が、文が空の `httpx.ReadError`、文が `Server disconnected without sending a response.` の `httpx.RemoteProtocolError`、原因に `socket.gaierror` を持ち文が `[Errno -2] Name or service not known` の `httpx.ConnectError` を送出する。続けて、`ConnectionRefusedError` の処理中に送出された同じ 3 件を送出する'
             mock: '`httpx.MockTransport` で project-index との通信の失敗を送出する'
             expected: '`ProjectIndexUnreachableError` で、`kind` が `unreachable`、`reason` が順に `通信に失敗しました（ReadError）`・`通信に失敗しました（RemoteProtocolError: Server disconnected without sending a response.）`・`通信に失敗しました（ConnectError: [Errno -2] Name or service not known）`。`ConnectionRefusedError` の処理中の 3 件も同じ理由'
-            exception: 接続できない・制限時間を超えた
+            exception: 接続できない・制限時間を超えた・配信元を読み込み中
+          - name: test_request_when_source_loading
+            case: 異常
+            summary: 配信元を読み込み中
+            condition: 503 で、`type` が `urn:project-index:error:SourceLoadingError`、`detail` が `配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）`
+            mock: '`httpx.MockTransport` で project-index の応答を返却する'
+            expected: '`ProjectIndexUnreachableError` で、`kind` が `loading`、`reason` が応答の `detail`、`outcome_unknown` が `False`'
+            exception: 接続できない・制限時間を超えた・配信元を読み込み中
+          - name: test_request_when_outcome_unknown
+            case: 異常
+            summary: 書き込みの結果が分からない失敗
+            condition: '`PUT` と `GET` のそれぞれで、`MockTransport` が `httpx.ReadError`・`httpx.WriteError`・`httpx.ReadTimeout`・`httpx.ConnectError` を送出する'
+            mock: '`httpx.MockTransport` で project-index との通信の失敗を送出する'
+            expected: '`outcome_unknown` は、`PUT` の `httpx.ReadError`・`httpx.WriteError`・`httpx.ReadTimeout` のみ `True`'
+            exception: 接続できない・制限時間を超えた・配信元を読み込み中
       - name: list_sources
         title: 配信元の状態の一覧
         kind: メソッド
@@ -555,7 +571,7 @@ classes:
         process: |-
           1. 呼び出しの共通の手順で `PUT /settings/sources`（本文 `{sources: rows}`。`expected_version` が `None` でなければ `expectedVersion` も添える）を呼ぶ。422 は呼び出しの共通の手順が `ProjectIndexRejectedError` を送信する
           2. 応答が 409 の場合、失敗の本文の読み取りで参照した本文が `models.SettingsVersionMismatchErrorProblem` ならその `current`、それ以外は空の文字列を持つ `SettingsVersionConflictError` を送出する（GET を呼ばない）
-          3. 応答は行（`config`・`scope`）を持たないため、端末の設定の取得（`GET /settings/sources`）を呼んでその結果（保存した後の `version` を含む）を返却する
+          3. 応答は行（`config`・`scope`）を持たないため、端末の設定の取得（`GET /settings/sources`）を呼んでその結果（保存した後の `version` を含む）を返却する。取得が `DevDocsError` を送出した場合、`outcome_unknown` を `True` にして再送出する
         unit_tests:
           - name: test_put_settings_sources
             case: 正常
@@ -583,6 +599,18 @@ classes:
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
             expected: '`SettingsVersionConflictError` で `current` が `v2`。GET を呼ばない'
             exception: '409'
+          - name: test_put_settings_sources_when_refetch_failed
+            case: 異常
+            summary: 保存に成功した後の再取得の失敗
+            condition: PUT が 200 で、GET が `SourceLoadingError` の 503 と、500 を返却する
+            mock: '`httpx.MockTransport` で project-index の応答を返却する'
+            expected: 順に `ProjectIndexUnreachableError`（`kind` が `loading`）・`ProjectIndexResponseError` で、どちらも `outcome_unknown` が `True`
+          - name: test_put_settings_sources_when_source_loading
+            case: 異常
+            summary: 保存の要求への読み込み中の応答
+            condition: PUT が `SourceLoadingError` の 503 を返却する
+            mock: '`httpx.MockTransport` で project-index の応答を返却する'
+            expected: '`ProjectIndexUnreachableError`（`kind` が `loading`）で、`outcome_unknown` が `False`。GET を呼ばない'
         exceptions:
           - name: SettingsVersionConflictError
             condition: 409（`expected_version` が今の内容のバージョンと違う）
@@ -683,7 +711,7 @@ classes:
           2. 応答の検証で `models.DocumentListResponse` にして返却する
         exceptions:
           - name: ProjectIndexUnreachableError
-            condition: 接続できない・制限時間を超えた
+            condition: 接続できない・制限時間を超えた・配信元を読み込み中
             message: '`project-index（{address}）に接続できませんでした。{reason}`'
           - name: ProjectIndexResponseError
             condition: 応答の本文が生成したモデルの検証に通らない
@@ -754,7 +782,8 @@ classes:
           1. 本文を別名のキーで、設定したフィールドだけの JSON の値にし（`onReferenced`・`branch`・`sourceConfig` など設定していないフィールドは送信しない）、`Origin` を付けずに POST `/sources/{source}/commits` を呼ぶ。待ちの上限は読み取りの `timeout` ではなく `write_timeout` にする
           2. 200 は応答の検証で `models.CommitDocumentsResponse` にする。契約と違う本文は `ProjectIndexResponseError` を送出する
           3. 4xx・5xx も例外にせず、本文を `models.ProblemDetail` で検証して判別した例外ごとのモデルを状態コードと組で返却する（変更ごとの理由への戻しは呼び出し元が行う）。本文が JSON でない（手前のプロキシの HTML など）ときは `None` にし、JSON だが `models.ProblemDetail` に合わない（知らない `type` を含む）ときは、`status_code` をその状態コードにした `ProjectIndexResponseError` を送出する（読み取り API の失敗の本文の読み取りは使用しない）
-          4. 接続できない・応答の前か途中で通信に失敗したときは、`reason` を通信の失敗の理由の作成の結果にした `ProjectIndexUnreachableError`、待ちの上限を超えたときは、`limit_sec` に `write_timeout` を入れた `ProjectIndexTimeoutError` を送出する
+          4. 接続できない・応答の前か途中で通信に失敗したときは、`reason` を通信の失敗の理由の作成の結果にした `ProjectIndexUnreachableError`、待ちの上限を超えたときは、`limit_sec` に `write_timeout` を入れた `ProjectIndexTimeoutError` を送出する。通信の失敗が `httpx.ConnectError` 以外で、本文の `dry_run` が `True` でない場合、`outcome_unknown` を `True` にする
+          5. 失敗の本文が `models.SourceLoadingErrorProblem` の場合、3 によらず `ProjectIndexUnreachableError`（`kind` が `loading`、`reason` は `detail`）を送出する
         unit_tests:
           - name: test_commit_documents
             case: 正常
@@ -805,10 +834,16 @@ classes:
           - name: test_commit_documents_when_transport_failed
             case: 異常
             summary: 通信の失敗
-            condition: '`MockTransport` が、原因に `ConnectionRefusedError` を持つ `httpx.ConnectError` と、文が空の `httpx.ReadError` を送出する'
+            condition: '`MockTransport` が、原因に `ConnectionRefusedError` を持つ `httpx.ConnectError` と、文が空の `httpx.ReadError` を送出する。`dry_run` が `False` と `True` の本文'
             mock: '`httpx.MockTransport` で project-index との通信の失敗を送出する'
-            expected: '`ProjectIndexUnreachableError` で、`address` が `self.address`、`reason` が順に `接続を拒否されました（Connection refused）`・`通信に失敗しました（ReadError）`'
+            expected: '`ProjectIndexUnreachableError` で、`address` が `self.address`、`reason` が順に `接続を拒否されました（Connection refused）`・`通信に失敗しました（ReadError）`。`outcome_unknown` は、`httpx.ReadError` で `dry_run` が `False` の場合のみ `True`'
             exception: 接続できない・応答の前か途中で通信に失敗した
+          - name: test_commit_documents_when_source_loading
+            case: 異常
+            summary: 配信元を読み込み中
+            condition: '`SourceLoadingError` の 503 を返却する project-index'
+            mock: '`httpx.MockTransport`'
+            expected: '`ProjectIndexUnreachableError` で、`kind` が `loading`、`reason` が応答の `detail`、`outcome_unknown` が `False`'
       - name: item_versions
         title: 項目ごとのバージョンの取得
         kind: メソッド
@@ -1042,3 +1077,4 @@ notes:
     | `file`（ファイルの中身の取得） | ファイル・取得・中身 | 文書の詳細の取得（`document`） | 別途新規作成し、呼び出しの共通の手順（`request`）を使用する。応答が JSON でなくバイト列で、検証するモデルが無い |
     | 通信の失敗の理由の作成（内部の関数。時間切れ以外の `httpx.TransportError` から理由を作成する。例外の原因をたどる接続の拒否の判定は、別の内部の関数に分ける） | `TransportError`・`ConnectError`・`ConnectionRefusedError`・`Connection refused`・通信の失敗・理由 | 時間切れの理由（MOD-155-184 の `timeout_reason`）、呼び出しの共通の手順と直コミットの書き込みのそれぞれの `except` | 新規作成し、2 か所から呼ぶ。時間切れの理由は秒数と設定のキーから作成し、入力が違う。`httpx` の例外の解釈は、`httpx` を呼ぶこのファイルに限る |
     | `request` の `unsupported_on_route_not_found` | 404・経路・バージョン | `request` の 404 の分け方 | 既存を広げる。例外への変換を 1 か所に保つ |
+    | 配信元を読み込み中の応答の変換 | 読み込み中・503・`SourceLoadingError`・`unsupported` | `request` のステータスごとの例外への変換、`ProjectIndexUnreachableError` の `kind` | 既存を広げる。受け取れない理由の種類は 1 つの知識のため、`kind` の値を増やし、呼び出しの共通の手順と直コミットの書き込みで変換する |

@@ -237,7 +237,7 @@ classes:
     summary: '`export_sources` の手順で、project-index の端末の設定の API につながらない、または保存を確認できないことを表す'
     kind: クラス
     inherits: MigrationError
-    description: 対象のファイルには書き込まない（全ての手順を適用してから 1 回だけ記載するため、元の内容のまま）。メッセージは `project-index（{address}）に接続できませんでした。{reason}` と project-index を起動してから再実行する案内で、`unconfirmed` のときは、保存が後から反映されうることと、再実行すれば保存済みの行を移した行として扱うことを加える。
+    description: 対象のファイルには書き込まない（全ての手順を適用してから 1 回だけ記載するため、元の内容のまま）。メッセージは `project-index（{address}）に接続できませんでした。{reason}` と project-index を起動してから再実行する案内。`loading` の場合は、`project-index（{address}）が配信元を読み込み中です。{reason}` と `読み込みが終わってから、dev-docs migrate を再実行してください。` にする。どちらも、`unconfirmed` の場合は `UNCONFIRMED_SAVE_GUIDE` を続ける。
     properties:
       - name: address
         title: 接続先
@@ -260,7 +260,13 @@ classes:
         type: bool
         access: 公開
         default: 'False'
-        description: 保存の応答が制限時間を超え、再取得しても移す行を確認できなかった
+        description: 保存の要求の送信後に切断したか制限時間を超え、再取得しても移す行を確認できなかった
+      - name: loading
+        title: 配信元を読み込み中
+        type: bool
+        access: 公開
+        default: 'False'
+        description: '`ProjectIndexUnreachableError.kind` が `loading` か'
 constants:
   - name: MIGRATIONS_DIR
     title: 手順の配置先
@@ -310,6 +316,12 @@ constants:
     usecase: 設定の移し替え
     summary: '`sources` を project-index へ移す手順を持つ端末の設定の `version`（`migrations/settings/2/steps.yaml` の `export_sources`）'
     value: "'2'"
+  - name: UNCONFIRMED_SAVE_GUIDE
+    title: 保存を確認できない場合の案内
+    container: features/migrate/types.py
+    usecase: 設定の移し替え
+    summary: 保存が後から反映されうることと、再実行すれば保存済みの行を移した行として扱うことの案内
+    value: "'保存の応答を待てず、保存を確認できませんでした。保存は後から反映されることがあります。再実行すると、保存済みの行は移した行として扱います。'"
 tags:
   - name: topic:移行
     main: true
@@ -324,3 +336,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 型 `LegacySourceRow`（前のバージョンの配信元の行） | `sources`・配信元の行・`SourceEntry`・`SettingsSourceRow`・`config`・`outside_read` | 生成したモデルの `models.SourceEntry`（保存の要求の行）・`models.SettingsSourceRow`（取得の応答の行）、端末の設定の types.py の行の型 | 別に新規作成する。前のバージョンの `sources` の行は `config` を文字列 1 つでも持て、今のスキーマで検証しないため、生成したモデルの型では受けられない。取得した行も同じ型にして内容を比べる |
+    | 定数 `UNCONFIRMED_SAVE_GUIDE`（保存を確認できない場合の案内） | 保存を確認できませんでした・後から反映・`unconfirmed` | `ProjectIndexUnreachableMigrationError` の中の文 | 既存の文を定数へ移す。再取得のほかの失敗で `MigrationFailedError` にも同じ案内を加え、`types.py` と `service.py` の 2 ファイルで使用する |
+    | `ProjectIndexUnreachableMigrationError` の `loading` | 読み込み中・`kind` | `ProjectIndexUnreachableMigrationError` | 既存を広げる。終了コードと、対象のファイルに書き込まない扱いが同じで、案内の文のみが異なる |

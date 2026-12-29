@@ -44,7 +44,7 @@ functions:
       type: None
       description: 何も返却しない
     process: |-
-      1. `DevDocsError` は、`application/problem+json` で `{type: PROBLEM_TYPE_BASE + name, title: name, status, detail: message, nextSteps: next_steps, ...details()}` を返却する。`details()` の 1 段目のキーと入れ子のモデルのフィールド名を `pydantic.alias_generators.to_camel` で camelCase にする。`dict[str, ...]` の値のキー（`candidates` の文書の ID など）は変えない。`violations` を持つときは `errors[]`（`{path, reason}`、`reason` は `rule`）にも並べる。`ProjectIndexUnreachableError` は `address`・`reason`・`kind` を `projectIndex.address`・`projectIndex.reason`・`projectIndex.kind` に入れ、1 段目には配置しない。`ProjectIndexResponseError` は `address`・`reason` と `kind` `failed` を同じ `projectIndex` に入れ、`status_code`・`summary` は 1 段目に配置し、`detail` を `project-index（{address}）が要求を処理できませんでした。{reason}` にする。どちらかを返却するたびに `[error]` project-index につながらない・project-index が処理に失敗した（アドレス・理由・種類・メソッド・パス）を記載する
+      1. `DevDocsError` は、`application/problem+json` で `{type: PROBLEM_TYPE_BASE + name, title: name, status, detail: message, nextSteps: next_steps, ...details()}` を返却する。`details()` の 1 段目のキーと入れ子のモデルのフィールド名を `pydantic.alias_generators.to_camel` で camelCase にする。`dict[str, ...]` の値のキー（`candidates` の文書の ID など）は変えない。`violations` を持つときは `errors[]`（`{path, reason}`、`reason` は `rule`）にも並べる。`ProjectIndexUnreachableError` は `address`・`reason`・`kind` を `projectIndex.address`・`projectIndex.reason`・`projectIndex.kind` に入れ、1 段目には配置しない。`ProjectIndexResponseError` は `address`・`reason` と `kind` `failed` を同じ `projectIndex` に入れ、`status_code`・`summary` は 1 段目に配置し、`detail` を `project-index（{address}）が要求を処理できませんでした。{reason}` にする。`outcome_unknown` が `True` の例外は、1 段目に `outcomeUnknown: true` を加える（`False` の場合は、キーを持たせない）。`ProjectIndexUnreachableError` か `ProjectIndexResponseError` を返却するたびに `[error]` project-index につながらない・project-index が処理に失敗した（アドレス・理由・種類・メソッド・パス）を記載する
       2. `RequestValidationError` は、400 で `type` が `InvalidArgumentError` の problem+json を返却する。`errors[]` は誤りごとに `loc` の `body` を除いたパス（`sources[1].id` の形式。項目のパスへの変換）と `msg`
       3. `starlette.exceptions.HTTPException`（ルートの無いパス・画面の配信の 404 を含む）は、その `status_code` で `type` が `PROBLEM_TYPE_BASE + "HttpError"`、`detail` が例外の `detail` の problem+json を返却する。例外が `headers`（405 の `Allow` など）を持てば、応答のヘッダーに含める
       4. これら以外の例外は FastAPI の既定の 500 に任せ、`[error]` 要求の処理に失敗した（メソッド・パス・例外）を記載する
@@ -97,6 +97,18 @@ functions:
         condition: ルートが `ProjectIndexUnreachableError(address=…, reason=timeout_reason(60, "timeouts.document.fetch_sec"), kind="timeout")` を送信する
         mock: なし
         expected: 503 で、`projectIndex.kind` が `timeout`、`detail` が `project-index（…）から応答がありませんでした。` で始まる
+      - name: test_register_error_handlers_when_source_loading
+        case: 正常
+        summary: 配信元を読み込み中の problem+json
+        condition: ルートが `ProjectIndexUnreachableError(address=…, reason="配信元 sample を読み込み中です（…）", kind="loading")` を送出する
+        mock: なし
+        expected: 503 で、`projectIndex.kind` が `loading`、`projectIndex.reason` が例外の `reason`、`detail` が `project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。`、`nextSteps` が空で、`outcomeUnknown` が無い。エラーログに `reason` がある
+      - name: test_register_error_handlers_when_outcome_unknown
+        case: 正常
+        summary: 書き込みの結果が分からない失敗
+        condition: ルートが、`outcome_unknown` が `True` の `ProjectIndexUnreachableError` と `ProjectIndexResponseError` を送出する
+        mock: なし
+        expected: 順に 503・502 で、どちらも `outcomeUnknown` が `true`
 tags:
   - name: topic:起動
     main: true

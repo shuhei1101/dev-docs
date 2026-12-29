@@ -62,7 +62,7 @@ components:
         required: true
         description: 理由
       - name: kind
-        type: '"unreachable" | "timeout" | "failed"'
+        type: '"unreachable" | "timeout" | "loading" | "failed"'
         required: false
         description: 理由の種類（無いときは `unreachable`）
       - name: onReload
@@ -77,9 +77,9 @@ components:
       - name: test_project_index_unreachable_alert
         case: 正常
         summary: 理由の種類ごとの見出しと説明
-        condition: '`kind` を `unreachable`・`timeout`・`failed` にして描く'
+        condition: '`kind` を `unreachable`・`timeout`・`loading`・`failed` にして描く'
         mock: なし
-        expected: 見出しがそれぞれ `project-index に接続できませんでした`・`project-index から応答がありませんでした`・`project-index が要求を処理できませんでした` で、接続先と理由がある
+        expected: 見出しがそれぞれ `project-index に接続できませんでした`・`project-index から応答がありませんでした`・`project-index が配信元を読み込み中です`・`project-index が要求を処理できませんでした` で、接続先と理由がある
       - name: test_project_index_unreachable_alert_when_reload
         case: 正常
         summary: 再読み込み

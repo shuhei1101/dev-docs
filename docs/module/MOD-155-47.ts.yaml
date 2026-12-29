@@ -54,22 +54,28 @@ functions:
       type: string
       description: 通知の文
     process: |-
-      1. `NoResponseError` の場合と、`projectIndex.kind` が `timeout` の 503（[project-index から受け取れなかった理由の取り出し](id:MOD-230-1#functions[toProjectIndexUnreachable])）の場合、`端末の設定が保存されたかを確認できませんでした。{理由}再読み込みして確認してください。`（理由は [失敗の理由](id:MOD-155-61#functions[reasonOf])）を返却する
+      1. `NoResponseError` の場合と、`problem.outcomeUnknown` が `true` の場合、`端末の設定が保存されたかを確認できませんでした。{理由}再読み込みして確認してください。` を返却する。理由は [失敗の理由](id:MOD-155-61#functions[reasonOf])。`projectIndex.kind`（[project-index から受け取れなかった理由の取り出し](id:MOD-230-1#functions[toProjectIndexUnreachable])）が `loading` の場合は、`project-index が配信元を読み込み中です。しばらく待ってから、` にする
       2. そのほかの 502・503 で `problem.detail` がある場合、`端末の設定を保存できませんでした。{detail}` を返却する
       3. それ以外は、`端末の設定を保存できませんでした。` を返却する
     unit_tests:
       - name: test_save_failure_message
         case: 正常
         summary: 保存されなかった場合
-        condition: '`kind` が `unreachable` の 503・`detail` を持つ 502・500'
+        condition: '`outcomeUnknown` の無い、`kind` が `unreachable` と `loading` の 503・`detail` を持つ 502・500'
         mock: なし
         expected: どれも `端末の設定を保存できませんでした。` で始まり、503 と 502 のみ `detail` が続く
       - name: test_save_failure_message_when_unknown
         case: 正常
         summary: 保存されたかが分からない場合
-        condition: '`new NoResponseError("x。")` と、`kind` が `timeout` の 503'
+        condition: '`new NoResponseError("x。")` と、`outcomeUnknown` が `true` で、`kind` が `unreachable`・`timeout` の 503・`failed` の 502'
         mock: なし
-        expected: どちらも `端末の設定が保存されたかを確認できませんでした。` で始まり、理由が続き、`再読み込みして確認してください。` で終わる
+        expected: どれも `端末の設定が保存されたかを確認できませんでした。` で始まり、理由が続き、`再読み込みして確認してください。` で終わる
+      - name: test_save_failure_message_when_unknown_loading
+        case: 正常
+        summary: 保存の後の再取得が読み込み中の場合
+        condition: '`outcomeUnknown` が `true` で、`kind` が `loading` の 503'
+        mock: なし
+        expected: '`端末の設定が保存されたかを確認できませんでした。project-index が配信元を読み込み中です。しばらく待ってから、再読み込みして確認してください。`'
 tags:
   - name: topic:設定画面
     main: true
