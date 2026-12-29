@@ -49,12 +49,12 @@ functions:
     container: shared/styles/theme.ts
     usecase: 共通
     role: 設定
-    summary: 補足の文字（`--mantine-color-dimmed`）を、背景と 4.5:1 の差を持つ濃さにし（Mantine の既定は差が不足する）、トップバーの高さ（`--mantine-topbar-height`）・スクロールの上端の余白（`--mantine-scroll-padding-top`）・画面の下に重なるパネルの高さ（`--mantine-bottom-panel-height`）と、アラートの中のリンクの色（`--mantine-color-alert-anchor`）を追加する
+    summary: 補足の文字（`--mantine-color-dimmed`）を、背景と 4.5:1 の差を持つ濃さにし（Mantine の既定は差が不足する）、エラーの文字（`--mantine-color-error`）も同じ差を持つ濃さにし、トップバーの高さ（`--mantine-topbar-height`）・スクロールの上端の余白（`--mantine-scroll-padding-top`）・画面の下に重なるパネルの高さ（`--mantine-bottom-panel-height`）と、アラートの中のリンクの色（`--mantine-color-alert-anchor`）を追加する
     scope: public
     returns:
       type: ConvertCSSVariablesInput
-      description: '`variables` は `--mantine-topbar-height: rem(48)`（トップバーと、その下に留める表の見出しの行・横のパネルが参照する）・`--mantine-scroll-padding-top: rem(96)`（`html` の `scroll-padding-top` と、その分を差し引くメタデータの画面の表の行が参照する）・`--mantine-bottom-panel-height: rem(0)`（既定の値。狭い幅で横のパネルを開いている間は、横のパネルが `<html>` の `style` で実際の高さに上書きする）、`light` は `--mantine-color-dimmed: var(--mantine-color-gray-7)` と `--mantine-color-alert-anchor: var(--mantine-color-blue-9)`、`dark` は `--mantine-color-dimmed: var(--mantine-color-dark-1)` と `--mantine-color-alert-anchor: var(--mantine-color-anchor)`'
-    process: 1. 明暗に依らない `--mantine-topbar-height`・`--mantine-scroll-padding-top`・`--mantine-bottom-panel-height` と、明暗ごとの `--mantine-color-dimmed`・`--mantine-color-alert-anchor` を返却する
+      description: '`variables` は `--mantine-topbar-height: rem(48)`（トップバーと、その下に留める表の見出しの行・横のパネルが参照する）・`--mantine-scroll-padding-top: rem(96)`（`html` の `scroll-padding-top` と、その分を差し引くメタデータの画面の表の行が参照する）・`--mantine-bottom-panel-height: rem(0)`（既定の値。狭い幅で横のパネルを開いている間は、横のパネルが `<html>` の `style` で実際の高さに上書きする）、`light` は `--mantine-color-dimmed: var(--mantine-color-gray-7)`・`--mantine-color-error: var(--mantine-color-red-9)`・`--mantine-color-alert-anchor: var(--mantine-color-blue-9)`、`dark` は `--mantine-color-dimmed: var(--mantine-color-dark-1)`・`--mantine-color-error: var(--mantine-color-red-4)`・`--mantine-color-alert-anchor: var(--mantine-color-anchor)`'
+    process: 1. 明暗に依らない `--mantine-topbar-height`・`--mantine-scroll-padding-top`・`--mantine-bottom-panel-height` と、明暗ごとの `--mantine-color-dimmed`・`--mantine-color-error`・`--mantine-color-alert-anchor` を返却する
     unit_tests:
       - name: test_css_variables_resolver
         case: 正常
@@ -74,6 +74,12 @@ functions:
         condition: '`cssVariablesResolver(theme)` を呼ぶ'
         mock: なし
         expected: '`variables` の `--mantine-scroll-padding-top` が `rem(96)`、`--mantine-bottom-panel-height` が `rem(0)` と同じ値'
+      - name: test_css_variables_resolver_when_error
+        case: 正常
+        summary: エラーの文字の濃さ
+        condition: '`cssVariablesResolver(theme)` を呼ぶ'
+        mock: なし
+        expected: '`--mantine-color-error` が、`light` は `var(--mantine-color-red-9)`、`dark` は `var(--mantine-color-red-4)`'
 refs:
   - to: MOD-155-5
     type: references
