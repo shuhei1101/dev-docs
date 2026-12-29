@@ -2780,7 +2780,7 @@ test.describe("通知", () => {
   const COPY_FAILED = "クリップボードにコピーできませんでした。";
   const REFS_FAILED = "リビジョンの一覧を取得できませんでした。";
 
-  /** 通知 1 件。画面の中の警告と分けるため、通知の文で絞る */
+  /** エラーの通知 1 件。画面の中の警告と分けるため、通知の文で絞る */
   const toastOf = (page: Page, text: string) => page.getByRole("alert").filter({ hasText: text });
 
   /** 通知の閉じるボタン */
@@ -2830,7 +2830,7 @@ test.describe("通知", () => {
     // 実行
     await copyButton(page).click();
     // 検証（通知とパネルの開くアニメーションが終わるまで待つ）
-    const toast = toastOf(page, COPIED);
+    const toast = page.getByText(COPIED);
     await expect(toast).toBeVisible();
     await expect(async () => {
       const box = await boxOf(toast);
@@ -2880,11 +2880,11 @@ test.describe("通知", () => {
     await expect(toastOf(page, COPY_FAILED)).toBeVisible();
     await setClipboard(page, false);
     await copyButton(page).click();
-    await expect(toastOf(page, COPIED)).toBeVisible();
+    await expect(page.getByText(COPIED)).toBeVisible();
     // 実行
     await page.clock.fastForward(5_000);
     // 検証
-    await expect(toastOf(page, COPIED)).toHaveCount(0);
+    await expect(page.getByText(COPIED)).toHaveCount(0);
     await page.clock.fastForward(60_000);
     await settle(page);
     await expect(toastOf(page, COPY_FAILED)).toBeVisible();
@@ -2944,14 +2944,14 @@ test.describe("通知", () => {
     // 準備（ストーリーの play が、エラーを 5 件出してからコメントを 1 件削除する）
     await page.setViewportSize({ width: 390, height: 844 });
     await openStory(page, "docs-docviewscreen--comment-panel-narrow-undo-over-errors");
-    const info = toastOf(page, "コメントを削除しました。");
+    const info = page.getByText("コメントを削除しました。");
     await expect(info).toBeInViewport({ ratio: 1 });
     const error = toastOf(page, "の一覧を取得できませんでした。").last();
     const remaining = panel(page).getByRole("listitem");
     await expect(remaining).toHaveCount(2);
     // 実行・検証（案内が閉じる前に、位置を確認してから押す）
     expect((await boxOf(info)).y).toBeGreaterThan((await boxOf(error)).y);
-    await info.getByRole("button", { name: "元に戻す" }).click();
+    await page.getByRole("button", { name: "元に戻す", exact: true }).click();
     await expect(remaining).toHaveCount(3);
   });
 
