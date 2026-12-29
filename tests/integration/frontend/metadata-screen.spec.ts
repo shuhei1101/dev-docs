@@ -264,7 +264,7 @@ test.describe("編集・差分確認・コミット", () => {
     const before = api.metadataCalls();
     await commitFromPanel(page, "タグを追加する");
     // 検証（コミット）
-    await expect(panel(page).getByText(`develop にコミットしました（${SHA.slice(0, 7)}）`)).toBeVisible();
+    await expect(panel(page).getByRole("status").getByText(`develop にコミットしました（${SHA.slice(0, 7)}）`)).toBeVisible();
     expect(api.commits[1]).toMatchObject({
       dryRun: false,
       message: "タグを追加する",
