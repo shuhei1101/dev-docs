@@ -139,7 +139,7 @@ classes:
           - name: test_request_when_refused
             case: 異常
             summary: 接続を断られる
-            condition: '`MockTransport` が、原因に `ConnectionRefusedError` を持つ `httpx.ConnectError` と、原因に `ConnectionRefusedError` 2 件の `ExceptionGroup` を持つ `httpx.ConnectError` を送出する'
+            condition: '`MockTransport` が、原因に `ConnectionRefusedError` を持つ `httpx.ConnectError` と、原因に `ConnectionRefusedError` 2 件の `ExceptionGroup` を持つ `httpx.ConnectError` と、`__cause__` が無く `__context__` に `OSError`（原因が `ConnectionRefusedError`）を持つ例外を原因に持つ `httpx.ConnectError` を送出する'
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
             expected: '`ProjectIndexUnreachableError` で、`address` が `self.address`、`reason` が `接続を拒否されました（Connection refused）`'
             exception: 接続できない・制限時間を超えた
