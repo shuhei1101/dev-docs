@@ -1,0 +1,73 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 参照・編集・配信元の追加と除外の流れは変わらない。失敗の表示の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: changed
+    detail: 配信元の読み込みが上限までに終わらない場合に、読み込み中であることと、時間を空けた再実行の案内を表示する異常シナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 編集とコミットの流れは変わらない。送信後に接続が切れた場合と、読み込み中の場合の案内の追加の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: メタデータを参照する流れは変わらない。読み込み中の表示の追加の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: 配信元を追加する流れは変わらない。保存されたかが分からない場合の通知の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-11.yaml
+    impact: run_only
+    detail: 配信元を除外する流れは変わらない。保存されたかが分からない場合の通知の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-10.yaml
+    impact: run_only
+    detail: 起動の流れは変わらない。project-index から受け取れない場合の分類の追加の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: run_only
+    detail: 更新の流れは変わらない。設定の移し替えで project-index から受け取れない場合の停止と案内への影響を確認する
+    depends_on: []
+docs:
+  - page: docs/external-api/API-155-1.yaml
+    new: false
+    change: 503 の SourceLoadingError を追加し、複製元の commit の記載を更新する
+    status: todo
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: project-index.openapi.json の複製元の commit を更新する
+    status: todo
+  - page: docs/dev-command/CMD-155-1.yaml
+    new: false
+    change: 応答のモデルの再生成を確認した記録を更新する
+    status: todo
+  - page: docs/guide/文書の参照/guide-view-document.yaml
+    new: false
+    change: 読み込み中と表示された場合の対処を追加する。文面は画面設計で決めた文言に合わせる
+    status: todo
+  - page: docs/guide/文書の編集/guide-edit-metadata.yaml
+    new: false
+    change: 「再試行」が表示された場合の対処を、読み込み中の場合と、コミットされたかが分からない場合の案内に合わせる
+    status: todo
+  - page: docs/guide/配信元/guide-source-settings.yaml
+    new: false
+    change: 読み込み中と表示された場合と、保存されたかが分からない場合の対処を追加する。文面は画面設計で決めた文言に合わせる
+    status: todo
+scope_out:
+  - item: dev-docs migrate の保存（save_settings_sources）の、送信後の切断の案内の変更
+    reason: 保存の失敗の後に端末の設定を再取得し、保存されたかを確認済みのため
+    plan: none
+  - item: project-index の読み込みの上限（timeouts.source_load_sec）と、dev-docs の待ちの上限の変更
+    reason: 読み取りの上限の既定値（60 秒）は project-index の既定値（50 秒）より長く、503 を受け取れるため
+    plan: none
