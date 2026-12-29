@@ -103,15 +103,15 @@ requirements:
     name: 起動から接続を受け付けるまでの時間
     english_name: listen_start_time
     category: 可用性
-    external_constraint: 再起動のスクリプト（[プラグインの接続先への POST が 405 になる不具合](https://github.com/shuhei1101/dev-docs/issues/62)）が待ち受けを待つ上限 60 秒
+    external_constraint: 再起動の後のサーバーの待ちに含まれる起動の時間 30 秒（CFG-155-2 の補足「入れ子の待ち」）
     source_kind: ユーザー要望
     source: https://github.com/shuhei1101/dev-docs/issues/65
     value: '20'
     unit: 秒
-    rationale: 待ち受けの前に残るのは import と端末の設定・プロンプトの YAML の読み込みだけで、負荷のある端末の計測で約 8 秒。project-index への配信元の状態の問い合わせ（配信元の通知）は待ち受けの後に回すため含めない。60 秒に対して計測値の 2 倍強を決定値にする
+    rationale: 待ち受けの前に残るのは import と端末の設定・プロンプトの YAML の読み込みだけで、負荷のある端末の計測で約 8 秒。project-index への配信元の状態の問い合わせ（配信元の通知）は待ち受けの後に回すため含めない。起動の時間の 30 秒に収まる値として、計測値の 2 倍強を決定値にする
     measurement: '`dev-docs serve` を子プロセスで起動してから、待ち受けのポートへの TCP の接続が通るまでの時間'
     test_file: tests/nfr/test_listen_start_time.py
-    overflow: 超えても起動は止めない。再起動のスクリプトが 60 秒で打ち切る
+    overflow: 超えても起動は止めない。再起動の後のサーバーの待ちのスクリプトが、待ちの上限（既定は 240 秒）で打ち切る
     breakdown:
       - part: import とプロンプトの YAML の読み込み
         value: 約 8 秒
@@ -197,7 +197,7 @@ requirements:
     source: https://github.com/shuhei1101/project-index/blob/35884af/docs/nonfunctional/NFR-1.yaml
     value: '90'
     unit: 秒
-    rationale: 下流の応答の上限 70 秒に、通信などの余裕の 12 秒を加えた 82 秒を、区切りのよい値に切り上げた。ネットワークの応答の下限値 60 秒も満たす。project-index への問い合わせの制限時間（NFR-14）は読み取りの値のため使用しない。project-index の応答の上限を変えたら合わせて再決定する
+    rationale: 下流の応答の上限 70 秒に通信の余裕を見込み、区切りのよい値に切り上げた。ネットワークの応答の下限値 60 秒も満たす。project-index への問い合わせの制限時間（NFR-14）は読み取りの値のため使用しない。project-index の応答の上限を変えたら合わせて再決定する
     overflow: 打ち切った直コミットは、コミットされたかが分からないこと・上限の秒数と設定のキー `timeouts.project_index.write_sec` を持つ 504 を返却する。画面はメタデータを再読み込みして、変更が反映されたかを確かめる
     measurement: 要求を受けたまま応答しない偽の project-index の書き込みの API につなぎ、直コミットを送信してから 504 が返るまでの時間を測る
     refs:

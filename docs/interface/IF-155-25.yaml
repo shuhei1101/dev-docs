@@ -263,7 +263,7 @@ flows:
         description: '`timeouts.project_index.read_sec: 5`'
       - name: 入れ子の関係を満たさない端末の設定
         description: '`timeouts.shutdown.wait_sec: 30`'
-        notes: 最も長い内側の値は、既定値の 60 秒
+        notes: 最も長い内側の値は、既定値の 90 秒
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -277,7 +277,7 @@ flows:
     expected:
       - どちらも終了コードが 2 で、ポートを待ち受けない
       - '範囲の外の設定では、標準エラーに `{ファイル}: timeouts.project_index.read_sec` の違反がある'
-      - '入れ子の関係を満たさない設定では、標準エラーに `{ファイル}: timeouts.shutdown.wait_sec` の違反と、内側の値の 60 秒がある'
+      - '入れ子の関係を満たさない設定では、標準エラーに `{ファイル}: timeouts.shutdown.wait_sec` の違反と、内側の値の 90 秒がある'
     test: test_error_when_timeouts_invalid
 lead: 端末の設定を読み込み、配信元を 1 プロセス・1 ポートで画面の API と管理の MCP に配信する `dev-docs serve` の入出力を定め、起動を修正するときに参照する。
 identifier: serve
