@@ -71,7 +71,25 @@ def _context_only_refused() -> OSError:
     connect.__cause__ = ConnectionRefusedError(111, "Connection refused")
     outer = OSError("All connection attempts failed")
     outer.__context__ = connect
+    # `raise ... from None` で送出し直した例外と同じ状態にする
+    outer.__suppress_context__ = True
     return outer
+
+
+def _while_refused[E: BaseException](error: E) -> E:
+    """`ConnectionRefusedError` の処理中に送出された例外と同じ `__context__` を持たせる。"""
+    error.__context__ = ConnectionRefusedError(111, "Connection refused")
+    return error
+
+
+def _closed_while_refused() -> httpx.RemoteProtocolError:
+    """`raise ... from None` の例外が、処理中の `ConnectionRefusedError` を `__context__` に持つ切断を作る。"""
+    message = "Server disconnected without sending a response."
+    inner = _while_refused(OSError(message))
+    inner.__suppress_context__ = True
+    error = httpx.RemoteProtocolError(message)
+    error.__cause__ = inner
+    return error
 
 
 @pytest.mark.parametrize(
@@ -128,6 +146,24 @@ def test_request_when_refused(error: Exception) -> None:
             ),
             "通信に失敗しました（ConnectError: [Errno -2] Name or service not known）",
             id="name_resolution",
+        ),
+        pytest.param(
+            _while_refused(httpx.ReadError("")),
+            "通信に失敗しました（ReadError）",
+            id="empty_message_while_refused",
+        ),
+        pytest.param(
+            _closed_while_refused(),
+            "通信に失敗しました（RemoteProtocolError: Server disconnected without sending a response.）",
+            id="disconnected_while_refused",
+        ),
+        pytest.param(
+            _connect_error(
+                "[Errno -2] Name or service not known",
+                cause=_while_refused(socket.gaierror(-2, "Name or service not known")),
+            ),
+            "通信に失敗しました（ConnectError: [Errno -2] Name or service not known）",
+            id="name_resolution_while_refused",
         ),
     ],
 )
