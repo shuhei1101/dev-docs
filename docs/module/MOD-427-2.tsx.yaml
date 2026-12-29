@@ -41,7 +41,7 @@ constants:
     container: shared/lib/toast.tsx
     usecase: 共通
     summary: 通知の要素を追加してから、文の要素を作り直すまでのミリ秒
-    description: 外部ライブラリ [mantine](id:LIB-155-41) の制約「通知の `role="status"` の読み上げ」にある実測で、主要な組み合わせが読み上げた待機の値
+    description: 外部ライブラリ [mantine](id:LIB-155-41) の制約「通知の `role="status"` の読み上げ」にある実測で、主要な組み合わせが読み上げた待機の値。使用箇所は `AnnouncedText` の 1 か所のみのため、部品の直前に配置する
     value: '150'
 data_models:
   - name: ToastAction
@@ -178,7 +178,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `toast`・`show`・`ToastAction` | `toast`・通知・`notifications`・`Toaster` | sonner の `toast` と `Toaster`（この PR で除く）。`handleAppError`（MOD-155-62）は通知を呼ぶ側 | 別に新規作成する。規約『コンポーネントカタログ』の Toast のとおり `@mantine/notifications` を包み、呼び出し元の `toast.success`・`toast.error`・`toast.info` の呼び出し方を保つ |
-    | `KINDS`・`ToastKind`・`AT_END` | `autoClose`・`priority`・通知の種類・`color` | `show` の引数 `color`（色のみ） | 別に新規作成し、引数 `color` を置き換える。種類ごとに変わる値が 4 つになるため、1 つの対応表にまとめる |
+    | `KINDS`・`ToastKind`・`AT_END` | `autoClose`・`priority`・通知の種類・`color` | `show` の引数 `color`（色のみ） | 別に新規作成し、引数 `color` を置き換える。種類ごとに変わる値が複数あるため、1 つの対応表にまとめる |
     | `AnnouncedText`・`ANNOUNCE_DELAY_MS` | `aria-live`・`role="status"`・読み上げ・`aria-hidden`・`DELAY_MS`・`setTimeout` | `metadata-screen.tsx` の `LocateStatus`（画面に表示しない要素を常に配置する）・`useDelayedFlag`（MOD-155-66）・`LOADING_DELAY_MS`・`PREVIEW_DELAY_MS`（読み込み中の表示とプレビューの待ち） | 部品と定数は別に新規作成する。画面に表示する文を、後から追加される要素の中で読み上げさせる部品が無く、待ちの定数も意味が違う。時間の経過の判定は `useDelayedFlag` を使用する |
     | `hideSameError` | `notificationsStore`・`hide`・同じ文・重複 | Mantine の `notifications.hide`（ID の指定が要る）・`notifications.clean`（全ての通知を閉じる） | 別に新規作成する。同じ文のエラーのみを閉じる機能が無い |
   拡張子: 通知に添える操作を JSX で描くため `.tsx` にする
@@ -202,7 +202,7 @@ components:
         type: string
         required: true
         description: 通知の文言
-    description: '`useDelayedFlag(true, ANNOUNCE_DELAY_MS)`（MOD-155-66）の値を `key` に指定した `span` で文を描く。値が `false` の間は `aria-hidden` を付け、初めから読み上げる支援技術での二重の読み上げを防ぐ。`true` になると `key` が変わり、`aria-hidden` の無い要素に置き換わる'
+    description: '`useDelayedFlag(true, ANNOUNCE_DELAY_MS)`（MOD-155-66）の値を文字列に変換して `key` に指定した `span` で文を描く。値が `false` の間は `aria-hidden` を付け、初めから読み上げる支援技術での二重の読み上げを防ぐ。`true` になると `key` が変わり、`aria-hidden` の無い要素に置き換わる'
     unit_tests:
       - name: test_announced_text
         case: 正常
