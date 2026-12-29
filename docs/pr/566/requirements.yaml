@@ -1,0 +1,35 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 参照・コメント・配信元の追加と除外の流れは変わらない。通知の読み上げの変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: コメントを送信する流れは変わらない。コピーの完了と、コメントの削除の通知の読み上げの変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: 配信元を追加する流れは変わらない。保存の完了の通知の読み上げの変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-11.yaml
+    impact: run_only
+    detail: 配信元を除外する流れは変わらない。保存の完了の通知の読み上げの変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: メタデータを参照する流れは変わらない。配信していない種類の案内の読み上げの変更の影響を確認する
+    depends_on: []
+docs:
+  - page: docs/library/LIB-155-41.yaml
+    new: false
+    change: '`notifications.show` の `role` の指定と既定値（`alert`）、`Alert` の `role` の既定値（`alert`）を追加する'
+    status: todo
+scope_out:
+  - item: project-index に接続できない場合の警告（project-index-unreachable.tsx）への `role` の明示
+    reason: エラーの表示で、既定の `alert` が設計書の定めと一致しており、動作が変わらないため
+    plan: none
