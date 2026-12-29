@@ -281,6 +281,8 @@ notes:
     | --- | --- | --- | --- |
     | `FailedOperation`・`FAILED_TITLE`・`UNKNOWN_TITLE` | `committing`・できませんでした・見出し・`outcomeUnknown` | 失敗の結果の `committing`（差分確認と最新の内容で続ける操作を区別できない）、`problem-errors.ts` の `saveFailureMessage`（端末の設定の保存の文） | 別に新規作成し、`committing` を置き換える。文の対象の操作が異なる |
     | `OutcomeStatus`（結果を読み上げる要素） | `role="status"`・`Status`・`announce`・読み上げ | メタデータの画面の `LocateStatus`・検索のダイアログの `SearchStatus`・メタデータの表の `TableStatus`（どれも 1 つの文のみを持つ）、`toast.tsx` の `AnnouncedText`（要素を追加した後に文を作り直す） | 別に新規作成する。画面に表示する結果の部品を中に持ち、扱う内容が異なる |
+    | `OutcomeAlert`（失敗のまとめか衝突の注意を選ぶ） | `role="alert"`・`Alert`・失敗のまとめ | `FailureSummary`・`DryRunConflictNotice`（表示する側）、`fetch-failed-alert.tsx` の `FetchFailedAlert`（取得の失敗） | 別に新規作成する。`outcome` の種類による分岐のみを持ち、表示は既存の 2 つを使用する |
+    | `ShownOutcome`・`showNext`（結果と回数の型と reducer） | `count`・`useReducer`・回数 | メタデータの画面の `LocatedEdit` の `count`（移動先の行の状態） | 別に新規作成する。持つ値の意味が異なる |
     | `status`（クラス） | `role="status"`・余白・`:has(` | 検索のダイアログの `status`（文字のスタイル） | 別に新規作成する。余白を打ち消す指定で、意味が異なる |
 enums:
   - name: FailedOperation
