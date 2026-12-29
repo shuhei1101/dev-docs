@@ -24,8 +24,28 @@ from unit_timeout import (
     shutdown_wait_sec,
     systemctl,
     unit_property,
+    verify_problem,
     wait_problem,
 )
+
+
+def replace_unit(content: str) -> str | None:
+    """検証に合格した内容で unit を置き換える。不合格なら、unit に触れずに理由を返却する。"""
+    # 検証はファイル名で unit の種類を判別する。置き換えのため、unit と同じファイルシステムに作る
+    with tempfile.TemporaryDirectory(dir=UNIT_FILE.parent, prefix=".dev-docs-pr563-") as folder:
+        file = Path(folder) / UNIT_FILE.name
+        file.write_text(content, encoding="utf-8")
+        shutil.copymode(UNIT_FILE, file)
+        problem = verify_problem(file)
+        if problem is not None:
+            return problem
+        print("検証: ok")
+        stamp = datetime.now().astimezone().strftime("%Y%m%d-%H%M%S")
+        backup = UNIT_FILE.with_name(f"{UNIT_FILE.name}.bak-{stamp}-pr563")
+        shutil.copy2(UNIT_FILE, backup)
+        print(f"退避: ok（{backup}）")
+        os.replace(file, UNIT_FILE)
+    return None
 
 
 def main() -> int:
@@ -37,8 +57,9 @@ def main() -> int:
     # 前提確認
     try:
         before = UNIT_FILE.read_text(encoding="utf-8")
-        pid = unit_property("MainPID")
         wait = shutdown_wait_sec()
+        # サーバーの再起動で変わるため、応答を確認した後に取得する
+        pid = unit_property("MainPID")
     except READ_ERRORS as error:
         return fail("前提確認", error)
     # 変更前か適用済みの値の行が 1 つのみある場合に限り、書き換える
@@ -80,18 +101,14 @@ def main() -> int:
         print(f"unit の書き換え: {'changed' if changed else 'skipped'}")
         print(f"unit の読み込み: {'changed' if changed or loaded != NEW_STOP_SEC else 'skipped'}")
         return 0
-    # 適用（退避してから置き換える）
+    # 適用（一時ファイルを検証し、退避してから置き換える）
     if changed:
-        stamp = datetime.now().astimezone().strftime("%Y%m%d-%H%M%S")
-        backup = UNIT_FILE.with_name(f"{UNIT_FILE.name}.bak-{stamp}-pr563")
-        shutil.copy2(UNIT_FILE, backup)
-        print(f"退避: ok（{backup}）")
-        with tempfile.NamedTemporaryFile(
-            "w", encoding="utf-8", dir=UNIT_FILE.parent, delete=False
-        ) as file:
-            file.write(after)
-        shutil.copymode(UNIT_FILE, file.name)
-        os.replace(Path(file.name), UNIT_FILE)
+        try:
+            problem = replace_unit(after)
+        except READ_ERRORS as error:
+            return fail("unit の書き換え", error)
+        if problem is not None:
+            return fail("検証", problem)
     print(f"unit の書き換え: {'changed' if changed else 'skipped'}")
     if not changed and loaded == NEW_STOP_SEC:
         print("unit の読み込み: skipped")

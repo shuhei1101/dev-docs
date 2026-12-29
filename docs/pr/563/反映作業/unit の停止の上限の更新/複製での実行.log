@@ -1,19 +1,22 @@
 ==> 置き換えた箇所
-~/.config/systemd/user -> /tmp/unit563.GqI9/unit
-POST http://127.0.0.1:8781/_admin/mcp/（status）-> 複製用の応答 {"timeouts": {"shutdown_wait_sec": 150}}
+~/.config/systemd/user -> /tmp/unit563.Va0t/unit
+POST http://127.0.0.1:8781/_admin/mcp/（status）-> 偽のサーバー 127.0.0.1:32241（{"timeouts": {"shutdown_wait_sec": 150}} を返却する。初めの 2 回は 503）
 systemctl --user daemon-reload -> 複製の unit を読み込み済みの内容として記録する
 systemctl --user show -> 記録した内容から組み立てた応答（MainPID は 60923）
+systemd-analyze --user verify は置き換えず、複製のフォルダの一時ファイルに実行する
 ==> 複製に加えた別の作業のバックアップ
 dev-docs.service.bak-20990101-000000（TimeoutStopSec=9）
 ==> 疎通確認
-unit のファイル: ok（/tmp/unit563.GqI9/unit/dev-docs.service）
+unit のファイル: ok（/tmp/unit563.Va0t/unit/dev-docs.service）
 systemd --user: ok（MainPID 60923）
+HTTP Error 503: Service Unavailable。1.6 秒後に再試行する
+HTTP Error 503: Service Unavailable。4.0 秒後に再試行する
 管理の MCP の status: ok（停止の待ちの上限 150 秒）
 終了コード: 0
 ==> 実行
 前提確認: ok
---- /tmp/unit563.GqI9/unit/dev-docs.service
-+++ /tmp/unit563.GqI9/unit/dev-docs.service
+--- /tmp/unit563.Va0t/unit/dev-docs.service
++++ /tmp/unit563.Va0t/unit/dev-docs.service
 @@ -2,7 +2,7 @@
  Description=dev-docs の配信と MCP のサーバー
  
@@ -23,7 +26,8 @@ systemd --user: ok（MainPID 60923）
  WorkingDirectory=/home/shuhei2441/repo/dev-docs/.claude/worktrees/develop
  Environment=PATH=/home/shuhei2441/.local/bin:/home/shuhei2441/.bun/bin:/home/shuhei2441/.nvm/versions/node/v24.14.0/bin:/usr/local/bin:/usr/bin:/bin
  Environment=KNOWLEDGE_ROOT=/home/shuhei2441/repo/knowledge/.claude/worktrees/develop
-退避: ok（/tmp/unit563.GqI9/unit/dev-docs.service.bak-20261229-230520-pr563）
+検証: ok
+退避: ok（/tmp/unit563.Va0t/unit/dev-docs.service.bak-20261229-232430-pr563）
 unit の書き換え: changed
 unit の読み込み: changed
 サーバーのプロセス: ok（MainPID 60923 のまま）
@@ -38,12 +42,91 @@ unit の書き換え: skipped
 unit の読み込み: skipped
 終了コード: 0
 ==> 切り戻し
-退避したファイル: ok（/tmp/unit563.GqI9/unit/dev-docs.service.bak-20261229-230520-pr563）
+退避したファイル: ok（/tmp/unit563.Va0t/unit/dev-docs.service.bak-20261229-232430-pr563）
 unit の書き戻し: changed
 unit の読み込み: changed
 終了コード: 0
 ==> 切り戻しの後の比較
 unit の内容: ok（元の内容と一致）
 読み込み済みの内容: ok（元の内容と一致）
+==> 失敗の経路: HTTP 400（再試行しない）
+==> 実行
+前提確認: failed
+HTTP Error 400: Bad Request
+終了コード: 1
+==> 失敗の経路: 応答の形式の誤り（再試行しない）
+==> 確認
+停止の上限: failed
+'NoneType' object has no attribute 'get'
+終了コード: 1
+==> 失敗の経路: HTTP 503 が続く（間隔を 0.1 秒・待つ上限を 1 秒に置き換え）
+==> 実行
+HTTP Error 503: Service Unavailable。0.1 秒後に再試行する
+HTTP Error 503: Service Unavailable。0.1 秒後に再試行する
+HTTP Error 503: Service Unavailable。0.1 秒後に再試行する
+HTTP Error 503: Service Unavailable。0.1 秒後に再試行する
+HTTP Error 503: Service Unavailable。0.1 秒後に再試行する
+HTTP Error 503: Service Unavailable。0.1 秒後に再試行する
+前提確認: failed
+HTTP Error 503: Service Unavailable
+終了コード: 1
+==> 失敗の経路: 接続できない状態が続く（同上。待ち受けの無いポートに置き換え）
+==> 確認
+<urlopen error timed out>。0.1 秒後に再試行する
+<urlopen error timed out>。0.1 秒後に再試行する
+<urlopen error timed out>。0.1 秒後に再試行する
+<urlopen error timed out>。0.1 秒後に再試行する
+<urlopen error timed out>。0.1 秒後に再試行する
+<urlopen error timed out>。0.1 秒後に再試行する
+停止の上限: failed
+<urlopen error timed out>
+終了コード: 1
+==> 失敗の経路: unit の構文の誤り（ExecStart の値が空）
+==> 実行
+前提確認: ok
+--- /tmp/unit563.Va0t/unit/dev-docs.service
++++ /tmp/unit563.Va0t/unit/dev-docs.service
+@@ -2,7 +2,7 @@
+ Description=dev-docs の配信と MCP のサーバー
+ 
+ [Service]
+-TimeoutStopSec=180
++TimeoutStopSec=210
+ WorkingDirectory=/home/shuhei2441/repo/dev-docs/.claude/worktrees/develop
+ Environment=PATH=/home/shuhei2441/.local/bin:/home/shuhei2441/.bun/bin:/home/shuhei2441/.nvm/versions/node/v24.14.0/bin:/usr/local/bin:/usr/bin:/bin
+ Environment=KNOWLEDGE_ROOT=/home/shuhei2441/repo/knowledge/.claude/worktrees/develop
+検証: failed
+systemd-analyze --user verify /tmp/unit563.Va0t/unit/.dev-docs-pr563-qkw2vb81/dev-docs.service（終了コード 1）
+dev-docs.service: Service has no ExecStart=, ExecStop=, or SuccessAction=. Refusing.
+Unit dev-docs.service has a bad unit file setting.
+終了コード: 1
+unit の内容: ok（変更なし）
+==> 失敗の経路: 無効な値の行（systemd-analyze が警告のみを出す）
+==> 実行
+前提確認: ok
+--- /tmp/unit563.Va0t/unit/dev-docs.service
++++ /tmp/unit563.Va0t/unit/dev-docs.service
+@@ -3,7 +3,7 @@
+ 
+ [Service]
+ RestartSec=abc
+-TimeoutStopSec=180
++TimeoutStopSec=210
+ WorkingDirectory=/home/shuhei2441/repo/dev-docs/.claude/worktrees/develop
+ Environment=PATH=/home/shuhei2441/.local/bin:/home/shuhei2441/.bun/bin:/home/shuhei2441/.nvm/versions/node/v24.14.0/bin:/usr/local/bin:/usr/bin:/bin
+ Environment=KNOWLEDGE_ROOT=/home/shuhei2441/repo/knowledge/.claude/worktrees/develop
+検証: failed
+systemd-analyze --user verify /tmp/unit563.Va0t/unit/.dev-docs-pr563-6ars02hb/dev-docs.service（終了コード 0）
+/tmp/unit563.Va0t/unit/.dev-docs-pr563-6ars02hb/dev-docs.service:5: Failed to parse sec value, ignoring: abc
+終了コード: 1
+unit の内容: ok（変更なし）
+==> 失敗の経路: 切り戻しで、退避したファイルが無い
+==> 切り戻し
+退避したファイル: failed
+/tmp/unit563.Va0t/unit に該当するファイルがありません
+終了コード: 1
+==> 失敗の経路の後に残ったファイル
+dev-docs.service
+dev-docs.service.bak-20990101-000000
 ==> 本物の対象
 unit とバックアップ: ok（変更なし）

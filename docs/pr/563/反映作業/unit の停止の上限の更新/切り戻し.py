@@ -20,7 +20,7 @@ from unit_timeout import (
 BACKUP_NAME = re.compile(re.escape(UNIT_FILE.name) + r"\.bak-\d{8}-\d{6}-pr563")
 
 
-def main() -> int:
+def restore() -> int:
     """`TimeoutStopSec` の値のみを、退避したファイルの値に戻す。"""
     current = UNIT_FILE.read_text(encoding="utf-8")
     # 自分の作業 PR のバックアップのうち、変更前の値を持つ最新のものを選ぶ
@@ -50,6 +50,14 @@ def main() -> int:
         return fail("unit の読み込み", error)
     print("unit の読み込み: changed")
     return 0
+
+
+def main() -> int:
+    """切り戻し、ファイルの読み書きの失敗も結果の行にする。"""
+    try:
+        return restore()
+    except READ_ERRORS as error:
+        return fail("unit の書き戻し", error)
 
 
 if __name__ == "__main__":
