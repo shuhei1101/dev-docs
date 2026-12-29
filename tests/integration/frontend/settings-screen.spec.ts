@@ -850,7 +850,7 @@ test.describe("追加・保存ボタン", () => {
     await dialog(page).getByRole("button", { name: "追加", exact: true }).click();
     // 検証
     await expect(dialog(page)).toHaveCount(0);
-    await expect(page.getByText(TOAST)).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: TOAST })).toBeVisible();
     await expect(page.getByRole("link", { name: "extra" })).toBeVisible();
     const body = api.callsOf("putSettings")[0]?.request.body as {
       sources: { id: string }[];

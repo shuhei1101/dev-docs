@@ -227,12 +227,14 @@ test.describe("絞り込み", () => {
 });
 
 test.describe("種類を配信していない・参照のみ", () => {
-  // 配信していない種類は配信元の設定に追加する行を出す（正常系）
+  // 配信していない種類は、エラーとして読み上げない案内で、配信元の設定に追加する行を出す（正常系）
   test("kind_not_served", async ({ page }) => {
     await open(page, { metadata: metadataResponse({ rulesServed: false }) });
     await page.getByRole("tab", { name: /rule-inject の索引/ }).click();
-    await expect(page.getByText("rule-inject の索引を配信していません")).toBeVisible();
-    await expect(page.getByText("records: rules")).toBeVisible();
+    const note = page.getByRole("tabpanel").getByRole("note");
+    await expect(note).toContainText("rule-inject の索引を配信していません");
+    await expect(note).toContainText("records: rules");
+    await expect(page.getByRole("tabpanel").getByRole("alert")).toHaveCount(0);
   });
 
   // 全ての行が修正できない種類は参照のみの表示を出し、値をボタンにしない（正常系）
