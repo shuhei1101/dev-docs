@@ -212,14 +212,14 @@ notes:
     | サーバー | 起動時に端末の設定を参照する |
     | 画面 | サーバーが、`index.html` の配信時に計算済みの値を引き渡す（mdmark のバージョンと同じ方法）。引き渡しが無い Vite の開発サーバーでは既定値を使用する |
     | フック | 環境変数を参照する。サーバーが停止しているときに動作し、標準ライブラリに YAML のパーサーが無い |
-    | 再起動の後のサーバーの待ちのスクリプト | 環境変数、無ければ、再起動の前に取得した停止の待ちから計算した値を引数で受ける。引数も無ければ、既定の停止の待ちから計算した 210 秒を使用する。サーバーが再起動している間に動作する |
+    | 再起動の後のサーバーの待ちのスクリプト | 環境変数、無ければ、再起動の前に取得した停止の待ちから計算した値を引数で受ける。引数も無ければ、既定の停止の待ちから計算した 240 秒を使用する。サーバーが再起動している間に動作する |
     | 常駐サーバーを起動し直すスクリプト | 環境変数、無ければ既定値を使用する。サーバーを停止する前後に動作する |
   入れ子の待ち: |-
     内側の待ちを含む外側の待ちは、キーの指定が無い場合に、次の表のとおり計算する。指定した値が内側の値を下回る場合は、外側が先に打ち切るため、起動が終了コード 2 で終わる
 
     | 外側のキー | 内側の待ち | 計算 |
     | --- | --- | --- |
-    | `timeouts.shutdown.wait_sec` | 画面の API の処理（`timeouts.document.fetch_sec`・`timeouts.project_index.read_sec`・`timeouts.project_index.write_sec`） | 最も長い内側の値 + 60 秒。既定値では 120 秒 |
+    | `timeouts.shutdown.wait_sec` | 画面の API の処理（`timeouts.document.fetch_sec`・`timeouts.project_index.read_sec`・`timeouts.project_index.write_sec`） | 最も長い内側の値 + 60 秒。既定値では 150 秒 |
     | `timeouts.screen.api_sec` | 同上 | 同上 |
 
     続けて実行する問い合わせの上限は合計しない。応答が無い場合は最初の問い合わせが打ち切られ、応答がある場合の所要時間は余裕の 60 秒に収まる。文書の取得では、問い合わせごとの制限時間を、`timeouts.document.fetch_sec` の残り時間以下にする。`update` のコマンドは、停止の待ちに含めない。実行中に停止した場合は打ち切り、`update` を再実行する
@@ -232,7 +232,7 @@ notes:
     | プラグインの `.mcp.json` の `timeout` | 管理の MCP のツールの処理。最も長いのは `update` の `timeouts.update.command_sec` の 3 回分 | `timeouts.update.command_sec` が範囲の上限である場合の合計に余裕を加えた値にする。指定が無い場合の Claude Code の既定値は 60 秒 |
     | systemd の unit の `TimeoutStopSec` | `timeouts.shutdown.wait_sec` | `status` が返却する停止の待ちの計算済みの値に 60 秒を加えて、`/dev-docs:global-setup` が記載する。停止の待ちが延びる変更をした場合は、`/dev-docs:global-setup` を再実行する |
     | 再起動の後のサーバーの待ち | `timeouts.shutdown.wait_sec` と起動の時間 | 再起動を依頼する側が、依頼の前に `status` から停止の待ちの計算済みの値を取得し、起動の時間の 30 秒（実測の最大 3.0 秒の 10 倍）と余裕の 60 秒を加えて待つ上限にする。`DEV_DOCS_LISTENING_TIMEOUT_SEC` がある場合は、計算した値に代えて使用する |
-    | AI Monitor の設定の `projects[].resident_servers[].restart_timeout_sec`（起動し直しのコマンドの開始から、応答の確認まで） | `DEV_DOCS_RESIDENT_SYNC_TIMEOUT_SEC` + 打ち切りの後の強制終了までの 30 秒 + unit の `TimeoutStopSec` + 起動の時間の 30 秒 | 既定値の合計は 840 秒で、AI Monitor の既定値の 1,000 秒に収まる。内側の値を延ばして、合計に余裕の 60 秒を加えた値が 1,000 秒を超える場合のみ、端末の設定で指定する |
+    | AI Monitor の設定の `projects[].resident_servers[].restart_timeout_sec`（起動し直しのコマンドの開始から、応答の確認まで） | `DEV_DOCS_RESIDENT_SYNC_TIMEOUT_SEC` + 打ち切りの後の強制終了までの 30 秒 + unit の `TimeoutStopSec` + 起動の時間の 30 秒 | 既定値の合計は 870 秒で、AI Monitor の既定値の 1,000 秒に収まる。内側の値を延ばして、合計に余裕の 60 秒を加えた値が 1,000 秒を超える場合のみ、端末の設定で指定する |
 tags:
   - name: topic:端末の設定
     main: true
