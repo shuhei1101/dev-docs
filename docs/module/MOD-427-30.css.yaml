@@ -46,6 +46,10 @@ styles:
         target: 本文の領域の直下の要素（警告・変更の一覧）
         value: '`flex-shrink: 0`'
         notes: 低いパネルで警告が縮むと文が切れるため、縮めずに本文の領域の中でスクロールする
+      - class_name: status
+        target: '`OutcomeStatus` の `div`（`role="status"`）'
+        value: 宣言なし（条件の中だけで指定する）
+        notes: '`Alert` を持たない間に、本文の領域の `gap` の分の余白が増えないようにする。`&:not(:has([role="group"]))` の中は `margin-bottom: calc(var(--mantine-spacing-sm) * -1)`。`display: none` は、読み上げの対象から外れるため使用しない'
 refs:
   - to: MOD-155-224
     type: change_together
