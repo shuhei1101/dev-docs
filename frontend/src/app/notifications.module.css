@@ -1,9 +1,33 @@
-/* 狭い幅で画面の下に重なるパネルの操作を隠さないよう、パネルの上に出す */
-.root {
-  margin-bottom: var(--mantine-bottom-panel-height);
+/*
+ * 画面に重なるパネルの操作を隠さないよう、狭い幅ではパネルの上、広い幅ではパネルの左に出す。
+ * 収まらない分は領域の中でスクロールし、最新の通知がある末尾を初めに出す
+ */
+.root[data-position="bottom-right"] {
+  right: var(--mantine-side-panel-width);
+  bottom: var(--mantine-bottom-panel-height);
+  display: flex;
+  flex-direction: column-reverse;
+  width: calc(100% - var(--mantine-side-panel-width));
+  max-height: calc(100dvh - var(--mantine-bottom-panel-height));
+  padding: var(--mantine-spacing-md);
+  overflow: hidden auto;
+
+  /* 通知の周りの余白の下にある要素を操作できるようにする */
+  pointer-events: none;
+
+  /* toast.tsx が指定する表示の順（order）を反映する */
+  & > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-md);
+  }
 }
 
-/* パス・URL などの切れ目の無い文字を折り返す */
 .notification {
+  flex-shrink: 0;
+  margin-top: 0;
+  pointer-events: auto;
+
+  /* パス・URL などの切れ目の無い文字を折り返す */
   overflow-wrap: anywhere;
 }

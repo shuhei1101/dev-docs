@@ -66,5 +66,13 @@ export const LongText: Story = {
 /** 同時に表示する件数の上限のエラー */
 export const Many: Story = { play: showErrors(numbered(5)) };
 
+/** 上限の件数のエラーが残っていても、案内（取り消しの操作つき）を出す */
+export const InfoOverErrors: Story = {
+  play: async ({ canvasElement }) => {
+    showErrors(numbered(5))();
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: "案内" }));
+  },
+};
+
 /** 上限を超えるエラー。超えた分は、表示中の通知を閉じると出る */
 export const OverLimit: Story = { play: showErrors(numbered(7)) };

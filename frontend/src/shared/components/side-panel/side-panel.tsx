@@ -25,25 +25,28 @@ type Props = {
   children: ReactNode;
 };
 
-/** 画面の下に重なるパネルの高さの CSS 変数（既定の値はテーマが持つ） */
+/** 画面の下に重なるパネルの高さと、画面の右に重なるパネルの幅の CSS 変数（既定の値はテーマが持つ） */
 const BOTTOM_PANEL_HEIGHT = "--mantine-bottom-panel-height";
+const SIDE_PANEL_WIDTH = "--mantine-side-panel-width";
 
-/** 画面の下に重なっているパネルの実際の高さを、`<html>` の CSS 変数に指定する。重なっていなければ（null）指定しない */
-const useBottomPanelHeight = (panel: HTMLElement | null) => {
+/** 画面に重なっているパネルの実際の高さ（狭い幅）か幅（広い幅）を、`<html>` の CSS 変数に指定する。重なっていなければ（null）指定しない */
+const useOverlapSize = ({ panel, narrow }: { panel: HTMLElement | null; narrow: boolean }) => {
   useEffect(() => {
     if (panel === null) return;
     const { style } = document.documentElement;
+    const name = narrow ? BOTTOM_PANEL_HEIGHT : SIDE_PANEL_WIDTH;
     const update = () => {
-      style.setProperty(BOTTOM_PANEL_HEIGHT, `${String(panel.getBoundingClientRect().height)}px`);
+      const { height, width } = panel.getBoundingClientRect();
+      style.setProperty(name, `${String(narrow ? height : width)}px`);
     };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(panel, { box: "border-box" });
     return () => {
       observer.disconnect();
-      style.removeProperty(BOTTOM_PANEL_HEIGHT);
+      style.removeProperty(name);
     };
-  }, [panel]);
+  }, [panel, narrow]);
 };
 
 /**
@@ -73,7 +76,7 @@ export const SidePanel = ({
   // パネル以外のダイアログの中で押した Esc はそのダイアログだけが閉じるため、パネルは閉じない
   const contentRef = useRef<HTMLDivElement>(null);
   const [content, setContent] = useState<HTMLDivElement | null>(null);
-  useBottomPanelHeight(opened && narrow ? content : null);
+  useOverlapSize({ panel: opened ? content : null, narrow });
   // Mantine は見出しを描いた後の副作用で aria-labelledby を付けるため、パネルの要素が付いた時点で見出しを名前に指す
   const panelId = useId();
   const titleId = `${panelId}-title`;

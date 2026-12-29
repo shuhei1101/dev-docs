@@ -1,3 +1,4 @@
+import { notifications } from "@mantine/notifications";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { HttpResponse, http } from "msw";
 import { expect, userEvent, within } from "storybook/test";
@@ -5,6 +6,7 @@ import { expect, userEvent, within } from "storybook/test";
 import { DocViewScreen } from "@/features/docs/doc-view/doc-view-screen";
 import { type DocComment, useCommentStore } from "@/features/docs/shared/comments/comment-store";
 import type { DocumentEdit as DocEdit } from "@/shared/api/generated/model";
+import { toast } from "@/shared/lib/toast";
 import { type PendingEdit, usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 import { SIDEBAR_WIDTH, usePreferencesStore } from "@/shared/stores/preferences";
 
@@ -314,6 +316,41 @@ export const CommentPanelNarrow: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "コメント 3 件" }));
     const body = within(canvasElement.ownerDocument.body);
     await expect(await body.findByRole("dialog", { name: /^コメント/ })).toBeInTheDocument();
+  },
+};
+
+/** 狭い幅のコメントのパネルを開いたまま、エラーの通知 `messages` を出す */
+const toastsOverComments = (messages: string[]): Story => ({
+  ...CommentPanelNarrow,
+  beforeEach: () => {
+    notifications.clean();
+    return withComments(commentsOf(3))();
+  },
+  play: async (context) => {
+    await CommentPanelNarrow.play?.(context);
+    for (const message of messages) toast.error(message);
+  },
+});
+
+/** 画面の高さの 75% のパネルの上で、長い理由の通知をスクロールして最後まで参照できる */
+export const CommentPanelNarrowLongToast: Story = toastsOverComments([
+  `project-index（http://127.0.0.1:8786）が要求を処理できませんでした。配信元の設定 /home/user/repo/${"nested-folder/".repeat(10)}project-index.yaml を読み込めませんでした。https://example.com/${"path-without-break".repeat(8)} を参照し、設定の内容を修正してください。`,
+]);
+
+/** 画面の高さの 75% のパネルの上で、上限の件数の通知をスクロールして全て閉じられる */
+export const CommentPanelNarrowManyToasts: Story = toastsOverComments(
+  Array.from({ length: 5 }, (_, index) => `配信元 sample-${String(index + 1)} の一覧を取得できませんでした。`),
+);
+
+/** 狭い幅で、上限の件数のエラーが残っていても、コメントの削除を取り消せる */
+export const CommentPanelNarrowUndoOverErrors: Story = {
+  ...CommentPanelNarrowManyToasts,
+  play: async (context) => {
+    await CommentPanelNarrowManyToasts.play?.(context);
+    const body = within(context.canvasElement.ownerDocument.body);
+    const [first] = await body.findAllByRole("button", { name: /削除/ });
+    if (first) await userEvent.click(first);
+    await expect(await body.findByRole("button", { name: "元に戻す" })).toBeInTheDocument();
   },
 };
 

@@ -9,11 +9,17 @@ type Options = { action?: ToastAction };
 
 const AUTO_CLOSE_MS = 4000;
 
-/** 通知の種類ごとの色と、自動で閉じるまでの時間（`false` は利用者が閉じるまで残す） */
+/** 優先する通知は一覧の先頭に入るため、表示の順のみを末尾にする */
+const AT_END = { order: 1 } as const;
+
+/**
+ * 通知の種類ごとの色と、自動で閉じるまでの時間（`false` は利用者が閉じるまで残す）。
+ * 残ったエラーが同時に表示する件数の上限に達していても、成功と案内はエラーより優先し、初めに見える末尾に出す
+ */
 const KINDS = {
-  success: { color: "green", autoClose: AUTO_CLOSE_MS },
-  error: { color: "red", autoClose: false },
-  info: { autoClose: AUTO_CLOSE_MS },
+  success: { color: "green", autoClose: AUTO_CLOSE_MS, priority: 1, style: AT_END },
+  error: { color: "red", autoClose: false, priority: 0 },
+  info: { autoClose: AUTO_CLOSE_MS, priority: 1, style: AT_END },
 } as const;
 
 type ToastKind = keyof typeof KINDS;

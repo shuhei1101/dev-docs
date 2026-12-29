@@ -302,6 +302,26 @@ export const ErrorToastOverPanel: Story = {
   },
 };
 
+/** 変更の件数が多く、末尾までスクロールしたボタンの行に、残ったエラーの通知が重ならない */
+export const ErrorToastManyEdits: Story = {
+  beforeEach: () => {
+    notifications.clean();
+    withEdits(
+      Array.from({ length: 15 }, (_, index) => ({
+        ...tagEdit,
+        key: `tags:n${String(index + 1)}:update`,
+        docId: `n${String(index + 1)}`,
+        label: `タグ: n${String(index + 1)}`,
+      })),
+    )();
+  },
+  play: async ({ canvasElement }) => {
+    const commit = await within(canvasElement.ownerDocument.body).findByRole("button", { name: "コミット" });
+    commit.scrollIntoView({ block: "end" });
+    toast.error("列の表示を保存できませんでした。");
+  },
+};
+
 /** 編集中の変更が 0 件 */
 export const Empty: Story = { beforeEach: withEdits([]) };
 

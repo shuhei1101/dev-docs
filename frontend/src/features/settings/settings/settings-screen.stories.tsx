@@ -96,6 +96,15 @@ const saveAndFind = (message: string) => async ({ canvasElement }: { canvasEleme
   await expect(await body.findByText(message)).toBeInTheDocument();
 };
 
+/** 配信元 private-notes を削除し、ダイアログに失敗の文 `message` が出ることを確認する */
+const deleteAndFind = (message: RegExp) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  const canvas = within(canvasElement);
+  await userEvent.click(await canvas.findByRole("button", { name: "private-notes を削除" }));
+  const body = within(canvasElement.ownerDocument.body);
+  await userEvent.click(await body.findByRole("button", { name: "削除" }));
+  await expect(await body.findByText(message)).toBeInTheDocument();
+};
+
 const meta = {
   title: "Settings/SettingsScreen",
   component: SettingsScreen,
@@ -253,13 +262,30 @@ export const DeleteSourceLoading: Story = {
   parameters: {
     msw: [listed(sourcesWithOutsideReadDisabled), http.put(SETTINGS, sourceLoading)],
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole("button", { name: "private-notes を削除" }));
-    const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await body.findByRole("button", { name: "削除" }));
-    await expect(await body.findByText(/^端末の設定を保存できませんでした。/)).toBeInTheDocument();
+  play: deleteAndFind(/^端末の設定を保存できませんでした。/),
+};
+
+/** 検証の違反で、削除できない。違反したキーと理由を出す */
+export const DeleteRejected: Story = {
+  parameters: {
+    msw: [
+      listed(sourcesWithOutsideReadDisabled),
+      http.put(SETTINGS, () =>
+        HttpResponse.json(
+          {
+            type: "about:blank",
+            title: "InvalidSettingsError",
+            status: 422,
+            detail: "端末の設定が正しくありません",
+            nextSteps: [],
+            errors: [{ path: "sources[0].scope.read[0]", reason: "空の文字列は使用できません" }],
+          },
+          { status: 422, headers: { "Content-Type": "application/problem+json" } },
+        ),
+      ),
+    ],
   },
+  play: deleteAndFind(/sources\[0\]\.scope\.read\[0\]: 空の文字列は使用できません/),
 };
 
 // 保存の 409 の後の取得し直しでは、private-notes が他のプロセスに削除された一覧を返す

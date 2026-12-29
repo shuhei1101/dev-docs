@@ -95,6 +95,8 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
     "--mantine-scroll-padding-top": rem(96),
     // 画面の下に重なるパネルの高さ。狭い幅で横のパネルを開いている間は、パネルが実際の高さに上書きする
     "--mantine-bottom-panel-height": rem(0),
+    // 画面の右に重なるパネルの幅。広い幅で横のパネルを開いている間は、パネルが実際の幅に上書きする
+    "--mantine-side-panel-width": rem(0),
   },
   light: {
     "--mantine-color-dimmed": "var(--mantine-color-gray-7)",

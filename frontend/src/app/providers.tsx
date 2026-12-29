@@ -46,8 +46,8 @@ export const AppThemeProvider = ({ forceColorScheme, children }: ThemeProps) => 
     {...(forceColorScheme === undefined ? {} : { forceColorScheme })}
   >
     <MdmarkColorScheme />
-    {/* 長い理由も最後まで参照できるよう、通知の高さの上限（Mantine の既定は 200px）を画面の高さにする */}
-    <Notifications position="bottom-right" notificationMaxHeight="100dvh" classNames={classes} />
+    {/* 長い理由も最後まで参照できるよう、1 件ごとの高さの上限（Mantine の既定は 200px）を外す。幅は Mantine の既定の 440px に、領域の左右の余白を加えた値 */}
+    <Notifications position="bottom-right" containerWidth={472} notificationMaxHeight="none" classNames={classes} />
     {children}
   </MantineProvider>
 );
