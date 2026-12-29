@@ -2783,6 +2783,9 @@ test.describe("通知", () => {
   /** エラーの通知 1 件。画面の中の警告と分けるため、通知の文で絞る */
   const toastOf = (page: Page, text: string) => page.getByRole("alert").filter({ hasText: text });
 
+  /** 成功か案内の通知 1 件（閉じるボタンを含む通知の全体） */
+  const statusOf = (page: Page, text: string) => page.getByRole("status").filter({ hasText: text });
+
   /** 通知の閉じるボタン */
   const closeButton = (toast: Locator) => toast.getByRole("button", { name: "閉じる", exact: true });
 
@@ -2830,13 +2833,27 @@ test.describe("通知", () => {
     // 実行
     await copyButton(page).click();
     // 検証（通知とパネルの開くアニメーションが終わるまで待つ）
-    const toast = page.getByText(COPIED);
+    const toast = statusOf(page, COPIED);
     await expect(toast).toBeVisible();
     await expect(async () => {
       const box = await boxOf(toast);
       expect(box.x + box.width).toBeLessThanOrEqual((await boxOf(panel(page))).x + 1);
     }).toPass();
     await copyButton(page).click({ trial: true });
+  });
+
+  // 成功の文を、`role="status"` の通知の中で読み上げの対象に加える（正常系）
+  test("toast_status_announced", async ({ page }) => {
+    // 準備
+    await openComments(page);
+    // 実行
+    await copyButton(page).click();
+    // 検証（読み上げの対象の内容のみを比べるため、文が隠れたままなら一致しない）
+    await expect(statusOf(page, COPIED)).toMatchAriaSnapshot(`
+      - status:
+        - text: ${COPIED}
+        - button "閉じる"
+    `);
   });
 
   // 幅 48rem 未満でコメントのパネルを開いている間は、パネルの上に通知を出し、パネルの操作を隠さない（正常系）
@@ -2944,7 +2961,7 @@ test.describe("通知", () => {
     // 準備（ストーリーの play が、エラーを 5 件出してからコメントを 1 件削除する）
     await page.setViewportSize({ width: 390, height: 844 });
     await openStory(page, "docs-docviewscreen--comment-panel-narrow-undo-over-errors");
-    const info = page.getByText("コメントを削除しました。");
+    const info = statusOf(page, "コメントを削除しました。");
     await expect(info).toBeInViewport({ ratio: 1 });
     const error = toastOf(page, "の一覧を取得できませんでした。").last();
     const remaining = panel(page).getByRole("listitem");
