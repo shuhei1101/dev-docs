@@ -813,7 +813,7 @@ test.describe("送信の失敗", () => {
   test("commit_source_loading", async ({ page }) => {
     // 準備
     const detail = "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。";
-    await open(page, {
+    const api = await open(page, {
       commit: () => problem(503, { title: "ProjectIndexUnreachableError", detail, nextSteps: [] }) as CommitReply,
     });
     await editTag(page, "topic:b");
@@ -825,7 +825,9 @@ test.describe("送信の失敗", () => {
     await expect(failureOf(page)).toContainText(KEPT);
     // 実行（コミット）
     await commitFromPanel(page, "タグを修正する");
-    // 検証（コミット）
+    // 検証（コミット）。表示は差分確認と同じため、コミットの要求を送信したことも確認する
+    await expect.poll(() => api.commits.length).toBe(2);
+    expect(api.commits[1]?.["dryRun"]).not.toBe(true);
     await expect(failureOf(page)).toContainText("ProjectIndexUnreachableError");
     await expect(failureOf(page)).toContainText(detail);
     await expect(failureOf(page)).toContainText(KEPT);
