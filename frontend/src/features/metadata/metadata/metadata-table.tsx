@@ -107,7 +107,7 @@ export const rowLabel = (kind: MetadataKind, row: MetadataRow): string => {
 
 /** 配信していない種類の案内 */
 const KindNotServed = ({ kind }: { kind: MetadataKind }) => (
-  <Alert icon={<Info aria-hidden="true" />} title={`${kind.title}を配信していません`}>
+  <Alert role="note" icon={<Info aria-hidden="true" />} title={`${kind.title}を配信していません`}>
     <Stack gap="xs">
       <Text size="sm">
         配信元の設定（<Code>project-index.yaml</Code>）に次の行を追加すると、一覧に表示されます。
