@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import ClassVar
+from typing import ClassVar, cast
 
 import pytest
 from fastapi import FastAPI, HTTPException
@@ -18,6 +18,7 @@ from dev_docs.shared.errors import (
     Violation,
     timeout_reason,
 )
+from dev_docs.shared.plain_value import PlainDict
 
 
 class HiddenBody(BaseModel):
@@ -246,7 +247,7 @@ def test_register_error_handlers_when_source_loading(caplog: pytest.LogCaptureFi
     with caplog.at_level(logging.ERROR):
         response = client.get("/boom")
     # 検証
-    body = response.json()
+    body = cast("PlainDict", response.json())
     assert response.status_code == 503
     assert body["projectIndex"] == {
         "address": "http://127.0.0.1:8786",
@@ -302,4 +303,5 @@ def test_register_error_handlers_when_outcome_unknown(error: DevDocsError, statu
     response = client.get("/boom")
     # 検証
     assert response.status_code == status
-    assert response.json()["outcomeUnknown"] is True
+    body = cast("PlainDict", response.json())
+    assert body["outcomeUnknown"] is True
