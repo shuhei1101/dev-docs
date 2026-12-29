@@ -67,7 +67,9 @@ test("test_announced_text", () => {
   // 準備
   vi.useFakeTimers();
   renderNotifications();
-  act(() => toast.success("保存しました。"));
+  act(() => {
+    toast.success("保存しました。");
+  });
   const before = screen.getByText("保存しました。");
   const notification = notificationOf("保存しました。");
   expect(before).toHaveAttribute("aria-hidden", "true");
@@ -80,7 +82,7 @@ test("test_announced_text", () => {
   // 検証
   const after = screen.getByText("保存しました。");
   expect(after).not.toBe(before);
-  expect(after).not.toHaveAttribute("aria-hidden", "true");
+  expect(after).not.toHaveAttribute("aria-hidden");
   expect(notificationOf("保存しました。")).toBe(notification);
 });
 
@@ -89,7 +91,9 @@ test("test_announced_text_when_action", () => {
   // 準備
   vi.useFakeTimers();
   renderNotifications();
-  act(() => toast.info("コメントを削除しました。", { action: { label: "元に戻す", onClick: vi.fn() } }));
+  act(() => {
+    toast.info("コメントを削除しました。", { action: { label: "元に戻す", onClick: vi.fn() } });
+  });
   const text = screen.getByText("コメントを削除しました。");
   const undo = screen.getByRole("button", { name: "元に戻す" });
   act(() => {
