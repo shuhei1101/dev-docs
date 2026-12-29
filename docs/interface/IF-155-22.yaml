@@ -331,6 +331,32 @@ flows:
       - モックが端末の設定の取得を 1 回と保存を 1 回受ける
       - dev-docs の端末の設定が `migrate` の前と同じ中身で、バックアップも作らない
     test: test_error_when_source_loading
+  - name: 異常系（保存を確認する再取得が読み込み中・ProjectIndexUnreachable）
+    summary: 保存の送信後に接続が切れ、再取得に読み込み中の応答が返却されると、端末の設定を書き換えずに終了コード 7 で止め、保存を確認できないことも案内する
+    setup:
+      - name: Mock
+        description: 正常系（端末の設定の sources を project-index へ移す）と同じモックで、保存の要求を受けた後に応答せずに接続をリセットし、2 回目の端末の設定の取得に 503 の `SourceLoadingError` を返却する
+      - name: 端末の設定
+        description: 正常系（端末の設定の sources を project-index へ移す）と同じ前のバージョンの `settings.yaml`
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant M as dev-docs migrate
+        participant PI as project-index（モック）
+
+        C->>M: --project-index {アドレス}
+        M->>PI: 端末の設定の取得
+        M->>PI: sources の保存
+        PI--xM: 接続をリセットする
+        M->>PI: 端末の設定の取得
+        PI-->>M: 503 SourceLoadingError
+        M-->>C: 読み込み中であることと、保存を確認できないことの案内（終了コード 7）
+      ```
+    expected:
+      - 終了コード 7 で、stderr にモックの `detail`・読み込みの終了後に再実行する案内・保存が後から反映されうることがあり、project-index を起動する案内が無い
+      - dev-docs の端末の設定が `migrate` の前と同じ中身で、バックアップも作らない
+    test: test_error_when_refetch_source_loading
 lead: 端末の設定の `version` を比べて移し替えの手順を古い順に適用する `dev-docs migrate` の入出力を定め、設定の移し替えを修正するときに参照する。
 identifier: migrate
 permissions: 対象の設定ファイルを書き換えられる利用者
@@ -416,9 +442,13 @@ constraints:
     constraint: 'project-index の端末の設定を取得し、dev-docs の端末の設定の `sources` の行を、取得した行の `id` と配信元の ID で照らす。配信元の ID は `id`、省いた行は `config` の配信元の設定を重ねた `name` にする（project-index と同じ求め方）。`name` を求められない行は送信せずに `sources` に残し、`config` を stdout に出す。同じ ID の行があれば、内容も同じなら移した行として扱い、内容が違えば送信せずに `sources` に残して ID を stdout に出す。残りの行を project-index の今の行の後ろに加え、取得で返却された内容のバージョンを添えて 1 回で保存する（加える行が無ければ保存しない）。送信する行は、今の行も加える行も `id`・`config`・`enabled`・`scope`・`outside_read`・`storage` のキーだけにする（取得の応答の `storage` は値を変えずに送信する）（取得で返却される `status`・`errors`・`configVersion` を付けると 400 で断られる。取得の応答の外部の読み取りは `outsideRead` だが、保存は `outside_read` だけを受け付け、`outsideRead` を付けると 400 で断られる）。移した行を `sources` から除き、`project_index` を追記する。破壊的な手順ではない'
     notes: 取得・保存は project-index の端末の設定の API（shuhei1101/project-index の IF-30・IF-31）。project-index は保存した直後に書き込み、配信元の再読み込みが終わるまで端末の設定の排他ロックを持ち続け、取得はそのロックを待たない。保存を 1 回にするので、project-index が受け付けないときは何も書き込まれず、取り除く行が生じない
   - item: project-index が配信元を読み込み中の場合
-    constraint: 取得・保存に 503 の `SourceLoadingError` が返却された場合は、端末の設定を書き換えずに終了コード 7 で止める。stderr に `project-index（{address}）が配信元を読み込み中です。{project-index の detail}` と `読み込みが終わってから、dev-docs migrate を再実行してください。` を出す。保存の場合も、保存を確認する再取得はしない
-    notes: project-index は、この応答の場合に何も書き込まない
+    constraint: 最初の取得か保存の要求に 503 の `SourceLoadingError` が返却された場合は、端末の設定を書き換えずに終了コード 7 で止める。stderr に `project-index（{address}）が配信元を読み込み中です。{project-index の detail}` と `読み込みが終わってから、dev-docs migrate を再実行してください。` を出す。保存の要求の場合も、保存を確認する再取得はしない。再取得に返却された場合は、制約「保存を確認する再取得の失敗」に従う
+    notes: 保存の要求にこの応答を返却した project-index は、何も書き込まない
     decided_by: API-155-1#
+  - item: 保存を確認する再取得の失敗
+    constraint: 保存の要求の送信後の切断か時間切れの後の再取得で、project-index につながらないか、503 の `SourceLoadingError` が返却された場合は、端末の設定を書き換えずに終了コード 7 で止める。stderr に、再取得の失敗の種類ごとの案内（つながらない場合か、配信元を読み込み中の場合）と、制約「タイムアウト」と同じ、保存が後から反映されうることと、再実行すれば保存済みの行を移した行として扱う案内を出す。保存の要求が接続の失敗（httpx の `ConnectError`）の場合は、保存されないため、後者の案内を出さない
+    notes: 再取得の失敗からは、先に送信した保存が書き込まれたかが分からない
+    decided_by: LIB-155-32#
 test_file: tests/integration/server/test_migrate.py
 notes:
   補足: 前のバージョンの `sources` は project-index の端末の設定へ移す。

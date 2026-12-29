@@ -412,7 +412,7 @@ status_codes:
     notes: project-index の `errors[]` をそのまま返却する
   - code: '502'
     condition: project-index が 200・422 と、配信元を読み込み中の 503 以外を返却した
-    notes: project-index の応答のステータスと要約
+    notes: project-index の応答のステータスと要約。保存に成功した後の再取得の失敗の場合は、`outcomeUnknown` を加える（制約「保存されたかが分からない場合」）
   - code: '409'
     condition: '`expectedVersion` が project-index の今の端末の設定の内容のバージョンと違う（project-index が 409 を返却した）'
     notes: project-index の今の内容のバージョンを `current` で返却する。端末の設定は変わらない
