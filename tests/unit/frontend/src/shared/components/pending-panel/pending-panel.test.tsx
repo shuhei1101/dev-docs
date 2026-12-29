@@ -518,3 +518,150 @@ test("test_pending_panel_when_restart_failed", async () => {
   expect(await screen.findByText("最新の内容を取得できませんでした")).toBeInTheDocument();
   expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
 });
+
+/** 直コミットの応答。差分確認は変更ごとの差分を、コミットは作ったコミットを返却する */
+const committed = (dryRun: boolean) => ({
+  applied: !dryRun,
+  results: [
+    { key: "tags:n1:update", status: "updated", version: "v2", diff: "+   - topic:b n1" },
+    { key: "tags:n2:update", status: "updated", version: "v3", diff: "+   - topic:b n2" },
+  ],
+  commit: dryRun ? null : { branch: "develop", sha: "bbb2222bbb2222bbb2222bbb2222bbb2222bbb2" },
+});
+
+const clickDryRun = async () => {
+  await userEvent.click(screen.getByRole("button", { name: "差分確認" }));
+};
+
+/** 409 の後に最新の内容で続け、最新の値と食い違う n1 の変更を取り消す */
+const restartWithDropped = async () => {
+  await commitWith();
+  await userEvent.click(await screen.findByRole("button", { name: "最新の内容で続ける" }));
+};
+
+const changedMetadata = () => {
+  const latest = metadataResponse();
+  return {
+    ...latest,
+    kinds: latest.kinds.map((kind) =>
+      kind.id === "tags"
+        ? {
+            ...kind,
+            rows: ["topic:x", "topic:a"].map((tag, index) => ({
+              ...(kind.rows[0] as object | undefined),
+              id: `n${String(index + 1)}`,
+              values: { tags: [tag] },
+            })),
+          }
+        : kind,
+    ),
+  };
+};
+
+// 結果を、先に配置した読み上げの要素の中に追加する（正常系）
+test.each([
+  {
+    name: "コミットの成功",
+    respond: () => HttpResponse.json(committed(false)),
+    operate: () => commitWith(),
+    texts: ["develop にコミットしました（bbb2222）"],
+  },
+  {
+    name: "衝突の結果",
+    respond: () => HttpResponse.json(conflicted(null)),
+    operate: () => commitWith(),
+    texts: ["ほかの変更と衝突したため、修正をブランチに残しました", BRANCH, "タグ: n2", "tags が変わっています"],
+  },
+  {
+    name: "取り消した変更",
+    respond: () =>
+      HttpResponse.json(problem(409, { title: "BaseCommitUnusableError", detail: "not_ancestor" }), {
+        status: 409,
+        headers: PROBLEM_HEADERS,
+      }),
+    operate: restartWithDropped,
+    texts: ["最新の内容と食い違うため、次の変更を取り消しました", "タグ: n1", "最新の値を確認して、もう一度編集してください。"],
+  },
+])("test_pending_panel_when_result_announced: $name", async ({ respond, operate, texts }) => {
+  // 準備
+  server.use(
+    http.post("/_api/sources/sample/commits", respond),
+    http.get("/_api/sources/sample/metadata", () => HttpResponse.json(changedMetadata())),
+  );
+  renderPanel();
+  const status = screen.getByRole("status");
+  expect(status).toBeEmptyDOMElement();
+
+  // 実行
+  await operate();
+
+  // 検証
+  const result = await within(status).findByRole("group");
+  for (const text of texts) expect(result).toHaveTextContent(text);
+  expect(screen.getByRole("status")).toBe(status);
+});
+
+// 衝突の無い差分確認の結果を、画面に表示しない文で読み上げる（正常系）
+test("test_pending_panel_when_diff_announced", async () => {
+  // 準備
+  server.use(http.post("/_api/sources/sample/commits", () => HttpResponse.json(committed(true))));
+  renderPanel();
+  const status = screen.getByRole("status");
+
+  // 実行
+  await clickDryRun();
+  const message = await within(status).findByText("2 件の変更の差分を表示しました");
+  await userEvent.click(screen.getByRole("button", { name: "タグ: n1 を元に戻す" }));
+
+  // 検証
+  await waitFor(() => { expect(screen.queryByText("タグ: n1")).toBeNull(); });
+  expect(within(status).getByText("2 件の変更の差分を表示しました")).toBe(message);
+});
+
+// 同じ文の結果が続いた場合も読み上げる（正常系）
+test("test_pending_panel_when_same_result_repeated", async () => {
+  // 準備
+  server.use(http.post("/_api/sources/sample/commits", () => HttpResponse.json(committed(true))));
+  renderPanel();
+  const status = screen.getByRole("status");
+  await clickDryRun();
+  const first = await within(status).findByText("2 件の変更の差分を表示しました");
+
+  // 実行
+  await clickDryRun();
+
+  // 検証
+  await waitFor(() => { expect(first).not.toBeInTheDocument(); });
+  expect(within(status).getByText("2 件の変更の差分を表示しました")).toBeInTheDocument();
+  expect(screen.getByRole("status")).toBe(status);
+});
+
+// 失敗と衝突の注意を、読み上げの要素の外に配置する（異常系）
+test.each([
+  {
+    name: "失敗",
+    respond: () => HttpResponse.json(problem(502), { status: 502, headers: PROBLEM_HEADERS }),
+    title: "差分を確認できませんでした",
+  },
+  {
+    name: "衝突の注意",
+    respond: () => HttpResponse.json(conflicted(null)),
+    title: "コミットすると、ほかの変更と衝突して修正がブランチに残ります",
+  },
+])("test_pending_panel_when_alert_outside_status: $name", async ({ respond, title }) => {
+  // 準備
+  server.use(http.post("/_api/sources/sample/commits", () => HttpResponse.json(committed(true))));
+  renderPanel();
+  const status = screen.getByRole("status");
+  await clickDryRun();
+  await within(status).findByText("2 件の変更の差分を表示しました");
+  server.use(http.post("/_api/sources/sample/commits", respond));
+
+  // 実行
+  await clickDryRun();
+
+  // 検証
+  expect(await screen.findByRole("alert")).toHaveTextContent(title);
+  expect(status).not.toContainElement(screen.getByRole("alert"));
+  expect(status).toBeEmptyDOMElement();
+});
