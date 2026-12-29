@@ -104,9 +104,6 @@ const commitFailed = (detail: string, nextSteps: string[]) => ({
 
 const RELOAD_STEP = "メタデータを再読み込みし、変更が反映されたかを確認してください。";
 
-const LOADING_REASON =
-  "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）";
-
 const meta = {
   title: "Layout/PendingPanel",
   component: PendingPanel,
@@ -199,7 +196,7 @@ export const Conflict: Story = {
   play: commitFromPanel,
 };
 
-/** コミットの送信後に project-index との接続が切れた（案 A） */
+/** コミットの送信後に project-index との接続が切れた */
 export const CommitDisconnected: Story = {
   beforeEach: withEdits([summaryEdit]),
   parameters: commitFailed(
@@ -209,31 +206,11 @@ export const CommitDisconnected: Story = {
   play: commitFromPanel,
 };
 
-/** コミットの送信後に project-index との接続が切れた（案 B。文言の決定後に削除する） */
-export const CommitDisconnectedOptionB: Story = {
-  beforeEach: withEdits([summaryEdit]),
-  parameters: commitFailed(
-    "project-index との接続が切れたため、コミットされたかが分かりません。",
-    [RELOAD_STEP],
-  ),
-  play: commitFromPanel,
-};
-
-/** コミットで、project-index が配信元を読み込み中（案 A） */
+/** コミットで、project-index が配信元を読み込み中 */
 export const CommitSourceLoading: Story = {
   beforeEach: withEdits([summaryEdit]),
   parameters: commitFailed(
     "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。",
-    [],
-  ),
-  play: commitFromPanel,
-};
-
-/** コミットで、project-index が配信元を読み込み中（案 B。文言の決定後に削除する） */
-export const CommitSourceLoadingOptionB: Story = {
-  beforeEach: withEdits([summaryEdit]),
-  parameters: commitFailed(
-    `しばらく待ってから、もう一度お試しください。${LOADING_REASON}`,
     [],
   ),
   play: commitFromPanel,
