@@ -31,6 +31,25 @@ const manyItems = Array.from({ length: 30 }, (_, index) => ({
   matchCount: index === 29 ? 42 : ((index * 7) % 13) + 1,
 }));
 
+/** project-index が配信元を読み込み中の 503 */
+const sourceLoading = () =>
+  HttpResponse.json(
+    {
+      type: "about:blank",
+      title: "ProjectIndexUnreachableError",
+      status: 503,
+      detail:
+        "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）。しばらく待ってから、もう一度お試しください。",
+      nextSteps: [],
+      projectIndex: {
+        address: "http://127.0.0.1:8786",
+        reason: "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）",
+        kind: "loading",
+      },
+    },
+    { status: 503, headers: { "Content-Type": "application/problem+json" } },
+  );
+
 const meta = {
   title: "Docs/SearchDialog",
   component: SearchDialog,
@@ -219,6 +238,12 @@ export const ProjectIndexUnreachable: Story = {
       ),
     ],
   },
+  play: typeQuery,
+};
+
+/** project-index が配信元を読み込み中 */
+export const SourceLoading: Story = {
+  parameters: { msw: [http.get(SEARCH, sourceLoading)] },
   play: typeQuery,
 };
 

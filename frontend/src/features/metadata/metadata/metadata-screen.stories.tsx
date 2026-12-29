@@ -214,6 +214,25 @@ const problem = (status: number, body: Record<string, unknown>) =>
     ),
   );
 
+/** project-index が配信元を読み込み中の 503 */
+const sourceLoading = () =>
+  HttpResponse.json(
+    {
+      type: "about:blank",
+      title: "ProjectIndexUnreachableError",
+      status: 503,
+      detail:
+        "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）。しばらく待ってから、もう一度お試しください。",
+      nextSteps: [],
+      projectIndex: {
+        address: "http://127.0.0.1:8786",
+        reason: "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）",
+        kind: "loading",
+      },
+    },
+    { status: 503, headers: { "Content-Type": "application/problem+json" } },
+  );
+
 /** 編集中の変更をストアに入れてから描く */
 const withEdits = (items: PendingEdit[]) => () => {
   usePendingEditsStore.setState({ bySource: { sample: items } });
@@ -442,6 +461,11 @@ export const ProjectIndexUnreachable: Story = {
       ),
     ],
   },
+};
+
+/** project-index が配信元を読み込み中 */
+export const SourceLoading: Story = {
+  parameters: { msw: [http.get(METADATA, sourceLoading)] },
 };
 
 export const EmptyKind: Story = {

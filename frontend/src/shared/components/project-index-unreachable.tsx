@@ -5,8 +5,8 @@ import classes from "@/shared/components/project-index-unreachable.module.css";
 import { AppError } from "@/shared/core/app-error";
 import { ProjectIndexUnreachableSchema } from "@/shared/core/schema";
 
-/** 表示できない理由の種類（接続を断られた・応答が無かった・project-index が処理に失敗した） */
-export type ProjectIndexFailureKind = "unreachable" | "timeout" | "failed";
+/** 表示できない理由の種類（接続を断られた・応答が無かった・配信元を読み込み中・project-index が処理に失敗した） */
+export type ProjectIndexFailureKind = "unreachable" | "timeout" | "loading" | "failed";
 
 export type ProjectIndexUnreachable = {
   address: string;
@@ -26,6 +26,10 @@ const MESSAGES: Record<
     title: "project-index から応答がありませんでした",
     description:
       "project-index が配信元を初めて読み込む間は、時間がかかることがあります。しばらく待ってから、再読み込みしてください。",
+  },
+  loading: {
+    title: "project-index が配信元を読み込み中です",
+    description: "読み込みが終わると表示できます。しばらく待ってから、再読み込みしてください。",
   },
   failed: {
     title: "project-index が要求を処理できませんでした",

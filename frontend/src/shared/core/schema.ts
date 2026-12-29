@@ -29,7 +29,7 @@ export const ProjectIndexUnreachableSchema = z.object({
   projectIndex: z.object({
     address: z.string(),
     reason: z.string(),
-    kind: z.enum(["unreachable", "timeout", "failed"]).default("unreachable"),
+    kind: z.enum(["unreachable", "timeout", "loading", "failed"]).default("unreachable"),
   }),
 });
 
