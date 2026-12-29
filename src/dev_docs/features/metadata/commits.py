@@ -7,7 +7,7 @@ import logging
 import re
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
-from typing import ClassVar, Literal, override
+from typing import ClassVar, Literal, TypedDict, override
 
 from pydantic import Field, TypeAdapter, ValidationError, model_validator
 
@@ -60,6 +60,7 @@ HTTP_FORBIDDEN = 403
 HTTP_NOT_FOUND = 404
 HTTP_CONFLICT = 409
 HTTP_UNPROCESSABLE = 422
+HTTP_SERVER_ERROR = 500
 HTTP_BAD_GATEWAY = 502
 HTTP_GATEWAY_TIMEOUT = 504
 NEXT_STEP_WRITE_API_KINDS = "project-index の端末の設定の sources[].direct_commit.write_api_kinds に種類を追加してください。"
@@ -518,11 +519,30 @@ def _violation(
     return EditError(key=key, path=rest, reason=item.reason or detail)
 
 
+class _Outcome(TypedDict):
+    """例外に指定する、コミットされたかが分からないかと次の手。"""
+
+    outcome_unknown: bool
+    next_steps: list[str]
+
+
+def _unknown_outcome(*, dry_run: bool, next_steps: list[str] | None = None) -> _Outcome:
+    """コミットされたかが分からない失敗の、例外の指定を決める。
+
+    差分確認はコミットしないため、分からない失敗にせず、project-index の `next_steps` を引き継ぐ。
+    """
+    if dry_run:
+        return {"outcome_unknown": False, "next_steps": next_steps or []}
+    return {"outcome_unknown": True, "next_steps": [NEXT_STEP_RELOAD]}
+
+
 def _rejected(
     status: int,
     body: models.ProblemDetail | None,
     edits: list[Edit],
     indexes: list[tuple[OperationKind, int, str]],
+    *,
+    dry_run: bool,
 ) -> EditsRejectedError:
     """project-index の 4xx・5xx を、変更ごとの理由つきの失敗にする。"""
     detail = (
@@ -556,20 +576,27 @@ def _rejected(
         return EditsRejectedError(
             message=detail, status_code=status, errors=errors, next_steps=next_steps
         )
-    # 書き込みの期限を過ぎた
-    if status == HTTP_GATEWAY_TIMEOUT:
+    # 書き込みの期限を過ぎた: 何も書き込まれないため、project-index の次の手を引き継ぐ
+    if status == HTTP_GATEWAY_TIMEOUT and body is not None:
         return EditsRejectedError(
             message=f"project-index が書き込みの期限を過ぎました。{detail}",
             status_code=HTTP_GATEWAY_TIMEOUT,
-            next_steps=[NEXT_STEP_RELOAD],
+            next_steps=next_steps,
         )
+    # プッシュの結果が分からないか、project-index の失敗の本文が無い 5xx: コミットされた可能性がある
+    push_unknown = isinstance(body, models.PushFailedErrorProblem) and body.unknown
+    if push_unknown or (body is None and status >= HTTP_SERVER_ERROR):
+        outcome = _unknown_outcome(dry_run=dry_run, next_steps=next_steps)
+    else:
+        # コミットされていない失敗: project-index の次の手を引き継ぐ
+        outcome = _Outcome(outcome_unknown=False, next_steps=next_steps)
     # リモート・生成の失敗と想定しない応答
     return EditsRejectedError(
         message=f"project-index が {status} を返却しました。{body.detail}"
         if body is not None and body.detail
         else detail,
         status_code=HTTP_BAD_GATEWAY,
-        next_steps=next_steps,
+        **outcome,
     )
 
 
@@ -784,8 +811,7 @@ async def commit_edits(
         raise EditsRejectedError(
             message=_timeout_message(error.limit_sec, dry_run=request.dry_run),
             status_code=HTTP_GATEWAY_TIMEOUT,
-            # 差分確認はコミットしないため、反映されたかの確認を案内しない
-            next_steps=[] if request.dry_run else [NEXT_STEP_RELOAD],
+            **_unknown_outcome(dry_run=request.dry_run),
         ) from error
     except ProjectIndexUnreachableError as error:
         # コミットされていない失敗（接続の失敗・差分確認・配信元を読み込み中）: そのまま伝える
@@ -802,10 +828,10 @@ async def commit_edits(
             message=(
                 f"project-index との接続が切れたため、コミットされたかが分かりません。{error.reason}"
             ),
-            next_steps=[NEXT_STEP_RELOAD],
             address=error.address,
             reason=error.reason,
             kind=error.kind,
+            **_unknown_outcome(dry_run=request.dry_run),
         ) from error
     except ProjectIndexResponseError as error:
         logger.warning("直コミットの応答が契約と違う（%s・%d）", source_id, error.status_code)
@@ -815,7 +841,7 @@ async def commit_edits(
                 f"{error.reason}"
             ),
             status_code=HTTP_BAD_GATEWAY,
-            next_steps=[NEXT_STEP_RELOAD],
+            **_unknown_outcome(dry_run=request.dry_run),
         ) from error
     # 衝突したときは残したブランチ、コミットしたときはその SHA を記録する
     outcome = "-"
@@ -832,7 +858,7 @@ async def commit_edits(
         outcome,
     )
     if not isinstance(response, models.CommitDocumentsResponse):
-        raise _rejected(status, response, request.edits, indexes)
+        raise _rejected(status, response, request.edits, indexes, dry_run=request.dry_run)
     parsed = response
     # 5. project-index の結果を変更の `key` に戻す
     try:
@@ -853,7 +879,7 @@ async def commit_edits(
         raise EditsRejectedError(
             message=f"project-index の 200 の応答が書き込みの応答の型に合いません。{error}",
             status_code=HTTP_BAD_GATEWAY,
-            next_steps=[NEXT_STEP_RELOAD],
+            **_unknown_outcome(dry_run=request.dry_run),
         ) from error
     return CommitResult(
         applied=parsed.applied,

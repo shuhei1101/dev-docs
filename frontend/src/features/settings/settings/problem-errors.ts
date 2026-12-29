@@ -25,7 +25,7 @@ export const fieldOf = (
   return FIELDS.find(([pattern]) => pattern.test(rest))?.[1];
 };
 
-/** 保存の 422 の `errors[]` のうち、編集・追加した行のものを項目へ、全てをまとめへ振り分ける */
+/** 保存の 400・422 の `errors[]` のうち、編集・追加した行のものを項目へ、全てをまとめへ振り分ける */
 export const toFieldErrors = (
   errors: Violation[],
   index: number,
@@ -46,7 +46,7 @@ const violationsOf = ({ problem }: ClientValueError): string => {
   return violations.length > 0 ? violations.join("、") : (problem?.detail ?? "");
 };
 
-/** 端末の設定の保存の例外から、保存されなかった場合と、保存されたかが分からない場合の通知の文を作る */
+/** 端末の設定の保存の例外から、保存されなかった場合と、保存されたかが分からない場合の文を作る */
 export const saveFailureMessage = (error: unknown): string => {
   const outcomeUnknown =
     error instanceof AppError && error.problem?.outcomeUnknown === true;

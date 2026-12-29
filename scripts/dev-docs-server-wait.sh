@@ -7,7 +7,7 @@
 #   sh scripts/dev-docs-server-wait.sh started
 #     127.0.0.1:8781 で待ち受けるサーバーが最後に起動した時刻（UNIX 時刻）を出す
 #
-# 上限の既定値は、サーバーの停止の待ちの既定値 120 秒に、起動の時間 30 秒と余裕 60 秒を加えた値。
+# 上限の既定値は、サーバーの停止の待ちの既定値 150 秒に、起動の時間 30 秒と余裕 60 秒を加えた値。
 # 端末の設定で停止の待ちを変更した場合は、管理の MCP の status の timeouts.shutdown_wait_sec に 90 を加えて 2 つ目の引数に指定する。
 set -u
 
@@ -16,7 +16,7 @@ PORT=8781
 XDG_STATE_HOME=${XDG_STATE_HOME:-}
 case "$XDG_STATE_HOME" in /*) ;; *) XDG_STATE_HOME= ;; esac
 LOG_DIR="${DEV_DOCS_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/dev-docs}/logs"
-LISTENING_LIMIT_DEFAULT=210
+LISTENING_LIMIT_DEFAULT=240
 LISTENING_LIMIT_MIN=10
 LISTENING_LIMIT_MAX=3600
 
