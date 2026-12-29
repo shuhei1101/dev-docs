@@ -23,7 +23,11 @@ from dev_docs.features.metadata.commits import (
 )
 from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.client import ProjectIndexClient
-from dev_docs.shared.errors import ProjectIndexResponseError, ProjectIndexTimeoutError
+from dev_docs.shared.errors import (
+    ProjectIndexResponseError,
+    ProjectIndexTimeoutError,
+    ProjectIndexUnreachableError,
+)
 from dev_docs.shared.plain_value import PlainDict, PlainValue, as_mapping, as_sequence
 
 from ...conftest import FakeIndex, config_json, doc_json, problem_json, value_json
@@ -379,6 +383,85 @@ def test_commit_edits_when_timed_out(
     assert "timeouts.project_index.write_sec" in caught.value.message
     assert ("コミットされたか" in caught.value.message) is unknown
     assert len(caught.value.next_steps) == next_steps
+
+
+def test_commit_edits_when_disconnected(
+    fake_index: FakeIndex,
+    make_client: Callable[..., ProjectIndexClient],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """コミットの送信後の切断（異常系）。"""
+
+    # 準備
+    async def disconnected(*_: object, **__: object) -> NoReturn:
+        raise ProjectIndexUnreachableError(
+            address="http://127.0.0.1:8786",
+            reason="通信に失敗しました（ReadError）",
+            outcome_unknown=True,
+        )
+
+    fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
+    fake_index.responses[N1_PATH] = (200, value_json("notes/n1.yaml", item_versions=N1_VERSIONS))
+    client = make_client()
+    monkeypatch.setattr(client, "commit_documents", disconnected)
+    # 実行
+    with pytest.raises(ProjectIndexUnreachableError) as caught:
+        asyncio.run(commit_edits(client, "sample", _request(), convert=ConvertService()))
+    # 検証
+    assert caught.value.message == (
+        "project-index との接続が切れたため、コミットされたかが分かりません。"
+        "通信に失敗しました（ReadError）"
+    )
+    assert caught.value.next_steps == [
+        "メタデータを再読み込みし、変更が反映されたかを確認してください。"
+    ]
+    assert caught.value.address == "http://127.0.0.1:8786"
+    assert caught.value.reason == "通信に失敗しました（ReadError）"
+    assert caught.value.outcome_unknown is False
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        pytest.param(
+            ProjectIndexUnreachableError(
+                address="http://127.0.0.1:8786",
+                reason="接続を拒否されました（Connection refused）",
+            ),
+            id="unreachable",
+        ),
+        pytest.param(
+            ProjectIndexUnreachableError(
+                address="http://127.0.0.1:8786",
+                reason="配信元 sample を読み込み中です",
+                kind="loading",
+            ),
+            id="loading",
+        ),
+    ],
+)
+def test_commit_edits_when_not_committed(
+    fake_index: FakeIndex,
+    make_client: Callable[..., ProjectIndexClient],
+    monkeypatch: pytest.MonkeyPatch,
+    error: ProjectIndexUnreachableError,
+) -> None:
+    """コミットされていない失敗をそのまま伝える（異常系）。"""
+
+    # 準備
+    async def not_committed(*_: object, **__: object) -> NoReturn:
+        raise error
+
+    fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
+    fake_index.responses[N1_PATH] = (200, value_json("notes/n1.yaml", item_versions=N1_VERSIONS))
+    client = make_client()
+    monkeypatch.setattr(client, "commit_documents", not_committed)
+    # 実行
+    with pytest.raises(ProjectIndexUnreachableError) as caught:
+        asyncio.run(commit_edits(client, "sample", _request(), convert=ConvertService()))
+    # 検証
+    assert caught.value.message == error.message
+    assert caught.value.next_steps == error.next_steps
 
 
 def test_commit_edits_when_dry_run(

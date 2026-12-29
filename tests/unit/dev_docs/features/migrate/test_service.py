@@ -18,6 +18,7 @@ from dev_docs.features.migrate.types import (
     ConfigNewerError,
     DestructiveStepBlockedError,
     MigrationConfigInvalidError,
+    MigrationError,
     MigrationFailedError,
     MigrationStep,
     MigrationTarget,
@@ -277,6 +278,13 @@ class FakePort:
 UNREACHABLE = ProjectIndexUnreachableError(
     address=PROJECT_INDEX, reason="接続を拒否されました（Connection refused）"
 )
+# 保存の要求の送信後の切断
+DISCONNECTED = ProjectIndexUnreachableError(
+    address=PROJECT_INDEX, reason="通信に失敗しました（ReadError）", outcome_unknown=True
+)
+LOADING = ProjectIndexUnreachableError(
+    address=PROJECT_INDEX, reason="配信元 sample を読み込み中です", kind="loading"
+)
 SEND_KEYS = {"id", "config", "enabled", "scope", "outside_read"}
 
 
@@ -448,16 +456,92 @@ def test_export_sources_when_save_timeout_with_id_omitted(tmp_path: Path) -> Non
     assert "sources" not in data
 
 
-def test_export_sources_when_save_unconfirmed() -> None:
+@pytest.mark.parametrize(
+    ("save_error", "unconfirmed"),
+    [
+        pytest.param(DISCONNECTED, True, id="disconnected"),
+        pytest.param(UNREACHABLE, False, id="refused"),
+    ],
+)
+def test_export_sources_when_save_unconfirmed(save_error: Exception, *, unconfirmed: bool) -> None:
     """再取得しても保存を確認できない（異常系）。"""
     # 準備
     data = _data(SAMPLE_V1)
-    fake = FakePort([_view([]), _view([])], save_error=UNREACHABLE)
+    fake = FakePort([_view([]), _view([])], save_error=save_error)
     # 実行
     with pytest.raises(ProjectIndexUnreachableMigrationError) as caught:
         export_sources(data, fake.port(), PROJECT_INDEX)
     # 検証
-    assert caught.value.unconfirmed is True
+    assert caught.value.unconfirmed is unconfirmed
+
+
+@pytest.mark.parametrize(
+    ("views", "save_error", "saved"),
+    [
+        pytest.param([LOADING], None, 0, id="fetch"),
+        pytest.param([_view([])], LOADING, 1, id="save"),
+    ],
+)
+def test_export_sources_when_source_loading(
+    views: list[SettingsSourcesView | Exception], save_error: Exception | None, saved: int
+) -> None:
+    """取得か保存が読み込み中（異常系）。"""
+    # 準備
+    data = _data(SAMPLE_V1)
+    fake = FakePort(views, save_error=save_error)
+    # 実行
+    with pytest.raises(ProjectIndexUnreachableMigrationError) as caught:
+        export_sources(data, fake.port(), PROJECT_INDEX)
+    # 検証
+    assert caught.value.loading is True
+    assert caught.value.unconfirmed is False
+    assert str(caught.value) == (
+        "project-index（http://127.0.0.1:8786）が配信元を読み込み中です。"
+        "配信元 sample を読み込み中です\n"
+        "読み込みが終わってから、dev-docs migrate を再実行してください。"
+    )
+    assert fake.fetched == 1
+    assert len(fake.saved) == saved
+
+
+@pytest.mark.parametrize(
+    ("save_error", "guided"),
+    [
+        pytest.param(DISCONNECTED, True, id="disconnected"),
+        pytest.param(UNREACHABLE, False, id="refused"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("refetch_error", "expected", "loading"),
+    [
+        pytest.param(UNREACHABLE, ProjectIndexUnreachableMigrationError, False, id="unreachable"),
+        pytest.param(LOADING, ProjectIndexUnreachableMigrationError, True, id="loading"),
+        pytest.param(
+            ProjectIndexResponseError(message="500 を返却しました", status_code=500),
+            MigrationFailedError,
+            None,
+            id="failed",
+        ),
+    ],
+)
+def test_export_sources_when_refetch_failed(
+    save_error: Exception,
+    refetch_error: Exception,
+    expected: type[MigrationError],
+    *,
+    guided: bool,
+    loading: bool | None,
+) -> None:
+    """保存を確認する再取得の失敗（異常系）。"""
+    # 準備
+    data = _data(SAMPLE_V1)
+    fake = FakePort([_view([]), refetch_error], save_error=save_error)
+    # 実行
+    with pytest.raises(expected) as caught:
+        export_sources(data, fake.port(), PROJECT_INDEX)
+    # 検証
+    assert getattr(caught.value, "loading", None) is loading
+    assert ("保存を確認できませんでした" in str(caught.value)) is guided
 
 
 def test_export_sources_when_fetch_unreachable() -> None:

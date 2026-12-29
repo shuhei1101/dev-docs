@@ -51,6 +51,7 @@ test("test_to_project_index_unreachable_when_other", () => {
 test.each([
   ["unreachable", "project-index に接続できませんでした"],
   ["timeout", "project-index から応答がありませんでした"],
+  ["loading", "project-index が配信元を読み込み中です"],
   ["failed", "project-index が要求を処理できませんでした"],
 ] as const)("test_project_index_unreachable_alert %s", (kind, title) => {
   renderWithTheme(

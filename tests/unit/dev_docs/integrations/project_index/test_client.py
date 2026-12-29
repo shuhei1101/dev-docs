@@ -18,6 +18,7 @@ from dev_docs.integrations.project_index.client import (
 )
 from dev_docs.integrations.project_index.types import RefList, SourceConfig
 from dev_docs.shared.errors import (
+    DevDocsError,
     DocumentNotFoundError,
     FileTooLargeError,
     InvalidArgumentError,
@@ -215,6 +216,52 @@ def test_request_when_total_timeout() -> None:
         asyncio.run(client.request("GET", "/sources"))
     # 検証
     assert caught.value.reason.startswith("待つ上限の 0.2 秒を超えました。")
+
+
+LOADING_REASON = "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）"
+
+
+def _loading(request: httpx.Request) -> httpx.Response:
+    """配信元を読み込み中の 503 を返却する受け手の関数。"""
+    return httpx.Response(503, json=problem_json(503, "SourceLoadingError", LOADING_REASON))
+
+
+def test_request_when_source_loading() -> None:
+    """配信元を読み込み中（異常系）。"""
+    # 準備
+    client = _client(_loading)
+    # 実行
+    with pytest.raises(ProjectIndexUnreachableError) as caught:
+        asyncio.run(client.request("GET", "/sources/sample/docs"))
+    # 検証
+    assert caught.value.kind == "loading"
+    assert caught.value.address == "http://127.0.0.1:8786"
+    assert caught.value.reason == LOADING_REASON
+    assert caught.value.outcome_unknown is False
+
+
+@pytest.mark.parametrize(
+    ("method", "error", "expected"),
+    [
+        pytest.param("PUT", httpx.ReadError(""), True, id="put_read_error"),
+        pytest.param("PUT", httpx.WriteError(""), True, id="put_write_error"),
+        pytest.param("PUT", httpx.ReadTimeout("timeout"), True, id="put_read_timeout"),
+        pytest.param("PUT", httpx.ConnectError("refused"), False, id="put_connect_error"),
+        pytest.param("GET", httpx.ReadError(""), False, id="get_read_error"),
+        pytest.param("GET", httpx.WriteError(""), False, id="get_write_error"),
+        pytest.param("GET", httpx.ReadTimeout("timeout"), False, id="get_read_timeout"),
+        pytest.param("GET", httpx.ConnectError("refused"), False, id="get_connect_error"),
+    ],
+)
+def test_request_when_outcome_unknown(method: str, error: Exception, *, expected: bool) -> None:
+    """書き込みの結果が分からない失敗（異常系）。"""
+    # 準備
+    client = _client(_raising(error))
+    # 実行
+    with pytest.raises(ProjectIndexUnreachableError) as caught:
+        asyncio.run(client.request(method, "/settings/sources"))
+    # 検証
+    assert caught.value.outcome_unknown is expected
 
 
 def _source_id(error: Exception) -> object:
@@ -826,6 +873,59 @@ def test_put_settings_sources_when_conflict(
     assert [request.method for request in fake_index.requests] == ["PUT"]
 
 
+@pytest.mark.parametrize(
+    ("status", "body", "expected"),
+    [
+        pytest.param(
+            503,
+            problem_json(503, "SourceLoadingError", LOADING_REASON),
+            ProjectIndexUnreachableError,
+            id="source_loading",
+        ),
+        pytest.param(
+            500,
+            problem_json(500, "GitCommandError", "失敗しました"),
+            ProjectIndexResponseError,
+            id="failed",
+        ),
+    ],
+)
+def test_put_settings_sources_when_refetch_failed(
+    fake_index: FakeIndex,
+    make_client: Callable[..., ProjectIndexClient],
+    status: int,
+    body: PlainDict,
+    expected: type[DevDocsError],
+) -> None:
+    """保存に成功した後の再取得の失敗（異常系）。"""
+    # 準備
+    fake_index.responses[("GET", "/settings/sources")] = (status, body)
+    # 実行
+    with pytest.raises(expected) as caught:
+        asyncio.run(make_client().put_settings_sources([{"id": "a"}]))
+    # 検証
+    assert caught.value.outcome_unknown is True
+    assert [request.method for request in fake_index.requests] == ["PUT", "GET"]
+
+
+def test_put_settings_sources_when_source_loading(
+    fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+) -> None:
+    """保存の要求への読み込み中の応答（異常系）。"""
+    # 準備
+    fake_index.responses[("PUT", "/settings/sources")] = (
+        503,
+        problem_json(503, "SourceLoadingError", LOADING_REASON),
+    )
+    # 実行
+    with pytest.raises(ProjectIndexUnreachableError) as caught:
+        asyncio.run(make_client().put_settings_sources([{"id": "a"}]))
+    # 検証
+    assert caught.value.kind == "loading"
+    assert caught.value.outcome_unknown is False
+    assert [request.method for request in fake_index.requests] == ["PUT"]
+
+
 def test_save_settings_sources(
     fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
 ) -> None:
@@ -971,26 +1071,58 @@ def test_commit_documents_when_timed_out() -> None:
 
 
 @pytest.mark.parametrize(
-    ("error", "reason"),
+    ("error", "reason", "dry_run", "outcome_unknown"),
     [
         pytest.param(
             _connect_error("refused", cause=ConnectionRefusedError(111, "Connection refused")),
             "接続を拒否されました（Connection refused）",
+            False,
+            False,
             id="refused",
         ),
-        pytest.param(httpx.ReadError(""), "通信に失敗しました（ReadError）", id="empty_message"),
+        pytest.param(
+            httpx.ReadError(""),
+            "通信に失敗しました（ReadError）",
+            False,
+            True,
+            id="empty_message",
+        ),
+        pytest.param(
+            httpx.ReadError(""),
+            "通信に失敗しました（ReadError）",
+            True,
+            False,
+            id="empty_message_dry_run",
+        ),
     ],
 )
-def test_commit_documents_when_transport_failed(error: Exception, reason: str) -> None:
+def test_commit_documents_when_transport_failed(
+    error: Exception, reason: str, *, dry_run: bool, outcome_unknown: bool
+) -> None:
     """通信の失敗（異常系）。"""
     # 準備
     client = _client(_raising(error))
+    body = models.CommitDocumentsBody(message="m", dry_run=dry_run)
+    # 実行
+    with pytest.raises(ProjectIndexUnreachableError) as caught:
+        asyncio.run(client.commit_documents("sample", body))
+    # 検証
+    assert caught.value.address == "http://127.0.0.1:8786"
+    assert caught.value.reason == reason
+    assert caught.value.outcome_unknown is outcome_unknown
+
+
+def test_commit_documents_when_source_loading() -> None:
+    """配信元を読み込み中（異常系）。"""
+    # 準備
+    client = _client(_loading)
     # 実行
     with pytest.raises(ProjectIndexUnreachableError) as caught:
         asyncio.run(client.commit_documents("sample", models.CommitDocumentsBody(message="m")))
     # 検証
-    assert caught.value.address == "http://127.0.0.1:8786"
-    assert caught.value.reason == reason
+    assert caught.value.kind == "loading"
+    assert caught.value.reason == LOADING_REASON
+    assert caught.value.outcome_unknown is False
 
 
 def test_commit_documents_when_conflict() -> None:
