@@ -14,9 +14,10 @@ import {
   Textarea,
   Tooltip,
   UnstyledButton,
+  VisuallyHidden,
 } from "@mantine/core";
 import { Undo2 } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useReducer, useState } from "react";
 
 import type { ConfirmRequest } from "@/shared/components/confirm-dialog";
 import { useCommitEdits, useRestartFromLatest } from "@/shared/components/pending-panel/queries";
@@ -307,7 +308,7 @@ const ScriptResult = ({ script }: { script: ConflictScript | null }) => {
 
 /** 衝突して修正をブランチに残した結果のまとめ */
 const ConflictSummary = ({ outcome }: { outcome: Extract<Outcome, { kind: "conflict" }> }) => (
-  <Alert role="status" title="ほかの変更と衝突したため、修正をブランチに残しました">
+  <Alert role="group" title="ほかの変更と衝突したため、修正をブランチに残しました">
     <Stack gap="xs">
       <Text size="sm">
         ブランチ <Code>{outcome.conflict.branch}</Code>（編集を始めたときの{" "}
@@ -363,7 +364,7 @@ const DryRunConflictNotice = () => (
 
 /** 「最新の内容で続ける」で、最新の値と食い違うため取り消した変更 */
 const DroppedSummary = ({ labels }: { labels: string[] }) => (
-  <Alert role="status" title="最新の内容と食い違うため、次の変更を取り消しました">
+  <Alert role="group" title="最新の内容と食い違うため、次の変更を取り消しました">
     <Stack gap="xs">
       <List size="sm">
         {labels.map((label) => (
@@ -375,21 +376,49 @@ const DroppedSummary = ({ labels }: { labels: string[] }) => (
   </Alert>
 );
 
-/** コミットの結果か送信の失敗のまとめ */
-const OutcomeSummary = ({ outcome }: { outcome: Outcome }) => {
+/** 送信の失敗か、差分確認の衝突の注意 */
+const OutcomeAlert = ({ outcome }: { outcome: Outcome }) => {
   if (outcome?.kind === "failed") return <FailureSummary outcome={outcome} />;
+  if (outcome?.kind === "diff" && outcome.result.conflict) return <DryRunConflictNotice />;
+  return null;
+};
+
+/** 読み上げる結果のまとめ。差分確認の結果は変更ごとの差分で示すため、文は画面に表示しない */
+const OutcomeSummary = ({ outcome }: { outcome: Outcome }) => {
   if (outcome?.kind === "conflict") return <ConflictSummary outcome={outcome} />;
   if (outcome?.kind === "dropped") return <DroppedSummary labels={outcome.labels} />;
-  if (outcome?.kind === "diff" && outcome.result.conflict) return <DryRunConflictNotice />;
+  if (outcome?.kind === "diff" && !outcome.result.conflict) {
+    return <VisuallyHidden>{`${String(outcome.result.results.length)} 件の変更の差分を表示しました`}</VisuallyHidden>;
+  }
   if (outcome?.kind !== "committed" || !outcome.result.commit) return null;
   return (
     <Alert
       color="green"
-      role="status"
+      role="group"
       title={`${outcome.result.commit.branch} にコミットしました（${outcome.result.commit.sha.slice(0, SHA_CHARS)}）`}
     />
   );
 };
+
+/** 表示中の結果と、結果が出た回数 */
+type ShownOutcome = { outcome: Outcome; outcomeCount: number };
+
+const showNext = ({ outcomeCount }: ShownOutcome, outcome: Outcome): ShownOutcome => ({
+  outcome,
+  outcomeCount: outcomeCount + 1,
+});
+
+/**
+ * 結果の読み上げ。文ごと追加された `role="status"` の要素を読み上げない支援技術があるため、
+ * 結果が無い間も要素を配置する。同じ文の結果が続いた場合も、中の要素を作り直して読み上げる
+ */
+const OutcomeStatus = ({ outcome, outcomeCount }: ShownOutcome) => (
+  <div role="status" className={classes["status"]}>
+    <Fragment key={outcomeCount}>
+      <OutcomeSummary outcome={outcome} />
+    </Fragment>
+  </div>
+);
 
 type PanelActionsProps = {
   busy: boolean;
@@ -425,7 +454,7 @@ export const PendingPanel = ({ source, branch, open, onOpenChange, onLocate }: P
   const remove = usePendingEditsStore((state) => state.remove);
   const commit = useCommitEdits(source);
   const restart = useRestartFromLatest(source);
-  const [outcome, setOutcome] = useState<Outcome>(null);
+  const [{ outcome, outcomeCount }, showOutcome] = useReducer(showNext, { outcome: null, outcomeCount: 0 });
   const [confirmOpen, setConfirmOpen] = useState(false);
   const branchLabel = branch ?? "既定のブランチ";
 
@@ -435,12 +464,12 @@ export const PendingPanel = ({ source, branch, open, onOpenChange, onLocate }: P
     try {
       const result = await commit.mutateAsync({ dryRun, message });
       if (!dryRun && result.conflict) {
-        setOutcome({ kind: "conflict", conflict: result.conflict, labels });
+        showOutcome({ kind: "conflict", conflict: result.conflict, labels });
         return;
       }
-      setOutcome({ kind: dryRun ? "diff" : "committed", result });
+      showOutcome({ kind: dryRun ? "diff" : "committed", result });
     } catch (error) {
-      setOutcome(toFailed(error, dryRun ? "diff" : "commit"));
+      showOutcome(toFailed(error, dryRun ? "diff" : "commit"));
     }
   };
 
@@ -448,9 +477,9 @@ export const PendingPanel = ({ source, branch, open, onOpenChange, onLocate }: P
   const restartFromLatest = async () => {
     try {
       const { dropped } = await restart.mutateAsync();
-      setOutcome(dropped.length > 0 ? { kind: "dropped", labels: dropped.map((edit) => edit.label) } : null);
+      showOutcome(dropped.length > 0 ? { kind: "dropped", labels: dropped.map((edit) => edit.label) } : null);
     } catch (error) {
-      setOutcome(toFailed(error, "restart"));
+      showOutcome(toFailed(error, "restart"));
     }
   };
 
@@ -481,7 +510,8 @@ export const PendingPanel = ({ source, branch, open, onOpenChange, onLocate }: P
         bodyClassName={classes["body"]}
         footer={actions || undefined}
       >
-        <OutcomeSummary outcome={outcome} />
+        <OutcomeAlert outcome={outcome} />
+        <OutcomeStatus outcome={outcome} outcomeCount={outcomeCount} />
         {edits.length === 0 && (
           <Text size="sm" c="dimmed">
             編集中の変更はありません。
