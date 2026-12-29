@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import threading
@@ -15,7 +16,7 @@ from dataclasses import dataclass, field
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import TextIO, override
+from typing import TextIO, cast, override
 from urllib.parse import parse_qs, unquote, urlsplit
 
 import pytest
@@ -234,6 +235,8 @@ class MockIndex:
         self.path_holds: dict[str, threading.Event] = {}
         self.path_delays: dict[str, float] = {}
         self.failing: set[str] = set()
+        # 要求を受けた後に、応答せずに接続をリセットするパス
+        self.resetting: set[str] = set()
         # （`received` か `answered`・パス・時刻）を受け付けた順と応答した順に並べる
         self.timeline: list[tuple[str, str, float]] = []
         self.port = 0
@@ -265,6 +268,11 @@ class MockIndex:
                 length = int(self.headers.get("Content-Length") or 0)
                 raw = self.rfile.read(length) if length else b""
                 body = json.loads(raw) if raw else None
+                path = unquote(urlsplit(self.path).path)
+                if path in mock.resetting:
+                    mock.received.append((self.command, self.path, body))
+                    self._reset()
+                    return
                 status, value = mock.answer(self.command, self.path, body)
                 # 失敗の応答か: 本物と同じく problem+json の必須のキーを補う
                 if status >= HTTPStatus.BAD_REQUEST and isinstance(value, dict):
@@ -278,6 +286,15 @@ class MockIndex:
                     self.wfile.write(payload)
                 except OSError:
                     return
+
+            def _reset(self) -> None:
+                # 待ち時間 0 の SO_LINGER で閉じると、FIN ではなく RST を送信する
+                connection = cast("socket.socket", self.connection)
+                connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+                self.close_connection = True
+                # 読み取りのファイルがソケットを参照している間は閉じられないため、先に閉じる
+                self.rfile.close()
+                connection.close()
 
             do_GET = do_POST = do_PUT = _answer
 

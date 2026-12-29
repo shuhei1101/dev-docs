@@ -8,6 +8,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import cast
 
+import pytest
+
 from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_mapping, as_sequence
 
 from .conftest import (
@@ -498,6 +500,63 @@ def test_error_when_write_timed_out(
     assert "コミットされたか" not in str(checked["detail"])
     assert checked.get("nextSteps", []) == []
     assert dry_run_elapsed < 2.0
+
+
+def test_error_when_write_disconnected(
+    mock_index: MockIndex,
+    make_server: Callable[..., ServerEnv],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """書き込みの API が応答の前に接続を切れば、失敗の種類が分かる理由を 503 とログに出力する（異常系）。"""
+    # 準備
+    mock_index.serve("sample", IndexSource())
+    mock_index.resetting = {"/sources/sample/commits"}
+    env = make_server(mock_index)
+    edit = {
+        "key": "tags:n1:update",
+        "kind": "tags",
+        "op": "update",
+        "docId": "n1",
+        "docKind": "note",
+        "expectedVersion": "v1",
+        "docPath": "notes/n1.yaml",
+        "values": {"tags": ["topic:a"]},
+    }
+    mock_index.queued[("GET", "/sources/sample/docs/notes/n1.yaml")] = [
+        (
+            200,
+            {
+                "source": "sample",
+                "ref": "develop",
+                "path": "notes/n1.yaml",
+                "value": {"id": "n1"},
+                "schema": None,
+                "metadata": {"id": "n1", "path": "notes/n1.yaml", "kind": "note", "name": "n1"},
+                "updatedAt": "2026-11-01T10:00:00+09:00",
+                "itemVersions": {"tags": "t1"},
+            },
+        )
+    ]
+    # 実行
+    response = env.client.post(
+        URL,
+        json={"edits": [edit], "message": MESSAGE, "baseCommit": "0a1b2c3"},
+        headers=SAME_ORIGIN,
+    )
+    # 検証
+    assert response.status_code == 503, response.json()
+    assert response.headers["content-type"].startswith("application/problem+json")
+    body = as_mapping(cast("PlainValue", response.json()))
+    problem = as_mapping(body["projectIndex"])
+    reason = str(problem["reason"])
+    assert problem["address"] == mock_index.address
+    assert "ReadError" in reason
+    assert ("POST", "/sources/sample/commits") in [
+        (method, path) for method, path, _ in mock_index.received
+    ]
+    logged = [text for text in caplog.messages if "project-index につながらない" in text]
+    assert len(logged) == 1
+    assert reason in logged[0]
 
 
 def test_normal_when_tags_mapped(

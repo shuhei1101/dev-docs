@@ -1705,6 +1705,32 @@ def test_error_when_project_index_unreachable(
     assert recovered.status_code == 200
 
 
+def test_error_when_project_index_disconnected(
+    mock_index: MockIndex,
+    make_server: Callable[..., ServerEnv],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """project-index が応答の前に接続を切れば、失敗の種類が分かる理由を 503 とログに出力する（異常系）。"""
+    # 準備
+    mock_index.serve("sample", IndexSource(docs={None: _sample()}))
+    env = make_server(mock_index)
+    mock_index.resetting = {"/sources/sample/config", "/sources/sample/docs"}
+    # 実行
+    response = env.client.get("/_api/sources/sample/docs")
+    # 検証
+    assert response.status_code == 503
+    assert response.headers["content-type"].startswith("application/problem+json")
+    body = as_mapping(cast("PlainValue", response.json()))
+    problem = as_mapping(body["projectIndex"])
+    reason = str(problem["reason"])
+    assert (problem["kind"], problem["address"]) == ("unreachable", mock_index.address)
+    assert "ReadError" in reason
+    assert "接続を拒否されました" not in reason
+    logged = [text for text in caplog.messages if "project-index につながらない" in text]
+    assert len(logged) == 1
+    assert reason in logged[0]
+
+
 def test_error_when_project_index_timed_out(
     mock_index: MockIndex, make_server: Callable[..., ServerEnv]
 ) -> None:
