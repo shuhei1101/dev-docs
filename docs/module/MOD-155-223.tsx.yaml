@@ -31,6 +31,8 @@ components:
         required: true
         description: レビュー中のパネルから移動した先の行の ID。値がある間は行を輪郭で囲み、値が変わるたびに 1 回スクロールする。`count` は同じ行へもう一度移動する場合に変更する回数
     description: |-
+      `kind.served` が `false` の種類では、表の代わりに、見出しと `hint` を持つ案内（`KindNotServed`。Mantine の `Alert` に `role="note"` を指定）を描く。
+
       要素へのプロパティの代入とイベントの受け取りは `useMdmarkElement`、セルの中身を React で描く列はセルの入れ物（`useCellContainers`）と `createPortal` で描く。
 
       | プロパティ | 値 |
@@ -198,6 +200,12 @@ components:
         condition: '`customElements.whenDefined` が未解決の状態で `locate` を指定し、続けて解決する'
         mock: mdmark の読み込み（`vi.mock`、解決する偽物）・`customElements.whenDefined`（解決の時点を制御する spy）
         expected: 解決する前は `focusRow` を呼ばず、解決した後に `focusRow` が `locate` の行の ID で 1 回
+      - name: test_metadata_table_when_not_served
+        case: 正常
+        summary: 配信していない種類の案内
+        condition: '`served` が `false` の種類を描く'
+        mock: mdmark の読み込み（`vi.mock`、解決する偽物）
+        expected: '`role="note"` の中に `{title}を配信していません` と `hint` があり、`role="alert"` が無い'
     notes:
       ツールチップ: 行の削除・元に戻すのアイコンだけのボタンは、Mantine の `Tooltip` で読み上げ名と同じ文言を出す
       表の状態のストア: '`createTableStateStore("dev-docs:v2:metadata:table-state")` をモジュールの定数で 1 つ作り、全ての種類の表で共用する'

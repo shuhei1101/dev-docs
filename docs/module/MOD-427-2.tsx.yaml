@@ -20,13 +20,13 @@ constants:
     title: 通知の種類ごとの指定
     container: shared/lib/toast.tsx
     usecase: 共通
-    summary: 種類ごとの色・自動で閉じるまでの時間・表示の優先度・並びの位置
+    summary: 種類ごとのロール・色・自動で閉じるまでの時間・表示の優先度・並びの位置
     description: |
-      | 種類 | `color` | `autoClose` | `priority` | `style` |
-      | --- | --- | --- | --- | --- |
-      | `success` | `green` | `AUTO_CLOSE_MS` | 1 | `AT_END` |
-      | `error` | `red` | `false`（利用者が閉じるまで残す） | 0 | なし |
-      | `info` | なし（テーマの既定） | `AUTO_CLOSE_MS` | 1 | `AT_END` |
+      | 種類 | `role` | `color` | `autoClose` | `priority` | `style` |
+      | --- | --- | --- | --- | --- | --- |
+      | `success` | `status` | `green` | `AUTO_CLOSE_MS` | 1 | `AT_END` |
+      | `error` | `alert` | `red` | `false`（利用者が閉じるまで残す） | 0 | なし |
+      | `info` | `status` | なし（テーマの既定） | `AUTO_CLOSE_MS` | 1 | `AT_END` |
 
       残ったエラーが同時に表示する件数の上限に達していても、成功と案内は優先度が高いため表示される
     value: '{ success, error, info } as const'
@@ -36,6 +36,13 @@ constants:
     usecase: 共通
     summary: Mantine は優先度の高い通知を並びの先頭に入れるため、表示の順のみを末尾（一番下）にする `style`
     value: '{ order: 1 } as const'
+  - name: ANNOUNCE_DELAY_MS
+    title: 読み上げの対象に加えるまでの時間
+    container: shared/lib/toast.tsx
+    usecase: 共通
+    summary: 通知の要素を追加してから、文の要素を作り直すまでのミリ秒
+    description: 外部ライブラリ [mantine](id:LIB-155-41) の制約「通知の `role="status"` の読み上げ」にある実測で、主要な組み合わせが読み上げた待機の値
+    value: '150'
 data_models:
   - name: ToastAction
     title: 通知に添える操作
@@ -87,8 +94,9 @@ functions:
     process: |-
       1. `kind` が `error` の場合は、同じ文のエラーを閉じる（`hideSameError`）
       2. `crypto.randomUUID()` で通知の ID を作る
-      3. `action` が無ければ文言をそのまま、あれば文言（`Text`）と操作（`Anchor` の `button`。押すと `action.onClick()` を呼んでから `notifications.hide(ID)` で閉じる）を `Group` に並べたものを `message` にする
-      4. `notifications.show({id, ...KINDS[kind], message})` を呼ぶ
+      3. `role` が `status` の種類は、文言を `AnnouncedText` にする。`error` は、同じ文のエラーを `message` の文字列で探すため、文言を文字列のままにする
+      4. `action` が無ければ文言をそのまま、あれば文言（`Text`）と操作（`Anchor` の `button`。押すと `action.onClick()` を呼んでから `notifications.hide(ID)` で閉じる）を `Group` に並べたものを `message` にする
+      5. `notifications.show({id, ...KINDS[kind], message})` を呼ぶ
     unit_tests:
       - name: test_toast_success
         case: 正常
@@ -114,6 +122,12 @@ functions:
         condition: 異なる文のエラーを 5 件出した後に、操作つきの `toast.info` を呼ぶ
         mock: なし（`AppThemeProvider` で描く）
         expected: 案内の文と操作のボタンが表示され、通知の要素の `style` の `order` が 1
+      - name: test_toast_role
+        case: 正常
+        summary: 種類ごとのロール
+        condition: '`toast.success`・`toast.info`・`toast.error` を 1 回ずつ呼ぶ'
+        mock: なし（`AppThemeProvider` で描く）
+        expected: 成功と案内の通知の要素の `role` が `status`、エラーが `alert`
   - name: hideSameError
     title: 同じ文のエラーを閉じる
     kind: 関数
@@ -152,17 +166,53 @@ refs:
   - to: MOD-155-62
     type: references
     when: 失敗の通知の呼び出し元を確認するとき。
+  - to: SCR-155-1
+    item: elements[通知]
+    type: requires
+    when: 通知のロール・読み上げ・閉じるまでの時間を変える際に、画面設計の定めと突き合わせる。
+  - to: MOD-155-66
+    type: references
+    when: 文を読み上げの対象に加える時点の処理を確認する場合。
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `toast`・`show`・`ToastAction` | `toast`・通知・`notifications`・`Toaster` | sonner の `toast` と `Toaster`（この PR で除く）。`handleAppError`（MOD-155-62）は通知を呼ぶ側 | 別に新規作成する。規約『コンポーネントカタログ』の Toast のとおり `@mantine/notifications` を包み、呼び出し元の `toast.success`・`toast.error`・`toast.info` の呼び出し方を保つ |
     | `KINDS`・`ToastKind`・`AT_END` | `autoClose`・`priority`・通知の種類・`color` | `show` の引数 `color`（色のみ） | 別に新規作成し、引数 `color` を置き換える。種類ごとに変わる値が 4 つになるため、1 つの対応表にまとめる |
+    | `AnnouncedText`・`ANNOUNCE_DELAY_MS` | `aria-live`・`role="status"`・読み上げ・`aria-hidden`・`DELAY_MS`・`setTimeout` | `metadata-screen.tsx` の `LocateStatus`（画面に表示しない要素を常に配置する）・`useDelayedFlag`（MOD-155-66）・`LOADING_DELAY_MS`・`PREVIEW_DELAY_MS`（読み込み中の表示とプレビューの待ち） | 部品と定数は別に新規作成する。画面に表示する文を、後から追加される要素の中で読み上げさせる部品が無く、待ちの定数も意味が違う。時間の経過の判定は `useDelayedFlag` を使用する |
     | `hideSameError` | `notificationsStore`・`hide`・同じ文・重複 | Mantine の `notifications.hide`（ID の指定が要る）・`notifications.clean`（全ての通知を閉じる） | 別に新規作成する。同じ文のエラーのみを閉じる機能が無い |
   拡張子: 通知に添える操作を JSX で描くため `.tsx` にする
+  未確認の前提: 文の要素を作り直すと読み上げられることは、スクリーンリーダーの実機では未確認。根拠と実測の範囲は、外部ライブラリ [mantine](id:LIB-155-41) の制約「通知の `role="status"` の読み上げ」に記載する
 tags:
   - name: tool:mantine
   - name: topic:通知
   - name: topic:ユーティリティ
 test_files:
   - tests/unit/frontend/src/shared/lib/toast.test.tsx
+components:
+  - name: AnnouncedText
+    title: 読み上げる文
+    kind: コンポーネント
+    container: shared/lib/toast.tsx
+    usecase: 共通
+    role: 部品
+    summary: 通知の文を初めから表示し、通知の要素の追加後に文の要素を作り直して、読み上げの対象に加える
+    props:
+      - name: text
+        type: string
+        required: true
+        description: 通知の文言
+    description: '`useDelayedFlag(true, ANNOUNCE_DELAY_MS)`（MOD-155-66）の値を `key` に指定した `span` で文を描く。値が `false` の間は `aria-hidden` を付け、初めから読み上げる支援技術での二重の読み上げを防ぐ。`true` になると `key` が変わり、`aria-hidden` の無い要素に置き換わる'
+    unit_tests:
+      - name: test_announced_text
+        case: 正常
+        summary: 文の要素のみを作り直す
+        condition: '`toast.success("保存しました。")` を呼び、`ANNOUNCE_DELAY_MS` を進める'
+        mock: タイマー（`vi.useFakeTimers`）
+        expected: 進める前は、文が表示されて `aria-hidden` が付いている。進めた後は、同じ通知の要素の中で、文が `aria-hidden` の無い別の要素に変わる
+      - name: test_announced_text_when_action
+        case: 正常
+        summary: 操作のボタンは作り直さない
+        condition: 操作つきの `toast.info` を呼び、`元に戻す` にフォーカスを移してから `ANNOUNCE_DELAY_MS` を進める
+        mock: タイマー（`vi.useFakeTimers`）
+        expected: '`元に戻す` は、進める前から `aria-hidden` の要素の外にあり、進めた後も同じ要素のままフォーカスを持つ'
