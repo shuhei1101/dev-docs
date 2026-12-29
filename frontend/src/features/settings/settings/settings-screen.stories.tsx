@@ -65,8 +65,8 @@ const conflict = () =>
     { status: 409, headers: { "Content-Type": "application/problem+json" } },
   );
 
-/** project-index が配信元を読み込み中の 503 */
-const sourceLoading = () =>
+/** project-index が配信元を読み込み中の 503（`fields` は本文に追加する値） */
+const sourceLoadingOf = (fields: Record<string, unknown>) => () =>
   HttpResponse.json(
     {
       type: "about:blank",
@@ -80,21 +80,20 @@ const sourceLoading = () =>
         reason: "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）",
         kind: "loading",
       },
+      ...fields,
     },
     { status: 503, headers: { "Content-Type": "application/problem+json" } },
   );
 
-/** 配信元 sample の編集を保存し、失敗の通知が出ることを確認する */
-const saveAndFindFailure = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+const sourceLoading = sourceLoadingOf({});
+
+/** 配信元 sample の編集を保存し、失敗の通知 `message` が出ることを確認する */
+const saveAndFind = (message: string) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   const canvas = within(canvasElement);
   await userEvent.click(await canvas.findByRole("button", { name: "sample を編集" }));
   const body = within(canvasElement.ownerDocument.body);
   await userEvent.click(await body.findByRole("button", { name: "保存" }));
-  await expect(
-    await body.findByText(
-      "端末の設定を保存できませんでした。project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。",
-    ),
-  ).toBeInTheDocument();
+  await expect(await body.findByText(message)).toBeInTheDocument();
 };
 
 const meta = {
@@ -154,7 +153,22 @@ export const SaveSourceLoading: Story = {
   parameters: {
     msw: [listed(sourcesWithOutsideReadDisabled), http.put(SETTINGS, sourceLoading)],
   },
-  play: saveAndFindFailure,
+  play: saveAndFind(
+    "端末の設定を保存できませんでした。project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。",
+  ),
+};
+
+/** 保存に成功した後の取得し直しが、配信元の読み込み中で失敗した */
+export const SaveRefetchSourceLoading: Story = {
+  parameters: {
+    msw: [
+      listed(sourcesWithOutsideReadDisabled),
+      http.put(SETTINGS, sourceLoadingOf({ outcomeUnknown: true })),
+    ],
+  },
+  play: saveAndFind(
+    "端末の設定が保存されたかを確認できませんでした。project-index が配信元を読み込み中です。しばらく待ってから、再読み込みして確認してください。",
+  ),
 };
 
 /** サーバーが配信元の一覧の取得に失敗した（配信元を追加できない） */

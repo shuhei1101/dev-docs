@@ -21,6 +21,8 @@ export const ProblemSchema = z
           .passthrough(),
       )
       .optional(),
+    // 書き込みの結果が分からない失敗か（端末の設定の保存）
+    outcomeUnknown: z.boolean().optional(),
   })
   .passthrough();
 

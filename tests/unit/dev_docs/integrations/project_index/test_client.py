@@ -900,9 +900,10 @@ def test_put_settings_sources_when_refetch_failed(
     """保存に成功した後の再取得の失敗（異常系）。"""
     # 準備
     fake_index.responses[("GET", "/settings/sources")] = (status, body)
+    rows: list[PlainDict] = [{"id": "a", "config": ["/a/project-index.yaml"]}]
     # 実行
     with pytest.raises(expected) as caught:
-        asyncio.run(make_client().put_settings_sources([{"id": "a"}]))
+        asyncio.run(make_client().put_settings_sources(rows))
     # 検証
     assert caught.value.outcome_unknown is True
     assert [request.method for request in fake_index.requests] == ["PUT", "GET"]

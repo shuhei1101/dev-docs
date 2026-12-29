@@ -657,6 +657,7 @@ class RevisionExportTimeoutErrorProblem(BaseModel):
     operation: Annotated[str, Field(title="Operation")] = "revision_export"
     commit: Annotated[str, Field(title="Commit")] = ""
     limit_sec: Annotated[float, Field(alias="limitSec", title="Limitsec")] = 0
+    limit_key: Annotated[str, Field(alias="limitKey", title="Limitkey")] = ""
 
 
 class SchemaRef(BaseModel):
@@ -897,6 +898,21 @@ class SourceFileNotFoundErrorProblem(BaseModel):
     value: Annotated[str | None, Field(title="Value")] = None
 
 
+class SourceLoadingErrorProblem(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+    )
+    type: Annotated[Literal["urn:project-index:error:SourceLoadingError"], Field(title="Type")]
+    title: Annotated[str, Field(title="Title")]
+    status: Annotated[int, Field(title="Status")]
+    detail: Annotated[str, Field(title="Detail")]
+    next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
+    sources: Annotated[list[str], Field(title="Sources")] = []
+    limit_sec: Annotated[float, Field(alias="limitSec", title="Limitsec")] = 0
+    limit_key: Annotated[str, Field(alias="limitKey", title="Limitkey")] = ""
+
+
 class SourceNavAuto(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
@@ -1016,27 +1032,6 @@ class Type(StrEnum):
     integer = "integer"
     real = "real"
     json = "json"
-
-
-class SqliteColumn(BaseModel):
-    model_config = ConfigDict(
-        populate_by_name=True,
-    )
-    name: Annotated[str, Field(title="Name")]
-    type: Annotated[Type, Field(title="Type")] = Type.text
-    description: Annotated[str, Field(title="Description")]
-
-
-class SqliteTable(BaseModel):
-    model_config = ConfigDict(
-        populate_by_name=True,
-    )
-    file: Annotated[str, Field(title="File")]
-    table: Annotated[str, Field(title="Table")]
-    where: Annotated[str | None, Field(title="Where")] = None
-    order_by: Annotated[str | None, Field(title="Order By")] = None
-    limit: Annotated[int, Field(title="Limit")] = 1000
-    columns: Annotated[list[SqliteColumn], Field(title="Columns")]
 
 
 class StorageType(StrEnum):
@@ -1218,6 +1213,8 @@ class WorktreeLoadingErrorProblem(BaseModel):
     detail: Annotated[str, Field(title="Detail")]
     next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
     worktree: Annotated[str, Field(title="Worktree")] = ""
+    limit_sec: Annotated[float, Field(alias="limitSec", title="Limitsec")] = 0
+    limit_key: Annotated[str, Field(alias="limitKey", title="Limitkey")] = ""
 
 
 class WorktreeNotMatchedErrorProblem(BaseModel):
@@ -1248,6 +1245,7 @@ class WriteDeadlineExceededErrorProblem(BaseModel):
     next_steps: Annotated[list[str], Field(alias="nextSteps", title="Nextsteps")] = []
     deadline_sec: Annotated[float, Field(alias="deadlineSec", title="Deadlinesec")] = 0
     elapsed_sec: Annotated[float, Field(alias="elapsedSec", title="Elapsedsec")] = 0
+    limit_key: Annotated[str, Field(alias="limitKey", title="Limitkey")] = ""
 
 
 class ConflictSummary(BaseModel):
@@ -1384,6 +1382,7 @@ type ProblemDetail = Annotated[
     | SourceConfigNotPermittedErrorProblem
     | SourceConfigSplitErrorProblem
     | SourceFileNotFoundErrorProblem
+    | SourceLoadingErrorProblem
     | SourceNotReadableErrorProblem
     | SourceNotServedErrorProblem
     | SourceNotWritableErrorProblem
@@ -1525,6 +1524,13 @@ class DocumentValueResponse(BaseModel):
     item_versions: Annotated[dict[str, str], Field(alias="itemVersions", title="Itemversions")] = {}
 
 
+class JsonColumn(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
+    schema_: Annotated[YamlObject, Field(alias="schema")]
+
+
 class ReplaceOp(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -1576,30 +1582,6 @@ class SettingsSourcesView(BaseModel):
     warnings: Annotated[list[SettingsWarning], Field(title="Warnings", validate_default=True)] = []
 
 
-class SourceDocumentRow(BaseModel):
-    model_config = ConfigDict(
-        populate_by_name=True,
-    )
-    id: Annotated[str, Field(title="Id")]
-    paths: Annotated[list[str], Field(title="Paths")] = []
-    schema_: Annotated[str | SchemaRef | None, Field(alias="schema", title="Schema")] = None
-    title: Annotated[str | None, Field(title="Title")] = None
-    enabled: Annotated[bool, Field(title="Enabled")] = True
-    validators: Annotated[list[str], Field(title="Validators")] = []
-    converter: Annotated[str | None, Field(title="Converter")] = None
-    writable: Annotated[bool | None, Field(title="Writable")] = None
-    after_write: Annotated[list[str], Field(title="After Write")] = []
-    search: Annotated[bool, Field(title="Search")] = True
-    records: Annotated[str | None, Field(title="Records")] = None
-    body_file: Annotated[str | None, Field(title="Body File")] = None
-    write_dates: Annotated[bool, Field(title="Write Dates")] = True
-    metadata: Annotated[dict[str, str], Field(title="Metadata")] = {}
-    exclude: Annotated[list[str], Field(title="Exclude")] = []
-    alias_type: Annotated[str | None, Field(title="Alias Type")] = None
-    search_exclude: YamlObject | None = None
-    sqlite: SqliteTable | None = None
-
-
 class SourceEntry(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -1636,6 +1618,28 @@ class SourcePatch(BaseModel):
     outside_read: Annotated[bool | None, Field(title="Outside Read")] = None
     storage: SourceStorage | None = None
     direct_commit: SourceDirectCommit | None = None
+
+
+class SqliteColumn(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
+    name: Annotated[str, Field(title="Name")]
+    type: Annotated[Type, Field(title="Type")] = Type.text
+    description: Annotated[str, Field(title="Description")]
+    json_: Annotated[JsonColumn | None, Field(alias="json")] = None
+
+
+class SqliteTable(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
+    file: Annotated[str, Field(title="File")]
+    table: Annotated[str, Field(title="Table")]
+    where: Annotated[str | None, Field(title="Where")] = None
+    order_by: Annotated[str | None, Field(title="Order By")] = None
+    limit: Annotated[int, Field(title="Limit")] = 1000
+    columns: Annotated[list[SqliteColumn], Field(title="Columns")]
 
 
 class UpdateOp(BaseModel):
@@ -1685,17 +1689,28 @@ class SettingsSourcesRequest(BaseModel):
     expected_version: Annotated[str, Field(alias="expectedVersion", title="Expectedversion")]
 
 
-class SourceConfigResponse(BaseModel):
+class SourceDocumentRow(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
     )
-    nav: SourceNav | None
-    documents: Annotated[list[SourceDocumentRow], Field(title="Documents")]
-    decisions: SourceDecisions
-    github: GitHubTarget | None
-    diff: SourceDiff
-    direct_commit: Annotated[SourceConfigDirectCommit, Field(alias="directCommit")]
-    schemas: Annotated[dict[str, YamlObject] | None, Field(title="Schemas")] = None
+    id: Annotated[str, Field(title="Id")]
+    paths: Annotated[list[str], Field(title="Paths")] = []
+    schema_: Annotated[str | SchemaRef | None, Field(alias="schema", title="Schema")] = None
+    title: Annotated[str | None, Field(title="Title")] = None
+    enabled: Annotated[bool, Field(title="Enabled")] = True
+    validators: Annotated[list[str], Field(title="Validators")] = []
+    converter: Annotated[str | None, Field(title="Converter")] = None
+    writable: Annotated[bool | None, Field(title="Writable")] = None
+    after_write: Annotated[list[str], Field(title="After Write")] = []
+    search: Annotated[bool, Field(title="Search")] = True
+    records: Annotated[str | None, Field(title="Records")] = None
+    body_file: Annotated[str | None, Field(title="Body File")] = None
+    write_dates: Annotated[bool, Field(title="Write Dates")] = True
+    metadata: Annotated[dict[str, str], Field(title="Metadata")] = {}
+    exclude: Annotated[list[str], Field(title="Exclude")] = []
+    alias_type: Annotated[str | None, Field(title="Alias Type")] = None
+    search_exclude: YamlObject | None = None
+    sqlite: SqliteTable | None = None
 
 
 class CommitDocumentsBody(BaseModel):
@@ -1713,6 +1728,19 @@ class CommitDocumentsBody(BaseModel):
     dry_run: Annotated[bool, Field(alias="dryRun", title="Dryrun")] = False
     base_commit: Annotated[BaseCommit | None, Field(alias="baseCommit", title="Basecommit")] = None
     source_config: Annotated[SourceConfigWrite | None, Field(alias="sourceConfig")] = None
+
+
+class SourceConfigResponse(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
+    nav: SourceNav | None
+    documents: Annotated[list[SourceDocumentRow], Field(title="Documents")]
+    decisions: SourceDecisions
+    github: GitHubTarget | None
+    diff: SourceDiff
+    direct_commit: Annotated[SourceConfigDirectCommit, Field(alias="directCommit")]
+    schemas: Annotated[dict[str, YamlObject] | None, Field(title="Schemas")] = None
 
 
 Group.model_rebuild()

@@ -26,6 +26,7 @@ from dev_docs.shared.errors import (
     DocumentNotFoundError,
     ProjectIndexResponseError,
     ProjectIndexTimeoutError,
+    ProjectIndexUnreachableError,
     RefNotFoundError,
     timeout_reason,
     timeout_setting_guide,
@@ -785,6 +786,26 @@ async def commit_edits(
             status_code=HTTP_GATEWAY_TIMEOUT,
             # 差分確認はコミットしないため、反映されたかの確認を案内しない
             next_steps=[] if request.dry_run else [NEXT_STEP_RELOAD],
+        ) from error
+    except ProjectIndexUnreachableError as error:
+        # コミットされていない失敗（接続の失敗・差分確認・配信元を読み込み中）: そのまま伝える
+        if not error.outcome_unknown:
+            raise
+        logger.warning(
+            "直コミットの送信後に切断した（%s・dryRun=%s・%d 件・%s）",
+            source_id,
+            request.dry_run,
+            len(request.edits),
+            error.reason,
+        )
+        raise ProjectIndexUnreachableError(
+            message=(
+                f"project-index との接続が切れたため、コミットされたかが分かりません。{error.reason}"
+            ),
+            next_steps=[NEXT_STEP_RELOAD],
+            address=error.address,
+            reason=error.reason,
+            kind=error.kind,
         ) from error
     except ProjectIndexResponseError as error:
         logger.warning("直コミットの応答が契約と違う（%s・%d）", source_id, error.status_code)

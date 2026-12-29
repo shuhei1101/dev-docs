@@ -10,8 +10,8 @@ verification:
     は、2026-12-22 に develop の `b8af890` の project-index を一時の端末の設定とポート 8797 で起動し、GET `/sources/{source}/config` が設定に記載した値（`1`）を返却し、記載していない `auto` はキーを持たないことと、生成したモデルが同じ値で受け取ることを確認した。設定ファイルの取得は、2026-12-29 に同じ `b8af890` を一時の端末の設定とポート 18797 で起動し、`GET /sources/{source}/files/{path}?ref=main` の応答を測定した。`documents[].paths` に該当しない `config/defaults.yaml` と、構文に誤りのある YAML は 200 で中身をそのまま返却する。無いファイル・`~/.config/x.yaml`・`環境変数`・フォルダは 404（`SourceFileNotFoundError`・`missing` が `file`）、104,857,601 バイトのファイルは 422（`FileTooLargeError`）になる。測定は手元の Git の配信元 1 件で、所要時間は 0.02 秒未満。読み込み中の応答は、2026-12-29 に develop の `8ec88e7` を一時の端末の設定（`timeouts.source_load_sec: 1`）とポート 18811 で起動し、`git` の実行を 12 秒遅らせて測定した。`GET /sources/{source}/config`・`GET /settings/sources`・`PUT /settings/sources`・`POST /sources/{source}/commits`（`dryRun` が `true`・`false`）は、1.0 秒で 503（`type` が `urn:project-index:error:SourceLoadingError`）になり、`detail` は `配信元 slow を読み込み中です（上限 1 秒・設定のキー timeouts.source_load_sec）`、`nextSteps` は 1 件、`sources` は `["slow"]`、`limitSec` は 1 になる。`PUT` の後の端末の設定のファイルは変わらない。`GET /sources?include_loading=true` は、読み込みを待たずに 200 で `loading` を返却する。実際の構成では、上限は既定の 50 秒になる'
   date: '2026-12-29'
 version:
-  api_version: shuhei1101/project-index の develop の `b8af890`（`schemas/openapi.json` の複製元も同じ commit）
-  checked_on: '2026-12-22'
+  api_version: shuhei1101/project-index の develop の `8ec88e7`（`schemas/openapi.json` の複製元も同じ commit）
+  checked_on: '2026-12-29'
 base_urls:
   - env: 手元の端末
     url: http://127.0.0.1:8786
@@ -37,6 +37,8 @@ endpoints:
         condition: 返却した
       - code: '404'
         condition: 配信元が無い・配信していない（`missing` が `source`・`not_served`）
+      - code: '503'
+        condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
   - name: GET /sources/{source}/docs
     method: GET
     path: /sources/{source}/docs
@@ -46,6 +48,8 @@ endpoints:
         condition: 返却した（文書が 0 件でも 200）
       - code: '404'
         condition: 配信元が無い・配信していない、リビジョンを解決できない（`missing` が `source`・`not_served`・`ref`）
+      - code: '503'
+        condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
   - name: GET /sources/{source}/docs/{path}
     method: GET
     path: /sources/{source}/docs/{path}
@@ -55,6 +59,8 @@ endpoints:
         condition: 返却した（変換に失敗したとき・YAML を読み込めないときも `conversionError` を入れて 200）
       - code: '404'
         condition: 配信元・リビジョン・文書が無い（`missing` が `source`・`not_served`・`ref`・`doc`）
+      - code: '503'
+        condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
   - name: GET /sources/{source}/decisions
     method: GET
     path: /sources/{source}/decisions
@@ -64,6 +70,8 @@ endpoints:
         condition: 返却した（`decisions.folders` を持たない配信元は空の一覧）
       - code: '404'
         condition: 配信元が無い・配信していない
+      - code: '503'
+        condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
   - name: GET /sources/{source}/decisions/{id}
     method: GET
     path: /sources/{source}/decisions/{id}
@@ -73,6 +81,8 @@ endpoints:
         condition: 返却した
       - code: '404'
         condition: 該当するフォルダが 0 個か 2 個以上（`missing` が `doc`、`reason` が `not_found`・`ambiguous`）
+      - code: '503'
+        condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
   - name: GET /sources/{source}/search
     method: GET
     path: /sources/{source}/search
@@ -84,6 +94,8 @@ endpoints:
         condition: '`q` が空か 200 文字を超える'
       - code: '404'
         condition: 配信元が無い・配信していない、リビジョンを解決できない
+      - code: '503'
+        condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
   - name: GET /sources/{source}/refs
     method: GET
     path: /sources/{source}/refs
@@ -93,6 +105,8 @@ endpoints:
         condition: '返却した（Git 管理外の配信元は `git: false`）'
       - code: '404'
         condition: 配信元が無い・配信していない
+      - code: '503'
+        condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
   - name: GET /settings/sources
     method: GET
     path: /settings/sources
@@ -100,6 +114,8 @@ endpoints:
     status_codes:
       - code: '200'
         condition: 返却した
+      - code: '503'
+        condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
   - name: PUT /settings/sources
     method: PUT
     path: /settings/sources
@@ -115,6 +131,8 @@ endpoints:
         condition: 本文の型の検証に通らない（`errors[].path` は `sources[{n}].enabled` のような行の位置。知らないキーも 400）
       - code: '409'
         condition: '`expectedVersion` が今の端末の設定の内容のバージョンと違う（今の内容のバージョンを `current` で返却する）'
+      - code: '503'
+        condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）。何も書き込まない
   - name: POST /settings/sources
     method: POST
     path: /settings/sources
@@ -128,6 +146,8 @@ endpoints:
         condition: 同じ id の行がある
       - code: '422'
         condition: スキーマに通らない
+      - code: '503'
+        condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
   - name: POST /sources/{source}/commits
     method: POST
     path: /sources/{source}/commits
@@ -151,6 +171,8 @@ endpoints:
         condition: リモートからの取得・プッシュに失敗した
       - code: '504'
         condition: 書き込みの期限を過ぎた
+      - code: '503'
+        condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）。何も書き込まない
   - name: GET /sources/{source}/files/{path}
     method: GET
     path: /sources/{source}/files/{path}
@@ -164,11 +186,13 @@ endpoints:
         condition: 配信元が無い・配信していない、リビジョンを解決できない、ファイルが無い・範囲の外を指す（`missing` が `source`・`not_served`・`ref`・`file`）
       - code: '422'
         condition: ファイルが大きさの上限を超える（`title` が `FileTooLargeError`、`limitBytes`・`sizeBytes`）
+      - code: '503'
+        condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
 notes:
   契約: 原本は提供する側の shuhei1101/project-index のインターフェース定義 IF-22〜IF-32 と、書き込みの API の IF-38。応答の型は、project-index が配置した `schemas/openapi.json` の複製で決め、複製した commit を記録する
   dev-docs が前提にする応答: 文書の一覧の値とバージョン（`nav` の `auto` の `filter`・`group_by` と差分の変わったキー・変わった文書のマーカーのため）、`records` の行の文書の `?id=` での指定、検索の結果の `id`・`filePath`、配信元の設定の `diff.ignore_keys` と `schemas`（絞り込みのフィールドの一覧のため）。[読み取り API への値とバージョンの追加](https://github.com/shuhei1101/project-index/issues/46) で追加された。文書の一覧の `commonKeys` と文書の取得の `metadata.commonKeys`（文書の共通のキーを dev-docs で組み立てないため）。[共通のキーを返却する読み取り API](https://github.com/shuhei1101/project-index/pull/54)（`42632c5`）で追加された。リビジョンの一覧の `branches[].commit`・`tags[].commit` と、文書の一覧の `ref` に短縮の commit を指せること（文書の一覧を commit ごとに保持するため。文書の一覧の応答の `ref` は指した値のままで commit を返却しない。2026-11-20 に 127.0.0.1:8786 の project-index で確認した）。書き込みの API の `replace` の `content`（YAML の `@file` を本文の文字列のまま書き込むため）。[YAML の本文の文字列での置き換え](https://github.com/shuhei1101/project-index/issues/358)（[#363](https://github.com/shuhei1101/project-index/pull/363)、`8f5c82a`）で追加された。文書の取得の `content`（ファイル全体の編集の元の内容と、`@file` を `content` で送信するかの判定のため）。[文書の取得でのファイルの本文の返却](https://github.com/shuhei1101/project-index/issues/366)（[#370](https://github.com/shuhei1101/project-index/pull/370)、`9c4e5e9`）で追加された
   応答の型: |-
-    `src/dev_docs/schemas/project-index.openapi.json` は、project-index の `schemas/openapi.json` を commit [b8af890](https://github.com/shuhei1101/project-index/commit/b8af89087b8be2ce47b767747ac5a0cb6a0a2657)（[shuhei1101/project-index#425](https://github.com/shuhei1101/project-index/pull/425)。書き込みの API と、例外ごとの problem+json のモデルを含む）から加工せずに複製したもの。datamodel-code-generator で生成したモデル（`integrations/project_index/models.py`）で、読み取り API・端末の設定の API・書き込みの API の応答の本文を検証し、書き込みの API の要求の本文を組み立てる。省かれたキーの値は OpenAPI の `default` に従い、dev-docs の側で既定値を持たない。契約と違う応答は、project-index の応答の誤り（`ProjectIndexResponseError`）として扱う。複製した commit はレイアウト LAY-275-1 の `source` に記録し、project-index の応答が変わったときは複製し直してモデルを生成し直す
+    `src/dev_docs/schemas/project-index.openapi.json` は、project-index の `schemas/openapi.json` を commit [8ec88e7](https://github.com/shuhei1101/project-index/commit/8ec88e7400e90fb44fc277254d738a3b4e276e1e)（書き込みの API と、例外ごとの problem+json のモデルを含む）から加工せずに複製したもの。datamodel-code-generator で生成したモデル（`integrations/project_index/models.py`）で、読み取り API・端末の設定の API・書き込みの API の応答の本文を検証し、書き込みの API の要求の本文を組み立てる。省かれたキーの値は OpenAPI の `default` に従い、dev-docs の側で既定値を持たない。契約と違う応答は、project-index の応答の誤り（`ProjectIndexResponseError`）として扱う。複製した commit はレイアウト LAY-275-1 の `source` に記録し、project-index の応答が変わったときは複製し直してモデルを生成し直す
 
     応答のうち、型が dev-docs の受け取りを決めるものは次のとおり
 

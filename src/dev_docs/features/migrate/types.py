@@ -28,6 +28,11 @@ EXIT_CONFIG_NEWER = 6
 EXIT_PROJECT_INDEX_UNREACHABLE = 7
 # sources を project-index へ移す手順を持つ端末の設定の version
 SOURCES_EXPORT_VERSION = "2"
+# 保存の要求を送信した後に失敗し、保存を確認できない場合の案内
+UNCONFIRMED_SAVE_GUIDE = (
+    "保存の応答を待てず、保存を確認できませんでした。保存は後から反映されることがあります。"
+    "再実行すると、保存済みの行は移した行として扱います。"
+)
 
 
 @dataclass(frozen=True)
@@ -112,20 +117,27 @@ class ProjectIndexUnreachableMigrationError(MigrationError):
 
     exit_code = EXIT_PROJECT_INDEX_UNREACHABLE
 
-    def __init__(self, address: str, reason: str, *, unconfirmed: bool = False) -> None:
-        lines = [
-            f"project-index（{address}）に接続できませんでした。{reason}",
-            "project-index を起動してから、dev-docs migrate を再実行してください。",
-        ]
+    def __init__(
+        self, address: str, reason: str, *, unconfirmed: bool = False, loading: bool = False
+    ) -> None:
+        # 配信元を読み込み中: project-index は起動しているため、読み込みの終了後の再実行を案内する
+        if loading:
+            lines = [
+                f"project-index（{address}）が配信元を読み込み中です。{reason}",
+                "読み込みが終わってから、dev-docs migrate を再実行してください。",
+            ]
+        else:
+            lines = [
+                f"project-index（{address}）に接続できませんでした。{reason}",
+                "project-index を起動してから、dev-docs migrate を再実行してください。",
+            ]
         if unconfirmed:
-            lines.append(
-                "保存の応答を待てず、保存を確認できませんでした。保存は後から反映されることがあります。"
-                "再実行すると、保存済みの行は移した行として扱います。"
-            )
+            lines.append(UNCONFIRMED_SAVE_GUIDE)
         super().__init__("\n".join(lines))
         self.address = address
         self.reason = reason
         self.unconfirmed = unconfirmed
+        self.loading = loading
 
 
 class LegacySourceRow(BaseModel):
