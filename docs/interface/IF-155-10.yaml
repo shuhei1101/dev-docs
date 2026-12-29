@@ -2134,7 +2134,7 @@ constraints:
     notes: project-index につながらないことを返却する全ての操作に適用する。通信の失敗ごとの例外は [httpx](id:LIB-155-32) の動作確認の記録を前提にする
   - item: 配信元を読み込み中の応答
     constraint: project-index が 503 の `SourceLoadingError` を返却した場合は、503 を返却し、`projectIndex.kind` を `loading`、`projectIndex.reason` を project-index の `detail` にする。`detail` は `project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。` とし、`nextSteps` は空にする。同じ理由をエラーログにも出力する
-    notes: project-index の `SourceLoadingError` を受け取る全ての操作に適用する。理由は読み込み中の配信元の数で長さが変わり、`detail` を表示する通知で文が切れるため、`detail` には含めない
+    notes: project-index の `SourceLoadingError` を受け取る全ての操作に適用する。理由は読み込み中の配信元の数で長さが変わり、利用者の対応（待ってからの再実行）は変わらないため、`detail` には含めない
     decided_by: API-155-1#
 refs:
   - to: SC-155-10

@@ -38,6 +38,19 @@ const SHA_CHARS = 7;
 /** 編集を始めたときのコミットが起点に使用できないときの problem の `title` */
 const BASE_COMMIT_UNUSABLE = "BaseCommitUnusableError";
 
+/** 失敗した操作（`restart` は「最新の内容で続ける」の再取得） */
+type FailedOperation = "diff" | "commit" | "restart";
+
+/** 操作ごとの、失敗のまとめの見出し */
+const FAILED_TITLE = {
+  diff: "差分を確認できませんでした",
+  commit: "コミットできませんでした",
+  restart: "最新の内容を取得できませんでした",
+} satisfies Record<FailedOperation, string>;
+
+/** コミットされたかが分からないときの見出し */
+const UNKNOWN_TITLE = "コミットされたかを確認できませんでした";
+
 type Outcome =
   | { kind: "diff"; result: CommitResult }
   | { kind: "committed"; result: CommitResult }
@@ -48,19 +61,18 @@ type Outcome =
       message: string;
       /** 応答を受け取れなかったか */
       noResponse: boolean;
-      /** コミットの送信か（差分確認と「最新の内容で続ける」は `false`） */
-      committing: boolean;
+      operation: FailedOperation;
     }
   | { kind: "dropped"; labels: string[] }
   | null;
 
 /** 送信の例外を失敗の結果にする */
-const toFailed = (error: unknown, { committing }: { committing: boolean }): Outcome => ({
+const toFailed = (error: unknown, operation: FailedOperation): Outcome => ({
   kind: "failed",
   problem: error instanceof AppError ? error.problem : null,
   message: error instanceof Error ? error.message : String(error),
   noResponse: error instanceof NoResponseError,
-  committing,
+  operation,
 });
 
 const toText = (value: EditValue | undefined): string =>
@@ -226,7 +238,7 @@ const NoResponseSummary = ({ outcome }: { outcome: FailedOutcome }) => (
     <Stack gap="xs">
       <Text size="sm">
         {outcome.message}
-        {outcome.committing &&
+        {outcome.operation === "commit" &&
           "コミットされたかが分かりません。メタデータを再読み込みし、変更が反映されたかを確認してください。"}
       </Text>
       <Text size="sm">編集中の変更はそのままです。</Text>
@@ -239,12 +251,13 @@ const FailureSummary = ({ outcome }: { outcome: FailedOutcome }) => {
   if (outcome.noResponse) return <NoResponseSummary outcome={outcome} />;
   const hasReasons = (outcome.problem?.errors ?? []).some((item) => item.key);
   const unusable = outcome.problem?.title === BASE_COMMIT_UNUSABLE;
+  const title = outcome.problem?.outcomeUnknown === true ? UNKNOWN_TITLE : FAILED_TITLE[outcome.operation];
   return (
-    <Alert color="red" role="alert" title={outcome.problem?.title ?? "コミットできませんでした"}>
+    <Alert color="red" role="alert" title={title}>
       <Stack gap="xs">
         <Text size="sm">
           {hasReasons
-            ? "コミットできませんでした。変更ごとの理由を確認してください。"
+            ? "変更ごとの理由を確認してください。"
             : (outcome.problem?.detail ?? outcome.message)}
         </Text>
         {(outcome.problem?.nextSteps ?? []).map((step) => (
@@ -427,7 +440,7 @@ export const PendingPanel = ({ source, branch, open, onOpenChange, onLocate }: P
       }
       setOutcome({ kind: dryRun ? "diff" : "committed", result });
     } catch (error) {
-      setOutcome(toFailed(error, { committing: !dryRun }));
+      setOutcome(toFailed(error, dryRun ? "diff" : "commit"));
     }
   };
 
@@ -437,7 +450,7 @@ export const PendingPanel = ({ source, branch, open, onOpenChange, onLocate }: P
       const { dropped } = await restart.mutateAsync();
       setOutcome(dropped.length > 0 ? { kind: "dropped", labels: dropped.map((edit) => edit.label) } : null);
     } catch (error) {
-      setOutcome(toFailed(error, { committing: false }));
+      setOutcome(toFailed(error, "restart"));
     }
   };
 

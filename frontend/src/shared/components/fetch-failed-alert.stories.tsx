@@ -6,7 +6,7 @@ import { FetchFailedAlert } from "@/shared/components/fetch-failed-alert";
 import { NoResponseError } from "@/shared/core/app-error";
 
 const TIMED_OUT =
-  "サーバーの応答を待つ上限の 120 秒を超えました。上限は、端末の設定の timeouts.screen.api_sec で変更できます。";
+  "サーバーの応答を待つ上限の 150 秒を超えました。上限は、端末の設定の timeouts.screen.api_sec で変更できます。";
 
 const meta = {
   title: "Shared/FetchFailedAlert",

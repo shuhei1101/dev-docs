@@ -25,7 +25,7 @@ flows:
       - '`project_index.reachable` が `true` で、`project_index.address` がモックのアドレス'
       - sample が `serving`、broken が `not_served` で、`errors` にモックが返却した理由がある
       - '`format: json` では同じ中身を structuredContent と text に入れる'
-      - '`timeouts.shutdown_wait_sec` が、端末の設定に `timeouts` が無い場合の既定値の 120'
+      - '`timeouts.shutdown_wait_sec` が、端末の設定に `timeouts` が無い場合の既定値の 150'
     test: test_normal
   - name: 正常系（project-index につながらない）
     summary: project-index につながらなくても回答、つながらなかった理由を返却する
@@ -157,7 +157,7 @@ response_example: |
   ```markdown
   http://127.0.0.1:8781/ dev-docs 0.3.0（pid 4242）
   端末の設定: /home/u/.config/dev-docs/settings.yaml（current）
-  停止の待ち: 120 秒
+  停止の待ち: 150 秒
   project-index: http://127.0.0.1:8786（つながっている）
   | source | 状態 |
   | --- | --- |
@@ -178,7 +178,7 @@ constraints:
     constraint: project-index への問い合わせを制限時間で打ち切り、打ち切ったら `reachable` を `false` にして返却する
     decided_by: NFR-155-1#requirements[project-index への問い合わせの制限時間]
   - item: 停止の待ちの使用先
-    constraint: '`/dev-docs:global-setup` は、返却された値に 60 秒を加えた値を unit の `TimeoutStopSec` に記載し、`systemctl --user daemon-reload` を実行する。サーバーは再起動しない。再起動を依頼する側は、依頼の前にこの値を取得し、90 秒（起動の時間 30 秒 + 余裕 60 秒）を加えた値を `scripts/dev-docs-server-wait.sh listening` の 2 つ目の引数に指定する。2 つ目の引数も `DEV_DOCS_LISTENING_TIMEOUT_SEC` も無い場合、スクリプトは既定の停止の待ちから計算した 210 秒を使用する'
+    constraint: '`/dev-docs:global-setup` は、返却された値に 60 秒を加えた値を unit の `TimeoutStopSec` に記載し、`systemctl --user daemon-reload` を実行する。サーバーは再起動しない。再起動を依頼する側は、依頼の前にこの値を取得し、90 秒（起動の時間 30 秒 + 余裕 60 秒）を加えた値を `scripts/dev-docs-server-wait.sh listening` の 2 つ目の引数に指定する。2 つ目の引数も `DEV_DOCS_LISTENING_TIMEOUT_SEC` も無い場合、スクリプトは既定の停止の待ちから計算した 240 秒を使用する'
     notes: 2026-12-28 に systemd 255 で、実行中の unit の `TimeoutStopSec` を 2 秒から 20 秒に変更して `daemon-reload` のみを実行し、停止に 6 秒かかるプロセスが強制終了されずに終わることを確認した。変更しない場合は 2 秒で強制終了された
     decided_by: CFG-155-2#settings[timeouts.shutdown.wait_sec]
 test_file: tests/integration/server/test_get_status.py

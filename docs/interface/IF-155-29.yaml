@@ -190,14 +190,14 @@ status_codes:
     notes: project-index の `errors[]` の `writes`・`deletes` の別と添字を変更の `key` に対応させ、`errors[]` に `{key, path, reason}` で並べる
   - code: '502'
     condition: project-index がリモートからの取得・プッシュに失敗した（502）、生成に失敗した（500）、想定しない応答を返却した
-    notes: project-index のステータスと `detail` を `detail` に入れる
+    notes: project-index のステータスと `detail` を `detail` に入れる。JSON でない本文の 5xx は、ステータスによらず 502 にする
   - code: '503'
     condition: project-index につながらない、または project-index が配信元を読み込み中
     notes: つながらなかった project-index のアドレスと理由（`projectIndex.address`・`projectIndex.reason`）。理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う。コミットの送信後に接続が切れた場合の案内は、制約「書き込みの API の送信後の切断」に従う。配信元を読み込み中の場合の応答は、文書の取得の制約 [配信元を読み込み中の応答](id:IF-155-10#constraints[配信元を読み込み中の応答]) に従う
   - code: '504'
     condition: project-index が書き込みの期限を過ぎた（504）、または待ちの上限で打ち切った
-    notes: 打ち切ったときは、`dryRun` が `false` の場合のみ、コミットされたかが分からないことを `detail` に入れ、メタデータの再読み込みを `nextSteps` に入れる
-error_format: RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）。拡張メンバーは camelCase（`nextSteps`・`errors[]`・`projectIndex`）。変更ごとの理由は `errors[]` に `{key, path, reason, current}`（`path`・`current` は該当するときだけ）
+    notes: 打ち切ったときの `detail` は、制約「書き込みの API の待ち」に従う。書き込みの期限を過ぎたときは、project-index が何も書き込まないため、project-index の `nextSteps` を返却する
+error_format: RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）。拡張メンバーは camelCase（`nextSteps`・`errors[]`・`projectIndex`・`outcomeUnknown`）。変更ごとの理由は `errors[]` に `{key, path, reason, current}`（`path`・`current` は該当するときだけ）
 constraints:
   - item: オリジンの確認
     constraint: 端末の設定の保存と同じく、画面と別のオリジンの要求を 403 で断る
@@ -208,7 +208,7 @@ constraints:
   - item: project-index への送信
     constraint: '`POST /sources/{source}/commits` を `Origin` を付けずに 1 回だけ呼ぶ。`writes`・`deletes`・`message`・`dryRun`・`baseCommit` を送信し、`branch`・`onReferenced` は送信しない（既定のブランチ・`fail`）'
   - item: 書き込みの API の待ち
-    constraint: project-index の書き込みの API の応答を待つ上限で打ち切り、504 を返却する。`detail` に、上限の秒数と、上限を変更する端末の設定のキー `timeouts.project_index.write_sec` を含める。`dryRun` が `false` の場合のみ、コミットされたかが分からないことを `detail` に、メタデータの再読み込みを `nextSteps` に入れる
+    constraint: project-index の書き込みの API の応答を待つ上限で打ち切り、504 を返却する。`detail` に、上限の秒数と、上限を変更する端末の設定のキー `timeouts.project_index.write_sec` を含める。`dryRun` が `false` の場合のみ、コミットされたかが分からないことを `detail` に入れる
     decided_by: NFR-155-1#requirements[project-index の書き込みの API の待ち]
   - item: 認可
     constraint: 制限なし（`127.0.0.1` でだけ待ち受ける）。直コミットの許可は project-index が判定する
@@ -225,9 +225,13 @@ constraints:
   - item: 衝突の結果への変換
     constraint: project-index の応答の `conflict` を、`errors[]` の `writes`・`deletes` の別と添字（`path` が文書の ID のときはその文書を変える変更）を変更の `key` に対応させた `reasons[]` と、`script.stdout` から取り出した `prUrl` にして返却する。`conflict.commit` と `script.stdout` は返却しない
   - item: 書き込みの API の送信後の切断
-    constraint: 書き込みの API の呼び出しで、接続の失敗以外の通信の失敗が発生した場合は、503 を返却する。`dryRun` が `false` の場合のみ、`detail` を `project-index との接続が切れたため、コミットされたかが分かりません。{reason}`、`nextSteps` を `メタデータを再読み込みし、変更が反映されたかを確認してください。` の 1 件にする。接続の失敗・`dryRun` が `true` の場合・送信の前の読み取りの失敗では、project-index につながらない場合の `detail` と `nextSteps` のままにする
+    constraint: 書き込みの API の呼び出しで、接続の失敗以外の通信の失敗が発生した場合は、503 を返却する。`dryRun` が `false` の場合のみ、`detail` を `project-index との接続が切れたため、コミットされたかが分かりません。{reason}` にする。接続の失敗・`dryRun` が `true` の場合・送信の前の読み取りの失敗では、project-index につながらない場合の `detail` と `nextSteps` のままにする
     notes: 接続の失敗は、httpx の `ConnectError`（要求の送信前の失敗）を指す。`WriteError` など、送信されたかを判別できない失敗は、コミットされた可能性がある側として扱う
     decided_by: LIB-155-32#
+  - item: コミットされたかが分からない場合
+    constraint: '補足「コミットされたかの判別」で分からない失敗は、`dryRun` が `false` の場合のみ、problem+json に `outcomeUnknown: true` を加え、`nextSteps` を `メタデータを再読み込みし、変更が反映されたかを確認してください。` の 1 件にする。ほかの失敗と、`dryRun` が `true` の場合は、どちらも加えない'
+    notes: 画面は `outcomeUnknown` で、コミットの失敗と、コミットされたかを確認できない場合の見出しを分ける。端末の設定の保存（IF-155-19）と同じ項目
+    decided_by: API-155-1#endpoints[POST /sources/{source}/commits]
 flows:
   - name: 正常系
     summary: 変更を 1 つのコミットにしてプッシュし、変更ごとの結果とコミットを返却する
@@ -453,7 +457,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - 502 で、`detail` に project-index のステータスと取得に失敗した理由がある
+      - 502 で、`detail` に project-index のステータスと取得に失敗した理由があり、`outcomeUnknown` が無い
       - sample のワークツリーに未コミットの変更と未プッシュのコミットが無い
     test: test_error_when_remote_unreachable
   - name: 異常系（書き込みの API が応答しない・504）
@@ -484,8 +488,8 @@ flows:
 
       <!-- /map -->
     expected:
-      - 1 回目は 504 で、`detail` にコミットされたかが分からないこと・上限の秒数・`timeouts.project_index.write_sec`、`nextSteps` にメタデータの再読み込みがある
-      - 2 回目は 504 で、`detail` に上限の秒数と `timeouts.project_index.write_sec` があり、コミットされたかが分からないことと `nextSteps` が無い
+      - 1 回目は 504 で、`detail` にコミットされたかが分からないこと・上限の秒数・`timeouts.project_index.write_sec`、`nextSteps` にメタデータの再読み込みがあり、`outcomeUnknown` が `true`
+      - 2 回目は 504 で、`detail` に上限の秒数と `timeouts.project_index.write_sec` があり、コミットされたかが分からないこと・`nextSteps`・`outcomeUnknown` が無い
       - どちらも要求から 2 秒以内に応答する
     test: test_error_when_write_timed_out
   - name: 正常系（対応づけたキーのタグ）
@@ -987,8 +991,8 @@ flows:
       <!-- /map -->
     expected:
       - 2 回とも 503 の `application/problem+json` で、`projectIndex.address` が project-index のアドレス、`projectIndex.reason` に例外の型の `ReadError` がある
-      - 1 回目は、`detail` が `project-index との接続が切れたため、コミットされたかが分かりません。通信に失敗しました（ReadError）` で、`nextSteps` が `メタデータを再読み込みし、変更が反映されたかを確認してください。` の 1 件
-      - 2 回目は、`detail` と `nextSteps` に、コミットされたかが分からないこととメタデータの再読み込みが無い
+      - 1 回目は、`detail` が `project-index との接続が切れたため、コミットされたかが分かりません。通信に失敗しました（ReadError）` で、`nextSteps` が `メタデータを再読み込みし、変更が反映されたかを確認してください。` の 1 件、`outcomeUnknown` が `true`
+      - 2 回目は、`detail` と `nextSteps` に、コミットされたかが分からないこととメタデータの再読み込みが無く、`outcomeUnknown` も無い
       - エラーログの project-index につながらない行に、同じ理由がある
     test: test_error_when_write_disconnected
   - name: 異常系（配信元を読み込み中・503）
@@ -1016,8 +1020,66 @@ flows:
       <!-- /map -->
     expected:
       - 503 の `application/problem+json` で、`projectIndex.kind` が `loading`、`projectIndex.reason` がモックの `detail`
-      - '`detail` が `project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。` で、`nextSteps` が空'
+      - '`detail` が `project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。` で、`nextSteps` が空で、`outcomeUnknown` が無い'
     test: test_error_when_source_loading
+  - name: 異常系（コミットされたかが分からない応答・502）
+    summary: 書き込みの API の応答からコミットされたかを判別できなければ、コミットの場合のみ、確認できないことを返却する
+    setup:
+      - name: Mock
+        description: 文書の取得には応答し、書き込みの API は、型に合わない 200・JSON でない 500・`unknown` が `true` の `PushFailedError`（502）を順に返却する project-index のモック
+      - name: 入力
+        description: 'n1 のタグの `update` と `message` を、応答ごとに 1 回ずつ。続けて、同じ 3 つの応答に対して `dryRun: true`'
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as POST /_api/sources/{source}/commits
+        participant PI as project-index（モック）
+
+        C->>E: edits, message
+        E->>PI: POST /sources/sample/commits
+        PI-->>E: 型に合わない 200・JSON でない 500・PushFailedError
+        E-->>C: 502（outcomeUnknown: true）
+        C->>E: edits, dryRun: true
+        E->>PI: POST /sources/sample/commits
+        PI-->>E: 同じ 3 つの応答
+        E-->>C: 502
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`dryRun` が `false` の 3 回は、どれも 502 で、`outcomeUnknown` が `true`、`nextSteps` が `メタデータを再読み込みし、変更が反映されたかを確認してください。` の 1 件'
+      - '`dryRun` が `true` の 3 回は、どれも 502 で、`outcomeUnknown` が無く、`nextSteps` にメタデータの再読み込みが無い'
+    test: test_error_when_outcome_unknown
+  - name: 異常系（書き込みの期限を過ぎた・504）
+    summary: project-index が書き込みの期限で止めたら、何も書き込まれていない失敗として返却する
+    setup:
+      - name: Mock
+        description: 文書の取得には応答し、書き込みの API は 504 の `WriteDeadlineExceededError` を返却する project-index のモック
+      - name: 入力
+        description: n1 のタグの `update` と `message`
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as POST /_api/sources/{source}/commits
+        participant PI as project-index（モック）
+
+        C->>E: edits, message
+        E->>PI: POST /sources/sample/commits
+        PI-->>E: 504 WriteDeadlineExceededError
+        E-->>C: 504（project-index の理由と nextSteps）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 504 で、`detail` にモックの `detail` があり、`nextSteps` がモックの `nextSteps` と同じ
+      - '`outcomeUnknown` が無い'
+    test: test_error_when_write_deadline_exceeded
 refs:
   - to: API-155-1
     type: requires
@@ -1037,3 +1099,17 @@ tags:
   - name: topic:api
   - name: tool:project-index
   - name: topic:エラー
+notes:
+  コミットされたかの判別: |
+    コミットの要求（`dryRun` が `false`）が失敗した場合の、コミットされたかの判別は次のとおり
+
+    | 失敗 | 状態コード | コミットされたか |
+    | --- | --- | --- |
+    | 待ちの上限で打ち切った | 504 | 分からない |
+    | 送信後に接続が切れた | 503 | 分からない |
+    | 応答が書き込みの API の応答の型に合わない | 502 | 分からない |
+    | JSON でない本文の 5xx | 502 | 分からない |
+    | プッシュの結果が不明（`PushFailedError` の `unknown` が `true`） | 502 | 分からない |
+    | 書き込みの期限を過ぎた（`WriteDeadlineExceededError`） | 504 | されていない |
+    | 接続の失敗・配信元を読み込み中 | 503 | されていない |
+    | リモートからの取得・プッシュ・生成の失敗（プッシュの結果が不明な場合を除く） | 502 | されていない |

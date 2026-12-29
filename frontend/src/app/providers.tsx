@@ -5,6 +5,7 @@ import { type ReactNode, useEffect } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 
 import { ErrorFallback } from "@/app/error-fallback";
+import classes from "@/app/notifications.module.css";
 import { ConfirmDialogProvider } from "@/shared/components/confirm-dialog";
 import { preferencesColorSchemeManager } from "@/shared/stores/color-scheme-manager";
 import { cssVariablesResolver, theme } from "@/shared/styles/theme";
@@ -45,7 +46,8 @@ export const AppThemeProvider = ({ forceColorScheme, children }: ThemeProps) => 
     {...(forceColorScheme === undefined ? {} : { forceColorScheme })}
   >
     <MdmarkColorScheme />
-    <Notifications position="bottom-right" />
+    {/* 長い理由も最後まで参照できるよう、1 件ごとの高さの上限（Mantine の既定は 200px）を外す。幅は Mantine の既定の 440px に、領域の左右の余白を加えた値 */}
+    <Notifications position="bottom-right" containerWidth={472} notificationMaxHeight="none" classNames={classes} />
     {children}
   </MantineProvider>
 );

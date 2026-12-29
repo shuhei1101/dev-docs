@@ -1,6 +1,6 @@
 id: MOD-155-47
 title: 画面 / 設定画面 / problem-errors.ts
-lead: 端末の設定の保存の 422 の `errors[]` を、ダイアログの項目のエラーに振り分ける処理を受け持ち、設定画面の problem-errors.ts を修正するときに参照する。
+lead: 端末の設定の保存の失敗を、ダイアログの項目のエラーと失敗の文に変換する処理を受け持ち、設定画面の problem-errors.ts を修正するときに参照する。
 test_files:
   - tests/unit/frontend/src/features/settings/settings/problem-errors.test.ts
 functions:
@@ -37,26 +37,27 @@ functions:
         mock: なし
         expected: '`fields` は `config` の 1 件、`summary` は 2 件'
   - name: saveFailureMessage
-    title: 保存の失敗の通知の文
+    title: 保存の失敗の文
     kind: 関数
     container: features/settings/settings/problem-errors.ts
     usecase: 配信元を設定する
     role: 変換
-    summary: 端末の設定の保存の例外から、保存されなかった場合と、保存されたかが分からない場合の通知の文を作る
+    summary: 端末の設定の保存の例外から、保存されなかった場合と、保存されたかが分からない場合の文を作る
     scope: public
     args:
       - name: error
         type: unknown
         required: true
         passing: positional
-        description: 保存・削除の例外（422 と 409 を除く）
+        description: 保存の例外（400・409・422 を除く）か、削除の例外（409 を除く）
     returns:
       type: string
-      description: 通知の文
+      description: ダイアログの中に出す文
     process: |-
       1. `NoResponseError` の場合と、`problem.outcomeUnknown` が `true` の場合、`端末の設定が保存されたかを確認できませんでした。{理由}再読み込みして確認してください。` を返却する。理由は [失敗の理由](id:MOD-155-61#functions[reasonOf])。`projectIndex.kind`（[project-index から受け取れなかった理由の取り出し](id:MOD-230-1#functions[toProjectIndexUnreachable])）が `loading` の場合は、`project-index が配信元を読み込み中です。しばらく待ってから、` にする
       2. そのほかの 502・503 で `problem.detail` がある場合、`端末の設定を保存できませんでした。{detail}` を返却する
-      3. それ以外は、`端末の設定を保存できませんでした。` を返却する
+      3. `ClientValueError`（削除の 400・422）の場合、`端末の設定を保存できませんでした。` に、違反ごとの `{path}: {reason}` を `、` でつないで続ける（`errors[]` が無ければ `detail`。同じファイルの内部の関数 `violationsOf`）
+      4. それ以外は、`端末の設定を保存できませんでした。` を返却する
     unit_tests:
       - name: test_save_failure_message
         case: 正常
@@ -76,6 +77,12 @@ functions:
         condition: '`outcomeUnknown` が `true` で、`kind` が `loading` の 503'
         mock: なし
         expected: '`端末の設定が保存されたかを確認できませんでした。project-index が配信元を読み込み中です。しばらく待ってから、再読み込みして確認してください。`'
+      - name: test_save_failure_message_when_violations
+        case: 正常
+        summary: 検証の違反の場合
+        condition: 違反を 2 件持つ 422 と、`errors[]` が無く `detail` を持つ 400 の `ClientValueError`
+        mock: なし
+        expected: 'どちらも `端末の設定を保存できませんでした。` で始まり、1 つ目は `{path}: {reason}` が `、` でつながり、2 つ目は `detail` が続く'
 tags:
   - name: topic:設定画面
     main: true
@@ -91,3 +98,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `saveFailureMessage` | 保存できませんでした・`handleAppError` | `use-source-form.ts` と `source-delete-dialog.tsx` の中の文の組み立て | 新規作成して 2 か所から使用する。保存されたかが分からない場合の判定は 1 つの知識のため |
+    | `violationsOf`（違反を 1 つの文字列につなぐ内部の関数） | `errors`・`path`・`reason`・違反 | 同じファイルの `toFieldErrors`（入力欄への振り分け）、`reasonOf`（`detail` のみを返却する） | 新規作成する。削除のダイアログは入力欄を持たず、違反を文に含める必要がある |

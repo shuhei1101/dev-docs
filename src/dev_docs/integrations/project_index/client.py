@@ -58,7 +58,7 @@ PROJECT_INDEX_DEFAULT = "http://127.0.0.1:8786"
 PROJECT_INDEX_TIMEOUT_SEC = 60.0
 READ_TIMEOUT_KEY = "timeouts.project_index.read_sec"
 # 直コミットの書き込みの応答を待つ上限の既定値（秒）と、上限を変更する端末の設定のキー
-PROJECT_INDEX_WRITE_TIMEOUT_SEC = 60.0
+PROJECT_INDEX_WRITE_TIMEOUT_SEC = 90.0
 WRITE_TIMEOUT_KEY = "timeouts.project_index.write_sec"
 SUMMARY_CHARS = 200
 REFUSED_REASON = "接続を拒否されました（Connection refused）"

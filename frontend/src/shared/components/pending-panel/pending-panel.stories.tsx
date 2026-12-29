@@ -1,8 +1,10 @@
+import { notifications } from "@mantine/notifications";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { HttpResponse, http } from "msw";
 import { userEvent, within } from "storybook/test";
 
 import { PendingPanel } from "@/shared/components/pending-panel/pending-panel";
+import { toast } from "@/shared/lib/toast";
 import { type PendingEdit, usePendingEditsStore } from "@/shared/stores/pending-edits-store";
 
 const COMMITS = "*/_api/sources/sample/commits";
@@ -88,19 +90,22 @@ const commitFromPanel = async ({ canvasElement }: { canvasElement: HTMLElement }
   await userEvent.click(within(dialog).getByRole("button", { name: "コミット" }));
 };
 
-/** 直コミットが 503 で失敗した応答 */
-const commitFailed = (detail: string, nextSteps: string[]) => ({
-  msw: {
-    handlers: [
-      http.post(COMMITS, () =>
-        HttpResponse.json(
-          { type: "about:blank", title: "ProjectIndexUnreachableError", status: 503, detail, nextSteps },
-          { status: 503, headers: PROBLEM_HEADERS },
-        ),
-      ),
-    ],
-  },
-});
+type FailedReply = { title: string; status: number; detail: string; nextSteps?: string[]; outcomeUnknown?: true };
+
+/** 差分確認と直コミットが失敗した応答 */
+const commitsFailed = ({ nextSteps = [], ...reply }: FailedReply) =>
+  http.post(COMMITS, () =>
+    HttpResponse.json(
+      { type: "about:blank", nextSteps, ...reply },
+      { status: reply.status, headers: PROBLEM_HEADERS },
+    ),
+  );
+
+/** 差分確認を押す */
+const checkDiff = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  const canvas = within(canvasElement.ownerDocument.body);
+  await userEvent.click(await canvas.findByRole("button", { name: "差分確認" }));
+};
 
 const RELOAD_STEP = "メタデータを再読み込みし、変更が反映されたかを確認してください。";
 
@@ -138,10 +143,7 @@ export const DryRunDiff: Story = {
       ],
     },
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await canvas.findByRole("button", { name: "差分確認" }));
-  },
+  play: checkDiff,
 };
 
 /** 差分確認で本文の変更が検査に合格しない。その変更の行に違反した項目のパスと理由を出す */
@@ -165,10 +167,7 @@ export const BodyEditInvalid: Story = {
       ],
     },
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await canvas.findByRole("button", { name: "差分確認" }));
-  },
+  play: checkDiff,
 };
 
 /** コミットで衝突し、修正を残したブランチ・PR の URL・衝突した理由を出す */
@@ -199,21 +198,128 @@ export const Conflict: Story = {
 /** コミットの送信後に project-index との接続が切れた */
 export const CommitDisconnected: Story = {
   beforeEach: withEdits([summaryEdit]),
-  parameters: commitFailed(
-    "project-index との接続が切れたため、コミットされたかが分かりません。通信に失敗しました（ReadError）",
-    [RELOAD_STEP],
-  ),
+  parameters: {
+    msw: [
+      commitsFailed({
+        title: "ProjectIndexUnreachableError",
+        status: 503,
+        detail:
+          "project-index との接続が切れたため、コミットされたかが分かりません。通信に失敗しました（ReadError）",
+        nextSteps: [RELOAD_STEP],
+        outcomeUnknown: true,
+      }),
+    ],
+  },
   play: commitFromPanel,
 };
+
+const sourceLoading = commitsFailed({
+  title: "ProjectIndexUnreachableError",
+  status: 503,
+  detail: "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。",
+});
 
 /** コミットで、project-index が配信元を読み込み中 */
 export const CommitSourceLoading: Story = {
   beforeEach: withEdits([summaryEdit]),
-  parameters: commitFailed(
-    "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。",
-    [],
-  ),
+  parameters: { msw: [sourceLoading] },
   play: commitFromPanel,
+};
+
+/** 差分確認で、project-index が配信元を読み込み中 */
+export const DryRunSourceLoading: Story = {
+  beforeEach: withEdits([summaryEdit]),
+  parameters: { msw: [sourceLoading] },
+  play: checkDiff,
+};
+
+/** コミットの失敗。リモートの失敗の理由が長く、切れ目の無いパスと URL を含む */
+export const CommitFailedLongDetail: Story = {
+  beforeEach: withEdits([summaryEdit]),
+  parameters: {
+    msw: [
+      commitsFailed({
+        title: "EditsRejectedError",
+        status: 502,
+        detail: `project-index が 502 を返却しました。git fetch に失敗しました: fatal: unable to access 'https://github.com/${"very-long-organization-name/".repeat(3)}repository.git/': Could not resolve host: github.com（/home/user/repo/${"nested-folder/".repeat(8)}project-index.yaml）`,
+      }),
+    ],
+  },
+  play: commitFromPanel,
+};
+
+const baseCommitUnusable = commitsFailed({
+  title: "BaseCommitUnusableError",
+  status: 409,
+  detail: "編集を始めたときのコミットがありません（not_ancestor）",
+});
+
+/** 編集を始めたときのコミットを使えない。「最新の内容で続ける」を出す */
+export const BaseCommitUnusable: Story = {
+  beforeEach: withEdits([summaryEdit]),
+  parameters: { msw: [baseCommitUnusable] },
+  play: commitFromPanel,
+};
+
+/** 「最新の内容で続ける」の再取得の失敗 */
+export const RestartFailed: Story = {
+  beforeEach: withEdits([tagEdit]),
+  parameters: {
+    msw: [
+      baseCommitUnusable,
+      http.get("*/_api/sources/sample/metadata", () =>
+        HttpResponse.json(
+          {
+            type: "about:blank",
+            title: "ProjectIndexUnreachableError",
+            status: 503,
+            detail:
+              "project-index（http://127.0.0.1:8786）に接続できませんでした。接続を拒否されました（Connection refused）",
+            nextSteps: [],
+          },
+          { status: 503, headers: PROBLEM_HEADERS },
+        ),
+      ),
+    ],
+  },
+  play: async (context) => {
+    await commitFromPanel(context);
+    const canvas = within(context.canvasElement.ownerDocument.body);
+    await userEvent.click(await canvas.findByRole("button", { name: "最新の内容で続ける" }));
+    await canvas.findByText("最新の内容を取得できませんでした");
+  },
+};
+
+/** パネルを開いたまま、エラーの通知が残る。狭い幅ではパネルの上に出し、ボタンを隠さない */
+export const ErrorToastOverPanel: Story = {
+  beforeEach: () => {
+    notifications.clean();
+    withEdits([tagEdit, summaryEdit])();
+  },
+  play: async ({ canvasElement }) => {
+    await within(canvasElement.ownerDocument.body).findByRole("button", { name: "差分確認" });
+    toast.error("列の表示を保存できませんでした。");
+  },
+};
+
+/** 変更の件数が多く、末尾までスクロールしたボタンの行に、残ったエラーの通知が重ならない */
+export const ErrorToastManyEdits: Story = {
+  beforeEach: () => {
+    notifications.clean();
+    withEdits(
+      Array.from({ length: 15 }, (_, index) => ({
+        ...tagEdit,
+        key: `tags:n${String(index + 1)}:update`,
+        docId: `n${String(index + 1)}`,
+        label: `タグ: n${String(index + 1)}`,
+      })),
+    )();
+  },
+  play: async ({ canvasElement }) => {
+    const commit = await within(canvasElement.ownerDocument.body).findByRole("button", { name: "コミット" });
+    commit.scrollIntoView({ block: "end" });
+    toast.error("列の表示を保存できませんでした。");
+  },
 };
 
 /** 編集中の変更が 0 件 */

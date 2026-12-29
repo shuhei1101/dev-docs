@@ -19,6 +19,7 @@ import {
 } from "./support/fixtures";
 import type { SeedComment } from "./support/fixtures";
 import type { AliasItem, DocumentEdit } from "@/shared/api/generated/model";
+import { axeViolations, openStory } from "./support/storybook";
 import { SETTINGS_WIDTHS, expectSettingsHiddenWhenClosed } from "./support/table-settings";
 import { expect, test } from "./support/test";
 
@@ -2775,18 +2776,212 @@ test.describe("コメントが無いことの表示", () => {
 });
 
 test.describe("通知", () => {
-  // 画面の右下に通知を出す（正常系）
-  test("toast_position", async ({ page }) => {
+  const COPIED = "選択 2 件をクリップボードにコピーしました。";
+  const COPY_FAILED = "クリップボードにコピーできませんでした。";
+  const REFS_FAILED = "リビジョンの一覧を取得できませんでした。";
+
+  /** エラーの通知 1 件。画面の中の警告と分けるため、通知の文で絞る */
+  const toastOf = (page: Page, text: string) => page.getByRole("alert").filter({ hasText: text });
+
+  /** 通知の閉じるボタン */
+  const closeButton = (toast: Locator) => toast.getByRole("button", { name: "閉じる", exact: true });
+
+  /** クリップボードへの書き込みを、拒否するか、受け付ける */
+  const setClipboard = (page: Page, denied: boolean) =>
+    page.evaluate((deny) => {
+      Object.defineProperty(navigator.clipboard, "writeText", {
+        configurable: true,
+        value: () => (deny ? Promise.reject(new Error("denied")) : Promise.resolve()),
+      });
+    }, denied);
+
+  /** コメント 2 件のパネルを開く */
+  const openComments = async (page: Page, overrides: Overrides = {}) => {
     await seed(page, TWO_COMMENTS);
-    await openDoc(page);
+    await openDoc(page, "/sample/docs/doc-1", {
+      document: ({ path }) => ({ body: documentResponse({ path, tabs: TABS_WITH_DOCS }) }),
+      ...overrides,
+    });
     await page.getByRole("button", { name: /^コメント \d+ 件$/ }).click();
-    await copyButton(page).click();
-    const toast = page.getByText("選択 2 件をクリップボードにコピーしました。");
+    await expect(copyButton(page)).toBeEnabled();
+  };
+
+  // 画面に重なるパネルが無いとき、画面の右下に通知を出す（正常系）
+  test("toast_position", async ({ page }) => {
+    // 準備・実行
+    await openDoc(page, "/sample/docs/doc-1", { refs: () => problem(500, { detail: REFS_FAILED }) });
+    const toast = toastOf(page, REFS_FAILED);
     await expect(toast).toBeVisible();
-    const box = await boxOf(toast);
+    // 検証（通知の開くアニメーションが終わるまで待つ）
     const size = viewportOf(page);
-    expect(box.x).toBeGreaterThan(size.width / 2);
-    expect(box.y).toBeGreaterThan(size.height / 2);
+    await expect(async () => {
+      const box = await boxOf(toast);
+      expect(box.x + box.width).toBeGreaterThan(size.width - 40);
+      expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+      expect(box.y + box.height).toBeGreaterThan(size.height - 40);
+      expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+    }).toPass();
+  });
+
+  // 幅 48rem 以上でコメントのパネルを開いている間は、パネルの左に通知を出し、パネルの操作を隠さない（正常系）
+  test("toast_beside_panel_wide", async ({ page }) => {
+    // 準備
+    await openComments(page);
+    // 実行
+    await copyButton(page).click();
+    // 検証（通知とパネルの開くアニメーションが終わるまで待つ）
+    const toast = page.getByText(COPIED);
+    await expect(toast).toBeVisible();
+    await expect(async () => {
+      const box = await boxOf(toast);
+      expect(box.x + box.width).toBeLessThanOrEqual((await boxOf(panel(page))).x + 1);
+    }).toPass();
+    await copyButton(page).click({ trial: true });
+  });
+
+  // 幅 48rem 未満でコメントのパネルを開いている間は、パネルの上に通知を出し、パネルの操作を隠さない（正常系）
+  test("toast_above_panel_narrow", async ({ page }) => {
+    // 準備・実行（ストーリーの play が、パネルを開いたまま上限の件数のエラーを出す）
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openStory(page, "docs-docviewscreen--comment-panel-narrow-many-toasts");
+    // 検証（通知とパネルの開くアニメーションが終わるまで待つ）
+    const latest = toastOf(page, "配信元 sample-5 の一覧を取得できませんでした。");
+    await expect(latest).toBeVisible();
+    await expect(async () => {
+      const box = await boxOf(latest);
+      expect(box.y + box.height).toBeLessThanOrEqual((await boxOf(panel(page))).y + 1);
+    }).toPass();
+    await copyButton(page).click({ trial: true });
+  });
+
+  // 領域に収まらない通知は、初めに最新の通知を出し、スクロールで最も古い通知も閉じられる（正常系）
+  test("toast_overflow_scroll", async ({ page }) => {
+    // 準備（ストーリーの play が、パネルを開いたまま上限の件数のエラーを出す）
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openStory(page, "docs-docviewscreen--comment-panel-narrow-many-toasts");
+    const oldest = toastOf(page, "配信元 sample-1 の一覧を取得できませんでした。");
+    const latest = toastOf(page, "配信元 sample-5 の一覧を取得できませんでした。");
+    await expect(latest).toBeInViewport({ ratio: 1 });
+    await expect(oldest).not.toBeInViewport({ ratio: 1 });
+    // 実行
+    await closeButton(oldest).click();
+    // 検証
+    await expect(oldest).toHaveCount(0);
+    await expect(latest).toHaveCount(1);
+  });
+
+  // 成功は 4 秒で閉じ、エラーは再試行に成功した後も閉じるまで残す（正常系）
+  test("toast_auto_close", async ({ page }) => {
+    // 準備
+    await page.clock.install();
+    await openComments(page);
+    await setClipboard(page, true);
+    await copyButton(page).click();
+    await expect(toastOf(page, COPY_FAILED)).toBeVisible();
+    await setClipboard(page, false);
+    await copyButton(page).click();
+    await expect(page.getByText(COPIED)).toBeVisible();
+    // 実行
+    await page.clock.fastForward(5_000);
+    // 検証
+    await expect(page.getByText(COPIED)).toHaveCount(0);
+    await page.clock.fastForward(60_000);
+    await settle(page);
+    await expect(toastOf(page, COPY_FAILED)).toBeVisible();
+  });
+
+  // 別の文書へ移った後もエラーを残し、閉じるボタンで閉じる（正常系）
+  test("toast_error_kept_on_navigation", async ({ page }) => {
+    // 準備
+    await openComments(page);
+    await setClipboard(page, true);
+    await copyButton(page).click();
+    const toast = toastOf(page, COPY_FAILED);
+    await expect(toast).toBeVisible();
+    // 実行（画面の移動）
+    await page.getByRole("navigation", { name: "文書の一覧" }).getByRole("link", { name: "文書 2" }).click();
+    // 検証（画面の移動）
+    await expect(page).toHaveURL(/\/sample\/docs\/doc-2/);
+    await expect(toast).toBeVisible();
+    // 実行（閉じる）
+    await closeButton(toast).click();
+    // 検証（閉じる）
+    await expect(toast).toHaveCount(0);
+  });
+
+  // 同じ文のエラーは新しい 1 件に置き換え、異なる文のエラーは並べる（正常系）
+  test("toast_same_error_replaced", async ({ page }) => {
+    // 準備
+    await openComments(page, { refs: () => problem(500, { detail: REFS_FAILED }) });
+    await setClipboard(page, true);
+    await copyButton(page).click();
+    await expect(toastOf(page, COPY_FAILED)).toHaveCount(1);
+    const first = await toastOf(page, COPY_FAILED).elementHandle();
+    // 実行
+    await copyButton(page).click();
+    // 検証（前の通知が閉じ、新しい通知のみが残る）
+    await expect.poll(() => first.evaluate((element) => element.isConnected)).toBe(false);
+    await expect(toastOf(page, COPY_FAILED)).toHaveCount(1);
+    await expect(toastOf(page, REFS_FAILED)).toHaveCount(1);
+  });
+
+  // 同時に 5 件まで出し、超えた分は、表示中の通知を閉じた後に出す（境界値）
+  test("toast_limit", async ({ page }) => {
+    // 準備（ストーリーの play が、文の異なるエラーを 7 件出す）
+    await openStory(page, "shared-toast--over-limit");
+    const waiting = toastOf(page, "配信元 sample-6 の一覧を取得できませんでした。");
+    await expect(page.getByRole("alert")).toHaveCount(5);
+    await expect(waiting).toHaveCount(0);
+    // 実行
+    await closeButton(toastOf(page, "配信元 sample-1 の一覧を取得できませんでした。")).click();
+    // 検証
+    await expect(waiting).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(5);
+  });
+
+  // エラーが 5 件残っていても、コメントの削除の案内を一番下に出し、`元に戻す` を押せる（正常系）
+  test("toast_info_over_errors", async ({ page }) => {
+    // 準備（ストーリーの play が、エラーを 5 件出してからコメントを 1 件削除する）
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openStory(page, "docs-docviewscreen--comment-panel-narrow-undo-over-errors");
+    const info = page.getByText("コメントを削除しました。");
+    await expect(info).toBeInViewport({ ratio: 1 });
+    const error = toastOf(page, "の一覧を取得できませんでした。").last();
+    const remaining = panel(page).getByRole("listitem");
+    await expect(remaining).toHaveCount(2);
+    // 実行・検証（案内が閉じる前に、位置を確認してから押す）
+    expect((await boxOf(info)).y).toBeGreaterThan((await boxOf(error)).y);
+    await page.getByRole("button", { name: "元に戻す", exact: true }).click();
+    await expect(remaining).toHaveCount(3);
+  });
+
+  // 全ての通知の閉じるボタンに `閉じる` の名前を付け、axe の違反を出さない（正常系）
+  test("toast_close_button_name", async ({ page }) => {
+    // 準備・実行（ストーリーの play が、文の異なるエラーを 3 件出す）
+    await openStory(page, "shared-toast--different-errors");
+    // 検証
+    await expect(page.getByRole("alert")).toHaveCount(3);
+    await expect(closeButton(page.getByRole("alert"))).toHaveCount(3);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
+  // 通知の周りの余白の下にある要素を操作できる（正常系）
+  test("toast_margin_click_through", async ({ page }) => {
+    // 準備・実行
+    await openDoc(page, "/sample/docs/doc-1", { refs: () => problem(500, { detail: REFS_FAILED }) });
+    const toast = toastOf(page, REFS_FAILED);
+    await expect(toast).toBeVisible();
+    // 検証（通知の右の余白で一番手前にある要素が、通知の領域の外にある。アニメーションが終わるまで待つ）
+    await expect(async () => {
+      const box = await boxOf(toast);
+      const point = { x: box.x + box.width + 6, y: box.y + box.height / 2 };
+      expect(point.x).toBeLessThan(viewportOf(page).width);
+      const inRegion = await page.evaluate(
+        ({ x, y }) => document.querySelector('.mantine-Notifications-root[data-position="bottom-right"]')?.contains(document.elementFromPoint(x, y)),
+        point,
+      );
+      expect(inRegion).toBe(false);
+    }).toPass();
   });
 });
 

@@ -1,6 +1,6 @@
 import type { SourceFormValues } from "@/features/settings/settings/form";
 import { toProjectIndexUnreachable } from "@/shared/components/project-index-unreachable";
-import { AppError, NoResponseError, reasonOf } from "@/shared/core/app-error";
+import { AppError, ClientValueError, NoResponseError, reasonOf } from "@/shared/core/app-error";
 
 type Violation = { path: string; reason: string };
 
@@ -25,7 +25,7 @@ export const fieldOf = (
   return FIELDS.find(([pattern]) => pattern.test(rest))?.[1];
 };
 
-/** 保存の 422 の `errors[]` のうち、編集・追加した行のものを項目へ、全てをまとめへ振り分ける */
+/** 保存の 400・422 の `errors[]` のうち、編集・追加した行のものを項目へ、全てをまとめへ振り分ける */
 export const toFieldErrors = (
   errors: Violation[],
   index: number,
@@ -40,7 +40,13 @@ export const toFieldErrors = (
 
 const SAVE_FAILED = "端末の設定を保存できませんでした。";
 
-/** 端末の設定の保存の例外から、保存されなかった場合と、保存されたかが分からない場合の通知の文を作る */
+/** 検証の違反の、違反したキーと理由（無ければ応答の説明） */
+const violationsOf = ({ problem }: ClientValueError): string => {
+  const violations = (problem?.errors ?? []).map((item) => `${item.path}: ${item.reason}`);
+  return violations.length > 0 ? violations.join("、") : (problem?.detail ?? "");
+};
+
+/** 端末の設定の保存の例外から、保存されなかった場合と、保存されたかが分からない場合の文を作る */
 export const saveFailureMessage = (error: unknown): string => {
   const outcomeUnknown =
     error instanceof AppError && error.problem?.outcomeUnknown === true;
@@ -57,5 +63,6 @@ export const saveFailureMessage = (error: unknown): string => {
   if (error instanceof AppError && (error.status === 502 || error.status === 503)) {
     return `${SAVE_FAILED}${error.problem?.detail ?? ""}`;
   }
+  if (error instanceof ClientValueError) return `${SAVE_FAILED}${violationsOf(error)}`;
   return SAVE_FAILED;
 };

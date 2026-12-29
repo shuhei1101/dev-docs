@@ -13,7 +13,7 @@ const ScreenTimeoutsSchema = z.object({
 export type ScreenTimeouts = z.infer<typeof ScreenTimeoutsSchema>;
 
 /** meta が無いとき（Vite の開発サーバーなど）に使用する秒数（端末の設定の既定値と同じ値） */
-export const DEFAULT_SCREEN_TIMEOUTS: ScreenTimeouts = { apiSec: 120, mdmarkSec: 15 };
+export const DEFAULT_SCREEN_TIMEOUTS: ScreenTimeouts = { apiSec: 150, mdmarkSec: 15 };
 
 /** 画面の制限時間を meta から読み込む。meta の値の誤りは画面の配信の不具合のため、例外のままにする */
 export const readScreenTimeouts = (doc: Document = document): ScreenTimeouts => {

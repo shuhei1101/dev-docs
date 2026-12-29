@@ -136,7 +136,8 @@ test("test_use_source_form_when_no_response", async () => {
 
   // 検証
   await waitFor(() => {
-    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/^端末の設定が保存されたかを確認できませんでした。/));
+    expect(result.current.failure).toMatch(/^端末の設定が保存されたかを確認できませんでした。/);
   });
+  expect(toast.error).not.toHaveBeenCalled();
   expect(onSaved).not.toHaveBeenCalled();
 });

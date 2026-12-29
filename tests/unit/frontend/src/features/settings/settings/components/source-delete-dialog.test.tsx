@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { expect, test, vi } from "vitest";
@@ -53,9 +53,10 @@ test("test_source_delete_dialog_when_failed", async () => {
 
   await userEvent.click(screen.getByRole("button", { name: "削除" }));
 
-  await waitFor(() =>
-    expect(toast.error).toHaveBeenCalledWith("端末の設定を保存できませんでした。"),
+  expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent(
+    /^端末の設定を保存できませんでした。$/,
   );
+  expect(toast.error).not.toHaveBeenCalled();
   expect(onOpenChange).not.toHaveBeenCalledWith(false);
   expect(screen.getByRole("dialog")).toBeInTheDocument();
 });
@@ -139,7 +140,6 @@ test("test_source_delete_dialog_when_closed", async () => {
 // 応答が無い（異常系）
 test("test_source_delete_dialog_when_no_response", async () => {
   // 準備
-  vi.mocked(toast.error).mockClear();
   server.use(http.put("/_api/settings/sources", () => HttpResponse.error()));
   const onOpenChange = renderDialog();
 
@@ -147,9 +147,10 @@ test("test_source_delete_dialog_when_no_response", async () => {
   await userEvent.click(screen.getByRole("button", { name: "削除" }));
 
   // 検証
-  await waitFor(() => {
-    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/^端末の設定が保存されたかを確認できませんでした。/));
-  });
+  expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent(
+    /^端末の設定が保存されたかを確認できませんでした。/,
+  );
+  expect(toast.error).not.toHaveBeenCalled();
   expect(onOpenChange).not.toHaveBeenCalledWith(false);
   expect(screen.getByRole("dialog")).toBeInTheDocument();
 });

@@ -10,7 +10,7 @@ import {
   sourceKey,
 } from "@/features/settings/settings/form";
 import type { SettingsSourceRow } from "@/shared/api/generated/model";
-import { AppError, VersionConflictError, reasonOf } from "@/shared/core/app-error";
+import { VersionConflictError } from "@/shared/core/app-error";
 import { handleAppError } from "@/shared/core/handle-app-error";
 
 type Props = {
@@ -72,12 +72,8 @@ export const SourceDeleteDialog = ({
         await queryClient.invalidateQueries({ refetchType: "all" });
         return;
       }
-      setFailure(
-        error instanceof AppError
-          ? reasonOf(error)
-          : "端末の設定を保存できませんでした。",
-      );
-      handleAppError(error, { message: saveFailureMessage(error) });
+      setFailure(saveFailureMessage(error));
+      handleAppError(error, { notify: false });
     }
   };
 
@@ -105,7 +101,11 @@ export const SourceDeleteDialog = ({
             この画面を開いた後に、他のプロセスが端末の設定を変更しました。一覧を最新の内容にしました。内容を確認し、もう一度削除してください。
           </Alert>
         )}
-        {failure !== null && <Alert color="red">{failure}</Alert>}
+        {failure !== null && (
+          <Alert color="red" role="alert">
+            {failure}
+          </Alert>
+        )}
         <Group justify="flex-end" gap="xs">
           {/* 取り消せない操作なので、開いたときはキャンセルへフォーカスを置く */}
           <Button data-autofocus onClick={() => onOpenChange(false)}>

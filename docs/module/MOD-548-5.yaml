@@ -8,8 +8,8 @@ constants:
     title: 待ち受けを待つ上限の既定値
     container: scripts/dev-docs-server-wait.sh
     usecase: 再起動
-    summary: 環境変数も引数も無い場合の上限の秒数。既定の停止の待ち 120 秒に、起動の時間 30 秒と余裕 60 秒を加えた値（CFG-155-2 の「入れ子の待ち」）
-    value: '210'
+    summary: 環境変数も引数も無い場合の上限の秒数。既定の停止の待ち 150 秒に、起動の時間 30 秒と余裕 60 秒を加えた値（CFG-155-2 の「入れ子の待ち」）
+    value: '240'
   - name: LISTENING_LIMIT_MIN
     title: 待ち受けを待つ上限の最小
     container: scripts/dev-docs-server-wait.sh
@@ -35,7 +35,7 @@ functions:
     side_effects: 標準出力・標準エラーに出力する
     args_example: |-
       ```bash
-      sh scripts/dev-docs-server-wait.sh listening 1798440000 210
+      sh scripts/dev-docs-server-wait.sh listening 1798440000 240
       ```
     returns:
       type: int
@@ -58,7 +58,7 @@ functions:
         summary: 上限を超える
         condition: 待ち受けが無い。環境変数も引数も無い場合・引数が `210.5` の場合・引数が `300` で環境変数が `20` の場合
         mock: '`ss`（何も出さない）・`sleep`（待たない）・`date`（呼ぶたびに 100 秒進む）'
-        expected: 1 で終わり、標準出力にそれぞれ 210 秒・211 秒・20 秒と、`DEV_DOCS_LISTENING_TIMEOUT_SEC` がある
+        expected: 1 で終わり、標準出力にそれぞれ 240 秒・211 秒・20 秒と、`DEV_DOCS_LISTENING_TIMEOUT_SEC` がある
       - name: test_listening_when_limit_invalid
         case: 異常
         summary: 上限が範囲の外

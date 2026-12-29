@@ -60,7 +60,8 @@ test.describe("BodyEditInvalid", () => {
     // 準備・実行（ストーリーの play が差分確認を押す）
     await openStory(page, "layout-pendingpanel--body-edit-invalid");
     // 検証
-    await expect(panel(page).getByRole("alert")).toContainText("変更ごとの理由を確認してください");
+    await expect(panel(page).getByRole("alert")).toContainText("差分を確認できませんでした");
+    await expect(panel(page).getByRole("alert")).toContainText("変更ごとの理由を確認してください。");
     const item = panel(page).getByRole("listitem").filter({ hasText: "概要（notes/n1.yaml）" });
     await expect(item).toContainText("summary: 1 文字以上の文字列にしてください");
     await expect(panel(page).getByRole("button", { name: "再試行" })).toBeVisible();
@@ -98,6 +99,7 @@ test.describe("CommitDisconnected", () => {
       // 実行（ストーリーの play がコミットの確認を経てコミットする）
       await openStory(page, "layout-pendingpanel--commit-disconnected");
       const alert = panel(page).getByRole("alert");
+      await expect(alert).toContainText("コミットされたかを確認できませんでした");
       await expect(alert).toContainText(
         "project-index との接続が切れたため、コミットされたかが分かりません。通信に失敗しました（ReadError）",
       );
@@ -118,10 +120,115 @@ test.describe("CommitSourceLoading", () => {
     await openStory(page, "layout-pendingpanel--commit-source-loading");
     // 検証
     const alert = panel(page).getByRole("alert");
+    await expect(alert).toContainText("コミットできませんでした");
     await expect(alert).toContainText("project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。");
     await expect(alert).not.toContainText("コミットされたかが分かりません");
     await expect(panel(page).getByRole("button", { name: "再試行" })).toBeVisible();
   });
+});
+
+test.describe("DryRunSourceLoading", () => {
+  // 差分確認で project-index が配信元を読み込み中だと、差分を確認できなかったことと、時間を空けた再実行を出す（異常系）
+  test("dry_run_source_loading", async ({ page }) => {
+    // 準備・実行（ストーリーの play が差分確認を押す）
+    await openStory(page, "layout-pendingpanel--dry-run-source-loading");
+    // 検証
+    const alert = panel(page).getByRole("alert");
+    await expect(alert).toContainText("差分を確認できませんでした");
+    await expect(alert).toContainText("project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。");
+    await expect(alert).toContainText("編集中の変更はそのままです。");
+  });
+});
+
+test.describe("CommitFailedLongDetail", () => {
+  for (const { name, viewport } of [
+    { name: "wide", viewport: { width: 1280, height: 800 } },
+    { name: "narrow", viewport: { width: 390, height: 844 } },
+  ]) {
+    // 切れ目の無い長いパスと URL を含む理由を折り返し、パネルの幅を超えない（異常系）
+    test(`commit_failed_long_detail_${name}`, async ({ page }) => {
+      // 準備
+      await page.setViewportSize(viewport);
+      // 実行（ストーリーの play がコミットの確認を経てコミットする）
+      await openStory(page, "layout-pendingpanel--commit-failed-long-detail");
+      // 検証
+      const alert = panel(page).getByRole("alert");
+      await expect(alert).toContainText("コミットできませんでした");
+      await expect(alert).toContainText("Could not resolve host: github.com");
+      expect(await alert.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+      const panelBox = await boxOf(panel(page));
+      const alertBox = await boxOf(alert);
+      expect(alertBox.x + alertBox.width).toBeLessThanOrEqual(panelBox.x + panelBox.width + 1);
+      expect(await noHorizontalScroll(page)).toBe(true);
+    });
+  }
+});
+
+test.describe("BaseCommitUnusable", () => {
+  // 編集を始めたときのコミットを使用できない 409 で、コミットできなかったことと「最新の内容で続ける」を出す（異常系）
+  test("base_commit_unusable", async ({ page }) => {
+    // 準備・実行（ストーリーの play がコミットの確認を経てコミットする）
+    await openStory(page, "layout-pendingpanel--base-commit-unusable");
+    // 検証
+    const alert = panel(page).getByRole("alert");
+    await expect(alert).toContainText("コミットできませんでした");
+    await expect(alert).toContainText("編集を始めたときのコミットがありません（not_ancestor）");
+    await expect(alert).toContainText("「最新の内容で続ける」を押すと、最新の内容を再取得し、変更を残したまま送信できます。");
+    await expect(panel(page).getByRole("button", { name: "最新の内容で続ける" })).toBeEnabled();
+  });
+});
+
+test.describe("RestartFailed", () => {
+  // 「最新の内容で続ける」の再取得が失敗すると、最新の内容を取得できなかったことと理由を出す（異常系）
+  test("restart_failed", async ({ page }) => {
+    // 準備・実行（ストーリーの play がコミットし、「最新の内容で続ける」を押す）
+    await openStory(page, "layout-pendingpanel--restart-failed");
+    // 検証
+    const alert = panel(page).getByRole("alert");
+    await expect(alert).toContainText("最新の内容を取得できませんでした");
+    await expect(alert).toContainText("接続を拒否されました（Connection refused）");
+    await expect(alert).toContainText("編集中の変更はそのままです。");
+  });
+});
+
+test.describe("ErrorToastOverPanel・ErrorToastManyEdits", () => {
+  /** 残ったエラーの通知。パネルの中の警告と分けるため、通知の文で絞る */
+  const errorToast = (page: Page) => page.getByRole("alert").filter({ hasText: "列の表示を保存できませんでした。" });
+
+  for (const { state, story } of [
+    { state: "error_toast_over_panel", story: "layout-pendingpanel--error-toast-over-panel" },
+    { state: "error_toast_many_edits", story: "layout-pendingpanel--error-toast-many-edits" },
+  ]) {
+    // 広い幅では、残ったエラーの通知をパネルの左に出し、差分確認・コミットのボタンを隠さない（正常系）
+    test(`${state}_wide`, async ({ page }) => {
+      // 準備・実行（ストーリーの play がエラーの通知を出す）
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await openStory(page, story);
+      await expect(errorToast(page)).toBeVisible();
+      // 検証（通知とパネルの開くアニメーションが終わるまで待つ）
+      await expect(async () => {
+        const toastBox = await boxOf(errorToast(page));
+        expect(toastBox.x + toastBox.width).toBeLessThanOrEqual((await boxOf(panel(page))).x + 1);
+      }).toPass();
+      await panel(page).getByRole("button", { name: "差分確認" }).click({ trial: true });
+      await panel(page).getByRole("button", { name: "コミット", exact: true }).click({ trial: true });
+    });
+
+    // 狭い幅では、残ったエラーの通知をパネルの上に出し、差分確認・コミットのボタンを隠さない（正常系）
+    test(`${state}_narrow`, async ({ page }) => {
+      // 準備・実行（ストーリーの play がエラーの通知を出す）
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openStory(page, story);
+      await expect(errorToast(page)).toBeVisible();
+      // 検証（通知とパネルの開くアニメーションが終わるまで待つ）
+      await expect(async () => {
+        const toastBox = await boxOf(errorToast(page));
+        expect(toastBox.y + toastBox.height).toBeLessThanOrEqual((await boxOf(panel(page))).y + 1);
+      }).toPass();
+      await panel(page).getByRole("button", { name: "差分確認" }).click({ trial: true });
+      await panel(page).getByRole("button", { name: "コミット", exact: true }).click({ trial: true });
+    });
+  }
 });
 
 test.describe("Empty", () => {

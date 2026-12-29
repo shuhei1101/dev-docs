@@ -37,6 +37,8 @@ N1_PATH = ("GET", "/sources/sample/docs/notes/n1.yaml")
 GLOSSARY_PATH = ("GET", "/sources/sample/docs/glossary.yaml")
 BASE_COMMIT = "0a1b2c3"
 N1_VERSIONS = {"id": "i1", "name": "m1", "tags": "t1"}
+# コミットされたかが分からない失敗の案内
+RELOAD_STEPS = ["メタデータを再読み込みし、変更が反映されたかを確認してください。"]
 CONFIG_ROWS = [
     {"id": "terms", "paths": ["glossary.yaml"], "records": "terms", "alias_type": "term"},
     {"id": "note", "paths": ["notes/*.yaml"], "alias_type": "doc"},
@@ -350,8 +352,8 @@ def test_commit_edits_when_forbidden_other_problem(
 @pytest.mark.parametrize(
     ("dry_run", "unknown", "next_steps"),
     [
-        pytest.param(False, True, 1, id="commit"),
-        pytest.param(True, False, 0, id="dry_run"),
+        pytest.param(False, True, RELOAD_STEPS, id="commit"),
+        pytest.param(True, False, [], id="dry_run"),
     ],
 )
 def test_commit_edits_when_timed_out(
@@ -361,13 +363,13 @@ def test_commit_edits_when_timed_out(
     *,
     dry_run: bool,
     unknown: bool,
-    next_steps: int,
+    next_steps: list[str],
 ) -> None:
     """待ちの上限（異常系）。"""
 
     # 準備
     async def timed_out(*_: object, **__: object) -> NoReturn:
-        raise ProjectIndexTimeoutError(address="http://127.0.0.1:8786", limit_sec=60)
+        raise ProjectIndexTimeoutError(address="http://127.0.0.1:8786", limit_sec=90)
 
     fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
     fake_index.responses[N1_PATH] = (200, value_json("notes/n1.yaml", item_versions=N1_VERSIONS))
@@ -379,10 +381,11 @@ def test_commit_edits_when_timed_out(
         asyncio.run(commit_edits(client, "sample", request, convert=ConvertService()))
     # 検証
     assert caught.value.status_code == 504
-    assert "60 秒" in caught.value.message
+    assert "90 秒" in caught.value.message
     assert "timeouts.project_index.write_sec" in caught.value.message
     assert ("コミットされたか" in caught.value.message) is unknown
-    assert len(caught.value.next_steps) == next_steps
+    assert caught.value.outcome_unknown is unknown
+    assert caught.value.next_steps == next_steps
 
 
 def test_commit_edits_when_disconnected(
@@ -417,7 +420,7 @@ def test_commit_edits_when_disconnected(
     ]
     assert caught.value.address == "http://127.0.0.1:8786"
     assert caught.value.reason == "通信に失敗しました（ReadError）"
-    assert caught.value.outcome_unknown is False
+    assert caught.value.outcome_unknown is True
 
 
 @pytest.mark.parametrize(
@@ -1153,10 +1156,21 @@ def test_commit_edits_when_replaced(
     assert detail.url.params.get("ref") == BASE_COMMIT
 
 
+@pytest.mark.parametrize(
+    ("dry_run", "unknown", "next_steps"),
+    [
+        pytest.param(False, True, RELOAD_STEPS, id="commit"),
+        pytest.param(True, False, [], id="dry_run"),
+    ],
+)
 def test_commit_edits_when_response_invalid(
     fake_index: FakeIndex,
     make_client: Callable[..., ProjectIndexClient],
     monkeypatch: pytest.MonkeyPatch,
+    *,
+    dry_run: bool,
+    unknown: bool,
+    next_steps: list[str],
 ) -> None:
     """型に合わない応答（異常系）。"""
 
@@ -1170,12 +1184,15 @@ def test_commit_edits_when_response_invalid(
     fake_index.responses[N1_PATH] = (200, value_json("notes/n1.yaml", item_versions=N1_VERSIONS))
     client = make_client()
     monkeypatch.setattr(client, "commit_documents", invalid)
+    request = _request(dry_run=dry_run)
     # 実行
     with pytest.raises(EditsRejectedError) as caught:
-        asyncio.run(commit_edits(client, "sample", _request(), convert=ConvertService()))
+        asyncio.run(commit_edits(client, "sample", request, convert=ConvertService()))
     # 検証
     assert caught.value.status_code == 502
     assert "200" in caught.value.message
+    assert caught.value.outcome_unknown is unknown
+    assert caught.value.next_steps == next_steps
 
 
 def test_commit_edits_when_null_values(
@@ -1229,28 +1246,44 @@ def test_commit_edits_when_null_problem_lists(
     assert caught.value.next_steps == []
 
 
+@pytest.mark.parametrize("status", [502, 500, 504])
+@pytest.mark.parametrize(
+    ("dry_run", "unknown", "next_steps"),
+    [
+        pytest.param(False, True, RELOAD_STEPS, id="commit"),
+        pytest.param(True, False, [], id="dry_run"),
+    ],
+)
 def test_commit_edits_when_problem_missing(
     fake_index: FakeIndex,
     make_client: Callable[..., ProjectIndexClient],
     monkeypatch: pytest.MonkeyPatch,
+    *,
+    status: int,
+    dry_run: bool,
+    unknown: bool,
+    next_steps: list[str],
 ) -> None:
     """JSON でない失敗の本文（異常系）。"""
 
     # 準備
     async def missing(*_: object, **__: object) -> tuple[int, None]:
-        return 502, None
+        return status, None
 
     fake_index.configs["sample"] = config_json(documents=CONFIG_ROWS)
     fake_index.responses[N1_PATH] = (200, value_json("notes/n1.yaml", item_versions=N1_VERSIONS))
     client = make_client()
     monkeypatch.setattr(client, "commit_documents", missing)
+    request = _request(dry_run=dry_run)
     # 実行
     with pytest.raises(EditsRejectedError) as caught:
-        asyncio.run(commit_edits(client, "sample", _request(), convert=ConvertService()))
+        asyncio.run(commit_edits(client, "sample", request, convert=ConvertService()))
     # 検証
     assert caught.value.status_code == 502
-    assert caught.value.message == "project-index が 502 を返却しました"
+    assert caught.value.message == f"project-index が {status} を返却しました"
     assert caught.value.errors == []
+    assert caught.value.outcome_unknown is unknown
+    assert caught.value.next_steps == next_steps
 
 
 def test_commit_edits_when_problem_invalid(
@@ -1276,6 +1309,7 @@ def test_commit_edits_when_problem_invalid(
     # 検証
     assert caught.value.status_code == 502
     assert "422" in caught.value.message
+    assert caught.value.outcome_unknown is True
 
 
 def test_commit_edits_when_forbidden_problem_missing(
@@ -1317,3 +1351,69 @@ def test_commit_edits_when_result_status_unknown(
     # 検証
     assert caught.value.status_code == 502
     assert "200" in caught.value.message
+    assert caught.value.outcome_unknown is True
+
+
+@pytest.mark.parametrize(
+    ("push_unknown", "dry_run", "unknown", "next_steps"),
+    [
+        pytest.param(True, False, True, RELOAD_STEPS, id="unknown"),
+        pytest.param(True, True, False, ["リモートを確認してください"], id="unknown_dry_run"),
+        pytest.param(False, False, False, ["リモートを確認してください"], id="failed"),
+    ],
+)
+def test_commit_edits_when_push_failed(
+    fake_index: FakeIndex,
+    make_client: Callable[..., ProjectIndexClient],
+    *,
+    push_unknown: bool,
+    dry_run: bool,
+    unknown: bool,
+    next_steps: list[str],
+) -> None:
+    """プッシュの失敗と結果の不明を分ける（異常系）。"""
+    # 準備
+    _prepare(
+        fake_index,
+        502,
+        problem_json(
+            502,
+            "PushFailedError",
+            "リモートへプッシュできません",
+            unknown=push_unknown,
+            nextSteps=["リモートを確認してください"],
+        ),
+    )
+    request = _request(dry_run=dry_run)
+    # 実行
+    with pytest.raises(EditsRejectedError) as caught:
+        asyncio.run(commit_edits(make_client(), "sample", request, convert=ConvertService()))
+    # 検証
+    assert caught.value.status_code == 502
+    assert caught.value.outcome_unknown is unknown
+    assert caught.value.next_steps == next_steps
+
+
+def test_commit_edits_when_write_deadline_exceeded(
+    fake_index: FakeIndex, make_client: Callable[..., ProjectIndexClient]
+) -> None:
+    """project-index が書き込みの期限で止めた（異常系）。"""
+    # 準備
+    _prepare(
+        fake_index,
+        504,
+        problem_json(
+            504,
+            "WriteDeadlineExceededError",
+            "書き込みが期限の 48 秒を超えたため、止めました",
+            nextSteps=["もう一度実行してください"],
+        ),
+    )
+    # 実行
+    with pytest.raises(EditsRejectedError) as caught:
+        asyncio.run(commit_edits(make_client(), "sample", _request(), convert=ConvertService()))
+    # 検証
+    assert caught.value.status_code == 504
+    assert "書き込みが期限の 48 秒を超えたため、止めました" in caught.value.message
+    assert caught.value.outcome_unknown is False
+    assert caught.value.next_steps == ["もう一度実行してください"]

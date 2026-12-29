@@ -56,7 +56,7 @@ def test_normal(
     for page in (top, doc):
         assert page.status_code == 200
         assert f"<head>{_version_meta(tag)}" in page.text
-        assert _timeouts_of(page.text) == [{"apiSec": 120, "mdmarkSec": 15}]
+        assert _timeouts_of(page.text) == [{"apiSec": 150, "mdmarkSec": 15}]
         assert page.headers["content-type"].startswith("text/html")
         assert page.headers["cache-control"] == "no-cache"
     assert asset.status_code == 200

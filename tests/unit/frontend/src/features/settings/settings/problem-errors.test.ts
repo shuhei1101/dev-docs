@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import { saveFailureMessage, toFieldErrors } from "@/features/settings/settings/problem-errors";
-import { AppError, NoResponseError } from "@/shared/core/app-error";
+import { AppError, ClientValueError, NoResponseError } from "@/shared/core/app-error";
 
 /** `detail` と、指定があれば project-index の失敗の種類・書き込みの結果が分からないことを持つ例外 */
 const failure = (status: number, detail: string, kind?: string, outcomeUnknown?: boolean) =>
@@ -62,4 +62,30 @@ test("test_save_failure_message_when_unknown_loading", () => {
   expect(saveFailureMessage(error)).toBe(
     "端末の設定が保存されたかを確認できませんでした。project-index が配信元を読み込み中です。しばらく待ってから、再読み込みして確認してください。",
   );
+});
+
+/** 検証に合格しない応答の例外 */
+const invalid = (status: number, errors?: { path: string; reason: string }[]) =>
+  new ClientValueError("x", status, {
+    type: "about:blank",
+    title: "Error",
+    status,
+    detail: "本文の形式が正しくありません。",
+    nextSteps: [],
+    ...(errors === undefined ? {} : { errors }),
+  });
+
+// 検証の違反の場合（正常系）
+test.each([
+  [
+    invalid(422, [
+      { path: "sources[0].id", reason: "使用できない文字があります" },
+      { path: "sources[1].config", reason: "ファイルがありません" },
+    ]),
+    "端末の設定を保存できませんでした。sources[0].id: 使用できない文字があります、sources[1].config: ファイルがありません",
+  ],
+  [invalid(400), "端末の設定を保存できませんでした。本文の形式が正しくありません。"],
+])("test_save_failure_message_when_violations: %s", (error, expected) => {
+  // 実行・検証
+  expect(saveFailureMessage(error)).toBe(expected);
 });

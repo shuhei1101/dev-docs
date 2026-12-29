@@ -35,7 +35,7 @@ components:
         type: ReactNode
         required: true
         description: 中身
-    description: '`MantineProvider` に `theme`・`cssVariablesResolver`（MOD-427-1）・`defaultColorScheme="auto"`・`colorSchemeManager`（MOD-427-3 の `preferencesColorSchemeManager()` をモジュールで 1 回作る）・`forceColorScheme` を指定し、中に `MdmarkColorScheme` と `Notifications`（`position="bottom-right"`）を配置する'
+    description: '`MantineProvider` に `theme`・`cssVariablesResolver`（MOD-427-1）・`defaultColorScheme="auto"`・`colorSchemeManager`（MOD-427-3 の `preferencesColorSchemeManager()` をモジュールで 1 回作る）・`forceColorScheme` を指定し、中に `MdmarkColorScheme` と `Notifications` を配置する。`Notifications` には、`position="bottom-right"`・`classNames`（MOD-563-1）・`notificationMaxHeight="none"`（1 件ごとの高さの上限を外し、長い理由も最後まで参照できるようにする。Mantine の既定は 200px）・`containerWidth={472}`（Mantine の既定の幅 440px に、領域の左右の余白を加えた値）を指定する'
     unit_tests:
       - name: test_app_theme_provider
         case: 正常
@@ -57,3 +57,7 @@ tags:
   - name: tool:react
 test_files:
   - tests/unit/frontend/src/app/providers.test.tsx
+refs:
+  - to: MOD-563-1
+    type: change_together
+    when: 通知の `classNames` の指定を変える際に、notifications.module.css のクラスと突き合わせる。

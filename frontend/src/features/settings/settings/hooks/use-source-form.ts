@@ -59,6 +59,8 @@ export const useSourceForm = ({
   );
   // 開いた後に他のプロセスが端末の設定を変更して、保存を断られたか
   const [conflict, setConflict] = useState(false);
+  // 保存の失敗の文（入力チェックの違反と、他のプロセスの変更を除く）
+  const [failure, setFailure] = useState<string | null>(null);
   // 編集していた配信元が他のプロセスに削除されたか
   const gone = position === -1;
   const save = useSaveSources();
@@ -67,6 +69,7 @@ export const useSourceForm = ({
   const submit = form.handleSubmit(async (values) => {
     setSummary([]);
     setConflict(false);
+    setFailure(null);
     if (gone) return;
     try {
       await save.mutateAsync(applySource(sources, values, position), version);
@@ -90,7 +93,8 @@ export const useSourceForm = ({
         );
         return;
       }
-      handleAppError(error, { message: saveFailureMessage(error) });
+      setFailure(saveFailureMessage(error));
+      handleAppError(error, { notify: false });
     }
   });
 
@@ -100,6 +104,7 @@ export const useSourceForm = ({
     submit,
     summary,
     conflict,
+    failure,
     gone,
     saving: save.isPending,
   };

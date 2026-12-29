@@ -30,4 +30,5 @@ test("test_css_variables_resolver_when_scroll_padding", () => {
 
   expect(variables.variables["--mantine-scroll-padding-top"]).toBe(rem(96));
   expect(variables.variables["--mantine-bottom-panel-height"]).toBe(rem(0));
+  expect(variables.variables["--mantine-side-panel-width"]).toBe(rem(0));
 });

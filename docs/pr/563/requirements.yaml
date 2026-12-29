@@ -1,0 +1,98 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 参照・編集・配信元の追加と除外・更新の流れは変わらない。失敗の表示と待ちの上限の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 編集とコミットの流れは変わらない。送信の失敗の見出しと、結果を待つ上限の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: メタデータを参照する流れは変わらない。エラーの通知が残ることの影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書を参照する流れは変わらない。エラーの通知が残ることと、画面の応答を待つ上限の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: コメントを送信する流れは変わらない。コピーの失敗の通知が残ることの影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: 配信元を追加する流れは変わらない。保存の失敗を、通知ではなくダイアログの中に表示することの影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-11.yaml
+    impact: run_only
+    detail: 配信元を除外する流れは変わらない。削除の失敗を、通知ではなくダイアログの中に表示することの影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-2.yaml
+    impact: run_only
+    detail: 導入の流れは変わらない。停止の待ちの既定値から計算する、常駐の停止の上限への影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: run_only
+    detail: 更新の流れは変わらない。再起動での停止の待ちの変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-10.yaml
+    impact: run_only
+    detail: 起動の流れは変わらない。待ちの上限の既定値の変更の影響を確認する
+    depends_on: []
+docs:
+  - page: docs/nonfunctional/NFR-155-1.yaml
+    new: false
+    change: NFR-18 の値・導き方と、project-index の上限の参照（NFR-22 の 70 秒・NFR-23 の 54 秒）を更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:05:21.444941+00:00'
+  - page: docs/config/CFG-155-2.yaml
+    new: false
+    change: 補足「入れ子の待ち」「制限時間の配置先」の既定値（120 秒・210 秒・840 秒）を再計算する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:05:21.444941+00:00'
+  - page: docs/dev-command/CMD-155-1.yaml
+    new: false
+    change: 待ち受けを待つ上限（210 秒）の記載を、変更後の値に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:46:24.320621+00:00'
+  - page: docs/library/LIB-155-41.yaml
+    new: false
+    change: 通知の部品で使用する、自動で閉じない指定と閉じるボタンの名前の指定を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:33:57.615139+00:00'
+  - page: docs/external-api/API-155-1.yaml
+    new: false
+    change: 書き込みの API の 502・504 で、コミットされたかに関わる応答の実測を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T13:12:10.797098+00:00'
+scope_out:
+  - item: aituber が project-index の書き込みを待つ上限の延長
+    reason: aituber のリポジトリの値で、同じ理由の Issue があるため
+    plan: shuhei1101/aituber#909
+  - item: project-index の端末の設定から変更前の上限（48 秒）を削除し、70 秒を有効にすること
+    reason: project-index#468 の反映作業『書き込みの API の変更前の上限の削除と再起動』が、dev-docs の待ちを確認した後に実行するため
+    plan: none
+  - item: API の応答の title の値の変更
+    reason: 画面が「最新の内容で続ける」の判定に使用しており、要望が判定を変えないと定めているため
+    plan: none
+  - item: 成功と案内の通知を閉じるまでの時間（4 秒）の変更
+    reason: 規約が自動で閉じることを禁じているのは対応が必要な通知のみで、要望に含まれないため
+    plan: none
+  - item: 成功と案内の通知の読み上げのロールを status にすること（frontend/src/shared/lib/toast.tsx の show）
+    reason: 設計書 SCR-155-1・SCR-155-3 から外れているが、変更の前からある逸脱で、要望に含まれないため
+    plan: '#564'

@@ -79,7 +79,7 @@ def test_listening(wait_env: WaitEnv) -> None:
 @pytest.mark.parametrize(
     ("args", "limit", "expected"),
     [
-        pytest.param([], "", "210 秒", id="default"),
+        pytest.param([], "", "240 秒", id="default"),
         pytest.param(["210.5"], "", "211 秒", id="argument"),
         pytest.param(["300"], "20", "20 秒", id="environment"),
     ],

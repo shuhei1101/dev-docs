@@ -29,9 +29,9 @@ def test_normal(mock_index: MockIndex, make_server: Callable[..., ServerEnv]) ->
     assert sources["sample"]["status"] == "serving"
     assert sources["broken"]["status"] == "not_served"
     assert sources["broken"]["errors"] == ["documents[0].paths: 必須のキーが無い"]
-    assert as_mapping(result.data["timeouts"])["shutdown_wait_sec"] == 120
+    assert as_mapping(result.data["timeouts"])["shutdown_wait_sec"] == 150
     assert result.structured == json.loads(result.text)
-    assert "停止の待ち: 120 秒" in markdown.text
+    assert "停止の待ち: 150 秒" in markdown.text
     assert "| sample | serving |" in markdown.text
 
 

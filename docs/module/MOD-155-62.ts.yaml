@@ -20,15 +20,15 @@ functions:
         passing: positional
         description: 取得した例外
       - name: options
-        type: '{message?: string}'
+        type: '{message?: string; notify?: boolean}'
         required: false
         passing: positional
-        description: 通知の文言を画面側で決めるとき（列の表示の保存の失敗 等）
+        description: '`message` は通知の文言を画面側で決める場合（列の表示の保存の失敗 等）に指定する。`notify` は、画面が失敗を別の場所に表示する場合に `false` にする'
     returns:
       type: void
       description: 何も返却しない
     process: |-
-      1. `options.message` があればその文言で通知する
+      1. `options.notify` が `false` の場合は通知せず、3 へ進む。`options.message` があればその文言で通知する
       2. 無ければ `NoResponseError` は `message`、そのほかの `AppError` は `problem.detail`（無ければ `通信に失敗しました。`）、それ以外は `予期しないエラーが起きました。` で通知する
       3. `[error]` `app_error`（`status`・`type`・例外）をロガーへ記載する
     unit_tests:
@@ -56,6 +56,12 @@ functions:
         condition: '`new NoResponseError("z")`'
         mock: '`@/shared/lib/toast` の `toast`・ロガー（`vi.mock`）'
         expected: '`toast.error("z")` が 1 回'
+      - name: test_handle_app_error_when_not_notified
+        case: 正常
+        summary: 画面が別の場所に表示する場合は通知しない
+        condition: '`notify` が `false`'
+        mock: '`@/shared/lib/toast` の `toast`・ロガー（`vi.mock`）'
+        expected: '`toast.error` が呼ばれず、ロガーの `error` が `app_error` で 1 回'
 tags:
   - name: topic:ユーティリティ
     main: true

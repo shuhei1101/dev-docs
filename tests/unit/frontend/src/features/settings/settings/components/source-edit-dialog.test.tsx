@@ -345,3 +345,36 @@ test("test_source_edit_dialog_when_closed", async () => {
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   await waitFor(() => expect(screen.getByRole("button", { name: "外部のボタン" })).toHaveFocus());
 });
+
+// 保存の失敗をダイアログの中に出す（異常系）
+test("test_source_edit_dialog_when_failed", async () => {
+  // 準備
+  server.use(
+    http.put(
+      "/_api/settings/sources",
+      () => HttpResponse.json(problem(503), { status: 503, headers: PROBLEM_HEADERS }),
+      { once: true },
+    ),
+    http.put("/_api/settings/sources", () =>
+      HttpResponse.json({ sources: [{ id: "extra", status: "serving", errors: [] }] }),
+    ),
+  );
+  const { onOpenChange } = await renderDialog(null);
+  await userEvent.type(screen.getByLabelText(/配信元の ID/), "extra");
+  await userEvent.type(screen.getByLabelText(/設定ファイル/), "/x/dev-docs.yaml");
+  await userEvent.type(screen.getByLabelText(/読み取りの範囲/), "/x/**");
+
+  // 実行
+  await userEvent.click(screen.getByRole("button", { name: "追加" }));
+
+  // 検証
+  expect(await within(editDialog()).findByRole("alert")).toHaveTextContent(/^端末の設定を保存できませんでした。/);
+  expect(screen.getByLabelText(/配信元の ID/)).toHaveValue("extra");
+  expect(onOpenChange).not.toHaveBeenCalledWith(false);
+
+  // 実行
+  await userEvent.click(screen.getByRole("button", { name: "追加" }));
+
+  // 検証
+  await waitFor(() => { expect(onOpenChange).toHaveBeenCalledWith(false); });
+});
