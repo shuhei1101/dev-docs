@@ -8,6 +8,7 @@ import {
   Input,
   Menu,
   Modal,
+  Notification,
   Popover,
   Switch,
   Tooltip,
@@ -21,7 +22,7 @@ import classes from "./theme.module.css";
 /** メニュー・ダイアログ・パネルは動きを付けずに出す */
 const NO_TRANSITION = { duration: 0 } as const;
 
-/** ダイアログ・パネルの閉じるボタンの読み上げの名前 */
+/** ダイアログ・パネル・通知の閉じるボタンの読み上げの名前 */
 const CLOSE_BUTTON_PROPS = { "aria-label": "閉じる" } as const;
 
 /**
@@ -68,6 +69,7 @@ export const theme = createTheme({
         attributes: HEADER_NOT_LANDMARK,
       },
     }),
+    Notification: Notification.extend({ defaultProps: { closeButtonProps: CLOSE_BUTTON_PROPS } }),
     Popover: Popover.extend({ defaultProps: { transitionProps: NO_TRANSITION, shadow: "md" } }),
     Switch: Switch.extend({ classNames: { input: classes["switchInput"] } }),
     // アイコンだけのボタンのツールチップはホバーとフォーカスで出す

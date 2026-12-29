@@ -1,5 +1,5 @@
 import { Anchor, Group, Text } from "@mantine/core";
-import { notifications } from "@mantine/notifications";
+import { notifications, notificationsStore } from "@mantine/notifications";
 import type { ReactNode } from "react";
 
 /** 通知に添える操作（押すと通知を閉じる） */
@@ -8,6 +8,15 @@ export type ToastAction = { label: string; onClick: () => void };
 type Options = { action?: ToastAction };
 
 const AUTO_CLOSE_MS = 4000;
+
+/** 通知の種類ごとの色と、自動で閉じるまでの時間（`false` は利用者が閉じるまで残す） */
+const KINDS = {
+  success: { color: "green", autoClose: AUTO_CLOSE_MS },
+  error: { color: "red", autoClose: false },
+  info: { autoClose: AUTO_CLOSE_MS },
+} as const;
+
+type ToastKind = keyof typeof KINDS;
 
 const messageOf = (message: string, action: ToastAction | undefined, id: string): ReactNode =>
   action === undefined ? (
@@ -29,19 +38,26 @@ const messageOf = (message: string, action: ToastAction | undefined, id: string)
     </Group>
   );
 
-const show = (color: string | undefined, message: string, options: Options = {}): void => {
+/** 表示中か表示待ちの、同じ文のエラーの通知を閉じる */
+const hideSameError = (message: string): void => {
+  const { notifications: shown, queue } = notificationsStore.getState();
+  for (const item of [...shown, ...queue]) {
+    if (item.id !== undefined && item.color === KINDS.error.color && item.message === message) {
+      notifications.hide(item.id);
+    }
+  }
+};
+
+const show = (kind: ToastKind, message: string, options: Options = {}): void => {
+  // 閉じるまで残るエラーが同じ文で増え続けないよう、新しい 1 件に置き換える
+  if (kind === "error") hideSameError(message);
   const id = crypto.randomUUID();
-  notifications.show({
-    id,
-    ...(color === undefined ? {} : { color }),
-    message: messageOf(message, options.action, id),
-    autoClose: AUTO_CLOSE_MS,
-  });
+  notifications.show({ id, ...KINDS[kind], message: messageOf(message, options.action, id) });
 };
 
 /** 画面の右下に出す通知（`@mantine/notifications` を包む） */
 export const toast = {
-  success: (message: string, options?: Options) => show("green", message, options),
-  error: (message: string, options?: Options) => show("red", message, options),
-  info: (message: string, options?: Options) => show(undefined, message, options),
+  success: (message: string, options?: Options) => show("success", message, options),
+  error: (message: string, options?: Options) => show("error", message, options),
+  info: (message: string, options?: Options) => show("info", message, options),
 };

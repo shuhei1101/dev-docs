@@ -14,9 +14,10 @@ const defaultMessage = (error: unknown): string => {
 /** 例外の種類に合う通知を出し、ログを出力する */
 export const handleAppError = (
   error: unknown,
-  options: { message?: string } = {},
+  /** `notify` は、画面が失敗を別の場所に表示する場合に `false` にする（ログのみ出力する） */
+  options: { message?: string; notify?: boolean } = {},
 ): void => {
-  toast.error(options.message ?? defaultMessage(error));
+  if (options.notify !== false) toast.error(options.message ?? defaultMessage(error));
   logger.error("app_error", {
     status: error instanceof AppError ? error.status : undefined,
     type: error instanceof AppError ? error.problem?.type : undefined,

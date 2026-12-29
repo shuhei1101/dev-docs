@@ -258,7 +258,7 @@ export const SourceEditDialog = ({
   index,
   version,
 }: Props) => {
-  const { form, errors, submit, summary, conflict, gone, saving } =
+  const { form, errors, submit, summary, conflict, failure, gone, saving } =
     useSourceForm({
       sources,
       index,
@@ -388,6 +388,12 @@ export const SourceEditDialog = ({
             label="書き込みの範囲"
             description="glob を 1 行に 1 つ。当たる作業場所から、この配信元の文書へ書き込めます。"
           />
+          {/* 押したボタンの近くに出し、長い入力欄をスクロールした位置でも参照できるようにする */}
+          {failure !== null && (
+            <Alert color="red" role="alert">
+              {failure}
+            </Alert>
+          )}
           <EditDialogFooter
             editing={editing}
             saving={saving}

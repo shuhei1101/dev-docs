@@ -87,7 +87,7 @@ const sourceLoadingOf = (fields: Record<string, unknown>) => () =>
 
 const sourceLoading = sourceLoadingOf({});
 
-/** 配信元 sample の編集を保存し、失敗の通知 `message` が出ることを確認する */
+/** 配信元 sample の編集を保存し、ダイアログに失敗の文 `message` が出ることを確認する */
 const saveAndFind = (message: string) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   const canvas = within(canvasElement);
   await userEvent.click(await canvas.findByRole("button", { name: "sample を編集" }));
@@ -245,6 +245,20 @@ export const DeleteConflict: Story = {
     await expect(
       await body.findByText(/他の変更があったため削除できませんでした/),
     ).toBeInTheDocument();
+  },
+};
+
+/** project-index が配信元を読み込み中で、削除できない */
+export const DeleteSourceLoading: Story = {
+  parameters: {
+    msw: [listed(sourcesWithOutsideReadDisabled), http.put(SETTINGS, sourceLoading)],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "private-notes を削除" }));
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole("button", { name: "削除" }));
+    await expect(await body.findByText(/^端末の設定を保存できませんでした。/)).toBeInTheDocument();
   },
 };
 
