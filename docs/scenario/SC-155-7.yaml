@@ -1625,6 +1625,47 @@ scenarios:
       - 取得できないキー・値の無いキー・読み込めない設定ファイルのキーの行も、キー・型・説明が表示され、既定値の列に値が表示されない
       - '`home-only-value` は、画面と文書の取得の応答のどちらにも含まれない'
     test: test_normal_when_config_default_unavailable
+  - name: 異常シナリオ（配信元の読み込みが上限までに終わらない）
+    setup:
+      - name: Mock
+        description: dev-docs と project-index の間に配置し、テストが合図を出すまでは、配信元の一覧以外の読み取りに 503 の `SourceLoadingError`（`application/problem+json`）を返却し、合図の後は本物の project-index へ中継する HTTP サーバー
+        notes: dev-docs の端末の設定の `project_index` がこのサーバーを指す。`SourceLoadingError` の `detail` は、読み込み中の配信元の ID `sample`・上限の秒数・設定のキー `timeouts.source_load_sec` を含む
+      - name: サンプルの配信元
+        description: 正常シナリオと同じ sample
+      - name: dev-docs
+        description: 上のサーバーにつないで起動した dev-docs
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant UI as dev-docs の画面
+        participant API as 画面の API
+        participant PI as project-index
+
+        U->>UI: sample の文書の画面を開く
+        UI->>API: 文書の取得
+        API->>PI: 問い合わせる
+        PI-->>API: 503（配信元 sample を読み込み中）
+        API-->>UI: 読み込み中のエラー（理由・project-index のアドレス）
+        UI-->>U: 読み込み中であることと、時間を空けた再実行の案内
+        PI->>PI: 配信元 sample の読み込みが終わる
+        U->>UI: 再読み込みを押す
+        UI->>API: 文書の取得
+        API->>PI: 問い合わせる
+        PI-->>API: 文書
+        API-->>UI: 文書 1 の Markdown・タブ・サイドバー
+        UI-->>U: doc-view（文書 1）
+      ```
+
+      <!-- /map -->
+    expected:
+      - project-index が配信元を読み込み中であることと、時間を空けて再実行する案内・接続先のアドレス・再読み込みが出る
+      - 理由に、読み込み中の配信元の ID・project-index の上限の秒数・設定のキー `timeouts.source_load_sec` が出る
+      - 見出しと説明が、project-index に接続できない場合・応答が無い場合・処理に失敗した場合のどれとも違う
+      - 読み込みが終わった後に再読み込みを押すと、文書 1 の本文が出る
+    test: test_error_when_source_loading_exceeds_limit
 lead: 利用者が文書の画面をタブ・サイドバー・検索・リビジョンの切り替え・差分で参照するシナリオを定め、文書の画面の流れを変えるときに参照する。
 primary_actor: 利用者
 stakeholders:
@@ -1637,7 +1678,7 @@ preconditions:
   - dev-docs が起動し、画面のビルドを配信している
   - dev-docs がつながる project-index が、配信元を配信している
 success_guarantee: 開いた配信元・リビジョンの文書が、変換した Markdown を mdmark で描いた本文で出る。
-minimal_guarantee: 無い配信元・文書・リビジョンは見つからない画面で、何が無いかを出す。変換に失敗した文書は、失敗したことと原因を出し、他の文書は参照できる。project-index から応答が無いときは、文書の取得の制限時間の中で読み込み中の表示をやめ、制限時間の値と、それを変更する設定のキーを含む理由を出す。
+minimal_guarantee: 無い配信元・文書・リビジョンは見つからない画面で、何が無いかを出す。変換に失敗した文書は、失敗したことと原因を出し、他の文書は参照できる。project-index から応答が無いときは、文書の取得の制限時間の中で読み込み中の表示をやめ、制限時間の値と、それを変更する設定のキーを含む理由を出す。project-index が配信元を読み込み中の場合は、接続できない場合と区別して、読み込み中であることと、時間を空けて再実行することを出す。
 frequency: 作業のたび
 priority: 高
 refs:
@@ -1671,3 +1712,5 @@ tags:
   - name: topic:文字列
   - name: topic:設定
   - name: topic:既定値
+  - name: topic:エラー
+  - name: tool:project-index
