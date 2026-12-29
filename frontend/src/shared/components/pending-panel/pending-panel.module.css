@@ -11,6 +11,13 @@
   flex-shrink: 0;
 }
 
+/* 警告を表示しない間は、本文の領域の gap の分の余白を打ち消す。display: none は、後から追加した文が読み上げられなくなるため使用しない */
+.status {
+  &:not(:has([role="group"])) {
+    margin-bottom: calc(var(--mantine-spacing-sm) * -1);
+  }
+}
+
 .list {
   margin: 0;
   padding: 0;

@@ -1,0 +1,34 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 参照・編集・まとめて送信する流れは変わらない。送信の結果の読み上げの変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 編集中の変更を送信する流れと、パネルに表示する結果は変わらない。結果の読み上げの変更の影響を確認する
+    depends_on: []
+scope_out:
+  - item: レビュー中のパネルの失敗の表示と、差分確認の衝突の注意（`role="alert"`）の変更
+    reason: 文ごと追加した `role="alert"` の要素は読み上げられるため（LIB-155-41 の制約に記載した公開の実測）
+    plan: none
+  - item: スクリーンリーダーの実機での読み上げの確認
+    reason: 実行できる環境が無いため。公開されている実測を根拠にし、要素の追加の順序を自動テストで確認する
+    plan: none
+  - item: 「最新の内容で続ける」で、取り消した変更が無い場合の読み上げ
+    reason: 画面にも結果の文を表示せず、設計書も結果として伝えることを定めていないため
+    plan: none
+  - item: MOD-155-224 の `PendingPanel` の `description` に記載した、パネル全体をスクロールする画面の高さ（`24rem`）と実装（`36.59rem`）の不一致
+    reason: '変更の前からある設計書と実装の不一致で、要望に含まれない。この設計書は #565 で削除する'
+    plan: '#565'
+  - item: 'MOD-155-224 の `outcome` の型（`edits: PendingEdit[]`）と実装（`labels: string[]`）の不一致'
+    reason: '変更の前からある設計書と実装の不一致で、要望に含まれない。この設計書は #565 で削除する'
+    plan: '#565'
+docs:
+  - page: docs/library/LIB-155-41.yaml
+    new: false
+    change: '`Alert` を `role="status"` の要素の中に追加する方法と、読み上げの実測の範囲を制約に追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T17:21:12.982372+00:00'

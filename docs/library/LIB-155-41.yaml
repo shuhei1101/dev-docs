@@ -16,7 +16,7 @@ upstream: mantinedev/mantine
 verification:
   state: 済
   date: '2026-12-30'
-  detail: '`npm run build` で画面をビルドし、`@layer mantine` の部品のスタイルと CSS Modules のクラスが書き出されることを確認した。`npm run build-storybook` が終了コード 0 で終わることを確認した。明暗の切り替え・部品の見た目は、モック作成の工程で画面を撮影して確認した（2026-12-16）。`@mantine/modals` の `ModalsProvider` は、確認のダイアログの実装を試作し、単体テストと Chromium の結合テストで、Esc・外側のクリック・確認の置き換え・フォーカスの戻りを確認した（2026-12-24）。`@mantine/notifications` は、jsdom と偽の時計の一時のテストで確認した（2026-12-29）。`autoClose: false`・`priority: 0` の 7 件は 5 件が表示、2 件が待ちに入り、1 時間進めても閉じない。続けて出した `priority: 1`・`autoClose: 4000` の 1 件は、待たずに表示されて 5 件目が待ちに戻り、5 秒後には閉じて 5 件目が再度表示される。待ちの通知と表示中の通知を `notifications.hide` で削除できる。`closeButtonProps` の `aria-label` がボタンの名前になる。`role` は、jsdom の一時のテストで確認した（2026-12-30）。`role: "status"` を指定した通知の要素は `status`、省略した通知と `Alert` は `alert`、`role="note"` を指定した `Alert` は `note` になる。`message` の部品が 150 ミリ秒後に文の要素を作り直すと、通知の要素を残したまま、文の要素のみが追加される。スクリーンリーダーの実機での読み上げは、実行できる環境が無いため未確認'
+  detail: '`npm run build` で画面をビルドし、`@layer mantine` の部品のスタイルと CSS Modules のクラスが書き出されることを確認した。`npm run build-storybook` が終了コード 0 で終わることを確認した。明暗の切り替え・部品の見た目は、モック作成の工程で画面を撮影して確認した（2026-12-16）。`@mantine/modals` の `ModalsProvider` は、確認のダイアログの実装を試作し、単体テストと Chromium の結合テストで、Esc・外側のクリック・確認の置き換え・フォーカスの戻りを確認した（2026-12-24）。`@mantine/notifications` は、jsdom と偽の時計の一時のテストで確認した（2026-12-29）。`autoClose: false`・`priority: 0` の 7 件は 5 件が表示、2 件が待ちに入り、1 時間進めても閉じない。続けて出した `priority: 1`・`autoClose: 4000` の 1 件は、待たずに表示されて 5 件目が待ちに戻り、5 秒後には閉じて 5 件目が再度表示される。待ちの通知と表示中の通知を `notifications.hide` で削除できる。`closeButtonProps` の `aria-label` がボタンの名前になる。`role` は、jsdom の一時のテストで確認した（2026-12-30）。`role: "status"` を指定した通知の要素は `status`、省略した通知と `Alert` は `alert`、`role="note"` を指定した `Alert` は `note` になる。`message` の部品が 150 ミリ秒後に文の要素を作り直すと、通知の要素を残したまま、文の要素のみが追加される。スクリーンリーダーの実機での読み上げは、実行できる環境が無いため未確認。`role="status"` の要素の中に `role="group"` の `Alert` を追加した場合の読み上げと、二重の読み上げの有無も、同じ理由で未確認'
 version:
   current: 9.9.1
   latest: 9.9.1
@@ -226,6 +226,9 @@ limitations:
   - item: Alert の既定のロール
     content: '`Alert` は、`role` を省くと `alert` になる'
     notes: エラーでない表示には `role` を指定する
+  - item: Alert の `role="status"` の読み上げ
+    content: '`role="status"` を指定した `Alert` を結果の時点で追加すると、通知と同じく、文ごと追加された要素になり、読み上げないスクリーンリーダーがある'
+    notes: '`role="status"` の要素を先に配置し、`role="group"` を指定した `Alert` をその中に追加する。[ライブリージョンの対応の実測](https://patrickhlauke.github.io/aria/tests/live-regions/results.html)（2024-04-27 時点）では、既にある `role="status"` の要素に文を追加した場合に、NVDA（Chrome・Edge・Firefox）・JAWS（Chrome・Edge・Firefox）・macOS の VoiceOver（Safari・Chrome）が読み上げている。macOS の VoiceOver（Firefox）と TalkBack（Firefox）は読み上げていない。実測で追加したのは文字のみで、`Alert` の要素の追加は実測の範囲外。`Alert` は `role` の値によらず、`title` を名前（`aria-labelledby`）、`children` を説明（`aria-describedby`）に指定し、props では解除できない。名前・説明と中の文の両方を読み上げ、二重になるかは未確認。スクリーンリーダーの実機では未確認'
 tags:
   - name: tool:mantine
     main: true
