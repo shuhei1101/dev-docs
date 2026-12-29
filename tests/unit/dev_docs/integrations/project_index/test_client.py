@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import socket
 from collections.abc import AsyncIterator, Callable
 from datetime import datetime
 
@@ -48,20 +49,98 @@ def _client(
     )
 
 
-def test_request_when_refused() -> None:
+def _raising(error: Exception) -> Callable[[httpx.Request], httpx.Response]:
+    """要求を受けると、用意した例外を送出する受け手の関数を作る。"""
+
+    def fail(request: httpx.Request) -> httpx.Response:
+        raise error
+
+    return fail
+
+
+def _connect_error(message: str, *, cause: BaseException) -> httpx.ConnectError:
+    """原因を持つ `httpx.ConnectError` を作る。"""
+    error = httpx.ConnectError(message)
+    error.__cause__ = cause
+    return error
+
+
+def _context_only_refused() -> OSError:
+    """`__cause__` が無く、`__context__` の `OSError` から接続の拒否に到達する例外を作る。"""
+    connect = OSError("All connection attempts failed")
+    connect.__cause__ = ConnectionRefusedError(111, "Connection refused")
+    outer = OSError("All connection attempts failed")
+    outer.__context__ = connect
+    return outer
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        pytest.param(
+            _connect_error("refused", cause=ConnectionRefusedError(111, "Connection refused")),
+            id="cause",
+        ),
+        pytest.param(
+            _connect_error(
+                "All connection attempts failed",
+                cause=ExceptionGroup(
+                    "multiple connection attempts failed",
+                    [
+                        ConnectionRefusedError(111, "Connection refused"),
+                        ConnectionRefusedError(111, "Connection refused"),
+                    ],
+                ),
+            ),
+            id="exception_group",
+        ),
+        pytest.param(
+            _connect_error("All connection attempts failed", cause=_context_only_refused()),
+            id="context",
+        ),
+    ],
+)
+def test_request_when_refused(error: Exception) -> None:
     """接続を断られる（異常系）。"""
-
     # 準備
-    def refuse(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("refused", request=request)
-
-    client = _client(refuse)
+    client = _client(_raising(error))
     # 実行
     with pytest.raises(ProjectIndexUnreachableError) as caught:
         asyncio.run(client.request("GET", "/sources"))
     # 検証
     assert caught.value.address == "http://127.0.0.1:8786"
     assert caught.value.reason == "接続を拒否されました（Connection refused）"
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        pytest.param(httpx.ReadError(""), "通信に失敗しました（ReadError）", id="empty_message"),
+        pytest.param(
+            httpx.RemoteProtocolError("Server disconnected without sending a response."),
+            "通信に失敗しました（RemoteProtocolError: Server disconnected without sending a response.）",
+            id="disconnected",
+        ),
+        pytest.param(
+            _connect_error(
+                "[Errno -2] Name or service not known",
+                cause=socket.gaierror(-2, "Name or service not known"),
+            ),
+            "通信に失敗しました（ConnectError: [Errno -2] Name or service not known）",
+            id="name_resolution",
+        ),
+    ],
+)
+def test_request_when_transport_failed(error: Exception, reason: str) -> None:
+    """接続の拒否と時間切れ以外の通信の失敗（異常系）。"""
+    # 準備
+    client = _client(_raising(error))
+    # 実行
+    with pytest.raises(ProjectIndexUnreachableError) as caught:
+        asyncio.run(client.request("GET", "/sources"))
+    # 検証
+    assert caught.value.kind == "unreachable"
+    assert caught.value.reason == reason
 
 
 def test_request_when_timeout() -> None:
@@ -853,6 +932,29 @@ def test_commit_documents_when_timed_out() -> None:
         asyncio.run(client.commit_documents("sample", models.CommitDocumentsBody(message="m")))
     # 検証
     assert caught.value.limit_sec == 0.1
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        pytest.param(
+            _connect_error("refused", cause=ConnectionRefusedError(111, "Connection refused")),
+            "接続を拒否されました（Connection refused）",
+            id="refused",
+        ),
+        pytest.param(httpx.ReadError(""), "通信に失敗しました（ReadError）", id="empty_message"),
+    ],
+)
+def test_commit_documents_when_transport_failed(error: Exception, reason: str) -> None:
+    """通信の失敗（異常系）。"""
+    # 準備
+    client = _client(_raising(error))
+    # 実行
+    with pytest.raises(ProjectIndexUnreachableError) as caught:
+        asyncio.run(client.commit_documents("sample", models.CommitDocumentsBody(message="m")))
+    # 検証
+    assert caught.value.address == "http://127.0.0.1:8786"
+    assert caught.value.reason == reason
 
 
 def test_commit_documents_when_conflict() -> None:
