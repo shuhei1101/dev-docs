@@ -505,3 +505,15 @@ test("test_metadata_table_when_load_failed_empty", async () => {
   expect(empty.getByText(/rule-inject の索引はありません。/)).toBeInTheDocument();
   expect(empty.queryByRole("alert")).toBeNull();
 });
+
+// 配信していない種類の案内は、エラーとして読み上げない（正常系）
+test("test_metadata_table_when_not_served", async () => {
+  // 準備・実行
+  renderTable(metadataKind("rules", "rule-inject の索引", { served: false, hint: "- id: rule_index" }) as never);
+
+  // 検証
+  const note = await screen.findByRole("note");
+  expect(note).toHaveTextContent("rule-inject の索引を配信していません");
+  expect(note).toHaveTextContent("- id: rule_index");
+  expect(screen.queryByRole("alert")).toBeNull();
+});
