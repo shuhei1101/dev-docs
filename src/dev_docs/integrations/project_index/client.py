@@ -85,8 +85,11 @@ def _violations(
     return [Violation(path=item.path, rule=item.reason) for item in errors or []]
 
 
-def _is_refused(error: BaseException) -> bool:
+def _is_refused(error: httpx.TransportError) -> bool:
     """例外の原因を順にたどり、接続を拒否されたことによる失敗かを返却する。"""
+    # 接続した後の失敗は、接続の拒否にならない
+    if not isinstance(error, httpx.ConnectError):
+        return False
     current: BaseException | None = error
     while current is not None:
         if isinstance(current, ConnectionRefusedError):
@@ -96,8 +99,10 @@ def _is_refused(error: BaseException) -> bool:
             group = cast("BaseExceptionGroup[BaseException]", current)
             if group.subgroup(ConnectionRefusedError) is not None:
                 return True
-        # httpcore が `raise ... from None` で送出し直した例外は、元の例外を `__context__` のみに持つ
-        current = current.__cause__ or current.__context__
+        # httpcore が `raise ... from None` で送出し直した例外は、元の例外を `__context__` のみに持つ。
+        # それ以外の `__context__` は、呼び出し元が処理中の別の例外のことがあるため、たどらない
+        context = current.__context__ if current.__suppress_context__ else None
+        current = current.__cause__ or context
     return False
 
 
