@@ -34,15 +34,15 @@ functions:
         passing: keyword
         description: 端末の設定の取得の `version`。保存の `expectedVersion` にする
     returns:
-      type: '{form: UseFormReturn<SourceFormValues>; submit: () => Promise<void>; summary: {path: string; message: string}[]; conflict: boolean; gone: boolean; saving: boolean}'
-      description: '`summary` は保存の失敗のまとめ。`conflict` は直前の保存が 409 だったか、`gone` は編集していた配信元が今の一覧に無いか'
+      type: '{form: UseFormReturn<SourceFormValues>; submit: () => Promise<void>; summary: {path: string; message: string}[]; conflict: boolean; failure: string | null; gone: boolean; saving: boolean}'
+      description: '`summary` は保存の失敗のまとめ。`conflict` は直前の保存が 409 だったか、`failure` は直前の保存の失敗の文（`summary`・`conflict` に入れる失敗と、失敗していない場合は null）、`gone` は編集していた配信元が今の一覧に無いか'
     process: |-
       1. 開いたときにだけ、編集する行を `sourceKey` で指す値と、フォームの初期値（`toFormValues`）を作って持つ
       2. 描画のたびに、指す値で今の `sources` の位置を `findSource` で取得する。編集で -1 なら `gone` を `true` にする
       3. `submit` は、`gone` なら保存しない。それ以外は検証を通した入力を `applySource`（取得した位置）で `sources[]` にし、`useSaveSources` で `version` を添えて保存する
       4. `VersionConflictError`（409）なら `conflict` を `true` にし、入力を残したまま全ての問い合わせを再読み込みする
       5. `ClientValueError` なら `toFieldErrors` の `fields` を `setError`、`summary` を状態に入れ、最初の違反の項目へフォーカスする
-      6. それ以外の失敗は `handleAppError(error, {message: saveFailureMessage(error)})`（MOD-155-47 の『保存の失敗の通知の文』）
+      6. それ以外の失敗は、`saveFailureMessage(error)`（MOD-155-47 の『保存の失敗の文』）を `failure` に入れ、`handleAppError(error, {notify: false})` でログのみ出力する。`failure` は次の `submit` で null に戻す
     unit_tests:
       - name: test_use_source_form
         case: 正常
@@ -79,7 +79,7 @@ functions:
         summary: 応答が無い
         condition: 通る入力で `submit`
         mock: MSW（`HttpResponse.error()`）・`@/shared/lib/toast` の `toast`
-        expected: 通知が `端末の設定が保存されたかを確認できませんでした。` で始まり、`onSaved` は呼ばれない
+        expected: '`failure` が `端末の設定が保存されたかを確認できませんでした。` で始まり、通知と `onSaved` は呼ばれない'
 tags:
   - name: topic:設定画面
     main: true

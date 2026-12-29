@@ -32,7 +32,7 @@ components:
         description: 変更の行へ移動
     state:
       - name: outcome
-        type: '{kind: "diff"; result: CommitResult} | {kind: "committed"; result: CommitResult} | {kind: "conflict"; result: CommitResult; edits: PendingEdit[]} | {kind: "failed"; problem: ProblemDetails | null; message: string; noResponse: boolean; committing: boolean} | {kind: "dropped"; edits: PendingEdit[]} | null'
+        type: '{kind: "diff"; result: CommitResult} | {kind: "committed"; result: CommitResult} | {kind: "conflict"; result: CommitResult; edits: PendingEdit[]} | {kind: "failed"; problem: ProblemDetails | null; message: string; noResponse: boolean; operation: FailedOperation} | {kind: "dropped"; edits: PendingEdit[]} | null'
         initial: 'null'
         description: 直前の差分確認・コミットの結果
         notes: '`useState`'
@@ -54,7 +54,7 @@ components:
         summary: 変更ごとの理由と再試行
         condition: コミットで 422（`errors[0].key` が 2 件目）
         mock: MSW のハンドラ（422）
-        expected: 2 件目の変更の下に理由、ボタンが `再試行`、`編集中の変更はそのままです。`
+        expected: 見出しが `コミットできませんでした`、説明が `変更ごとの理由を確認してください。` と `編集中の変更はそのままです。` で、2 件目の変更の下に理由、ボタンが `再試行`
         exception: 検査に合格しない
       - name: test_pending_panel_when_message_empty
         case: 異常
@@ -121,8 +121,30 @@ components:
         mock: MSW の直コミット（409）とメタデータの取得（`HttpResponse.error()`）のハンドラ
         expected: 見出しが `サーバーから応答がありませんでした` で、`コミットされたかが分かりません。` が無く、編集中の変更が残る
         exception: 応答が無い
+      - name: test_pending_panel_when_failed
+        case: 異常
+        summary: 見出しを操作ごとに分ける
+        condition: 差分確認とコミットのそれぞれで、`title` が `EditsRejectedError` の 502 を受ける
+        mock: MSW のハンドラ（502）
+        expected: 見出しが順に `差分を確認できませんでした`・`コミットできませんでした` で、`detail` が出て、`EditsRejectedError` が出ない
+        exception: project-index の 5xx
+      - name: test_pending_panel_when_outcome_unknown
+        case: 異常
+        summary: コミットされたかが分からない
+        condition: コミットで、`outcomeUnknown` が `true` の 503 を受ける
+        mock: MSW のハンドラ（503）
+        expected: 見出しが `コミットされたかを確認できませんでした` で、`detail` と `nextSteps` が出る
+        exception: コミットされたかが分からない
+      - name: test_pending_panel_when_restart_failed
+        case: 異常
+        summary: 最新の内容で続ける操作の失敗
+        condition: 409（`BaseCommitUnusableError`）の後に `最新の内容で続ける` を押し、メタデータの取得が 503 を返却する
+        mock: MSW の直コミット（409）とメタデータの取得（503）のハンドラ
+        expected: 見出しが `最新の内容を取得できませんでした` で、編集中の変更が残る
+        exception: 再取得の失敗
     notes:
-      応答が無い場合の失敗のまとめ: 例外が `NoResponseError`（MOD-155-61）の場合は `noResponse` を、コミット（差分確認と最新の内容で続ける操作を除く）の場合は `committing` を `true` にする。`noResponse` の場合は、見出しを `サーバーから応答がありませんでした`、説明を例外の `message` にし、`committing` の場合のみ `コミットされたかが分かりません。メタデータを再読み込みし、変更が反映されたかを確認してください。` を続ける。504 は、サーバーが操作ごとに分けた `detail` と `nextSteps` をそのまま出す
+      応答が無い場合の失敗のまとめ: 例外が `NoResponseError`（MOD-155-61）の場合は `noResponse` を `true` にする。`noResponse` の場合は、見出しを `サーバーから応答がありませんでした`、説明を例外の `message` にし、`operation` が `commit` の場合のみ `コミットされたかが分かりません。メタデータを再読み込みし、変更が反映されたかを確認してください。` を続ける。504 は、サーバーが操作ごとに分けた `detail` と `nextSteps` をそのまま出す
+      失敗のまとめの見出し: '`operation` に、失敗した操作（`FailedOperation`）を入れる。`noResponse` でない場合の見出しは、`problem.outcomeUnknown` が `true` なら `UNKNOWN_TITLE`、それ以外は `FAILED_TITLE[operation]` にする。`problem.title` は、`BaseCommitUnusableError` の判定のみに使用する。変更ごとの理由がある場合の説明は `変更ごとの理由を確認してください。` にする'
   - name: CommitConfirm
     title: コミットの確認のダイアログ
     kind: コンポーネント
@@ -222,3 +244,37 @@ tags:
   - name: topic:パネル
 test_files:
   - tests/unit/frontend/src/shared/components/pending-panel/pending-panel.test.tsx
+notes:
+  再利用と新規作成の判定: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `FailedOperation`・`FAILED_TITLE`・`UNKNOWN_TITLE` | `committing`・できませんでした・見出し・`outcomeUnknown` | 失敗の結果の `committing`（差分確認と最新の内容で続ける操作を区別できない）、`problem-errors.ts` の `saveFailureMessage`（端末の設定の保存の文） | 別に新規作成し、`committing` を置き換える。文の対象の操作が異なる |
+enums:
+  - name: FailedOperation
+    title: 失敗した操作
+    container: shared/components/pending-panel/pending-panel.tsx
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    summary: 失敗のまとめの見出しを決める操作
+    values:
+      - value: diff
+        title: 差分確認
+        description: 差分確認の送信
+      - value: commit
+        title: コミット
+        description: コミットの送信
+      - value: restart
+        title: 最新の内容で続ける
+        description: 最新の内容の再取得
+constants:
+  - name: FAILED_TITLE
+    title: 操作ごとの失敗の見出し
+    container: shared/components/pending-panel/pending-panel.tsx
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    summary: '`FailedOperation` ごとの見出し'
+    value: '{ diff: "差分を確認できませんでした", commit: "コミットできませんでした", restart: "最新の内容を取得できませんでした" } satisfies Record<FailedOperation, string>'
+  - name: UNKNOWN_TITLE
+    title: コミットされたかが分からない場合の見出し
+    container: shared/components/pending-panel/pending-panel.tsx
+    usecase: 画面で編集中の変更をまとめて直コミットする
+    summary: 応答の `outcomeUnknown` が `true` の場合の見出し
+    value: '"コミットされたかを確認できませんでした"'

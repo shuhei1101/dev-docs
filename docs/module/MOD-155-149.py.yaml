@@ -401,7 +401,7 @@ functions:
         summary: 指定が無ければ既定値にする
         condition: '`{}`'
         mock: なし
-        expected: '`read_sec`・`write_sec`・`fetch_sec` が 60、`command_sec` が 600、`mdmark_sec` が 15、`wait_sec`・`api_sec` が 120'
+        expected: '`read_sec`・`fetch_sec` が 60、`write_sec` が 90、`command_sec` が 600、`mdmark_sec` が 15、`wait_sec`・`api_sec` が 150'
       - name: test_resolve_timeouts_when_inner_changed
         case: 正常
         summary: 内側の値から外側の値を計算する
@@ -413,13 +413,13 @@ functions:
         summary: 指定した外側の値を使用する
         condition: '`{"shutdown": {"wait_sec": 90}}`'
         mock: なし
-        expected: '`wait_sec` が 90、`api_sec` が 120'
+        expected: '`wait_sec` が 90、`api_sec` が 150'
       - name: test_resolve_timeouts_when_update_changed
         case: 正常
         summary: 更新のコマンドの上限を外側の値に含めない
         condition: '`{"update": {"command_sec": 780}}`'
         mock: なし
-        expected: '`command_sec` が 780、`wait_sec`・`api_sec` が 120'
+        expected: '`command_sec` が 780、`wait_sec`・`api_sec` が 150'
 constants:
   - name: DOCUMENT_FETCH_TIMEOUT_SEC
     title: 文書の取得の制限時間の既定値

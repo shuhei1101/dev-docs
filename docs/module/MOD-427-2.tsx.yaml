@@ -7,15 +7,35 @@ constants:
     container: shared/lib/toast.tsx
     usecase: 共通
     role: ユーティリティ
-    summary: '`success`（`green`）・`error`（`red`）・`info`（テーマの既定の色）で `@mantine/notifications` の `notifications.show` を呼ぶ'
-    description: '各関数は `(message: string, options?: {action?: ToastAction}) => void`。通知は `AUTO_CLOSE_MS` で自動で閉じる。`Notifications` は `AppThemeProvider`（MOD-155-5）が `position="bottom-right"` で配置する'
+    summary: '`success`・`error`・`info` で、種類ごとの指定（`KINDS`）の通知を出す'
+    description: '各関数は `(message: string, options?: {action?: ToastAction}) => void`。同時に表示する件数の上限は Mantine の既定の 5 件で、超えた分は表示待ちになる。`Notifications` は `AppThemeProvider`（MOD-155-5）が `position="bottom-right"` で配置する'
     value: '{ success, error, info }'
   - name: AUTO_CLOSE_MS
     title: 通知を閉じるまでの時間
     container: shared/lib/toast.tsx
     usecase: 共通
-    summary: 通知を自動で閉じるまでのミリ秒
+    summary: 成功と案内の通知を自動で閉じるまでのミリ秒
     value: '4000'
+  - name: KINDS
+    title: 通知の種類ごとの指定
+    container: shared/lib/toast.tsx
+    usecase: 共通
+    summary: 種類ごとの色・自動で閉じるまでの時間・表示の優先度・並びの位置
+    description: |
+      | 種類 | `color` | `autoClose` | `priority` | `style` |
+      | --- | --- | --- | --- | --- |
+      | `success` | `green` | `AUTO_CLOSE_MS` | 1 | `AT_END` |
+      | `error` | `red` | `false`（利用者が閉じるまで残す） | 0 | なし |
+      | `info` | なし（テーマの既定） | `AUTO_CLOSE_MS` | 1 | `AT_END` |
+
+      残ったエラーが同時に表示する件数の上限に達していても、成功と案内は優先度が高いため表示される
+    value: '{ success, error, info } as const'
+  - name: AT_END
+    title: 並びの末尾に出す指定
+    container: shared/lib/toast.tsx
+    usecase: 共通
+    summary: Mantine は優先度の高い通知を並びの先頭に入れるため、表示の順のみを末尾（一番下）にする `style`
+    value: '{ order: 1 } as const'
 data_models:
   - name: ToastAction
     title: 通知に添える操作
@@ -29,6 +49,11 @@ data_models:
       - name: onClick
         type: () => void
         description: 押したときの処理
+  - name: ToastKind
+    title: 通知の種類
+    container: shared/lib/toast.tsx
+    usecase: 共通
+    summary: '`KINDS` のキー（`success`・`error`・`info`）'
 functions:
   - name: show
     title: 通知を出す
@@ -36,15 +61,15 @@ functions:
     container: shared/lib/toast.tsx
     usecase: 共通
     role: ユーティリティ
-    summary: 色・文言・操作で通知を 1 件出す
+    summary: 種類・文言・操作で通知を 1 件出す
     scope: internal
-    side_effects: '`notifications.show` で通知を出す'
+    side_effects: '`notifications.show` で通知を出し、同じ文のエラーを閉じる'
     args:
-      - name: color
-        type: string | undefined
+      - name: kind
+        type: ToastKind
         required: true
         passing: positional
-        description: 通知の色（`undefined` はテーマの既定）
+        description: 通知の種類
       - name: message
         type: string
         required: true
@@ -60,9 +85,10 @@ functions:
       type: void
       description: 何も返却しない
     process: |-
-      1. `crypto.randomUUID()` で通知の ID を作る
-      2. `action` が無ければ文言をそのまま、あれば文言（`Text`）と操作（`Anchor` の `button`。押すと `action.onClick()` を呼んでから `notifications.hide(ID)` で閉じる）を `Group` に並べたものを `message` にする
-      3. `notifications.show({id, color, message, autoClose: AUTO_CLOSE_MS})` を呼ぶ
+      1. `kind` が `error` の場合は、同じ文のエラーを閉じる（`hideSameError`）
+      2. `crypto.randomUUID()` で通知の ID を作る
+      3. `action` が無ければ文言をそのまま、あれば文言（`Text`）と操作（`Anchor` の `button`。押すと `action.onClick()` を呼んでから `notifications.hide(ID)` で閉じる）を `Group` に並べたものを `message` にする
+      4. `notifications.show({id, ...KINDS[kind], message})` を呼ぶ
     unit_tests:
       - name: test_toast_success
         case: 正常
@@ -76,6 +102,52 @@ functions:
         condition: '`toast.info("コメントを削除しました。", {action: {label: "元に戻す", onClick}})` の `元に戻す` を押す'
         mock: '`onClick`（`vi.fn`）'
         expected: '`onClick` が 1 回呼ばれ、通知が閉じる'
+      - name: test_toast_error
+        case: 正常
+        summary: エラーは閉じるまで残る
+        condition: '`toast.success`・`toast.info`・`toast.error` を 1 回ずつ呼び、`AUTO_CLOSE_MS` を超える時間を進めた後に、エラーの閉じるボタンを押す'
+        mock: タイマー（`vi.useFakeTimers`）
+        expected: 成功と案内は閉じ、エラーは残る。読み上げ名が `閉じる` のボタンを押すと、エラーも閉じる
+      - name: test_toast_when_errors_full
+        case: 正常
+        summary: エラーが上限まで残っていても案内を出す
+        condition: 異なる文のエラーを 5 件出した後に、操作つきの `toast.info` を呼ぶ
+        mock: なし（`AppThemeProvider` で描く）
+        expected: 案内の文と操作のボタンが表示され、通知の要素の `style` の `order` が 1
+  - name: hideSameError
+    title: 同じ文のエラーを閉じる
+    kind: 関数
+    container: shared/lib/toast.tsx
+    usecase: 共通
+    role: ユーティリティ
+    summary: 表示中か表示待ちの、同じ文のエラーの通知を閉じる
+    scope: internal
+    side_effects: '`notifications.hide` で通知を閉じる'
+    args:
+      - name: message
+        type: string
+        required: true
+        passing: positional
+        description: 新規に出すエラーの文言
+    returns:
+      type: void
+      description: 何も返却しない
+    process: |-
+      1. `notificationsStore.getState()` の `notifications`（表示中）と `queue`（表示待ち）から、色が `KINDS.error.color` で `message` が一致するものを探す
+      2. 一致した通知を `notifications.hide` で閉じる
+    unit_tests:
+      - name: test_hide_same_error
+        case: 正常
+        summary: 同じ文のエラーを 1 件にする
+        condition: '`toast.error` を同じ文で 3 回、異なる文で 1 回呼ぶ'
+        mock: なし（`AppThemeProvider` で描く）
+        expected: 同じ文の通知が 1 件、異なる文の通知が 1 件
+      - name: test_hide_same_error_when_queued
+        case: 正常
+        summary: 表示待ちの同じ文も 1 件にする
+        condition: 異なる文のエラーを 5 件出した後に、別の同じ文のエラーを 2 回出す
+        mock: なし（`AppThemeProvider` で描く）
+        expected: '`notificationsStore` の `queue` に、その文の通知が 1 件のみある'
 refs:
   - to: MOD-155-62
     type: references
@@ -85,6 +157,8 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `toast`・`show`・`ToastAction` | `toast`・通知・`notifications`・`Toaster` | sonner の `toast` と `Toaster`（この PR で除く）。`handleAppError`（MOD-155-62）は通知を呼ぶ側 | 別に新規作成する。規約『コンポーネントカタログ』の Toast のとおり `@mantine/notifications` を包み、呼び出し元の `toast.success`・`toast.error`・`toast.info` の呼び出し方を保つ |
+    | `KINDS`・`ToastKind`・`AT_END` | `autoClose`・`priority`・通知の種類・`color` | `show` の引数 `color`（色のみ） | 別に新規作成し、引数 `color` を置き換える。種類ごとに変わる値が 4 つになるため、1 つの対応表にまとめる |
+    | `hideSameError` | `notificationsStore`・`hide`・同じ文・重複 | Mantine の `notifications.hide`（ID の指定が要る）・`notifications.clean`（全ての通知を閉じる） | 別に新規作成する。同じ文のエラーのみを閉じる機能が無い |
   拡張子: 通知に添える操作を JSX で描くため `.tsx` にする
 tags:
   - name: tool:mantine

@@ -32,7 +32,7 @@ components:
         type: string | undefined
         required: false
         description: 端末の設定の取得の `version`。保存の `expectedVersion` にする
-    description: '初期フォーカスはキャンセル。設定画面は開いた状態で描き、閉じると描画から除くため、描いたときにフォーカスがあった要素を覚え、描画から除くときにその要素へフォーカスを戻す。開いたときの行を `sourceKey` で指す値・名前・フォルダを持ち、削除のたびに今の `sources` から `findSource` で位置を取得して `removeSource` し、`version` を添えて保存する。位置が無ければ画面設計の『削除する配信元が削除されたときの表示』を出して削除ボタンを無効にする。409 は『削除の他の変更の表示』を出して全ての問い合わせを再読み込みする。それ以外の保存の失敗は `handleAppError(error, {message: saveFailureMessage(error)})`（MOD-155-47 の『保存の失敗の通知の文』）で、ダイアログは開いたまま'
+    description: '初期フォーカスはキャンセル。設定画面は開いた状態で描き、閉じると描画から除くため、描いたときにフォーカスがあった要素を覚え、描画から除くときにその要素へフォーカスを戻す。開いたときの行を `sourceKey` で指す値・名前・フォルダを持ち、削除のたびに今の `sources` から `findSource` で位置を取得して `removeSource` し、`version` を添えて保存する。位置が無ければ画面設計の『削除する配信元が削除されたときの表示』を出して削除ボタンを無効にする。409 は『削除の他の変更の表示』を出して全ての問い合わせを再読み込みする。それ以外の保存の失敗は、`saveFailureMessage(error)`（MOD-155-47 の『保存の失敗の文』）をフッターの上の `Alert`（`role="alert"`。画面設計の『保存の失敗の表示』）に出し、`handleAppError(error, {notify: false})` でログのみ出力する。ダイアログは開いたままで、次に削除を押すと表示を消す'
     unit_tests:
       - name: test_source_delete_dialog
         case: 正常
@@ -45,7 +45,7 @@ components:
         summary: 保存の失敗
         condition: '`削除`'
         mock: MSW のハンドラ（500）・`@/shared/lib/toast` の `toast`
-        expected: 通知が `端末の設定を保存できませんでした。`、ダイアログは開いたまま
+        expected: ダイアログの中の `role="alert"` が `端末の設定を保存できませんでした。`、通知は呼ばれず、ダイアログは開いたまま
       - name: test_source_delete_dialog_when_conflict
         case: 異常
         summary: 他の書き換えが入っている
@@ -81,7 +81,7 @@ components:
         summary: 応答が無い
         condition: '`削除`'
         mock: MSW（`HttpResponse.error()`）・`@/shared/lib/toast` の `toast`
-        expected: 通知が `端末の設定が保存されたかを確認できませんでした。` で始まり、ダイアログは開いたまま
+        expected: ダイアログの中の `role="alert"` が `端末の設定が保存されたかを確認できませんでした。` で始まり、通知は呼ばれず、ダイアログは開いたまま
     notes:
       削除を待つ間: 削除の確定のボタンは応答を待つ間、文字の前に `Loader2` の回る表示を出して押せなくする（ボタンの幅は変えない）。`Modal` の `closeOnClickOutside` と `closeOnEscape` を `false` にし、外側のクリックと Esc で閉じない
 tags:

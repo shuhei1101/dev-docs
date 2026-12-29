@@ -32,7 +32,7 @@ components:
         type: string | undefined
         required: false
         description: 端末の設定の取得の `version`。`useSourceForm` へ指定する
-    description: 追加のときだけ配信元の ID の入力欄を出し、初期フォーカスを配置する（編集のときは設定ファイルの入力欄。`data-autofocus` で指定する）。設定画面は開いた状態で描き、閉じると描画から除くため、描いたときにフォーカスがあった要素を覚え、描画から除くときにその要素へフォーカスを戻す。範囲の外からの参照のスイッチを読み取りの範囲の下に配置し、その下（書き込みの範囲の上）に `StorageField` を配置する。`StorageField` に渡す保存済みの読み書きの方法は、開いたときの行の `storedStorage` を持つ。`useSourceForm` の `gone` なら『配信元が削除されたときの表示』、`conflict` なら『他の変更の表示』をタイトルの下に出す。見出しの配信元の名前は開いたときの値を持つ。保存の応答を待つ間と `gone` の間は追加・保存ボタンを無効にする
+    description: 追加のときだけ配信元の ID の入力欄を出し、初期フォーカスを配置する（編集のときは設定ファイルの入力欄。`data-autofocus` で指定する）。設定画面は開いた状態で描き、閉じると描画から除くため、描いたときにフォーカスがあった要素を覚え、描画から除くときにその要素へフォーカスを戻す。範囲の外からの参照のスイッチを読み取りの範囲の下に配置し、その下（書き込みの範囲の上）に `StorageField` を配置する。`StorageField` に渡す保存済みの読み書きの方法は、開いたときの行の `storedStorage` を持つ。`useSourceForm` の `gone` なら『配信元が削除されたときの表示』、`conflict` なら『他の変更の表示』をタイトルの下に出す。`failure` があれば、『保存の失敗の表示』（`Alert`、`role="alert"`）をフッターの上に出す。見出しの配信元の名前は開いたときの値を持つ。保存の応答を待つ間と `gone` の間は追加・保存ボタンを無効にする
     unit_tests:
       - name: test_source_edit_dialog
         case: 正常
@@ -124,6 +124,13 @@ components:
         condition: 配信元の ID を入力してブラウザの戻るを押し、確認のダイアログで Esc を押す
         mock: ブラウザの履歴のルーター
         expected: 移動の確認のみが閉じ、破棄の確認が出ずに入力が残る
+      - name: test_source_edit_dialog_when_failed
+        case: 異常
+        summary: 保存の失敗をダイアログの中に出す
+        condition: 入力して `追加` を押し、失敗した後に、再度 `追加` を押す
+        mock: MSW（PUT が 503、続けて 200）
+        expected: 1 回目は、ダイアログの中の `role="alert"` が `端末の設定を保存できませんでした。` で始まり、入力が残る。2 回目はダイアログが閉じる
+        exception: 保存の失敗
     notes:
       閉じ方: '外側のクリック・Esc・右上の閉じるボタン（`Modal` の `onClose`）と `キャンセル` は、全て `useDiscardGuard` の `requestClose` を呼ぶ。`dirty` にフォームの `isDirty`、`discard` に画面設計の『破棄の確認のダイアログ』の文面（`variant: "destructive"`）を指定する。保存に成功した場合は、`requestClose` を呼ばずに閉じる'
       保存を待つ間: 追加・保存のボタンは応答を待つ間、文字の前に `Loader2` の回る表示を出して押せなくする（ボタンの幅は変えない）。`Modal` の `closeOnClickOutside` と `closeOnEscape` を `false` にし、右上の閉じるボタン（`closeButtonProps`。テーマの既定が置き換わるため、読み上げ名 `閉じる` も指定する）と `キャンセル` を押せなくする
