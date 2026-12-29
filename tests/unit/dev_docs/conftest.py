@@ -391,7 +391,9 @@ class FakeIndex:
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
         if self.refused:
-            raise httpx.ConnectError("refused", request=request)
+            raise httpx.ConnectError("refused", request=request) from ConnectionRefusedError(
+                111, "Connection refused"
+            )
         path = unquote(request.url.path)
         override = self.responses.get((request.method, path))
         if override is not None:
