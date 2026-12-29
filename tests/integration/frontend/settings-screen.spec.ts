@@ -1197,6 +1197,16 @@ const UNREACHABLE = {
   },
 };
 
+/** project-index が配信元を読み込み中の 503 の本文 */
+const SOURCE_LOADING = {
+  detail: "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。",
+  projectIndex: {
+    address: "http://127.0.0.1:8786",
+    reason: "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）",
+    kind: "loading",
+  },
+};
+
 test.describe("project-index から受け取れないときの表示", () => {
   // 端末の設定の取得が 503 のとき、配信元の一覧の代わりに接続先と理由を出し、配信元の追加を押せなくする（異常系）
   test("project_index_unreachable_alert", async ({ page }) => {
@@ -1219,10 +1229,11 @@ test.describe("project-index から受け取れないときの表示", () => {
     await expect.poll(() => api.callsOf("settings").length).toBeGreaterThan(before);
   });
 
-  // 端末の設定の取得が 502・503 の timeout のとき、理由の種類ごとの見出しを出し、起動の案内を出さない（異常系）
+  // 端末の設定の取得が 502・503 の timeout ・loading のとき、理由の種類ごとの見出しを出し、起動の案内を出さない（異常系）
   for (const { status, kind, title } of [
     { status: 502, kind: "failed", title: "project-index が要求を処理できませんでした" },
     { status: 503, kind: "timeout", title: "project-index から応答がありませんでした" },
+    { status: 503, kind: "loading", title: "project-index が配信元を読み込み中です" },
   ]) {
     test(`project_index_${kind}_alert`, async ({ page }) => {
       // 準備
@@ -1329,6 +1340,7 @@ test.describe("保存の失敗の通知", () => {
           problem(503, {
             detail: TIMEOUT_DETAIL,
             projectIndex: { address: "http://127.0.0.1:8786", reason: "待つ上限の 60 秒を超えました。", kind: "timeout" },
+            outcomeUnknown: true,
           }),
       });
       // 実行
@@ -1352,6 +1364,65 @@ test.describe("保存の失敗の通知", () => {
       ).toBeVisible();
     });
   }
+
+  // 保存の送信後の切断と、保存の後の再取得の失敗のとき、保存されたかを確認できなかったことと、理由・再読み込みでの確認を出す（異常系）
+  for (const { name, status, kind, detail } of [
+    {
+      name: "disconnected",
+      status: 503,
+      kind: "unreachable",
+      detail: "project-index（http://127.0.0.1:8786）に接続できませんでした。通信に失敗しました（ReadError）",
+    },
+    {
+      name: "refetch_failed",
+      status: 502,
+      kind: "failed",
+      detail: "project-index（http://127.0.0.1:8786）が要求を処理できませんでした。失敗しました。",
+    },
+  ]) {
+    test(`save_unconfirmed_toast_when_${name}`, async ({ page }) => {
+      // 準備
+      await open(page, {
+        putSettings: () =>
+          problem(status, {
+            detail,
+            projectIndex: { address: "http://127.0.0.1:8786", reason: "x", kind },
+            outcomeUnknown: true,
+          }),
+      });
+      // 実行
+      await saveAdded(page);
+      // 検証
+      await expect(page.getByText(`${UNCONFIRMED}${detail}再読み込みして確認してください。`)).toBeVisible();
+      await expect(page.getByText("端末の設定を保存できませんでした。")).toHaveCount(0);
+    });
+  }
+
+  // 保存の後の再取得が読み込み中のとき、再保存を案内せず、待ってからの再読み込みでの確認を出す（異常系）
+  test("save_unconfirmed_toast_when_refetch_source_loading", async ({ page }) => {
+    // 準備
+    await open(page, { putSettings: () => problem(503, { ...SOURCE_LOADING, outcomeUnknown: true }) });
+    // 実行
+    await saveAdded(page);
+    // 検証
+    await expect(
+      page.getByText(
+        `${UNCONFIRMED}project-index が配信元を読み込み中です。しばらく待ってから、再読み込みして確認してください。`,
+      ),
+    ).toBeVisible();
+    await expect(page.getByText("もう一度お試しください")).toHaveCount(0);
+  });
+
+  // 保存が読み込み中の 503 のとき、保存できなかったことと、時間を空けた再実行を出す（異常系）
+  test("save_failure_toast_when_source_loading", async ({ page }) => {
+    // 準備
+    await open(page, { putSettings: () => problem(503, SOURCE_LOADING) });
+    // 実行
+    await saveAdded(page);
+    // 検証
+    await expect(page.getByText(`端末の設定を保存できませんでした。${SOURCE_LOADING.detail}`)).toBeVisible();
+    await expect(page.getByText(UNCONFIRMED)).toHaveCount(0);
+  });
 
   // 保存が 503 のとき、ダイアログを開いたまま、失敗と接続先・理由の通知を出す（異常系）
   test("save_failure_toast_when_unreachable", async ({ page }) => {

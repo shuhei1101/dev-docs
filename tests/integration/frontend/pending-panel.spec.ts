@@ -84,6 +84,46 @@ test.describe("Conflict", () => {
   });
 });
 
+test.describe("CommitDisconnected", () => {
+  const RELOAD_STEP = "メタデータを再読み込みし、変更が反映されたかを確認してください。";
+
+  for (const { name, viewport } of [
+    { name: "wide", viewport: { width: 1280, height: 800 } },
+    { name: "narrow", viewport: { width: 390, height: 844 } },
+  ]) {
+    // コミットの送信後に接続が切れると、コミットされたかが分からないことと確認の方法を出し、最後の案内までスクロールで参照できる（異常系）
+    test(`commit_disconnected_${name}`, async ({ page }) => {
+      // 準備
+      await page.setViewportSize(viewport);
+      // 実行（ストーリーの play がコミットの確認を経てコミットする）
+      await openStory(page, "layout-pendingpanel--commit-disconnected");
+      const alert = panel(page).getByRole("alert");
+      await expect(alert).toContainText(
+        "project-index との接続が切れたため、コミットされたかが分かりません。通信に失敗しました（ReadError）",
+      );
+      const step = alert.getByText(RELOAD_STEP);
+      await step.scrollIntoViewIfNeeded();
+      // 検証
+      await expect(step).toBeInViewport({ ratio: 1 });
+      expect(await alert.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(true);
+      expect(await noHorizontalScroll(page)).toBe(true);
+    });
+  }
+});
+
+test.describe("CommitSourceLoading", () => {
+  // コミットで project-index が配信元を読み込み中だと、時間を空けた再実行のみを出す（異常系）
+  test("commit_source_loading", async ({ page }) => {
+    // 準備・実行（ストーリーの play がコミットの確認を経てコミットする）
+    await openStory(page, "layout-pendingpanel--commit-source-loading");
+    // 検証
+    const alert = panel(page).getByRole("alert");
+    await expect(alert).toContainText("project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。");
+    await expect(alert).not.toContainText("コミットされたかが分かりません");
+    await expect(panel(page).getByRole("button", { name: "再試行" })).toBeVisible();
+  });
+});
+
 test.describe("Empty", () => {
   // 編集中の変更が 0 件のときは、その旨だけを出し、差分確認とコミットのボタンを出さない（正常系）
   test("empty", async ({ page }) => {

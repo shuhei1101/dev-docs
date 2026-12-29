@@ -15,6 +15,8 @@ from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_
 from .conftest import (
     COMMAND_WAIT_SEC,
     SAME_ORIGIN,
+    SOURCE_LOADING_ANSWER,
+    SOURCE_LOADING_REASON,
     DirectSource,
     IndexSource,
     MockIndex,
@@ -507,7 +509,7 @@ def test_error_when_write_disconnected(
     make_server: Callable[..., ServerEnv],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """書き込みの API が応答の前に接続を切れば、失敗の種類が分かる理由を 503 とログに出力する（異常系）。"""
+    """書き込みの API が応答の前に接続を切れば、コミットの場合のみ、コミットされたかが分からないことを案内する（異常系）。"""
     # 準備
     mock_index.serve("sample", IndexSource())
     mock_index.resetting = {"/sources/sample/commits"}
@@ -536,7 +538,71 @@ def test_error_when_write_disconnected(
                 "itemVersions": {"tags": "t1"},
             },
         )
+    ] * 2
+    request = {"edits": [edit], "message": MESSAGE, "baseCommit": "0a1b2c3"}
+    # 実行（1 回目はコミット、2 回目は差分確認）
+    commit = env.client.post(URL, json=request, headers=SAME_ORIGIN)
+    dry_run = env.client.post(URL, json={**request, "dryRun": True}, headers=SAME_ORIGIN)
+    # 検証
+    assert (commit.status_code, dry_run.status_code) == (503, 503)
+    assert commit.headers["content-type"].startswith("application/problem+json")
+    assert dry_run.headers["content-type"].startswith("application/problem+json")
+    committed = as_mapping(cast("PlainValue", commit.json()))
+    checked = as_mapping(cast("PlainValue", dry_run.json()))
+    problems = [as_mapping(item["projectIndex"]) for item in (committed, checked)]
+    reason = "通信に失敗しました（ReadError）"
+    assert [item["address"] for item in problems] == [mock_index.address] * 2
+    assert [item["reason"] for item in problems] == [reason] * 2
+    assert committed["detail"] == (
+        f"project-index との接続が切れたため、コミットされたかが分かりません。{reason}"
+    )
+    assert committed["nextSteps"] == [
+        "メタデータを再読み込みし、変更が反映されたかを確認してください。"
     ]
+    assert "コミットされたか" not in str(checked["detail"])
+    assert "メタデータを再読み込み" not in str(checked["nextSteps"])
+    assert [
+        (method, path)
+        for method, path, _ in mock_index.received
+        if path == "/sources/sample/commits"
+    ] == [("POST", "/sources/sample/commits")] * 2
+    logged = [text for text in caplog.messages if "project-index につながらない" in text]
+    assert [reason in text for text in logged] == [True, True]
+
+
+def test_error_when_source_loading(
+    mock_index: MockIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """書き込みの API が読み込み中の応答を返却したら、時間を空けた再実行のみを案内する（異常系）。"""
+    # 準備
+    mock_index.serve("sample", IndexSource())
+    env = make_server(mock_index)
+    edit = {
+        "key": "tags:n1:update",
+        "kind": "tags",
+        "op": "update",
+        "docId": "n1",
+        "docKind": "note",
+        "expectedVersion": "v1",
+        "docPath": "notes/n1.yaml",
+        "values": {"tags": ["topic:a"]},
+    }
+    mock_index.queued[("GET", "/sources/sample/docs/notes/n1.yaml")] = [
+        (
+            200,
+            {
+                "source": "sample",
+                "ref": "develop",
+                "path": "notes/n1.yaml",
+                "value": {"id": "n1"},
+                "schema": None,
+                "metadata": {"id": "n1", "path": "notes/n1.yaml", "kind": "note", "name": "n1"},
+                "updatedAt": "2026-11-01T10:00:00+09:00",
+                "itemVersions": {"tags": "t1"},
+            },
+        )
+    ]
+    mock_index.queued[("POST", "/sources/sample/commits")] = [SOURCE_LOADING_ANSWER]
     # 実行
     response = env.client.post(
         URL,
@@ -544,19 +610,18 @@ def test_error_when_write_disconnected(
         headers=SAME_ORIGIN,
     )
     # 検証
-    assert response.status_code == 503, response.json()
-    assert response.headers["content-type"].startswith("application/problem+json")
     body = as_mapping(cast("PlainValue", response.json()))
-    problem = as_mapping(body["projectIndex"])
-    reason = str(problem["reason"])
-    assert problem["address"] == mock_index.address
-    assert "ReadError" in reason
-    assert ("POST", "/sources/sample/commits") in [
-        (method, path) for method, path, _ in mock_index.received
-    ]
-    logged = [text for text in caplog.messages if "project-index につながらない" in text]
-    assert len(logged) == 1
-    assert reason in logged[0]
+    assert response.status_code == 503, body
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert body["projectIndex"] == {
+        "address": mock_index.address,
+        "reason": SOURCE_LOADING_REASON,
+        "kind": "loading",
+    }
+    assert body["detail"] == (
+        "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。"
+    )
+    assert body["nextSteps"] == []
 
 
 def test_normal_when_tags_mapped(
