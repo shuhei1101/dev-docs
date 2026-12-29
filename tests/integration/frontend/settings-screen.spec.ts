@@ -930,6 +930,23 @@ test.describe("保存の失敗のまとめ", () => {
     await expect(alert).toBeFocused();
   });
 
+  // 追加が 400 のときも、ダイアログを開いたまま違反をまとめに出す（異常系）
+  test("failure_summary_when_400", async ({ page }) => {
+    // 準備
+    await open(page, {
+      putSettings: () =>
+        problem(400, { errors: [{ path: "sources[2].scope.read", reason: "空の文字列があります。" }] }),
+    });
+    await openAdd(page);
+    await fillValid(page);
+    // 実行
+    await dialog(page).getByRole("button", { name: "追加", exact: true }).click();
+    // 検証
+    const alert = dialog(page).getByRole("alert");
+    await expect(alert).toContainText("保存できませんでした（1 件）");
+    await expect(alert).toContainText("空の文字列があります");
+  });
+
   for (const theme of ["light", "dark"] as const) {
     // 違反の行のリンクの文字が、ライトとダークで背景とのコントラストの基準を満たす（正常系）
     test(`failure_summary_link_contrast_${theme}`, async ({ page }) => {
@@ -1083,7 +1100,7 @@ test.describe("削除の確認", () => {
     expect(body.sources.map((row) => row.id)).toEqual(["knowledge"]);
   });
 
-  // 失敗したらダイアログに Problem Details の detail を出す（異常系）
+  // 失敗したらダイアログを開いたまま、保存できなかったことを出す（異常系）
   test("delete_confirm_failure", async ({ page }) => {
     // 準備
     await open(page, {
@@ -1093,7 +1110,8 @@ test.describe("削除の確認", () => {
     // 実行
     await deleteConfirm(page).getByRole("button", { name: "削除" }).click();
     // 検証
-    await expect(deleteConfirm(page)).toContainText("端末の設定を書き込めませんでした");
+    await expect(deleteConfirm(page).getByRole("alert")).toHaveText("端末の設定を保存できませんでした。");
+    await expect(deleteConfirm(page).getByRole("button", { name: "削除" })).toBeEnabled();
   });
 
   // 保存の応答を待つ間は削除ボタンを押せなくする（正常系）
@@ -1313,10 +1331,16 @@ test.describe("配信元の一覧の取得の失敗", () => {
   }
 });
 
-test.describe("保存の失敗の通知", () => {
+test.describe("保存の失敗の表示", () => {
   const UNCONFIRMED = "端末の設定が保存されたかを確認できませんでした。";
   const TIMEOUT_DETAIL =
     "project-index（http://127.0.0.1:8786）から応答がありませんでした。待つ上限の 60 秒を超えました。上限は、端末の設定の timeouts.project_index.read_sec で変更できます。";
+
+  /** 失敗を、開いたままのダイアログの中の警告 1 件のみに出し、画面の右下の通知には出さない */
+  const expectOnlyInDialog = async (page: Page, text: string) => {
+    await expect(dialog(page).getByRole("alert")).toHaveText(text);
+    await expect(page.getByRole("alert")).toHaveCount(1);
+  };
 
   /** 配信元の追加を保存する */
   const saveAdded = async (page: Page) => {
@@ -1333,7 +1357,7 @@ test.describe("保存の失敗の通知", () => {
 
   for (const [operation, save] of [["add", saveAdded], ["delete", saveDeleted]] as const) {
     // 保存が時間切れの 503 のとき、保存されたかを確認できなかったことと、理由・再読み込みでの確認を出す（異常系）
-    test(`save_unconfirmed_toast_when_${operation}_timed_out`, async ({ page }) => {
+    test(`save_unconfirmed_alert_when_${operation}_timed_out`, async ({ page }) => {
       // 準備
       await open(page, {
         putSettings: () =>
@@ -1346,12 +1370,11 @@ test.describe("保存の失敗の通知", () => {
       // 実行
       await save(page);
       // 検証
-      await expect(page.getByText(`${UNCONFIRMED}${TIMEOUT_DETAIL}再読み込みして確認してください。`)).toBeVisible();
-      await expect(page.getByText("端末の設定を保存できませんでした。")).toHaveCount(0);
+      await expectOnlyInDialog(page, `${UNCONFIRMED}${TIMEOUT_DETAIL}再読み込みして確認してください。`);
     });
 
     // 保存の応答が無いとき、保存されたかを確認できなかったことと、理由・再読み込みでの確認を出す（異常系）
-    test(`save_unconfirmed_toast_when_${operation}_no_response`, async ({ page }) => {
+    test(`save_unconfirmed_alert_when_${operation}_no_response`, async ({ page }) => {
       // 準備
       await mockApi(page);
       await dropResponse(page, { path: /\/_api\/settings\/sources$/, method: "PUT", how: "timeout" });
@@ -1359,9 +1382,7 @@ test.describe("保存の失敗の通知", () => {
       // 実行
       await save(page);
       // 検証
-      await expect(
-        page.getByText(`${UNCONFIRMED}${NO_RESPONSES[0].reason}再読み込みして確認してください。`),
-      ).toBeVisible();
+      await expectOnlyInDialog(page, `${UNCONFIRMED}${NO_RESPONSES[0].reason}再読み込みして確認してください。`);
     });
   }
 
@@ -1380,7 +1401,7 @@ test.describe("保存の失敗の通知", () => {
       detail: "project-index（http://127.0.0.1:8786）が要求を処理できませんでした。失敗しました。",
     },
   ]) {
-    test(`save_unconfirmed_toast_when_${name}`, async ({ page }) => {
+    test(`save_unconfirmed_alert_when_${name}`, async ({ page }) => {
       // 準備
       await open(page, {
         putSettings: () =>
@@ -1393,39 +1414,35 @@ test.describe("保存の失敗の通知", () => {
       // 実行
       await saveAdded(page);
       // 検証
-      await expect(page.getByText(`${UNCONFIRMED}${detail}再読み込みして確認してください。`)).toBeVisible();
-      await expect(page.getByText("端末の設定を保存できませんでした。")).toHaveCount(0);
+      await expectOnlyInDialog(page, `${UNCONFIRMED}${detail}再読み込みして確認してください。`);
     });
   }
 
   // 保存の後の再取得が読み込み中のとき、再保存を案内せず、待ってからの再読み込みでの確認を出す（異常系）
-  test("save_unconfirmed_toast_when_refetch_source_loading", async ({ page }) => {
+  test("save_unconfirmed_alert_when_refetch_source_loading", async ({ page }) => {
     // 準備
     await open(page, { putSettings: () => problem(503, { ...SOURCE_LOADING, outcomeUnknown: true }) });
     // 実行
     await saveAdded(page);
     // 検証
-    await expect(
-      page.getByText(
-        `${UNCONFIRMED}project-index が配信元を読み込み中です。しばらく待ってから、再読み込みして確認してください。`,
-      ),
-    ).toBeVisible();
-    await expect(page.getByText("もう一度お試しください")).toHaveCount(0);
+    await expectOnlyInDialog(
+      page,
+      `${UNCONFIRMED}project-index が配信元を読み込み中です。しばらく待ってから、再読み込みして確認してください。`,
+    );
   });
 
   // 保存が読み込み中の 503 のとき、保存できなかったことと、時間を空けた再実行を出す（異常系）
-  test("save_failure_toast_when_source_loading", async ({ page }) => {
+  test("save_failure_alert_when_source_loading", async ({ page }) => {
     // 準備
     await open(page, { putSettings: () => problem(503, SOURCE_LOADING) });
     // 実行
     await saveAdded(page);
     // 検証
-    await expect(page.getByText(`端末の設定を保存できませんでした。${SOURCE_LOADING.detail}`)).toBeVisible();
-    await expect(page.getByText(UNCONFIRMED)).toHaveCount(0);
+    await expectOnlyInDialog(page, `端末の設定を保存できませんでした。${SOURCE_LOADING.detail}`);
   });
 
-  // 保存が 503 のとき、ダイアログを開いたまま、失敗と接続先・理由の通知を出す（異常系）
-  test("save_failure_toast_when_unreachable", async ({ page }) => {
+  // 保存が 503 のとき、ダイアログを開いたまま入力を残し、失敗と接続先・理由を出す（異常系）
+  test("save_failure_alert_when_unreachable", async ({ page }) => {
     // 準備
     await open(page, { putSettings: () => problem(503, UNREACHABLE) });
     await openAdd(page);
@@ -1433,9 +1450,60 @@ test.describe("保存の失敗の通知", () => {
     // 実行
     await dialog(page).getByRole("button", { name: "追加", exact: true }).click();
     // 検証
-    await expect(page.getByText("端末の設定を保存できませんでした。")).toBeVisible();
-    await expect(page.getByText(UNREACHABLE.detail)).toBeVisible();
-    await expect(page.getByText(TOAST)).toHaveCount(0);
+    await expectOnlyInDialog(page, `端末の設定を保存できませんでした。${UNREACHABLE.detail}`);
+    await expect(page.getByLabel("配信元の ID")).toHaveValue("extra");
+  });
+
+  for (const status of [400, 422]) {
+    // 削除が検証の違反で失敗したとき、違反したキーと理由を `、` でつないで出す（異常系）
+    test(`delete_failure_alert_when_${String(status)}`, async ({ page }) => {
+      // 準備
+      await open(page, {
+        putSettings: () =>
+          problem(status, {
+            errors: [
+              { path: "sources[0].config", reason: "設定ファイルが見つかりません" },
+              { path: "sources[0].scope.read", reason: "空の文字列があります" },
+            ],
+          }),
+      });
+      // 実行
+      await saveDeleted(page);
+      // 検証
+      await expectOnlyInDialog(
+        page,
+        "端末の設定を保存できませんでした。sources[0].config: 設定ファイルが見つかりません、sources[0].scope.read: 空の文字列があります",
+      );
+    });
+  }
+
+  // 次に送信すると、前の失敗の表示を消す（正常系）
+  test("save_failure_alert_cleared_on_resend", async ({ page }) => {
+    // 準備
+    const replies = [problem(503, UNREACHABLE), { body: { sources: [] }, delayMs: 1500 }];
+    await open(page, { putSettings: () => replies.shift() ?? problem(500) });
+    await saveAdded(page);
+    await expect(dialog(page).getByRole("alert")).toBeVisible();
+    // 実行
+    await dialog(page).getByRole("button", { name: "追加", exact: true }).click();
+    // 検証
+    await expect(dialog(page).getByRole("alert")).toHaveCount(0);
+    await expect(page.getByText(TOAST)).toBeVisible();
+  });
+
+  // ダイアログを閉じて開き直すと、前の失敗の表示を出さない（正常系）
+  test("save_failure_alert_cleared_on_close", async ({ page }) => {
+    // 準備
+    await open(page, { putSettings: () => problem(503, UNREACHABLE) });
+    await saveDeleted(page);
+    await expect(deleteConfirm(page).getByRole("alert")).toBeVisible();
+    // 実行
+    await closeBy(deleteConfirm(page), "cancel_button");
+    await expect(deleteConfirm(page)).toHaveCount(0);
+    await page.getByRole("button", { name: "sample を削除" }).click();
+    // 検証
+    await expect(deleteConfirm(page)).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
   });
 });
 

@@ -442,6 +442,7 @@ def test_error_when_remote_unreachable(
     data = response.json()
     assert response.status_code == 502, data
     assert "project-index が" in data["detail"]
+    assert "outcomeUnknown" not in data
     assert _git(source.develop, "status", "--porcelain") == ""
     assert _git(source.develop, "log", "--oneline", "@{u}..HEAD") == ""
 
@@ -495,12 +496,14 @@ def test_error_when_write_timed_out(
     assert "上限の 1 秒" in str(committed["detail"])
     assert "timeouts.project_index.write_sec" in str(committed["detail"])
     assert any("再読み込み" in step for step in map(str, as_sequence(committed["nextSteps"])))
+    assert committed["outcomeUnknown"] is True
     assert commit_elapsed < 2.0
     assert dry_run.status_code == 504, checked
     assert "上限の 1 秒" in str(checked["detail"])
     assert "timeouts.project_index.write_sec" in str(checked["detail"])
     assert "コミットされたか" not in str(checked["detail"])
     assert checked.get("nextSteps", []) == []
+    assert "outcomeUnknown" not in checked
     assert dry_run_elapsed < 2.0
 
 
@@ -559,8 +562,10 @@ def test_error_when_write_disconnected(
     assert committed["nextSteps"] == [
         "メタデータを再読み込みし、変更が反映されたかを確認してください。"
     ]
+    assert committed["outcomeUnknown"] is True
     assert "コミットされたか" not in str(checked["detail"])
     assert "メタデータを再読み込み" not in str(checked["nextSteps"])
+    assert "outcomeUnknown" not in checked
     assert [
         (method, path)
         for method, path, _ in mock_index.received
@@ -622,6 +627,133 @@ def test_error_when_source_loading(
         "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。"
     )
     assert body["nextSteps"] == []
+    assert "outcomeUnknown" not in body
+
+
+def test_error_when_outcome_unknown(
+    mock_index: MockIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """書き込みの API の応答からコミットされたかを判別できなければ、コミットの場合のみ、確認できないことを返却する（異常系）。"""
+    # 準備
+    mock_index.serve("sample", IndexSource())
+    env = make_server(mock_index)
+    edit = {
+        "key": "tags:n1:update",
+        "kind": "tags",
+        "op": "update",
+        "docId": "n1",
+        "docKind": "note",
+        "expectedVersion": "v1",
+        "docPath": "notes/n1.yaml",
+        "values": {"tags": ["topic:a"]},
+    }
+    mock_index.queued[("GET", "/sources/sample/docs/notes/n1.yaml")] = [
+        (
+            200,
+            {
+                "source": "sample",
+                "ref": "develop",
+                "path": "notes/n1.yaml",
+                "value": {"id": "n1"},
+                "schema": None,
+                "metadata": {"id": "n1", "path": "notes/n1.yaml", "kind": "note", "name": "n1"},
+                "updatedAt": "2026-11-01T10:00:00+09:00",
+                "itemVersions": {"tags": "t1"},
+            },
+        )
+    ] * 6
+    # 型に合わない 200・JSON でない 500・プッシュの結果が分からない 502
+    mock_index.queued[("POST", "/sources/sample/commits")] = [
+        (200, {"unexpected": True}),
+        (500, b"<html>Internal Server Error</html>"),
+        (
+            502,
+            {
+                "error": "PushFailedError",
+                "detail": "プッシュの結果を確認できません",
+                "nextSteps": ["リモートを確認してください。"],
+                "unknown": True,
+            },
+        ),
+    ] * 2
+    request = {"edits": [edit], "message": MESSAGE, "baseCommit": "0a1b2c3"}
+    # 実行（応答ごとにコミットを 1 回ずつ、続けて差分確認を 1 回ずつ）
+    commits = [env.client.post(URL, json=request, headers=SAME_ORIGIN) for _ in range(3)]
+    dry_runs = [
+        env.client.post(URL, json={**request, "dryRun": True}, headers=SAME_ORIGIN)
+        for _ in range(3)
+    ]
+    # 検証
+    committed = [as_mapping(cast("PlainValue", item.json())) for item in commits]
+    checked = [as_mapping(cast("PlainValue", item.json())) for item in dry_runs]
+    assert [item.status_code for item in commits] == [502, 502, 502], committed
+    assert [item.get("outcomeUnknown") for item in committed] == [True, True, True]
+    assert [item["nextSteps"] for item in committed] == [
+        ["メタデータを再読み込みし、変更が反映されたかを確認してください。"]
+    ] * 3
+    assert [item.status_code for item in dry_runs] == [502, 502, 502], checked
+    assert ["outcomeUnknown" in item for item in checked] == [False, False, False]
+    assert ["メタデータを再読み込み" in str(item["nextSteps"]) for item in checked] == [
+        False,
+        False,
+        False,
+    ]
+
+
+def test_error_when_write_deadline_exceeded(
+    mock_index: MockIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """project-index が書き込みの期限で止めたら、何も書き込まれていない失敗として返却する（異常系）。"""
+    # 準備
+    mock_index.serve("sample", IndexSource())
+    env = make_server(mock_index)
+    edit = {
+        "key": "tags:n1:update",
+        "kind": "tags",
+        "op": "update",
+        "docId": "n1",
+        "docKind": "note",
+        "expectedVersion": "v1",
+        "docPath": "notes/n1.yaml",
+        "values": {"tags": ["topic:a"]},
+    }
+    mock_index.queued[("GET", "/sources/sample/docs/notes/n1.yaml")] = [
+        (
+            200,
+            {
+                "source": "sample",
+                "ref": "develop",
+                "path": "notes/n1.yaml",
+                "value": {"id": "n1"},
+                "schema": None,
+                "metadata": {"id": "n1", "path": "notes/n1.yaml", "kind": "note", "name": "n1"},
+                "updatedAt": "2026-11-01T10:00:00+09:00",
+                "itemVersions": {"tags": "t1"},
+            },
+        )
+    ]
+    mock_index.queued[("POST", "/sources/sample/commits")] = [
+        (
+            504,
+            {
+                "error": "WriteDeadlineExceededError",
+                "detail": "書き込みの期限を過ぎたため、書き込まずに止めました",
+                "nextSteps": ["もう一度実行してください。"],
+            },
+        )
+    ]
+    # 実行
+    response = env.client.post(
+        URL,
+        json={"edits": [edit], "message": MESSAGE, "baseCommit": "0a1b2c3"},
+        headers=SAME_ORIGIN,
+    )
+    # 検証
+    body = as_mapping(cast("PlainValue", response.json()))
+    assert response.status_code == 504, body
+    assert "書き込みの期限を過ぎたため、書き込まずに止めました" in str(body["detail"])
+    assert body["nextSteps"] == ["もう一度実行してください。"]
+    assert "outcomeUnknown" not in body
 
 
 def test_normal_when_tags_mapped(

@@ -717,7 +717,9 @@ test.describe("送信の失敗", () => {
     await commitFromPanel(page, "タグを追加する");
     // 検証
     const alert = panel(page).getByRole("alert");
-    await expect(alert).toContainText("コミットできませんでした。変更ごとの理由を確認してください。");
+    await expect(alert).toContainText("コミットできませんでした");
+    await expect(alert).toContainText("変更ごとの理由を確認してください。");
+    await expect(alert).not.toContainText("EditsRejectedError");
     await expect(alert).toContainText("編集中の変更はそのままです。");
     await expect(panel(page)).toContainText("tags[1]: topic: で始まりません");
     await expect(panel(page).getByRole("button", { name: "再試行" })).toBeVisible();
@@ -739,6 +741,7 @@ test.describe("送信の失敗", () => {
     await editTag(page, "topic:b");
     await page.getByRole("button", { name: "レビュー中 1 件" }).click();
     await commitFromPanel(page, "タグを修正する");
+    await expect(panel(page).getByRole("alert")).toContainText("コミットできませんでした");
     await expect(panel(page).getByRole("alert")).toContainText("「最新の内容で続ける」を押すと");
     // 実行
     await panel(page).getByRole("button", { name: "最新の内容で続ける" }).click();
@@ -759,8 +762,8 @@ test.describe("送信の失敗", () => {
   test("write_timed_out", async ({ page }) => {
     // 準備
     const limit = "上限は、端末の設定の timeouts.project_index.write_sec で変更できます。";
-    const diffDetail = `project-index の応答を待つ上限の 60 秒を超えました。${limit}`;
-    const commitDetail = `project-index の応答を待つ上限の 60 秒を超えたため、コミットされたかが分かりません。${limit}`;
+    const diffDetail = `project-index の応答を待つ上限の 90 秒を超えました。${limit}`;
+    const commitDetail = `project-index の応答を待つ上限の 90 秒を超えたため、コミットされたかが分かりません。${limit}`;
     const nextStep = "メタデータを再読み込みし、変更が反映されたかを確認してください。";
     await open(page, {
       commit: (dryRun) =>
@@ -769,6 +772,7 @@ test.describe("送信の失敗", () => {
           detail: dryRun ? diffDetail : commitDetail,
           nextSteps: dryRun ? [] : [nextStep],
           errors: [],
+          ...(dryRun ? {} : { outcomeUnknown: true }),
         }) as CommitReply,
     });
     await editTag(page, "topic:b");
@@ -776,13 +780,15 @@ test.describe("送信の失敗", () => {
     // 実行（差分確認）
     await panel(page).getByRole("button", { name: "差分確認" }).click();
     // 検証（差分確認）
-    await expect(failureOf(page)).toContainText("EditsRejectedError");
+    await expect(failureOf(page)).toContainText("差分を確認できませんでした");
+    await expect(failureOf(page)).not.toContainText("EditsRejectedError");
     await expect(failureOf(page)).toContainText(diffDetail);
     await expect(failureOf(page)).toContainText(KEPT);
     await expect(failureOf(page)).not.toContainText(nextStep);
     // 実行（コミット）
     await commitFromPanel(page, "タグを修正する");
     // 検証（コミット）
+    await expect(failureOf(page)).toContainText("コミットされたかを確認できませんでした");
     await expect(failureOf(page)).toContainText(commitDetail);
     await expect(failureOf(page)).toContainText(nextStep);
     await expect(failureOf(page)).toContainText(KEPT);
@@ -795,14 +801,20 @@ test.describe("送信の失敗", () => {
     const nextStep = "メタデータを再読み込みし、変更が反映されたかを確認してください。";
     await open(page, {
       commit: () =>
-        problem(503, { title: "ProjectIndexUnreachableError", detail, nextSteps: [nextStep] }) as CommitReply,
+        problem(503, {
+          title: "ProjectIndexUnreachableError",
+          detail,
+          nextSteps: [nextStep],
+          outcomeUnknown: true,
+        }) as CommitReply,
     });
     await editTag(page, "topic:b");
     await page.getByRole("button", { name: "レビュー中 1 件" }).click();
     // 実行
     await commitFromPanel(page, "タグを修正する");
     // 検証
-    await expect(failureOf(page)).toContainText("ProjectIndexUnreachableError");
+    await expect(failureOf(page)).toContainText("コミットされたかを確認できませんでした");
+    await expect(failureOf(page)).not.toContainText("ProjectIndexUnreachableError");
     await expect(failureOf(page)).toContainText(detail);
     await expect(failureOf(page)).toContainText(nextStep);
     await expect(failureOf(page)).toContainText(KEPT);
@@ -821,14 +833,16 @@ test.describe("送信の失敗", () => {
     // 実行（差分確認）
     await panel(page).getByRole("button", { name: "差分確認" }).click();
     // 検証（差分確認）
+    await expect(failureOf(page)).toContainText("差分を確認できませんでした");
     await expect(failureOf(page)).toContainText(detail);
     await expect(failureOf(page)).toContainText(KEPT);
     // 実行（コミット）
     await commitFromPanel(page, "タグを修正する");
-    // 検証（コミット）。表示は差分確認と同じため、コミットの要求を送信したことも確認する
+    // 検証（コミット）
     await expect.poll(() => api.commits.length).toBe(2);
     expect(api.commits[1]?.["dryRun"]).not.toBe(true);
-    await expect(failureOf(page)).toContainText("ProjectIndexUnreachableError");
+    await expect(failureOf(page)).toContainText("コミットできませんでした");
+    await expect(failureOf(page)).not.toContainText("ProjectIndexUnreachableError");
     await expect(failureOf(page)).toContainText(detail);
     await expect(failureOf(page)).toContainText(KEPT);
     await expect(failureOf(page)).not.toContainText("コミットされたかが分かりません");

@@ -217,7 +217,7 @@ def test_error_when_timeouts_invalid(
     assert _listening_addresses(range_port) == set()
     assert nested_code == 2
     assert f"{nested}: timeouts.shutdown.wait_sec" in nested_error
-    assert "60 秒" in nested_error
+    assert "90 秒" in nested_error
     assert _listening_addresses(nested_port) == set()
 
 

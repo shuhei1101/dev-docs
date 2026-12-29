@@ -238,7 +238,8 @@ class MockIndex:
         self.pending: set[int] = set()
         # 読み込み中の配信元の ID（`GET /sources?include_loading=true` だけが `loading` で返却する）
         self.loading: set[str] = set()
-        self.queued: dict[tuple[str, str], list[tuple[int, PlainValue]]] = {}
+        # パスごとに順に返却する応答（`bytes` の本文は、JSON にせずそのまま返却する）
+        self.queued: dict[tuple[str, str], list[tuple[int, PlainValue | bytes]]] = {}
         self.received: list[tuple[str, str, PlainValue]] = []
         self.delay_sec = 0.0
         # 端末の設定の内容のバージョン（保存するたびに増やす）
@@ -296,10 +297,12 @@ class MockIndex:
                 # 失敗の応答か: 本物と同じく problem+json の必須のキーを補う
                 if status >= HTTPStatus.BAD_REQUEST and isinstance(value, dict):
                     value = _problem_json(status, value)
-                payload = json.dumps(value, ensure_ascii=False).encode("utf-8")
+                # JSON でない本文か: project-index の外（プロキシなど）の応答として、そのまま送信する
+                is_raw = isinstance(value, bytes)
+                payload = value if is_raw else json.dumps(value, ensure_ascii=False).encode("utf-8")
                 try:
                     self.send_response(status)
-                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Type", "text/html" if is_raw else "application/json")
                     self.send_header("Content-Length", str(len(payload)))
                     self.end_headers()
                     self.wfile.write(payload)
@@ -406,7 +409,9 @@ class MockIndex:
             {"error": "UnknownSourceError", "missing": "source", "value": source_id},
         )
 
-    def answer(self, method: str, raw_path: str, body: PlainValue) -> tuple[int, PlainValue]:
+    def answer(
+        self, method: str, raw_path: str, body: PlainValue
+    ) -> tuple[int, PlainValue | bytes]:
         """要求 1 つに応答する。"""
         path = unquote(urlsplit(raw_path).path)
         self.received.append((method, raw_path, body))
@@ -426,7 +431,9 @@ class MockIndex:
         self.timeline.append(("answered", path, time.monotonic()))
         return result
 
-    def _respond(self, method: str, raw_path: str, body: PlainValue) -> tuple[int, PlainValue]:
+    def _respond(
+        self, method: str, raw_path: str, body: PlainValue
+    ) -> tuple[int, PlainValue | bytes]:
         """要求 1 つの応答を作る。"""
         if self.source_loading:
             return SOURCE_LOADING_ANSWER
