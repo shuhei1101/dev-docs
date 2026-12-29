@@ -58,10 +58,10 @@ status_codes:
     condition: 配信元が無い・配信していない、文書が無い
     notes: 文書の取得と同じ `missing` と値
   - code: '502'
-    condition: project-index が 5xx を返却した
+    condition: project-index が 5xx（配信元を読み込み中の 503 を除く）を返却した
     notes: 文書の取得と同じ `projectIndex`
   - code: '503'
-    condition: project-index につながらない、または制限時間の中で応答が無い
+    condition: project-index につながらない、制限時間の中で応答が無い、または project-index が配信元を読み込み中
     notes: 文書の取得と同じ `projectIndex`
 error_format: RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）。拡張メンバーは camelCase（`nextSteps`・`missing`・`errors[]` の `{path, reason}`）
 constraints:

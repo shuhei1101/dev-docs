@@ -102,8 +102,8 @@ status_codes:
     condition: 配信元が無い・配信していない（project-index の 404）
     notes: project-index の `missing` を `detail` に入れる
   - code: '503'
-    condition: project-index につながらない・制限時間で打ち切った
-    notes: つながらなかった project-index のアドレスと理由（`projectIndex.address`・`projectIndex.reason`）。理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う。`detail` は `project-index（{address}）に接続できませんでした。{reason}`
+    condition: project-index につながらない・制限時間で打ち切った・project-index が配信元を読み込み中
+    notes: つながらなかった project-index のアドレスと理由（`projectIndex.address`・`projectIndex.reason`）。理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う。配信元を読み込み中の場合の応答は、文書の取得の制約 [配信元を読み込み中の応答](id:IF-155-10#constraints[配信元を読み込み中の応答]) に従う。つながらない場合の `detail` は `project-index（{address}）に接続できませんでした。{reason}`
 error_format: RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）。拡張メンバーは camelCase（`nextSteps`・`projectIndex`）
 constraints:
   - item: project-index への問い合わせ
