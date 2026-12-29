@@ -1,0 +1,18 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 参照・編集・まとめて送信する流れは変わらない。送信の結果の読み上げの変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 編集中の変更を送信する流れと、パネルに表示する結果は変わらない。結果の読み上げの変更の影響を確認する
+    depends_on: []
+scope_out:
+  - item: レビュー中のパネルの失敗の表示と、差分確認の衝突の注意（`role="alert"`）の変更
+    reason: 文ごと追加した `role="alert"` の要素は読み上げられるため（LIB-155-41 の制約に記載した公開の実測）
+    plan: none
+  - item: スクリーンリーダーの実機での読み上げの確認
+    reason: 実行できる環境が無いため。公開されている実測を根拠にし、要素の追加の順序を自動テストで確認する
+    plan: none
