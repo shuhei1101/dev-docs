@@ -1,0 +1,15 @@
+サーバーが返却する停止の待ちの上限: missing（120.0 秒。変更前のコードで稼働中。変更後の 150 秒で計画する）
+前提確認: ok
+--- /home/shuhei2441/.config/systemd/user/dev-docs.service
++++ /home/shuhei2441/.config/systemd/user/dev-docs.service
+@@ -2,7 +2,7 @@
+ Description=dev-docs の配信と MCP のサーバー
+ 
+ [Service]
+-TimeoutStopSec=180
++TimeoutStopSec=210
+ WorkingDirectory=/home/shuhei2441/repo/dev-docs/.claude/worktrees/develop
+ Environment=PATH=/home/shuhei2441/.local/bin:/home/shuhei2441/.bun/bin:/home/shuhei2441/.nvm/versions/node/v24.14.0/bin:/usr/local/bin:/usr/bin:/bin
+ Environment=KNOWLEDGE_ROOT=/home/shuhei2441/repo/knowledge/.claude/worktrees/develop
+unit の書き換え: changed
+unit の読み込み: changed
