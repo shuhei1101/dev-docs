@@ -38,8 +38,6 @@ export const toFieldErrors = (
   return { fields, summary: errors };
 };
 
-const SOURCE_LOADING_REASON =
-  "project-index が配信元を読み込み中です。しばらく待ってから、";
 const SAVE_FAILED = "端末の設定を保存できませんでした。";
 
 /** 端末の設定の保存の例外から、保存されなかった場合と、保存されたかが分からない場合の通知の文を作る */
@@ -50,7 +48,9 @@ export const saveFailureMessage = (error: unknown): string => {
   if (error instanceof NoResponseError || outcomeUnknown) {
     // 保存の後の再取得が読み込み中: 再保存ではなく、待ってからの確認を案内する
     const loading = toProjectIndexUnreachable(error)?.kind === "loading";
-    const reason = loading ? SOURCE_LOADING_REASON : reasonOf(error);
+    const reason = loading
+      ? "project-index が配信元を読み込み中です。しばらく待ってから、"
+      : reasonOf(error);
     return `端末の設定が保存されたかを確認できませんでした。${reason}再読み込みして確認してください。`;
   }
   // project-index の失敗: 利用者が対処できる理由を続ける
