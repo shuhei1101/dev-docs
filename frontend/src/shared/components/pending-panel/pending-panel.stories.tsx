@@ -223,7 +223,7 @@ export const CommitDisconnectedOptionB: Story = {
 export const CommitSourceLoading: Story = {
   beforeEach: withEdits([summaryEdit]),
   parameters: commitFailed(
-    `${LOADING_REASON}。しばらく待ってから、もう一度お試しください。`,
+    "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。",
     [],
   ),
   play: commitFromPanel,
@@ -233,8 +233,8 @@ export const CommitSourceLoading: Story = {
 export const CommitSourceLoadingOptionB: Story = {
   beforeEach: withEdits([summaryEdit]),
   parameters: commitFailed(
-    `project-index（http://127.0.0.1:8786）が配信元を読み込み中です。${LOADING_REASON}`,
-    ["しばらく待ってから、もう一度お試しください。"],
+    `しばらく待ってから、もう一度お試しください。${LOADING_REASON}`,
+    [],
   ),
   play: commitFromPanel,
 };

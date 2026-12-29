@@ -73,7 +73,7 @@ const sourceLoading = () =>
       title: "ProjectIndexUnreachableError",
       status: 503,
       detail:
-        "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）。しばらく待ってから、もう一度お試しください。",
+        "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。",
       nextSteps: [],
       projectIndex: {
         address: "http://127.0.0.1:8786",
@@ -83,6 +83,19 @@ const sourceLoading = () =>
     },
     { status: 503, headers: { "Content-Type": "application/problem+json" } },
   );
+
+/** 配信元 sample の編集を保存し、失敗の通知が出ることを確認する */
+const saveAndFindFailure = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  const canvas = within(canvasElement);
+  await userEvent.click(await canvas.findByRole("button", { name: "sample を編集" }));
+  const body = within(canvasElement.ownerDocument.body);
+  await userEvent.click(await body.findByRole("button", { name: "保存" }));
+  await expect(
+    await body.findByText(
+      "端末の設定を保存できませんでした。project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。",
+    ),
+  ).toBeInTheDocument();
+};
 
 const meta = {
   title: "Settings/SettingsScreen",
@@ -141,17 +154,7 @@ export const SaveSourceLoading: Story = {
   parameters: {
     msw: [listed(sourcesWithOutsideReadDisabled), http.put(SETTINGS, sourceLoading)],
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "sample を編集" }),
-    );
-    const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await body.findByRole("button", { name: "保存" }));
-    await expect(
-      await body.findByText(/端末の設定を保存できませんでした。配信元 sample を読み込み中です/),
-    ).toBeInTheDocument();
-  },
+  play: saveAndFindFailure,
 };
 
 /** サーバーが配信元の一覧の取得に失敗した（配信元を追加できない） */

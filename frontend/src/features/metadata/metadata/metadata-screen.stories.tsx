@@ -222,7 +222,7 @@ const sourceLoading = () =>
       title: "ProjectIndexUnreachableError",
       status: 503,
       detail:
-        "配信元 sample を読み込み中です（上限 50 秒・設定のキー timeouts.source_load_sec）。しばらく待ってから、もう一度お試しください。",
+        "project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。",
       nextSteps: [],
       projectIndex: {
         address: "http://127.0.0.1:8786",
