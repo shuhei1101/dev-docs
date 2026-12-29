@@ -11,6 +11,13 @@ test("test_css_variables_resolver", () => {
   expect(variables.dark["--mantine-color-dimmed"]).toBe("var(--mantine-color-dark-1)");
 });
 
+test("test_css_variables_resolver_when_error", () => {
+  const variables = cssVariablesResolver(theme as never);
+
+  expect(variables.light["--mantine-color-error"]).toBe("var(--mantine-color-red-9)");
+  expect(variables.dark["--mantine-color-error"]).toBe("var(--mantine-color-red-4)");
+});
+
 test("test_css_variables_resolver_when_alert_anchor", () => {
   const variables = cssVariablesResolver(theme as never);
 

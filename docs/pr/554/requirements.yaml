@@ -1,0 +1,88 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 参照の流れは変わらない。エラーの表示の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書を参照する流れは変わらない。文書を取得できない場合の理由の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 編集とコミットの流れは変わらない。入力エラーの文字色と、送信できない場合の理由の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: 配信元を追加する流れは変わらない。入力エラーの文字色の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: コメントを修正する流れは変わらない。入力エラーの文字色の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-10.yaml
+    impact: run_only
+    detail: 起動の流れは変わらない。project-index につながらない場合に出る理由の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: run_only
+    detail: 更新の流れは変わらない。端末の設定を移す際に project-index につながらない場合の停止と案内への影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: none
+    detail: どのシナリオも project-index につながる前提で、理由の表示と入力エラーを扱わない
+    depends_on: []
+docs:
+  - page: docs/design-policy.md
+    new: false
+    change: 状態色のエラーの文字に使用するライトとダークの色と、4.5:1 以上にする基準を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T18:15:00.448023+00:00'
+  - page: docs/library/LIB-155-32.yaml
+    new: false
+    change: 通信の例外の文が空になる場合と、名前解決の失敗も ConnectError になることの実測を記録する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T18:00:55.984697+00:00'
+  - page: docs/guide/文書の参照/guide-view-document.yaml
+    new: false
+    change: project-index に接続できない場合の対処を、表示された理由を確認する内容に変更する。文面は画面設計で決めた理由に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T04:08:24.963893+00:00'
+  - page: docs/guide/配信元/guide-source-settings.yaml
+    new: false
+    change: project-index に接続できない場合の対処を、表示された理由を確認する内容に変更する。文面は画面設計で決めた理由に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T04:08:24.963893+00:00'
+  - page: docs/guide/文書の編集/guide-edit-metadata.yaml
+    new: false
+    change: 「再試行」が表示された場合の対処を、表示された理由を確認する内容に変更する。文面は画面設計で決めた理由に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T04:08:24.963893+00:00'
+  - page: docs/guide/導入/guide-setup-migrate-settings.yaml
+    new: false
+    change: Project Index に接続できず停止した場合の対処を、表示された理由ごとに分ける
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T04:12:17.614240+00:00'
+scope_out:
+  - item: project-index が返却した 503（`SourceLoadingError`）の、読み込み中のエラーとしての表示
+    reason: 同じ関数を変更するが、通信は成功しており、応答の解釈と画面の表示が目的の別の要望のため
+    plan: '#549'
+  - item: 結合テスト `test_normal_when_conflict_script_not_configured` が並行実行中に 1 回失敗した原因の特定
+    reason: 失敗の種類が記録されておらず、特定できない。今回の変更の後は、再発した場合に理由から特定できる
+    plan: none
+  - item: 書き込みの API へ要求を送信した後に接続が切れた場合の、コミットされたかが分からないことの表示
+    reason: 要望は理由の内容で、応答の案内と画面の表示の変更を含まない。今回の変更の前から存在する不具合で、理由の内容を変更しても悪化しない
+    plan: '#555'

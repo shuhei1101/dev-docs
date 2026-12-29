@@ -8,7 +8,7 @@ import json
 from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 from http import HTTPStatus
-from typing import Literal
+from typing import Literal, cast
 from urllib.parse import quote
 
 import httpx
@@ -83,6 +83,39 @@ def _violations(
 ) -> list[Violation]:
     """problem+json・配信元の状態の `errors[]` の `{path, reason}` を `Violation` にする（`None` は空）。"""
     return [Violation(path=item.path, rule=item.reason) for item in errors or []]
+
+
+def _is_refused(error: httpx.TransportError) -> bool:
+    """例外の原因を順にたどり、接続を拒否されたことによる失敗かを返却する。"""
+    # 接続した後の失敗は、接続の拒否にならない
+    if not isinstance(error, httpx.ConnectError):
+        return False
+    current: BaseException | None = error
+    while current is not None:
+        if isinstance(current, ConnectionRefusedError):
+            return True
+        # 接続先のアドレスが複数ある場合は、アドレスごとの失敗がグループに入る
+        if isinstance(current, BaseExceptionGroup):
+            group = cast("BaseExceptionGroup[BaseException]", current)
+            if group.subgroup(ConnectionRefusedError) is not None:
+                return True
+        # httpcore が `raise ... from None` で送出し直した例外は、元の例外を `__context__` のみに持つ。
+        # それ以外の `__context__` は、呼び出し元が処理中の別の例外のことがあるため、たどらない
+        context = current.__context__ if current.__suppress_context__ else None
+        current = current.__cause__ or context
+    return False
+
+
+def _transport_reason(error: httpx.TransportError) -> str:
+    """時間切れ以外の通信の失敗から、失敗の種類が分かる理由を作る。"""
+    if _is_refused(error):
+        return REFUSED_REASON
+    name = type(error).__name__
+    message = str(error)
+    # 応答の途中の切断など、文が空の例外は型の名前のみにする
+    return (
+        f"通信に失敗しました（{name}: {message}）" if message else f"通信に失敗しました（{name}）"
+    )
 
 
 def _problem(response: httpx.Response) -> models.ProblemDetail | None:
@@ -207,14 +240,12 @@ class ProjectIndexClient:
             async with asyncio.timeout(self.timeout):
                 response = await self._client.request(method, path, params=query, json=body)
                 await response.aread()
-        except httpx.ConnectError as error:
-            raise self._unreachable(REFUSED_REASON) from error
         except (TimeoutError, httpx.TimeoutException) as error:
             raise self._unreachable(
                 timeout_reason(self.timeout, READ_TIMEOUT_KEY), kind="timeout"
             ) from error
         except httpx.TransportError as error:
-            raise self._unreachable(str(error)) from error
+            raise self._unreachable(_transport_reason(error)) from error
         status = response.status_code
         if SUCCESS_MIN <= status <= SUCCESS_MAX or status == HTTP_CONFLICT:
             return response
@@ -534,8 +565,6 @@ class ProjectIndexClient:
                     timeout=limit,
                 )
                 await response.aread()
-        except httpx.ConnectError as error:
-            raise self._unreachable(REFUSED_REASON) from error
         except (TimeoutError, httpx.TimeoutException) as error:
             raise ProjectIndexTimeoutError(
                 message=f"project-index（{self.address}）が {limit:g} 秒以内に応答しませんでした",
@@ -543,7 +572,7 @@ class ProjectIndexClient:
                 limit_sec=limit,
             ) from error
         except httpx.TransportError as error:
-            raise self._unreachable(str(error)) from error
+            raise self._unreachable(_transport_reason(error)) from error
         if response.status_code == HTTPStatus.OK:
             return response.status_code, self._validate(models.CommitDocumentsResponse, response)
         # 4xx・5xx も例外にせず、変更ごとの理由への戻しは呼び出し元に任せる

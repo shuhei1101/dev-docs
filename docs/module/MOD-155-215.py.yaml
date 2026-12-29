@@ -35,6 +35,7 @@ classes:
       起動の『部品の配線』が端末の設定の `project_index` と `timeouts.project_index` で 1 つ作り、アプリの停止で `aclose` する。`dev-docs migrate` は `asyncio.run` の中で同じ型を作る。
       応答の本文は応答の検証で受ける。応答の検証は、project-index の OpenAPI から生成したモデル（`integrations/project_index/models.py` の `models`）の `model_validate_json` で本文を検証し、`pydantic.ValidationError` を `ProjectIndexResponseError`（`address` は `self.address`、`status_code` は応答のステータス、`summary` は本文の先頭 200 文字、`reason` は最初の違反の場所と理由）にして送出する（原因を連鎖する）。
       失敗の本文の `models.ProblemDetail` は例外ごとのモデル（`models.{例外名}Problem`）を `type` で判別する型の別名で `model_validate_json` を持たないため、モジュールで 1 つ作った `pydantic.TypeAdapter(models.ProblemDetail)` の `validate_json` で検証し、判別した例外ごとのモデルを得る。
+      通信の失敗の理由の作成は、時間切れ以外の `httpx.TransportError` から理由を作成する。`httpx.ConnectError` の場合のみ、例外の原因（`__cause__`。無く、`__suppress_context__` が真なら `__context__`）を順にたどり、`ConnectionRefusedError` か、それを含む `ExceptionGroup`（接続先のアドレスが複数ある場合）があれば `接続を拒否されました（Connection refused）`、無ければ `通信に失敗しました（{例外の型}: {例外の文}）` にする。例外の文が空の場合は `通信に失敗しました（{例外の型}）` にする。`__suppress_context__` が偽の `__context__` は、呼び出し元が処理中の別の例外のことがあるため、たどらない。
     properties:
       - name: address
         title: 接続先
@@ -104,9 +105,8 @@ classes:
           description: 2xx・409 の応答
         process: |-
           1. `asyncio.timeout(self.timeout)` の中で `self._client` で要求する。要求全体が `timeout` を超えるか接続できなければ `ProjectIndexUnreachableError`（`address` は `self.address`）を送信する
-             - 接続を断られた（`httpx.ConnectError`）: `reason` を `接続を拒否されました（Connection refused）`
              - 制限時間を超えた（`TimeoutError`・`httpx.TimeoutException`）: `reason` を [時間切れの理由](id:MOD-155-184#functions[timeout_reason])（キーは `READ_TIMEOUT_KEY`）、`kind` を `timeout`（他は `unreachable`）
-             - そのほかの `httpx.TransportError`: `reason` を例外の文字列
+             - そのほかの `httpx.TransportError`（接続を断られた場合を含む）: `reason` を通信の失敗の理由の作成の結果
           2. 応答のステータスで分ける。2xx・409 以外は、本文を失敗の本文の読み取りで例外ごとのモデルにする。参照するキーは例外ごとのモデルが宣言したものだけで、JSON として参照できない・検証に通らない本文と、そのキーを宣言しないモデルは、`detail`・`value`・`argument`・`current` を空の文字列、`disabled` を `False`、`errors[]` を空として扱う。検証に通った本文の `null` のキーも同じ値として扱う
              - 2xx・409: 応答を返却する
              - 404: `unsupported_on_route_not_found` が `True` で、本文が `models.HttpErrorProblem`（project-index が経路の無い要求に返却する）か応答の `Content-Type` が `application/problem+json` でなければ、`ProjectIndexUnreachableError`（`kind` が `unsupported`）を送信する。それ以外は例外ごとのモデルで分ける。`models.UnknownSourceErrorProblem` なら `UnknownSourceError`（`source_id` は `value`）、`models.SourceNotServedErrorProblem` なら `SourceNotServedError`（`violations` は `errors[]` の `{path, reason}` を `Violation(path, rule=reason)` にしたもの、`disabled` は応答の `disabled`）、`models.RefNotFoundErrorProblem` なら `RefNotFoundError`（`argument` は応答の `argument`、無ければ `ref`。`value` は応答の `value`）、それ以外（`models.DocumentNotFoundErrorProblem`・`models.DecisionNotFoundErrorProblem`・検証に通らない本文）は `DocumentNotFoundError`（`missing` は `[value]`、`candidates` は空）
@@ -139,7 +139,7 @@ classes:
           - name: test_request_when_refused
             case: 異常
             summary: 接続を断られる
-            condition: '`MockTransport` が `httpx.ConnectError` を送信する'
+            condition: '`MockTransport` が、原因に `ConnectionRefusedError` を持つ `httpx.ConnectError` と、原因に `ConnectionRefusedError` 2 件の `ExceptionGroup` を持つ `httpx.ConnectError` と、`__cause__` が無く `__suppress_context__` が真で `__context__` に `OSError`（原因が `ConnectionRefusedError`）を持つ例外を原因に持つ `httpx.ConnectError` を送出する'
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
             expected: '`ProjectIndexUnreachableError` で、`address` が `self.address`、`reason` が `接続を拒否されました（Connection refused）`'
             exception: 接続できない・制限時間を超えた
@@ -178,6 +178,13 @@ classes:
             mock: '`httpx.MockTransport` で project-index の応答を返却する'
             expected: どちらも `DocumentNotFoundError` で、`missing` が `[""]`
             exception: 404 で本文がそれ以外
+          - name: test_request_when_transport_failed
+            case: 異常
+            summary: 接続の拒否と時間切れ以外の通信の失敗
+            condition: '`MockTransport` が、文が空の `httpx.ReadError`、文が `Server disconnected without sending a response.` の `httpx.RemoteProtocolError`、原因に `socket.gaierror` を持ち文が `[Errno -2] Name or service not known` の `httpx.ConnectError` を送出する。続けて、`ConnectionRefusedError` の処理中に送出された同じ 3 件を送出する'
+            mock: '`httpx.MockTransport` で project-index との通信の失敗を送出する'
+            expected: '`ProjectIndexUnreachableError` で、`kind` が `unreachable`、`reason` が順に `通信に失敗しました（ReadError）`・`通信に失敗しました（RemoteProtocolError: Server disconnected without sending a response.）`・`通信に失敗しました（ConnectError: [Errno -2] Name or service not known）`。`ConnectionRefusedError` の処理中の 3 件も同じ理由'
+            exception: 接続できない・制限時間を超えた
       - name: list_sources
         title: 配信元の状態の一覧
         kind: メソッド
@@ -747,7 +754,7 @@ classes:
           1. 本文を別名のキーで、設定したフィールドだけの JSON の値にし（`onReferenced`・`branch`・`sourceConfig` など設定していないフィールドは送信しない）、`Origin` を付けずに POST `/sources/{source}/commits` を呼ぶ。待ちの上限は読み取りの `timeout` ではなく `write_timeout` にする
           2. 200 は応答の検証で `models.CommitDocumentsResponse` にする。契約と違う本文は `ProjectIndexResponseError` を送出する
           3. 4xx・5xx も例外にせず、本文を `models.ProblemDetail` で検証して判別した例外ごとのモデルを状態コードと組で返却する（変更ごとの理由への戻しは呼び出し元が行う）。本文が JSON でない（手前のプロキシの HTML など）ときは `None` にし、JSON だが `models.ProblemDetail` に合わない（知らない `type` を含む）ときは、`status_code` をその状態コードにした `ProjectIndexResponseError` を送出する（読み取り API の失敗の本文の読み取りは使用しない）
-          4. 接続できないときは `ProjectIndexUnreachableError`、待ちの上限を超えたときは、`limit_sec` に `write_timeout` を入れた `ProjectIndexTimeoutError` を送出する
+          4. 接続できない・応答の前か途中で通信に失敗したときは、`reason` を通信の失敗の理由の作成の結果にした `ProjectIndexUnreachableError`、待ちの上限を超えたときは、`limit_sec` に `write_timeout` を入れた `ProjectIndexTimeoutError` を送出する
         unit_tests:
           - name: test_commit_documents
             case: 正常
@@ -795,6 +802,13 @@ classes:
             mock: '`httpx.MockTransport`'
             expected: '`ProjectIndexResponseError` で、`status_code` が 409'
             exception: 契約と違う応答
+          - name: test_commit_documents_when_transport_failed
+            case: 異常
+            summary: 通信の失敗
+            condition: '`MockTransport` が、原因に `ConnectionRefusedError` を持つ `httpx.ConnectError` と、文が空の `httpx.ReadError` を送出する'
+            mock: '`httpx.MockTransport` で project-index との通信の失敗を送出する'
+            expected: '`ProjectIndexUnreachableError` で、`address` が `self.address`、`reason` が順に `接続を拒否されました（Connection refused）`・`通信に失敗しました（ReadError）`'
+            exception: 接続できない・応答の前か途中で通信に失敗した
       - name: item_versions
         title: 項目ごとのバージョンの取得
         kind: メソッド
@@ -1026,4 +1040,5 @@ notes:
     | 失敗の本文の違反の取り出し（公開の関数 `problem_errors`。例外ごとのモデルが宣言した `errors[]` を返却する） | `errors`・`ProblemFieldError`・`_violations` | 呼び出しの共通の手順の `errors[]` の読み取り、`commits.py` の `_rejected` の `errors[]` の読み取り | 新規作成し、2 か所から呼ぶ。`errors` を宣言する例外ごとのモデルが多く、型の別名の `ProblemDetail` からは属性で参照できないため、取り出し方を 1 か所にまとめる |
     | 失敗の本文の検証の型（モジュールの `pydantic.TypeAdapter(models.ProblemDetail)`。例外ごとのモデルを `type` で判別して検証する） | `TypeAdapter`・`ProblemDetail`・`validate_json`・判別 | `commits.py` の `_KINDS`・`_REASON`（追加のキーの `TypeAdapter`。この変更で削除する）、応答の検証（モデルのクラスの `model_validate_json` を呼ぶ） | 別に新規作成する。`models.ProblemDetail` は型の別名で応答の検証に指定できず、失敗の本文の読み取りと直コミットの書き込みの 2 か所で同じ型を使用する |
     | `file`（ファイルの中身の取得） | ファイル・取得・中身 | 文書の詳細の取得（`document`） | 別途新規作成し、呼び出しの共通の手順（`request`）を使用する。応答が JSON でなくバイト列で、検証するモデルが無い |
+    | 通信の失敗の理由の作成（内部の関数。時間切れ以外の `httpx.TransportError` から理由を作成する。例外の原因をたどる接続の拒否の判定は、別の内部の関数に分ける） | `TransportError`・`ConnectError`・`ConnectionRefusedError`・`Connection refused`・通信の失敗・理由 | 時間切れの理由（MOD-155-184 の `timeout_reason`）、呼び出しの共通の手順と直コミットの書き込みのそれぞれの `except` | 新規作成し、2 か所から呼ぶ。時間切れの理由は秒数と設定のキーから作成し、入力が違う。`httpx` の例外の解釈は、`httpx` を呼ぶこのファイルに限る |
     | `request` の `unsupported_on_route_not_found` | 404・経路・バージョン | `request` の 404 の分け方 | 既存を広げる。例外への変換を 1 か所に保つ |

@@ -28,6 +28,14 @@ export const Unreachable: Story = {
   },
 };
 
+/** 応答の前か途中で接続が切れ、例外の文が空だった */
+export const Disconnected: Story = {
+  args: {
+    kind: "unreachable",
+    reason: "通信に失敗しました（ReadError）",
+  },
+};
+
 /** 文書の取得の制限時間の中で、project-index から応答が無かった */
 export const TimedOut: Story = {
   args: {

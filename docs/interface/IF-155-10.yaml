@@ -1701,6 +1701,29 @@ flows:
       - '`value` を持つ差分は、設計書の値が「値」に表示される'
       - 「既定値」の列の位置が、スキーマの `default` の順と一致する
     test: test_normal_when_config_defaults_in_document
+  - name: 異常系（応答の前に接続が切れる・503）
+    summary: project-index が応答の前に接続を切った場合に、失敗の種類が分かる理由を返却する
+    setup:
+      - name: Mock
+        description: 要求を受けた後に、応答せずに接続をリセットする project-index の読み取り API のモック
+        notes: httpx の例外の文が空になる失敗
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/sample/docs
+        E->>PI: 配信元の設定の nav と文書の一覧を取得する
+        PI--xE: 接続をリセットする
+        E-->>C: 503（project-index のアドレスと失敗の種類）
+      ```
+    expected:
+      - 応答が 503 の `application/problem+json` で、`projectIndex.kind` が `unreachable`、`projectIndex.address` が project-index のアドレス
+      - '`projectIndex.reason` に例外の型の `ReadError` があり、接続を拒否されたことを示す文が無い'
+      - エラーログの project-index につながらない行に、同じ理由がある
+    test: test_error_when_project_index_disconnected
 lead: '配信元の文書を変換した Markdown とタブ・サイドバー・差分の項目・画面の状態を返却する文書の取得の入出力を定め、文書の取得を修正するときに参照する。'
 identifier: get_document
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
@@ -1916,7 +1939,7 @@ status_codes:
     notes: '`missing`（`source`・`not_served`・`ref`・`doc`）と値、配信していない配信元は `errors[]` に除外した理由'
   - code: '503'
     condition: project-index につながらない、または文書の取得の制限時間の中で project-index から応答が無い
-    notes: 'つながらなかった project-index のアドレス・理由・種類（`projectIndex.address`・`projectIndex.reason`・`projectIndex.kind`）。`kind` は接続を断られたとき `unreachable`、制限時間で打ち切ったとき `timeout`。`detail` は `kind` が `unreachable` のとき `project-index（{address}）に接続できませんでした。{reason}`、`timeout` のとき `project-index（{address}）から応答がありませんでした。{reason}`'
+    notes: 'つながらなかった project-index のアドレス・理由・種類（`projectIndex.address`・`projectIndex.reason`・`projectIndex.kind`）。`kind` は接続を断られた場合と、そのほかの通信の失敗の場合は `unreachable`、制限時間で打ち切ったとき `timeout`。`detail` は `kind` が `unreachable` のとき `project-index（{address}）に接続できませんでした。{reason}`、`timeout` のとき `project-index（{address}）から応答がありませんでした。{reason}`'
   - code: '502'
     condition: project-index が 5xx を返却した
     notes: project-index のアドレス・`detail`・種類（`projectIndex.address`・`projectIndex.reason`・`projectIndex.kind` が `failed`）。`detail` は `project-index（{address}）が要求を処理できませんでした。{reason}`
@@ -1931,7 +1954,7 @@ constraints:
     notes: project-index が再読み込みした配信元と文書は、dev-docs を再起動せずに次の要求から返る。文書は、文書の一覧から取得した文書のパスと ID で問い合わせるため、文書の一覧を待つ
     decided_by: NFR-155-1#requirements[再度開いた配信元の文書の取得の時間]
   - item: project-index から文書を受け取れないとき
-    constraint: project-index の読み取り API が問い合わせの制限時間で応答しないか接続を断られたら、503 と、つながらなかった project-index のアドレス・理由・種類を返却する。問い合わせごとの制限時間は、文書の取得の制限時間の残り時間を超えない。問い合わせを重ねた合計が文書の取得の制限時間を超えたら、残りの問い合わせをやめて 503（`kind` が `timeout`）を返却する。打ち切った場合の理由（`projectIndex.reason`）に、上限の秒数と、上限を変更する端末の設定のキー（問い合わせの制限時間は `timeouts.project_index.read_sec`、文書の取得の制限時間は `timeouts.document.fetch_sec`）を含める。問い合わせの制限時間が文書の取得の制限時間の残り時間以上の場合は、文書の取得の制限時間の秒数とキーを含める。project-index が 5xx を返却したら、502 と project-index のアドレス・`detail`（`kind` が `failed`）を返却する
+    constraint: project-index の読み取り API が問い合わせの制限時間で応答しない場合・接続を断られた場合・そのほかの通信に失敗した場合は、503 と、つながらなかった project-index のアドレス・理由・種類を返却する。問い合わせごとの制限時間は、文書の取得の制限時間の残り時間を超えない。問い合わせを重ねた合計が文書の取得の制限時間を超えたら、残りの問い合わせをやめて 503（`kind` が `timeout`）を返却する。打ち切った場合の理由（`projectIndex.reason`）に、上限の秒数と、上限を変更する端末の設定のキー（問い合わせの制限時間は `timeouts.project_index.read_sec`、文書の取得の制限時間は `timeouts.document.fetch_sec`）を含める。問い合わせの制限時間が文書の取得の制限時間の残り時間以上の場合は、文書の取得の制限時間の秒数とキーを含める。project-index が 5xx を返却したら、502 と project-index のアドレス・`detail`（`kind` が `failed`）を返却する
     decided_by: NFR-155-1#requirements[文書の取得の制限時間]
   - item: operationId
     constraint: '`{tag}-{関数名}`。`path` を含むエントリーポイントは `view-get_document`、`path` を省くエントリーポイントは `view-get_document_default`'
@@ -2084,6 +2107,9 @@ constraints:
   - item: 設定ファイルを使用できない場合のログ
     constraint: 構文の誤り・大きさの上限の超過・ファイルの取得の経路が無い場合は、配信元の ID・`file`・理由を 1 行の警告のログに出力する。設定ファイルの値は、理由の中にも含めない。ファイルが無い場合は出力しない
     notes: 画面は空欄のみを表示するため、原因をログで確認できるようにする。設定ファイルは秘密の値を含む場合がある。ファイルが無い `file` は多く、表示のたびに出力すると、ほかの警告が埋もれる
+  - item: 通信の失敗の理由
+    constraint: project-index との通信に失敗した場合の理由（`projectIndex.reason`）は空にしない。接続の拒否と時間切れ以外の失敗（名前解決の失敗・応答の途中での切断など）では、失敗の種類を表す例外の型と、例外の文が空でない場合はその文を含める。接続を拒否されたことを示す理由は、接続を拒否された場合のみ使用する。同じ理由をエラーログにも出力する
+    notes: project-index につながらないことを返却する全ての操作に適用する。通信の失敗ごとの例外は [httpx](id:LIB-155-32) の動作確認の記録を前提にする
 refs:
   - to: SC-155-10
     item: scenarios[異常シナリオ（project-index につながらない）]

@@ -84,7 +84,7 @@ export const theme = createTheme({
   },
 });
 
-/** 補足の文字（dimmed）を、背景と 4.5:1 の差を持つ濃さにする（Mantine の既定は足りない） */
+/** 補足の文字（dimmed）とエラーの文字（error）を、背景と 4.5:1 の差を持つ濃さにする（Mantine の既定は足りない） */
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
   variables: {
     // トップバーの高さ。トップバーと、その下に留める要素（表の見出しの行・サイドパネル）が参照する
@@ -96,10 +96,12 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
   },
   light: {
     "--mantine-color-dimmed": "var(--mantine-color-gray-7)",
+    "--mantine-color-error": "var(--mantine-color-red-9)",
     "--mantine-color-alert-anchor": "var(--mantine-color-blue-9)",
   },
   dark: {
     "--mantine-color-dimmed": "var(--mantine-color-dark-1)",
+    "--mantine-color-error": "var(--mantine-color-red-4)",
     "--mantine-color-alert-anchor": "var(--mantine-color-anchor)",
   },
 });

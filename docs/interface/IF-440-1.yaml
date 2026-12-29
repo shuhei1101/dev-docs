@@ -177,7 +177,7 @@ status_codes:
     notes: '`limitBytes`・`sizeBytes` を project-index の応答から引き継ぐ'
   - code: '503'
     condition: project-index につながらない、制限時間の中で応答が無い、または project-index がファイルの中身の取得を持たない
-    notes: '`projectIndex.address`・`projectIndex.reason`・`projectIndex.kind`（`unreachable`・`timeout`・`unsupported`）。`unsupported` は `nextSteps` に project-index を更新すること'
+    notes: '`projectIndex.address`・`projectIndex.reason`・`projectIndex.kind`（`unreachable`・`timeout`・`unsupported`）。理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う。`unsupported` は `nextSteps` に project-index を更新すること'
   - code: '502'
     condition: project-index が 5xx を返却した
     notes: 文書の取得と同じ（`projectIndex.kind` が `failed`）
