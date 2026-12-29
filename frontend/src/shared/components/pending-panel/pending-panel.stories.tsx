@@ -94,7 +94,7 @@ const commitFailed = (detail: string, nextSteps: string[]) => ({
     handlers: [
       http.post(COMMITS, () =>
         HttpResponse.json(
-          { type: "about:blank", title: "EditsRejectedError", status: 503, detail, nextSteps },
+          { type: "about:blank", title: "ProjectIndexUnreachableError", status: 503, detail, nextSteps },
           { status: 503, headers: PROBLEM_HEADERS },
         ),
       ),
