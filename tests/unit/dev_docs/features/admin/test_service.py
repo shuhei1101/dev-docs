@@ -9,7 +9,7 @@ import pytest
 from dev_docs.features.admin.service import get_status, version_state
 from dev_docs.features.settings.types import resolve_timeouts
 
-from ...conftest import FakeIndex
+from ...conftest import DEFAULT_TIMEOUTS, FakeIndex
 
 if TYPE_CHECKING:
     from dev_docs.features.settings.types import TerminalConfig
@@ -84,7 +84,7 @@ def test_get_status_when_timeouts(
 ) -> None:
     """停止の待ち（正常系）。"""
     # 準備
-    timeouts = resolve_timeouts({"shutdown": {"wait_sec": 90}})
+    timeouts = resolve_timeouts({"shutdown": {"wait_sec": 90}}, defaults=DEFAULT_TIMEOUTS)
     handlers = make_handlers(terminal=make_terminal_config(timeouts=timeouts))
     # 実行
     result = asyncio.run(get_status(handlers, env={}))

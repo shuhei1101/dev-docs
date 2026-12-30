@@ -15,7 +15,7 @@ from dev_docs.features.settings.types import resolve_timeouts
 from dev_docs.server.mcp.admin import build_admin_mcp
 from dev_docs.server.mcp.result import tool_prompt_id
 
-from ...conftest import FakeIndex
+from ...conftest import DEFAULT_TIMEOUTS, FakeIndex
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -157,7 +157,9 @@ def test_build_admin_mcp_when_update(
         )
 
     monkeypatch.setattr("dev_docs.server.mcp.admin.update_clone", fake_update)
-    terminal = make_terminal_config(timeouts=resolve_timeouts({"update": {"command_sec": 30}}))
+    terminal = make_terminal_config(
+        timeouts=resolve_timeouts({"update": {"command_sec": 30}}, defaults=DEFAULT_TIMEOUTS)
+    )
     mcp = build_admin_mcp(make_mcp_handlers(terminal=terminal))
     # 実行
     asyncio.run(mcp.call_tool("update", {}))
