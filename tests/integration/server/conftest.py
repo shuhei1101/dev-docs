@@ -811,6 +811,7 @@ def write_steps(migrations_root: Path) -> Callable[..., None]:
 REPO_ROOT = Path(__file__).parents[3]
 CLONE_FILES = (
     "src",
+    "config",
     "content",
     "templates",
     "pyproject.toml",
