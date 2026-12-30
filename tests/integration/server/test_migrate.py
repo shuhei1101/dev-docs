@@ -219,6 +219,15 @@ def test_normal_when_sources_moved_to_project_index(
     monkeypatch.setenv("PROJECT_INDEX_PORT", str(mock_index.port))
     _write_v1(tmp_path, monkeypatch, "default.yaml")
     default_code = main(["migrate"])
+    env_saves = len(_requests(mock_index, "PUT"))
+    # PROJECT_INDEX_PORT も無い: 既定値のファイルの接続先へ保存する
+    mock_index.received.clear()
+    mock_index.rows = []
+    monkeypatch.delenv("PROJECT_INDEX_PORT")
+    defaults = load_terminal_defaults().model_copy(update={"project_index": mock_index.address})
+    monkeypatch.setattr(main_module, "load_terminal_defaults", lambda: defaults)
+    unset = _write_v1(tmp_path, monkeypatch, "unset.yaml")
+    unset_code = main(["migrate"])
     # 検証
     written = as_mapping(load_yaml(settings.read_text(encoding="utf-8")))
     assert code == 0
@@ -234,8 +243,10 @@ def test_normal_when_sources_moved_to_project_index(
     assert (written["project_index"], written["version"]) == (mock_index.address, "2")
     assert "extra" in out
     assert "移しませんでした" in out
-    assert default_code == 0
-    assert len(_requests(mock_index, "PUT")) == 1
+    assert (default_code, env_saves) == (0, 1)
+    assert (unset_code, len(_requests(mock_index, "PUT"))) == (0, 1)
+    unset_written = as_mapping(load_yaml(unset.read_text(encoding="utf-8")))
+    assert unset_written["project_index"] == mock_index.address
 
 
 def _shorten_read_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
