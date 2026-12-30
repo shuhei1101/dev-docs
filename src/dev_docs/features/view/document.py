@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-from collections.abc import Awaitable, Collection, Iterator, Mapping, Sequence
+from collections.abc import Awaitable, Collection, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal
 
@@ -53,7 +53,7 @@ from dev_docs.shared.errors import (
     SourceNotServedError,
     UnknownSourceError,
 )
-from dev_docs.shared.plain_value import PlainValue
+from dev_docs.shared.plain_value import PlainValue, strings_of
 
 if TYPE_CHECKING:
     from dev_docs.main import Handlers
@@ -167,18 +167,6 @@ async def _document_list(
     return documents
 
 
-def _strings(value: PlainValue) -> Iterator[str]:
-    """値を再帰でたどり、文字列を並べる。"""
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, dict):
-        for item in value.values():
-            yield from _strings(item)
-    elif isinstance(value, list):
-        for item in value:
-            yield from _strings(item)
-
-
 async def _foreign_source(handlers: Handlers, source_id: str) -> ForeignSource:
     """リンク先の配信元の表示の設定と、`default_ref` の文書の一覧を取得する。"""
     client = handlers.project_index
@@ -208,7 +196,7 @@ async def collect_foreign_sources(
     `known` は、取得済みのため対象から除く配信元の ID。
     """
     wanted = {
-        match.group("source") for text in _strings(value) for match in FOREIGN_ID.finditer(text)
+        match.group("source") for text in strings_of(value) for match in FOREIGN_ID.finditer(text)
     }.difference(known)
     if not wanted:
         return {}

@@ -200,6 +200,7 @@ def announce_sources(terminal: TerminalConfig) -> threading.Thread:
             terminal.project_index,
             timeout=terminal.timeouts.project_index.read_sec,
             write_timeout=terminal.timeouts.project_index.write_sec,
+            close_timeout=terminal.timeouts.project_index.close_sec,
         )
         try:
             for state in await client.list_sources():
@@ -324,6 +325,7 @@ def build_handlers(terminal: TerminalConfig) -> Handlers:
             terminal.project_index,
             timeout=terminal.timeouts.project_index.read_sec,
             write_timeout=terminal.timeouts.project_index.write_sec,
+            close_timeout=terminal.timeouts.project_index.close_sec,
         ),
         converter=ConvertService(),
         columns=ColumnSettings(state_dir / COLUMNS_DIR),
@@ -358,7 +360,10 @@ def _sources_port(address: str, *, timeouts: ProjectIndexTimeouts) -> SourcesPor
     def fetch() -> SettingsSourcesView:
         async def run() -> SettingsSourcesView:
             client = ProjectIndexClient(
-                address, timeout=timeouts.read_sec, write_timeout=timeouts.write_sec
+                address,
+                timeout=timeouts.read_sec,
+                write_timeout=timeouts.write_sec,
+                close_timeout=timeouts.close_sec,
             )
             try:
                 return await client.settings_sources()
@@ -370,7 +375,10 @@ def _sources_port(address: str, *, timeouts: ProjectIndexTimeouts) -> SourcesPor
     def save(rows: list[PlainDict], expected_version: str | None) -> None:
         async def run() -> None:
             client = ProjectIndexClient(
-                address, timeout=timeouts.read_sec, write_timeout=timeouts.write_sec
+                address,
+                timeout=timeouts.read_sec,
+                write_timeout=timeouts.write_sec,
+                close_timeout=timeouts.close_sec,
             )
             try:
                 await client.save_settings_sources(rows, expected_version=expected_version)
@@ -426,6 +434,7 @@ def run_migrate(args: argparse.Namespace) -> int:
         timeouts = ProjectIndexTimeouts(
             read_sec=_read_timeout_of(data, default=index_timeouts.read_sec),
             write_sec=index_timeouts.write_sec,
+            close_sec=index_timeouts.close_sec,
         )
         outcome = apply_migration(
             target,

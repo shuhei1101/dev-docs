@@ -28,7 +28,7 @@ async def fetch_deadline(handlers: Handlers) -> AsyncGenerator[None]:
             kind="timeout",
         )
 
-    # 途中の問い合わせも取り消すため、問い合わせごとの制限時間は残り時間を超えない
+    # 途中の問い合わせを待つ処理も取り消すため、問い合わせを待つ時間は残り時間を超えない
     deadline = asyncio.timeout(limit)
     try:
         async with deadline:

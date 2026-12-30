@@ -10,7 +10,7 @@ from dev_docs.features.documents.fields import METADATA_KEYS, get_field, is_mark
 from dev_docs.features.filter.types import Heading
 from dev_docs.integrations.project_index.types import IndexedDocument
 from dev_docs.shared.errors import InvalidArgumentError
-from dev_docs.shared.plain_value import PlainMapping, PlainValue
+from dev_docs.shared.plain_value import PlainMapping, PlainValue, strings_of
 
 COMPUTED_FIELDS = ("@chars", "@path", "@sections", "@matches")
 
@@ -19,17 +19,6 @@ NUMBER_METADATA = ("port",)
 HEADING = re.compile(r"^\s{0,3}(?P<level>#{1,6})\s+(?P<text>.+?)\s*#*\s*$")
 FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
 SCHEMA_TYPES = {"string", "number", "boolean", "array", "object"}
-
-
-def _leaves(value: PlainValue) -> list[str]:
-    """入れ子の値から文字列の葉を集める。"""
-    if isinstance(value, str):
-        return [value]
-    if isinstance(value, Mapping):
-        return [leaf for item in value.values() for leaf in _leaves(item)]
-    if isinstance(value, list):
-        return [leaf for item in value for leaf in _leaves(item)]
-    return []
 
 
 def heading_lines(lines: Sequence[str]) -> list[Heading]:
@@ -64,7 +53,7 @@ def _raw_values(
     if field == "body":
         return document.body
     if field == "*":
-        return [*_leaves(document.data), document.body]
+        return [*strings_of(document.data), document.body]
     if field == "@chars":
         return len(document.body)
     if field == "@path":

@@ -68,7 +68,12 @@ def mapping_of(value: PlainValue) -> PlainMapping:
 
 def strings_of(value: PlainValue) -> Iterator[str]:
     """素の値と、辞書の値・配列の要素を再帰でたどり、含まれる文字列を出る順に返却する。"""
-    raise NotImplementedError
+    if isinstance(value, str):
+        yield value
+        return
+    # 辞書でも配列でもない値は、たどる要素が無い
+    for item in value.values() if isinstance(value, Mapping) else sequence_of(value):
+        yield from strings_of(item)
 
 
 def object_items(value: object) -> list[object]:

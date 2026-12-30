@@ -159,7 +159,7 @@ def _split_code_blocks(text: str) -> Iterator[tuple[str, bool]]:
 
 def has_code_block(text: str) -> bool:
     """本文が、コードブロックを開く行を持つかを返却する。"""
-    raise NotImplementedError
+    return any(_opening_mark(line) is not None for line in text.splitlines())
 
 
 def _outside_blocks(text: str, rewrite: Callable[[str], str]) -> str:
