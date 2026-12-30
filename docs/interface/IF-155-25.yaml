@@ -324,7 +324,7 @@ request:
   - name: DEV_DOCS_PORT
     type: int
     required: false
-    default: 端末の設定の `port`（既定 8781）
+    default: 端末の設定の `port`（無ければ `config/defaults.yaml` の値）
     description: 待ち受けのポート。設定の `port` より優先
     constraints: 環境変数で指定する
   - name: DEV_DOCS_PROMPTS_DIR
@@ -377,7 +377,7 @@ constraints:
     constraint: '`127.0.0.1`'
     decided_by: NFR-155-1#requirements[待ち受けのアドレス]
   - item: 待ち受けのポート
-    constraint: 既定 8781
+    constraint: 既定は `config/defaults.yaml` の `port`
     decided_by: NFR-155-1#requirements[待ち受けのポート]
   - item: 配信するエンドポイント
     constraint: |-
