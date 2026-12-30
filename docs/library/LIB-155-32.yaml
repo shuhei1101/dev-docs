@@ -17,7 +17,9 @@ catalogs:
       - name: Timeout
         kind: クラス
         purpose: 接続・読み取りなど、待ちごとの上限
-        description: 値は、呼び出し元が端末の設定（`timeouts.project_index`）から指定する。要求全体の上限は `asyncio.timeout` で別にかける
+        description: |-
+          接続の確立（`connect`）は `None` にし、読み取り・書き込み・接続プールの待ちは、呼び出し元が端末の設定（`timeouts.project_index`）から指定する。
+          要求全体の上限は、要求を取り消さずに、応答を待つ側へ `asyncio.timeout` で適用する
       - name: ConnectError・TimeoutException・TransportError
         kind: 例外
         purpose: 接続の拒否・制限時間・そのほかの通信の失敗を、project-index につながらない（503）に変える

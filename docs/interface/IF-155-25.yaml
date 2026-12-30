@@ -316,6 +316,7 @@ flows:
       - 停止の合図から 10 秒以上、20 秒以内にプロセスが終了する
       - モックで開いたままの接続が 0 件
       - 標準エラーに `unclosed transport` の `ResourceWarning` が無い
+      - 警告のログに、取り消した通信の件数の 1・上限の 10 秒・`timeouts.project_index.close_sec` がある
     test: test_normal_when_stopped_with_pending_request
 lead: 端末の設定を読み込み、配信元を 1 プロセス・1 ポートで画面の API と管理の MCP に配信する `dev-docs serve` の入出力を定め、起動を修正するときに参照する。
 identifier: serve
@@ -379,7 +380,8 @@ response:
     constraints: 理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う
   - name: 警告のログ
     type: str
-    description: 端末の設定に、前のバージョンから残った `sources` の行があるときの、その行の ID と、project-index で追加する案内
+    description: 前のバージョンから残った `sources` の行の ID と案内か、終了時に取り消した通信の件数と上限
+    constraints: 制約「前のバージョンから残った sources」「終了時に残る通信」に従う。案内は、project-index で追加する旨
   - name: 終了コード
     type: int
     description: 起動できないとき 0 以外
@@ -460,6 +462,7 @@ constraints:
       残っていなければ、待たずに閉じる。
 
       待つ上限は、端末の設定の `timeouts.project_index.close_sec` にする。上限を超えた通信は、取り消してから接続を閉じる。
+      取り消した場合は、取り消した通信の件数・上限の秒数・上限を変更する設定のキーを、警告のログに出力する。
       確立した後の通信は取り消しても接続が残らないため、上限は、応答までの時間ではなく、接続の確立に要する時間を基準に決める
     decided_by: CFG-155-2#settings[timeouts.project_index.close_sec]
 refs:
