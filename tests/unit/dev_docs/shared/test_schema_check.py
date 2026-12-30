@@ -86,6 +86,19 @@ def test_schema_violations_when_required() -> None:
     assert result == [Violation(path="s.b", rule="必須のキーが無い")]
 
 
+def test_schema_violations_when_multiple_required() -> None:
+    """必須のキーが複数無い誤りは無いキーごとに 1 件（正常系）。"""
+    # 準備
+    schema: PlainDict = {"required": ["a", "b"]}
+    # 実行
+    result = schema_violations(schema, {})
+    # 検証
+    assert result == [
+        Violation(path="a", rule="必須のキーが無い"),
+        Violation(path="b", rule="必須のキーが無い"),
+    ]
+
+
 def test_schema_violations_when_additional_properties() -> None:
     """知らないキーの誤りはキーごと（正常系）。"""
     # 準備

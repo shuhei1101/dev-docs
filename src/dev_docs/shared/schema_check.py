@@ -88,5 +88,6 @@ def schema_violations(
     )
     violations: list[Violation] = []
     for error in errors:
-        violations.extend(_from_error(error))
+        # 必須のキーが複数無いときは、同じ誤りが無いキーの数だけ返るため、重複を除く
+        violations.extend(item for item in _from_error(error) if item not in violations)
     return violations
