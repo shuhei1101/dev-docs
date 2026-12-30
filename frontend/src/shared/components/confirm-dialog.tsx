@@ -36,6 +36,7 @@ const openModal = ({ modalId, request }: Pending, onAnswer: (ok: boolean) => voi
       </Text>
     ),
     labels: { confirm: confirmText, cancel: cancelText },
+    // テーマの Button の既定は variant が default で、color のみでは赤にならない
     confirmProps: { variant: "filled", ...(variant === "destructive" ? { color: "red" } : {}) },
     withCloseButton: false,
     closeOnConfirm: false,
@@ -77,7 +78,8 @@ export const ConfirmDialogProvider = ({ children }: { children: ReactNode }) => 
           if (active.current === next) settle(ok);
         });
       });
-      // 開いている確認は、取り消した扱いにして置き換える
+      // 開いている確認は、取り消した扱いにして置き換える。
+      // 先に閉じるとフォーカスの戻り先が変わるため、次の確認を開いた後に閉じる
       if (previous === null) return;
       modals.close(previous.modalId);
       previous.resolve(false);

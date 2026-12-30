@@ -19,6 +19,8 @@ export const MDMARK_VERSION_META = "mdmark-version";
 /** meta が無いとき（Vite の開発サーバーなど）に読み込む mdmark のバージョン（追従しているタグ） */
 export const DEFAULT_MDMARK_VERSION = mdmarkVersionIni.split("\n", 1)[0] ?? "";
 
+// 以下の型は、mdmark の配布物の型定義（index.d.ts）の同じ名前の型から、画面が使用するキーのみをコピーしたもの
+
 export type MdmarkTableValue = string | number | null | string[];
 
 export type MdmarkTableRow = {

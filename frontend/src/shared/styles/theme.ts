@@ -43,7 +43,8 @@ export const theme = createTheme({
   fontFamilyMonospace: 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace',
   headings: { fontWeight: "600" },
   components: {
-    // 淡い背景の中のリンクの文字も、背景と 4.5:1 の差を持つ濃さにする
+    // 淡い背景の中のリンクの文字も、背景と 4.5:1 の差を持つ濃さにする。
+    // 緑の Alert はダークで 4.45:1 のため、リンクを追加する場合はダークの値も見直す（現在はリンクを持たない）
     Alert: Alert.extend({
       styles: { root: { "--mantine-color-anchor": "var(--mantine-color-alert-anchor)" } },
     }),
