@@ -1512,11 +1512,11 @@ def test_render_attributes_when_backquotes_in_sentence() -> None:
     """文中に 3 つのバッククォートを含む値（正常系）。"""
     # 実行
     result = render_attributes(
-        [("記号", "``` で囲む", NO_SCHEMA), ("値", 1, NO_SCHEMA)], CONTEXT, HEAD
+        [("記号", "記号は ``` で囲む", NO_SCHEMA), ("値", 1, NO_SCHEMA)], CONTEXT, HEAD
     )
     # 検証
-    assert "| 値 | 1 |" in result
-    assert "**値**" not in result
+    assert "| 記号 | 記号は ``` で囲む |\n| 値 | 1 |" in result
+    assert "**記号**" not in result
 
 
 def test_schema_to_markdown_when_code_block(make_document: Callable[..., Document]) -> None:
