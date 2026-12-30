@@ -6,10 +6,10 @@ import logging
 import socket
 import threading
 import time
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine, Iterator
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import override
+from typing import cast, override
 
 import httpx
 import pytest
@@ -42,7 +42,7 @@ from ...conftest import FakeIndex, config_json, doc_json, problem_json, value_js
 
 def _client(
     handler: Callable[[httpx.Request], httpx.Response]
-    | Callable[[httpx.Request], Awaitable[httpx.Response]],
+    | Callable[[httpx.Request], Coroutine[None, None, httpx.Response]],
     *,
     timeout: float = 60,
     write_timeout: float = 60,
@@ -1397,11 +1397,20 @@ def test_file_when_not_found(
 
 
 COMMIT_BODY = models.CommitDocumentsBody(message="m")
-SEND = [
-    pytest.param(lambda client: client.request("GET", "/sources"), id="request"),
-    pytest.param(lambda client: client.commit_documents("sample", COMMIT_BODY), id="commit"),
-]
 type Send = Callable[[ProjectIndexClient], Awaitable[object]]
+
+
+async def _send_request(client: ProjectIndexClient) -> object:
+    """問い合わせを 1 回送信する。"""
+    return await client.request("GET", "/sources")
+
+
+async def _send_commit(client: ProjectIndexClient) -> object:
+    """直コミットを 1 回送信する。"""
+    return await client.commit_documents("sample", COMMIT_BODY)
+
+
+SEND = [pytest.param(_send_request, id="request"), pytest.param(_send_commit, id="commit")]
 
 
 class _SlowIndex:
@@ -1491,7 +1500,7 @@ def test_exchange_when_failed_after_canceled(caplog: pytest.LogCaptureFixture) -
 
 @pytest.mark.parametrize(
     ("send", "limit"),
-    [pytest.param(*SEND[0].values, 5, id="request"), pytest.param(*SEND[1].values, 7, id="commit")],
+    [pytest.param(_send_request, 5, id="request"), pytest.param(_send_commit, 7, id="commit")],
 )
 def test_exchange_when_httpx_timeout(send: Send, limit: float) -> None:
     """接続の確立には、httpx の制限時間を設けない（正常系）。"""
@@ -1499,7 +1508,7 @@ def test_exchange_when_httpx_timeout(send: Send, limit: float) -> None:
     timeouts: list[object] = []
 
     def record(request: httpx.Request) -> httpx.Response:
-        timeouts.append(request.extensions["timeout"])
+        timeouts.append(cast("object", request.extensions["timeout"]))
         return httpx.Response(
             200, json={"applied": True, "results": [], "unlinked": [], "commit": None}
         )
