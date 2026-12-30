@@ -162,6 +162,11 @@ def has_code_block(text: str) -> bool:
     return any(_opening_mark(line) is not None for line in text.splitlines())
 
 
+def has_table(text: str) -> bool:
+    """本文が、コードブロックの外に Markdown の表を持つかを返却する。"""
+    raise NotImplementedError
+
+
 def _outside_blocks(text: str, rewrite: Callable[[str], str]) -> str:
     """コードブロックの外の部分だけを `rewrite` で書き換える。"""
     return "".join(part if is_code else rewrite(part) for part, is_code in _split_code_blocks(text))

@@ -158,6 +158,11 @@ def _holds_code_block(value: PlainValue) -> bool:
     return any(has_code_block(text) for text in strings_of(value))
 
 
+def _holds_block(value: PlainValue) -> bool:
+    """値の文字列か、オブジェクト・配列に含まれる文字列のどれかが、コードブロックか表を持つかを返却する。"""
+    raise NotImplementedError
+
+
 def _code_cell(value: PlainValue, context: RenderContext | None, node: SchemaNode) -> str:
     """コードブロックを持つ値のセルを、最初の行と `…` にする（最初の行に文章が無ければ `…` のみ）。"""
     # オブジェクト・配列: 最初の行に当たる文章が無い
