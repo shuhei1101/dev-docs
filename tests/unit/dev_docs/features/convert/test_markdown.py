@@ -1590,3 +1590,106 @@ def test_render_table_when_code_block_and_link() -> None:
     # 検証
     assert "| [A](a_1.yaml) を参照する。… |" in result
     assert "\n\n[A](a_1.yaml)\n\n```md\n[A](id:a)\n```\n\n<!-- /row-detail -->" in result
+
+
+def test_render_table_when_table_in_value() -> None:
+    """表を持つ値の全文を行の詳細に入れる（正常系）。"""
+    # 準備
+    schema = SchemaNode.of({"properties": {"text": {"title": "説明"}, "example": {"title": "例"}}})
+    rows = [
+        {
+            "text": "a|b の一覧。\n\n| 項目 | 値 |\n| --- | --- |\n| a_b | 1 |",
+            "example": "```sh\nls\n```",
+        },
+        {"text": "1 行目\n2 行目", "example": "x"},
+        {"text": "x", "example": "- 一覧\n\n  | 項目 |\n  | --- |\n  | a |"},
+    ]
+    # 実行
+    result = render_table(rows, schema, table_key="k", context=CONTEXT, head=HEAD)
+    # 検証
+    assert result.endswith(
+        "| a\\|b の一覧。… | … |\n| 1 行目<br>2 行目 | x |\n| x | - 一覧… |\n<!-- /table -->\n\n"
+        '<!-- row-detail: {"at": 1} -->\n\n**説明**\n\n'
+        "a|b の一覧。\n\n| 項目 | 値 |\n| --- | --- |\n| a\\_b | 1 |\n\n"
+        "**例**\n\n```sh\nls\n```\n\n<!-- /row-detail -->\n\n"
+        '<!-- row-detail: {"at": 3} -->\n\n**例**\n\n'
+        "- 一覧\n\n  | 項目 |\n  | --- |\n  | a |\n\n<!-- /row-detail -->"
+    )
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        pytest.param("| a | b |\n| --- | --- |\n| 1 | 2 |", id="table"),
+        pytest.param("a | b\n--- | ---\n1 | 2", id="without_outer_pipes"),
+        pytest.param("- | a |\n  | --- |", id="list_first_line"),
+        pytest.param(
+            '<!-- table: {"kind": "data"} -->\n\n| a |\n| --- |\n\n<!-- /table -->', id="marker"
+        ),
+        pytest.param("```sh\nls\n```\n\n| a |\n| --- |", id="code_block"),
+    ],
+)
+def test_render_table_when_value_starts_with_block(value: str) -> None:
+    """表・表のマーカー・コードブロックで始まる値（正常系）。"""
+    # 実行
+    result = render_table([{"v": value}], NO_SCHEMA, table_key="k", context=CONTEXT, head=HEAD)
+    # 検証
+    assert "| --- |\n| … |\n<!-- /table -->\n\n<!-- row-detail: " in result
+    assert f"**v**\n\n{value}\n\n<!-- /row-detail -->" in result
+
+
+def test_render_table_when_nested_table() -> None:
+    """オブジェクトと配列に含まれる表（正常系）。"""
+    # 準備
+    rows = [
+        {
+            "notes": {"a": "文", "b": "| x |\n| --- |\n| 1 |"},
+            "args": ["y", "文\n\n| z |\n| --- |"],
+        }
+    ]
+    # 実行
+    result = render_table(rows, NO_SCHEMA, table_key="k", context=CONTEXT, head=HEAD)
+    # 検証
+    assert "\n| … | … |\n<!-- /table -->\n" in result
+    assert (
+        "**notes**\n\n**a**\n\n文\n\n**b**\n\n| x |\n| --- |\n| 1 |\n\n"
+        "**args**\n\ny\n\n文\n\n| z |\n| --- |\n\n<!-- /row-detail -->"
+    ) in result
+
+
+def test_render_table_when_not_table() -> None:
+    """文中の縦線と、セルの数が異なる行を持つ値（正常系）。"""
+    # 準備
+    rows = [{"v": "a | b の値\n次の行"}, {"v": "| a | b |\n| --- |"}]
+    # 実行
+    result = render_table(rows, NO_SCHEMA, table_key="k", context=CONTEXT, head=HEAD)
+    # 検証
+    assert "| a \\| b の値<br>次の行 |\n| \\| a \\| b \\|<br>\\| --- \\| |\n" in result
+    assert "row-detail" not in result
+
+
+def test_render_table_when_table_and_link() -> None:
+    """表を持つ値のリンク（正常系）。"""
+    # 準備
+    rows = [{"v": "[A](id:a) の一覧。\n\n| 名前 |\n| --- |\n| [A](id:a) |"}]
+    # 実行
+    result = render_table(rows, NO_SCHEMA, table_key="k", context=LINK_CONTEXT, head=HEAD)
+    # 検証
+    assert "| [A](a_1.yaml) の一覧。… |" in result
+    assert "\n\n| 名前 |\n| --- |\n| [A](a_1.yaml) |\n\n<!-- /row-detail -->" in result
+
+
+def test_render_attributes_when_table() -> None:
+    """表を持つ値の「項目 / 値」の表（正常系）。"""
+    # 実行
+    result = render_attributes(
+        [("一覧", "次の値。\n\n| a |\n| --- |", NO_SCHEMA), ("種類", "A", NO_SCHEMA)],
+        CONTEXT,
+        HEAD,
+    )
+    # 検証
+    assert result == (
+        '<!-- table: {"kind": "plain"} -->\n'
+        "| 項目 | 値 |\n| --- | --- |\n| 一覧 | 次の値。… |\n| 種類 | A |\n<!-- /table -->\n\n"
+        '<!-- row-detail: {"at": 1} -->\n\n次の値。\n\n| a |\n| --- |\n\n<!-- /row-detail -->'
+    )

@@ -132,3 +132,18 @@ def test_expand_embeds_when_code_block() -> None:
         '<!-- /table -->\n\n<!-- row-detail: {"at": 1} -->\n\n**text**\n\n'
         "\\<cmd> を実行する。\n\n```sh\nls <dir>\n```\n\n<!-- /row-detail -->\n"
     )
+
+
+def test_expand_embeds_when_table_in_value() -> None:
+    """表を持つ値の表（正常系）。"""
+    # 準備
+    markdown = "<!-- embed: a.yaml#rows -->\n"
+    value = {"rows": [{"key": "a_b", "text": "<cmd> の一覧。\n\n| a_b |\n| --- |\n| <dir> |"}]}
+    # 実行
+    result = expand_embeds(markdown, {"a.yaml": value}, context=CONTEXT)
+    # 検証
+    assert "| a\\_b | \\<cmd> の一覧。… |" in result
+    assert result.endswith(
+        '<!-- /table -->\n\n<!-- row-detail: {"at": 1} -->\n\n**text**\n\n'
+        "\\<cmd> の一覧。\n\n| a\\_b |\n| --- |\n| \\<dir> |\n\n<!-- /row-detail -->\n"
+    )
