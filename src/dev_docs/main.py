@@ -24,7 +24,12 @@ from dev_docs.features.lifecycle.control import RestartControl
 from dev_docs.features.lifecycle.types import SERVE_ARGV
 from dev_docs.features.prompt_doc.runtime import PromptSet, load_prompts, prompts_dir
 from dev_docs.features.prompt_doc.types import PromptInvalidError
-from dev_docs.features.settings.query import config_path, listen_port, load_terminal_config
+from dev_docs.features.settings.query import (
+    config_path,
+    listen_port,
+    load_terminal_config,
+    load_terminal_defaults,
+)
 from dev_docs.features.settings.types import (
     ProjectIndexTimeouts,
     TerminalConfig,
@@ -32,10 +37,7 @@ from dev_docs.features.settings.types import (
 )
 from dev_docs.features.view.columns import COLUMNS_DIR, ColumnSettings
 from dev_docs.features.view.document_lists import DOCUMENT_LIST_CACHE_SIZE, DocumentListCache
-from dev_docs.integrations.project_index.client import (
-    PROJECT_INDEX_TIMEOUT_SEC,
-    ProjectIndexClient,
-)
+from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.integrations.project_index.types import SettingsSourcesView
 from dev_docs.server.mcp.result import mcp_prompt_ids
 from dev_docs.shared.errors import ProjectIndexUnreachableError
@@ -53,7 +55,6 @@ LOG_BACKUPS = 3
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 BIND_ERRORS = (errno.EADDRINUSE, errno.EACCES)
 PROJECT_INDEX_PORT_ENV = "PROJECT_INDEX_PORT"
-PROJECT_INDEX_PORT_DEFAULT = "8786"
 START_GUIDE = "project-index を起動してから、再読み込みしてください。"
 
 logger = logging.getLogger(__name__)
@@ -196,7 +197,9 @@ def announce_sources(terminal: TerminalConfig) -> threading.Thread:
 
     async def ask() -> None:
         client = ProjectIndexClient(
-            terminal.project_index, timeout=terminal.timeouts.project_index.read_sec
+            terminal.project_index,
+            timeout=terminal.timeouts.project_index.read_sec,
+            write_timeout=terminal.timeouts.project_index.write_sec,
         )
         try:
             for state in await client.list_sources():
@@ -334,8 +337,8 @@ def _project_index_address(given: str | None, env: Mapping[str, str], *, default
     """`--project-index`、`PROJECT_INDEX_PORT`、既定値のファイルの順に、始めにあるものから接続先を決める。"""
     if given:
         return given
-    port = text_of(env, PROJECT_INDEX_PORT_ENV, PROJECT_INDEX_PORT_DEFAULT)
-    return f"http://127.0.0.1:{port}"
+    port = text_of(env, PROJECT_INDEX_PORT_ENV)
+    return f"http://127.0.0.1:{port}" if port else default
 
 
 def _read_timeout_of(data: PlainMapping, *, default: float) -> float:
@@ -344,7 +347,7 @@ def _read_timeout_of(data: PlainMapping, *, default: float) -> float:
     # 移し替えの対象は検証の前の設定のため、数値でない値は使用しない（真偽値も数値として扱わない）
     if isinstance(value, int | float) and not isinstance(value, bool):
         return float(value)
-    return PROJECT_INDEX_TIMEOUT_SEC
+    return default
 
 
 def _sources_port(address: str, *, timeouts: ProjectIndexTimeouts) -> SourcesPort:
@@ -354,7 +357,9 @@ def _sources_port(address: str, *, timeouts: ProjectIndexTimeouts) -> SourcesPor
 
     def fetch() -> SettingsSourcesView:
         async def run() -> SettingsSourcesView:
-            client = ProjectIndexClient(address, timeout=timeout)
+            client = ProjectIndexClient(
+                address, timeout=timeouts.read_sec, write_timeout=timeouts.write_sec
+            )
             try:
                 return await client.settings_sources()
             finally:
@@ -364,7 +369,9 @@ def _sources_port(address: str, *, timeouts: ProjectIndexTimeouts) -> SourcesPor
 
     def save(rows: list[PlainDict], expected_version: str | None) -> None:
         async def run() -> None:
-            client = ProjectIndexClient(address, timeout=timeout)
+            client = ProjectIndexClient(
+                address, timeout=timeouts.read_sec, write_timeout=timeouts.write_sec
+            )
             try:
                 await client.save_settings_sources(rows, expected_version=expected_version)
             finally:
@@ -380,7 +387,12 @@ def run_migrate(args: argparse.Namespace) -> int:
     from dev_docs.features.migrate.service import apply_migration, plan_migration, resolve_target
     from dev_docs.features.migrate.types import MigrationError
 
-    address = _project_index_address(args.project_index, os.environ)
+    try:
+        defaults = load_terminal_defaults()
+    except TerminalConfigInvalidError as error:
+        _report_invalid(error)
+        return EXIT_CONFIG_INVALID
+    address = _project_index_address(args.project_index, os.environ, default=defaults.project_index)
     try:
         target = resolve_target(env=os.environ)
         data, steps = plan_migration(target)
@@ -399,6 +411,7 @@ def run_migrate(args: argparse.Namespace) -> int:
                 allow_destructive=False,
                 sources_port=None,
                 project_index=address,
+                defaults=defaults.timeouts,
                 now=datetime.now(UTC),
             )
             print(
@@ -409,15 +422,19 @@ def run_migrate(args: argparse.Namespace) -> int:
             print(f"移し替えは要りません（version {target.current}）")
             return 0
         exports = any(step.op == "export_sources" for step in steps)
+        index_timeouts = defaults.timeouts.project_index
+        timeouts = ProjectIndexTimeouts(
+            read_sec=_read_timeout_of(data, default=index_timeouts.read_sec),
+            write_sec=index_timeouts.write_sec,
+        )
         outcome = apply_migration(
             target,
             data,
             steps,
             allow_destructive=args.allow_destructive,
-            sources_port=(
-                _sources_port(address, timeout=_read_timeout_of(data)) if exports else None
-            ),
+            sources_port=_sources_port(address, timeouts=timeouts) if exports else None,
             project_index=address,
+            defaults=defaults.timeouts,
             now=datetime.now(UTC),
         )
         print(

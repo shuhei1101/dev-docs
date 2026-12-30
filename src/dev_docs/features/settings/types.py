@@ -8,12 +8,6 @@ from typing import TYPE_CHECKING, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from dev_docs.features.lifecycle.types import COMMAND_TIMEOUT_SEC
-from dev_docs.integrations.project_index.client import (
-    PROJECT_INDEX_DEFAULT,
-    PROJECT_INDEX_TIMEOUT_SEC,
-    PROJECT_INDEX_WRITE_TIMEOUT_SEC,
-)
 from dev_docs.integrations.project_index.types import OUTSIDE_READ_DEFAULT
 from dev_docs.shared.api_model import ApiModel
 from dev_docs.shared.errors import DevDocsError, Violation
@@ -26,11 +20,6 @@ if TYPE_CHECKING:
     from dev_docs.integrations.project_index.types import SourceState, SourceStateKind
 
 
-# 文書の取得全体を待つ上限の既定値（秒）
-DOCUMENT_FETCH_TIMEOUT_SEC = 60.0
-# 画面が mdmark の読み込みを待つ上限の既定値（秒）。画面の screen-timeouts.ts の既定値と同じ値にする。
-# Slow 3G で v0.17.1 を読み込む時間（8.8 秒）に余裕 50% を加えて切り上げた値。転送量が変わったら同じ式で決め直す
-MDMARK_LOAD_TIMEOUT_SEC = 15.0
 # 最も長い内側の待ちに加えて、停止の待ちと画面の API の待ちの既定値にする秒数
 OUTER_MARGIN_SEC = 60.0
 
@@ -175,18 +164,28 @@ class TerminalTimeouts(BaseModel):
 
 def resolve_timeouts(value: PlainMapping, *, defaults: DefaultTimeouts) -> TerminalTimeouts:
     """端末の設定の `timeouts` の値に、既定値と計算した外側の値を埋める。"""
-    # 1. 内側の値: 指定が無ければ既定値にする
-    project_index = ProjectIndexTimeouts.model_validate(mapping_of(value.get("project_index")))
-    document = DocumentTimeouts.model_validate(mapping_of(value.get("document")))
+    # 1. 内側の値: 既定値に、指定された値を重ねる
+    project_index = ProjectIndexTimeouts.model_validate(
+        {**defaults.project_index.model_dump(), **mapping_of(value.get("project_index"))}
+    )
+    document = DocumentTimeouts.model_validate(
+        {**defaults.document.model_dump(), **mapping_of(value.get("document"))}
+    )
     # 2. 外側の値の既定値: 最も長い内側の待ちに余裕を加える
     outer = _longest_inner(project_index, document) + OUTER_MARGIN_SEC
     shutdown: PlainDict = {"wait_sec": outer, **mapping_of(value.get("shutdown"))}
-    screen: PlainDict = {"api_sec": outer, **mapping_of(value.get("screen"))}
+    screen: PlainDict = {
+        "api_sec": outer,
+        "mdmark_sec": defaults.screen.mdmark_sec,
+        **mapping_of(value.get("screen")),
+    }
     # 3. 指定された外側の値は、計算した値より優先する
     return TerminalTimeouts(
         project_index=project_index,
         document=document,
-        update=UpdateTimeouts.model_validate(mapping_of(value.get("update"))),
+        update=UpdateTimeouts.model_validate(
+            {**defaults.update.model_dump(), **mapping_of(value.get("update"))}
+        ),
         shutdown=ShutdownTimeouts.model_validate(shutdown),
         screen=ScreenTimeouts.model_validate(screen),
     )

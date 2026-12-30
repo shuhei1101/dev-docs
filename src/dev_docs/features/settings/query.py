@@ -7,6 +7,9 @@ from collections.abc import Mapping
 from importlib import resources
 from pathlib import Path
 
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT202012, SchemaRegistry
+
 from dev_docs.features.settings.types import (
     DefaultTimeouts,
     TerminalConfig,
@@ -75,25 +78,63 @@ def state_dir_path(value: str | None, env: Mapping[str, str]) -> Path:
     return xdg_base_dir(env, XDG_STATE_HOME_ENV, DEFAULT_STATE_HOME) / STATE_SUBDIR
 
 
-def _settings_schema() -> PlainMapping:
-    """配布に同梱した端末の設定のスキーマを読み込む。"""
-    text = resources.files("dev_docs").joinpath(SETTINGS_SCHEMA).read_text(encoding="utf-8")
+def _bundled_schema(name: str) -> PlainMapping:
+    """配布に同梱したスキーマを読み込む。"""
+    text = resources.files("dev_docs").joinpath(name).read_text(encoding="utf-8")
     loaded = load_yaml(text)
     # 同梱したスキーマの最上位は辞書
     if not isinstance(loaded, dict):
-        raise TypeError(f"{SETTINGS_SCHEMA} の最上位が辞書ではありません")
+        raise TypeError(f"{name} の最上位が辞書ではありません")
     schema: PlainMapping = loaded
     return schema
 
 
 def load_terminal_defaults(path: Path = DEFAULTS_FILE) -> TerminalDefaults:
     """既定値のファイルを読み込んで検証し、読み込めないか違反があれば端末の設定の例外にする。"""
-    raise NotImplementedError
+    value = _load_settings_yaml(path, label="既定値のファイル")
+    # 値の制約は、端末の設定のスキーマを相対の `$ref` で参照する
+    settings_schema = Resource.from_contents(
+        dict(_bundled_schema(SETTINGS_SCHEMA)), default_specification=DRAFT202012
+    )
+    empty: SchemaRegistry = Registry()
+    registry = empty.with_resource(Path(SETTINGS_SCHEMA).name, settings_schema)
+    _raise_violations(
+        path,
+        schema_violations(_bundled_schema(DEFAULTS_SCHEMA), value, registry=registry),
+        label="既定値のファイル",
+    )
+    return TerminalDefaults.model_validate(value)
+
+
+def _load_settings_yaml(path: Path, *, label: str) -> PlainValue:
+    """設定の YAML を読み込み（空なら空の辞書）、無いか読み込めなければ端末の設定の例外にする。"""
+    if not path.is_file():
+        raise TerminalConfigInvalidError(file=path, message=f"{path}: {label}が見つかりません")
+    try:
+        value = load_yaml(path.read_text(encoding="utf-8"), file=str(path))
+    except YamlLoadError as error:
+        location = f"{error.line}:{error.column}: " if error.line else ""
+        raise TerminalConfigInvalidError(
+            file=path,
+            message=str(error),
+            violations=[Violation(path="$", rule=f"{location}{error.reason}")],
+        ) from error
+    return value if value is not None else {}
+
+
+def _raise_violations(path: Path, violations: list[Violation], *, label: str) -> None:
+    """違反があれば、全ての違反を持つ端末の設定の例外を送出する。"""
+    if violations:
+        raise TerminalConfigInvalidError(
+            file=path,
+            message=f"{path}: {label}に違反が {len(violations)} 件あります",
+            violations=violations,
+        )
 
 
 def validate_terminal_config(value: PlainValue, *, defaults: DefaultTimeouts) -> list[Violation]:
     """端末の設定の値をスキーマと行の間の決まりで確認し、違反を全て返却する。"""
-    violations = schema_violations(_settings_schema(), value)
+    violations = schema_violations(_bundled_schema(SETTINGS_SCHEMA), value)
     if not isinstance(value, dict):
         return violations
     # 前のバージョンから残った sources は検証しない（起動が警告のログに出す）
@@ -103,7 +144,9 @@ def validate_terminal_config(value: PlainValue, *, defaults: DefaultTimeouts) ->
         violations.append(Violation(path="version", rule="このサーバーより新しい設定です"))
     # 制限時間の値が全てスキーマに合格したときのみ、入れ子の待ちの長さを比べる
     if not any(item.path.split(".")[0] == "timeouts" for item in violations):
-        violations.extend(_nested_timeout_violations(mapping_of(value.get("timeouts"))))
+        violations.extend(
+            _nested_timeout_violations(mapping_of(value.get("timeouts")), defaults=defaults)
+        )
     return violations
 
 
@@ -111,7 +154,7 @@ def _nested_timeout_violations(
     value: PlainMapping, *, defaults: DefaultTimeouts
 ) -> list[Violation]:
     """指定された外側の待ちが、最も長い内側の待ちを下回る違反を並べる。"""
-    timeouts = resolve_timeouts(value)
+    timeouts = resolve_timeouts(value, defaults=defaults)
     inner = timeouts.longest_inner_sec()
     outer = {
         "timeouts.shutdown.wait_sec": timeouts.shutdown.wait_sec,
@@ -132,24 +175,11 @@ def load_terminal_config(
     defaults_file: Path = DEFAULTS_FILE,
 ) -> TerminalConfig:
     """`settings.yaml` を読み込み、スキーマの違反を全て集めてから端末の設定にする。"""
-    if not path.is_file():
-        raise TerminalConfigInvalidError(file=path, message=f"{path}: 端末の設定が見つかりません")
-    try:
-        value = load_yaml(path.read_text(encoding="utf-8"), file=str(path))
-    except YamlLoadError as error:
-        location = f"{error.line}:{error.column}: " if error.line else ""
-        raise TerminalConfigInvalidError(
-            file=path,
-            message=str(error),
-            violations=[Violation(path="$", rule=f"{location}{error.reason}")],
-        ) from error
-    violations = validate_terminal_config(value if value is not None else {})
-    if violations:
-        raise TerminalConfigInvalidError(
-            file=path,
-            message=f"{path}: 端末の設定に違反が {len(violations)} 件あります",
-            violations=violations,
-        )
+    defaults = load_terminal_defaults(defaults_file)
+    value = _load_settings_yaml(path, label="端末の設定")
+    _raise_violations(
+        path, validate_terminal_config(value, defaults=defaults.timeouts), label="端末の設定"
+    )
     # スキーマに合格した値は辞書（空のファイルは空の辞書）
     config = value if isinstance(value, dict) else {}
     raw_state_dir = config.get("state_dir")
@@ -159,10 +189,16 @@ def load_terminal_config(
     )
     raw_log_dir = config.get("log_dir")
     log_dir = normalize_path(raw_log_dir) if isinstance(raw_log_dir, str) else state_dir / "logs"
+    # 既定値に、端末の設定の値を重ねる
     values: PlainDict = {
-        key: config[key]
-        for key in ("port", "bind", "project_index", "mdmark_version")
-        if key in config
+        "port": defaults.port,
+        "bind": defaults.bind,
+        "project_index": defaults.project_index,
+        **{
+            key: config[key]
+            for key in ("port", "bind", "project_index", "mdmark_version")
+            if key in config
+        },
     }
     # 画面が読み込む mdmark のバージョンの指定が無い: 追従しているタグにする
     if "mdmark_version" not in values:
@@ -175,7 +211,9 @@ def load_terminal_config(
             "state_dir": state_dir,
             "log_dir": log_dir,
             "leftover_sources": _leftover_ids(config.get("sources")),
-            "timeouts": resolve_timeouts(mapping_of(config.get("timeouts"))),
+            "timeouts": resolve_timeouts(
+                mapping_of(config.get("timeouts")), defaults=defaults.timeouts
+            ),
             **values,
         }
     )

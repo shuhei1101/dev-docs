@@ -351,7 +351,7 @@ def apply_migration(
     previous_version = str(entries["version"])
     entries["version"] = DoubleQuotedScalarString(target.current)
     text = dump_roundtrip(data)
-    violations = validate_terminal_config(load_yaml(text))
+    violations = validate_terminal_config(load_yaml(text), defaults=defaults)
     # 適用した結果が新しいスキーマに違反するときは書き込まない
     if violations:
         raise MigrationFailedError("\n".join(f"{v.path}: {v.rule}" for v in violations))
