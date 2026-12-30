@@ -70,12 +70,14 @@ class SourceEntry(BaseModel):
 
 
 class ProjectIndexTimeouts(BaseModel):
-    """project-index の応答を待つ上限（秒）。"""
+    """project-index との通信を待つ上限（秒）。"""
 
     model_config = ConfigDict(frozen=True)
 
     read_sec: float
     write_sec: float
+    # 終了時に、応答が不要になった通信の終了を待つ上限
+    close_sec: float
 
 
 class DocumentTimeouts(BaseModel):

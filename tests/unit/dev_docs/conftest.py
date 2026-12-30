@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 # テストで使用する制限時間の既定値（秒）
 DEFAULT_TIMEOUTS = DefaultTimeouts.model_validate(
     {
-        "project_index": {"read_sec": 60, "write_sec": 90},
+        "project_index": {"read_sec": 60, "write_sec": 90, "close_sec": 10},
         "document": {"fetch_sec": 60},
         "update": {"command_sec": 600},
         "screen": {"mdmark_sec": 15},
@@ -441,6 +441,7 @@ def make_client(fake_index: FakeIndex) -> Callable[..., ProjectIndexClient]:
             "http://127.0.0.1:8786",
             timeout=timeout,
             write_timeout=90,
+            close_timeout=10,
             transport=httpx.MockTransport(fake_index.handle),
         )
 

@@ -7,6 +7,7 @@ from dev_docs.features.convert.inline import (
     escape_angle_brackets,
     escape_format_lines,
     escape_format_marks,
+    has_code_block,
     heading_anchor,
     link_decisions,
     link_reference,
@@ -1107,3 +1108,25 @@ def test_rewrite_embedded_links_when_code() -> None:
     result = rewrite_embedded_links(text, context, "data/rows.yaml")
     # 検証
     assert result == text
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("```bash\nls\n```", True, id="backquote"),
+        pytest.param("~~~\nls\n~~~", True, id="tilde"),
+        pytest.param("文。\n\n   ```bash\n   ls\n   ```", True, id="indented"),
+        pytest.param("1. ```bash\n   ls\n   ```", True, id="in_list"),
+        pytest.param("```bash\nls", True, id="unclosed"),
+        pytest.param("文中の ``` を含む値", False, id="in_sentence"),
+        pytest.param("```ls```", False, id="inline_code"),
+        pytest.param("1 行目\n2 行目", False, id="multiline"),
+        pytest.param("", False, id="empty"),
+    ],
+)
+def test_has_code_block(text: str, *, expected: bool) -> None:
+    """コードブロックを開く行を持つかを判定する（正常系）。"""
+    # 実行
+    result = has_code_block(text)
+    # 検証
+    assert result is expected

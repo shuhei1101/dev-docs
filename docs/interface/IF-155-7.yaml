@@ -120,6 +120,7 @@ constraints:
     constraint: |-
       処理中の要求を待つ上限は、端末の設定の `timeouts.shutdown.wait_sec`（既定は、画面の API の処理のうち最も長いものの上限 + 60 秒）。過ぎたら残りの要求を切って止める。
       処理中の要求が無ければ、待たずに止める。
+      続けて、project-index への通信が残っている場合のみ、『起動』の制約「終了時に残る通信」の上限まで待つ。
       既定値は、画面の API の処理の上限 90 秒 + 60 秒の 150 秒。`update` のコマンドは含めない
     decided_by: CFG-155-2#settings[timeouts.shutdown.wait_sec]
   - item: 再起動する方法
@@ -136,7 +137,7 @@ constraints:
   - item: 接続できない時間
     constraint: |-
       応答を返却してから接続の受け付けを再開するまでを、非機能要件の決定値以内にする。
-      停止の待ち（処理中の要求）は含めない
+      停止の待ち（処理中の要求と、終了時に残る通信）は含めない
     decided_by: NFR-155-1#requirements[起動から接続を受け付けるまでの時間]
   - item: 変更の通知の購読
     constraint: |-

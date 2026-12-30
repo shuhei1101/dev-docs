@@ -117,3 +117,18 @@ def test_expand_embeds_when_link() -> None:
     assert "\n- ![図](/_api/sources/sample/files/data/x.png?ref=abc)\n" in result
     assert "| k | [A](../docs/a_1.yaml) |" in result
     assert result.endswith("\n\n[B](../data/b.yaml)\n")
+
+
+def test_expand_embeds_when_code_block() -> None:
+    """コードブロックを持つ値の表（正常系）。"""
+    # 準備
+    markdown = "<!-- embed: a.yaml#rows -->\n"
+    value = {"rows": [{"key": "a_b", "text": "<cmd> を実行する。\n\n```sh\nls <dir>\n```"}]}
+    # 実行
+    result = expand_embeds(markdown, {"a.yaml": value}, context=CONTEXT)
+    # 検証
+    assert "| a\\_b | \\<cmd> を実行する。… |" in result
+    assert result.endswith(
+        '<!-- /table -->\n\n<!-- row-detail: {"at": 1} -->\n\n**text**\n\n'
+        "\\<cmd> を実行する。\n\n```sh\nls <dir>\n```\n\n<!-- /row-detail -->\n"
+    )

@@ -17,7 +17,9 @@ catalogs:
       - name: Timeout
         kind: クラス
         purpose: 接続・読み取りなど、待ちごとの上限
-        description: 値は、呼び出し元が端末の設定（`timeouts.project_index`）から指定する。要求全体の上限は `asyncio.timeout` で別にかける
+        description: |-
+          接続の確立（`connect`）は `None` にし、読み取り・書き込み・接続プールの待ちは、呼び出し元が端末の設定（`timeouts.project_index`）から指定する。
+          要求全体の上限は、要求を取り消さずに、応答を待つ側へ `asyncio.timeout` で適用する
       - name: ConnectError・TimeoutException・TransportError
         kind: 例外
         purpose: 接続の拒否・制限時間・そのほかの通信の失敗を、project-index につながらない（503）に変える
@@ -35,7 +37,7 @@ official_url: https://www.python-httpx.org/
 docs_url: https://www.python-httpx.org/async/
 verification:
   state: 済
-  date: '2026-12-29'
+  date: '2026-12-30'
   detail: |-
     httpx 0.28.1 の `AsyncClient` で、`MockTransport` の応答を `base_url` 付きの要求で受けられること、待ち受けていないポートへの要求が `ConnectError` になること、
     本文を分けて返却する応答を `asyncio.timeout` で要求全体ごと打ち切れることを確認した。
@@ -44,7 +46,15 @@ verification:
     応答の前に接続が閉じられると、文が `Server disconnected without sending a response.` の `RemoteProtocolError` になる。
     `ConnectError` は接続の拒否と名前解決の失敗の両方で送出され、例外の原因（`__cause__`・`__context__`）をたどると、接続の拒否は `ConnectionRefusedError`、
     名前解決の失敗は `socket.gaierror` がある。
-    接続先のアドレスが複数ある場合は、原因の `ExceptionGroup` の中にアドレスごとの `ConnectionRefusedError` が並ぶ
+    接続先のアドレスが複数ある場合は、原因の `ExceptionGroup` の中にアドレスごとの `ConnectionRefusedError` が並ぶ。
+    2026-12-30 に httpx 0.28.1・httpcore 1.0.9 で、手元の HTTP サーバー（応答まで 20 ms）への 2 件の要求を 50 回繰り返し、接続の確立の途中で打ち切った場合に残る接続を確認した。
+
+    - 要求の取り消し・`asyncio.timeout` の時間切れ・httpx の接続の制限時間のどれでも、確立した接続が閉じられずに残る。接続プールが保持していないため、`AsyncClient.aclose` では閉じられない
+    - 確立の途中の要求がある間に `aclose` を呼んだ場合も、その後に確立した接続が残る
+    - httpx の読み取りの制限時間と、応答を待つ間の取り消しでは残らない
+    - 要求を別のタスクで実行して取り消さず、`Timeout` の `connect` を `None` にし、終了を待ってから `aclose` を呼ぶと、どの条件でも残らない
+
+    実際の構成との差は、応答までの時間と、打ち切るまでの時間（0.5〜10 ms）である
 selection:
   candidates: 標準ライブラリの `urllib.request` と比べた。
   decision: |-

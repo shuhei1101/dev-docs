@@ -14,7 +14,7 @@ def test_resolve_timeouts() -> None:
     result = resolve_timeouts({}, defaults=DEFAULT_TIMEOUTS)
     # 検証
     assert result.model_dump() == {
-        "project_index": {"read_sec": 60.0, "write_sec": 90.0},
+        "project_index": {"read_sec": 60.0, "write_sec": 90.0, "close_sec": 10.0},
         "document": {"fetch_sec": 60.0},
         "update": {"command_sec": 600.0},
         "shutdown": {"wait_sec": 150.0},
@@ -57,5 +57,15 @@ def test_resolve_timeouts_when_update_changed() -> None:
     result = resolve_timeouts({"update": {"command_sec": 780}}, defaults=DEFAULT_TIMEOUTS)
     # 検証
     assert result.update.command_sec == 780
+    assert result.shutdown.wait_sec == 150
+    assert result.screen.api_sec == 150
+
+
+def test_resolve_timeouts_when_close_changed() -> None:
+    """終了時に残る通信の上限を外側の値に含めない（正常系）。"""
+    # 実行
+    result = resolve_timeouts({"project_index": {"close_sec": 30}}, defaults=DEFAULT_TIMEOUTS)
+    # 検証
+    assert result.project_index.close_sec == 30
     assert result.shutdown.wait_sec == 150
     assert result.screen.api_sec == 150

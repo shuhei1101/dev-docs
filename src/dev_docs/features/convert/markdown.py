@@ -17,7 +17,9 @@ from dev_docs.features.convert.headings import list_headings
 from dev_docs.features.convert.inline import (
     cut_text,
     escape_angle_brackets,
+    escape_format_lines,
     escape_format_marks,
+    has_code_block,
     link_decisions,
     link_reference,
     link_target,
@@ -34,6 +36,7 @@ from dev_docs.shared.plain_value import (
     mapping_of,
     mappings_of,
     sequence_of,
+    strings_of,
 )
 
 MAX_HEADING_LEVEL = 6
@@ -150,6 +153,60 @@ def _cell(value: PlainValue, context: RenderContext | None, node: SchemaNode) ->
     return _cell_text(_scalar(value), context, is_markdown=node.is_markdown)
 
 
+def _holds_code_block(value: PlainValue) -> bool:
+    """値の文字列か、オブジェクト・配列に含まれる文字列のどれかが、コードブロックを持つかを返却する。"""
+    return any(has_code_block(text) for text in strings_of(value))
+
+
+def _code_cell(value: PlainValue, context: RenderContext | None, node: SchemaNode) -> str:
+    """コードブロックを持つ値のセルを、最初の行と `…` にする（最初の行に文章が無ければ `…` のみ）。"""
+    # オブジェクト・配列: 最初の行に当たる文章が無い
+    if not isinstance(value, str):
+        return "…"
+    first_line = value.splitlines()[0]
+    # コードブロックで始まる値
+    if has_code_block(first_line):
+        return "…"
+    return f"{_cell_text(first_line, context, is_markdown=node.is_markdown)}…"
+
+
+def _full_text(
+    value: PlainValue, context: RenderContext | None, head: DiagramHead | None, node: SchemaNode
+) -> str:
+    """コードブロックを持つ値の全文を、行の詳細に配置する Markdown にする。
+
+    オブジェクトは子ごとに `**{キー}**` の行と値、配列は要素を記載順に並べる。
+    `context` と `head` が無い値（埋め込みの表）は、書き換えずにエスケープのみを適用する。
+    """
+    if isinstance(value, Mapping):
+        return "\n\n".join(
+            _labeled(key, _full_text(item, context, head, node.child(key)))
+            for key, item in value.items()
+            if not _is_empty(item)
+        )
+    if isinstance(value, list):
+        return "\n\n".join(
+            _full_text(item, context, head, node.element) for item in value if not _is_empty(item)
+        )
+    text = _scalar(value)
+    if context is None or head is None:
+        return escape_format_lines(text)
+    link = link_reference(value, context) if isinstance(value, str) else None
+    if link is not None:
+        return link
+    return rewrite_text(text, context, head, is_markdown=node.is_markdown)
+
+
+def _labeled(name: str, body: str) -> str:
+    """名前を独立した行にし、中身を次のブロックに配置する。"""
+    return f"**{escape_format_marks(name)}**\n\n{body}"
+
+
+def _row_detail(position: int, body: str) -> str:
+    """`position` 行目（見出し行を除いて 1 から）の行の詳細を、mdmark のマーカーで囲んだ Markdown にする。"""
+    return f"<!-- row-detail: {json.dumps({'at': position})} -->\n\n{body}\n\n<!-- /row-detail -->"
+
+
 def _table_marker(args: PlainMapping) -> str:
     """mdmark の表のマーカーを、JSON の引数の 1 行で返す。"""
     return f"<!-- table: {json.dumps(args, ensure_ascii=False)} -->"
@@ -161,11 +218,12 @@ def render_table(
     *,
     table_key: str,
     context: RenderContext | None = None,
+    head: DiagramHead | None = None,
     closed: bool = False,
     first: str | None = None,
     hidden: Sequence[str] = (),
 ) -> str:
-    """オブジェクトのリストを、mdmark の表のマーカーつきの Markdown の表にする。"""
+    """オブジェクトのリストを mdmark の表のマーカーつきの Markdown の表にし、コードブロックを持つ値は行の詳細に入れる。"""
     properties = item_schema.properties
     keys = list(properties)
     keys.extend(key for row in rows for key in row if key not in keys)
@@ -210,20 +268,38 @@ def render_table(
         # 検討事項の列: リンク先の決まる ID を先にリンクにする
         if key == DECISIONS_KEY and isinstance(value, list) and context is not None:
             value = link_decisions(value, context)
-        return _cell(value, context, item_schema.child(key))
+        node = item_schema.child(key)
+        # コードブロックを持つ値: 全文は行の詳細に配置する
+        if _holds_code_block(value):
+            return _code_cell(value, context, node)
+        return _cell(value, context, node)
 
     lines.extend(f"| {' | '.join(cell(row, key) for key in columns)} |" for row in rows)
     lines.append("<!-- /table -->")
-    return "\n".join(lines)
+    details: list[str] = []
+    for position, row in enumerate(rows, start=1):
+        bodies = [
+            _labeled(title(key), _full_text(row.get(key), context, head, item_schema.child(key)))
+            for key in columns
+            if _holds_code_block(row.get(key))
+        ]
+        if bodies:
+            details.append(_row_detail(position, "\n\n".join(bodies)))
+    return "\n\n".join(["\n".join(lines), *details])
 
 
 def render_attributes(
     pairs: Sequence[tuple[str, PlainValue, SchemaNode]], context: RenderContext, head: DiagramHead
 ) -> str:
-    """名前・値・値のスキーマの定義の組を「項目 / 値」の 2 列の表にし、長い値は行の詳細に入れる。"""
+    """名前・値・値のスキーマの定義の組を「項目 / 値」の 2 列の表にする。
+
+    長い値は行の詳細に入れ、コードブロックを持つ値は表から除外して、表の後に `**{名前}**` の行と値で並べる。
+    """
     rows: list[str] = []
     details: list[str] = []
-    for position, (name, value, node) in enumerate(pairs, start=1):
+    codes = [pair for pair in pairs if _holds_code_block(pair[1])]
+    plain = [pair for pair in pairs if not _holds_code_block(pair[1])]
+    for position, (name, value, node) in enumerate(plain, start=1):
         text = _scalar(value)
         is_markdown = node.is_markdown
         link = link_reference(text, context) if isinstance(value, str) else None
@@ -232,8 +308,7 @@ def render_attributes(
             first_line = cut_text(text.splitlines()[0], LONG_VALUE_CHARS)
             cell = f"{_cell_text(first_line, context, is_markdown=is_markdown)}…"
             details.append(
-                f"<!-- row-detail: {json.dumps({'at': position})} -->\n\n"
-                f"{rewrite_text(text, context, head, is_markdown=is_markdown)}\n\n<!-- /row-detail -->"
+                _row_detail(position, rewrite_text(text, context, head, is_markdown=is_markdown))
             )
         else:
             cell = link if link is not None else _cell_text(text, context, is_markdown=is_markdown)
@@ -247,7 +322,10 @@ def render_attributes(
             "<!-- /table -->",
         ]
     )
-    return "\n\n".join([table, *details])
+    # 全ての値がコードブロックを持つ場合は、表を出力しない
+    tables = [table, *details] if rows else []
+    blocks = [_labeled(name, _full_text(value, context, head, node)) for name, value, node in codes]
+    return "\n\n".join([*tables, *blocks])
 
 
 def _date(value: PlainValue) -> str | None:
@@ -470,6 +548,7 @@ class _Builder:
             sub.element,
             table_key=f"{self.kind}:{path}",
             context=self.context,
+            head=self.head(self.scope),
         )
         if table:
             self.blocks.append(table)
@@ -510,6 +589,7 @@ class _Builder:
                     sub.child(key).element,
                     table_key=f"{self.kind}:{path}.{key}",
                     context=self.context,
+                    head=self.head(title),
                     closed=True,
                     first=next((name for name in LABEL_KEYS if name in present), None),
                     hidden=[name for name in DIAGRAM_HIDDEN_KEYS if name in present],

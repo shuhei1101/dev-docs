@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import json
 import re
 import subprocess
 import threading
 import time
+import warnings
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -16,7 +18,10 @@ import httpx
 import pytest
 
 from dev_docs.features.convert.diagram_kinds import MDMARK_MAP
+from dev_docs.features.settings.query import load_terminal_config
 from dev_docs.features.view.document_lists import DOCUMENT_LIST_CACHE_SIZE
+from dev_docs.main import build_handlers
+from dev_docs.server.app import build_app
 from dev_docs.shared.mdmark_version import read_mdmark_version
 from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_mapping, as_sequence
 from dev_docs.shared.yaml_io import load_yaml
@@ -26,6 +31,7 @@ from .conftest import (
     CONFIG_FILES,
     DOWNLOAD_WAIT_SEC,
     GUIDE_BODY,
+    LOCAL_BASE_URL,
     REPO_ROOT,
     SOURCE_LOADING_REASON,
     THREAD_WAIT_SEC,
@@ -1945,7 +1951,10 @@ def test_normal_when_document_list_shared(
     mock_index.received.clear()
     held = threading.Event()
     mock_index.path_holds["/sources/sample/docs"] = held
-    cancelled, survivor = asyncio.run(_cancel_first(cancel_env, paths[1], mock_index))
+    # 別のイベントループで送信すると、アプリの接続が終了したループに残るため、アプリのイベントループで送信する
+    portal = cancel_env.client.portal
+    assert portal is not None
+    cancelled, survivor = portal.call(_cancel_first, cancel_env, paths[1], mock_index)
     held.set()
     cancel_refs = _list_refs(mock_index)
     # 検証
@@ -3282,3 +3291,198 @@ def test_normal_when_config_defaults_in_document(
         ["ファイル", "キー", "値", "説明"],
         ["config/settings.prod.yaml", "server.port", "7001", "設計書の差分"],
     ]
+
+
+BASH_BLOCK = "```bash\nuv run pytest\n```"
+YAML_BLOCK = "```yaml\nport: 1\n```"
+SCALARS = {"kind": "定期", "command": BASH_BLOCK, "limit": 3, "owner": "運用"}
+CODE_SCHEMA = """\
+type: object
+title: コードブロックを持つ文書
+properties:
+  id: {type: string, title: ID}
+  name: {type: string, title: 名前}
+  four:
+    type: object
+    title: 4 つの並び
+    x-heading: 4 つの並び
+    properties: &scalars
+      kind: {title: 種類}
+      command: {title: 実行}
+      limit: {title: 上限}
+      owner: {title: 担当}
+  three:
+    type: object
+    title: 3 つの並び
+    x-heading: 3 つの並び
+    properties: {kind: {title: 種類}, command: {title: 実行}, example: {title: 例}}
+  attributes:
+    type: object
+    title: 属性
+    x-heading: 属性
+    x-shape: attributes
+    properties: *scalars
+  rows:
+    title: 一覧
+    x-heading: 一覧
+    x-shape: table
+    items:
+      properties:
+        name: {title: 名前}
+        text: {title: 説明}
+        example: {title: 例}
+        detail: {title: 詳細}
+"""
+
+
+def _code_block_source() -> IndexSource:
+    """コードブロックを持つ値の文書 `code` と、その配列を埋め込む文書 1 を持つ配信元を作る。"""
+    code = doc(
+        "code",
+        "code/code.yaml",
+        kind="code",
+        data={
+            "id": "code",
+            "name": "コードブロック",
+            "four": SCALARS,
+            "three": {
+                "kind": "手動",
+                "command": BASH_BLOCK,
+                "example": f"次を指定する。\n\n{YAML_BLOCK}",
+            },
+            "attributes": SCALARS,
+            "rows": [
+                {
+                    "name": "文の後",
+                    "text": f"次を実行する。\n\n{BASH_BLOCK}",
+                    "example": YAML_BLOCK,
+                },
+                {
+                    "name": "先頭",
+                    "text": BASH_BLOCK,
+                    "example": "1 行",
+                    "detail": {"note": "補足の文", "code": YAML_BLOCK},
+                },
+                {"name": "対象外", "text": "記号は ``` で囲む", "example": "1 行目\n2 行目"},
+            ],
+        },
+    )
+    embedding = doc(
+        "doc-1",
+        "docs/doc-1.yaml",
+        data={
+            "id": "doc-1",
+            "name": "文書 1",
+            "description": "<!-- embed: code/code.yaml#rows -->",
+        },
+    )
+    rows = [
+        row("sample", ["docs/*.yaml"]),
+        row("code", ["code/*.yaml"], as_mapping(load_yaml(CODE_SCHEMA))),
+    ]
+    return IndexSource(documents=rows, docs={None: _sample(code, doc_1=embedding)})
+
+
+def test_normal_when_code_block_in_value(
+    mock_index: MockIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """コードブロックを持つ値を、「項目 / 値」の表の後か行の詳細に、コードブロックのまま出力する（正常系）。"""
+    # 準備
+    mock_index.serve("sample", _code_block_source())
+    env = make_server(mock_index)
+    # 実行
+    response = env.client.get("/_api/sources/sample/docs/code/code.yaml")
+    embedded = env.client.get("/_api/sources/sample/docs/docs/doc-1.yaml")
+    # 検証
+    assert response.status_code == 200
+    assert embedded.status_code == 200
+    markdown = cast("str", response.json()["markdown"])
+    embedded_markdown = cast("str", embedded.json()["markdown"])
+    # 4 つの並びと `x-shape: attributes`: 残りの 3 項目の表の後に、コードブロックを配置する
+    four = (
+        "| 項目 | 値 |\n| --- | --- |\n| 種類 | 定期 |\n| 上限 | 3 |\n| 担当 | 運用 |\n<!-- /table -->\n\n"
+        "**実行**\n\n```bash\nuv run pytest\n```\n"
+    )
+    assert four in _section(markdown, "4 つの並び")
+    assert four in _section(markdown, "属性")
+    # 3 つの並び: 残りの 1 項目の表の後に、2 つの項目を記載順に配置する
+    assert (
+        "| 項目 | 値 |\n| --- | --- |\n| 種類 | 手動 |\n<!-- /table -->\n\n"
+        "**実行**\n\n```bash\nuv run pytest\n```\n\n"
+        "**例**\n\n次を指定する。\n\n```yaml\nport: 1\n```\n"
+    ) in _section(markdown, "3 つの並び")
+    # 配列の表と行の詳細
+    assert (
+        "| 名前 | 説明 | 例 | 詳細 |\n| --- | --- | --- | --- |\n"
+        "| 文の後 | 次を実行する。… | … |  |\n"
+        "| 先頭 | … | 1 行 | … |\n"
+        "| 対象外 | 記号は ``` で囲む | 1 行目<br>2 行目 |  |\n<!-- /table -->\n\n"
+        '<!-- row-detail: {"at": 1} -->\n\n'
+        "**説明**\n\n次を実行する。\n\n```bash\nuv run pytest\n```\n\n"
+        "**例**\n\n```yaml\nport: 1\n```\n\n<!-- /row-detail -->\n\n"
+        '<!-- row-detail: {"at": 2} -->\n\n'
+        "**説明**\n\n```bash\nuv run pytest\n```\n\n"
+        "**詳細**\n\n**note**\n\n補足の文\n\n**code**\n\n```yaml\nport: 1\n```\n\n<!-- /row-detail -->"
+    ) in _section(markdown, "一覧")
+    assert '"at": 3' not in markdown
+    # 埋め込みの表（列名はキー）
+    assert (
+        "| name | text | example | detail |\n| --- | --- | --- | --- |\n"
+        "| 文の後 | 次を実行する。… | … |  |\n"
+        "| 先頭 | … | 1 行 | … |\n"
+        "| 対象外 | 記号は ``` で囲む | 1 行目<br>2 行目 |  |\n<!-- /table -->\n\n"
+        '<!-- row-detail: {"at": 1} -->\n\n'
+        "**text**\n\n次を実行する。\n\n```bash\nuv run pytest\n```\n\n"
+        "**example**\n\n```yaml\nport: 1\n```\n\n<!-- /row-detail -->\n\n"
+        '<!-- row-detail: {"at": 2} -->\n\n'
+        "**text**\n\n```bash\nuv run pytest\n```\n\n"
+        "**detail**\n\n**note**\n\n補足の文\n\n**code**\n\n```yaml\nport: 1\n```\n\n<!-- /row-detail -->"
+    ) in embedded_markdown
+    assert '"at": 3' not in embedded_markdown
+
+
+def _section(markdown: str, heading: str) -> str:
+    """2 階層目の見出しの下の本文を、次の見出しまで返却する。"""
+    return markdown.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
+
+
+async def _cancel_while_connecting(settings: Path, mock: MockIndex) -> tuple[int, int]:
+    """文書の取得を開始の直後に繰り返し取り消し、その後の取得のステータスと、アプリの終了後に残る接続の数を返却する。
+
+    イベントループが終了すると残った接続も閉じられるため、アプリの終了と接続の計数を同じイベントループで行う。
+    """
+    terminal = load_terminal_config(settings)
+    app = build_app(build_handlers(terminal), mdmark_version=terminal.mdmark_version)
+    path = "/_api/sources/sample/docs/docs/doc-1.yaml"
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url=LOCAL_BASE_URL
+        ) as client,
+    ):
+        for seconds in (0.0005, 0.001, 0.002, 0.005):
+            for _ in range(50):
+                request = asyncio.create_task(client.get(path))
+                await asyncio.sleep(seconds)
+                request.cancel()
+                await asyncio.gather(request, return_exceptions=True)
+        response = await client.get(path)
+    return response.status_code, await asyncio.to_thread(mock.remaining_connections)
+
+
+def test_normal_when_request_canceled_while_connecting(
+    sample_index: MockIndex, write_settings: Callable[..., Path]
+) -> None:
+    """接続の確立の途中で文書の取得を打ち切っても、project-index への接続を残さない（正常系）。"""
+    # 準備
+    sample_index.delay_sec = 0.02
+    settings = write_settings(sample_index.address)
+    # 実行
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", ResourceWarning)
+        status, remaining = asyncio.run(_cancel_while_connecting(settings, sample_index))
+        gc.collect()
+    # 検証
+    assert status == 200
+    assert remaining == 0
+    assert [str(item.message) for item in caught if "unclosed" in str(item.message)] == []

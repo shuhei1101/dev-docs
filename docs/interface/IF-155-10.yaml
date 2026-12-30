@@ -1893,6 +1893,76 @@ flows:
       - '`detail` が `project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。` で、`nextSteps` が空'
       - エラーログに、同じ理由がある
     test: test_error_when_source_loading
+  - name: 正常系（コードブロックを持つ値を表のセルに出力しない）
+    summary: コードブロックを持つ値を、「項目 / 値」の表の後か行の詳細に、コードブロックのまま出力する
+    setup:
+      - name: Mock
+        description: sample を配信する project-index の読み取り API のモック
+      - name: 4 つのスカラーの並び
+        description: 2 つ目の値がコードブロックのみのオブジェクト
+        notes: '`x-shape: attributes` の項目にも、同じ並びで配置する'
+      - name: 3 つのスカラーの並び
+        description: 2 つの値がコードブロックを持つオブジェクト
+      - name: オブジェクトの配列
+        description: 説明の列に、文の後にコードブロックが続く値・コードブロックで始まる値・1 行の値を持つ 3 行の表
+        notes: 1 行目は、別の列にもコードブロックを持つ
+      - name: 入れ子の値
+        description: 同じ表の 1 行に、コードブロックを持つ子を 1 つ含むオブジェクトの値を持たせる
+      - name: 対象にしない値
+        description: 文中に 3 つのバッククォートを含む 1 行の値と、コードブロックを持たない複数行の値
+      - name: 埋め込み
+        description: コードブロックを持つ配列を指す埋め込みのマーカーを持つ文書
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+
+        C->>E: GET /_api/sources/sample/docs/{コードブロックを持つ文書のパス}
+        E->>E: コードブロックを持つ値を、表のセルから除外して Markdown にする
+        E-->>C: 200（コードブロックを持つ文書）
+      ```
+    expected:
+      - 4 つのスカラーの並びが、残りの 3 項目の「項目 / 値」の表になり、表の後に `**{項目名}**` の行と、値のコードブロックが続く
+      - 3 つのスカラーの並びが、残りの 1 項目の「項目 / 値」の表になり、2 つの項目が記載順に表の後に続く
+      - '`x-shape: attributes` の項目も、同じ並びで出力される'
+      - 配列の表の、文の後にコードブロックが続くセルは最初の行と `…`、コードブロックで始まるセルは `…` のみになる
+      - 配列の表の直後に行の詳細があり、該当する列ごとに `**{列名}**` の行とコードブロックが並ぶ。コードブロックを持たない行の詳細は無い
+      - 入れ子の値の全文が、行の詳細に子のキーごとに並ぶ
+      - 対象にしない値は、今までと同じ規則で表のセルに出力される
+      - 埋め込みの表のセルと行の詳細も、同じ規則で出力される
+      - コードブロックを持つ値のセルに、囲みの記号（`` ```bash `` など）が無い
+    test: test_normal_when_code_block_in_value
+  - name: 正常系（接続の確立の途中で要求を打ち切る）
+    summary: 接続の確立の途中で文書の取得を打ち切っても、project-index への接続を残さない
+    setup:
+      - name: Mock
+        description: sample を配信する project-index の読み取り API のモック。開いている接続の数を数える
+        notes: 20 ミリ秒待ってから返却する。接続を受け付ける行列は、送信する数を超える長さにする
+      - name: 打ち切り
+        description: 文書の取得の要求を、処理の開始から 0.5・1・2・5 ミリ秒後に取り消す
+        notes: 時間ごとに 50 回繰り返す
+      - name: 終了
+        description: 全ての取り消しの後に、アプリを終了する
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /_api/sources/{source}/docs/{path}
+        participant PI as project-index
+
+        C->>E: GET /_api/sources/sample/docs/{文書 1 のパス}
+        E->>PI: 配信元の設定・リビジョンの一覧（接続を確立する）
+        C->>E: 要求を取り消す
+        PI-->>E: 応答（受け取って破棄する）
+        C->>E: アプリを終了する
+        E->>PI: 残る通信の終了を待ってから、接続を閉じる
+      ```
+    expected:
+      - アプリの終了後に、モックで開いたままの接続が 0 件
+      - '`unclosed transport` の `ResourceWarning` が発生しない'
+      - 取り消しの後、アプリの終了前に送信した文書の取得が 200 を返却する
+    test: test_normal_when_request_canceled_while_connecting
 lead: '配信元の文書を変換した Markdown とタブ・サイドバー・差分の項目・画面の状態を返却する文書の取得の入出力を定め、文書の取得を修正するときに参照する。'
 identifier: get_document
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
@@ -2184,7 +2254,7 @@ constraints:
   - item: スキーマ駆動の Markdown の表し方
     constraint: |-
       - 図は、mdmark の map の範囲（`<!-- map: {"title": …} -->` 〜 `<!-- /map -->`）に、Mermaid と補足（`<!-- map-data -->`）で返却する
-      - スカラーが並ぶオブジェクトは「項目 / 値」の表にし、図の元データの表は閉じた表にする
+      - スカラーが並ぶオブジェクトは「項目 / 値」の表にし、図の元データの表は閉じた表にする。コードブロックを持つ値は、制約「コードブロックを持つ値」のとおり表から除外する
       - `x-diagram` の flow 系は `flowchart`、`state` は `stateDiagram-v2`、`er` は `erDiagram` にする
       - 値が Mermaid の文字列の場合は、`flowchart`・`sequenceDiagram`・`erDiagram`・`stateDiagram-v2`（別名を含む）のみを map の範囲に入れる
       - flow 系の `clicks` と、Mermaid の `click` の行の `id:` は、本文の `id:` のリンクと同じ相対パスとアンカーにする
@@ -2483,11 +2553,44 @@ constraints:
       - `x-diagram`: 値は `flowchart` / `dataflow` / `architecture` / `state` / `er`。`x-shape: diagram` の図の種類
       - `x-hidden`: 値は bool。`true` の項目と表の列を本文に出さない
       - `contentMediaType`: 値は `text/markdown`。値を Markdown の本文として扱い、記号を書式として表示する。記載の無い項目の値は、記号を記載どおりの文字で表示する
+  - item: コードブロックを持つ値
+    constraint: |-
+      スキーマ駆動の変換で、コードブロックを持つ値を、表のセルに出力しない。
+      コードブロックを持つ値は、制約「書き換えないコードの範囲」の囲みの開きの行を持つ値とする。文中に 3 つのバッククォートを含むのみの値は該当しない。
+
+      「項目 / 値」の表（`x-shape: attributes` を含む）:
+
+      - 表にする条件の項目の数（3 つ以上）は、コードブロックを持つ項目を含めて数える
+      - コードブロックを持つ項目を除いた残りを、項目の数によらず 1 つの表にする。残りが無い場合は、表を出力しない
+      - コードブロックを持つ項目は、表と行の詳細の後に、記載順に `**{項目名}**` の行と値で並べる
+
+      オブジェクトの配列の表（図の元データの表と、埋め込みのマーカーの場所の表を含む）:
+
+      - コードブロックを持つセルは、最初の行と `…` にする。値がコードブロックで始まる場合は `…` のみにする
+      - 全文は、その行の詳細に配置する。1 行に該当する列が複数ある場合は、1 つの行の詳細に、列ごとに `**{列名}**` の行と値を列の順に並べる
+      - 値がオブジェクトか配列の場合は、含まれる文字列のどれかがコードブロックを持てば該当する。セルは `…` のみにする。
+        行の詳細には、オブジェクトは子ごとに `**{キー}**` の行と値、配列は要素を記載順に並べる
+      - コードブロックを持たないセルは変えない
+
+      行の詳細と表の後の値は、本文と同じくリンク・画像を書き換え、記号をエスケープする
+  - item: 打ち切った問い合わせの通信
+    constraint: |-
+      文書の取得の失敗・時間切れ・要求の取り消しで、project-index の応答が不要になった場合も、通信は取り消さず、応答を受け取って破棄する。
+      接続の確立の途中で通信を取り消すと、確立した接続が閉じられずに残るため（『httpx』の動作確認）。
+
+      - 問い合わせの制限時間は、応答を待つ側に適用し、応答を返却するまでの時間は変えない
+      - 続く通信には、確立した後の読み取りと書き込みに、問い合わせと同じ制限時間を適用する
+      - 接続の確立には制限時間を設けず、OS の接続の失敗で終わらせる
+
+      project-index を呼び出す全ての操作に適用する。アプリの終了時の扱いは、『起動』の制約「終了時に残る通信」が定める
 refs:
   - to: SC-155-10
     item: scenarios[異常シナリオ（project-index につながらない）]
     type: references
     when: project-index につながらないときの応答を変えるときに、起動のシナリオの異常系と突き合わせる。
+  - to: LIB-155-32
+    type: references
+    when: project-index への通信の打ち切り方を変える場合に、接続が残る条件を確認する。
 test_file: tests/integration/server/test_get_document.py
 error_format: |-
   RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）。
@@ -2528,3 +2631,5 @@ tags:
   - name: topic:リビジョン
   - name: topic:本文
   - name: topic:エラー
+  - name: topic:コードブロック
+  - name: topic:通信

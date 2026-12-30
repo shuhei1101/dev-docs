@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 from http import HTTPStatus
@@ -56,10 +57,14 @@ from dev_docs.shared.errors import (
 )
 from dev_docs.shared.plain_value import PlainDict, PlainValue, mapping_of
 
+logger = logging.getLogger(__name__)
+
 # 1 回の要求の応答を待つ上限を変更する端末の設定のキー
 READ_TIMEOUT_KEY = "timeouts.project_index.read_sec"
 # 直コミットの書き込みの応答を待つ上限を変更する端末の設定のキー
 WRITE_TIMEOUT_KEY = "timeouts.project_index.write_sec"
+# 閉じるときに残る通信を待つ上限を変更する端末の設定のキー
+CLOSE_TIMEOUT_KEY = "timeouts.project_index.close_sec"
 SUMMARY_CHARS = 200
 REFUSED_REASON = "接続を拒否されました（Connection refused）"
 HTTP_CONFLICT = 409
@@ -177,18 +182,75 @@ class ProjectIndexClient:
         *,
         timeout: float,
         write_timeout: float,
+        close_timeout: float,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.address = address.rstrip("/")
         self.timeout = timeout
         self.write_timeout = write_timeout
+        self.close_timeout = close_timeout
         self._client = httpx.AsyncClient(
             base_url=self.address, timeout=timeout, transport=transport
         )
+        # 続いている通信。待つ側が取り消された後の通信も、終了するまで含める
+        self._exchanges: set[asyncio.Task[httpx.Response]] = set()
 
     async def aclose(self) -> None:
-        """HTTP のクライアントを閉じる。"""
+        """残る通信の終了を `close_timeout` まで待ち、超えた通信を取り消してから、HTTP のクライアントを閉じる。"""
+        if self._exchanges:
+            _, pending = await asyncio.wait(self._exchanges, timeout=self.close_timeout)
+            # 上限を超えた通信が残る: 取り消しの完了を待ってから、クライアントを閉じる
+            if pending:
+                logger.warning(
+                    "終了時に残る project-index への通信を %d 件取り消した（%s）",
+                    len(pending),
+                    timeout_reason(self.close_timeout, CLOSE_TIMEOUT_KEY),
+                )
+                for exchange in pending:
+                    exchange.cancel()
+                await asyncio.wait(pending)
         await self._client.aclose()
+
+    def _forget(self, exchange: asyncio.Task[httpx.Response]) -> None:
+        """終了した通信を、続いている通信から除く。"""
+        self._exchanges.discard(exchange)
+        # 待つ側が取り消された後の失敗: 受け取らないと、未取得の例外として記録される
+        if not exchange.cancelled():
+            exchange.exception()
+
+    async def _exchange(
+        self,
+        method: str,
+        path: str,
+        *,
+        limit: float,
+        params: Mapping[str, str | int] | None = None,
+        body: PlainValue = None,
+    ) -> httpx.Response:
+        """呼び出し元の取り消しから切り離したタスクで 1 回通信し、本文まで受け取った応答を `limit` 秒まで待つ。
+
+        接続の確立の途中で通信を取り消すと、確立した接続が閉じられずに残る。
+        このため、呼び出し元の取り消しと時間切れでは通信を取り消さず、httpx の接続の制限時間も設けない。
+        """
+
+        async def communicate() -> httpx.Response:
+            response = await self._client.request(
+                method,
+                path,
+                params=params,
+                json=body,
+                timeout=httpx.Timeout(limit, connect=None),
+            )
+            await response.aread()
+            return response
+
+        exchange = asyncio.create_task(communicate())
+        self._exchanges.add(exchange)
+        exchange.add_done_callback(self._forget)
+        # `asyncio.wait` は、待つ側が取り消されても、待っているタスクを取り消さない
+        async with asyncio.timeout(limit):
+            await asyncio.wait([exchange])
+        return exchange.result()
 
     def _validate[M: BaseModel](self, model: type[M], response: httpx.Response) -> M:
         """応答の本文を生成したモデルで検証し、契約と違えば `ProjectIndexResponseError` にする。"""
@@ -243,9 +305,9 @@ class ProjectIndexClient:
         # 書き込みの要求は、接続した後の失敗では書き込まれたかが分からない
         writes = method != "GET"
         try:
-            async with asyncio.timeout(self.timeout):
-                response = await self._client.request(method, path, params=query, json=body)
-                await response.aread()
+            response = await self._exchange(
+                method, path, limit=self.timeout, params=query, body=body
+            )
         except (TimeoutError, httpx.TimeoutException) as error:
             raise self._unreachable(
                 timeout_reason(self.timeout, READ_TIMEOUT_KEY),
@@ -576,14 +638,13 @@ class ProjectIndexClient:
         # 書き込みは検査・コミット・プッシュまで待つため、読み取りの制限時間ではなく書き込みの上限で打ち切る
         limit = self.write_timeout
         try:
-            async with asyncio.timeout(limit):
-                # 設定していないキー（onReferenced・branch・sourceConfig など）は送信せず、project-index の既定に任せる
-                response = await self._client.post(
-                    f"/sources/{_seg(source_id)}/commits",
-                    json=body.model_dump(mode="json", by_alias=True, exclude_unset=True),
-                    timeout=limit,
-                )
-                await response.aread()
+            # 設定していないキー（onReferenced・branch・sourceConfig など）は送信せず、project-index の既定に任せる
+            response = await self._exchange(
+                "POST",
+                f"/sources/{_seg(source_id)}/commits",
+                limit=limit,
+                body=body.model_dump(mode="json", by_alias=True, exclude_unset=True),
+            )
         except (TimeoutError, httpx.TimeoutException) as error:
             raise ProjectIndexTimeoutError(
                 message=f"project-index（{self.address}）が {limit:g} 秒以内に応答しませんでした",

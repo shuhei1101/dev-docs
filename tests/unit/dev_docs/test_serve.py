@@ -459,7 +459,8 @@ def test_build_handlers_when_timeouts(
     """問い合わせの制限時間を端末の設定から決める（正常系）。"""
     # 準備
     timeouts = resolve_timeouts(
-        {"project_index": {"read_sec": 20, "write_sec": 30}}, defaults=DEFAULT_TIMEOUTS
+        {"project_index": {"read_sec": 20, "write_sec": 30, "close_sec": 15}},
+        defaults=DEFAULT_TIMEOUTS,
     )
     terminal = make_terminal_config(timeouts=timeouts)
     # 実行
@@ -467,6 +468,7 @@ def test_build_handlers_when_timeouts(
     # 検証
     assert handlers.project_index.timeout == 20
     assert handlers.project_index.write_timeout == 30
+    assert handlers.project_index.close_timeout == 15
 
 
 def test_build_handlers_when_prompt_invalid(
@@ -758,20 +760,22 @@ def test_run_migrate_when_timeouts(
         "2",
         [{"op": "export_sources", "path": "sources", "description": "移す"}],
     )
-    used: list[tuple[float, float]] = []
+    used: list[tuple[float, float, float]] = []
 
     def _recording_client(
-        address: str, *, timeout: float, write_timeout: float
+        address: str, *, timeout: float, write_timeout: float, close_timeout: float
     ) -> ProjectIndexClient:
-        used.append((timeout, write_timeout))
-        return ProjectIndexClient(address, timeout=timeout, write_timeout=write_timeout)
+        used.append((timeout, write_timeout, close_timeout))
+        return ProjectIndexClient(
+            address, timeout=timeout, write_timeout=write_timeout, close_timeout=close_timeout
+        )
 
     monkeypatch.setattr(main_module, "ProjectIndexClient", _recording_client)
     monkeypatch.setattr(main_module, "load_terminal_defaults", _terminal_defaults)
     # 実行
     run_migrate(_migrate_args(project_index=_closed_address()))
     # 検証
-    assert used == [(expected, 90)]
+    assert used == [(expected, 90, 10)]
 
 
 def test_run_migrate_when_default_address(

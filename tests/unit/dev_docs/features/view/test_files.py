@@ -154,7 +154,11 @@ def test_get_file_when_total_timeout(
         return fake_index.handle(request)
 
     client = ProjectIndexClient(
-        "http://127.0.0.1:8786", timeout=60, write_timeout=90, transport=httpx.MockTransport(handle)
+        "http://127.0.0.1:8786",
+        timeout=60,
+        write_timeout=90,
+        close_timeout=10,
+        transport=httpx.MockTransport(handle),
     )
     handlers = make_handlers(project_index=client, terminal=terminal)
     # 実行

@@ -11,6 +11,7 @@ from dev_docs.shared.plain_value import (
     object_entries,
     object_items,
     sequence_of,
+    strings_of,
     text_of,
 )
 
@@ -190,3 +191,23 @@ def test_object_entries_when_not_dict() -> None:
     result = object_entries(value)
     # 検証
     assert result is None
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        pytest.param("a", ["a"], id="str"),
+        pytest.param(
+            {"k": "a", "n": {"m": ["b", 1, None]}, "o": "c"}, ["a", "b", "c"], id="nested"
+        ),
+        pytest.param([{"k": "a"}, "b"], ["a", "b"], id="list"),
+        pytest.param(3, [], id="number"),
+        pytest.param(None, [], id="none"),
+    ],
+)
+def test_strings_of(value: PlainValue, expected: list[str]) -> None:
+    """入れ子の値から文字列を出る順に集める（正常系）。"""
+    # 実行
+    result = list(strings_of(value))
+    # 検証
+    assert result == expected

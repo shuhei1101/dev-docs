@@ -5,6 +5,7 @@ import os
 import shutil
 import socket
 import subprocess
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -438,3 +439,45 @@ def test_normal_when_source_loading(
     assert "slow（読み込み中）" in lines
     assert queries
     assert all("include_loading=true" in path for path in queries)
+
+
+def test_normal_when_stopped_with_pending_request(
+    tmp_path: Path,
+    sample_index: MockIndex,
+    write_settings: Callable[..., Path],
+    free_port: Callable[[], int],
+    start_serve: Callable[..., subprocess.Popen[str]],
+    wait_until_serving: Callable[..., None],
+) -> None:
+    """project-index への通信が残ったまま停止の合図を受けても、上限まで待って接続を閉じ、終了する（正常系）。"""
+    # 準備（配信元の設定に 500 を返却し、リビジョンの一覧に応答しない偽物）
+    sample_index.failing.add("/sources/sample/config")
+    held = threading.Event()
+    sample_index.path_holds["/sources/sample/refs"] = held
+    settings = write_settings(
+        sample_index.address, extra="timeouts:\n  project_index:\n    close_sec: 10\n"
+    )
+    port = free_port()
+    process = start_serve(settings, port, extra_env={"PYTHONWARNINGS": "always::ResourceWarning"})
+    wait_until_serving(process, port)
+    docs = httpx.get(f"http://127.0.0.1:{port}/_api/sources/sample/docs", timeout=HTTP_WAIT_SEC)
+    # 実行
+    started = time.monotonic()
+    process.terminate()
+    process.wait(timeout=SERVE_WAIT_SEC)
+    elapsed = time.monotonic() - started
+    # 偽物の応答の保留を解き、閉じられた接続を偽物のサーバーにも閉じさせる
+    held.set()
+    remaining = sample_index.remaining_connections()
+    error = process.stderr.read() if process.stderr else ""
+    log = (tmp_path / "state" / "logs" / "dev-docs.log").read_text(encoding="utf-8")
+    # 検証
+    assert docs.status_code == 502
+    assert 10 <= elapsed <= 20
+    assert remaining == 0
+    assert "unclosed transport" not in error
+    canceled = [line for line in log.splitlines() if " WARNING " in line and "取り消した" in line]
+    assert len(canceled) == 1
+    assert "1 件" in canceled[0]
+    assert "10 秒" in canceled[0]
+    assert "timeouts.project_index.close_sec" in canceled[0]

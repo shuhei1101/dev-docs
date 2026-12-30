@@ -794,7 +794,11 @@ def test_preview_document_when_total_timeout(
         return fake_index.handle(request)
 
     client = ProjectIndexClient(
-        "http://127.0.0.1:8786", timeout=60, write_timeout=90, transport=httpx.MockTransport(hang)
+        "http://127.0.0.1:8786",
+        timeout=60,
+        write_timeout=90,
+        close_timeout=10,
+        transport=httpx.MockTransport(hang),
     )
     terminal = make_terminal_config(
         timeouts=resolve_timeouts({"document": {"fetch_sec": 0.1}}, defaults=DEFAULT_TIMEOUTS)

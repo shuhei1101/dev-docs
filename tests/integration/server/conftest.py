@@ -42,6 +42,8 @@ SERVE_WAIT_SEC = 60
 HOLD_WAIT_SEC = 60
 # 起動したサーバーの応答を待つ上限
 HTTP_WAIT_SEC = 60
+# 相手が閉じた接続を、偽物のサーバーが閉じ終えるまで待つ上限
+CLOSE_WAIT_SEC = 5
 # HTTP の要求を送信したスレッドの終了を待つ上限（内側の HTTP_WAIT_SEC + 50%）
 THREAD_WAIT_SEC = 90
 # 一時リポジトリへの git の操作など、短いコマンドの終了を待つ上限
@@ -221,6 +223,33 @@ SOURCE_LOADING_ANSWER: tuple[int, PlainDict] = (
 )
 
 
+class _CountingServer(ThreadingHTTPServer):
+    """開いている接続の数を数える HTTP のサーバー。"""
+
+    daemon_threads = True
+    # 接続を受け付ける行列。溢れると、接続の確立が遅れて結果が変わる
+    request_queue_size = 1024
+
+    def __init__(self, port: int, handler: type[BaseHTTPRequestHandler]) -> None:
+        self.opened = 0
+        self._lock = threading.Lock()
+        super().__init__(("127.0.0.1", port), handler)
+
+    def _count(self, change: int) -> None:
+        with self._lock:
+            self.opened += change
+
+    @override
+    def process_request(self, request: object, client_address: object) -> None:
+        self._count(1)
+        super().process_request(request, client_address)  # pyright: ignore[reportArgumentType]
+
+    @override
+    def shutdown_request(self, request: object) -> None:
+        super().shutdown_request(request)  # pyright: ignore[reportArgumentType]
+        self._count(-1)
+
+
 class MockIndex:
     """project-index の読み取り API と端末の設定の API を、127.0.0.1 の空きポートで待ち受ける偽物。
 
@@ -260,7 +289,7 @@ class MockIndex:
         # （`received` か `answered`・パス・時刻）を受け付けた順と応答した順に並べる
         self.timeline: list[tuple[str, str, float]] = []
         self.port = 0
-        self._server: ThreadingHTTPServer | None = None
+        self._server: _CountingServer | None = None
         self._thread: threading.Thread | None = None
 
     @property
@@ -324,8 +353,7 @@ class MockIndex:
             def log_message(self, format: str, *args: object) -> None:
                 return
 
-        self._server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-        self._server.daemon_threads = True
+        self._server = _CountingServer(port, Handler)
         self.port = int(self._server.server_address[1])
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
         self._thread.start()
@@ -337,6 +365,16 @@ class MockIndex:
             self._server.shutdown()
             self._server.server_close()
             self._server = None
+
+    def remaining_connections(self) -> int:
+        """開いている接続が 0 件になるまで最大 `CLOSE_WAIT_SEC` 秒待ち、残った数を返却する。"""
+        assert self._server is not None
+        # 相手が開いた接続を、サーバーが全て受け付けるまでの時間
+        time.sleep(0.1)
+        deadline = time.monotonic() + CLOSE_WAIT_SEC
+        while self._server.opened and time.monotonic() < deadline:
+            time.sleep(0.01)
+        return self._server.opened
 
     def _state(self, index: int, values: PlainDict) -> PlainDict:
         """端末の設定の行の配信元の状態。"""

@@ -122,6 +122,7 @@ timeouts:
   project_index:
     read_sec: 21
     write_sec: 22
+    close_sec: 26
   document:
     fetch_sec: 23
   update:
@@ -149,7 +150,7 @@ def test_load_terminal_defaults(defaults_file: Path) -> None:
         "bind": "127.0.0.2",
         "project_index": "http://127.0.0.1:9002",
         "timeouts": {
-            "project_index": {"read_sec": 21.0, "write_sec": 22.0},
+            "project_index": {"read_sec": 21.0, "write_sec": 22.0, "close_sec": 26.0},
             "document": {"fetch_sec": 23.0},
             "update": {"command_sec": 24.0},
             "screen": {"mdmark_sec": 25.0},
@@ -232,7 +233,7 @@ def test_load_terminal_config(tmp_path: Path, defaults_file: Path) -> None:
     assert result.bind == "127.0.0.2"
     assert result.project_index == "http://127.0.0.1:9002"
     assert result.timeouts.model_dump() == {
-        "project_index": {"read_sec": 21.0, "write_sec": 22.0},
+        "project_index": {"read_sec": 21.0, "write_sec": 22.0, "close_sec": 26.0},
         "document": {"fetch_sec": 23.0},
         "update": {"command_sec": 24.0},
         "shutdown": {"wait_sec": 83.0},
@@ -463,6 +464,7 @@ def test_load_terminal_config_when_timeouts(
 TIMEOUT_RANGES = [
     ("project_index", "read_sec", 10, 600),
     ("project_index", "write_sec", 10, 600),
+    ("project_index", "close_sec", 10, 30),
     ("document", "fetch_sec", 10, 600),
     ("update", "command_sec", 10, 780),
     ("shutdown", "wait_sec", 10, 1800),
@@ -505,7 +507,7 @@ def test_validate_terminal_config_when_timeouts_out_of_range(
         # 外側の値は、内側の値の下限と組み合わせて下限ちょうどを確認する
         pytest.param(
             {
-                "project_index": {"read_sec": 10, "write_sec": 10},
+                "project_index": {"read_sec": 10, "write_sec": 10, "close_sec": 10},
                 "document": {"fetch_sec": 10},
                 "update": {"command_sec": 10},
                 "shutdown": {"wait_sec": 10},
@@ -515,7 +517,7 @@ def test_validate_terminal_config_when_timeouts_out_of_range(
         ),
         pytest.param(
             {
-                "project_index": {"read_sec": 600, "write_sec": 600},
+                "project_index": {"read_sec": 600, "write_sec": 600, "close_sec": 30},
                 "document": {"fetch_sec": 600},
                 "update": {"command_sec": 780},
                 "shutdown": {"wait_sec": 1800},
