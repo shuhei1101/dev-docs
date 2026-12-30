@@ -1,0 +1,31 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 文書の参照・編集・配信元の管理の流れは変わらない。表のセルと行の詳細の表示の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: changed
+    detail: Markdown の表を持つ値が、一覧の表のセルでは最初の行と `…`、行の詳細では表で表示される
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 編集とコミットの流れは変わらない。本文のプレビューの表示の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: コメントを送信する流れは変わらない。コメントを付ける本文の表示の変更の影響を確認する
+    depends_on: []
+scope_out:
+  - item: 例のタブと、オブジェクトを要素に持つ箇条書きの中の、表を持つ値
+    reason: '`_cell` を直接使用する箇所で、行の詳細を持たず、同じ方法では修正できない。15 の配信元の表示を計測し、該当する値が 0 件のため'
+    plan: none
+  - item: 手順書を変換する `scripts/guide_markdown.py` の前提とトラブルシューティングの表
+    reason: '`render_table` とは別の関数で、行の詳細を出力しない。dev-docs の手順書 18 件に該当する値が無いため'
+    plan: none
+  - item: 箇条書きを持つ値の表示
+    reason: 起点 Issue で対象外と定めている。改行されて並び、画面で読み取れるため
+    plan: none
