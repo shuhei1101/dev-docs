@@ -1,0 +1,946 @@
+前提確認: ok
+--- /home/shuhei2441/repo/knowledge/.claude/worktrees/develop/rules.yaml
++++ /home/shuhei2441/repo/knowledge/.claude/worktrees/develop/rules.yaml
+@@ -82,6 +82,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -95,6 +96,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -108,12 +110,13 @@
+       - "**/alias-inject/**/docs/scenario/*.yaml"
+       - "**/media-transcript/**/docs/scenario/*.yaml"
+       - "**/project-index/**/docs/scenario/*.yaml"
++      - "**/dev-docs/**/docs/scenario/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - scenario
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -128,6 +131,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -141,6 +145,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -154,12 +159,13 @@
+       - "**/alias-inject/**/docs/interface/*.yaml"
+       - "**/media-transcript/**/docs/interface/*.yaml"
+       - "**/project-index/**/docs/interface/*.yaml"
++      - "**/dev-docs/**/docs/interface/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - interface
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -174,6 +180,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -187,6 +194,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -218,6 +226,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -231,6 +240,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -244,12 +254,13 @@
+       - "**/alias-inject/**/docs/architecture/*.yaml"
+       - "**/media-transcript/**/docs/architecture/*.yaml"
+       - "**/project-index/**/docs/architecture/*.yaml"
++      - "**/dev-docs/**/docs/architecture/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - architecture
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -264,6 +275,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -277,6 +289,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -290,12 +303,13 @@
+       - "**/alias-inject/**/docs/nonfunctional/*.yaml"
+       - "**/media-transcript/**/docs/nonfunctional/*.yaml"
+       - "**/project-index/**/docs/nonfunctional/*.yaml"
++      - "**/dev-docs/**/docs/nonfunctional/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - nonfunctional
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -310,6 +324,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -323,6 +338,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -336,12 +352,13 @@
+       - "**/alias-inject/**/docs/config/*.yaml"
+       - "**/media-transcript/**/docs/config/*.yaml"
+       - "**/project-index/**/docs/config/*.yaml"
++      - "**/dev-docs/**/docs/config/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - config
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -356,6 +373,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -369,6 +387,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -382,12 +401,13 @@
+       - "**/alias-inject/**/docs/er/*.yaml"
+       - "**/media-transcript/**/docs/er/*.yaml"
+       - "**/project-index/**/docs/er/*.yaml"
++      - "**/dev-docs/**/docs/er/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - er
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -402,6 +422,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -415,6 +436,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -428,12 +450,13 @@
+       - "**/alias-inject/**/docs/data/*.yaml"
+       - "**/media-transcript/**/docs/data/*.yaml"
+       - "**/project-index/**/docs/data/*.yaml"
++      - "**/dev-docs/**/docs/data/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - data
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -448,6 +471,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -461,6 +485,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -474,12 +499,13 @@
+       - "**/alias-inject/**/docs/state-transition/*.yaml"
+       - "**/media-transcript/**/docs/state-transition/*.yaml"
+       - "**/project-index/**/docs/state-transition/*.yaml"
++      - "**/dev-docs/**/docs/state-transition/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - state_transition
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -494,6 +520,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -507,6 +534,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -520,12 +548,13 @@
+       - "**/alias-inject/**/docs/screen/*.yaml"
+       - "**/media-transcript/**/docs/screen/*.yaml"
+       - "**/project-index/**/docs/screen/*.yaml"
++      - "**/dev-docs/**/docs/screen/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - screen
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -540,6 +569,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -553,6 +583,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -566,12 +597,13 @@
+       - "**/alias-inject/**/docs/dataflow/*.yaml"
+       - "**/media-transcript/**/docs/dataflow/*.yaml"
+       - "**/project-index/**/docs/dataflow/*.yaml"
++      - "**/dev-docs/**/docs/dataflow/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - dataflow
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -586,6 +618,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -599,6 +632,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -612,12 +646,13 @@
+       - "**/alias-inject/**/docs/external-api/*.yaml"
+       - "**/media-transcript/**/docs/external-api/*.yaml"
+       - "**/project-index/**/docs/external-api/*.yaml"
++      - "**/dev-docs/**/docs/external-api/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - external_api
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -632,6 +667,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -645,6 +681,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -658,12 +695,13 @@
+       - "**/alias-inject/**/docs/library/*.yaml"
+       - "**/media-transcript/**/docs/library/*.yaml"
+       - "**/project-index/**/docs/library/*.yaml"
++      - "**/dev-docs/**/docs/library/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - library
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -678,6 +716,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -691,6 +730,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -704,12 +744,13 @@
+       - "**/alias-inject/**/docs/test-procedure/*.yaml"
+       - "**/media-transcript/**/docs/test-procedure/*.yaml"
+       - "**/project-index/**/docs/test-procedure/*.yaml"
++      - "**/dev-docs/**/docs/test-procedure/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - test_procedure
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -724,6 +765,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -737,6 +779,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -750,12 +793,13 @@
+       - "**/alias-inject/**/docs/dev-command/*.yaml"
+       - "**/media-transcript/**/docs/dev-command/*.yaml"
+       - "**/project-index/**/docs/dev-command/*.yaml"
++      - "**/dev-docs/**/docs/dev-command/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - dev_command
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -771,6 +815,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -784,6 +829,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -797,6 +843,7 @@
+       - "**/alias-inject/**/docs/component/**/*.yaml"
+       - "**/media-transcript/**/docs/component/**/*.yaml"
+       - "**/project-index/**/docs/component/**/*.yaml"
++      - "**/dev-docs/**/docs/component/**/*.yaml"
+     exclude:
+       - "**/index.yaml"
+     tools:
+@@ -804,7 +851,7 @@
+     args:
+       operations.kind:
+         - component
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -819,6 +866,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -832,6 +880,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -845,12 +894,13 @@
+       - "**/alias-inject/**/docs/skill/*.yaml"
+       - "**/media-transcript/**/docs/skill/*.yaml"
+       - "**/project-index/**/docs/skill/*.yaml"
++      - "**/dev-docs/**/docs/skill/*.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - skill
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -866,6 +916,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+@@ -879,6 +930,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -898,12 +950,14 @@
+       - "**/media-transcript/**/docs/index.yaml"
+       - "**/project-index/**/docs/**/index.yaml"
+       - "**/project-index/**/docs/index.yaml"
++      - "**/dev-docs/**/docs/**/index.yaml"
++      - "**/dev-docs/**/docs/index.yaml"
+     tools:
+       - "mcp__*__write_docs"
+     args:
+       operations.kind:
+         - index
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1732,6 +1786,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [glossary]
+@@ -1743,6 +1798,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1753,7 +1809,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [glossary]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [write, mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1779,6 +1835,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1788,7 +1845,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [human_escalation]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1805,6 +1862,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     on: [mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1814,7 +1872,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [review_checklist]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     on: [mcp]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+@@ -1901,6 +1959,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/scenario.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1909,7 +1968,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^SC-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/scenario.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1925,6 +1984,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/interface.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1933,7 +1993,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^IF-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/interface.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1949,6 +2009,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/module.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1973,6 +2034,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/architecture.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -1981,7 +2043,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^ARCH-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/architecture.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -1997,6 +2059,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/nonfunctional.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2005,7 +2068,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^NFR-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/nonfunctional.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2021,6 +2084,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/config.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2029,7 +2093,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^CFG-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/config.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2045,6 +2109,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/er.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2053,7 +2118,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^ER-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/er.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2069,6 +2134,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/data.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2077,7 +2143,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^DATA-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/data.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2093,6 +2159,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/state_transition.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2101,7 +2168,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^ST-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/state_transition.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2117,6 +2184,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/screen.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2125,7 +2193,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^SCR-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/screen.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2141,6 +2209,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dataflow.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2149,7 +2218,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^DF-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dataflow.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2165,6 +2234,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/external_api.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2173,7 +2243,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^API-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/external_api.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2189,6 +2259,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/library.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2197,7 +2268,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^LIB-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/library.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2213,6 +2284,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/test_procedure.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2221,7 +2293,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^TP-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/test_procedure.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2237,6 +2309,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dev_command.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2245,7 +2318,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^CMD-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/dev_command.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2261,6 +2334,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/component.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2269,7 +2343,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^CMP-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/component.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2285,6 +2359,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/glossary.schema.yaml"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2293,7 +2368,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^GLO-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["schemas/design/glossary.schema.yaml"]}, "view": "full", "outside_scope": true}'
+@@ -2376,6 +2451,7 @@
+       - "**/voice-paste/**"
+       - "**/media-transcript/**"
+       - "**/project-index/**"
++      - "**/dev-docs/**"
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [nonfunctional, architecture, scenario, interface, screen, component, module]
+@@ -2387,6 +2463,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2411,10 +2488,13 @@
+       - "**/project-index/**/tests/{unit,integration,e2e,nfr,external}/**"
+       - "**/project-index/**/docs/{nonfunctional,architecture,scenario,interface,screen,module}/*.yaml"
+       - "**/project-index/**/docs/component/**/*.yaml"
++      - "**/dev-docs/**/tests/{unit,integration,e2e,nfr,external}/**"
++      - "**/dev-docs/**/docs/{nonfunctional,architecture,scenario,interface,screen}/*.yaml"
++      - "**/dev-docs/**/docs/component/**/*.yaml"
+     tools: [mcp__*__write_docs]
+     args:
+       operations.kind: [nonfunctional, architecture, scenario, interface, screen, component, module]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true}'
+@@ -2430,6 +2510,7 @@
+         - voice-input
+         - media-transcript
+         - project-index
++        - dev-docs
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true, "ref": "design-schemas/v16.0.2"}'
+@@ -2438,7 +2519,7 @@
+     tools: [mcp__*__write_docs]
+     args:
+       operations.id: [re:^(NFR|ARCH|SC|IF|SCR|CMP|MOD)-]
+-      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index]
++      source: [rule-inject, shuhdev-gateway, alias-inject, voice-input, media-transcript, project-index, dev-docs]
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true}'
+@@ -3099,6 +3180,7 @@
+       - "**/voice-paste/**/frontend/src/**/*.{ts,tsx}"
+       - "**/media-transcript/**/src/**/*.{py,ts,tsx}"
+       - "**/project-index/**/{src,hooks,scripts}/**/*.py"
++      - "**/dev-docs/**/{src,hooks,scripts}/**/*.{py,ts,tsx,css}"
+     read_tool:
+       tool: mcp__plugin_project-index_project-index__search_docs
+       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-v-model"]}, "view": "full", "outside_scope": true}'
+切り替えた索引の照合: ok（356 件の操作）
+ルール索引の書き換え: changed
