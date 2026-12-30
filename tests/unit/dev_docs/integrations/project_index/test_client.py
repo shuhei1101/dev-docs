@@ -1664,7 +1664,7 @@ def _remaining_after(
     run: Callable[[ProjectIndexClient, float], Awaitable[None]],
     timeout: float,
 ) -> int:
-    """接続の確立の前後に当たる時間ごとに 30 回打ち切り、`aclose` の後に開いたままの接続の数を返却する。"""
+    """接続の確立の前後に当たる時間ごとに 25 回打ち切り、`aclose` の後に開いたままの接続の数を返却する。"""
 
     async def scenario() -> int:
         client = ProjectIndexClient(
@@ -1673,8 +1673,8 @@ def _remaining_after(
             write_timeout=60,
             close_timeout=10,
         )
-        for seconds in (0.0005, 0.001, 0.002, 0.005):
-            for _ in range(30):
+        for seconds in (0.0005, 0.001, 0.0015, 0.002, 0.003, 0.004, 0.006, 0.01):
+            for _ in range(25):
                 await asyncio.gather(run(client, seconds), return_exceptions=True)
         await client.aclose()
         # イベントループを終了すると、残った接続も閉じられるため、終了の前に数える
