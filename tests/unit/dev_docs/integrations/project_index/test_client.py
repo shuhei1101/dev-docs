@@ -2,9 +2,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import socket
-from collections.abc import AsyncIterator, Callable
+import threading
+import time
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import override
 
 import httpx
 import pytest
@@ -36,16 +41,19 @@ from ...conftest import FakeIndex, config_json, doc_json, problem_json, value_js
 
 
 def _client(
-    handler: Callable[[httpx.Request], httpx.Response],
+    handler: Callable[[httpx.Request], httpx.Response]
+    | Callable[[httpx.Request], Awaitable[httpx.Response]],
     *,
     timeout: float = 60,
     write_timeout: float = 60,
+    close_timeout: float = 10,
 ) -> ProjectIndexClient:
     """受け手の関数を `httpx.MockTransport` で呼ぶ project-indexの呼び出しを作る。"""
     return ProjectIndexClient(
         "http://127.0.0.1:8786/",
         timeout=timeout,
         write_timeout=write_timeout,
+        close_timeout=close_timeout,
         transport=httpx.MockTransport(handler),
     )
 
@@ -1386,3 +1394,311 @@ def test_file_when_not_found(
         asyncio.run(client.file("sample", "docs/no-such.png"))
     # 検証
     assert caught.value.missing == ["docs/no-such.png"]
+
+
+COMMIT_BODY = models.CommitDocumentsBody(message="m")
+SEND = [
+    pytest.param(lambda client: client.request("GET", "/sources"), id="request"),
+    pytest.param(lambda client: client.commit_documents("sample", COMMIT_BODY), id="commit"),
+]
+type Send = Callable[[ProjectIndexClient], Awaitable[object]]
+
+
+class _SlowIndex:
+    """要求を受けてから `release` されるまで応答を待ち、応答まで進んだ回数を数える project-index の受け手。"""
+
+    def __init__(self, error: Exception | None = None) -> None:
+        self.started = asyncio.Event()
+        self.release = asyncio.Event()
+        self.finished = 0
+        self.error = error
+
+    async def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.started.set()
+        await self.release.wait()
+        self.finished += 1
+        if self.error is not None:
+            raise self.error
+        return httpx.Response(200, json={"applied": True, "results": [], "unlinked": []})
+
+
+@pytest.mark.parametrize("send", SEND)
+def test_exchange_when_canceled(send: Send) -> None:
+    """呼び出し元が取り消されても、通信は応答まで続く（正常系）。"""
+
+    # 準備
+    async def scenario() -> int:
+        index = _SlowIndex()
+        client = _client(index)
+        caller = asyncio.ensure_future(send(client))
+        await index.started.wait()
+        caller.cancel()
+        await asyncio.gather(caller, return_exceptions=True)
+        index.release.set()
+        await client.aclose()
+        return index.finished
+
+    # 実行
+    result = asyncio.run(scenario())
+    # 検証
+    assert result == 1
+
+
+@pytest.mark.parametrize("send", SEND)
+def test_exchange_when_time_limit_exceeded(send: Send) -> None:
+    """制限時間を超えた後も、通信は応答まで続く（異常系）。"""
+
+    # 準備
+    async def scenario() -> tuple[object, int]:
+        index = _SlowIndex()
+        client = _client(index, timeout=0.05, write_timeout=0.05)
+        (error,) = await asyncio.gather(send(client), return_exceptions=True)
+        index.release.set()
+        await client.aclose()
+        return error, index.finished
+
+    # 実行
+    error, finished = asyncio.run(scenario())
+    # 検証
+    assert isinstance(error, DevDocsError)
+    assert "0.05 秒" in error.message
+    assert finished == 1
+
+
+def test_exchange_when_failed_after_canceled(caplog: pytest.LogCaptureFixture) -> None:
+    """取り消された後の通信の失敗を、未取得の例外として記録しない（正常系）。"""
+
+    # 準備
+    async def scenario() -> int:
+        index = _SlowIndex(httpx.ReadError("reset"))
+        client = _client(index)
+        caller = asyncio.ensure_future(client.request("GET", "/sources"))
+        await index.started.wait()
+        caller.cancel()
+        await asyncio.gather(caller, return_exceptions=True)
+        index.release.set()
+        await client.aclose()
+        return index.finished
+
+    # 実行
+    result = asyncio.run(scenario())
+    # 検証
+    assert result == 1
+    assert caplog.records == []
+
+
+@pytest.mark.parametrize(
+    ("send", "limit"),
+    [pytest.param(*SEND[0].values, 5, id="request"), pytest.param(*SEND[1].values, 7, id="commit")],
+)
+def test_exchange_when_httpx_timeout(send: Send, limit: float) -> None:
+    """接続の確立には、httpx の制限時間を設けない（正常系）。"""
+    # 準備
+    timeouts: list[object] = []
+
+    def record(request: httpx.Request) -> httpx.Response:
+        timeouts.append(request.extensions["timeout"])
+        return httpx.Response(200, json={"applied": True, "results": [], "unlinked": []})
+
+    client = _client(record, timeout=5, write_timeout=7)
+
+    async def scenario() -> None:
+        await send(client)
+
+    # 実行
+    asyncio.run(scenario())
+    # 検証
+    assert timeouts == [{"connect": None, "read": limit, "write": limit, "pool": limit}]
+
+
+def test_aclose_when_gather_failed(caplog: pytest.LogCaptureFixture) -> None:
+    """`gather` の 1 件の失敗で残った通信の終了を待つ（正常系）。"""
+
+    # 準備
+    async def scenario() -> list[bool]:
+        index = _SlowIndex()
+        client = _client(index)
+        requests = [asyncio.ensure_future(client.request("GET", "/sources")) for _ in range(2)]
+        await index.started.wait()
+        failed = asyncio.get_running_loop().create_future()
+        failed.set_exception(RuntimeError("失敗"))
+        with pytest.raises(RuntimeError, match="失敗"):
+            await asyncio.gather(failed, *requests)
+        asyncio.get_running_loop().call_later(0.05, index.release.set)
+        await client.aclose()
+        await asyncio.sleep(0)
+        return [request.done() for request in requests]
+
+    # 実行
+    result = asyncio.run(scenario())
+    # 検証
+    assert result == [True, True]
+    assert caplog.records == []
+
+
+def test_aclose_when_limit_exceeded(caplog: pytest.LogCaptureFixture) -> None:
+    """上限を超えた通信を取り消し、警告のログに記録する（異常系）。"""
+
+    # 準備
+    async def scenario() -> tuple[bool, int]:
+        index = _SlowIndex()
+        client = _client(index, close_timeout=0.05)
+        request = asyncio.ensure_future(client.request("GET", "/sources"))
+        await index.started.wait()
+        async with asyncio.timeout(5):
+            await client.aclose()
+        await asyncio.gather(request, return_exceptions=True)
+        return request.cancelled(), index.finished
+
+    # 実行
+    result = asyncio.run(scenario())
+    # 検証
+    assert result == (True, 0)
+    assert [(record.levelno, record.getMessage()) for record in caplog.records] == [
+        (
+            logging.WARNING,
+            "終了時に残る project-index への通信を 1 件取り消した"
+            "（待つ上限の 0.05 秒を超えました。"
+            "上限は、端末の設定の timeouts.project_index.close_sec で変更できます。）",
+        )
+    ]
+
+
+class _CountingServer(ThreadingHTTPServer):
+    """開いている接続の数を数える HTTP のサーバー。"""
+
+    daemon_threads = True
+    # 接続を受け付ける行列。溢れると、接続の確立が遅れて結果が変わる
+    request_queue_size = 128
+
+    def __init__(self) -> None:
+        self.opened = 0
+        self._lock = threading.Lock()
+        super().__init__(("127.0.0.1", 0), _SlowHandler)
+
+    def _count(self, change: int) -> None:
+        with self._lock:
+            self.opened += change
+
+    @override
+    def process_request(self, request: object, client_address: object) -> None:
+        self._count(1)
+        super().process_request(request, client_address)  # pyright: ignore[reportArgumentType]
+
+    @override
+    def shutdown_request(self, request: object) -> None:
+        super().shutdown_request(request)  # pyright: ignore[reportArgumentType]
+        self._count(-1)
+
+    @override
+    def handle_error(self, request: object, client_address: object) -> None:
+        """クライアントが応答の途中で閉じた接続のエラーを出力しない。"""
+
+    def remaining(self) -> int:
+        """開いている接続が 0 件になるまで最大 5 秒待ち、残った数を返却する。"""
+        # クライアントが開いた接続を、サーバーが全て受け付けるまでの時間
+        time.sleep(0.1)
+        deadline = time.monotonic() + 5
+        while self.opened and time.monotonic() < deadline:
+            time.sleep(0.01)
+        return self.opened
+
+
+class _SlowHandler(BaseHTTPRequestHandler):
+    """20 ミリ秒待ってから、空のオブジェクトを返却する。"""
+
+    protocol_version = "HTTP/1.1"
+
+    def do_GET(self) -> None:
+        time.sleep(0.02)
+        self.send_response(200)
+        self.send_header("Content-Length", "2")
+        self.end_headers()
+        self.wfile.write(b"{}")
+
+    @override
+    def log_message(self, format: str, *args: object) -> None:
+        """要求のログを出力しない。"""
+
+
+@pytest.fixture
+def counting_server() -> Iterator[_CountingServer]:
+    """開いている接続の数を数える HTTP のサーバーを起動して返却し、テストの後に止める。"""
+    with _CountingServer() as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        yield server
+        server.shutdown()
+        thread.join()
+
+
+async def _fail_after(seconds: float) -> None:
+    """待ってから失敗する。"""
+    await asyncio.sleep(seconds)
+    raise RuntimeError("失敗")
+
+
+async def _in_gather(client: ProjectIndexClient, seconds: float) -> None:
+    """2 件の通信と、`seconds` 秒後の失敗を `gather` で同時に実行する。"""
+    await asyncio.gather(
+        _fail_after(seconds), client.request("GET", "/a"), client.request("GET", "/b")
+    )
+
+
+async def _in_task_group(client: ProjectIndexClient, seconds: float) -> None:
+    """2 件の通信と、`seconds` 秒後の失敗を `TaskGroup` で同時に実行する。"""
+    async with asyncio.TaskGroup() as group:
+        group.create_task(_fail_after(seconds))
+        group.create_task(client.request("GET", "/a"))
+        group.create_task(client.request("GET", "/b"))
+
+
+async def _in_timeout(client: ProjectIndexClient, seconds: float) -> None:
+    """2 件の通信を、`seconds` 秒の制限時間で同時に実行する。"""
+    async with asyncio.timeout(seconds):
+        await asyncio.gather(client.request("GET", "/a"), client.request("GET", "/b"))
+
+
+def _remaining_after(
+    server: _CountingServer,
+    run: Callable[[ProjectIndexClient, float], Awaitable[None]],
+    timeout: float,
+) -> int:
+    """接続の確立の前後に当たる時間ごとに 30 回打ち切り、`aclose` の後に開いたままの接続の数を返却する。"""
+
+    async def scenario() -> int:
+        client = ProjectIndexClient(
+            f"http://127.0.0.1:{server.server_address[1]}",
+            timeout=timeout,
+            write_timeout=60,
+            close_timeout=10,
+        )
+        for seconds in (0.0005, 0.001, 0.002, 0.005):
+            for _ in range(30):
+                await asyncio.gather(run(client, seconds), return_exceptions=True)
+        await client.aclose()
+        # イベントループを終了すると、残った接続も閉じられるため、終了の前に数える
+        return await asyncio.to_thread(server.remaining)
+
+    return asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(
+    ("run", "timeout"),
+    [
+        pytest.param(_in_gather, 60, id="gather"),
+        pytest.param(_in_task_group, 60, id="task_group"),
+        pytest.param(_in_timeout, 60, id="caller_timeout"),
+        pytest.param(_in_gather, 0.002, id="request_timeout"),
+    ],
+)
+def test_aclose_when_stopped_while_connecting(
+    counting_server: _CountingServer,
+    run: Callable[[ProjectIndexClient, float], Awaitable[None]],
+    timeout: float,
+) -> None:
+    """接続の確立の途中で打ち切っても、接続を残さない（正常系）。"""
+    # 実行
+    result = _remaining_after(counting_server, run, timeout)
+    # 検証
+    assert result == 0

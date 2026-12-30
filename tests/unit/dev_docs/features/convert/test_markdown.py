@@ -1475,3 +1475,118 @@ def test_render_attributes_when_link() -> None:
     assert "| URL | " + "あ" * 90 + "https://example.com/a_b/c… |" in result
     assert "\n\n" + "あ" * 95 + "[A](a_1.yaml)" + "い" * 16 + "\n\n<!-- /row-detail -->" in result
     assert f"\n\n{long_url}\n\n<!-- /row-detail -->" in result
+
+
+def test_render_attributes_when_code_block() -> None:
+    """コードブロックを持つ値を表の後に並べる（正常系）。"""
+    # 実行
+    result = render_attributes(
+        [
+            ("種類", "A", NO_SCHEMA),
+            ("実行", "```bash\nls\n```", NO_SCHEMA),
+            ("長い", "1 行目\n2 行目", NO_SCHEMA),
+            ("例", "次を実行する。\n\n~~~\nls\n~~~", NO_SCHEMA),
+        ],
+        CONTEXT,
+        HEAD,
+    )
+    # 検証
+    assert result == (
+        '<!-- table: {"kind": "plain"} -->\n'
+        "| 項目 | 値 |\n| --- | --- |\n| 種類 | A |\n| 長い | 1 行目… |\n<!-- /table -->\n\n"
+        '<!-- row-detail: {"at": 2} -->\n\n1 行目\n2 行目\n\n<!-- /row-detail -->\n\n'
+        "**実行**\n\n```bash\nls\n```\n\n"
+        "**例**\n\n次を実行する。\n\n~~~\nls\n~~~"
+    )
+
+
+def test_render_attributes_when_all_code_blocks() -> None:
+    """全ての値がコードブロックを持つ（正常系）。"""
+    # 実行
+    result = render_attributes([("実行", "```bash\nls\n```", NO_SCHEMA)], CONTEXT, HEAD)
+    # 検証
+    assert result == "**実行**\n\n```bash\nls\n```"
+
+
+def test_render_attributes_when_backquotes_in_sentence() -> None:
+    """文中に 3 つのバッククォートを含む値（正常系）。"""
+    # 実行
+    result = render_attributes(
+        [("記号", "``` で囲む", NO_SCHEMA), ("値", 1, NO_SCHEMA)], CONTEXT, HEAD
+    )
+    # 検証
+    assert "| 値 | 1 |" in result
+    assert "**値**" not in result
+
+
+def test_schema_to_markdown_when_code_block(make_document: Callable[..., Document]) -> None:
+    """スカラーの並びと `x-shape: attributes` のコードブロック（正常系）。"""
+    # 準備
+    code = "```bash\nls\n```"
+    document = make_document(
+        data={"name": "N", "a": "1", "b": code, "c": code, "d": {"e": "2", "f": code}}
+    )
+    schema = {"properties": {"d": {"type": "object", "x-heading": "属性", "x-shape": "attributes"}}}
+    # 実行
+    result = schema_to_markdown(document, schema, CONTEXT)
+    # 検証
+    assert (
+        "| --- | --- |\n| a | 1 |\n<!-- /table -->\n\n**b**\n\n```bash\nls\n```\n\n**c**\n"
+        in result
+    )
+    assert "| --- | --- |\n| e | 2 |\n<!-- /table -->\n\n**f**\n\n```bash\nls\n```\n" in result
+
+
+def test_render_table_when_code_block() -> None:
+    """コードブロックを持つ値の全文を行の詳細に入れる（正常系）。"""
+    # 準備
+    schema = SchemaNode.of({"properties": {"text": {"title": "説明"}, "example": {"title": "例"}}})
+    rows = [
+        {
+            "text": "a|b を配置する。\n次の行。\n\n```sh\ncp a b\n```",
+            "example": "```yaml\nport: 1\n```",
+        },
+        {"text": "1 行目\n2 行目", "example": "x"},
+        {"text": "~~~\nls\n~~~", "example": "y"},
+    ]
+    # 実行
+    result = render_table(rows, schema, table_key="k", context=CONTEXT, head=HEAD)
+    # 検証
+    assert result.endswith(
+        "| a\\|b を配置する。… | … |\n| 1 行目<br>2 行目 | x |\n| … | y |\n<!-- /table -->\n\n"
+        '<!-- row-detail: {"at": 1} -->\n\n**説明**\n\n'
+        "a|b を配置する。\n次の行。\n\n```sh\ncp a b\n```\n\n"
+        "**例**\n\n```yaml\nport: 1\n```\n\n<!-- /row-detail -->\n\n"
+        '<!-- row-detail: {"at": 3} -->\n\n**説明**\n\n~~~\nls\n~~~\n\n<!-- /row-detail -->'
+    )
+
+
+def test_render_table_when_nested_code_block() -> None:
+    """オブジェクトと配列に含まれるコードブロック（正常系）。"""
+    # 準備
+    rows = [
+        {
+            "notes": {"a_b": "文", "c": "```sh\nls\n```"},
+            "args": [{"name": "x", "value": "```sh\npwd\n```"}, {"name": "y", "value": 1}],
+        }
+    ]
+    # 実行
+    result = render_table(rows, NO_SCHEMA, table_key="k", context=CONTEXT, head=HEAD)
+    # 検証
+    assert "\n| … | … |\n<!-- /table -->\n" in result
+    assert (
+        "**notes**\n\n**a\\_b**\n\n文\n\n**c**\n\n```sh\nls\n```\n\n"
+        "**args**\n\n**name**\n\nx\n\n**value**\n\n```sh\npwd\n```\n\n"
+        "**name**\n\ny\n\n**value**\n\n1\n\n<!-- /row-detail -->"
+    ) in result
+
+
+def test_render_table_when_code_block_and_link() -> None:
+    """コードブロックを持つ値のリンク（正常系）。"""
+    # 準備
+    rows = [{"v": "[A](id:a) を参照する。\n\n[A](id:a)\n\n```md\n[A](id:a)\n```"}]
+    # 実行
+    result = render_table(rows, NO_SCHEMA, table_key="k", context=LINK_CONTEXT, head=HEAD)
+    # 検証
+    assert "| [A](a_1.yaml) を参照する。… |" in result
+    assert "\n\n[A](a_1.yaml)\n\n```md\n[A](id:a)\n```\n\n<!-- /row-detail -->" in result
