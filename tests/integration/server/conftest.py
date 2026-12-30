@@ -22,7 +22,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import pytest
 from fastapi.testclient import TestClient
 
-from dev_docs.features.settings.query import load_terminal_config
+from dev_docs.features.settings.query import load_terminal_config, load_terminal_defaults
 from dev_docs.features.settings.types import resolve_timeouts
 from dev_docs.main import Handlers, build_handlers
 from dev_docs.server.app import build_app
@@ -681,7 +681,13 @@ def make_server(tmp_path: Path) -> Iterator[Callable[..., ServerEnv]]:
             terminal = load_terminal_config(path)
             # 時間切れを短い時間で再現する: 端末の設定が受け付ける範囲より短い制限時間に差し替える
             if timeouts is not None:
-                terminal = terminal.model_copy(update={"timeouts": resolve_timeouts(timeouts)})
+                terminal = terminal.model_copy(
+                    update={
+                        "timeouts": resolve_timeouts(
+                            timeouts, defaults=load_terminal_defaults().timeouts
+                        )
+                    }
+                )
             handlers = build_handlers(terminal)
             app = (
                 build_app(handlers, mdmark_version=terminal.mdmark_version)
