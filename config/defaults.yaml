@@ -1,0 +1,20 @@
+# 端末の設定の既定値（CFG-155-2）。端末ごとに変更する値は ${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml に記載する
+port: 8781
+# 認証を持たないため、ほかの端末から接続できないアドレスにする（NFR-155-1 の「待ち受けのアドレス」）
+bind: 127.0.0.1
+project_index: http://127.0.0.1:8786
+# 応答や処理の終了を待つ上限（秒）
+timeouts:
+  # 値の導き方は、NFR-155-1 の「project-index への問い合わせの制限時間」「project-index の書き込みの API の待ち」
+  project_index:
+    read_sec: 60
+    write_sec: 90
+  # 値の導き方は、NFR-155-1 の「文書の取得の制限時間」
+  document:
+    fetch_sec: 60
+  # 長い処理の完了を待つ上限の下限値。実測は IF-155-13 の「コマンドのタイムアウト」
+  update:
+    command_sec: 600
+  # Slow 3G で mdmark の v0.17.1 を読み込む時間（8.8 秒）に、余裕 50% を加えて切り上げた値。転送量が変わったら同じ式で決め直す
+  screen:
+    mdmark_sec: 15
