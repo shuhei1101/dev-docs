@@ -4,9 +4,10 @@ lead: dev-docs の端末の設定 `settings.yaml` のキーと環境変数の一
 files:
   - file: config/defaults.yaml
     manages: |-
-      固定の既定値と、値の理由。読み込めない場合は、起動が終了コード 2 で終わる。
-      サーバーは、この値に端末の設定、環境変数の順に重ね、同じ既定値をコードに持たない。
-      YAML を読み込めないフック・スクリプト・画面が持つ同じ値は、単体テストで一致を確認する
+      固定の既定値と、値の理由。`src/dev_docs/schemas/defaults.schema.yaml` が、全てのキーを必須にして検証する。
+      読み込めないか、違反がある場合は、起動と `dev-docs migrate` が終了コード 2 で終わる。
+      サーバーのコードは、この値に端末の設定、環境変数の順に重ね、同じ既定値を持たない。
+      YAML を読み込まないフック・スクリプト・画面・設定ファイルが持つ同じ値は、単体テストで一致を確認する
   - file: ${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml
     manages: |-
       端末ごとに変更する値（環境変数 `DEV_DOCS_CONFIG` でパスを変更できる）。

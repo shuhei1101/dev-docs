@@ -175,7 +175,9 @@ flows:
         extra は同じ id で内容が違うため、dev-docs の行を送信しない
       - 端末の設定の `sources` が extra の 1 行だけになり、`project_index` が `--project-index` のアドレス、`version` が新しいバージョンになる
       - stdout に、extra を移さずに残したことと、project-index で行を修正する案内がある
-      - '`--project-index` を省くと `PROJECT_INDEX_PORT`（無ければ 8786）から組んだ `http://127.0.0.1:{ポート}` へ保存する'
+      - |-
+        `--project-index` を省くと `PROJECT_INDEX_PORT` から組んだ `http://127.0.0.1:{ポート}` へ保存する。
+        `PROJECT_INDEX_PORT` も無ければ、`config/defaults.yaml` の `project_index` へ保存する
     test: test_normal_when_sources_moved_to_project_index
   - name: 異常系（project-index につながらない・ProjectIndexUnreachable）
     summary: project-index につながらないと、端末の設定を書き換えずに終了コード 7 で止める
@@ -400,7 +402,7 @@ request:
   - name: --project-index
     type: str
     required: false
-    default: '`http://127.0.0.1:{PROJECT_INDEX_PORT}`（`PROJECT_INDEX_PORT` が無ければ 8786）'
+    default: '`http://127.0.0.1:{PROJECT_INDEX_PORT}`（`PROJECT_INDEX_PORT` が無ければ `config/defaults.yaml` の `project_index`）'
     location: argument
     description: '`sources` を移す先の project-index のアドレス。端末の設定の `project_index` にも記載する'
   - name: --allow-destructive
@@ -434,7 +436,9 @@ exceptions:
   - name: なし（正常終了）
     condition: 手順を当て終えた、または適用する手順が無い（終了コード 0）
   - name: ConfigInvalid
-    condition: 対象の設定が無い・YAML として読み込めない・`version` が無い（終了コード 2）
+    condition: |-
+      対象の設定が無い・YAML として読み込めない・`version` が無い（終了コード 2）。
+      クローンの `config/defaults.yaml` が無い・読み込めない・スキーマに違反する場合も、起動と同じ書式で違反を stderr に出し、終了コード 2 で終わる
   - name: MigrationFailed
     condition: |-
       手順の途中で失敗した、適用した結果が新しいバージョンのスキーマに違反した、または project-index が `sources` の保存を受け付けなかった（終了コード 4）。
@@ -452,6 +456,17 @@ exceptions:
       対象の `version` が dev-docs が参照できるバージョンより新しい（終了コード 6）。
       dev-docs の更新を案内する
 constraints:
+  - item: 既定値のファイルの読み込み
+    constraint: |-
+      対象の設定を参照する前に、起動と同じ処理で `config/defaults.yaml` を読み込んで検証する（`--plan`・`--record` も同じ）。
+      読み込めない場合は、端末の設定を書き換えず、バックアップも作らず、project-index へ問い合わせずに止める。
+      取得した値は、次の 2 つに使用する。
+
+      - 問い合わせの制限時間: 対象の設定に `timeouts.project_index.read_sec` が無いか、数値でない場合の値
+      - 接続先: `--project-index` と `PROJECT_INDEX_PORT` がどちらも無い場合の `project_index`
+
+      ファイルはリポジトリに同梱するため、違反は結合テストではなく単体テストで確認する
+    decided_by: CFG-155-2#
   - item: 手順の配置先
     constraint: |-
       `src/dev_docs/migrations/settings/{バージョン}/steps.yaml`。パッケージに同梱し、`importlib.resources` で参照する。

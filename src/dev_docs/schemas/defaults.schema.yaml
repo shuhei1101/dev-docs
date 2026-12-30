@@ -1,0 +1,50 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: 端末の設定の既定値
+description: dev-docs の `config/defaults.yaml`。値の制約は settings.schema.yaml を参照し、固定の既定値を持つ全てのキーを必須にする。
+type: object
+additionalProperties: false
+required:
+  - port
+  - bind
+  - project_index
+  - timeouts
+properties:
+  port:
+    $ref: settings.schema.yaml#/properties/port
+  bind:
+    $ref: settings.schema.yaml#/properties/bind
+  project_index:
+    $ref: settings.schema.yaml#/properties/project_index
+  timeouts:
+    type: object
+    title: 待つ上限
+    additionalProperties: false
+    required:
+      - project_index
+      - document
+      - update
+      - screen
+    properties:
+      project_index:
+        $ref: settings.schema.yaml#/properties/timeouts/properties/project_index
+        required:
+          - read_sec
+          - write_sec
+      document:
+        $ref: settings.schema.yaml#/properties/timeouts/properties/document
+        required:
+          - fetch_sec
+      update:
+        $ref: settings.schema.yaml#/properties/timeouts/properties/update
+        required:
+          - command_sec
+      screen:
+        type: object
+        title: 画面
+        description: "`api_sec` は、ほかの値から計算するため持たない。"
+        additionalProperties: false
+        required:
+          - mdmark_sec
+        properties:
+          mdmark_sec:
+            $ref: settings.schema.yaml#/properties/timeouts/properties/screen/properties/mdmark_sec

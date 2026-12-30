@@ -360,7 +360,8 @@ exceptions:
     condition: |-
       端末の設定が無い・スキーマに違反する。端末の設定に `mdmark_version` が無く、クローンの直下の `mdmark-version.ini` が無いか、1 行目がタグの形式（`v{x}.{y}.{z}`）でない。
       標準エラーに `{ファイル}: {キーのパス}: {理由}` を全て出し、終了コード 2 で終わる。`mdmark-version.ini` の違反は、`{ファイル}` にそのパス、`{キーのパス}` に `1 行目` を出す。
-      クローンの `config/defaults.yaml` が無い・読み込めない・スキーマに違反する場合も、`{ファイル}` にそのパスを出し、同じく終了コード 2 で終わる。
+      クローンの `config/defaults.yaml` が無い・YAML として読み込めない・スキーマに違反する場合も、`{ファイル}` にそのパスを出し、同じく終了コード 2 で終わる。
+      既定値のスキーマ（`src/dev_docs/schemas/defaults.schema.yaml`）は、固定の既定値を持つ全てのキーを必須にするため、キーが欠けた場合も違反になる。
       2 つのファイルはリポジトリに同梱するため、違反は結合テストではなく端末の設定の読み込みの単体テストで確認する
   - name: PortInUseError
     condition: |-
@@ -387,7 +388,7 @@ constraints:
       画面の配信のルート（`GET /{path}`）より先に MCP へ届け、POST が 405 にならないようにする
   - item: project-index の接続先
     constraint: |-
-      端末の設定の `project_index`（既定 `http://127.0.0.1:8786`）。配信元の一覧・状態・文書は要求ごとに問い合わせ、dev-docs の中に記録しない。
+      端末の設定の `project_index`（無ければ `config/defaults.yaml` の値）。配信元の一覧・状態・文書は要求ごとに問い合わせ、dev-docs の中に記録しない。
       起動の後の配信元の一覧は GET `/sources?include_loading=true` で、全ての配信元の読み込みを待たずに取得する。
       project-index が再読み込みした配信元は、dev-docs を再起動せずに次の要求から返る
   - item: 前のバージョンから残った sources
