@@ -20,6 +20,7 @@ from dev_docs.features.convert.inline import (
     escape_format_lines,
     escape_format_marks,
     has_code_block,
+    has_table,
     link_decisions,
     link_reference,
     link_target,
@@ -56,6 +57,8 @@ OBJECT_JOINER = "、"
 NO_DATE = "-"
 # ER 図の実体の列を補うテーブルを持つ、文書のキー
 ER_TABLES_KEY = "tables"
+# mdmark の表のマーカーの先頭
+TABLE_MARKER = "<!-- table"
 # ラベルと同じ行に配置すると Markdown として描かれない値の先頭（箇条書き・番号付きリスト・見出し・引用・囲みのコードブロック・HTML コメント）
 BLOCK_START = re.compile(r"(?:[-*+]|\d{1,9}[.)]|#{1,6}|>)[ \t]|`{3}|~{3}|<!--")
 
@@ -158,14 +161,24 @@ def _holds_code_block(value: PlainValue) -> bool:
     return any(has_code_block(text) for text in strings_of(value))
 
 
-def _code_cell(value: PlainValue, context: RenderContext | None, node: SchemaNode) -> str:
-    """コードブロックを持つ値のセルを、最初の行と `…` にする（最初の行に文章が無ければ `…` のみ）。"""
+def _holds_block(value: PlainValue) -> bool:
+    """値の文字列か、オブジェクト・配列に含まれる文字列のどれかが、コードブロックか表を持つかを返却する。"""
+    return any(has_code_block(text) or has_table(text) for text in strings_of(value))
+
+
+def _block_cell(value: PlainValue, context: RenderContext | None, node: SchemaNode) -> str:
+    """コードブロックか表を持つ値のセルを、最初の行と `…` にする（最初の行に文章が無ければ `…` のみ）。"""
     # オブジェクト・配列: 最初の行に当たる文章が無い
     if not isinstance(value, str):
         return "…"
-    first_line = value.splitlines()[0]
-    # コードブロックで始まる値
-    if has_code_block(first_line):
+    lines = value.splitlines()
+    first_line = lines[0]
+    # コードブロック・表のマーカー・表で始まる値（表は、見出しの行と区切りの行の 2 行で判定する）
+    if (
+        has_code_block(first_line)
+        or first_line.startswith(TABLE_MARKER)
+        or has_table("\n".join(lines[:2]))
+    ):
         return "…"
     return f"{_cell_text(first_line, context, is_markdown=node.is_markdown)}…"
 
@@ -173,7 +186,7 @@ def _code_cell(value: PlainValue, context: RenderContext | None, node: SchemaNod
 def _full_text(
     value: PlainValue, context: RenderContext | None, head: DiagramHead | None, node: SchemaNode
 ) -> str:
-    """コードブロックを持つ値の全文を、行の詳細に配置する Markdown にする。
+    """コードブロックか表を持つ値の全文を、行の詳細に配置する Markdown にする。
 
     オブジェクトは子ごとに `**{キー}**` の行と値、配列は要素を記載順に並べる。
     `context` と `head` が無い値（埋め込みの表）は、書き換えずにエスケープのみを適用する。
@@ -209,7 +222,7 @@ def _row_detail(position: int, body: str) -> str:
 
 def _table_marker(args: PlainMapping) -> str:
     """mdmark の表のマーカーを、JSON の引数の 1 行で返す。"""
-    return f"<!-- table: {json.dumps(args, ensure_ascii=False)} -->"
+    return f"{TABLE_MARKER}: {json.dumps(args, ensure_ascii=False)} -->"
 
 
 def render_table(
@@ -223,7 +236,7 @@ def render_table(
     first: str | None = None,
     hidden: Sequence[str] = (),
 ) -> str:
-    """オブジェクトのリストを mdmark の表のマーカーつきの Markdown の表にし、コードブロックを持つ値は行の詳細に入れる。"""
+    """オブジェクトのリストを mdmark の表のマーカーつきの Markdown の表にし、コードブロックか表を持つ値は行の詳細に入れる。"""
     properties = item_schema.properties
     keys = list(properties)
     keys.extend(key for row in rows for key in row if key not in keys)
@@ -269,9 +282,9 @@ def render_table(
         if key == DECISIONS_KEY and isinstance(value, list) and context is not None:
             value = link_decisions(value, context)
         node = item_schema.child(key)
-        # コードブロックを持つ値: 全文は行の詳細に配置する
-        if _holds_code_block(value):
-            return _code_cell(value, context, node)
+        # コードブロックか表を持つ値: 全文は行の詳細に配置する
+        if _holds_block(value):
+            return _block_cell(value, context, node)
         return _cell(value, context, node)
 
     lines.extend(f"| {' | '.join(cell(row, key) for key in columns)} |" for row in rows)
@@ -281,7 +294,7 @@ def render_table(
         bodies = [
             _labeled(title(key), _full_text(row.get(key), context, head, item_schema.child(key)))
             for key in columns
-            if _holds_code_block(row.get(key))
+            if _holds_block(row.get(key))
         ]
         if bodies:
             details.append(_row_detail(position, "\n\n".join(bodies)))

@@ -3441,6 +3441,159 @@ def test_normal_when_code_block_in_value(
     assert '"at": 3' not in embedded_markdown
 
 
+VALUE_TABLE = "| 値 | 意味 |\n| --- | --- |\n| a | 開始 |"
+MARKED_VALUE_TABLE = '<!-- table: {"kind": "data"} -->\n\n| 値 |\n| --- |\n| b |\n\n<!-- /table -->'
+TABLE_SCHEMA = """\
+type: object
+title: 表を持つ文書
+properties:
+  id: {type: string, title: ID}
+  name: {type: string, title: 名前}
+  three:
+    type: object
+    title: 3 つの並び
+    x-heading: 3 つの並び
+    properties: {kind: {title: 種類}, values: {title: 値}, owner: {title: 担当}}
+  rows:
+    title: 一覧
+    x-heading: 一覧
+    x-shape: table
+    items:
+      properties:
+        name: {title: 名前}
+        text: {title: 説明}
+        example: {title: 例}
+        detail: {title: 詳細}
+"""
+
+
+def _table_source() -> IndexSource:
+    """表を持つ値の文書 `table` と、その配列を埋め込む文書 1 を持つ配信元を作る。"""
+    table = doc(
+        "table",
+        "table/table.yaml",
+        kind="table",
+        data={
+            "id": "table",
+            "name": "表",
+            "three": {
+                "kind": "定期",
+                "values": f"次の値を指定する。\n\n{VALUE_TABLE}",
+                "owner": "運用",
+            },
+            "rows": [
+                {
+                    "name": "文の後",
+                    "text": f"次の値を指定する。\n\n{VALUE_TABLE}",
+                    "example": BASH_BLOCK,
+                },
+                {"name": "先頭", "text": VALUE_TABLE},
+                {"name": "マーカー", "text": MARKED_VALUE_TABLE},
+                {"name": "入れ子", "detail": {"note": "補足の文", "table": VALUE_TABLE}},
+                {
+                    "name": "箇条書き",
+                    "text": "次を確認する。\n\n- 項目\n\n  | 順 |\n  | --- |\n  | 1 |",
+                },
+                {"name": "縦線", "text": "a | b のどちらか"},
+                {"name": "セルの数", "text": "| a | b |\n| --- |"},
+                {"name": "コードの中", "text": "```md\n| a |\n| --- |\n```"},
+            ],
+        },
+    )
+    embedding = doc(
+        "doc-1",
+        "docs/doc-1.yaml",
+        data={
+            "id": "doc-1",
+            "name": "文書 1",
+            "description": "<!-- embed: table/table.yaml#rows -->",
+        },
+    )
+    rows = [
+        row("sample", ["docs/*.yaml"]),
+        row("table", ["table/*.yaml"], as_mapping(load_yaml(TABLE_SCHEMA))),
+    ]
+    return IndexSource(documents=rows, docs={None: _sample(table, doc_1=embedding)})
+
+
+def test_normal_when_table_in_value(
+    mock_index: MockIndex, make_server: Callable[..., ServerEnv]
+) -> None:
+    """Markdown の表を持つ値を、オブジェクトの配列の表の行の詳細に、表のまま出力する（正常系）。"""
+    # 準備
+    mock_index.serve("sample", _table_source())
+    env = make_server(mock_index)
+    # 実行
+    response = env.client.get("/_api/sources/sample/docs/table/table.yaml")
+    embedded = env.client.get("/_api/sources/sample/docs/docs/doc-1.yaml")
+    # 検証
+    assert response.status_code == 200
+    assert embedded.status_code == 200
+    markdown = cast("str", response.json()["markdown"])
+    embedded_markdown = cast("str", embedded.json()["markdown"])
+    # 「項目 / 値」の表: 改行を含む値と同じく、全文を行の詳細に配置する
+    assert (
+        "| 項目 | 値 |\n| --- | --- |\n"
+        "| 種類 | 定期 |\n| 値 | 次の値を指定する。… |\n| 担当 | 運用 |\n<!-- /table -->\n\n"
+        '<!-- row-detail: {"at": 2} -->\n\n'
+        "次の値を指定する。\n\n| 値 | 意味 |\n| --- | --- |\n| a | 開始 |\n\n<!-- /row-detail -->"
+    ) in _section(markdown, "3 つの並び")
+    # 配列の表と行の詳細
+    assert (
+        "| 名前 | 説明 | 例 | 詳細 |\n| --- | --- | --- | --- |\n"
+        "| 文の後 | 次の値を指定する。… | … |  |\n"
+        "| 先頭 | … |  |  |\n"
+        "| マーカー | … |  |  |\n"
+        "| 入れ子 |  |  | … |\n"
+        "| 箇条書き | 次を確認する。… |  |  |\n"
+        "| 縦線 | a \\| b のどちらか |  |  |\n"
+        "| セルの数 | \\| a \\| b \\|<br>\\| --- \\| |  |  |\n"
+        "| コードの中 | … |  |  |\n<!-- /table -->\n\n"
+        '<!-- row-detail: {"at": 1} -->\n\n'
+        "**説明**\n\n次の値を指定する。\n\n| 値 | 意味 |\n| --- | --- |\n| a | 開始 |\n\n"
+        "**例**\n\n```bash\nuv run pytest\n```\n\n<!-- /row-detail -->\n\n"
+        '<!-- row-detail: {"at": 2} -->\n\n'
+        "**説明**\n\n| 値 | 意味 |\n| --- | --- |\n| a | 開始 |\n\n<!-- /row-detail -->\n\n"
+        '<!-- row-detail: {"at": 3} -->\n\n'
+        '**説明**\n\n<!-- table: {"kind": "data"} -->\n\n| 値 |\n| --- |\n| b |\n\n<!-- /table -->\n\n'
+        "<!-- /row-detail -->\n\n"
+        '<!-- row-detail: {"at": 4} -->\n\n'
+        "**詳細**\n\n**note**\n\n補足の文\n\n"
+        "**table**\n\n| 値 | 意味 |\n| --- | --- |\n| a | 開始 |\n\n<!-- /row-detail -->\n\n"
+        '<!-- row-detail: {"at": 5} -->\n\n'
+        "**説明**\n\n次を確認する。\n\n- 項目\n\n  | 順 |\n  | --- |\n  | 1 |\n\n<!-- /row-detail -->\n\n"
+        '<!-- row-detail: {"at": 8} -->\n\n'
+        "**説明**\n\n```md\n| a |\n| --- |\n```\n\n<!-- /row-detail -->"
+    ) in _section(markdown, "一覧")
+    # 埋め込みの表（列名はキー）
+    assert (
+        "| name | text | example | detail |\n| --- | --- | --- | --- |\n"
+        "| 文の後 | 次の値を指定する。… | … |  |\n"
+        "| 先頭 | … |  |  |\n"
+        "| マーカー | … |  |  |\n"
+        "| 入れ子 |  |  | … |\n"
+        "| 箇条書き | 次を確認する。… |  |  |\n"
+        "| 縦線 | a \\| b のどちらか |  |  |\n"
+        "| セルの数 | \\| a \\| b \\|<br>\\| --- \\| |  |  |\n"
+        "| コードの中 | … |  |  |\n<!-- /table -->\n\n"
+        '<!-- row-detail: {"at": 1} -->\n\n'
+        "**text**\n\n次の値を指定する。\n\n| 値 | 意味 |\n| --- | --- |\n| a | 開始 |\n\n"
+        "**example**\n\n```bash\nuv run pytest\n```\n\n<!-- /row-detail -->\n\n"
+        '<!-- row-detail: {"at": 2} -->\n\n'
+        "**text**\n\n| 値 | 意味 |\n| --- | --- |\n| a | 開始 |\n\n<!-- /row-detail -->\n\n"
+        '<!-- row-detail: {"at": 3} -->\n\n'
+        '**text**\n\n<!-- table: {"kind": "data"} -->\n\n| 値 |\n| --- |\n| b |\n\n<!-- /table -->\n\n'
+        "<!-- /row-detail -->\n\n"
+        '<!-- row-detail: {"at": 4} -->\n\n'
+        "**detail**\n\n**note**\n\n補足の文\n\n"
+        "**table**\n\n| 値 | 意味 |\n| --- | --- |\n| a | 開始 |\n\n<!-- /row-detail -->\n\n"
+        '<!-- row-detail: {"at": 5} -->\n\n'
+        "**text**\n\n次を確認する。\n\n- 項目\n\n  | 順 |\n  | --- |\n  | 1 |\n\n<!-- /row-detail -->\n\n"
+        '<!-- row-detail: {"at": 8} -->\n\n'
+        "**text**\n\n```md\n| a |\n| --- |\n```\n\n<!-- /row-detail -->"
+    ) in embedded_markdown
+
+
 def _section(markdown: str, heading: str) -> str:
     """2 階層目の見出しの下の本文を、次の見出しまで返却する。"""
     return markdown.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]

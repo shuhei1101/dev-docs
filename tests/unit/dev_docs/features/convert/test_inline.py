@@ -8,6 +8,7 @@ from dev_docs.features.convert.inline import (
     escape_format_lines,
     escape_format_marks,
     has_code_block,
+    has_table,
     heading_anchor,
     link_decisions,
     link_reference,
@@ -1128,5 +1129,41 @@ def test_has_code_block(text: str, *, expected: bool) -> None:
     """コードブロックを開く行を持つかを判定する（正常系）。"""
     # 実行
     result = has_code_block(text)
+    # 検証
+    assert result is expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("| a | b |\n| --- | --- |\n| 1 | 2 |", True, id="table"),
+        pytest.param("文\n| a | b |\n| --- | --- |", True, id="after_sentence"),
+        pytest.param("a | b\n--- | ---\n1 | 2", True, id="without_outer_pipes"),
+        pytest.param("| a |\n| --- |", True, id="single_column"),
+        pytest.param("| a | b |\n|:-|-:|", True, id="alignment"),
+        pytest.param("| a \\| b |\n| --- |", True, id="escaped_pipe"),
+        pytest.param("| a | b |\r\n| --- | --- |", True, id="crlf"),
+        pytest.param("- 項目\n\n  | a | b |\n  | --- | --- |", True, id="in_list"),
+        pytest.param("- | a | b |\n  | --- | --- |", True, id="list_first_line"),
+        pytest.param("1. 文\n   | a |\n   | --- |", True, id="in_ordered_list"),
+        pytest.param("> | a | b |\n> | --- | --- |", True, id="in_quote"),
+        pytest.param("    | a |\n    | --- |", True, id="deeply_indented"),
+        pytest.param("```\nx\n```\n| a |\n| --- |", True, id="after_code_block"),
+        pytest.param("```md\n| a |\n| --- |\n```", False, id="in_code_block"),
+        pytest.param("~~~\n| a |\n| --- |", False, id="in_unclosed_code_block"),
+        pytest.param("| a |\n```\n| --- |\n```", False, id="divided_by_code_block"),
+        pytest.param("a | b の値\n次の行", False, id="pipe_in_sentence"),
+        pytest.param("| a | b |\n| --- |", False, id="cell_count_differs"),
+        pytest.param("| a |\n\n| --- |", False, id="blank_line_between"),
+        pytest.param("| a |\n| --- | x", False, id="text_in_delimiter"),
+        pytest.param("見出し\n---", False, id="heading_underline"),
+        pytest.param("| --- |", False, id="delimiter_only"),
+        pytest.param("", False, id="empty"),
+    ],
+)
+def test_has_table(text: str, *, expected: bool) -> None:
+    """コードブロックの外に表を持つかを判定する（正常系）。"""
+    # 実行
+    result = has_table(text)
     # 検証
     assert result is expected

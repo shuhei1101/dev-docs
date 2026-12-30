@@ -580,6 +580,8 @@ scenarios:
         notes: '`x-shape: attributes` のオブジェクトの末尾の子にも、同じ値を記載する'
       - name: コードブロックを持つ行
         description: 表の項目の 1 行の説明に、文の後にコードブロックが続く値を記載する
+      - name: 表を持つ行
+        description: 同じ表の別の行の説明に、文の後に Markdown の表が続く値を記載する
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -598,6 +600,8 @@ scenarios:
         UI-->>U: 元データの表
         U->>UI: 説明にコードブロックを持つ行の詳細のボタンを押す
         UI-->>U: 説明の全文
+        U->>UI: 説明に表を持つ行の詳細のボタンを押す
+        UI-->>U: 説明の全文
       ```
     expected:
       - flowchart と state の項目と `sequenceDiagram` の項目が mdmark の map で描かれ、Mermaid のコードブロックが本文に出ず、記載方法の警告が出ない
@@ -612,6 +616,7 @@ scenarios:
       - '`title`・`lead` の値が見出しとリードの後に重ねて出ず、`x-hidden: true` の項目が本文に出ない'
       - コードブロックを持つ項目は、「項目 / 値」の表に入らず、項目名の下にコードブロックで出る。同じオブジェクトの残りの項目は「項目 / 値」の表で出る
       - 説明にコードブロックを持つ行は、セルに最初の行と `…` が出て、行の詳細のボタンを押すと、行の下に全文がコードブロックで出る
+      - 説明に Markdown の表を持つ行は、セルに最初の行と `…` が出て、行の詳細のボタンを押すと、行の下に全文が出て、説明の中の表が表で出る
     test: test_normal_when_schema_document_drawn
   - name: 正常シナリオ（ER 図を参照する）
     setup:
