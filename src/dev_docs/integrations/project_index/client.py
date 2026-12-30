@@ -1,6 +1,6 @@
 """project-index の読み取り API・書き込みの API・端末の設定の API の呼び出し。
 
-入出力の原本は、外部 API の設計書 API-155-1 と `schemas/project-index.openapi.json`。
+入出力の原本は、`schemas/project-index.openapi.json`。
 """
 
 from __future__ import annotations
@@ -178,8 +178,8 @@ class ProjectIndexClient:
         self,
         address: str,
         *,
-        timeout: float = PROJECT_INDEX_TIMEOUT_SEC,
-        write_timeout: float = PROJECT_INDEX_WRITE_TIMEOUT_SEC,
+        timeout: float,
+        write_timeout: float,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.address = address.rstrip("/")

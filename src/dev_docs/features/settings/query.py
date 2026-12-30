@@ -8,8 +8,10 @@ from importlib import resources
 from pathlib import Path
 
 from dev_docs.features.settings.types import (
+    DefaultTimeouts,
     TerminalConfig,
     TerminalConfigInvalidError,
+    TerminalDefaults,
     resolve_timeouts,
 )
 from dev_docs.shared.errors import Violation
@@ -40,6 +42,9 @@ CONFIG_ENV = "DEV_DOCS_CONFIG"
 PORT_ENV = "DEV_DOCS_PORT"
 STATE_DIR_ENV = "DEV_DOCS_STATE_DIR"
 SETTINGS_SCHEMA = "schemas/settings.schema.yaml"
+DEFAULTS_SCHEMA = "schemas/defaults.schema.yaml"
+# クローンの直下の、端末の設定の固定の既定値を持つファイル
+DEFAULTS_FILE = Path(__file__).resolve().parents[4] / "config" / "defaults.yaml"
 SETTINGS_VERSION = "2"
 PORT_MIN = 1
 PORT_MAX = 65535
@@ -81,7 +86,12 @@ def _settings_schema() -> PlainMapping:
     return schema
 
 
-def validate_terminal_config(value: PlainValue) -> list[Violation]:
+def load_terminal_defaults(path: Path = DEFAULTS_FILE) -> TerminalDefaults:
+    """既定値のファイルを読み込んで検証し、読み込めないか違反があれば端末の設定の例外にする。"""
+    raise NotImplementedError
+
+
+def validate_terminal_config(value: PlainValue, *, defaults: DefaultTimeouts) -> list[Violation]:
     """端末の設定の値をスキーマと行の間の決まりで確認し、違反を全て返却する。"""
     violations = schema_violations(_settings_schema(), value)
     if not isinstance(value, dict):
@@ -97,7 +107,9 @@ def validate_terminal_config(value: PlainValue) -> list[Violation]:
     return violations
 
 
-def _nested_timeout_violations(value: PlainMapping) -> list[Violation]:
+def _nested_timeout_violations(
+    value: PlainMapping, *, defaults: DefaultTimeouts
+) -> list[Violation]:
     """指定された外側の待ちが、最も長い内側の待ちを下回る違反を並べる。"""
     timeouts = resolve_timeouts(value)
     inner = timeouts.longest_inner_sec()
@@ -117,6 +129,7 @@ def load_terminal_config(
     *,
     env: Mapping[str, str] | None = None,
     version_file: Path = MDMARK_VERSION_FILE,
+    defaults_file: Path = DEFAULTS_FILE,
 ) -> TerminalConfig:
     """`settings.yaml` を読み込み、スキーマの違反を全て集めてから端末の設定にする。"""
     if not path.is_file():

@@ -85,8 +85,8 @@ class ProjectIndexTimeouts(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    read_sec: float = PROJECT_INDEX_TIMEOUT_SEC
-    write_sec: float = PROJECT_INDEX_WRITE_TIMEOUT_SEC
+    read_sec: float
+    write_sec: float
 
 
 class DocumentTimeouts(BaseModel):
@@ -94,7 +94,7 @@ class DocumentTimeouts(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    fetch_sec: float = DOCUMENT_FETCH_TIMEOUT_SEC
+    fetch_sec: float
 
 
 class UpdateTimeouts(BaseModel):
@@ -102,7 +102,7 @@ class UpdateTimeouts(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    command_sec: float = COMMAND_TIMEOUT_SEC
+    command_sec: float
 
 
 class ShutdownTimeouts(BaseModel):
@@ -119,7 +119,37 @@ class ScreenTimeouts(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     api_sec: float
-    mdmark_sec: float = MDMARK_LOAD_TIMEOUT_SEC
+    mdmark_sec: float
+
+
+class DefaultScreenTimeouts(BaseModel):
+    """既定値のファイルが持つ、画面が待つ上限（秒）。`api_sec` は計算で決まるため持たない。"""
+
+    model_config = ConfigDict(frozen=True)
+
+    mdmark_sec: float
+
+
+class DefaultTimeouts(BaseModel):
+    """既定値のファイルの `timeouts`。"""
+
+    model_config = ConfigDict(frozen=True)
+
+    project_index: ProjectIndexTimeouts
+    document: DocumentTimeouts
+    update: UpdateTimeouts
+    screen: DefaultScreenTimeouts
+
+
+class TerminalDefaults(BaseModel):
+    """検証に合格した既定値のファイル（`config/defaults.yaml`）。"""
+
+    model_config = ConfigDict(frozen=True)
+
+    port: int
+    bind: str
+    project_index: str
+    timeouts: DefaultTimeouts
 
 
 def _longest_inner(project_index: ProjectIndexTimeouts, document: DocumentTimeouts) -> float:
@@ -143,7 +173,7 @@ class TerminalTimeouts(BaseModel):
         return _longest_inner(self.project_index, self.document)
 
 
-def resolve_timeouts(value: PlainMapping) -> TerminalTimeouts:
+def resolve_timeouts(value: PlainMapping, *, defaults: DefaultTimeouts) -> TerminalTimeouts:
     """端末の設定の `timeouts` の値に、既定値と計算した外側の値を埋める。"""
     # 1. 内側の値: 指定が無ければ既定値にする
     project_index = ProjectIndexTimeouts.model_validate(mapping_of(value.get("project_index")))
@@ -174,11 +204,11 @@ class TerminalConfig(BaseModel):
     log_dir: Path
     # 画面が読み込む mdmark のバージョン（develop・タグ・commit の SHA）
     mdmark_version: str
-    port: int = 8781
-    bind: str = "127.0.0.1"
-    project_index: str = PROJECT_INDEX_DEFAULT
+    port: int
+    bind: str
+    project_index: str
     leftover_sources: list[str] = Field(default_factory=list)
-    timeouts: TerminalTimeouts = Field(default_factory=lambda: resolve_timeouts({}))
+    timeouts: TerminalTimeouts
 
 
 class SettingsSourcesRequest(ApiModel):

@@ -34,6 +34,7 @@ from dev_docs.features.settings.query import (
     config_path,
     validate_terminal_config,
 )
+from dev_docs.features.settings.types import DefaultTimeouts
 from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.types import OUTSIDE_READ_DEFAULT, SettingsSourcesView
 from dev_docs.shared.errors import (
@@ -323,6 +324,7 @@ def apply_migration(
     allow_destructive: bool,
     sources_port: SourcesPort | None,
     project_index: str,
+    defaults: DefaultTimeouts,
     now: datetime,
 ) -> MigrationOutcome:
     """手順を全て適用して新しいスキーマで検証し、バックアップを取ってから 1 回だけ書き込む。"""
