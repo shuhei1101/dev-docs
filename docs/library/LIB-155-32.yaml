@@ -16,10 +16,12 @@ catalogs:
         purpose: project-index の読み取り API と端末の設定の API を `base_url` と制限時間つきで呼ぶ（project-indexの呼び出し）
       - name: Timeout
         kind: クラス
-        purpose: 接続・読み取りなど、待ちごとの上限。値は呼び出し元が端末の設定（`timeouts.project_index`）から指定する。要求全体の上限は `asyncio.timeout` で別にかける
+        purpose: 接続・読み取りなど、待ちごとの上限
+        description: 値は、呼び出し元が端末の設定（`timeouts.project_index`）から指定する。要求全体の上限は `asyncio.timeout` で別にかける
       - name: ConnectError・TimeoutException・TransportError
         kind: 例外
-        purpose: 接続を断られた・制限時間を超えた・そのほかの通信に失敗したことを、project-index につながらない（503）に変える。書き込みの要求では、送信前の失敗（`ConnectError`）と、送信された可能性がある失敗（それ以外）を区別し、後者は書き込みの結果が分からない失敗として扱う
+        purpose: 接続の拒否・制限時間・そのほかの通信の失敗を、project-index につながらない（503）に変える
+        description: 書き込みの要求では、送信前の失敗（`ConnectError`）と、送信された可能性がある失敗を区別し、後者は結果が分からない失敗として扱う
       - name: MockTransport
         kind: クラス
         purpose: 単体テストで project-index の応答を返却する
@@ -34,10 +36,20 @@ docs_url: https://www.python-httpx.org/async/
 verification:
   state: 済
   date: '2026-12-29'
-  detail: httpx 0.28.1 の `AsyncClient` で、`MockTransport` の応答を `base_url` 付きの要求で受けられること、待ち受けていないポートへの要求が `ConnectError` になること、本文を分けて返却する応答を `asyncio.timeout` で要求全体ごと打ち切れることを確認した。`params` の `None` の値は省かれず `ref=` のように空の値で送信されるため、呼び出しは `None` の値を除いて指定する。2026-12-29 に、手元の TCP サーバーと待ち受けていないポートへの要求で、通信の失敗ごとの例外を確認した。応答の前か途中で接続がリセットされると、文が空の `ReadError` になる。応答の前に接続が閉じられると、文が `Server disconnected without sending a response.` の `RemoteProtocolError` になる。`ConnectError` は接続の拒否と名前解決の失敗の両方で送出され、例外の原因（`__cause__`・`__context__`）をたどると、接続の拒否は `ConnectionRefusedError`、名前解決の失敗は `socket.gaierror` がある。接続先のアドレスが複数ある場合は、原因の `ExceptionGroup` の中にアドレスごとの `ConnectionRefusedError` が並ぶ
+  detail: |-
+    httpx 0.28.1 の `AsyncClient` で、`MockTransport` の応答を `base_url` 付きの要求で受けられること、待ち受けていないポートへの要求が `ConnectError` になること、
+    本文を分けて返却する応答を `asyncio.timeout` で要求全体ごと打ち切れることを確認した。
+    `params` の `None` の値は省かれず `ref=` のように空の値で送信されるため、呼び出しは `None` の値を除いて指定する。
+    2026-12-29 に、手元の TCP サーバーと待ち受けていないポートへの要求で、通信の失敗ごとの例外を確認した。応答の前か途中で接続がリセットされると、文が空の `ReadError` になる。
+    応答の前に接続が閉じられると、文が `Server disconnected without sending a response.` の `RemoteProtocolError` になる。
+    `ConnectError` は接続の拒否と名前解決の失敗の両方で送出され、例外の原因（`__cause__`・`__context__`）をたどると、接続の拒否は `ConnectionRefusedError`、
+    名前解決の失敗は `socket.gaierror` がある。
+    接続先のアドレスが複数ある場合は、原因の `ExceptionGroup` の中にアドレスごとの `ConnectionRefusedError` が並ぶ
 selection:
   candidates: 標準ライブラリの `urllib.request` と比べた。
-  decision: 開発の依存として既に使用していて追加の取り込みが無く、`AsyncClient` で FastAPI のイベントループを止めずに待て、`MockTransport` で単体テストの応答を差し替えられるため。`urllib.request` は同期だけで、待つ間 `asyncio.to_thread` が要る。
+  decision: |-
+    開発の依存として既に使用していて追加の取り込みが無く、`AsyncClient` で FastAPI のイベントループを止めずに待て、`MockTransport` で単体テストの応答を差し替えられるため。
+    `urllib.request` は同期だけで、待つ間 `asyncio.to_thread` が要る。
 tags:
   - name: tool:httpx
     main: true

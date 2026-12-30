@@ -69,7 +69,7 @@ scenarios:
         description: 正常シナリオと同じ
         notes: 新しいバージョンが、文書の MCP と配信元の読み込みを project-index へ移したバージョン
       - name: 端末の設定
-        description: '`sources` に sample と notes の 2 行を持ち、`project_index` を持たない前のバージョンの `settings.yaml`'
+        description: 'sample と notes の `sources` を持ち、`project_index` を持たない前のバージョンの設定'
       - name: project-index
         description: テスト用の一時フォルダで、空きポートで起動した project-index。端末の設定の `sources` に extra の 1 行がある
         notes: '`migrate` の引数 `--project-index` にそのアドレスを指定する'
@@ -99,10 +99,6 @@ scenarios:
       - 適用する前の dev-docs の端末の設定のバックアップがある
       - '`restart` の後、`sample` と `notes` の文書を画面で参照できる'
     test: test_normal_when_sources_moved_to_project_index
-    notes:
-      project-index のアドレス: '`--project-index` を省くと、`PROJECT_INDEX_PORT`（無ければ既定の 8786）から `http://127.0.0.1:{ポート}` を組む'
-      既にある行: project-index の端末の設定の行は変えず、移す行を加えて 1 回で保存する。同じ id で内容が違う行があれば、その行は移さずに id と、dev-docs の端末の設定に残したことを応答に出す（dev-docs の `sources` からも除かない）。同じ id で内容も同じ行は移した行として扱う
-      書き込みの応答の時間: 行の追加の応答が非機能要件の project-index への問い合わせの制限時間を超えても、移し替えを続ける
   - name: 異常シナリオ（sources を移すときに project-index につながらない）
     setup:
       - name: Mock
@@ -180,7 +176,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 端末の設定
-        description: '`sources` に sample と broken の 2 行を持ち、`project_index` を持たない前のバージョンの `settings.yaml`'
+        description: 'sample と broken の `sources` を持ち、`project_index` を持たない前のバージョンの設定'
         notes: broken は sample の後に並べ、`enabled` に bool へ変換できない文字列 `"maybe"` を持つ
       - name: project-index
         description: 正常シナリオ（端末の設定の sources を project-index へ移す）と同じ。端末の設定の `sources` に extra の 1 行がある
@@ -212,7 +208,9 @@ preconditions:
   - dev-docs が待ち受けている
   - クローンの上流に新しいバージョンの commit がある
 success_guarantee: dev-docs が新しいバージョンで待ち受け、端末の設定の `version` がそのバージョンになり、project-index が配信している配信元を画面で参照できる。
-minimal_guarantee: '`git pull` に失敗したときは、前のバージョンのまま配信を続ける。移し替えの手順が失敗したときは、端末の設定をバックアップから戻す。`sources` を移すとき project-index が保存を受け付けなかったら、project-index の端末の設定も書き換えない。保存を確認できずに止まったときは、再実行すれば保存済みの行を移した行として扱う。'
+minimal_guarantee: |-
+  `git pull` に失敗したときは、前のバージョンのまま配信を続ける。移し替えの手順が失敗したときは、端末の設定をバックアップから戻す。
+  `sources` を移すとき project-index が保存を受け付けなかったら、project-index の端末の設定も書き換えない。保存を確認できずに止まったときは、再実行すれば保存済みの行を移した行として扱う。
 frequency: dev-docs の新しいバージョンが出るたび
 priority: 中
 refs:
@@ -229,3 +227,10 @@ tags:
   - name: topic:バージョン
   - name: topic:端末
   - name: topic:設定
+notes:
+  project-index のアドレス: '`--project-index` を省くと、`PROJECT_INDEX_PORT`（無ければ既定の 8786）から `http://127.0.0.1:{ポート}` を組む'
+  既にある行: |-
+    - project-index の端末の設定の行は変えず、移す行を加えて 1 回で保存する
+    - 同じ id で内容が違う行は移さず、dev-docs の `sources` に残し、id と残したことを応答に出す
+    - 同じ id で内容も同じ行は、移した行として扱う
+  書き込みの応答の時間: 行の追加の応答が、非機能要件の project-index への問い合わせの制限時間を超えても、移し替えを続ける

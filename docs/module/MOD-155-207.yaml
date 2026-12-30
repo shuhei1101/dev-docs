@@ -5,122 +5,51 @@ lead: |-
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        待ち受けの開始 ..> 端末の設定の読み込み
-        待ち受けの開始 ..> ポートの確認
-        待ち受けの開始 ..> 部品の配線
-        待ち受けの開始 ..> アプリの組み立て
-        待ち受けの開始 ..> 再起動の制御 : 取り付ける
-        待ち受けの開始 ..> 配信元の通知 : 待ち受けの後
-        部品の配線 ..> project-indexの呼び出し : 作る
-        配信元の通知 ..> project-indexの呼び出し
-        部品の配線 ..> 再起動の制御 : 作る
-        部品の配線 ..> 配線済みの関数 : 作る
-        アプリの組み立て ..> 管理の MCP の組み立て
-        アプリの組み立て ..> 端末の設定のエントリーポイント
-        アプリの組み立て ..> 画面のエントリーポイント
-        アプリの組み立て ..> 例外の変換の登録
-        アプリの組み立て ..> 画面の配信
-        アプリの組み立て ..> 操作の識別子
-        アプリの組み立て ..> アプリの寿命
-        アプリの組み立て ..> MCPのパスの補い : 取り付ける
-        class 待ち受けの開始 {
-          <<function>>
-        }
-        class 端末の設定の読み込み {
-          <<function>>
-        }
-        class ポートの確認 {
-          <<function>>
-        }
-        class 部品の配線 {
-          <<function>>
-        }
-        class アプリの組み立て {
-          <<function>>
-        }
-        class MCPのパスの補い {
-          +__call__(scope, receive, send) None
-        }
-        class 配信元の通知 {
-          <<function>>
-        }
-        class project-indexの呼び出し {
-          <<class>>
-        }
-        class 再起動の制御 {
-          +サーバーの取り付け(サーバー) None
-          +要求済み bool
-        }
-        class 配線済みの関数 {
-          +端末の設定: TerminalConfig
-          +project-indexの呼び出し: ProjectIndexClient
-          +再起動の制御: RestartControl
-        }
-        class 管理の MCP の組み立て {
-          <<function>>
-        }
-        class 端末の設定のエントリーポイント {
-          <<function>>
-        }
-        class 画面のエントリーポイント {
-          <<function>>
-        }
-        class 例外の変換の登録 {
-          <<function>>
-        }
-        class 画面の配信 {
-          <<function>>
-        }
-        class 操作の識別子 {
-          <<function>>
-        }
-        class アプリの寿命 {
-          <<function>>
-        }
-        click 待ち受けの開始 href "id:MOD-155-174#functions[run_serve]"
-        click 端末の設定の読み込み href "id:MOD-155-146#functions[load_terminal_config]"
-        click ポートの確認 href "id:MOD-155-174#functions[check_port]"
-        click 部品の配線 href "id:MOD-155-174#functions[build_handlers]"
-        click アプリの組み立て href "id:MOD-155-175#functions[build_app]"
-        click 配信元の通知 href "id:MOD-155-174#functions[announce_sources]"
-        click project-indexの呼び出し href "id:MOD-155-215#classes[ProjectIndexClient]"
-        click 再起動の制御 href "id:MOD-155-116#classes[RestartControl]"
-        click 配線済みの関数 href "id:MOD-155-174#data_models[Handlers]"
-        click 管理の MCP の組み立て href "id:MOD-155-178#functions[build_admin_mcp]"
-        click 端末の設定のエントリーポイント href "id:MOD-155-147#functions[build_settings_router]"
-        click 画面のエントリーポイント href "id:MOD-155-162#functions[build_view_router]"
-        click 例外の変換の登録 href "id:MOD-155-176#functions[register_error_handlers]"
-        click 画面の配信 href "id:MOD-155-182#functions[build_screen_router]"
-        click 操作の識別子 href "id:MOD-155-175#functions[route_operation_id]"
-        click アプリの寿命 href "id:MOD-155-177#functions[build_lifespan]"
-        click MCPのパスの補い href "id:MOD-155-175#classes[SlashlessMcpPathMiddleware]"
-  - name: 設定の移し替え
-    diagram: |-
-      classDiagram
-        direction TD
-        設定の移し替えの実行 ..> 対象の決定
-        設定の移し替えの実行 ..> 適用する手順の一覧
-        設定の移し替えの実行 ..> 移し替えの適用
-        class 設定の移し替えの実行 {
-          <<function>>
-        }
-        class 対象の決定 {
-          <<function>>
-        }
-        class 適用する手順の一覧 {
-          <<function>>
-        }
-        class 移し替えの適用 {
-          <<function>>
-        }
-        click 設定の移し替えの実行 href "id:MOD-155-174#functions[run_migrate]"
-        click 対象の決定 href "id:MOD-155-119#functions[resolve_target]"
-        click 適用する手順の一覧 href "id:MOD-155-119#functions[plan_migration]"
-        click 移し替えの適用 href "id:MOD-155-119#functions[apply_migration]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["待ち受けの開始と部品の配線"]
+        n2["アプリの組み立て"]
+        n3["例外の変換"]
+        n4["アプリの寿命"]
+        n5["画面の配信"]
+        n6["管理の MCP"]
+        n7["画面の API"]
+        n8["メタデータ"]
+        n9["端末の設定"]
+        n10["再起動と更新"]
+        n11["設定の移し替え"]
+        n12["プロンプト"]
+        n13["変換"]
+        n14["project-index の呼び出し"]
+        n1 -.-> n2
+        n1 -.-> n6
+        n1 -.-> n7
+        n1 -.-> n9
+        n1 -.-> n10
+        n1 -.-> n11
+        n1 -.-> n12
+        n1 -.-> n13
+        n1 -.-> n14
+        n2 -.-> n3
+        n2 -.-> n4
+        n2 -.-> n5
+        n2 -.-> n6
+        n2 -.-> n7
+        n2 -.-> n8
+        n2 -.-> n9
+        n4 -.-> n14
+        n5 -.-> n9
+      ```
+
+      <!-- /map -->
 notes:
-  補足: 端末の設定を読み込み、部品を配線して、画面の API・管理の MCP・画面の配信を 1 つのアプリとして待ち受ける。配信元の文書は project-index に要求ごとに問い合わせ、dev-docs は配信元を参照しない。再起動を要求されて止まったときは、同じプロセスを `serve` で置き換える。例外から problem+json への変換もここで登録する。
+  補足: |-
+    - 画面の API・管理の MCP・画面の配信を、1 つのアプリとして待ち受ける
+    - 配信元の文書は project-index に要求ごとに問い合わせ、dev-docs は配信元を参照しない
+    - 再起動を要求されて止まった場合は、同じプロセスを `serve` で置き換える
+    - 例外から problem+json への変換も、ここで登録する
 tags:
   - name: topic:起動
     main: true

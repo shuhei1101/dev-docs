@@ -43,7 +43,15 @@ docs_url: https://github.com/modelcontextprotocol/python-sdk/tree/main/docs
 verification:
   state: 済
   date: '2026-10-27'
-  detail: 'Python 3.14 で `MCPServer` を 2 つ作り `streamable_http_app(streamable_http_path="/")` を fastapi の `/mcp`・`/_admin/mcp` にマウントし、`streamable_http_client` と `ClientSession` から呼んだ。`$defs` の `$ref` で自分を指す Pydantic のモデルを引数に持つツールの入力スキーマが `$ref` のまま返り、3 段の木で呼べた。`ToolError` を投げると `is_error: true` になった。フックの値の注入は PoC（[フックの updatedInput で MCP ツールの引数に cwd・session_id・agent_id を入れる](https://github.com/shuhei1101/dev-docs/pull/13)）で確認した。2026-12-28 に mcp 2.3.0・uvicorn 0.54.0 で、停止の待ちの上限を 12 秒にして SIGTERM からプロセスの終了までを測った。`subscriptions/listen` を開いたままでは、既定で 12.2 秒（上限まで待つ）、`subscriptions=False` で 0.2 秒だった。`subscriptions=False` でも、残り 3 秒のツールの処理は待ち、応答を返却してから 3.1 秒で終了した。GET のストリームは、どちらも 0.6 秒以内に閉じた'
+  detail: |-
+    Python 3.14 で `MCPServer` を 2 つ作り `streamable_http_app(streamable_http_path="/")` を fastapi の `/mcp`・
+    `/_admin/mcp` にマウントし、`streamable_http_client` と `ClientSession` から呼んだ。
+    `$defs` の `$ref` で自分を指す Pydantic のモデルを引数に持つツールの入力スキーマが `$ref` のまま返り、3 段の木で呼べた。`ToolError` を投げると `is_error: true` になった。
+    フックの値の注入は PoC（[フックの updatedInput で MCP ツールの引数に cwd・session_id・
+    agent_id を入れる](https://github.com/shuhei1101/dev-docs/pull/13)）で確認した。
+    2026-12-28 に mcp 2.3.0・uvicorn 0.54.0 で、停止の待ちの上限を 12 秒にして SIGTERM からプロセスの終了までを測った。
+    `subscriptions/listen` を開いたままでは、既定で 12.2 秒（上限まで待つ）、`subscriptions=False` で 0.2 秒だった。
+    `subscriptions=False` でも、残り 3 秒のツールの処理は待ち、応答を返却してから 3.1 秒で終了した。GET のストリームは、どちらも 0.6 秒以内に閉じた
 selection:
   candidates: mcp 2.3.0・FastMCP 4.1.4 を比べた（[案のレビュー](https://github.com/shuhei1101/dev-docs/pull/12#discussion_r4389749135)）。
   decision: 要件は公式の SDK だけで満たせ、PoC で確認した再帰の入力スキーマのまま使用できるため。FastMCP は既定で `$ref` を展開して書き換える。
@@ -58,7 +66,9 @@ limitations:
   - item: 末尾のスラッシュ
     content: '`/mcp` へのリクエストは `/mcp/` への 307 になる。SDK のクライアントは同じオリジンの 307 を追う'
   - item: 変更の通知の購読
-    content: 既定では、クライアントが `subscriptions/listen` の応答を開いたまま待ち続け、uvicorn の停止がその応答を処理中の要求として数える。`subscriptions=False` では、機能の一覧の `listChanged` が `false` になり、`subscriptions/listen` は `Method not found`（HTTP 404）になる
+    content: |-
+      既定では、クライアントが `subscriptions/listen` の応答を開いたまま待ち続け、uvicorn の停止がその応答を処理中の要求として数える。
+      `subscriptions=False` では、機能の一覧の `listChanged` が `false` になり、`subscriptions/listen` は `Method not found`（HTTP 404）になる
 tags:
   - name: tool:mcp
     main: true

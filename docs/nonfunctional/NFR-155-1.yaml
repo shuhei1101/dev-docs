@@ -8,7 +8,9 @@ requirements:
     external_constraint: 制限なし
     source_kind: 制限なし
     value: '3.14'
-    rationale: '新規のプロジェクトは最新安定版か 1 つ下を使用する規約に従い、最新安定版 3.15 の 1 つ下を選んだ。依存する MCP の Python SDK・FastAPI が対応しているかを [汎用の開発ドキュメントサーバーを作る](https://github.com/shuhei1101/dev-docs/issues/3) で確認する'
+    rationale: |-
+      新規のプロジェクトは最新安定版か 1 つ下を使用する規約に従い、最新安定版 3.15 の 1 つ下を選んだ。
+      依存する MCP の Python SDK・FastAPI が対応しているかを [汎用の開発ドキュメントサーバーを作る](https://github.com/shuhei1101/dev-docs/issues/3) で確認する
     status: planned
   - id: NFR-2
     name: 対応 OS
@@ -17,7 +19,9 @@ requirements:
     external_constraint: 未確定
     source_kind: 未確定
     value: 未確定
-    rationale: 利用者の手元で動かす。管理用プラグインのフックがサーバーを切り離して起動する方法が OS ごとに違うため、[管理用のプラグインを作る](https://github.com/shuhei1101/dev-docs/issues/4) の設計で決める
+    rationale: |-
+      利用者の手元で動かす。
+      管理用プラグインのフックがサーバーを切り離して起動する方法が OS ごとに違うため、[管理用のプラグインを作る](https://github.com/shuhei1101/dev-docs/issues/4) の設計で決める
     measurement: 決めた OS の端末で `dev-docs serve` を起動し、画面と MCP につながるかを確認する
     status: planned
   - id: NFR-3
@@ -27,7 +31,9 @@ requirements:
     external_constraint: 制限なし
     source_kind: 制限なし
     value: PC は Chrome・Edge の最新安定版で全ての操作、スマホは Android の Chrome・iOS の Safari の最新安定版で文書を参照する・検索する・コメントを溜めてコピーするまで
-    rationale: 'knowledge の規約『対応ブラウザ』の既定（PC は全ての操作、スマホは主な操作まで）に従う。スマホでは設定画面の編集を主な操作に含めない。対応ブラウザの指定は `package.json` の browserslist に配置し、Safari 固有の代替の実装は入れない'
+    rationale: |-
+      knowledge の規約『対応ブラウザ』の既定（PC は全ての操作、スマホは主な操作まで）に従う。スマホでは設定画面の編集を主な操作に含めない。
+      対応ブラウザの指定は `package.json` の browserslist に配置し、Safari 固有の代替の実装は入れない
     measurement: 決めたブラウザで一覧・本文・差分の画面を開く
     status: planned
   - id: NFR-4
@@ -65,14 +71,21 @@ requirements:
     name: Issue の作成画面の URL の長さ
     english_name: issue_url_length
     category: 動作環境
-    external_constraint: GitHub の Issue の作成画面は、長すぎる URL を断る。公式の上限の記載は無い。未ログインの curl（2026-10-30）では、URL 全体 8000 文字は応答、8067 文字・8117 文字は接続が切られ、8267 文字以上は 414
+    external_constraint: |-
+      GitHub の Issue の作成画面は、長すぎる URL を断る。公式の上限の記載は無い。
+      未ログインの curl（2026-10-30）では、URL 全体 8000 文字は応答、8067 文字・8117 文字は接続が切られ、8267 文字以上は 414
     source_kind: 外部 API の制限
     source: https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/creating-an-issue#creating-an-issue-from-a-url-query
     value: '7200'
     unit: 文字（パーセントエンコード後の URL 全体）
-    rationale: 応答があった最長の 8000 文字から 1 割の余裕を取った（[確認ログ](https://github.com/shuhei1101/dev-docs/pull/36#discussion_r4422112042)）。断られるのはリクエストの 1 行目の長さで、クッキーは別のヘッダーの行のため、ログインした状態でも上限は下がらないとして扱う。ログインした状態では測っていない
+    rationale: |-
+      応答があった最長の 8000 文字から 1 割の余裕を取った（[確認ログ](https://github.com/shuhei1101/dev-docs/pull/36#discussion_r4422112042)）。
+      断られるのはリクエストの 1 行目の長さで、クッキーは別のヘッダーの行のため、ログインした状態でも上限は下がらないとして扱う。ログインした状態では測っていない
     overflow: '`body` の末尾を切り詰め、切り詰めたことを追記する。全文は先にクリップボードへコピーする'
-    measurement: 単体テストで、作った URL の長さが決定値以下であることを確認する。ログインした PC の Chrome で `https://github.com/shuhei1101/dev-docs/issues/new?labels=docs&body=` に続ける `body` の長さを変えて開き、作成画面が出る最長の長さを測れば、この扱いを確認できる
+    measurement: |-
+      単体テストで、作った URL の長さが決定値以下であることを確認する。
+      ログインした PC の Chrome で `https://github.com/shuhei1101/dev-docs/issues/new?labels=docs&body=` に続ける `body` の長さを変えて開き、
+      作成画面が出る最長の長さを測れば、この扱いを確認できる
     status: planned
     refs:
       - to: SCR-155-1
@@ -83,21 +96,31 @@ requirements:
     name: mdmark の読み込み元
     english_name: mdmark_source
     category: 保守性
-    external_constraint: 'jsDelivr は npm のバージョンと GitHub の 40 桁の commit の SHA を 1 年キャッシュし（`cache-control: public, max-age=31536000, s-maxage=31536000, immutable`）、npm の dist-tag（`develop`）・GitHub のブランチ・GitHub の短い SHA を CDN で 12 時間、ブラウザで 7 日キャッシュする。mdmark は、develop の配布物を更新するたびに GitHub の `develop` の URL の CDN のキャッシュを削除し、npm の `develop` の URL は削除しない。mdmark はスプリントの区切りで develop にタグを打ち、同じバージョンを npm に公開する。公開関数の引数は、タグの間の develop で予告なく変わる'
+    external_constraint: |-
+      - jsDelivr は、npm のバージョンと GitHub の 40 桁の SHA を 1 年（`immutable`）キャッシュする
+      - npm の dist-tag（`develop`）と、GitHub のブランチ・短い SHA は、CDN で 12 時間、ブラウザで 7 日キャッシュする
+      - mdmark は、develop の配布物の更新のたびに、GitHub の `develop` の URL の CDN のキャッシュのみを削除する
+      - mdmark は、スプリントの区切りで develop にタグを打ち、同じバージョンを npm に公開する。公開関数の引数は、develop では予告なく変わる
     source_kind: ユーザー要望
     source: https://github.com/shuhei1101/dev-docs/issues/476
-    value: jsDelivr の mdmark の端末の設定の `mdmark_version`（既定は `mdmark-version.ini` のタグ）の `dist/index.js`・`dist/index.css` を参照し、integrity を付けない
-    rationale: mdmark の develop の変更で画面が予告なく壊れないように、タグで固定する。タグは、mdmark のバージョンアップのたびに届く追従 Issue の作業 PR で、テストで描画を確認してから上げる。`mount` は動的 `import()` で読み込み、integrity を指定できないため付けない
+    value: |-
+      jsDelivr の mdmark の端末の設定の `mdmark_version`（既定は `mdmark-version.ini` のタグ）の `dist/index.js`・`dist/index.css` を参照し、
+      integrity を付けない
+    rationale: |-
+      mdmark の develop の変更で画面が予告なく壊れないように、タグで固定する。タグは、mdmark のバージョンアップのたびに届く追従 Issue の作業 PR で、テストで描画を確認してから上げる。
+      `mount` は動的 `import()` で読み込み、integrity を指定できないため付けない
     measurement: 文書の画面を開き、`mdmark_version` の値の `dist/index.js`・`dist/index.css` が 200 で参照されることを確認する
-    overflow: 追従しているタグの mdmark で画面が壊れた場合は、利用者が `mdmark_version` に別のタグか commit の SHA を記載し、再起動して回避する。dev-docs の文書は map の ER 図・状態遷移図と JSON の記載のマーカーを使用するため、固定できる下限は v0.13.0
+    overflow: |-
+      追従しているタグの mdmark で画面が壊れた場合は、利用者が `mdmark_version` に別のタグか commit の SHA を記載し、再起動して回避する。
+      dev-docs の文書は map の ER 図・状態遷移図と JSON の記載のマーカーを使用するため、固定できる下限は v0.13.0
     refs:
       - to: LIB-155-9
         type: references
         when: mdmark の読み込み元を変えるときに、mdmark の配布の形を確認する。
-      - to: MOD-155-239
-        item: functions[mdmarkUrls]
+      - to: MOD-155-76
+        item: diagrams[mdmark]
         type: references
-        when: 読み込み元を変えるときに、mdmark の URL を組み立てる関数を確認する。
+        when: 読み込み元を変えるときに、mdmark の読み込みの分担を確認する。
     status: planned
   - id: NFR-13
     name: 起動から接続を受け付けるまでの時間
@@ -108,7 +131,9 @@ requirements:
     source: CFG-155-2#notes[入れ子の待ち]
     value: '20'
     unit: 秒
-    rationale: 待ち受けの前に残るのは import と端末の設定・プロンプトの YAML の読み込みだけで、負荷のある端末の計測で約 8 秒。project-index への配信元の状態の問い合わせ（配信元の通知）は待ち受けの後に回すため含めない。起動の時間の 30 秒に収まる値として、計測値の 2 倍強を決定値にする
+    rationale: |-
+      待ち受けの前に残るのは import と端末の設定・プロンプトの YAML の読み込みだけで、負荷のある端末の計測で約 8 秒。project-index への配信元の状態の問い合わせ（配信元の通知）は待ち受けの後に回すため含めない。
+      起動の時間の 30 秒に収まる値として、計測値の 2 倍強を決定値にする
     measurement: '`dev-docs serve` を子プロセスで起動してから、待ち受けのポートへの TCP の接続が通るまでの時間'
     test_file: tests/nfr/test_listen_start_time.py
     overflow: 超えても起動は止めない。再起動の後のサーバーの待ちのスクリプトが、待ちの上限（既定は 240 秒）で打ち切る
@@ -134,8 +159,15 @@ requirements:
     source: '[読み取り API と端末の設定の API を提供する](https://github.com/shuhei1101/project-index/issues/14)（project-index の読み取り API）'
     value: '60'
     unit: 秒
-    rationale: 規約『資源値の決め方』の、ネットワークの応答を待つタイムアウトとして、実測の p99.9 の 3 倍と 60 秒の長い方にした。実測は project-index のログ（2026-12-28 時点の保存分）で、1,000 回以上の実測がある文書（1,514 回）とリビジョンの一覧（1,451 回）の p99.9 は 1.85 秒と 1.00 秒、3 倍は最大 5.6 秒。回数が不足する文書の一覧（61 回）と配信元の設定（95 回）は、最大 4.62 秒と 1.12 秒で、60 秒を採用する。下流の制限時間 30 秒に 50% を加えた 45 秒も下回らない。project-index のスクリプトの制限時間を変えたら合わせて再決定する
-    overflow: 打ち切った要求は、project-index につながらないときと同じ 503 と理由を返却する。理由は、上限の秒数と、上限を変更する設定のキー `timeouts.project_index.read_sec` を含む。`dev-docs migrate` が端末の設定の保存を打ち切ったときは、端末の設定を再取得して保存を確認する（project-index は保存してから配信元の再読み込みを終えるまで応答しないため、応答はこの制限時間を超えうる）
+    rationale: |-
+      規約『資源値の決め方』の、ネットワークの応答を待つタイムアウトとして、実測の p99.9 の 3 倍と 60 秒の長い方にした。
+      実測は project-index のログ（2026-12-28 時点の保存分）で、1,000 回以上の実測がある文書（1,514 回）とリビジョンの一覧（1,451 回）の p99.9 は 1.85 秒と 1.00 秒、
+      3 倍は最大 5.6 秒。
+      回数が不足する文書の一覧（61 回）と配信元の設定（95 回）は、最大 4.62 秒と 1.12 秒で、60 秒を採用する。下流の制限時間 30 秒に 50% を加えた 45 秒も下回らない。
+      project-index のスクリプトの制限時間を変えたら合わせて再決定する
+    overflow: |-
+      打ち切った要求は、project-index につながらないときと同じ 503 と理由を返却する。理由は、上限の秒数と、上限を変更する設定のキー `timeouts.project_index.read_sec` を含む。
+      `dev-docs migrate` が端末の設定の保存を打ち切ったときは、端末の設定を再取得して保存を確認する（project-index は保存してから配信元の再読み込みを終えるまで応答しないため、応答はこの制限時間を超えうる）
   - id: NFR-15
     name: 文書の取得の制限時間
     english_name: document_fetch_timeout
@@ -145,8 +177,16 @@ requirements:
     source: https://github.com/shuhei1101/dev-docs/pull/548#discussion_r5070853637
     value: '60'
     unit: 秒
-    rationale: 取得全体の実測から、障害に早く気づくことと正常な取得を打ち切らないことを両立する値にした（規約『資源値の決め方』の「値の妥当性」）。稼働中の dev-docs で 33 件の配信元の文書を 386 回取得した実測は、中央値 0.2 秒、最大 9.24 秒（2026-12-28）。project-index の再起動の直後は 40 秒前後かかった実績がある（[配信元を選んだときの最初の表示を短い時間で終わらせる](https://github.com/shuhei1101/dev-docs/pull/230) の計画書）。2026-12-28 の再起動の直後に、端末の負荷が高い状態（load average 133）で計測した 1 回目の取得は、dev-docs が 15.2 秒、knowledge が 3.6 秒で、最も大きい配信元の ai-monitor は変更前の上限の 70 秒でも打ち切られた。project-index は読み込んだ結果を保持するため、直後の 2 回目は 16.9 秒で終わった。この条件に合わせて上限を延長せず、再読み込みで復帰させる。続けて実行する問い合わせの上限は合計せず、問い合わせごとの制限時間（NFR-14）を、この制限時間の残り時間以下にする
-    overflow: 打ち切った取得は、project-index から応答が無かったこと・project-index のアドレス・上限の秒数と設定のキー `timeouts.document.fetch_sec` を持つ 503 を返却する。画面は、取得を始めてからこの制限時間に 5 秒を加えた時間以内に、読み込み中の表示をやめて理由を出す
+    rationale: |-
+      障害に早く気づくことと、正常な取得を打ち切らないことを両立する値にした（規約『資源値の決め方』の「値の妥当性」）。
+
+      - 稼働中の実測は、386 回で中央値 0.2 秒、最大 9.24 秒（2026-12-28）
+      - 再起動の直後の 1 回目は、負荷が高い状態で最大 15.2 秒。最も大きい ai-monitor は 70 秒でも打ち切られ、2 回目は 16.9 秒で終わった
+      - 再起動の直後に合わせて上限を延長せず、再読み込みで復帰させる
+      - 続けて実行する問い合わせの上限は合計せず、問い合わせごとの上限（NFR-14）を、残り時間以下にする
+    overflow: |-
+      打ち切った取得は、project-index から応答が無かったこと・project-index のアドレス・上限の秒数と設定のキー `timeouts.document.fetch_sec` を持つ 503 を返却する。
+      画面は、取得を始めてからこの制限時間に 5 秒を加えた時間以内に、読み込み中の表示をやめて理由を出す
     measurement: 接続を受けたまま応答しない偽の project-index につなぎ、文書の取得を送信してから 503 が返るまでの時間を測る
     refs:
       - to: NFR-155-1
@@ -157,14 +197,30 @@ requirements:
     name: 再度開いた配信元の文書の取得の時間
     english_name: document_fetch_time
     category: 性能
-    external_constraint: project-index の読み取り API は、配信元の commit ごとの最初の処理（リビジョンの書き出し）を終えた後も、1 つの問い合わせに最大で 9.35 秒かかる（[配信元を選んだときの最初の表示を短い時間で終わらせる](https://github.com/shuhei1101/dev-docs/pull/230) の計測）。既定のブランチが進んだ後の最初の問い合わせは、その commit のリビジョンを書き出すため遅くなり、その時間は [配信元ごとの最初の問い合わせが数十秒かかる不具合](https://github.com/shuhei1101/project-index/issues/85) が扱う
+    external_constraint: |-
+      project-index の読み取り API は、配信元の commit ごとの最初の処理（リビジョンの書き出し）を終えた後も、
+      1 つの問い合わせに最大で 9.35 秒かかる（[配信元を選んだときの最初の表示を短い時間で終わらせる](https://github.com/shuhei1101/dev-docs/pull/230) の計測）。
+      既定のブランチが進んだ後の最初の問い合わせは、その commit のリビジョンを書き出すため遅くなり、
+      その時間は [配信元ごとの最初の問い合わせが数十秒かかる不具合](https://github.com/shuhei1101/project-index/issues/85) が扱う
     source_kind: 外部 API の制限
     source: https://github.com/shuhei1101/dev-docs/pull/230
     value: '18'
     unit: 秒
-    rationale: 稼働中の project-index へ、配信元の設定・リビジョン・文書の一覧を同時に送信し、続けて文書を送信する計測を 14 件の配信元で 3 回ずつ行った（[配信元を選んだときの最初の表示を短い時間で終わらせる](https://github.com/shuhei1101/dev-docs/pull/230) の計画書）。同時に送信した 3 つは最も長いものとほぼ同じ時間で終わり、project-index は並行して処理した。合計の最大は 11.74 秒（voice-input の 1 回目）で、規約『資源の値の決め方』の 50% の余裕を乗せて切り上げた。1 回目の alias-inject（23.14 秒）と observability（8.78 秒）は、project-index のログでその問い合わせの間に自分の既定のブランチの進んだ後の commit のリビジョンを書き出していたため、external_constraint の前提に回して決定値に使用しない。文書の一覧を保持するようにした後、保持に無いときの文書の一覧はリビジョンの一覧の応答の後に問い合わせるため、リビジョンの一覧の応答の時間（ai-monitor で 0.17〜0.37 秒、2026-11-20・ロードアベレージ 12）だけ伸びうる。保持から使用するときは文書の一覧を問い合わせない。実測は 40 回で、測る作業を残す
+    rationale: |-
+      稼働中の project-index へ、配信元の設定・リビジョン・文書の一覧を同時に送信し、
+      続けて文書を送信する計測を 14 件の配信元で 3 回ずつ行った（[配信元を選んだときの最初の表示を短い時間で終わらせる](https://github.com/shuhei1101/dev-docs/pull/230) の計画書）。
+      同時に送信した 3 つは最も長いものとほぼ同じ時間で終わり、project-index は並行して処理した。
+      合計の最大は 11.74 秒（voice-input の 1 回目）で、規約『資源の値の決め方』の 50% の余裕を乗せて切り上げた。
+      1 回目の alias-inject（23.14 秒）と observability（8.78 秒）は、
+      project-index のログでその問い合わせの間に自分の既定のブランチの進んだ後の commit のリビジョンを書き出していたため、external_constraint の前提に回して決定値に使用しない。
+      文書の一覧を保持するようにした後、保持に無いときの文書の一覧はリビジョンの一覧の応答の後に問い合わせるため、
+      リビジョンの一覧の応答の時間（ai-monitor で 0.17〜0.37 秒、2026-11-20・ロードアベレージ 12）だけ伸びうる。
+      保持から使用するときは文書の一覧を問い合わせない。実測は 40 回で、測る作業を残す
     overflow: 超えても文書の取得の制限時間（NFR-15）までは待つ
-    measurement: '[配信元を選んでも表示に時間がかかる](https://github.com/shuhei1101/dev-docs/issues/225) の `dd2.cjs` で 14 件の配信元を 2 回ずつ開き、project-index のログでリビジョンを書き出していない間の 2 回目の文書の取得の時間を測る。結合テストでは、問い合わせごとに一定の時間だけ待ってから返却する偽の project-index で、問い合わせを同時に送信していることを確認する'
+    measurement: |-
+      [配信元を選んでも表示に時間がかかる](https://github.com/shuhei1101/dev-docs/issues/225) の `dd2.cjs` で 14 件の配信元を 2 回ずつ開き、
+      project-index のログでリビジョンを書き出していない間の 2 回目の文書の取得の時間を測る。
+      結合テストでは、問い合わせごとに一定の時間だけ待ってから返却する偽の project-index で、問い合わせを同時に送信していることを確認する
     status: planned
     refs:
       - to: SC-155-7
@@ -175,11 +231,15 @@ requirements:
     name: 保持する文書の一覧の数
     english_name: document_list_cache_size
     category: 性能
-    external_constraint: 利用者の端末のメモリー。計測した端末（2026-11-20）は 32GB で、空きは 14.6GB、稼働中の dev-docs の常駐の量は 276MB。値つきの文書の一覧は、最も大きい配信元 ai-monitor（5187 件・応答 20.6MB）で、読み込んだ後のメモリーが 47.6MB だった
+    external_constraint: |-
+      利用者の端末のメモリー。計測した端末（2026-11-20）は 32GB で、空きは 14.6GB、稼働中の dev-docs の常駐の量は 276MB。
+      値つきの文書の一覧は、最も大きい配信元 ai-monitor（5187 件・応答 20.6MB）で、読み込んだ後のメモリーが 47.6MB だった
     source_kind: PC 性能
     value: '4'
     unit: 組（配信元と commit の組）
-    rationale: 利用者が同時に行き来する範囲を、差分の 2 リビジョン × 2 つの配信元とした。全ての組が ai-monitor の大きさでも、文書の一覧の分は 4 × 47.6MB で約 190MB に収まり、計測した端末の空きの 2% に満たない。読み込んだ後の量は種類の行で型にする前の値で、型にした後の量は測る作業を残す
+    rationale: |-
+      利用者が同時に行き来する範囲を、差分の 2 リビジョン × 2 つの配信元とした。
+      全ての組が ai-monitor の大きさでも、文書の一覧の分は 4 × 47.6MB で約 190MB に収まり、計測した端末の空きの 2% に満たない。読み込んだ後の量は種類の行で型にする前の値で、型にした後の量は測る作業を残す
     measurement: ai-monitor の値つきの文書の一覧を、異なる 4 つの commit で文書の取得で保持させ、dev-docs のプロセスの常駐の量の増分を測る
     overflow: 上限を超えたら、最も前に使用した組を捨てる。捨てた組をもう一度開くと、文書の一覧をもう一度問い合わせる
     status: planned
@@ -192,13 +252,19 @@ requirements:
     name: project-index の書き込みの API の待ち
     english_name: project_index_write_timeout
     category: 耐障害
-    external_constraint: project-index は書き込みの API の検査と置き換えの開始を書き込みの API の書き込みの期限（project-index の NFR-23、54 秒）までに収め、生成・プッシュを含めた応答を書き込みの API の応答の上限（project-index の NFR-22、70 秒）以内に返却する
+    external_constraint: |-
+      project-index は書き込みの API の検査と置き換えの開始を書き込みの API の書き込みの期限（project-index の NFR-23、54 秒）までに収め、
+      生成・プッシュを含めた応答を書き込みの API の応答の上限（project-index の NFR-22、70 秒）以内に返却する
     source_kind: 外部 API の制限
     source: https://github.com/shuhei1101/project-index/blob/35884af/docs/nonfunctional/NFR-1.yaml
     value: '90'
     unit: 秒
-    rationale: 下流の応答の上限 70 秒に通信の余裕を見込み、区切りのよい値に切り上げた。ネットワークの応答の下限値 60 秒も満たす。project-index への問い合わせの制限時間（NFR-14）は読み取りの値のため使用しない。project-index の応答の上限を変えたら合わせて再決定する
-    overflow: 打ち切った直コミットは、コミットされたかが分からないこと・上限の秒数と設定のキー `timeouts.project_index.write_sec` を持つ 504 を返却する。画面はメタデータを再読み込みして、変更が反映されたかを確かめる
+    rationale: |-
+      下流の応答の上限 70 秒に通信の余裕を見込み、区切りのよい値に切り上げた。ネットワークの応答の下限値 60 秒も満たす。project-index への問い合わせの制限時間（NFR-14）は読み取りの値のため使用しない。
+      project-index の応答の上限を変えたら合わせて再決定する
+    overflow: |-
+      打ち切った直コミットは、コミットされたかが分からないこと・上限の秒数と設定のキー `timeouts.project_index.write_sec` を持つ 504 を返却する。
+      画面はメタデータを再読み込みして、変更が反映されたかを確かめる
     measurement: 要求を受けたまま応答しない偽の project-index の書き込みの API につなぎ、直コミットを送信してから 504 が返るまでの時間を測る
     refs:
       - to: NFR-155-1
@@ -209,12 +275,20 @@ requirements:
     name: 配信元の横断の検索の問い合わせ
     english_name: cross_source_search
     category: 性能
-    external_constraint: 画面の検索は配信元ごとのエンドポイントで、1 回の検索は project-index への問い合わせ（語での検索と配信元の設定を同時、続けて文書の一覧）をそれぞれ project-index への問い合わせの制限時間（NFR-14、60 秒）で打ち切る。配信元の数は端末の設定の行の数で、計測した端末（[配信元を選んだときの最初の表示を短い時間で終わらせる](https://github.com/shuhei1101/dev-docs/pull/230) の計画書）は 14 件
+    external_constraint: |-
+      画面の検索は配信元ごとのエンドポイントで、1 回の検索は project-index への問い合わせ（語での検索と配信元の設定を同時、続けて文書の一覧）をそれぞれ project-index への問い合わせの制限時間（NFR-14、
+      60 秒）で打ち切る。
+      配信元の数は端末の設定の行の数で、計測した端末（[配信元を選んだときの最初の表示を短い時間で終わらせる](https://github.com/shuhei1101/dev-docs/pull/230) の計画書）は 14 件
     source_kind: 外部 API の制限
     source: NFR-155-1#requirements[project-index への問い合わせの制限時間]
     value: 配信中の全ての配信元へ同時に送信し、配信元の数の上限と全体を待つ上限は設けない。1 つの配信元の検索を待つのは最大 120 秒（NFR-14 の 2 回分）
-    rationale: 配信元ごとの結果は互いに待ち合わせる必要が無いため、返却された配信元から順に結果に加え、遅い配信元が全体を止めないようにする。配信元の数は端末の設定の行の数に限られ、計測した端末の 14 件では同時に送信しても project-index が並行して処理した（NFR-16 の計測）。1 つの配信元の待ちは、サーバーが project-index への問い合わせを 2 回続けて送信するため、NFR-14 の 2 回分が上限になる
-    overflow: 配信元ごとに打ち切る。サーバーが NFR-14 で打ち切った配信元は 503 の `detail` を理由にして「検索できなかった配信元」に出し、ほかの配信元の結果はそのまま出す。全ての配信元の応答がそろうまで、件数の文言に検索中であることを出す
+    rationale: |-
+      配信元ごとの結果は互いに待ち合わせる必要が無いため、返却された配信元から順に結果に加え、遅い配信元が全体を止めないようにする。
+      配信元の数は端末の設定の行の数に限られ、計測した端末の 14 件では同時に送信しても project-index が並行して処理した（NFR-16 の計測）。
+      1 つの配信元の待ちは、サーバーが project-index への問い合わせを 2 回続けて送信するため、NFR-14 の 2 回分が上限になる
+    overflow: |-
+      配信元ごとに打ち切る。サーバーが NFR-14 で打ち切った配信元は 503 の `detail` を理由にして「検索できなかった配信元」に出し、ほかの配信元の結果はそのまま出す。
+      全ての配信元の応答がそろうまで、件数の文言に検索中であることを出す
     measurement: 接続を受けたまま応答しない偽の project-index を 1 つの配信元にだけ向け、横断の検索でほかの配信元の結果が先に出ることと、その配信元が 120 秒以内に「検索できなかった配信元」へ移ることを確認する
     refs:
       - to: NFR-155-1
@@ -229,7 +303,10 @@ requirements:
     source_kind: 外部 API の制限
     source: NFR-155-1#requirements[project-index への問い合わせの制限時間]
     value: 全件を同時に送信し、件数の上限は設けない。想定する最大は 10 件。全体の待ちは文書の取得の制限時間（NFR-15）に収める
-    rationale: 2026-12-29 に 15 リポジトリの設計書 25 件で、対応する拡張子の `file` の種類を数えた。最大は observability の `CFG-49-1` の 10 件で、このうち `..` を含む 2 件は取得しないが、記載の修正後は対象になる。件数は 1 件の設計書が指すファイルの数に限られるため、上限を設けない。上限で打ち切ると、取得できる既定値が空欄になり、値が無いキーと区別できない
+    rationale: |-
+      2026-12-29 に 15 リポジトリの設計書 25 件で、対応する拡張子の `file` の種類を数えた。
+      最大は observability の `CFG-49-1` の 10 件で、このうち `..` を含む 2 件は取得しないが、記載の修正後は対象になる。件数は 1 件の設計書が指すファイルの数に限られるため、上限を設けない。
+      上限で打ち切ると、取得できる既定値が空欄になり、値が無いキーと区別できない
     overflow: 件数が想定を超えても、全件を送信する。全体の待ちが NFR-15 を超えた場合は、文書の取得と同じ 503 を返却する
     measurement: 各配信元の設計書の `settings[].file` と `overrides[].file` の種類を数える。同時に送信していることは、単体テストで確認する
     refs:

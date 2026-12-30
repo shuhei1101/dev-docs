@@ -13,8 +13,12 @@ trigger: 利用者がメタデータの画面で行の値を修正するか、�
 preconditions:
   - 利用者が配信元のメタデータの画面か文書の画面を開いている
   - 配信元の設定の `direct_commit.kinds[]` と project-index の端末の設定の `sources[].direct_commit.write_api_kinds` の両方に、修正する種類がある
-success_guarantee: 編集中の変更が、検査に合格して 1 つのコミットで配信元のリモートの既定のブランチへプッシュされ、画面の一覧が修正後の値になり、文書の画面に修正後の本文が出る。ほかの変更と衝突したときは、既定のブランチへはコミットせず、編集を始めたときのコミットからのブランチに修正が 1 つのコミットで残り、画面に残したブランチの名前が出て、その修正が編集中の変更から除かれる。
-minimal_guarantee: 修正をどのブランチにも残せなかったときは、コミットもプッシュもせず、編集中の変更は修正ごとの理由と一緒に画面に残る。衝突したときのスクリプトが失敗しても、ブランチに残した修正は編集中の変更から除き、残したブランチとスクリプトの結果を画面に出す。dev-docs は配信元のファイルを自分で書き換えない。
+success_guarantee: |-
+  編集中の変更が、検査に合格して 1 つのコミットで配信元のリモートの既定のブランチへプッシュされ、画面の一覧が修正後の値になり、文書の画面に修正後の本文が出る。
+  ほかの変更と衝突したときは、既定のブランチへはコミットせず、編集を始めたときのコミットからのブランチに修正が 1 つのコミットで残り、画面に残したブランチの名前が出て、その修正が編集中の変更から除かれる。
+minimal_guarantee: |-
+  修正をどのブランチにも残せなかったときは、コミットもプッシュもせず、編集中の変更は修正ごとの理由と一緒に画面に残る。
+  衝突したときのスクリプトが失敗しても、ブランチに残した修正は編集中の変更から除き、残したブランチとスクリプトの結果を画面に出す。dev-docs は配信元のファイルを自分で書き換えない。
 frequency: 作業のたび
 priority: 中
 test_file: tests/e2e/単一ユースケース/test_利用者が画面で編集中の変更をまとめて直コミットする.py
@@ -24,8 +28,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。リモートはテスト用の一時フォルダのベアリポジトリ）
       - name: 直コミットを許可した配信元
-        description: '文書の種類 `note` と用語集の種類 `terms` を持つ git の配信元。`project-index.yaml` の `direct_commit` は `branch: develop`・`kinds: [note, terms]`。project-index の端末の設定の行は `direct_commit.write_api_kinds: [note, terms]`'
-        notes: id `sample`。`develop` を指すワークツリーがあり、未プッシュのコミットと未コミットの変更が無い
+        description: '文書の種類 `note` と用語集の種類 `terms` を直コミットできる、git の配信元'
+        notes: 配信元の設定の `kinds` と端末の設定の `write_api_kinds` が `[note, terms]`。ブランチは `develop`
       - name: 文書と用語
         description: タグ `topic:a` を持つ文書 n1 と、用語 `配信元`・`旧称` を持つ用語集
       - name: dev-docs
@@ -136,7 +140,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 直コミットを許可した配信元
-        description: 正常シナリオと同じ sample。project-index の端末の設定の sample の行に、衝突したときのスクリプト（テスト用。受け取ったブランチの名前から作った PR の URL を出力して 0 で終わる）を登録する
+        description: 正常シナリオと同じ sample に、衝突したときのスクリプトを登録する
+        notes: テスト用。ブランチの名前から作った PR の URL を出力して 0 で終わる
       - name: 編集中の変更
         description: n1 のタグの追加と用語の追加の 2 件
       - name: 他の変更
@@ -207,7 +212,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 直コミットを許可した配信元
-        description: 正常シナリオと同じ sample。project-index の端末の設定の sample の行に、衝突したときのスクリプト（テスト用。標準エラー出力に理由を出して 1 で終わる）を登録する
+        description: 正常シナリオと同じ sample に、衝突したときのスクリプトを登録する
+        notes: テスト用。標準エラー出力に理由を出して 1 で終わる
       - name: 編集中の変更
         description: n1 のタグの追加
       - name: 他の変更
@@ -281,7 +287,8 @@ scenarios:
       - name: 編集中の変更
         description: n1 のタグの追加
       - name: 許可の取り消し
-        description: 編集中の変更がある状態で、project-index の端末の設定の API（`PUT /settings/sources`）で、sample の行の `direct_commit.write_api_kinds` から `note` を除く（project-index は端末の設定のファイルを監視しないため、ファイルを書き換えるだけでは反映されない）
+        description: 編集中の変更がある状態で、sample の `write_api_kinds` から `note` を除く
+        notes: ファイルの変更は監視されないため、端末の設定の API（`PUT /settings/sources`）で変更する
     flow: |-
       <!-- map -->
 
@@ -381,10 +388,11 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。リモートはテスト用の一時フォルダのベアリポジトリ）
       - name: 直コミットを許可した配信元
-        description: '正常シナリオの sample に、Markdown の文書の種類 `guide`（管理用の YAML `files.yml` を `records: files`・`body_file: path` で指す）を加えたもの。`direct_commit.kinds` と project-index の端末の設定の `write_api_kinds` は `[note, terms, guide]`'
-        notes: '`note` のスキーマは、文字列の項目 `summary`、Markdown の文字列の項目 `items[].body`、平らなオブジェクトの配列 `rows[]`（`word`・`replacement`）を持つ'
+        description: '正常シナリオの sample に、直コミットできる Markdown の種類 `guide` を加えたもの'
+        notes: '`note` のスキーマは、`summary`・Markdown の `items[].body`・`rows[]` を持つ'
       - name: 文書
-        description: '`summary` が `修正前の概要`、`items[0].body` が 2 行の Markdown、`rows` が 2 行の文書 n1 と、`summary` が `n2 の概要` の文書 n2 と、本文が 3 行の Markdown の文書 `guide.md`'
+        description: '`note` の文書 n1・n2 と、本文が 3 行の `guide.md`'
+        notes: n1 の `summary` は `修正前の概要`。`body` と `rows` は 2 行。n2 の `summary` は `n2 の概要`
       - name: dev-docs
         description: sample を配信している dev-docs と project-index
     flow: |-
@@ -432,8 +440,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 直コミットを許可した配信元
-        description: '正常シナリオ（文書の画面で本文を編集する）と同じ sample の `direct_commit.kinds` の `guide` を `{id: guide, body: false}` にし、`write_api_kinds` に無い種類 `memo` と、SQLite の表の行の種類 `log`（`documents[].sqlite`）を加えたもの'
-        notes: '`guide` は本文の直コミットを断り、`memo` は書き込みの API から直コミットできず、`log` は読み取り専用'
+        description: '正常シナリオ（文書の画面で本文を編集する）の sample で、`guide` を `body: false` にしたもの'
+        notes: '`write_api_kinds` に無い種類 `memo` と、SQLite の行の種類 `log` も加える'
       - name: dev-docs
         description: sample を配信している dev-docs と project-index
     flow: |-
@@ -497,7 +505,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 直コミットを許可した配信元
-        description: 正常シナリオ（文書の画面で本文を編集する）と同じ sample。project-index の端末の設定の sample の行に、正常シナリオ（衝突したら修正をブランチに残す）と同じ衝突したときのスクリプトを登録する
+        description: 正常シナリオ（文書の画面で本文を編集する）の sample に、衝突したときのスクリプトを登録する
+        notes: スクリプトは、正常シナリオ（衝突したら修正をブランチに残す）と同じ
       - name: 編集中の変更
         description: n1 のファイル全体の編集で `summary` を書き換えた変更
       - name: 他の変更

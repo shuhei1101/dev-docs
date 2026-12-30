@@ -3,62 +3,148 @@ visibility: internal
 title: テストの全件実行
 entry:
   kind: trigger
-  value: '`.github/workflows/test.yml`（手動の起動 `workflow_dispatch`。起動を絞る条件は無い）と、develop への `push`（`paths`: `.github/workflows/test.yml`・`uv.lock`・`.python-version`・`package-lock.json`・`mdmark-version.ini`）と、`schedule`（`cron`: `0 18 * * 0,3`）'
-lead: テスト実行方法の実行場所が `runner` の層のテストを GitHub Actions のランナーで回す workflow `.github/workflows/test.yml` の入力・制約・正常系と異常系のフローを定め、workflow を修正するときに参照する。
+  value: |-
+    `.github/workflows/test.yml`（手動の起動 `workflow_dispatch`。起動を絞る条件は無い）と、
+    develop への `push`（`paths`: `.github/workflows/test.yml`・`uv.lock`・`.python-version`・`package-lock.json`・
+    `mdmark-version.ini`）と、`schedule`（`cron`: `0 18 * * 0,3`）
+lead: テストの層を GitHub Actions のランナーで全件実行する workflow `.github/workflows/test.yml` の入力・制約・フローを定め、workflow を修正するときに参照する。
 impl_files:
   - .github/workflows/test.yml
 idempotent: true
 read_only: false
 permissions: '`contents: read`'
 side_effects: 成果物 `test-log`（層の全件か、指定された結合テストを回した出力）を上げる。キーに一致するキャッシュが無かった依存とブラウザを、ジョブの終わりに Actions のキャッシュへ保存する。リポジトリへは書き込まない
-exclusivity: '同じブランチ・同じ層の `workflow_dispatch` の実行と、同じブランチの push・schedule の実行は、先に起動した実行を止める（`concurrency` の `group: test-${{ github.ref }}-${{ inputs.layer || ''cache'' }}`・`cancel-in-progress: true`）'
+exclusivity: |-
+  同じブランチ・同じ層の `workflow_dispatch` の実行と、同じブランチの push・schedule の実行は、
+  先に起動した実行を止める（`concurrency` の `group: test-${{ github.ref }}-${{ inputs.layer || 'cache' }}`・
+  `cancel-in-progress: true`）
 request:
   - name: layer
     type: choice
     required: true
     location: argument
-    description: 全件を回す層で、`backend-unit`（単体テスト（バック））/ `backend-integration`（結合テスト（バック））/ `frontend-unit`（単体テスト（フロント））/ `frontend-integration`（結合テスト（フロント））のどれか
-    notes: '`on.workflow_dispatch.inputs.layer` の `options`'
+    description: 全件を回す層
+    constraints: |-
+      `on.workflow_dispatch.inputs.layer` の `options`
+
+      | 値 | 層 |
+      | --- | --- |
+      | `backend-unit` | 単体テスト（バック） |
+      | `backend-integration` | 結合テスト（バック） |
+      | `frontend-unit` | 単体テスト（フロント） |
+      | `frontend-integration` | 結合テスト（フロント） |
   - name: paths
     type: string
     required: false
     location: argument
     default: なし（層の全件を回す）
-    description: 回す結合テストのファイルかフォルダを空白で区切って並べたもの。`layer` が `backend-integration` か `frontend-integration` のときだけ使用する
-    notes: テスト実行方法の `run_runner` の `{結合テストのパス}` に、判定フローチャート『結合テストの実行範囲』で決めた範囲を指定する。`backend-integration` は `tests/integration/` の下で `tests/integration/frontend/` の外、`frontend-integration` は `tests/integration/frontend/` の下のパスに限る
+    description: 回す結合テストのファイルかフォルダを、空白で区切って並べたもの
+    constraints: |-
+      `layer` が結合テストの層の場合のみ使用する。
+      テスト実行方法の `run_runner` の `{結合テストのパス}` に、判定フローチャート『結合テストの実行範囲』で決めた範囲を指定する。
+      `backend-integration` は `tests/integration/` の下で `tests/integration/frontend/` の外、
+      `frontend-integration` は `tests/integration/frontend/` の下のパスに限る
 constraints:
   - item: ランナー
     constraint: '`ubuntu-latest`'
   - item: 層と回すコマンド
-    constraint: '`backend-unit` は `uv run pytest tests/unit/ -v`、`backend-integration` は `uv run pytest {paths か tests/integration/} -v`、`frontend-unit` は `npx vitest run --config frontend/vitest.config.ts --reporter=verbose`、`frontend-integration` は `npx playwright test --config tests/integration/frontend/playwright.config.ts {paths}`'
-    notes: 手元の全件実行（テスト実行方法の `run_all`）と同じテストを回す
+    constraint: |-
+      `backend-unit` は `uv run pytest tests/unit/ -v`、
+      `backend-integration` は `uv run pytest {paths か tests/integration/} -v`、
+      `frontend-unit` は `npx vitest run --config frontend/vitest.config.ts --reporter=verbose`、
+      `frontend-integration` は `npx playwright test --config tests/integration/frontend/playwright.config.ts {paths}`。
+      手元の全件実行（テスト実行方法の `run_all`）と同じテストを回す
   - item: 入れる道具
-    constraint: Node.js 24 は全ての層で入れる。uv と Python の依存は `backend-` の層、npm の依存は `frontend-` の層、Chromium は `frontend-integration` だけで入れる。ジョブ `cache` は、層によらず全ての依存と mdmark の CLI と Chromium を入れる（Chromium の OS の依存は入れない）
-    notes: 結合テスト（バック）は mdmark の CLI を `npx` で取るため Node.js が要る
+    constraint: |-
+      Node.js 24 は全ての層で入れる。uv と Python の依存は `backend-` の層、npm の依存は `frontend-` の層、Chromium は `frontend-integration` だけで入れる。
+      ジョブ `cache` は、層によらず全ての依存と mdmark の CLI と Chromium を入れる（Chromium の OS の依存は入れない）。
+      結合テスト（バック）は mdmark の CLI を `npx` で取るため Node.js が要る
   - item: 回す範囲
-    constraint: '`paths` を指定したときは `paths` の結合テストだけを回し、省いたときは層の全件を回す。結合テストでない層に `paths` を指定したとき、`paths` の値が層の結合テストのフォルダの外にあるとき、`..` を含むとき、許可する文字（英数字と `_`・`.`・`/`・`-`・空白。`^[A-Za-z0-9_./ -]+$`）以外を含むときは、テストを回さずに失敗で終える'
-    notes: 作業 PR では判定フローチャート『結合テストの実行範囲』で決めた範囲だけを回す
+    constraint: |-
+      `paths` を指定したときは `paths` の結合テストだけを回し、省いたときは層の全件を回す。
+      結合テストでない層に `paths` を指定したとき、`paths` の値が層の結合テストのフォルダの外にあるとき、`..` を含むとき、
+      許可する文字（英数字と `_`・`.`・`/`・`-`・空白。`^[A-Za-z0-9_./ -]+$`）以外を含むときは、テストを回さずに失敗で終える。
+      作業 PR では判定フローチャート『結合テストの実行範囲』で決めた範囲だけを回す
   - item: 無出力の時間
-    constraint: step「層の全件を回す」で、`test.log` の大きさが変わらない時間が上限を超えたら、テストを止めて失敗で終える。上限は `backend-unit` 60 秒、`backend-integration` 300 秒、`frontend-unit` 90 秒、`frontend-integration` 300 秒
-    notes: ランナーで測った出力の間隔の最長（`backend-unit` 3.1 秒・`backend-integration` 47.9 秒・`frontend-unit` 2.8 秒・`frontend-integration` 13.8 秒）と、テスト 1 件の上限（`frontend-unit` 60 秒・`frontend-integration` 180 秒。pytest の 2 つの層は持たない）から決めた値。`backend-unit` は間隔の 10 倍を切り上げた値、画面の 2 つの層はテスト 1 件の上限に余裕を加えた値にする。`backend-integration` は、10 倍では止まったことの検知に 8 分かかるため、約 6 倍の 5 分にする。大きさは 1 秒ごとに確認する
+    constraint: |-
+      step「層の全件を回す」で、`test.log` の大きさが変わらない時間が上限を超えたら、テストを止めて失敗で終える。
+      上限は `backend-unit` 60 秒、`backend-integration` 300 秒、`frontend-unit` 90 秒、`frontend-integration` 300 秒。
+      ランナーで測った出力の間隔の最長（`backend-unit` 3.1 秒・`backend-integration` 47.9 秒・`frontend-unit` 2.8 秒・
+      `frontend-integration` 13.8 秒）と、テスト 1 件の上限（`frontend-unit` 60 秒・
+      `frontend-integration` 180 秒。pytest の 2 つの層は持たない）から決めた値。
+      `backend-unit` は間隔の 10 倍を切り上げた値、画面の 2 つの層はテスト 1 件の上限に余裕を加えた値にする。
+      `backend-integration` は、10 倍では止まったことの検知に 8 分かかるため、約 6 倍の 5 分にする。大きさは 1 秒ごとに確認する
   - item: タイムアウト
-    constraint: step「層の全件を回す」の `timeout-minutes` を、`backend-unit` 10 分、`backend-integration` 15 分、`frontend-unit` 10 分、`frontend-integration` 40 分にする。ジョブ `test`・`cache` の `timeout-minutes` は指定せず、GitHub Actions の 1 ジョブの上限で止める
-    notes: step の値は無出力の時間の外側の上限で、ランナーの全件実行の実測（`backend-unit` 12 秒・`backend-integration` 238 秒・`frontend-unit` 70 秒・`frontend-integration` 709 秒）の 3 倍と 10 分の長い方を切り上げた値。止まったことは無出力の時間で先に検知するため、10 倍にはしない。道具の導入の step は実測が無いため、外側の作業の上限（ジョブの上限）で止める
+    constraint: |-
+      step「層の全件を回す」の `timeout-minutes` を、`backend-unit` 10 分、`backend-integration` 15 分、`frontend-unit` 10 分、
+      `frontend-integration` 40 分にする。
+      ジョブ `test`・`cache` の `timeout-minutes` は指定せず、GitHub Actions の 1 ジョブの上限で止める。
+      step の値は無出力の時間の外側の上限で、ランナーの全件実行の実測（`backend-unit` 12 秒・`backend-integration` 238 秒・`frontend-unit` 70 秒・
+      `frontend-integration` 709 秒）の 3 倍と 10 分の長い方を切り上げた値。
+      止まったことは無出力の時間で先に検知するため、10 倍にはしない。道具の導入の step は実測が無いため、外側の作業の上限（ジョブの上限）で止める
   - item: キャッシュ
-    constraint: '`backend-` の層は `.venv` と uv のキャッシュのフォルダ（`uv cache dir` で取得したパス）と uv が Python を入れるフォルダ（`uv python dir` で取得したパス）をキー `python-uv-deps-{runner.os}-{uv.lock と .python-version のハッシュ}`、`backend-integration` は `~/.npm/_npx` をキー `mdmark-npx-{runner.os}-node24-{mdmark-version.ini のハッシュ}`、`frontend-` の層は `node_modules` をキー `npm-deps-{runner.os}-node24-{package-lock.json のハッシュ}`、`frontend-integration` は `~/.cache/ms-playwright` をキー `chromium-{runner.os}-{package-lock.json のハッシュ}` で `actions/cache` により保存・復元する。mdmark のキャッシュは `restore-keys` を指定しない。`astral-sh/setup-uv` は `enable-cache: false` を指定し、uv のキャッシュを Actions のキャッシュに保存・復元しない。ジョブ `test` とジョブ `cache` は同じパス・キーにする'
-    notes: キーの元は依存を固定したファイル（規約『Git フックと CI で動かすもの』）。mdmark は lockfile を持たないため、タグで固定した `mdmark-version.ini` を元にする。`npx` は指定の文字列ごとに `~/.npm/_npx` のフォルダを分け、前のタグのキャッシュは使用しないため、復元しない。Chromium のバージョンは `package-lock.json` の `@playwright/test` のバージョンが決める。uv のキャッシュを `.venv` と同じキャッシュに含めるのは、`uv sync --frozen` を実行して wheel を取得したジョブだけが uv のキャッシュを保存するため（結合テスト（バック）の `dev_docs_clone` は `UV_OFFLINE=1` で uv のキャッシュから依存をインストールする）
+    constraint: |-
+      `actions/cache` で、次のフォルダを保存・復元する。ジョブ `test` とジョブ `cache` は、同じパス・キーにする。
+
+      | 層 | パス | キー |
+      | --- | --- | --- |
+      | `backend-` | `.venv`・`uv cache dir`・`uv python dir` のフォルダ | `python-uv-deps-{runner.os}-{uv.lock と .python-version のハッシュ}` |
+      | `backend-integration` | `~/.npm/_npx` | `mdmark-npx-{runner.os}-node24-{mdmark-version.ini のハッシュ}` |
+      | `frontend-` | `node_modules` | `npm-deps-{runner.os}-node24-{package-lock.json のハッシュ}` |
+      | `frontend-integration` | `~/.cache/ms-playwright` | `chromium-{runner.os}-{package-lock.json のハッシュ}` |
+
+      - mdmark のキャッシュは `restore-keys` を指定しない。`npx` は前のタグのキャッシュを使用しないため
+      - `astral-sh/setup-uv` は `enable-cache: false` を指定し、uv のキャッシュを別に保存しない
   - item: 復元できたとき
-    constraint: キーに一致するキャッシュを復元できた（`cache-hit` が `true`）ときは、その依存とブラウザを入れる step（「Python の依存を入れる」「npm の依存を入れる」「Chromium を入れる」と、ジョブ `cache` の「mdmark を取得する」）を飛ばす。Chromium のキャッシュを復元できたジョブ `test` は「Chromium の OS の依存を入れる」を実行する
-    notes: 補足『Chromium の OS の依存』
+    constraint: |-
+      キーに一致するキャッシュを復元できた（`cache-hit` が `true`）ときは、
+      その依存とブラウザを入れる step（「Python の依存を入れる」「npm の依存を入れる」「Chromium を入れる」と、ジョブ `cache` の「mdmark を取得する」）を飛ばす。
+      Chromium のキャッシュを復元できたジョブ `test` は「Chromium の OS の依存を入れる」を実行する。
+      制約『Chromium の OS の依存』
   - item: 起動とジョブ
-    constraint: '`workflow_dispatch` ではジョブ `test` だけを、develop への push と `schedule` ではジョブ `cache` だけを動かす（ジョブの `if` の `github.event_name`）'
-    notes: 作業ブランチの実行は、作業ブランチに同じキーのキャッシュが無ければ既定のブランチ（develop）のキャッシュを復元する
+    constraint: |-
+      `workflow_dispatch` ではジョブ `test` だけを、develop への push と `schedule` ではジョブ `cache` だけを動かす（ジョブの `if` の `github.event_name`）。
+      作業ブランチの実行は、作業ブランチに同じキーのキャッシュが無ければ既定のブランチ（develop）のキャッシュを復元する
   - item: 定期の起動の間隔
-    constraint: '`schedule` の `cron` を `0 18 * * 0,3`（UTC の日曜と水曜の 18 時。間隔は最大 4 日）にする'
-    notes: GitHub が 7 日アクセスの無いキャッシュを削除する上限から安全率 20% を引いた 5.6 日に、最大の間隔を収める（規約『資源の値の決め方』の安全率）
+    constraint: |-
+      `schedule` の `cron` を `0 18 * * 0,3`（UTC の日曜と水曜の 18 時。間隔は最大 4 日）にする。
+      GitHub が 7 日アクセスの無いキャッシュを削除する上限から安全率 20% を引いた 5.6 日に、最大の間隔を収める（規約『資源の値の決め方』の安全率）
   - item: uv が入れる Python
-    constraint: 'ジョブ `test`・`cache` の `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定し、`uv sync --frozen` が `.python-version` の Python を `uv python dir` のフォルダへ入れる'
-    notes: 既定の `managed` では、ランナーのイメージに同じバージョンの Python があると uv がそれを使用してフォルダを作らず、`actions/cache` の Post の step が `Path Validation Error` でキャッシュを保存しない（規約『Git フックと CI で動かすもの』）
+    constraint: |-
+      ジョブ `test`・`cache` の `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定し、
+      `uv sync --frozen` が `.python-version` の Python を `uv python dir` のフォルダへ入れる。
+      既定の `managed` では、ランナーのイメージに同じバージョンの Python があると uv がそれを使用してフォルダを作らず、
+      `actions/cache` の Post の step が `Path Validation Error` でキャッシュを保存しない（規約『Git フックと CI で動かすもの』）
+  - item: step ごとの中身
+    constraint: |-
+      ジョブ `cache` は、ジョブ `test` の「ブランチを取得する」から「Chromium を入れる」までと同じ名前・同じパスとキーの step を、層によらず全て持つ（「Chromium の OS の依存を入れる」は持たない）。
+      ジョブ `cache` だけが「mdmark を取得する」を持つ。
+
+      | step | 中身 |
+      | --- | --- |
+      | ブランチを取得する | `actions/checkout` で起動したブランチを取得する |
+      | Node.js を入れる | `actions/setup-node` で Node.js 24 を入れる |
+      | uv を入れる | `astral-sh/setup-uv` で uv を入れる。`enable-cache: false` で、uv のキャッシュを setup-uv では保存・復元しない |
+      | uv のフォルダを取得する | `uv cache dir` で uv のキャッシュのフォルダを、`uv python dir` で uv が Python を入れるフォルダを取得し、step の出力にする |
+      | Python と依存のキャッシュを復元する | `actions/cache` で `.venv` と、「uv のフォルダを取得する」が出力した 2 つのフォルダを保存・復元する |
+      | Python の依存を入れる | 復元できなかったとき、`uv sync --frozen` で、`.python-version` の Python と依存を入れる |
+      | mdmark のキャッシュを復元する | `actions/cache` で `~/.npm/_npx` を保存・復元する。`restore-keys` は指定しない |
+      | mdmark を取得する | ジョブ `cache` で復元できなかったとき、`npx -y github:shuhei1101/mdmark#{mdmark-version.ini の 1 行目のタグ} --version` で mdmark の CLI を取得する（結合テスト（バック）と同じ指定の文字列にする）。1 行目がタグの形式（`v{x}.{y}.{z}`）でない場合は、取得せずに失敗で終える |
+      | npm の依存のキャッシュを復元する | `actions/cache` で `node_modules` を保存・復元する |
+      | npm の依存を入れる | 復元できなかったとき、`npm ci` で直下の依存を入れる |
+      | Chromium のキャッシュを復元する | `actions/cache` で `~/.cache/ms-playwright` を保存・復元する |
+      | Chromium を入れる | 復元できなかったとき、ジョブ `test` は `npx playwright install --with-deps chromium` で Chromium と OS の依存を入れ、ジョブ `cache` は `npx playwright install chromium` で Chromium だけを入れる |
+      | Chromium の OS の依存を入れる | ジョブ `test` で復元できたとき、`npx playwright install-deps chromium` で OS の依存だけを入れる |
+      | 層の全件を回す | `layer`・`paths` を `env:` の環境変数で受け取り（`run:` に `${{ inputs.* }}` を直接埋め込まない）、層のコマンドを裏で起動して出力を `tee` で `test.log` と step の標準出力の両方に出し（`gh run view --log` で手元に出るジョブのログにも、テストの名前と集計の行が出る）、`test.log` の大きさを 1 秒ごとに確認し、無出力の時間の上限を超えたらテストを止め、止めた旨を `test.log` に記録して失敗で終える。止めなかったときはコマンドの終了コードを step の成否にする |
+      | ログを成果物に上げる | `if: always()` で `actions/upload-artifact` により `test.log` を成果物 `test-log` に上げる |
+  - item: キャッシュの無いブランチ
+    constraint: |-
+      キャッシュのキーの元の `uv.lock` と `package-lock.json` の末尾に、空行を 1 つ追加したブランチ。
+      依存の中身を変えずにキーのハッシュを変え、作業ブランチにも develop にも一致するキャッシュが無い状態で起動する
+  - item: Chromium の OS の依存
+    constraint: |-
+      キャッシュを復元できた場合も、「Chromium の OS の依存を入れる」で入れる。
+      OS の依存はランナーのイメージに入り、`actions/cache` で残せない。省くと、イメージの更新で Chromium が起動しなくなる
 overall_flow: |-
   <!-- map -->
 
@@ -121,7 +207,7 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: develop と同じ中身で、キャッシュのキーに一致するキャッシュが無いブランチ（補足『キャッシュの無いブランチ』）
+        description: develop と同じ中身で、キャッシュのキーに一致するキャッシュが無いブランチ（制約『キャッシュの無いブランチ』）
         notes: '`layer: backend-unit`'
     flow: |-
       <!-- map -->
@@ -144,7 +230,7 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: develop と同じ中身で、キャッシュのキーに一致するキャッシュが無いブランチ（補足『キャッシュの無いブランチ』）
+        description: develop と同じ中身で、キャッシュのキーに一致するキャッシュが無いブランチ（制約『キャッシュの無いブランチ』）
         notes: '`layer: backend-integration`'
     flow: |-
       <!-- map -->
@@ -166,7 +252,7 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: develop と同じ中身で、キャッシュのキーに一致するキャッシュが無いブランチ（補足『キャッシュの無いブランチ』）
+        description: develop と同じ中身で、キャッシュのキーに一致するキャッシュが無いブランチ（制約『キャッシュの無いブランチ』）
         notes: '`layer: frontend-unit`'
     flow: |-
       <!-- map -->
@@ -189,7 +275,7 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: develop と同じ中身で、キャッシュのキーに一致するキャッシュが無いブランチ（補足『キャッシュの無いブランチ』）
+        description: develop と同じ中身で、キャッシュのキーに一致するキャッシュが無いブランチ（制約『キャッシュの無いブランチ』）
         notes: '`layer: frontend-integration`'
     flow: |-
       <!-- map -->
@@ -211,7 +297,7 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: develop と同じ中身で、キャッシュのキーに一致するキャッシュが無いブランチ（補足『キャッシュの無いブランチ』）
+        description: develop と同じ中身で、キャッシュのキーに一致するキャッシュが無いブランチ（制約『キャッシュの無いブランチ』）
         notes: '`layer: backend-integration`・`paths: tests/integration/plugin/`'
     flow: |-
       <!-- map -->
@@ -233,8 +319,8 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: develop と同じ中身で、キャッシュのキーに一致するキャッシュが無いブランチ（補足『キャッシュの無いブランチ』）で、同じ層を 1 回成功させた後
-        notes: '`layer: frontend-integration` を 2 回起動し、2 回目を確認する。同じ結論になる例として、`layer: backend-unit` も 2 回起動し、2 回目に step「Python の依存を入れる」の結論が `skipped` になり、ジョブのログに uv の Python の取得（`Downloading cpython`）が無いことを確認する。続けて `layer: backend-integration` を起動する'
+        description: develop と同じ中身で、キャッシュのキーに一致するキャッシュが無いブランチ（制約『キャッシュの無いブランチ』）で、同じ層を 1 回成功させた後
+        notes: '`frontend-integration` と `backend-unit` を 2 回ずつ、続けて `backend-integration` を起動する'
     flow: |-
       <!-- map -->
 
@@ -250,7 +336,9 @@ flows:
       - step「npm の依存を入れる」「Chromium を入れる」の結論が `skipped`
       - step「Chromium の OS の依存を入れる」の結論が `success`
       - 成果物 `test-log` があり、Playwright の集計の行を持ち、skip の件数が手元の全件実行と同じ
-      - '`layer: backend-unit` の後に起動した `layer: backend-integration` の実行で、step「Python の依存を入れる」の結論が `skipped` で、成果物 `test-log` の `tests/integration/server/test_update.py` が error なしで pass する'
+      - |-
+        `layer: backend-unit` の後に起動した `layer: backend-integration` の実行で、step「Python の依存を入れる」の結論が `skipped` で、
+        成果物 `test-log` の `tests/integration/server/test_update.py` が error なしで pass する
     test: test_normal_when_cache_restored
   - name: 正常系（キャッシュを作成）
     summary: push で起動し、テストを回さずに依存とブラウザを入れてキャッシュを保存し、成功で終わる
@@ -258,8 +346,8 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: '`on.push.branches` に検証用のブランチ自身を追加し、`mdmark-version.ini` の末尾に空行を 1 つ追加した、キャッシュのキーに一致するキャッシュが無いブランチ（補足『キャッシュの無いブランチ』）'
-        notes: push で起動する（`workflow_dispatch` では起動しない）
+        description: '検証用のブランチ自身を `on.push.branches` に追加した、制約『キャッシュの無いブランチ』のブランチ'
+        notes: '`mdmark-version.ini` の末尾にも空行を 1 つ追加する'
     flow: |-
       <!-- map -->
 
@@ -272,7 +360,9 @@ flows:
     expected:
       - 実行の結論が `success`
       - ジョブ `test` の結論が `skipped`
-      - '`gh cache list --ref refs/heads/{ブランチ}` に、キャッシュのキーの接頭辞 `python-uv-deps-`・`mdmark-npx-`・`npm-deps-`・`chromium-` が並び、`astral-sh/setup-uv` のキャッシュのキー（`setup-uv-`）が並ばない'
+      - |-
+        `gh cache list --ref refs/heads/{ブランチ}` に、キャッシュのキーの接頭辞 `python-uv-deps-`・`mdmark-npx-`・`npm-deps-`・`chromium-` が並び、
+        `astral-sh/setup-uv` のキャッシュのキー（`setup-uv-`）が並ばない
     test: test_normal_when_cache_job_runs
   - name: 異常系（テストの fail・failure）
     summary: 層の全件に fail があり、ログを上げて失敗で終わる
@@ -280,7 +370,7 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: '`tests/unit/` に必ず fail するテスト 1 件を追加し、キャッシュのキーに一致するキャッシュが無いブランチ（補足『キャッシュの無いブランチ』）'
+        description: '`tests/unit/` に必ず fail するテスト 1 件を追加し、キャッシュのキーに一致するキャッシュが無いブランチ（制約『キャッシュの無いブランチ』）'
         notes: '`layer: backend-unit`'
     flow: |-
       <!-- map -->
@@ -302,8 +392,8 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: '`tests/unit/` に、何も出力せずに 300 秒待つテスト 1 件を追加し、キャッシュのキーに一致するキャッシュが無いブランチ（補足『キャッシュの無いブランチ』）'
-        notes: '`layer: backend-unit`（上限 60 秒）'
+        description: '制約『キャッシュの無いブランチ』のブランチに、止まるテストを 1 件追加したもの'
+        notes: '`tests/unit/` に、何も出力せずに 300 秒待つテストを配置する'
     flow: |-
       <!-- map -->
 
@@ -346,8 +436,8 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: develop と同じ中身で、キャッシュのキーに一致するキャッシュが無いブランチ（補足『キャッシュの無いブランチ』）
-        notes: '`layer: backend-integration`・`paths: tests/integration/frontend/`。同じ結論になる例として、`layer: backend-unit`・`paths: tests/integration/`（結合テストでない層に `paths` を指定）と、`layer: frontend-integration`・`paths: tests/integration/frontend/../server/`（`..` で外へ出る）と、`layer: backend-integration`・`paths: tests/integration/plugin/;ls`（許可しない文字を含む）も起動する'
+        description: develop と同じ中身で、キャッシュのキーに一致するキャッシュが無いブランチ（制約『キャッシュの無いブランチ』）
+        notes: '結合テストでない層への指定・別の層のフォルダ・`..` で外へ出るパス・許可しない文字の 4 通りを指定する'
     flow: |-
       <!-- map -->
 
@@ -362,52 +452,6 @@ flows:
       - 実行の結論が `failure`
       - 成果物 `test-log` に `paths` を弾いた理由があり、テストの集計の行が無い
     test: test_error_when_paths_outside_layer
-notes:
-  step ごとの中身: |-
-    ジョブ `cache` は、ジョブ `test` の「ブランチを取得する」から「Chromium を入れる」までと同じ名前・同じパスとキーの step を、層によらず全て持つ（「Chromium の OS の依存を入れる」は持たない）。ジョブ `cache` だけが「mdmark を取得する」を持つ。
-
-    | step | 中身 |
-    | --- | --- |
-    | ブランチを取得する | `actions/checkout` で起動したブランチを取得する |
-    | Node.js を入れる | `actions/setup-node` で Node.js 24 を入れる |
-    | uv を入れる | `astral-sh/setup-uv` で uv を入れる。`enable-cache: false` で、uv のキャッシュを setup-uv では保存・復元しない |
-    | uv のフォルダを取得する | `uv cache dir` で uv のキャッシュのフォルダを、`uv python dir` で uv が Python を入れるフォルダを取得し、step の出力にする |
-    | Python と依存のキャッシュを復元する | `actions/cache` で `.venv` と、「uv のフォルダを取得する」が出力した 2 つのフォルダを保存・復元する |
-    | Python の依存を入れる | 復元できなかったとき、`uv sync --frozen` で、`.python-version` の Python と依存を入れる |
-    | mdmark のキャッシュを復元する | `actions/cache` で `~/.npm/_npx` を保存・復元する。`restore-keys` は指定しない |
-    | mdmark を取得する | ジョブ `cache` で復元できなかったとき、`npx -y github:shuhei1101/mdmark#{mdmark-version.ini の 1 行目のタグ} --version` で mdmark の CLI を取得する（結合テスト（バック）と同じ指定の文字列にする）。1 行目がタグの形式（`v{x}.{y}.{z}`）でない場合は、取得せずに失敗で終える（空の指定で `npx` を実行すると、既定のブランチの mdmark を取得して成功する） |
-    | npm の依存のキャッシュを復元する | `actions/cache` で `node_modules` を保存・復元する |
-    | npm の依存を入れる | 復元できなかったとき、`npm ci` で直下の依存を入れる |
-    | Chromium のキャッシュを復元する | `actions/cache` で `~/.cache/ms-playwright` を保存・復元する |
-    | Chromium を入れる | 復元できなかったとき、ジョブ `test` は `npx playwright install --with-deps chromium` で Chromium と OS の依存を入れ、ジョブ `cache` は `npx playwright install chromium` で Chromium だけを入れる |
-    | Chromium の OS の依存を入れる | ジョブ `test` で復元できたとき、`npx playwright install-deps chromium` で OS の依存だけを入れる |
-    | 層の全件を回す | `layer`・`paths` を `env:` の環境変数で受け取り（`run:` に `${{ inputs.* }}` を直接埋め込まない）、層のコマンドを裏で起動して出力を `tee` で `test.log` と step の標準出力の両方に出し（`gh run view --log` で手元に出るジョブのログにも、テストの名前と集計の行が出る）、`test.log` の大きさを 1 秒ごとに確認し、無出力の時間の上限を超えたらテストを止め、止めた旨を `test.log` に記録して失敗で終える。止めなかったときはコマンドの終了コードを step の成否にする |
-    | ログを成果物に上げる | `if: always()` で `actions/upload-artifact` により `test.log` を成果物 `test-log` に上げる |
-  タイムアウトの決め方: |-
-    判定フローチャート『タイムアウトの決め方』では、自分の処理の完了を待つだけで、進み具合の出力（pytest の `-v`・vitest の `verbose`・Playwright の `list` のテスト 1 件ごとの行）があるため、無出力の時間で止まったことを検知する（制約の「無出力の時間」）。
-    ランナーがテスト 1 件の上限を持つ層（vitest・Playwright）では、テスト 1 件の上限を内側の待ちとして扱い、無出力の時間をそれより長くする。止まったテストの名前と理由が出力され、残りのテストも実行される。
-    step の `timeout-minutes` は、無出力の時間の外側の止め役として、全件の実測の 3 倍と 10 分の長い方で決める。
-
-    | 層 | 全件 | 出力の間隔の最長 |
-    | --- | --- | --- |
-    | `backend-unit` | 12 秒 | 3.1 秒 |
-    | `backend-integration` | 238 秒 | 47.9 秒 |
-    | `frontend-unit` | 70 秒 | 2.8 秒 |
-    | `frontend-integration` | 709 秒 | 13.8 秒 |
-
-    ランナーの実行のログにある行ごとの時刻から測った（2026-12-28）。出力の間隔は、保存されている過去の実行を含めた最長。
-  キャッシュの無いブランチ: キャッシュのキーの元の `uv.lock` と `package-lock.json` の末尾に空行を 1 つ追加したブランチ。依存の中身を変えずにキーのハッシュを変え、作業ブランチにも develop にも一致するキャッシュが無い状態で起動する。
-  Chromium の OS の依存: |-
-    キャッシュを復元できたときも、Chromium の OS の依存は「Chromium の OS の依存を入れる」で入れる。
-
-    | 案 | 内容 | メリット | デメリット |
-    | --- | --- | --- | --- |
-    | A | 復元できたときも `npx playwright install-deps chromium` で OS の依存だけを入れる | ブラウザ本体の取得を飛ばしつつ、ランナーのイメージの更新に左右されない | `apt` の時間は縮まない |
-    | B | 復元できたときは OS の依存も入れない | 準備が最も短い | ランナーのイメージに OS の依存が無くなったときに、テストの実行で Chromium が起動しない |
-
-    採用: A
-
-    OS の依存はランナーのイメージに入り、`actions/cache` で残せない。B はキャッシュの有無でテストの結果が変わりうる。
 refs:
   - to: TP-155-1
     type: requires

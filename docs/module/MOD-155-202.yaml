@@ -5,34 +5,24 @@ lead: |-
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        タブとサイドバーの組み立て ..> 条件の確認
-        タブとサイドバーの組み立て ..> 条件の照合
-        条件の確認 ..> 使用できる項目
-        条件の照合 ..> 項目の値
-        class タブとサイドバーの組み立て {
-          <<function>>
-        }
-        class 条件の確認 {
-          <<function>>
-        }
-        class 条件の照合 {
-          <<function>>
-        }
-        class 使用できる項目 {
-          <<function>>
-        }
-        class 項目の値 {
-          <<function>>
-        }
-        click タブとサイドバーの組み立て href "id:MOD-155-160#functions[build_nav]"
-        click 条件の確認 href "id:MOD-155-135#functions[check_filter]"
-        click 条件の照合 href "id:MOD-155-135#functions[match_filter]"
-        click 使用できる項目 href "id:MOD-155-134#functions[known_fields]"
-        click 項目の値 href "id:MOD-155-134#functions[field_values]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["タブとサイドバーの組み立て"]
+        n2["条件の確認と照合"]
+        n3["使用できる項目"]
+        n4["項目の値の取得"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n2 -.-> n3
+        n3 -.-> n4
+      ```
+
+      <!-- /map -->
 notes:
-  補足: 検索そのもの（`search_docs`・画面の検索の単語の照合と抜粋）は project-index が持つ。
+  補足: 単語での検索と抜粋は project-index が持つ
 tags:
   - name: action:絞り込み
     main: true

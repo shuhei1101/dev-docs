@@ -5,46 +5,34 @@ lead: |-
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の取得 ..> project-indexの呼び出し
-        画面の検索 ..> project-indexの呼び出し
-        端末の設定のエントリーポイント ..> project-indexの呼び出し
-        状態の取得 ..> project-indexの呼び出し
-        設定の移し替え ..> project-indexの呼び出し
-        project-indexの呼び出し ..> 文書の型
-        class project-indexの呼び出し {
-          <<class>>
-        }
-        class 文書の型 {
-          <<dataclass>>
-        }
-        class 文書の取得 {
-          <<function>>
-        }
-        class 画面の検索 {
-          <<function>>
-        }
-        class 端末の設定のエントリーポイント {
-          <<function>>
-        }
-        class 状態の取得 {
-          <<function>>
-        }
-        class 設定の移し替え {
-          <<function>>
-        }
-        click project-indexの呼び出し href "id:MOD-155-215#classes[ProjectIndexClient]"
-        click 文書の型 href "id:MOD-155-214#data_models[IndexedDocument]"
-        click 文書の取得 href "id:MOD-155-159#functions[get_document]"
-        click 画面の検索 href "id:MOD-155-163#functions[screen_search]"
-        click 端末の設定のエントリーポイント href "id:MOD-155-147#functions[build_settings_router]"
-        click 状態の取得 href "id:MOD-155-86#functions[get_status]"
-        click 設定の移し替え href "id:MOD-155-174#functions[run_migrate]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["画面の API"]
+        n2["メタデータ"]
+        n3["端末の設定"]
+        n4["管理"]
+        n5["設定の移し替え"]
+        n6["project-index の呼び出し"]
+        n7["文書の型"]
+        n8["応答のモデル（生成物）"]
+        n1 -.-> n6
+        n2 -.-> n6
+        n3 -.-> n6
+        n4 -.-> n7
+        n5 -.-> n7
+        n6 -.-> n7
+        n6 -.-> n8
+        n7 -.-> n8
+      ```
+
+      <!-- /map -->
 notes:
-  依存の向き: '`features/` の画面の API・端末の設定・状態・移し替えがこの分類を呼び、この分類は `shared/` だけに依存する。project-index は dev-docs を呼ばない'
-  契約: 入出力の原本は [読み取り API と端末の設定の API を提供する](https://github.com/shuhei1101/project-index/issues/14)。この分類の型は外部 API『project-index の読み取り API』の仮の入出力から作り、契約が決まったら [project-index の付け替え口を本物の API へつなぐ](https://github.com/shuhei1101/dev-docs/issues/164) で合わせる
-  補足: 応答を型にして返却し、つながらない・打ち切った・断られたことを dev-docs の例外に変える。
+  依存の向き: '`features/` がこの分類を呼び、この分類は `shared/` のみに依存する'
+  補足: |-
+    - 応答を型にして返却し、つながらない・打ち切った・断られたことを、dev-docs の例外に変える
+    - 入出力の原本は、外部 API の設計書 API-155-1 と、project-index の OpenAPI
 tags:
   - name: tool:project-index
     main: true

@@ -115,7 +115,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。Claude Code は `claude -p` で動かす）
       - name: Claude Code の設定の場所
-        description: '`CLAUDE_CONFIG_DIR` が指すテスト用の一時フォルダ。プラグイン `dev-docs` をユーザースコープに入れ、env の `DEV_DOCS_CONFIG` が端末の設定を指す'
+        description: 'プラグイン `dev-docs` をユーザースコープに入れた、テスト用の一時フォルダ（`CLAUDE_CONFIG_DIR`）'
+        notes: env の `DEV_DOCS_CONFIG` が端末の設定を指す
       - name: 端末の設定
         description: '`clone` がテスト用のクローン、`project_index` が sample と notes を配信している project-index のアドレス'
         notes: dev-docs は待ち受けていない。ポート 8781 が空き。env の `DEV_DOCS_UNIT` が空の文字列（unit を使用しない端末）
@@ -145,11 +146,11 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。Claude Code は `claude -p` で動かす）
       - name: Claude Code の設定の場所
-        description: '`CLAUDE_CONFIG_DIR` が指すテスト用の一時フォルダ。プラグイン `dev-docs` をユーザースコープに入れ、env に `DEV_DOCS_CONFIG` が無い'
-        notes: '`claude -p` を動かす環境の `XDG_CONFIG_HOME` にテスト用の一時フォルダを入れる'
+        description: 'プラグイン `dev-docs` をユーザースコープに入れた、テスト用の一時フォルダ（`CLAUDE_CONFIG_DIR`）'
+        notes: 'env に `DEV_DOCS_CONFIG` が無い'
       - name: 端末の設定
-        description: '`$XDG_CONFIG_HOME/dev-docs/settings.yaml`。`clone` がテスト用のクローン、`project_index` が sample を配信している project-index のアドレス'
-        notes: dev-docs は待ち受けていない。ポート 8781 が空き。env の `DEV_DOCS_UNIT` が空の文字列（unit を使用しない端末）
+        description: '`$XDG_CONFIG_HOME/dev-docs/settings.yaml`'
+        notes: '`clone` はテスト用のクローン、`project_index` は sample を配信している project-index のアドレス'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -255,8 +256,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。Claude Code は `claude -p` で動かす）
       - name: unit
-        description: テスト用の名前で作った systemd --user の unit。テスト用のクローンの `dev-docs serve` を起動し、global-setup が作る unit と同じく `Restart=on-failure` と `RestartPreventExitStatus=3` を持つ。止まっている
-        notes: env の `DEV_DOCS_UNIT` にその名前を入れる。テストの後に unit を止めて削除する
+        description: テスト用のクローンの `dev-docs serve` を起動する、停止中の systemd --user の unit
+        notes: '`Restart=on-failure` と `RestartPreventExitStatus=3` を持つ（global-setup の unit と同じ）'
       - name: 端末の設定
         description: SessionStart で起動する正常シナリオと同じ
         notes: dev-docs は待ち受けていない。ポート 8781 が空き
@@ -371,7 +372,7 @@ scenarios:
         notes: slow 以外の作業場所と、一時ファイルを配置した後は本物の git をそのまま呼ぶ。`dev-docs serve` は子プロセスで起動する
       - name: project-index
         description: 包みの git を PATH に入れて、テスト用の一時フォルダで起動した project-index。sample と slow を配信する
-        notes: 待ち受けのアドレスを dev-docs の端末の設定の `project_index` に記載する。`GET /sources?include_loading=true` で sample が `serving` になってから dev-docs を起動する
+        notes: アドレスを端末の設定の `project_index` に記載し、sample が `serving` になってから起動する
       - name: サンプルの配信元
         description: 正常シナリオと同じ配信元
         notes: id `sample`
@@ -412,7 +413,10 @@ primary_actor: 利用者
 stakeholders:
   - name: 利用者
     interest: 1 つのコマンドで project-index が配信している配信元を画面で読め、project-index につながらないときはその理由が分かる
-trigger: '利用者が `dev-docs serve` を実行するか、ポートにつながらないときに SessionStart のフックが systemd --user の unit を起動する（unit が無ければ `dev-docs serve` を切り離して起動する）。利用者や AI Monitor が unit を再起動する'
+trigger: |-
+  利用者が `dev-docs serve` を実行するか、
+  ポートにつながらないときに SessionStart のフックが systemd --user の unit を起動する（unit が無ければ `dev-docs serve` を切り離して起動する）。
+  利用者や AI Monitor が unit を再起動する
 preconditions:
   - '`DEV_DOCS_CONFIG`（既定 `${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml`）に端末の設定がある'
   - '`DEV_DOCS_PORT`（既定 8781）のポートが空いている'

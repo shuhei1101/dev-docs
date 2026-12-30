@@ -66,13 +66,12 @@ elements:
     kind: alert
     position: 本文 > 配信元のセクション（配信元の一覧の代わり）
     description: 端末の設定の取得が project-index から受け取れず 503・502 を返却したとき、理由の種類ごとの見出しと説明、接続先と理由を出す
-    label: 文書の画面の『project-index から文書を受け取れないときの表示』と同じ、理由の種類（`projectIndex.kind`）の `unreachable`・`timeout`・`loading`・`failed` ごとの見出しと説明。続けて `接続先`・`理由`（文面は同じ表示の補足「通信の失敗の理由」）の一覧と、ボタン `再読み込み`
+    label: 文書の画面の『project-index から文書を受け取れないときの表示』と同じ、理由の種類（`projectIndex.kind`）の `unreachable`・`timeout`・`loading`・`failed` ごとの見出しと説明。続けて `接続先`・`理由`（文面は同じ表示の「通信の失敗の理由」）の一覧と、ボタン `再読み込み`
     visible_when: 端末の設定の取得が 503 か 502 を返却したとき
     source: 端末の設定の取得（503・502 の `projectIndex.address`・`projectIndex.reason`・`projectIndex.kind`）
     action: '`再読み込み` のクリックで端末の設定の取得を再度呼び出す'
     action_ref: IF-155-20#
-    notes:
-      読み上げ: '`role="alert"` で、出たときに読み上げる'
+    live: assertive
   - name: 配信元の読み込み中の表示
     kind: progress
     position: 本文 > 配信元のセクション
@@ -94,17 +93,6 @@ elements:
     visible_when: '`sources` が 1 件以上のとき'
     source: 端末の設定の取得.sources
     accessible_name: '`配信元の表`'
-    notes:
-      読み込み: 文書の画面と同じ mdmark の読み込みを待ってから要素を描く。CSS の応答が JS より遅れた場合も、列幅は、遅れが無い場合と同じになる。読み込めないときは、表の代わりに「表部品の読み込み失敗」を出す
-      mdmark とのつなぎ: |-
-        mdmark の表のカスタム要素 `<mdmark-table>`（外部ライブラリの設計書『mdmark』）に次を指定する。
-        - `columns`: `配信元`（`id`。`pinned: true`、`render` で配信元の ID を返却する）・`設定ファイル`（`config`。`render` で設定ファイルを返却する）・`状態`（`status`。`render` で状態と状態の補足を返却する）・`操作`（`sortable: false`、`render` で編集ボタンと削除ボタンを返却する）の 4 列
-        - `rows`: `端末の設定の取得.sources[]`。`key` は行の位置、`values` は `id`・`config`（文字列の配列）・`status`
-        - `features`: `count`・`columns`・`reorder` を追加し、行を押す操作を持たないため `rowpress` を `enabled: false` にする（`sort`・`pin`・`resize` は種類 `data` の既定。`filter` は付けない）
-        - `state`: localStorage の `dev-docs:v2:settings:source-table-state` の値（無ければ指定しない）
-      見出しの行: 画面全体と一緒にスクロールするため、スクロールした後も見出しの行をトップバーの下端に留める（mdmark の `--mdmark-sticky-top` にトップバーの高さを指定する）
-      カーソル: セルの中のリンクとボタンは `pointer` にする。押しても動作の無いセルにポインターを乗せても、カーソルと面の色を変えない
-      キーボード: 行にはフォーカスを移さず、セルの中のリンクとボタンを Tab で移る
     narrow:
       action: horizontal_scroll
     table:
@@ -123,6 +111,19 @@ elements:
         key: dev-docs:v2:settings:source-table-state
         save_on: 表の状態が変わったとき（`mdmark-table-state`）
         restore_on: 配信元の一覧を描くとき
+    action: |-
+      - 読み込み: 文書の画面と同じ mdmark の読み込みを待ってから要素を描く。CSS の応答が JS より遅れた場合も、列幅は、遅れが無い場合と同じになる。読み込めないときは、表の代わりに「表部品の読み込み失敗」を出す
+      - 見出しの行: 画面全体と一緒にスクロールするため、スクロールした後も見出しの行をトップバーの下端に留める（mdmark の `--mdmark-sticky-top` にトップバーの高さを指定する）
+      - カーソル: セルの中のリンクとボタンは `pointer` にする。押しても動作の無いセルにポインターを乗せても、カーソルと面の色を変えない
+      - キーボード: 行にはフォーカスを移さず、セルの中のリンクとボタンを Tab で移る
+      - mdmark とのつなぎ:
+        mdmark の表のカスタム要素 `<mdmark-table>`（外部ライブラリの設計書『mdmark』）に次を指定する。
+        - `columns`: `配信元`（`id`。`pinned: true`、`render` で配信元の ID を返却する）・`設定ファイル`（`config`。`render` で設定ファイルを返却する）・
+          `状態`（`status`。`render` で状態と状態の補足を返却する）・`操作`（`sortable: false`、`render` で編集ボタンと削除ボタンを返却する）の 4 列
+        - `rows`: `端末の設定の取得.sources[]`。`key` は行の位置、`values` は `id`・`config`（文字列の配列）・`status`
+        - `features`: `count`・`columns`・`reorder` を追加し、
+          行を押す操作を持たないため `rowpress` を `enabled: false` にする（`sort`・`pin`・`resize` は種類 `data` の既定。`filter` は付けない）
+        - `state`: localStorage の `dev-docs:v2:settings:source-table-state` の値（無ければ指定しない）
   - name: 配信元の ID
     kind: link
     position: 配信元の一覧 > 配信元
@@ -157,13 +158,12 @@ elements:
     label: '`配信中`（`serving`）/ `配信停止`（`not_served`）/ `無効`（`disabled`）/ `再読み込み待ち`（`pending_reload`）'
     visible_when: 常時
     source: 端末の設定の取得.sources[].status
-    notes:
-      色: 配信中は成功、配信停止は危険、無効・再読み込み待ちは弱めの色。アイコンと文言でも区別する
     icon: 状態ごとに `CircleCheck`（配信中）・`CircleAlert`（配信停止）・`CircleMinus`（無効）・`CircleDashed`（再読み込み待ち）
     io: output
     overflow:
       type: wrap
       max_length: 7
+    action: '- 色: 配信中は成功、配信停止は危険、無効・再読み込み待ちは弱めの色。アイコンと文言でも区別する'
   - name: 状態の補足
     kind: label
     position: 配信元の一覧 > 状態 > バッジの下
@@ -213,7 +213,10 @@ elements:
     visible_when: 常時
     hint: '`/ で検索、? でショートカットの一覧を開きます。この端末のブラウザに保存します。`'
     initial_value: ブラウザに保存した値（無ければオン）
-    action: 切り替えでブラウザの `localStorage` に保存し、全ての画面ですぐに適用する
+    action: |-
+      切り替えでブラウザの `localStorage` に保存し、全ての画面ですぐに適用する
+
+      - カーソル: 見出しと補足の文の上も押すと切り替わるため、つまみと同じ `pointer` にする
     toggle_state: checked
     retained_state:
       - what: 1 文字のショートカットを使用するか
@@ -221,8 +224,6 @@ elements:
         key: dev-docs:v1:shared:preferences
         save_on: 切り替えたとき
         restore_on: この端末のブラウザで全ての画面を開いたとき
-    notes:
-      カーソル: 見出しと補足の文の上も押すと切り替わるため、つまみと同じ `pointer` にする
   - name: ショートカットの一覧を開く
     kind: button
     position: 本文 > キーボードのセクション
@@ -245,10 +246,13 @@ elements:
     label: 警告のアイコンと `保存できませんでした（{件数} 件）`。続けて違反ごとに項目のエラーの文言（末尾の句点と直し方を除く）と `{path}`（等幅）を並べる
     visible_when: 入力チェックに引っかかったときか、追加・保存で端末の設定の保存が 400・422 を返却したとき
     source: 端末の設定の保存（400・422 の `errors[]` の `{path, reason}`）
-    action: 違反の行のクリックでその入力欄へフォーカスを移す。出たときはまとめへフォーカスを移す
-    notes:
-      読み上げ: '`role="alert"` で、出たときに読み上げる'
-      入力欄との対応: '`sources[{行}].id` は配信元の ID、`.config` は設定ファイル、`.enabled` は配信、`.scope.read` は読み取りの範囲、`.scope.write` は書き込みの範囲の入力欄。開いている行と違う行の違反は、まとめにだけ出す'
+    action: |-
+      違反の行のクリックでその入力欄へフォーカスを移す。出たときはまとめへフォーカスを移す
+
+      - 入力欄との対応: `sources[{行}].id` は配信元の ID、`.config` は設定ファイル、`.enabled` は配信、`.scope.read` は読み取りの範囲、
+        `.scope.write` は書き込みの範囲の入力欄。
+        開いている行と違う行の違反は、まとめにだけ出す
+    live: assertive
   - name: 配信元の ID の入力欄
     kind: input
     position: 配信元のダイアログ
@@ -270,8 +274,7 @@ elements:
       - what: 入力した値
         store: none
         reason: ダイアログを開くたびに追加は空、編集はその行の値から始める。入力したまま画面を離れるときは離脱の警告を出す
-    notes:
-      必須の読み上げ: '`*` は読み上げず、入力欄の `aria-required` で必須を伝える'
+    action: '- 必須の読み上げ: `*` は読み上げず、入力欄の `aria-required` で必須を伝える'
   - name: 設定ファイルの入力欄
     kind: textarea
     position: 配信元のダイアログ
@@ -286,13 +289,13 @@ elements:
     placeholder: '`~/repo/sample-docs/project-index.yaml`'
     initial_value: 追加は空、編集はその行の `config` を 1 行に 1 つ
     target: 端末の設定の保存.sources[].config（1 行のときは文字列、2 行以上は配列）
-    notes:
-      初期フォーカス: 編集のときだけ初めにフォーカスする
-      必須の読み上げ: '`*` は読み上げず、入力欄の `aria-required` で必須を伝える'
     retained_state:
       - what: 入力した値
         store: none
         reason: ダイアログを開くたびに追加は空、編集はその行の値から始める。入力したまま画面を離れるときは離脱の警告を出す
+    action: |-
+      - 初期フォーカス: 編集のときだけ初めにフォーカスする
+      - 必須の読み上げ: `*` は読み上げず、入力欄の `aria-required` で必須を伝える
   - name: 配信のスイッチ
     kind: toggle
     position: 配信元のダイアログ
@@ -309,8 +312,7 @@ elements:
       - what: 切り替えた値
         store: none
         reason: ダイアログを開くたびに追加はオン、編集はその行の値から始める
-    notes:
-      カーソル: '`配信する` の文字の上も押すと切り替わるため、つまみと同じ `pointer` にする'
+    action: '- カーソル: `配信する` の文字の上も押すと切り替わるため、つまみと同じ `pointer` にする'
   - name: 読み取りの範囲の入力欄
     kind: textarea
     position: 配信元のダイアログ
@@ -329,8 +331,7 @@ elements:
       - what: 入力した値
         store: none
         reason: ダイアログを開くたびに追加は空、編集はその行の値から始める。入力したまま画面を離れるときは離脱の警告を出す
-    notes:
-      必須の読み上げ: '`*` は読み上げず、入力欄の `aria-required` で必須を伝える'
+    action: '- 必須の読み上げ: `*` は読み上げず、入力欄の `aria-required` で必須を伝える'
   - name: 書き込みの範囲の入力欄
     kind: textarea
     position: 配信元のダイアログ
@@ -365,7 +366,11 @@ elements:
     label: 追加は `追加`、編集は `保存`（プライマリ）
     visible_when: 配信元のダイアログを開いたとき
     enabled_when: 保存の応答を待っていないとき。編集していた配信元が他のプロセスに削除されていないとき
-    action: クリックで入力チェックを通し、通ったら今の一覧に入力を反映した `sources[]` を丸ごと、端末の設定の取得か前の保存で受けた `version` を `expectedVersion` に添えて送信する。編集は、開いたときの配信元を ID（ID を持たない行は設定ファイル）で今の一覧から探して置き換える。200 ならダイアログを閉じて一覧を再取得、通知を出す。400・422 ならダイアログを開いたまま保存の失敗のまとめと項目のエラーを出す。409 ならダイアログを開いたまま入力を残し、他の変更の表示を出して一覧を再取得する。それ以外の失敗と応答が無い場合は、ダイアログを開いたまま入力を残し、保存の失敗の表示を出す
+    action: |-
+      クリックで入力チェックを通し、通ったら今の一覧に入力を反映した `sources[]` を丸ごと、端末の設定の取得か前の保存で受けた `version` を `expectedVersion` に添えて送信する。
+      編集は、開いたときの配信元を ID（ID を持たない行は設定ファイル）で今の一覧から探して置き換える。200 ならダイアログを閉じて一覧を再取得、通知を出す。
+      400・422 ならダイアログを開いたまま保存の失敗のまとめと項目のエラーを出す。409 ならダイアログを開いたまま入力を残し、他の変更の表示を出して一覧を再取得する。
+      それ以外の失敗と応答が無い場合は、ダイアログを開いたまま入力を残し、保存の失敗の表示を出す
     action_ref: IF-155-19#
     label_display: text_only
     confirm: none
@@ -401,7 +406,10 @@ elements:
     label: '`削除`（危険の色）'
     visible_when: 削除の確認のダイアログを開いたとき
     enabled_when: 保存の応答を待っていないとき。削除する配信元が他のプロセスに削除されていないとき
-    action: クリックで、開いたときの配信元を ID（ID を持たない行は設定ファイル）で今の一覧から探して除いた `sources[]` を丸ごと、`version` を `expectedVersion` に添えて送信し、200 ならダイアログを閉じて一覧を再取得、通知を出す。409 なら削除の他の変更の表示を出して一覧を再取得する。それ以外の失敗と応答が無い場合は、ダイアログを開いたまま保存の失敗の表示を出す
+    action: |-
+      クリックで、開いたときの配信元を ID（ID を持たない行は設定ファイル）で今の一覧から探して除いた `sources[]` を丸ごと、`version` を `expectedVersion` に添えて送信し、
+      200 ならダイアログを閉じて一覧を再取得、通知を出す。
+      409 なら削除の他の変更の表示を出して一覧を再取得する。それ以外の失敗と応答が無い場合は、ダイアログを開いたまま保存の失敗の表示を出す
     action_ref: IF-155-19#
     label_display: text_only
     confirm: none
@@ -414,22 +422,22 @@ elements:
     label: '保存されなかった場合は `端末の設定を保存できませんでした。`。502・503 のときは続けて応答の `detail`（503 は、接続できない場合は `project-index（{接続先}）に接続できませんでした。{理由}`、配信元を読み込み中の場合は `project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。`）。削除の 400・422 のときは続けて、違反ごとの `{path}: {reason}` を `、` でつなぐ（`errors[]` が無ければ `detail`）。保存されたかが分からない場合（応答の `outcomeUnknown` が `true` の場合と、応答が無い場合）は、`端末の設定が保存されたかを確認できませんでした。`・理由（502・503 は `detail`、応答が無い場合は文書の画面の補足「画面の API の時間切れ」の理由。`projectIndex.kind` が `loading` の場合は、`detail` の代わりに `project-index が配信元を読み込み中です。しばらく待ってから、`）・`再読み込みして確認してください。`'
     visible_when: 追加・保存が 400・409・422 以外で失敗したとき、削除が 409 以外で失敗したときと、応答が無かった場合。次に送信するか、ダイアログを閉じるまで残す
     source: 端末の設定の保存（502・503 の `detail`・`outcomeUnknown`・`projectIndex.kind`、削除の 400・422 の `errors[]`・`detail`）
-    notes:
-      読み上げ: '`role="alert"` で、出たときに読み上げる'
-      読み込み中の再取得の失敗: 保存に成功した後の再取得が読み込み中の場合は、保存済みの可能性があるため、`detail` の「もう一度お試しください」を表示せず、再読み込みによる確認のみを案内する
-      通知: 画面の右下の通知は出さない。残った通知が、ダイアログのボタンを隠すため
     overflow:
       type: wrap
       unbounded: true
+    live: assertive
+    action: |-
+      - 読み込み中の再取得の失敗: 保存に成功した後の再取得が読み込み中の場合は、保存済みの可能性があるため、`detail` の「もう一度お試しください」を表示せず、再読み込みによる確認のみを案内する
+      - 通知: 画面の右下の通知は出さない。残った通知が、ダイアログのボタンを隠すため
   - name: 保存の通知
     kind: toast
     position: 画面の右下
     description: 保存の結果
     label: '`端末の設定を保存し、配信元を再読み込みしました。`'
     visible_when: 追加・保存・削除が 200 を返却したとき
-    notes:
-      読み上げ: '`role="status"` で読み上げる'
-      動作: 文書の画面の『通知』の補足「共通の動作」に従う
+    action: |-
+      - 読み上げ: `role="status"` で読み上げる
+      - 動作: 文書の画面の『通知』の「共通の動作」に従う
   - name: ショートカットの一覧
     kind: dialog
     component: CMP-155-1#
@@ -472,8 +480,7 @@ elements:
       - what: 切り替えた値
         store: none
         reason: ダイアログを開くたびに追加は既定、編集はその行の値から始める
-    notes:
-      カーソル: '`範囲の外から参照できるようにする` の文字の上も押すと切り替わるため、つまみと同じ `pointer` にする'
+    action: '- カーソル: `範囲の外から参照できるようにする` の文字の上も押すと切り替わるため、つまみと同じ `pointer` にする'
   - name: 他の変更の表示
     kind: alert
     position: 配信元のダイアログ > タイトルの下
@@ -481,8 +488,7 @@ elements:
     label: タイトル `他の変更があったため保存できませんでした` と `この画面を開いた後に、他のプロセスが端末の設定を変更しました。一覧を最新の内容にしました。入力した内容を確認し、もう一度保存してください。`
     visible_when: 端末の設定の保存が 409 を返却したとき（配信元が削除されたときの表示を出すときは出さない）
     source: 端末の設定の保存（409）
-    notes:
-      読み上げ: '`role="alert"` で、出たときに読み上げる'
+    live: assertive
   - name: 配信元が削除されたときの表示
     kind: alert
     position: 配信元のダイアログ > タイトルの下
@@ -490,8 +496,7 @@ elements:
     label: タイトル `配信元が削除されたため保存できませんでした` と `この画面を開いた後に、他のプロセスがこの配信元を端末の設定から削除しました。一覧を確認してください。`
     visible_when: 編集していた配信元が、再取得した一覧に ID（ID を持たない行は設定ファイル）で見つからないとき
     source: 端末の設定の取得.sources[]
-    notes:
-      読み上げ: '`role="alert"` で、出たときに読み上げる'
+    live: assertive
   - name: 削除の他の変更の表示
     kind: alert
     position: 削除の確認のダイアログ > 削除の説明の下
@@ -499,8 +504,7 @@ elements:
     label: タイトル `他の変更があったため削除できませんでした` と `この画面を開いた後に、他のプロセスが端末の設定を変更しました。一覧を最新の内容にしました。内容を確認し、もう一度削除してください。`
     visible_when: 削除の保存が 409 を返却したとき（削除する配信元が削除されたときの表示を出すときは出さない）
     source: 端末の設定の保存（409）
-    notes:
-      読み上げ: '`role="alert"` で、出たときに読み上げる'
+    live: assertive
   - name: 削除する配信元が削除されたときの表示
     kind: alert
     position: 削除の確認のダイアログ > 削除の説明の下
@@ -508,8 +512,7 @@ elements:
     label: タイトル `配信元が削除されたため削除できませんでした` と `この画面を開いた後に、他のプロセスがこの配信元を端末の設定から削除しました。一覧を確認してください。`
     visible_when: 削除する配信元が、再取得した一覧に ID（ID を持たない行は設定ファイル）で見つからないとき
     source: 端末の設定の取得.sources[]
-    notes:
-      読み上げ: '`role="alert"` で、出たときに読み上げる'
+    live: assertive
   - name: 読み書きの方法のセレクト
     kind: select
     position: 配信元のダイアログ > 範囲の外からの参照の下（書き込みの範囲の上）
@@ -519,7 +522,9 @@ elements:
     type: 列挙
     visible_when: 配信元のダイアログを開いたとき
     required: false
-    options: '`storage` を持たない行（追加・保存済みの値が無い行）は `自動`・`Git`・`ディスク`。`storage` を持つ行は `Git`・`ディスク`（project-index が送信しなかった `storage` を今の値で埋めるため、自動に戻せない）'
+    options: |-
+      `storage` を持たない行（追加・保存済みの値が無い行）は `自動`・`Git`・`ディスク`。
+      `storage` を持つ行は `Git`・`ディスク`（project-index が送信しなかった `storage` を今の値で埋めるため、自動に戻せない）
     hint: '`storage` を持たない行は `自動は、フォルダが Git の作業ツリーの中なら Git、外ならディスクで読み書きします。コミットしないフォルダはディスクを選択します。`、`storage` を持つ行は `Git はコミットから読み、ディスクはフォルダのファイルをそのまま読みます。保存済みの読み書きの方法は自動に戻せません。`'
     initial_value: 追加は `自動`、編集はその行の `storage.type`（無ければ `自動`）
     source: 端末の設定の取得.sources[].storage.type
@@ -539,10 +544,10 @@ elements:
       escape: confirm
     initial_focus: 追加は配信元の ID の入力欄、編集は設定ファイルの入力欄
     return_focus: 開いたボタン（配信元を追加か、その行の編集ボタン）
-    notes:
-      閉じるボタン: 右上の閉じるボタンと `キャンセル` は、外側のクリック・Esc と同じ扱いにする
-      入力済み: 追加は初期値から、編集は開いた時の値から、いずれかの入力欄の値が変わっている状態。変えた値を元に戻すと未入力の扱いに戻る
-      保存の応答を待つ間: 外側のクリック・Esc で閉じず、右上の閉じるボタンと `キャンセル` は押せなくする
+    action: |-
+      - 閉じるボタン: 右上の閉じるボタンと `キャンセル` は、外側のクリック・Esc と同じ扱いにする
+      - 入力済み: 追加は初期値から、編集は開いた時の値から、いずれかの入力欄の値が変わっている状態。変えた値を元に戻すと未入力の扱いに戻る
+      - 保存の応答を待つ間: 外側のクリック・Esc で閉じず、右上の閉じるボタンと `キャンセル` は押せなくする
   - name: 削除の確認のダイアログ
     kind: dialog
     position: 画面の中央
@@ -554,8 +559,7 @@ elements:
       escape: close
     initial_focus: 削除のキャンセル
     return_focus: その行の削除ボタン
-    notes:
-      保存の応答を待つ間: 外側のクリック・Esc で閉じない
+    action: '- 保存の応答を待つ間: 外側のクリック・Esc で閉じない'
   - name: ショートカットの一覧を開くキー
     kind: shortcut
     description: ショートカットの一覧を開く
@@ -583,15 +587,16 @@ elements:
     description: mdmark を読み込めず、配信元の一覧を描けないことと、次にすること
     label: 見出し `表を表示できませんでした`。続けて説明 `ネットワークの接続を確認してから、再読み込みしてください。` と `原因`（読み込めなかったファイルの URL を含む理由）、ボタン `再読み込み`
     visible_when: '`sources` が 1 件以上で、mdmark の CSS か JS を読み込めなかった場合'
-    action: '`再読み込み` のクリックで画面を再読み込みする'
-    notes:
-      読み上げ: '`role="alert"` で、出たときに読み上げる'
-      長い原因: スマホ幅でも横にはみ出さない
-      印刷: '`再読み込み` のボタンを除いて出力する'
-      待つ上限: 待つ上限を超えた場合の原因は、文書の画面の「本文表示の失敗」と同じ文
+    action: |-
+      `再読み込み` のクリックで画面を再読み込みする
+
+      - 長い原因: スマホ幅でも横にはみ出さない
+      - 印刷: `再読み込み` のボタンを除いて出力する
+      - 待つ上限: 待つ上限を超えた場合の原因は、文書の画面の「本文表示の失敗」と同じ文
     overflow:
       type: wrap
       unbounded: true
+    live: assertive
   - name: 破棄の確認のダイアログ
     kind: dialog
     position: 画面の中央（配信元のダイアログの上に重ねる）
@@ -611,14 +616,15 @@ elements:
     description: 端末の設定の取得が 502・503 以外で失敗したことと理由
     label: 見出し `配信元の一覧を取得できませんでした`。続けて理由（Problem Details の `detail`、無ければ状態コード。応答が無い場合は、文書の画面の補足「画面の API の時間切れ」の理由）と、ボタン `再読み込み`
     visible_when: 端末の設定の取得が 502・503 以外の失敗を返却した場合と、応答が無かった場合
-    action: '`再読み込み` のクリックで端末の設定の取得を再度呼び出す'
+    action: |-
+      `再読み込み` のクリックで端末の設定の取得を再度呼び出す
+
+      - 長い理由: スマホ幅でも横にはみ出さずに折り返す
     action_ref: IF-155-20#
-    notes:
-      読み上げ: '`role="alert"` で、出たときに読み上げる'
-      長い理由: スマホ幅でも横にはみ出さずに折り返す
     overflow:
       type: wrap
       unbounded: true
+    live: assertive
 screen: frontend/src/features/settings/settings/settings-screen.tsx
 mock: frontend/src/features/settings/settings/settings-screen.stories.tsx
 lead: '端末の設定の配信元を状態とともに並べ、追加・編集・削除する設定画面の要素と振る舞いを定め、設定画面を修正するときに参照する。'

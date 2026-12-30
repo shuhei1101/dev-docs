@@ -4,29 +4,46 @@ lead: 画面（`frontend/src`）のエントリーポイント・プロバイダ
 diagrams:
   - name: 全体
     diagram: |-
+      <!-- map -->
+
       ```mermaid
-      classDiagram
-        direction LR
-        class 入口
-        class プロバイダ
-        class ルーター
-        class 全画面の枠
-        class 文書のルート
-        class 設定のルート
-        class 文書の画面
-        class 設定画面
-        class 見つからない画面
-        入口 --> プロバイダ
-        入口 --> ルーター
-        ルーター --> 全画面の枠
-        全画面の枠 --> 文書のルート
-        全画面の枠 --> 設定のルート
-        全画面の枠 --> 見つからない画面 : notFoundComponent
-        文書のルート --> 文書の画面
-        設定のルート --> 設定画面
+      flowchart LR
+        n1["エントリーポイント"]
+        n2["プロバイダ"]
+        n3["ルーター"]
+        n4["問い合わせのクライアント"]
+        n5["最初の読み込み中の表示"]
+        n6["例外の表示"]
+        n7["全画面の枠"]
+        n8["文書のルート"]
+        n9["メタデータのルート"]
+        n10["設定のルート"]
+        n11["最初の画面のルート"]
+        n12["文書の画面"]
+        n13["メタデータの画面"]
+        n14["設定画面"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n2 -.-> n6
+        n3 -.-> n6
+        n5 -.-> n12
+        n7 -.-> n3
+        n7 -.-> n6
+        n7 -.-> n12
+        n8 -.-> n12
+        n9 -.-> n13
+        n10 -.-> n14
+        n11 -.-> n3
       ```
+
+      <!-- /map -->
 notes:
-  orval の入力: orval の入力はサーバーの `/_api/openapi.json`（operationId は `view-{name}`・`settings-{name}`）
+  orval の入力: orval の入力は、サーバーの `/_api/openapi.json`（operationId は `view-{name}`・`settings-{name}`）
+  ルートのファイル名: |-
+    ファイル名の `[_]` は、先頭の `_` を、パスの無いレイアウトではなく文字として扱わせるエスケープ。
+    `$source/[_]metadata.tsx` は静的なセグメントのため、文書の画面の `$source/$` より先に一致する
 tags:
   - name: topic:ルート
     main: true

@@ -47,13 +47,22 @@ layers:
       ```bash
       uv run pytest tests/integration/
       ```
-    description: pytest で実行する。一時フォルダに配信元と端末の設定を作り、dev-docs のアプリを HTTP のテストのクライアントで呼ぶ。文書の取得・画面の検索・リビジョンの一覧・端末の設定の取得と保存は、commit を固定した project-index のクローンを、一時フォルダの端末の設定で子プロセスとして起動して相手にする。起動のテストだけは `dev-docs serve` を子プロセスで起動する。
+    description: |-
+      pytest で実行する。一時フォルダに配信元と端末の設定を作り、dev-docs のアプリを HTTP のテストのクライアントで呼ぶ。
+      文書の取得・画面の検索・リビジョンの一覧・端末の設定の取得と保存は、commit を固定した project-index のクローンを、一時フォルダの端末の設定で子プロセスとして起動して相手にする。
+      起動のテストだけは `dev-docs serve` を子プロセスで起動する。
     prerequisites:
       - '`git` と、`PATH` の `python3`（配信元のスクリプトに使用する）が使用できること'
       - Linux の `/proc/net/tcp` を参照できること（待ち受けのアドレスの確認）
       - '`127.0.0.1` の空きポートが使用できること（起動のテストが子プロセスで待ち受ける）'
-      - 文書の取得の結合テスト（`tests/integration/server/test_get_document.py`）は、`npx -y github:shuhei1101/mdmark#{タグ}` で取る mdmark の CLI で図を点検する（タグは `mdmark-version.ini` の 1 行目）。Node 24 以上と、GitHub へのネットワークが要る。mdmark のタグを上げて描画が変わっていないかは、タグを上げる作業 PR のこのテストと画面の結合テストで確認する
-      - '`tests/integration/server/conftest.py` の `PROJECT_INDEX_COMMIT` の project-index を、初回に `${XDG_CACHE_HOME:-~/.cache}/dev-docs/project-index-{短縮 SHA}` へ GitHub から clone して `uv sync --frozen` する（ネットワークと `uv` が要る。端末で動いている project-index は使用しない）'
+      - |-
+        文書の取得の結合テスト（`tests/integration/server/test_get_document.py`）は、
+        `npx -y github:shuhei1101/mdmark#{タグ}` で取る mdmark の CLI で図を点検する（タグは `mdmark-version.ini` の 1 行目）。
+        Node 24 以上と、GitHub へのネットワークが要る。mdmark のタグを上げて描画が変わっていないかは、タグを上げる作業 PR のこのテストと画面の結合テストで確認する
+      - |-
+        `conftest.py` の `PROJECT_INDEX_COMMIT` の project-index を、初回に `${XDG_CACHE_HOME:-~/.cache}/dev-docs/` へ clone し、
+        `uv sync --frozen` する。
+        ネットワークと `uv` が要る。端末で動いている project-index は使用しない
     run_one:
       label: ファイル
       command: |-
@@ -90,7 +99,10 @@ layers:
     prerequisites:
       - Node 24 と npm
       - '`npm ci` で直下の依存を入れてあり、`npx playwright install chromium` で Chromium を入れてあること'
-      - ネットワークが使用できること（本文を描く mdmark を jsDelivr から読み込む。結合テストは、テストの開始前に mdmark の `dist/index.js`・`dist/index.css` を取得して `tests/integration/frontend/.jsdelivr-cache/` に保存し、jsDelivr への要求にそのファイルで応答する。後から読み込む URL は、キャッシュに無ければ取得して保存する。キャッシュは実行の開始ごとに空にする）
+      - |-
+        ネットワークが使用できること（本文を描く mdmark を jsDelivr から読み込む。結合テストは、
+        テストの開始前に mdmark の `dist/index.js`・`dist/index.css` を取得して `tests/integration/frontend/.jsdelivr-cache/` に保存し、
+        jsDelivr への要求にそのファイルで応答する。後から読み込む URL は、キャッシュに無ければ取得して保存する。キャッシュは実行の開始ごとに空にする）
       - '`127.0.0.1` のポート 5199（画面）と 6199（Storybook）が空いていること'
     run_all: |-
       ```bash
@@ -154,7 +166,10 @@ layers:
       ```bash
       uv run pytest tests/e2e/ -v
       ```
-    description: pytest で実行する。GitHub Actions の workflow のインターフェース定義のフローごとに、検証用のブランチを本物のリポジトリへ push し、`gh workflow run` で workflow を起動して、実行の結論と step ごとの結論・成果物を確認する。
+    description: |-
+      pytest で実行する。
+      GitHub Actions の workflow のインターフェース定義のフローごとに、検証用のブランチを本物のリポジトリへ push し、`gh workflow run` で workflow を起動して、
+      実行の結論と step ごとの結論・成果物を確認する。
     prerequisites:
       - '`gh` が `shuhei1101/dev-docs` へ push と workflow の起動ができる権限で認証してある'
       - 起動する workflow が `develop` にある（`workflow_dispatch` は既定のブランチにある workflow だけを起動できる）
@@ -169,7 +184,16 @@ layers:
     external_cost: GitHub Actions のランナーを使用する。public のリポジトリの標準ランナーのため料金は発生しない
   - id: TL-7
     name: lint
-    description: ruff で linter と formatter の check を、basedpyright で型検査を、import-linter で `src/dev_docs` の依存の向きを、`datamodel-codegen --check` で project-index の応答のモデルと OpenAPI の複製の食い違いを、`claude plugin validate` でマーケットプレイスとプラグインの定義の構造を検査する。basedpyright はベースライン（`.basedpyright/baseline.json`）のコピーへ今の違反を書き出し、コピーがコミットしたベースラインと違えば失敗する。画面（`frontend/`）は ESLint（typescript-eslint の `strictTypeChecked` と値の閉じた分岐の網羅・Mantine の style props と `style` の値の制限・import の向き・react-hooks・jsx-a11y・複雑さ。既存の違反は `eslint-suppressions.json` の一括の抑止に記録し、記録に無い違反と使用されない抑止で失敗する）と Stylelint（CSS の色・px・フォントの直書きと、テーマに無い CSS 変数の参照の禁止）と tsc の型検査を実行する。`.github/workflows/` の workflow のファイルに actionlint を適用し、`uses:` の action のバージョンが GitHub に実在するかを `gh api` で確認する。型検査はプロジェクト全体に回す。
+    description: |-
+      ruff で linter と formatter の check を、basedpyright で型検査を、import-linter で `src/dev_docs` の依存の向きを、
+      `datamodel-codegen --check` で project-index の応答のモデルと OpenAPI の複製の食い違いを、
+      `claude plugin validate` でマーケットプレイスとプラグインの定義の構造を検査する。
+      basedpyright はベースライン（`.basedpyright/baseline.json`）のコピーへ今の違反を書き出し、コピーがコミットしたベースラインと違えば失敗する。
+      画面（`frontend/`）は ESLint（typescript-eslint の `strictTypeChecked` と値の閉じた分岐の網羅・Mantine の style props と `style` の値の制限・
+      import の向き・react-hooks・jsx-a11y・複雑さ。既存の違反は `eslint-suppressions.json` の一括の抑止に記録し、
+      記録に無い違反と使用されない抑止で失敗する）と Stylelint（CSS の色・px・フォントの直書きと、テーマに無い CSS 変数の参照の禁止）と tsc の型検査を実行する。
+      `.github/workflows/` の workflow のファイルに actionlint を適用し、`uses:` の action のバージョンが GitHub に実在するかを `gh api` で確認する。
+      型検査はプロジェクト全体に回す。
     prerequisites:
       - 検査の設定は `pyproject.toml` が持つ
       - '`claude` コマンドが使用できること'

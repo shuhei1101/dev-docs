@@ -28,7 +28,8 @@ if TYPE_CHECKING:
 
 # 文書の取得全体を待つ上限の既定値（秒）
 DOCUMENT_FETCH_TIMEOUT_SEC = 60.0
-# 画面が mdmark の読み込みを待つ上限の既定値（秒）。画面の screen-timeouts.ts の既定値と同じ値にする
+# 画面が mdmark の読み込みを待つ上限の既定値（秒）。画面の screen-timeouts.ts の既定値と同じ値にする。
+# Slow 3G で v0.17.1 を読み込む時間（8.8 秒）に余裕 50% を加えて切り上げた値。転送量が変わったら同じ式で決め直す
 MDMARK_LOAD_TIMEOUT_SEC = 15.0
 # 最も長い内側の待ちに加えて、停止の待ちと画面の API の待ちの既定値にする秒数
 OUTER_MARGIN_SEC = 60.0

@@ -12,7 +12,15 @@ upstream: datamodel-code-generator/datamodel-code-generator
 verification:
   state: 済
   date: '2026-12-11'
-  detail: '0.109.0 と ruff 0.17.2 を Python 3.14 で動かし、`$ref` の enum（`default: git`）・真偽（`default: true`）・配列（`default: ["updated"]`）・`anyOf` の null（`default: null`）を持つ OpenAPI 3.1 から、`mode: Mode = Mode.git`・`outside_read: bool = True`・`ignore_keys: list[str] = ["updated"]`・`note: str | None = None` のモデルを生成した。生成物は mypy の strict を通り、生成した直後の `--check` は終了コード 0 を返却した。`default` を持たない任意の `$ref` のオブジェクトは `strict-nullable` でも `X | None = None` になった。project-index の commit 06415a1 の OpenAPI では、既定の生成が `RootModel[Any]` を出して basedpyright の `reportExplicitAny` の違反になり、再帰する `YamlValue` の `RootModel` で文書の一覧（24 MB）の検証が約 150 ms から約 800 ms に増えた。`untyped-value-type`・`type-overrides`・`use-type-alias` を加えると `Any` が消え、検証は約 150 ms に戻った（2026-12-11）。'
+  detail: |-
+    0.109.0 と ruff 0.17.2 を Python 3.14 で動かし、`$ref` の enum（`default: git`）・真偽（`default: true`）・配列（`default: ["updated"]`）・
+    `anyOf` の null（`default: null`）を持つ OpenAPI 3.1 から、`mode: Mode = Mode.git`・`outside_read: bool = True`・
+    `ignore_keys: list[str] = ["updated"]`・`note: str | None = None` のモデルを生成した。
+    生成物は mypy の strict を通り、生成した直後の `--check` は終了コード 0 を返却した。
+    `default` を持たない任意の `$ref` のオブジェクトは `strict-nullable` でも `X | None = None` になった。
+    project-index の commit 06415a1 の OpenAPI では、既定の生成が `RootModel[Any]` を出して basedpyright の `reportExplicitAny` の違反になり、
+    再帰する `YamlValue` の `RootModel` で文書の一覧（24 MB）の検証が約 150 ms から約 800 ms に増えた。
+    `untyped-value-type`・`type-overrides`・`use-type-alias` を加えると `Any` が消え、検証は約 150 ms に戻った（2026-12-11）。
 version:
   current: 0.109.0
   latest: 0.109.0
@@ -24,8 +32,13 @@ official_url: https://datamodel-code-generator.koxudaxi.dev/
 docs_url: https://datamodel-code-generator.koxudaxi.dev/
 selection:
   candidates: pyoas・OpenAPI Generator（`python`）・fastapi-code-generator。
-  decision: '`default` の反映・`--check` による食い違いの検出・mypy の strict と ruff の通過を、追加の後処理なしで全て満たすのはこの候補だけだった。OpenAPI Generator は enum・配列・オブジェクトの `default` を反映せず Java が要り、pyoas は保守が止まっていて食い違いの検出を自前で組む必要があり、fastapi-code-generator はアーカイブ済みで依存の click が既存と衝突した。'
-  consequences: 生成物は本体と ruff のバージョンで変わるため、両方を `uv.lock` で固定する。`default` を持たない任意のオブジェクトは `| None` になるので、既定値を持たせたいオブジェクトは OpenAPI の側に `default` を記載する。
+  decision: |-
+    `default` の反映・`--check` による食い違いの検出・mypy の strict と ruff の通過を、追加の後処理なしで全て満たすのはこの候補だけだった。
+    OpenAPI Generator は enum・配列・オブジェクトの `default` を反映せず Java が要り、pyoas は保守が止まっていて食い違いの検出を自前で組む必要があり、
+    fastapi-code-generator はアーカイブ済みで依存の click が既存と衝突した。
+  consequences: |-
+    生成物は本体と ruff のバージョンで変わるため、両方を `uv.lock` で固定する。
+    `default` を持たない任意のオブジェクトは `| None` になるので、既定値を持たせたいオブジェクトは OpenAPI の側に `default` を記載する。
 install: |-
   ```sh
   uv add --dev datamodel-code-generator==0.109.0
@@ -75,13 +88,15 @@ catalogs:
         purpose: '`pydantic.JsonValue`（型を持たない値を `Any` でなく JSON の値の型で出す）'
       - name: type-overrides
         kind: 設定
-        purpose: '`{"YamlValue": "pydantic.JsonValue"}`（再帰する YAML の値の型を JSON の値の型にし、文書の一覧の検証を再帰のモデルで遅くしない）'
+        purpose: '`{"YamlValue": "pydantic.JsonValue"}`'
+        description: 再帰する YAML の値の型を JSON の値の型にし、文書の一覧の検証を再帰のモデルで遅くしない
       - name: use-type-alias
         kind: 設定
         purpose: '`true`（値だけのスキーマを `RootModel` でなく `type` の型エイリアスで出し、値を `dict`・`list` のまま受け取る）'
       - name: allow-population-by-field-name
         kind: 設定
-        purpose: '`true`（`populate_by_name` を付け、要求のモデルを alias でなく snake_case のフィールド名で組み立て、型検査で引数を確認できるようにする）'
+        purpose: '`true`。`populate_by_name` を付ける'
+        description: 要求のモデルを snake_case のフィールド名で組み立て、型検査で引数を確認できるようにする
 tags:
   - name: tool:datamodel-code-generator
     main: true

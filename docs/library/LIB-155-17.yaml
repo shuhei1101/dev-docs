@@ -33,9 +33,15 @@ docs_url: https://yaml.dev/doc/ruamel.yaml/
 verification:
   state: 済
   date: '2026-10-27'
-  detail: Python 3.14 で `YAML()`（rt）に `preserve_quotes = True` と `indent(mapping=2, sequence=4, offset=2)` を設定し、コメント・クォートつきの `sources[]` の値を 1 つ書き換えて、他の行のコメントとクォートが残ることと、書き換えずに書き戻すと入力と一致することを確認した。2026-12-29 に、safe モードの読み込みの失敗を実測した。キーの重複の理由の文は、重複した両方の値を含む。使用できない制御文字は、位置（`problem_mark`）を持たない `ReaderError` になる。無い日付（`2026-13-45`）と 4,300 桁を超える整数は、`YAMLError` でない `ValueError` になる。入れ子が 3,000 階層の値は `RecursionError` になる
+  detail: |-
+    Python 3.14 で `YAML()`（rt）に `preserve_quotes = True` と `indent(mapping=2, sequence=4, offset=2)` を設定し、
+    コメント・クォートつきの `sources[]` の値を 1 つ書き換えて、他の行のコメントとクォートが残ることと、書き換えずに書き戻すと入力と一致することを確認した。
+    2026-12-29 に、safe モードの読み込みの失敗を実測した。キーの重複の理由の文は、重複した両方の値を含む。使用できない制御文字は、位置（`problem_mark`）を持たない `ReaderError` になる。
+    無い日付（`2026-13-45`）と 4,300 桁を超える整数は、`YAMLError` でない `ValueError` になる。入れ子が 3,000 階層の値は `RecursionError` になる
 selection:
-  candidates: ruamel.yaml 0.19.1・StrictYAML 1.7.3 を比べた（[案のレビュー](https://github.com/shuhei1101/dev-docs/pull/12#discussion_r4389749135)）。
+  candidates: |-
+    ruamel.yaml 0.19.1・StrictYAML 1.7.3 を比べた。
+    [案のレビュー](https://github.com/shuhei1101/dev-docs/pull/12#discussion_r4389749135)
   decision: 書き戻してもコメントを保てるのは ruamel.yaml だけのため。
   consequences: rt モードだけを使用する。インデントを既存の書式に合わせ、書き換えずに書き戻して差分が出ないことをテストで確認する。
 install: |-

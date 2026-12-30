@@ -5,35 +5,25 @@ lead: |-
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の取得 ..> エイリアスの集め
-        エイリアスの集め ..> エイリアスのキーの検証
-        項目の値 ..> 項目の取得
-        埋め込みの展開 ..> 項目の取得
-        class 文書の取得 {
-          <<function>>
-        }
-        class エイリアスの集め {
-          <<function>>
-        }
-        class エイリアスのキーの検証 {
-          <<function>>
-        }
-        class 項目の値 {
-          <<function>>
-        }
-        class 埋め込みの展開 {
-          <<function>>
-        }
-        class 項目の取得 {
-          <<function>>
-        }
-        click 文書の取得 href "id:MOD-155-159#functions[get_document]"
-        click エイリアスの集め href "id:MOD-155-106#functions[collect_aliases]"
-        click 項目の値 href "id:MOD-155-134#functions[field_values]"
-        click 埋め込みの展開 href "id:MOD-155-94#functions[expand_embeds]"
-        click 項目の取得 href "id:MOD-155-107#functions[get_field]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["画面の API"]
+        n2["絞り込み"]
+        n3["変換"]
+        n4["エイリアスの収集"]
+        n5["項目の値の取得"]
+        n6["project-index の呼び出し"]
+        n1 -.-> n4
+        n1 -.-> n5
+        n2 -.-> n5
+        n3 -.-> n5
+        n4 -.-> n6
+        n5 -.-> n6
+      ```
+
+      <!-- /map -->
 notes:
   補足: 文書を集めて参照する・キャッシュする処理は project-index が持つ。
 tags:

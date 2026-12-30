@@ -1,6 +1,6 @@
 id: IF-155-28
 title: メタデータの取得
-lead: 配信元のメタデータ（用語集・エイリアス・タグ・rule-inject の索引・配信元の設定・管理用の YAML）を種類ごとの表の行と、行ごとに直コミットできるかを返却するメタデータの取得の入出力を定め、メタデータの取得を修正するときに参照する。
+lead: 配信元のメタデータを種類ごとの表の行と、行ごとに直コミットできるかにして返却するメタデータの取得の入出力を定め、メタデータの取得を修正するときに参照する。
 entry:
   kind: endpoint
   value: GET `/_api/sources/{source}/metadata`
@@ -35,7 +35,7 @@ response:
   - name: branch
     type: str | None
     description: 表示する既定のブランチ（project-index のリビジョンの一覧の `defaultRef`）。Git 管理外の配信元は `null`
-    notes: 送信の確認に出す表示用の値。コミットしたブランチは直コミットの応答の `commit.branch` で返る
+    constraints: 送信の確認に出す表示用の値。コミットしたブランチは直コミットの応答の `commit.branch` で返る
   - name: kinds[].id
     type: Literal['terms', 'aliases', 'tags', 'rules', 'config', 'files']
     description: メタデータの種類。並びは用語集・エイリアス・タグ・rule-inject の索引・配信元の設定・管理用の YAML の順で固定
@@ -44,7 +44,8 @@ response:
     description: タブに出す名前（用語集・エイリアス・タグ・rule-inject の索引・配信元の設定・管理用の YAML）
   - name: kinds[].served
     type: bool
-    description: 配信元がその種類を配信しているか。`false` は `rules` で、配信元の設定に `documents[].id` が `rule_index` の行が無いときだけ
+    description: 配信元がその種類を配信しているか
+    constraints: '`false` は `rules` で、配信元の設定に `documents[].id` が `rule_index` の行が無い場合のみ'
   - name: kinds[].hint
     type: str | None
     description: '`served: false` のときに `project-index.yaml` に加える行の YAML。それ以外は `null`'
@@ -80,17 +81,22 @@ response:
     description: 行の文書のバージョン。直コミットの `expectedVersion` に渡す。`config` は `null`
   - name: kinds[].rows[].editable
     type: bool
-    description: 行の文書の種類が、project-index の端末の設定の `sources[].direct_commit.write_api_kinds` にあるか。`config` は常に `false`
+    description: 行の文書の種類を、project-index の書き込みの API で直コミットできるか
+    constraints: 端末の設定の `sources[].direct_commit.write_api_kinds` にある種類が `true`。`config` は常に `false`
   - name: kinds[].rows[].values
     type: dict[str, str | list[str]]
-    description: 列のキーごとの値。`columns[].type` が `list` の列は文字列の配列、`text` の列は文字列（修正できないオブジェクトの値は YAML の文字列）
+    description: 列のキーごとの値
+    constraints: '`columns[].type` が `list` の列は文字列の配列、`text` の列は文字列（修正できないオブジェクトの値は YAML の文字列）'
   - name: kinds[].columns[].type
     type: Literal['text', 'list']
     description: 列の値の形。`list` は配列のキー（別名・タグ・適用するパス・ツール）
   - name: baseCommit
     type: str | None
-    description: 読んだ内容のコミット。`ref` を省いたときは既定のブランチの先頭のコミット（project-index のリビジョンの一覧の `branches[]` の `defaultRef` の行の `commit`）、指定したときは `ref`。Git 管理外の配信元は `null`
-    notes: 画面は、編集中の変更の最初の 1 件を追加したときにこの値を記録し、直コミットの `baseCommit` に送信する
+    description: 読んだ内容のコミット。Git 管理外の配信元は `null`
+    constraints: |-
+      - `ref` を省いた場合は、既定のブランチの先頭のコミット（リビジョンの一覧の `defaultRef` の行の `commit`）
+      - 指定した場合は `ref`
+      画面は、編集中の変更の最初の 1 件を追加したときにこの値を記録し、直コミットの `baseCommit` に送信する
 response_example: |-
   ```json
   {"source": "sample", "branch": "develop", "kinds": [{"id": "terms", "title": "用語集", "served": true, "hint": null, "columns": [{"key": "name", "label": "用語", "editable": true}, {"key": "aliases", "label": "別名", "editable": true}, {"key": "description", "label": "説明", "editable": true}], "canAdd": true, "canDelete": true, "createKind": "terms", "rows": [{"id": "source", "docKind": "terms", "docPath": "glossary.yaml", "version": "a1b2c3", "editable": true, "values": {"name": "配信元", "aliases": "source", "description": "project-index.yaml を持つフォルダ 1 つ"}}]}]}
@@ -99,21 +105,40 @@ status_codes:
   - code: '200'
     condition: 返却した（行が 0 件の種類も、種類を配信していないときも 200）
   - code: '404'
-    condition: 配信元が無い・配信していない（project-index の 404）
-    notes: project-index の `missing` を `detail` に入れる
+    condition: |-
+      配信元が無い・配信していない（project-index の 404）。
+      返却する内容: project-index の `missing` を `detail` に入れる
   - code: '503'
-    condition: project-index につながらない・制限時間で打ち切った・project-index が配信元を読み込み中
-    notes: つながらなかった project-index のアドレスと理由（`projectIndex.address`・`projectIndex.reason`）。理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う。配信元を読み込み中の場合の応答は、文書の取得の制約 [配信元を読み込み中の応答](id:IF-155-10#constraints[配信元を読み込み中の応答]) に従う。つながらない場合の `detail` は `project-index（{address}）に接続できませんでした。{reason}`
+    condition: |-
+      project-index につながらない・制限時間で打ち切った・project-index が配信元を読み込み中。
+      返却する内容: つながらなかった project-index のアドレスと理由（`projectIndex.address`・`projectIndex.reason`）。
+      理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う。
+      配信元を読み込み中の場合の応答は、文書の取得の制約 [配信元を読み込み中の応答](id:IF-155-10#constraints[配信元を読み込み中の応答]) に従う。
+      つながらない場合の `detail` は `project-index（{address}）に接続できませんでした。{reason}`
 error_format: RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）。拡張メンバーは camelCase（`nextSteps`・`projectIndex`）
 constraints:
   - item: project-index への問い合わせ
-    constraint: 配信元の設定（`GET /sources/{source}/config`）・文書の一覧（`GET /sources/{source}/docs?values=true&common_keys=true`）・リビジョンの一覧（`GET /sources/{source}/refs`）・端末の設定（`GET /settings/sources`）を問い合わせる。`ref` を省いたときは、先にリビジョンの一覧で既定のブランチの先頭のコミットを取得し、文書の一覧はそのコミットをリビジョンにして問い合わせる（`baseCommit` と返却する内容を同じコミットにする）。`ref` を指定したときはそのコミットをリビジョンにして、リビジョンの一覧と同時に問い合わせる。配信元の設定と端末の設定は、どちらのときもそれらと同時に問い合わせる
+    constraint: |-
+      配信元の設定（`GET /sources/{source}/config`）・文書の一覧（`GET /sources/{source}/docs?values=true&common_keys=true`）・
+      リビジョンの一覧（`GET /sources/{source}/refs`）・端末の設定（`GET /settings/sources`）を問い合わせる。
+      `ref` を省いたときは、先にリビジョンの一覧で既定のブランチの先頭のコミットを取得し、文書の一覧はそのコミットをリビジョンにして問い合わせる（`baseCommit` と返却する内容を同じコミットにする）。
+      `ref` を指定したときはそのコミットをリビジョンにして、リビジョンの一覧と同時に問い合わせる。配信元の設定と端末の設定は、どちらのときもそれらと同時に問い合わせる
   - item: 種類ごとの行と列
-    constraint: '`terms`: `commonKeys.alias_type` が `term` の文書。列は用語（`name`）・別名（`aliases`）・説明（`description`）。`aliases`: `commonKeys.alias_type` が `term` 以外の文書。列は名前（`name`）・別名（`aliases`）・文書（`path`。修正できない）。`tags`: 全ての文書。列は文書（`path`。修正できない）・タグ（`tags`）。`rules`: 種類 `rule_index` の文書。列は規約（`rule`）・適用するパス（`paths`）・ツール（`tools`）・引数（`args`。オブジェクトのため修正できない）。`config`: 配信元の設定の `documents[]` の行。列は種類（`id`）・パス（`paths`）・行（`records`）・エイリアスの種類（`alias_type`）・直コミット（端末の設定の `write_api_kinds` にあれば ✓）で、修正できない。`files`: 配信元の設定の行が `records` と `body_file` を持つ種類の文書。列は行（`records`。種類の ID）・ファイル（`path`。修正できない）・概要（`description`）'
+    constraint: |-
+      `terms`: `commonKeys.alias_type` が `term` の文書。列は用語（`name`）・別名（`aliases`）・説明（`description`）。
+      `aliases`: `commonKeys.alias_type` が `term` 以外の文書。列は名前（`name`）・別名（`aliases`）・文書（`path`。修正できない）。`tags`: 全ての文書。
+      列は文書（`path`。修正できない）・タグ（`tags`）。`rules`: 種類 `rule_index` の文書。
+      列は規約（`rule`）・適用するパス（`paths`）・ツール（`tools`）・引数（`args`。オブジェクトのため修正できない）。`config`: 配信元の設定の `documents[]` の行。
+      列は種類（`id`）・パス（`paths`）・行（`records`）・エイリアスの種類（`alias_type`）・直コミット（端末の設定の `write_api_kinds` にあれば ✓）で、修正できない。
+      `files`: 配信元の設定の行が `records` と `body_file` を持つ種類の文書。列は行（`records`。種類の ID）・ファイル（`path`。修正できない）・概要（`description`）
   - item: 直コミットできるか
-    constraint: '行の文書の種類が端末の設定の `sources[].directCommit.writeApiKinds` にあれば `editable: true`。配信元の設定の `direct_commit.kinds[]` は読み取り API が返却しないため判定に使用せず、無い種類の修正は直コミットの 422 で行ごとに返る'
+    constraint: |-
+      行の文書の種類が端末の設定の `sources[].directCommit.writeApiKinds` にあれば `editable: true`。
+      配信元の設定の `direct_commit.kinds[]` は読み取り API が返却しないため判定に使用せず、無い種類の修正は直コミットの 422 で行ごとに返る
   - item: タイムアウト
-    constraint: project-index への問い合わせを制限時間で打ち切り、打ち切ったら project-index につながらないときと同じ 503 と理由を返却する。理由に、上限の秒数と、上限を変更する端末の設定のキー `timeouts.project_index.read_sec` を含める
+    constraint: |-
+      project-index への問い合わせを制限時間で打ち切り、打ち切ったら project-index につながらないときと同じ 503 と理由を返却する。
+      理由に、上限の秒数と、上限を変更する端末の設定のキー `timeouts.project_index.read_sec` を含める
     decided_by: NFR-155-1#requirements[project-index への問い合わせの制限時間]
   - item: 認可
     constraint: 制限なし（`127.0.0.1` でだけ待ち受ける）
@@ -122,17 +147,23 @@ constraints:
   - item: operationId
     constraint: '`{tag}-{関数名}` の `metadata-get_metadata`'
   - item: 列と文書のキーの対応
-    constraint: '列のキーは共通のキー（`commonKeys`）で、文書の実際のキーは配信元の設定の行の `metadata`（IF-23 の `documents[].metadata`。例: `tags: tags[].name`・`name: title`）で決まる。対応が無い列は同じ名前の最上位のキー。対応の形が `{キー}`（最上位のキー）か `{キー}[].{項目}`（オブジェクトの配列の項目）の列だけを `editable: true` にし、入れ子のパス（`skill.path`）・絞り込み（`tags[main].name`）・オブジェクトの値の列は `editable: false` にする'
-    notes: 書き込みで元のキーへ戻せない列を画面で修正させないため
+    constraint: |-
+      列のキーは共通のキー（`commonKeys`）で、
+      文書の実際のキーは配信元の設定の行の `metadata`（IF-23 の `documents[].metadata`。例: `tags: tags[].name`・`name: title`）で決まる。
+      対応が無い列は同じ名前の最上位のキー。
+      対応の形が `{キー}`（最上位のキー）か `{キー}[].{項目}`（オブジェクトの配列の項目）の列だけを `editable: true` にし、
+      入れ子のパス（`skill.path`）・絞り込み（`tags[main].name`）・オブジェクトの値の列は `editable: false` にする。
+      書き込みで元のキーへ戻せない列を画面で修正させないため
 flows:
   - name: 正常系
     summary: 種類ごとの行と、行ごとに直コミットできるかを返却する
     setup:
       - name: Mock
-        description: テストの中で起動した project-index（一時フォルダの端末の設定を `PROJECT_INDEX_CONFIG` で指し、空きポートで子プロセスとして起動する）。dev-docs のアプリを HTTP のテストのクライアントで呼ぶ
+        description: テストの中で起動した project-index が、setup の配信元を配信する。アプリを HTTP のテストのクライアントで呼ぶ
+        notes: shuhei1101/project-index の `2588d67` を、一時フォルダの端末の設定と空きポートで子プロセスとして起動する
       - name: 配信元
-        description: '用語集の種類 `terms`（`alias_type: term` の `records`）・文書の種類 `note`（`alias_type: doc`）・索引の種類 `rule_index`（`records`）・管理用の YAML の種類 `files`（`records: files`・`body_file: path`）を持つ git の配信元'
-        notes: id `sample`。用語 2 件・`note` の文書 1 件（タグ `topic:a`）・索引のエントリ 2 件・管理用の YAML の行 1 件
+        description: '用語集・文書・索引・管理用の YAML の 4 つの種類を持つ git の配信元'
+        notes: 種類の ID は `terms`・`note`・`rule_index`・`files`
       - name: 端末の設定
         description: sample の行の `direct_commit.write_api_kinds` が `[note, terms]`
     flow: |-

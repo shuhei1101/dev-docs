@@ -12,7 +12,13 @@ upstream: stylelint/stylelint
 verification:
   state: 済
   date: '2026-12-25'
-  detail: '`npm run lint` で画面の CSS が通ることを確認した。一時の CSS Modules に 16 進の色・px・フォントの直書き・テーマに無い CSS 変数（`--mantine-color-nothing`）の参照を記載すると、それぞれ `color-no-hex`・`unit-disallowed-list`・`declaration-property-value-allowed-list`・`no-unknown-custom-properties` で検出され、`rem(10px)` は検出されないことを確認した。テーマに CSS Modules の import を一時的に追加し、`registerHooks` が無い設定は `ERR_UNKNOWN_FILE_EXTENSION` で失敗し、有る設定は終了コード 0 で終わることを確認した（2026-12-25）'
+  detail: |-
+    `npm run lint` で画面の CSS が通ることを確認した。
+    一時の CSS Modules に 16 進の色・px・フォントの直書き・テーマに無い CSS 変数（`--mantine-color-nothing`）の参照を記載すると、それぞれ `color-no-hex`・
+    `unit-disallowed-list`・`declaration-property-value-allowed-list`・`no-unknown-custom-properties` で検出され、
+    `rem(10px)` は検出されないことを確認した。
+    テーマに CSS Modules の import を一時的に追加し、`registerHooks` が無い設定は `ERR_UNKNOWN_FILE_EXTENSION` で失敗し、
+    有る設定は終了コード 0 で終わることを確認した（2026-12-25）
 version:
   current: 18.2.0
   latest: 18.2.0
@@ -47,7 +53,9 @@ catalogs:
       - name: no-unknown-custom-properties / referenceFiles
         kind: 規則
         purpose: テーマにも Mantine の部品のスタイルにも無い CSS 変数の参照を止める
-        description: '`referenceFiles` に、テーマを `convertCssVariables` で書き出した CSS（設定ファイルを読み込んだ時点で `tmp/stylelint/theme-variables.css` に書き出す）と `@mantine/core/styles.css` を指定する'
+        description: |-
+          `referenceFiles` に、テーマを `convertCssVariables` で書き出した CSS と `@mantine/core/styles.css` を指定する。
+          前者は、設定ファイルを読み込んだ時点で `tmp/stylelint/theme-variables.css` に書き出す
       - name: at-rule-no-unknown / at-rule-prelude-no-invalid / media-query-no-invalid
         kind: 規則
         purpose: '`postcss-preset-mantine` の `@mixin` と、`postcss-simple-vars` のブレークポイントの変数を許可する'
@@ -56,11 +64,14 @@ catalogs:
         purpose: クラスを camelCase（CSS Modules）か kebab-case（mdmark の部品）に限る
 limitations:
   - item: '@mixin の引数と代わりの値'
-    content: '`@mixin` の引数の px と、`var(--x, 4px)` の代わりの値は検査されない'
-    notes: レビューで確認する
+    content: |-
+      `@mixin` の引数の px と、`var(--x, 4px)` の代わりの値は検査されない。
+      レビューで確認する
   - item: テーマが import する CSS Modules
-    content: 設定ファイルは Node で動き、CSS Modules を import するテーマを読み込むと `ERR_UNKNOWN_FILE_EXTENSION` で失敗する
-    notes: '`node:module` の `registerHooks` の `load` で `.module.css` を、空のオブジェクトを既定の export に持つモジュールに置き換えてから、テーマを動的に import する。テーマからは相対パスで import する（`@/` の別名は解決できない）'
+    content: |-
+      設定ファイルは Node で動き、CSS Modules を import するテーマを読み込むと `ERR_UNKNOWN_FILE_EXTENSION` で失敗する。
+      `node:module` の `registerHooks` の `load` で `.module.css` を、空のオブジェクトを既定の export に持つモジュールに置き換えてから、テーマを動的に import する。
+      テーマからは相対パスで import する（`@/` の別名は解決できない）
 tags:
   - name: tool:stylelint
     main: true

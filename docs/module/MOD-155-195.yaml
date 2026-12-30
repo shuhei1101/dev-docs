@@ -5,62 +5,52 @@ lead: |-
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        変換 ..> スキーマ駆動の変換 : converter が無い
-        変換 ..> project-indexの変換の結果 : converters[]
-        変換 ..> 本文のリンクと画像の書き換え : converters[]
-        変換 ..> 項目の見出しの対応 : converters[]
-        スキーマ駆動の変換 ..> 本文のリンクと画像の書き換え
-        変換 ..> 埋め込みの展開
-        スキーマ駆動の変換 ..> 表の組み立て
-        スキーマ駆動の変換 ..> 図の組み立て
-        埋め込みの展開 ..> 表の組み立て
-        変換 ..> 変換の結果 : 返す
-        変換の結果 o-- 変換の失敗
-        class 変換 {
-          +描画する(配信元, 文書の詳細, 文書) str
-          +仕上げる(Markdown, 種類, 埋め込む値, 描画の文脈) 変換の結果
-        }
-        class スキーマ駆動の変換 {
-          <<function>>
-        }
-        class 表の組み立て {
-          <<function>>
-        }
-        class 図の組み立て {
-          <<function>>
-        }
-        class 本文のリンクと画像の書き換え {
-          <<function>>
-        }
-        class 項目の見出しの対応 {
-          <<function>>
-        }
-        class 埋め込みの展開 {
-          <<function>>
-        }
-        class project-indexの変換の結果 {
-          <<dataclass>>
-        }
-        class 変換の結果 {
-          +Markdown: str
-        }
-        class 変換の失敗 {
-          +理由: str
-        }
-        click 変換 href "id:MOD-155-99#classes[ConvertService]"
-        click スキーマ駆動の変換 href "id:MOD-155-97#functions[schema_to_markdown]"
-        click project-indexの変換の結果 href "id:MOD-155-214#data_models[DocumentDetail]"
-        click 本文のリンクと画像の書き換え href "id:MOD-155-96#functions[rewrite_links]"
-        click 項目の見出しの対応 href "id:MOD-473-1#functions[match_item_anchors]"
-        click 埋め込みの展開 href "id:MOD-155-94#functions[expand_embeds]"
-        click 表の組み立て href "id:MOD-155-97#functions[render_table]"
-        click 図の組み立て href "id:MOD-155-93#functions[render_diagram]"
-        click 変換の結果 href "id:MOD-155-100#data_models[Converted]"
-        click 変換の失敗 href "id:MOD-155-100#data_models[ConvertFailure]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["変換の選択"]
+        n2["埋め込みの展開"]
+        n3["スキーマ駆動の変換"]
+        n4["見出しの対応"]
+        n5["リンクと画像の書き換え"]
+        n6["図の組み立て"]
+        n7["図の種類の定義"]
+        n8["検討事項のリンク"]
+        n9["スキーマの項目の取り出し"]
+        n10["文書"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n1 -.-> n10
+        n2 -.-> n3
+        n2 -.-> n4
+        n2 -.-> n5
+        n2 -.-> n9
+        n2 -.-> n10
+        n3 -.-> n4
+        n3 -.-> n5
+        n3 -.-> n6
+        n3 -.-> n8
+        n3 -.-> n9
+        n4 -.-> n5
+        n4 -.-> n9
+        n5 -.-> n6
+        n5 -.-> n8
+        n6 -.-> n7
+      ```
+
+      <!-- /map -->
 notes:
-  補足: 既定はスキーマ駆動（`x-heading`・`x-shape`・`x-key`・`x-diagram`・列の `title`）で、`converters[]` を指す種類は project-index がスクリプトで変換した結果のリンクと画像を書き換えて使用する。Markdown の中の埋め込みのマーカーは、返却する前に YAML の表へ置き換える。
+  補足: |-
+    既定はスキーマ駆動の変換にする。
+    `converters[]` を指す種類は、project-index がスクリプトで変換した結果の、リンクと画像のみを書き換えて使用する。
+    Markdown の中の埋め込みのマーカーは、返却する前に YAML の表へ置き換える
+  図の種類の追加: |-
+    図のノードと線の種類の原本は `diagram_kinds.json`。
+    種類を追加する場合は、この定義を先に変更してから、knowledge のスキーマの `enum` に追加する。
+    knowledge のテストが、commit で固定したこの JSON と照合する（shuhei1101/knowledge#645）
 tags:
   - name: action:変換
     main: true
