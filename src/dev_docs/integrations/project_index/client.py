@@ -1,4 +1,7 @@
-"""project-index の読み取り API・書き込みの API・端末の設定の API の呼び出し。"""
+"""project-index の読み取り API・書き込みの API・端末の設定の API の呼び出し。
+
+入出力の原本は、外部 API の設計書 API-155-1 と `schemas/project-index.openapi.json`。
+"""
 
 from __future__ import annotations
 

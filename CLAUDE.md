@@ -15,7 +15,8 @@ PROJECT_ROOT="$PWD" PYTHONPATH="$AI_MONITOR_HOME/src" python3 -m ai_monitor.inje
 
 ## 画面（`frontend/`）
 
-画面は `frontend/` の React（Vite）の SPA で、機能ごとの依存の向きと分割の方針は [モジュール構成](./docs/module/) のうち title が `画面 / ` で始まる設計書に従う。
+画面は `frontend/` の React（Vite）の SPA。
 `frontend/src` は `app/`・`routes/`・`features/`・`shared/`・`testing/` に分け、import の向きは eslint-plugin-boundaries で検査する。
+文書の画面と見つからない画面の両方が使用するものは、`features/docs/shared/` に配置する。
 React と画面の設計は、[knowledge](https://github.com/shuhei1101/knowledge/tree/develop/docs/rule) の `react-*.yaml`（React）と `ui-*.yaml`（ui）に従う。
 着手前に Read で読む。

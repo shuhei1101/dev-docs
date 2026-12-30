@@ -344,8 +344,8 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: '検証用のブランチ自身を `on.push.branches` に追加した、制約『キャッシュの無いブランチ』のブランチ'
-        notes: '`mdmark-version.ini` の末尾にも空行を 1 つ追加する'
+        description: 検証用のブランチ自身を `on.push.branches` に追加した、制約『キャッシュの無いブランチ』のブランチ
+        notes: '`mdmark-version.ini` の末尾にも空行を 1 つ追加し、push で起動する'
     flow: |-
       <!-- map -->
 
@@ -392,6 +392,8 @@ flows:
       - name: ブランチ
         description: '制約『キャッシュの無いブランチ』のブランチに、止まるテストを 1 件追加したもの'
         notes: '`tests/unit/` に、何も出力せずに 300 秒待つテストを配置する'
+      - name: 起動の入力
+        description: '`layer: backend-unit`（無出力の上限は 60 秒）'
     flow: |-
       <!-- map -->
 
@@ -436,6 +438,11 @@ flows:
       - name: ブランチ
         description: develop と同じ中身で、キャッシュのキーに一致するキャッシュが無いブランチ（制約『キャッシュの無いブランチ』）
         notes: '結合テストでない層への指定・別の層のフォルダ・`..` で外へ出るパス・許可しない文字の 4 通りを指定する'
+      - name: '`backend-integration` のパス'
+        description: '`tests/integration/frontend/` と `tests/integration/plugin/;ls`'
+      - name: ほかの層のパス
+        description: '`backend-unit` は `tests/integration/`'
+        notes: '`frontend-integration` は `tests/integration/frontend/../server/`'
     flow: |-
       <!-- map -->
 

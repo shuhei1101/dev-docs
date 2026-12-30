@@ -151,6 +151,9 @@ scenarios:
       - name: 端末の設定
         description: '`$XDG_CONFIG_HOME/dev-docs/settings.yaml`'
         notes: '`clone` はテスト用のクローン、`project_index` は sample を配信している project-index のアドレス'
+      - name: 起動前の状態
+        description: dev-docs は待ち受けておらず、ポート 8781 が空いている
+        notes: '`DEV_DOCS_UNIT` は空の文字列（unit を使用しない端末）'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -258,6 +261,9 @@ scenarios:
       - name: unit
         description: テスト用のクローンの `dev-docs serve` を起動する、停止中の systemd --user の unit
         notes: '`Restart=on-failure` と `RestartPreventExitStatus=3` を持つ（global-setup の unit と同じ）'
+      - name: unit の名前
+        description: env の `DEV_DOCS_UNIT` に、テスト用の unit の名前を入れる
+        notes: テストの後に unit を停止して削除する
       - name: 端末の設定
         description: SessionStart で起動する正常シナリオと同じ
         notes: dev-docs は待ち受けていない。ポート 8781 が空き

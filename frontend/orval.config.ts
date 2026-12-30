@@ -1,5 +1,6 @@
 import { defineConfig } from "orval";
 
+// サーバーの GET `/_api/openapi.json` を、scripts/export_openapi.py で書き出したファイル
 const input = { target: "./openapi.json" };
 
 export default defineConfig({

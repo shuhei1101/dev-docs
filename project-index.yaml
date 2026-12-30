@@ -129,6 +129,7 @@ documents:
       description: lead
       tags: tags[].name
       main_tags: tags[main].name
+  # AI Monitor がこの行の schema.ref で適用する手順を判別するため、該当する文書が無くても残す
   - id: module
     title: モジュール構成
     paths: ["docs/module/*.yaml"]
@@ -417,18 +418,6 @@ nav:
         - group: 部品設計
           items:
             - auto: {document: component}
-        - group: モジュール構成
-          items:
-            - group: 画面
-              items:
-                - auto:
-                    document: module
-                    filter: {field: name, op: prefix, values: ['画面 / ']}
-            - group: 開発ドキュメントサーバー
-              items:
-                - auto:
-                    document: module
-                    filter: {field: name, op: prefix, values: ['開発ドキュメントサーバー / ']}
         - group: 外部 API・外部ライブラリ
           items:
             - page: api

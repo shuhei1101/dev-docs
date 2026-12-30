@@ -1,4 +1,8 @@
-"""YAML・JSON から読み込んだ素の値の型。"""
+"""YAML・JSON から読み込んだ素の値の型。
+
+YAML・JSON の値を受け渡す引数・戻り値・フィールドは、`Any` ではなくこの型で表す。
+キーが決定している値は、`TypedDict` か pydantic のモデルにする。
+"""
 
 from __future__ import annotations
 

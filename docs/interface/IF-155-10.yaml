@@ -207,6 +207,8 @@ flows:
       - name: nav の auto のタグの式
         description: sample の `nav` に、`filter` を持つ `auto` のタブ `mcp` と、持たないタブ `すべて` を配置する
         notes: '`filter` は `tags が mcp かつ tags が 設計 でない`'
+      - name: 文書のタグ
+        description: 文書 1 は `mcp`、文書 2 は `mcp` と `設計`、文書 3 は `設計` のタグを持つ
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -288,7 +290,7 @@ flows:
         notes: '-'
       - name: フォルダごとの文書
         description: 'sample に `paths: [rules/**/*.yaml]` の行 `rules` を追加し、3 つの階層に 4 件を配置する'
-        notes: '`rules/` に 1 件、`rules/lang/` に `index.yaml` を含む 2 件、`rules/lang/py/` に 1 件'
+        notes: '`common.yaml`、`lang/` に `index.yaml`・`ts.yaml`、`lang/py/` に `style.yaml`'
       - name: nav のフォルダのグループ化
         description: "sample の `nav` にタブ `ルール` を追加し、`page` と `auto` をこの順で配置する"
         notes: '`page` は `rules/common.yaml` の文書。`auto` の `group_by` は `''@folder''`'
@@ -317,12 +319,26 @@ flows:
       - name: 図と属性を持つ文書
         description: 'スキーマの表示のキーワードを一通り使用するスキーマと、その文書 6 を sample に配置する'
         notes: フロー図・状態遷移図・手で記載した Mermaid・属性の表・改行を含む値・`x-hidden`・表・`sections` を持つ
+      - name: 手で記載した Mermaid
+        description: '`sequenceDiagram` の項目と、`flowchart` の項目を 1 つずつ持つ'
+      - name: 表と見出し
+        description: 表の項目は説明の列を持つ。`title` と `lead` は、見出しとリードに使用する
       - name: フローチャートと状態遷移
         description: 'フロー図の項目はノード `q`・`r` と辺と `frame` を持ち、状態の項目は 2 つの状態と遷移を持つ'
         notes: 'ノードに `kind`・`hint`、辺に `label`・`line`・`tip`、状態に `initial`・`final` を指定する'
+      - name: フロー図のノード
+        description: '`q` は `kind: question` と `hint`、`r` は `kind: result` を持つ'
+        notes: '`q` と `r` を、`label` が `判定` の `frame` で囲む'
+      - name: フロー図の辺
+        description: '`q` から `r` への辺は、`label`・`line: read`・`tip` を持つ'
+      - name: 状態遷移図の状態
+        description: '`下書き` から `公開` への遷移を持つ'
+        notes: '`initial` は `下書き`、`final` は `[公開]`'
       - name: セクションの要素
         description: '`sections` の項目は、`- ` で始まる 1 行の本文のみの要素 `a` と、別の項目も持つ要素 `b` を持つ'
         notes: '`sections` の辞書の項目は、`- ` で始まる 1 行の値を持つキー `前提` を持つ'
+      - name: 要素 `b` の項目
+        description: '`- ` で始まる 1 行の Markdown の `body` と、文字列の `note` を持つ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -388,9 +404,14 @@ flows:
       - name: 実体とテーブル
         description: '実体 `顧客`・`支払い` は列を `tables[]` に、`注文` は `columns` に持ち、`商品` は名前だけを持つ'
         notes: '`注文` は `参照: 顧客.id` のコメントの FK、`支払い` は `foreign_key.table` が `customers.id` の列を持つ'
+      - name: 実体の列
+        description: '`顧客` は `id`（主キー）と `email`、`注文` と `支払い` は `id`（主キー）と `customer_id` を持つ'
+        notes: '`顧客` と `支払い` は、`tables[]` の `title` が一致するテーブルの列を使用する'
       - name: 関連
         description: '`顧客` から `注文` と `支払い` への関連と、`注文` から `商品` への関連'
         notes: '多重度は `1` と `0..n`。両端の列を指定し、`顧客` から `注文` にはラベル `注文する` を付ける'
+      - name: 図に出さない関連
+        description: '`注文` の `product_id` から `商品` の `id` への関連は、両端の列が実体の列に無い'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -449,6 +470,11 @@ flows:
       - name: id のリンクを持つ文書
         description: 'sample の文書 1 の Markdown の値に、4 種類の `id:` のリンクと、行内のコードのリンクを配置する'
         notes: '文書・項目・無い項目・無い文書を指す'
+      - name: リンクの文字
+        description: '`[文書 2]`・`[項目]`・`[無い項目]`・`[無い文書]` と、行内のコードの `[コード]`'
+        notes: '`[項目]` は文書 6 の `flow`、`[無い文書]` は `id:no-such-doc` を指す'
+      - name: 参照先の見出し
+        description: '文書 6 のスキーマの `flow` の項目は、`x-heading: 処理の流れ` を持つ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -478,6 +504,10 @@ flows:
       - name: click を持つフローチャート
         description: '文書 1 の Markdown の値の `flowchart` に、`id:` の `click` を 3 行持たせる'
         notes: '文書 6 の項目・文書 2（`href` あり）・無い文書を指す'
+      - name: '`click` の行'
+        description: '`click A` は文書 6 の `flow`、`click B` は `href` ありで文書 2、`click C` は無い文書を指す'
+      - name: 参照先の見出し
+        description: '文書 6 のスキーマの `flow` の項目は、`x-heading: 処理の流れ` を持つ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -610,6 +640,8 @@ flows:
       - name: Mock
         description: sample を配信する project-index の読み取り API のモック
         notes: 配信元の設定・リビジョン・文書の一覧・文書の問い合わせごとに、一定の時間だけ待ってから返却する
+      - name: 待つ時間
+        description: 配信元の設定のみ、待つ時間をほかの問い合わせの 2 倍にする
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -667,6 +699,14 @@ flows:
       - name: クラス図を持つ文書
         description: Markdown の値に Mermaid のクラス図（`classDiagram`）を記載した文書 10 を sample に配置する
         notes: '`click` の 4 行は、文書 6 の `flow`（`href` ありと無し）・無い文書・外部の URL を指す'
+      - name: 文書を指す `click`
+        description: '`click A` と `click B` は、文書 6 の `flow` を指す'
+        notes: '`click A` のみ `href` を持つ'
+      - name: 書き換えない `click`
+        description: '`click C` は `id:no-such-doc#`、`click D` は `https://example.com/` を指す'
+        notes: どちらも `href` を持つ
+      - name: 参照先の見出し
+        description: '文書 6 のスキーマの `flow` の項目は、`x-heading: 処理の流れ` を持つ'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -715,6 +755,8 @@ flows:
       - name: Mock
         description: sample を配信する project-index の読み取り API のモック
         notes: 問い合わせの種類ごとに届いた回数と、文書の一覧の問い合わせの `ref` を記録する
+      - name: リビジョンの一覧
+        description: '`branches[]` は main の 1 つで、`commit` は変更の commit'
       - name: 変更の commit
         description: sample の文書 1 を変えた commit（main の先頭）とその親の commit
         notes: '-'
@@ -912,9 +954,12 @@ flows:
       - name: 直コミットを許可した配信元
         description: '`note`（YAML）と `guide`（Markdown）を、どちらも直コミットできる種類に持つ sample'
         notes: '`title`・`status`（`enum`）・`summary`・`items[].body`（Markdown）・`rows[]` を持つ'
+      - name: '`note` の項目'
+        description: '`items[]` は `id` を `x-key` にし、`rows[]` は `word` と `replacement` を持つ'
+        notes: 名前の項目は `title`
       - name: 文書
-        description: '要素が 1 件の `items` を持つ `note` の文書 n1 と、本文が 3 行の `guide.md`'
-        notes: n1 は、コメントの行と引用符で囲んだ値を持つ
+        description: 要素が 1 件の `items` を持つ `note` の文書 n1 と、本文が 3 行の `guide.md`
+        notes: n1 は、コメントの行と引用符で囲んだ値を持つ。`items` の要素の `id` は `i1`
     flow: |-
       <!-- map -->
 
@@ -951,7 +996,7 @@ flows:
         description: なし（正常系と同じテストの中で起動した project-index）
       - name: 直コミットを許可した配信元
         description: '正常系（本文の編集の情報を返す）の sample で、`guide` の直コミットを `body: false` にしたもの'
-        notes: '`write_api_kinds` に無い種類 `memo` と、SQLite の行の種類 `log` も加える'
+        notes: '`write_api_kinds` に無い種類 `memo` と、記載した SQLite の行の種類 `log` も加える'
       - name: 古い commit
         description: n1 の `summary` を変える前の commit
     flow: |-
@@ -985,6 +1030,8 @@ flows:
       - name: nav に並べていない種類を持つ配信元
         description: sample に、`nav` に並べない種類 `memo` と `log` を加えたもの
         notes: '`memo` は `title` が `メモ`、`log` は `title` を持たない'
+      - name: 文書の `name`
+        description: '`memo` の文書 m1 は `メモ 1`。`log` の文書 l1 は `name` を持たない'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -1039,12 +1086,17 @@ flows:
       - name: 配信元をまたぐリンクを持つ文書
         description: 文書 1 の Markdown の値に、配信元 plain の文書を指す `id:` のリンクと `click` を配置する
         notes: 文書・項目・無い配信元・無い文書を指す。`click` は `flowchart` の Mermaid に記載する
+      - name: リンクの文字
+        description: '`[plain の文書]`・`[plain の項目]`・`[無い配信元]`・`[無い文書]` の順に指す'
+        notes: 無い配信元は `no-such-source`、無い文書は `plain/no-such-doc`
+      - name: '`click` の行'
+        description: '`flowchart` のノード A に、`href` ありで plain の文書を指す `click` を記載する'
       - name: 古い commit
         description: 正常系（リビジョンを指す）の古い commit と同じ sample の commit
         notes: 古い commit の文書 1 も、配信元をまたぐリンクを持つ文書のリンクと Mermaid を持つ
       - name: 配信元をまたぐデータの図
-        description: '文書 9（文書 6 と同じスキーマ）のフロー図の `clicks` に、plain の文書を指す要素を配置する'
-        notes: '-'
+        description: 文書 9（文書 6 と同じスキーマ）のフロー図の `clicks` に、plain の文書を指す要素を配置する
+        notes: 要素は、ノード `q` に付ける
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -1077,6 +1129,8 @@ flows:
       - name: 画像を指す文書
         description: 文書 1 の Markdown の値に、相対パス・外部・配信元の外・行内のコードの画像を配置する
         notes: 管理用の YAML の行の文書 a の本文 `notes/a.md` にも、相対パスの画像を配置する
+      - name: 画像のパス
+        description: 文書 1 は `./assets/doc-1/wide.png`、文書 a は `![図](./assets/a/fig.png)`
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -1133,6 +1187,12 @@ flows:
       - name: リポジトリ直下の README
         description: 'sample の直下の `README.md` を管理用の YAML で配信し、本文に 9 種類のリンクと画像を配置する'
         notes: 配信中の文書・ファイル・フォルダ・無い文書の項目・見出し・外部・配信元の外・画像・行内のコードを指す
+      - name: GitHub の URL にするリンク
+        description: '`[設定]` は `project-index.yaml`、`[フォルダ]` は `docs/` を指す'
+        notes: '`[無い文書の項目]` は `docs/no-such.md#sec` を指す'
+      - name: GitHub の URL にしないリンク
+        description: '`[文書 2](docs/doc-2.yaml)`・`#readme`・`https://example.com/`・`../outside.md`'
+        notes: 画像と、行内のコードの中のリンクも含む
       - name: 管理用の YAML の行の文書
         description: 文書 a の本文のファイル `notes/a.md` に `[B](./b.md)`・`[設定](../project-index.yaml)` を配置する
         notes: 文書 a は正常系（本文のファイルのパスで引く）の文書
@@ -1211,6 +1271,9 @@ flows:
       - name: id のリンクとエンコードしたパスのリンクを持つ文書
         description: 文書 1 の Markdown の値に、文書 2 と文書 c を指す 4 つのリンクを配置する
         notes: '文書 c は、`id:`・URL エンコードしたパス・エンコードしないパスで指す'
+      - name: リンクの文字
+        description: '`[文書 2]` と `[手順]` は `id:` で指す'
+        notes: '`[手順のパス]` は URL エンコードしたパス、`[手順の生のパス]` はエンコードしないパスで指す'
       - name: decisions を持つ文書
         description: '正常系（decisions を検討事項のリンクにする）と同じ話し合いの記録のフォルダと、`decisions: [D-1, D-2, D-3]` を持つ文書 6'
         notes: '-'
@@ -1276,6 +1339,8 @@ flows:
       - name: 主題のタグ
         description: "sample の行に `metadata` の `tags` と `main_tags` を追加し、文書 1〜3 に主題のタグを付ける"
         notes: '主題は `topic:a`・`action:a`・接頭辞の無い `b`'
+      - name: 主題のタグの指定
+        description: '主題は、`tags` のうち `main: true` を持つ要素の `name`'
       - name: nav の主題のタグのグループ化
         description: "sample の `nav` に、`{auto: {group_by: 'tags[main].name'}}` のタブ `主題のタグ` を追加する"
         notes: '-'
@@ -1304,9 +1369,12 @@ flows:
       - name: リンクと画像を持つ文書
         description: 文書 10 の `body` に、文書・項目・無い文書・ファイルを指すリンクと画像を配置する
         notes: '`related[]` には plain の文書の ID を記載する'
+      - name: リンクの文字
+        description: '`[文書 11]`・`[項目]`・`[無い文書]`・`[設定]` と、画像の `![図](./assets/fig.png)`'
+        notes: '`[項目]` は文書 11 の `detail-01`、`[設定]` は `../project-index.yaml` を指す'
       - name: 記述例のコード
         description: 文書 10 の `body` に、行内のコードと、入れ子のコードブロックの中のリンクも配置する
-        notes: '-'
+        notes: 入れ子は、4 つのバッククォートの中に 3 つのバッククォートのコードブロックを持つ
     flow: |-
       <!-- map -->
 
@@ -1342,6 +1410,14 @@ flows:
       - name: 見出しが重なる文書
         description: 文書 11 に、文書の名前か `group` と同じ名前の項目を 3 つ配置する
         notes: '`準備`・`詳細の手順`・`確認`。どの見出しも、本文の 2 か所に出る'
+      - name: 項目 `prepare-01`
+        description: '`group` は `詳細の手順`、`name` は `準備`'
+        notes: 文書の名前も `準備`
+      - name: 項目 `detail-01`
+        description: '`group` と `name` は、どちらも `詳細の手順`'
+      - name: 項目 `check-01`
+        description: '`group` と `name` は、どちらも `確認`'
+        notes: '`group` の見出しの直後に、項目の見出しが続く'
       - name: 見出しにならない項目
         description: 文書 11 の 1 つ目と 2 つ目の項目の間に、スクリプトが出力しない項目 `hidden-01` を配置する
         notes: '`name` は `確認`'
@@ -1378,9 +1454,17 @@ flows:
       - name: 山括弧を持つ文書
         description: '表のセル・属性の表・箇条書き・Markdown の値・見出しに、山括弧を持つ値を記載した文書を配置する'
         notes: '`<cmd>+<alt>+q`・`<table>`・`Promise<void>` など。`converters[]` を持たない種類にする'
+      - name: 値の記載先
+        description: 表のセルに `<cmd>+<alt>+q` と `<table>`、属性の表に `Promise<void>`
+        notes: 見出しになる値に `<mdmark-table>`
+      - name: '`<cmd>` の記載先'
+        description: 100 文字を超える値・Markdown の値・箇条書きの要素
+        notes: Markdown の値には、エスケープ済みの `\<alt>` も記載する
       - name: 変えない記載
         description: '同じ文書の Markdown の値に、`<br>`・自動リンク・表のマーカー・コードの中の山括弧を記載する'
         notes: コードは、行内の 2 種類と、入れ子のコードブロック
+      - name: 変えない値
+        description: '`前<br>後`・`<https://example.com/>`・コードの中の `<ctrl>` と `<shift>`'
       - name: 見出しを指す文書
         description: 別の文書に、`<mdmark-table>` の要素を指す `id:` のリンクと、型 `ref` の値を記載する
         notes: '-'
@@ -1421,12 +1505,21 @@ flows:
       - name: 記号を持つ文書
         description: 'Markdown と定めていない値に、書式の記号を持つ値を記載した文書を sample に配置する'
         notes: glob・識別子・正規表現・`~~`・`==`・`^`・記号のみの値を、表・箇条書き・属性の表・段落・見出しに記載する
+      - name: 表と箇条書きの値
+        description: '`**/src/**/*.ts`・`__main__.py`・`re:\|\s*x\.py$`・`~~old~~.log`・`a==b and c==d`'
+        notes: '`^[a-z]+$` と `*` も記載する。箇条書きには、`-`・`1.`・`>= 0` も記載する'
+      - name: ほかの場所の値
+        description: 属性の表は `re:\|\s*x\.py$`、段落は `**/src/**/*.ts`、見出しは `__main__.py`
+        notes: 100 文字を超える値は `**/src/**/*.ts` を持つ
       - name: Markdown と定めた値
         description: '同じ文書の、スキーマが Markdown と定めた値に、`**重要**` と `a \| b` を記載する'
         notes: '項目・表の列・`additionalProperties`・最上位の `allOf` の 4 通りで `contentMediaType` を定める'
       - name: 変えない記載
         description: Markdown と定めていない別々の値に、URL・メールアドレス・リンク・行内のコードを記載する
         notes: '-'
+      - name: 変えない値
+        description: '`https://example.com/a_b_c`・`www.example.com/a_b`・`a_b@example.com`'
+        notes: '`[a_b](https://example.com/a_b)` と、行内のコードの `**/*.md`'
       - name: 見出しを指す文書
         description: 別の文書に、`__main__.py` の要素を指す `id:` のリンクと、型 `ref` の値を記載する
         notes: '-'
@@ -1506,9 +1599,21 @@ flows:
       - name: 表を持つ文書
         description: 'Markdown の列・定めていない列・配列の列・オブジェクトの列にリンクを記載した表を配置する'
         notes: Markdown の列は画像・行内のコード・`|` も持つ。`github.repository` は `example/sample`
+      - name: 全ての列の記載
+        description: '`[文書 2](id:{文書 2 の ID})` を記載する'
+      - name: Markdown の列のリンク
+        description: '`[項目]` は文書 6 の `flow`、`[設定]` は `../project-index.yaml` を指す'
+        notes: '`[plain の文書]` と `[無い文書]`（`no-such-doc`）も記載する'
+      - name: Markdown の列のほかの記載
+        description: '`![構成図](./assets/doc-1/wide.png)`・`<cmd>`・`|`・行内のコードの `[コード]`'
+      - name: 参照先の見出し
+        description: '文書 6 のスキーマの `flow` の項目は、`x-heading: 処理の流れ` を持つ'
       - name: 項目と値の表
         description: 同じ文書の「項目 / 値」の表に、短い値と、100 文字目をまたぐ 5 つの値を配置する
         notes: リンク・画像・URL・自動リンク・行内のコードが 100 文字目をまたぐ
+      - name: 短い値と長い値
+        description: 短い値は、`[文書 2]` と `![構成図]` を持つ
+        notes: 長い 5 つの値は、100 文字目をまたぐ記載の後ろにも文字を持つ
     flow: |-
       <!-- map -->
 
@@ -1550,6 +1655,11 @@ flows:
       - name: リンクを持つ値
         description: custom の `data/rows.yaml` の配列・文字列に、リンク・画像・行内のコードを配置する
         notes: '`rows` は値が `c-1` のセル、`note` はコードブロックも持つ。`github.repository` は `example/custom`'
+      - name: リンクの文字
+        description: '`[カスタム 1]` は `c-1`、`[設定]` は `../project-index.yaml`、`[別の行]` は `./other.yaml`'
+        notes: '`[plain の文書]` は配信元 plain の文書を指す'
+      - name: 画像とコード
+        description: '`![図](./assets/fig.png)`・行内のコードの `[コード]`・コードブロックの `[ブロック]`'
       - name: マーカーを持つ文書
         description: 'Markdown の本文・スキーマ駆動の値・スクリプトの出力に、3 種類の埋め込みのマーカーを配置する'
         notes: '`data/rows.yaml` の `rows`・`names`・`note` を指す'
@@ -2060,7 +2170,8 @@ constraints:
       - 起点は、文書が該当した行の `paths` の glob（複数の場合は先に並ぶ glob）の、ワイルドカードより前のフォルダにする
       - 入れ子のフォルダは入れ子の group にし、起点の直下の文書は group に入れない
       - 各階層で、page（`index.yaml` が先頭、残りはページのパスの順）を先に、group をフォルダ名の順に後に並べる
-      - 管理用の YAML の行の文書は、本文のファイルのパスで分け、同じ行の文書の全てに共通する最も深いフォルダを起点にする
+      - 管理用の YAML の行の文書は、本文のファイルのパスで分ける。
+        起点は、`auto` が並べる同じ行の文書の全てに共通する最も深いフォルダにする
       - 本文のファイルを持たない文書は、起点の決定に含めず、group にも入れない
       - `nav` が無い配信元は、種類ごとのタブを `'@folder'` の `auto` として組み立てる
       ほかの `group_by` は、値（配列は要素ごと、無ければ `その他`）ごとの group にする。
@@ -2068,7 +2179,8 @@ constraints:
       - 行の `metadata` で対応付けたキー（`category` 等）: 対応付けた列
       - それ以外（`kind`・`tags.lang` 等）: 文書の YAML の項目のパスの値
       - 主題のタグを指す場合の group の名前は、制約「nav の auto の主題のタグの見出し」に従う
-      - `tags.{接頭辞}` の値が無い場合は、`{接頭辞}:` で始まるタグの、最初の `:` より後ろの値にする（`pr:3930` と `tags.pr` なら `3930`）
+      - `tags.{接頭辞}` の値が無い場合は、`{接頭辞}:` で始まるタグの、最初の `:` より後ろの値にする。
+        空の値は除く（`pr:3930` と `tags.pr` なら `3930`）
   - item: スキーマ駆動の Markdown の表し方
     constraint: |-
       - 図は、mdmark の map の範囲（`<!-- map: {"title": …} -->` 〜 `<!-- /map -->`）に、Mermaid と補足（`<!-- map-data -->`）で返却する

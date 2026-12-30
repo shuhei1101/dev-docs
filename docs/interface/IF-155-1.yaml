@@ -63,7 +63,10 @@ flows:
         description: '`{clone}/.venv/bin/python` を、受けた引数をファイルに書き込んで終わるスクリプトに差し替える'
       - name: 端末の設定
         description: '`clone:` にその一時フォルダを持つ `settings.yaml` を `$XDG_CONFIG_HOME/dev-docs/` に配置する'
-        notes: '`DEV_DOCS_CONFIG` は除外する。2 回目は `XDG_CONFIG_HOME` に相対パスを入れ、`HOME` の下に別の設定を配置する'
+        notes: '`DEV_DOCS_CONFIG` は除外する'
+      - name: 2 回目の端末の設定
+        description: '`HOME` の下の `.config/dev-docs/settings.yaml` に、別の `clone:` を記載する'
+        notes: '`XDG_CONFIG_HOME` には相対パスを入れる'
       - name: ポート
         description: 空いているポートを `DEV_DOCS_PORT` に指定する。`DEV_DOCS_UNIT` は空の文字列
     flow: |-
@@ -167,7 +170,7 @@ flows:
     setup:
       - name: Mock
         description: '`PATH` の先頭に、`cat` では 30 秒待ってから終わる `systemctl` を配置する'
-        notes: '`{clone}/.venv/bin/python` は正常系（unit がある）と同じ'
+        notes: 30 秒は打ち切りの既定値の 10 秒を超える値。`python` は正常系（unit がある）と同じ
       - name: 端末の設定・ポート
         description: 正常系（unit がある）と同じ
     flow: |-
@@ -197,8 +200,8 @@ flows:
       - name: 端末の設定・ポート
         description: 正常系（落ちている）と同じ。2 回目は `DEV_DOCS_PORT` に、待ち受けている Mock のポートを指定する
       - name: 環境変数
-        description: 'フックの 2 つの待ちの環境変数に、範囲の外の値と数値でない値を入れる'
-        notes: '`…CONNECT_TIMEOUT_SEC` に `5`、`…SYSTEMCTL_TIMEOUT_SEC` に `abc`'
+        description: '`DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC` に、範囲の外の `5` を入れる'
+        notes: '`DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC` に、数値でない `abc` を入れる'
     flow: |-
       ```mermaid
       sequenceDiagram

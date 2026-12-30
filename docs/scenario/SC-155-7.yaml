@@ -335,7 +335,7 @@ scenarios:
         description: なし（実環境で実行）
       - name: プロンプトを配信する配信元
         description: '`content/prompts/` のプロンプトを配信する sample'
-        notes: 例 2（`llm`。本文は `en`・`ja`、組 `no-logs`）と例 1（`hook`）を持つ
+        notes: '例 2（`llm`・`lang: en`。本文は `en`・`ja`、組 `no-logs`）と例 1（`hook`）を持つ'
       - name: dev-docs
         description: sample を配信している dev-docs
     flow: |-
@@ -418,6 +418,8 @@ scenarios:
       - name: nav の auto のタグの式
         description: sample の `nav` に、`filter` を持つ `auto` のタブ `mcp` を配置する
         notes: '`filter` は `tags が mcp かつ tags が 設計 でない`'
+      - name: 文書のタグ
+        description: 文書 1 は `mcp`、文書 2 は `mcp` と `設計`、文書 3 は `設計` のタグを持つ
       - name: filter を書かない auto
         description: 同じ `nav` に、`auto` が `document` だけを記載し `filter` を記載しないタブ `すべて` を配置する
       - name: dev-docs
@@ -558,6 +560,12 @@ scenarios:
       - name: フローチャートと状態遷移
         description: 'フロー図は 2 つのノードと辺と `frame`、状態遷移図は `initial` と `final` を持つ'
         notes: ノードに `kind`・`hint`、辺に `label`・`line`・`tip` を指定する
+      - name: フロー図のノード
+        description: '`kind: question` のノードは `hint` を持ち、もう 1 つは `kind: result`'
+        notes: 2 つのノードを、`label` を持つ `frame` で囲む
+      - name: 隠す項目と見出し
+        description: '`x-hidden: true` の項目は値を持つ'
+        notes: '`title` と `lead` は、見出しとリードに使用する'
       - name: dev-docs
         description: sample を配信している dev-docs
         notes: '-'
@@ -601,9 +609,14 @@ scenarios:
       - name: 実体とテーブル
         description: '実体 `顧客` は列を `tables[]` に、`注文` は `columns` に持ち、`商品` は名前だけを持つ'
         notes: '`注文` の `customer_id` は、`参照: 顧客.id` のコメントの FK'
+      - name: 実体の列
+        description: '`顧客` は `id`（主キー）と `email`、`注文` は `id` と `customer_id` を持つ'
+        notes: '`顧客` の列は、`title` が `顧客` のテーブルから取得する'
       - name: 関連
         description: '`顧客` から `注文` への関連と、`注文` から `商品` への関連'
         notes: '多重度は、`顧客` と `商品` が `1`、`注文` が `0..n`'
+      - name: 図に出さない関連
+        description: '`注文` の `product_id` から `商品` の `id` への関連は、端の列が実体の列に無い'
       - name: dev-docs
         description: sample を配信している dev-docs
         notes: '-'
@@ -640,6 +653,8 @@ scenarios:
       - name: id のリンクを持つ文書
         description: 'sample の文書 1 の Markdown の値に、3 種類の `id:` のリンクと、行内のコードのリンクを配置する'
         notes: '文書 2・文書 6 の見出し `処理の流れ` の項目 `flow`・無い文書を指す'
+      - name: リンクの文字
+        description: '`文書 2`・`項目`・`無い文書` と、行内のコードの `コード`'
       - name: dev-docs
         description: sample を配信している dev-docs
         notes: '-'
@@ -779,9 +794,13 @@ scenarios:
       - name: データの図のリンク
         description: '文書 6 のフロー図の `clicks` に、文書 2 を指す要素と、無い文書を指す要素を持たせる'
         notes: 文書 6 は正常シナリオ（スキーマ駆動の文書を図と表で参照する）の文書
+      - name: ノードごとのリンク先
+        description: '`kind: question` のノードは文書 2、`kind: result` のノードは無い文書を指す'
       - name: 手で記載したフローチャートのリンク
         description: 文書 1 の Markdown の値に、`id:` の `click` を持つフローチャートを配置する
         notes: 'ノード A は文書 6 の `flow`、ノード B は文書 2（`href` あり）を指す'
+      - name: 参照先の見出し
+        description: '文書 6 のスキーマの `flow` の項目は、`x-heading: 処理の流れ` を持つ'
       - name: dev-docs
         description: sample を配信している dev-docs
         notes: '-'
@@ -819,6 +838,11 @@ scenarios:
       - name: クラス図の文書
         description: Markdown の項目に、手で記載した Mermaid のクラス図を持つ文書 8
         notes: '`click` は、文書 6 の `flow`（`href` ありと無し）と、無い文書を指す'
+      - name: ノードごとの `click`
+        description: ノード A は `href` あり、ノード B は `href` 無しで、文書 6 の `flow` を指す
+        notes: ノード C は、`href` ありで `id:NO-SUCH-1#` を指す
+      - name: 参照先の見出し
+        description: '文書 6 のスキーマの `flow` の項目は、`x-heading: 処理の流れ` を持つ'
       - name: dev-docs
         description: 正常シナリオと同じ sample を配信している dev-docs
     flow: |-
@@ -847,6 +871,8 @@ scenarios:
       - name: Mock
         description: project-index の代わりに、sample の 3 つの commit を配信する HTTP サーバー
         notes: 比較先のブランチの commit を途中で切り替え、問い合わせの種類ごとの回数を数える
+      - name: 3 つの commit
+        description: 比較元・比較先のブランチが指す commit・ブランチを進めた後の commit
       - name: 比較元の commit
         description: sample の文書 1・文書 2 がある commit
       - name: 比較先のブランチ
@@ -981,6 +1007,8 @@ scenarios:
       - name: 一致する文書の多い配信元
         description: 正常シナリオと同じ sample に、同じ単語を本文に含む文書を 30 件追加する
         notes: 名前の順と、一致した行の数の順が食い違う並びにする
+      - name: 最も多く一致する文書
+        description: 名前の順で最後になる名前にする
       - name: dev-docs
         description: sample を配信している dev-docs
     flow: |-
@@ -1091,13 +1119,13 @@ scenarios:
         notes: '-'
       - name: 配信元をまたぐリンクを持つ文書
         description: sample の文書 1 の Markdown の値に、配信元 plain を指す 4 種類の `id:` のリンクを配置する
-        notes: 文書・項目・無い配信元・無い文書
+        notes: '`plain の文書`・`plain の項目`・`無い配信元`・`無い文書` の順に、リンクの文字にする'
       - name: 配信元をまたぐ図のリンク
         description: 文書 1 の Markdown の値に、plain の文書を指す `click` を持つフローチャートを配置する
-        notes: '-'
+        notes: '`click` は、ノード A に `href` ありで記載する'
       - name: 配信元をまたぐデータの図のリンク
-        description: '文書 6 と同じスキーマの文書 9 を追加し、`clicks` に plain の文書を指す要素を持たせる'
-        notes: 文書 6 の `clicks` は変えない
+        description: 文書 6 と同じスキーマの文書 9 を追加し、`clicks` に plain の文書を指す要素を持たせる
+        notes: '`kind: question` のノードに付ける。文書 6 の `clicks` は変えない'
       - name: 旧 commit
         description: 正常シナリオ（リビジョンを切り替える）の『古い commit』と同じ sample の commit
         notes: 旧 commit にも、配信元をまたぐリンクを持つ文書 1 がある
@@ -1154,6 +1182,8 @@ scenarios:
       - name: 画像を指す文書
         description: 文書 1 の Markdown の値と、管理用の YAML の行の文書 a の本文に、相対パスの画像を配置する
         notes: '文書 1 は `wide.png` と `figure.svg`、文書 a は `notes/assets/a/fig.png` を指す'
+      - name: 代替テキスト
+        description: '`wide.png` は `構成図`、`figure.svg` と `fig.png` は `図`'
       - name: 旧 commit
         description: '`wide.png` を別の画像に差し替える前の sample の commit'
         notes: 今の `default_ref` と旧 commit で `wide.png` の画像が違う。旧 commit の文書 1 も画像を指す
@@ -1197,7 +1227,7 @@ scenarios:
         notes: '-'
       - name: 無い画像を指す文書
         description: 文書 1 の Markdown の値に、無いファイルを指す画像と、正常シナリオの `wide.png` を配置する
-        notes: '-'
+        notes: 無い画像は `no-such.png` を指し、代替テキストを `無い画像` にする
       - name: dev-docs
         description: sample を配信している dev-docs
         notes: '-'
@@ -1234,6 +1264,9 @@ scenarios:
       - name: README の本文
         description: '`README.md` の本文に、4 種類の相対リンクと画像を配置する'
         notes: 配信中の文書 2・配信していないファイル・フォルダ・見出しを指す
+      - name: リンクの文字と先
+        description: '`文書 2` は配信中の文書、`設定` は `project-index.yaml`、`フォルダ` は `docs/` を指す'
+        notes: '`見出し` は README の見出し、画像は `docs/assets/readme/fig.png` を指す'
       - name: GitHub のリポジトリ
         description: sample の `project-index.yaml` の `github.repository` に `example/sample` を記載する
         notes: '-'
@@ -1283,7 +1316,7 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: 配信していない先を指す文書
-        description: plain の文書の Markdown の値に、`[設定](../project-index.yaml)` を配置する
+        description: plain の `docs/` 直下の文書の Markdown の値に、`[設定](../project-index.yaml)` を配置する
         notes: plain は正常シナリオ（nav が無い）の配信元で、`project-index.yaml` に `github` を持たない
       - name: dev-docs
         description: plain を配信している dev-docs
@@ -1358,9 +1391,14 @@ scenarios:
       - name: 変換を使用する文書
         description: 追加した種類の文書 10 と文書 11 を、`docs/` 直下に配置する
         notes: '文書 11 は、画面の高さを超える項目と、その後の `detail-01` を持つ。見出しの名前は重なる'
+      - name: 重なる見出し
+        description: '`詳細の手順` が、`group` と項目 `detail-01` の 2 か所に出る'
       - name: 文書 10 の本文
         description: '文書 10 の `body` に、文書・項目・無い文書・ファイルを指すリンクと画像を配置する'
         notes: '`related[]` には plain の文書の ID を記載する'
+      - name: リンクの文字と先
+        description: '`文書 11`・`項目`・`無い文書`・`設定` と、画像 `./assets/fig.png`'
+        notes: '`項目` は文書 11 の `detail-01`、`設定` は `../project-index.yaml` を指す'
       - name: 記述例のコード
         description: 文書 10 の `body` に、行内のコードと、入れ子のコードブロックの中のリンクも配置する
         notes: '-'
@@ -1450,9 +1488,14 @@ scenarios:
       - name: 山括弧を持つ文書
         description: 表のセル・属性の表・Markdown の値・箇条書き・見出しに、山括弧を持つ値を記載した文書を配置する
         notes: '`<cmd>+<alt>+q` か `Promise<void>`。`converters[]` を持たない種類にする'
+      - name: タグと同じ文字列
+        description: 表のセルに `<table>`、見出しになる値に `<mdmark-table>` を記載する
+        notes: 100 文字を超える値にも、山括弧を持つ値を記載する
       - name: 表示を変えない記載
         description: 同じ文書の Markdown の値に、`<br>`・自動リンク・コードの中の山括弧を記載する
         notes: 'mdmark の表のマーカーで囲んだ表も記載する'
+      - name: 変えない値
+        description: '`前<br>後`・`<https://example.com/>`・コードの中の `<ctrl>` と `<shift>`'
       - name: 見出しを指すリンク
         description: 別の文書に、`<mdmark-table>` の要素を指す `id:` のリンクと、型 `ref` の値を記載する
         notes: '-'
@@ -1497,9 +1540,17 @@ scenarios:
       - name: 記号を持つ文書
         description: Markdown と定めていない値に、glob・識別子・正規表現・`~~`・`==` を記載した文書を配置する
         notes: 場所ごとに決めた値を記載する。箇条書きには `*` のみの値も記載する
+      - name: 表と箇条書きの値
+        description: '`**/frontend/src/**/*.test.{ts,tsx}`・`__main__.py`・`~~old~~.log`'
+        notes: '`a==b and c==d` と `re:^[^/]+/(app\|lib)/page\.tsx$` も記載する'
+      - name: ほかの場所の値
+        description: 属性の表は正規表現、段落は glob、見出しは `__main__.py`
+        notes: 100 文字を超える値は、5 つの値を並べた後ろに文を続ける
       - name: 書式を使用する記載
         description: 同じ文書の Markdown の値に、太字・コードの中の記号・リンクを記載する
         notes: Markdown と定めていない値にも、リンクと `https://example.com/a_b_c` を記載する
+      - name: Markdown の値
+        description: '`**重要**`・行内のコードの `**/*.md`・コードブロックの `__init__`・リンク'
       - name: 見出しを指すリンク
         description: 別の文書に、`__main__.py` の要素を指す `id:` のリンクと、型 `ref` の値を記載する
         notes: '-'
@@ -1641,6 +1692,8 @@ scenarios:
       - name: Mock
         description: テストが合図を出すまでは 503 を返却し、合図の後は project-index へ中継する HTTP サーバー
         notes: 503 は `SourceLoadingError`。配信元の一覧は中継する。`project_index` がこのサーバーを指す
+      - name: 503 の `detail`
+        description: 配信元の ID `sample`・上限の秒数・設定のキー `timeouts.source_load_sec` を含む
       - name: サンプルの配信元
         description: 正常シナリオと同じ sample
       - name: dev-docs
