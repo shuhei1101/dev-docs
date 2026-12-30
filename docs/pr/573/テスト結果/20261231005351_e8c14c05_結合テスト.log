@@ -1,0 +1,430 @@
+# 結合テスト（バック）（計画書の実行範囲の表の範囲。並列数 1）
+# 実行場所: 手元。GitHub Actions が利用制限中（2027-01-01 まで）でジョブが開始されないため、`run_runner` を実行せず、同じ範囲の `run_one` を実行した
+# 範囲の全体を 2 回続けて実行し、残る接続の警告で失敗しないことを確認した（環境変数 PYTEST_DEBUG_TEMPROOT で一時フォルダの場所を分けた）
+# 末尾に、通信の切り離しと終了時の待ちの対象が無い修正前の動作での失敗の確認を記載する
+
+## 1 回目
+
+$ uv run pytest tests/integration/server/test_get_document.py tests/integration/server/test_get_file.py tests/integration/server/test_get_metadata.py tests/integration/server/test_post_preview.py tests/integration/server/test_search_page.py tests/integration/server/test_post_commits.py tests/integration/server/test_put_settings_sources.py tests/integration/server/test_get_status.py tests/integration/server/test_migrate.py tests/integration/server/test_serve.py tests/integration/server/test_restart.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-server-unclosed-connections-and-code-block-values/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-server-unclosed-connections-and-code-block-values
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 153 items
+
+tests/integration/server/test_get_document.py::test_normal PASSED        [  0%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_missing PASSED [  1%]
+tests/integration/server/test_get_document.py::test_normal_when_ref_given PASSED [  1%]
+tests/integration/server/test_get_document.py::test_normal_when_diff_given PASSED [  2%]
+tests/integration/server/test_get_document.py::test_normal_when_custom_converter PASSED [  3%]
+tests/integration/server/test_get_document.py::test_normal_when_custom_converter_link_resolved PASSED [  3%]
+tests/integration/server/test_get_document.py::test_normal_when_item_anchors_returned PASSED [  4%]
+tests/integration/server/test_get_document.py::test_normal_when_conversion_failed PASSED [  5%]
+tests/integration/server/test_get_document.py::test_normal_when_not_in_nav PASSED [  5%]
+tests/integration/server/test_get_document.py::test_error_when_not_found PASSED [  6%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_filtered_by_tags PASSED [  7%]
+tests/integration/server/test_get_document.py::test_normal_when_aliases_returned PASSED [  7%]
+tests/integration/server/test_get_document.py::test_normal_when_body_path_given PASSED [  8%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_folder PASSED [  9%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_files_index_grouped_by_folder PASSED [  9%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_folder_depth_limited PASSED [ 10%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_common_keys PASSED [ 11%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_main_tag_path PASSED [ 11%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_tag_prefix PASSED [ 12%]
+tests/integration/server/test_get_document.py::test_normal_when_schema_document_drawn PASSED [ 13%]
+tests/integration/server/test_get_document.py::test_normal_when_mermaid_not_mappable PASSED [ 13%]
+tests/integration/server/test_get_document.py::test_normal_when_er_diagram_drawn PASSED [ 14%]
+tests/integration/server/test_get_document.py::test_normal_when_diagrams_checked PASSED [ 15%]
+tests/integration/server/test_get_document.py::test_normal_when_id_link_resolved PASSED [ 15%]
+tests/integration/server/test_get_document.py::test_normal_when_diagram_node_id_link_resolved PASSED [ 16%]
+tests/integration/server/test_get_document.py::test_normal_when_mermaid_click_id_resolved PASSED [ 16%]
+tests/integration/server/test_get_document.py::test_normal_when_decision_linked PASSED [ 17%]
+tests/integration/server/test_get_document.py::test_normal_when_decision_document_returned PASSED [ 18%]
+tests/integration/server/test_get_document.py::test_error_when_project_index_unreachable PASSED [ 18%]
+tests/integration/server/test_get_document.py::test_error_when_project_index_disconnected PASSED [ 19%]
+tests/integration/server/test_get_document.py::test_error_when_source_loading PASSED [ 20%]
+tests/integration/server/test_get_document.py::test_error_when_project_index_timed_out PASSED [ 20%]
+tests/integration/server/test_get_document.py::test_normal_when_requests_sent_concurrently PASSED [ 21%]
+tests/integration/server/test_get_document.py::test_normal_when_document_list_reused PASSED [ 22%]
+tests/integration/server/test_get_document.py::test_normal_when_document_list_shared PASSED [ 22%]
+tests/integration/server/test_get_document.py::test_normal_when_revision_or_config_changed PASSED [ 23%]
+tests/integration/server/test_get_document.py::test_normal_when_cache_limit_exceeded PASSED [ 24%]
+tests/integration/server/test_get_document.py::test_normal_when_document_list_not_cacheable PASSED [ 24%]
+tests/integration/server/test_get_document.py::test_normal_when_gzip_accepted PASSED [ 25%]
+tests/integration/server/test_get_document.py::test_error_when_project_index_failed PASSED [ 26%]
+tests/integration/server/test_get_document.py::test_normal_when_search_excluded PASSED [ 26%]
+tests/integration/server/test_get_document.py::test_normal_when_edit_returned PASSED [ 27%]
+tests/integration/server/test_get_document.py::test_normal_when_not_editable PASSED [ 28%]
+tests/integration/server/test_get_document.py::test_normal_when_cross_source_id_link_resolved PASSED [ 28%]
+tests/integration/server/test_get_document.py::test_normal_when_image_path_resolved PASSED [ 29%]
+tests/integration/server/test_get_document.py::test_normal_when_image_path_resolved_without_git PASSED [ 30%]
+tests/integration/server/test_get_document.py::test_normal_when_link_ref_returned PASSED [ 30%]
+tests/integration/server/test_get_document.py::test_normal_when_unserved_link_rewritten_to_github PASSED [ 31%]
+tests/integration/server/test_get_document.py::test_normal_when_unserved_link_kept_without_github PASSED [ 32%]
+tests/integration/server/test_get_document.py::test_normal_when_generated_link_kept PASSED [ 32%]
+tests/integration/server/test_get_document.py::test_normal_when_cell_link_and_image_rewritten PASSED [ 33%]
+tests/integration/server/test_get_document.py::test_normal_when_embedded_link_and_image_rewritten[markdown-body] PASSED [ 33%]
+tests/integration/server/test_get_document.py::test_normal_when_embedded_link_and_image_rewritten[schema] PASSED [ 34%]
+tests/integration/server/test_get_document.py::test_normal_when_embedded_link_and_image_rewritten[converter] PASSED [ 35%]
+tests/integration/server/test_get_document.py::test_normal_when_angle_brackets_in_value PASSED [ 35%]
+tests/integration/server/test_get_document.py::test_normal_when_symbols_in_value PASSED [ 36%]
+tests/integration/server/test_get_document.py::test_normal_when_config_defaults_added PASSED [ 37%]
+tests/integration/server/test_get_document.py::test_normal_when_config_default_unavailable PASSED [ 37%]
+tests/integration/server/test_get_document.py::test_normal_when_config_defaults_in_document PASSED [ 38%]
+tests/integration/server/test_get_document.py::test_normal_when_code_block_in_value PASSED [ 39%]
+tests/integration/server/test_get_document.py::test_normal_when_request_canceled_while_connecting PASSED [ 39%]
+tests/integration/server/test_get_file.py::test_normal PASSED            [ 40%]
+tests/integration/server/test_get_file.py::test_error_when_not_found PASSED [ 41%]
+tests/integration/server/test_get_file.py::test_error_when_too_large PASSED [ 41%]
+tests/integration/server/test_get_file.py::test_error_when_project_index_unavailable PASSED [ 42%]
+tests/integration/server/test_get_file.py::test_normal_when_source_not_git PASSED [ 43%]
+tests/integration/server/test_get_metadata.py::test_normal PASSED        [ 43%]
+tests/integration/server/test_get_metadata.py::test_normal_when_rule_index_not_served PASSED [ 44%]
+tests/integration/server/test_get_metadata.py::test_error_when_source_missing PASSED [ 45%]
+tests/integration/server/test_get_metadata.py::test_error_when_project_index_unreachable PASSED [ 45%]
+tests/integration/server/test_post_preview.py::test_normal PASSED        [ 46%]
+tests/integration/server/test_post_preview.py::test_normal_when_yaml_invalid PASSED [ 47%]
+tests/integration/server/test_post_preview.py::test_normal_when_custom_converter PASSED [ 47%]
+tests/integration/server/test_post_preview.py::test_normal_when_config_defaults_added PASSED [ 48%]
+tests/integration/server/test_post_preview.py::test_error_when_not_found PASSED [ 49%]
+tests/integration/server/test_search_page.py::test_normal PASSED         [ 49%]
+tests/integration/server/test_search_page.py::test_error_when_query_invalid PASSED [ 50%]
+tests/integration/server/test_search_page.py::test_error_when_not_found PASSED [ 50%]
+tests/integration/server/test_search_page.py::test_normal_when_search_excluded PASSED [ 51%]
+tests/integration/server/test_search_page.py::test_normal_when_match_count PASSED [ 52%]
+tests/integration/server/test_search_page.py::test_normal_when_match_count_from_real_index PASSED [ 52%]
+tests/integration/server/test_post_commits.py::test_normal PASSED        [ 53%]
+tests/integration/server/test_post_commits.py::test_normal_when_rules_edited PASSED [ 54%]
+tests/integration/server/test_post_commits.py::test_normal_when_dry_run PASSED [ 54%]
+tests/integration/server/test_post_commits.py::test_error_when_cross_origin PASSED [ 55%]
+tests/integration/server/test_post_commits.py::test_error_when_body_invalid PASSED [ 56%]
+tests/integration/server/test_post_commits.py::test_error_when_validation_failed PASSED [ 56%]
+tests/integration/server/test_post_commits.py::test_error_when_base_commit_unusable PASSED [ 57%]
+tests/integration/server/test_post_commits.py::test_error_when_direct_commit_not_permitted PASSED [ 58%]
+tests/integration/server/test_post_commits.py::test_error_when_read_only_kind PASSED [ 58%]
+tests/integration/server/test_post_commits.py::test_error_when_remote_unreachable PASSED [ 59%]
+tests/integration/server/test_post_commits.py::test_error_when_write_timed_out PASSED [ 60%]
+tests/integration/server/test_post_commits.py::test_error_when_write_disconnected PASSED [ 60%]
+tests/integration/server/test_post_commits.py::test_error_when_source_loading PASSED [ 61%]
+tests/integration/server/test_post_commits.py::test_error_when_outcome_unknown PASSED [ 62%]
+tests/integration/server/test_post_commits.py::test_error_when_write_deadline_exceeded PASSED [ 62%]
+tests/integration/server/test_post_commits.py::test_normal_when_tags_mapped PASSED [ 63%]
+tests/integration/server/test_post_commits.py::test_normal_when_other_item_changed PASSED [ 64%]
+tests/integration/server/test_post_commits.py::test_normal_when_conflict_kept_on_branch PASSED [ 64%]
+tests/integration/server/test_post_commits.py::test_normal_when_conflict_script_not_configured PASSED [ 65%]
+tests/integration/server/test_post_commits.py::test_normal_when_conflict_script_failed PASSED [ 66%]
+tests/integration/server/test_post_commits.py::test_normal_when_dry_run_conflicted PASSED [ 66%]
+tests/integration/server/test_post_commits.py::test_normal_when_document_body_edited PASSED [ 67%]
+tests/integration/server/test_post_commits.py::test_normal_when_whole_file_edit_conflicted PASSED [ 67%]
+tests/integration/server/test_post_commits.py::test_normal_when_whole_file_has_non_json_value PASSED [ 68%]
+tests/integration/server/test_post_commits.py::test_error_when_whole_file_unparsable PASSED [ 69%]
+tests/integration/server/test_post_commits.py::test_error_when_whole_file_not_json_value PASSED [ 69%]
+tests/integration/server/test_post_commits.py::test_error_when_document_body_invalid PASSED [ 70%]
+tests/integration/server/test_post_commits.py::test_error_when_whole_file_and_item_edits_mixed PASSED [ 71%]
+tests/integration/server/test_put_settings_sources.py::test_normal PASSED [ 71%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_source_disabled PASSED [ 72%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_source_deleted PASSED [ 73%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_added_source_invalid PASSED [ 73%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_cross_origin PASSED [ 74%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_body_invalid PASSED [ 75%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_project_index_rejects PASSED [ 75%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_version_conflict PASSED [ 76%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_storage_sent PASSED [ 77%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_save_unconfirmed PASSED [ 77%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_save_not_applied PASSED [ 78%]
+tests/integration/server/test_get_status.py::test_normal PASSED          [ 79%]
+tests/integration/server/test_get_status.py::test_normal_when_project_index_unreachable PASSED [ 79%]
+tests/integration/server/test_get_status.py::test_normal_when_leftover_sources PASSED [ 80%]
+tests/integration/server/test_get_status.py::test_normal_when_source_loading PASSED [ 81%]
+tests/integration/server/test_migrate.py::test_normal PASSED             [ 81%]
+tests/integration/server/test_migrate.py::test_normal_when_record_only PASSED [ 82%]
+tests/integration/server/test_migrate.py::test_error_when_config_invalid PASSED [ 83%]
+tests/integration/server/test_migrate.py::test_error_when_step_fails PASSED [ 83%]
+tests/integration/server/test_migrate.py::test_error_when_destructive_step_blocked PASSED [ 84%]
+tests/integration/server/test_migrate.py::test_error_when_config_newer PASSED [ 84%]
+tests/integration/server/test_migrate.py::test_normal_when_sources_moved_to_project_index PASSED [ 85%]
+tests/integration/server/test_migrate.py::test_normal_when_save_response_exceeds_timeout PASSED [ 86%]
+tests/integration/server/test_migrate.py::test_error_when_project_index_rejects_save PASSED [ 86%]
+tests/integration/server/test_migrate.py::test_error_when_save_unconfirmed_after_timeout PASSED [ 87%]
+tests/integration/server/test_migrate.py::test_error_when_project_index_unreachable PASSED [ 88%]
+tests/integration/server/test_migrate.py::test_error_when_source_loading PASSED [ 88%]
+tests/integration/server/test_migrate.py::test_error_when_refetch_source_loading PASSED [ 89%]
+tests/integration/server/test_migrate.py::test_normal_when_sources_moved_to_real_project_index PASSED [ 90%]
+tests/integration/server/test_serve.py::test_normal PASSED               [ 90%]
+tests/integration/server/test_serve.py::test_normal_when_project_index_unreachable PASSED [ 91%]
+tests/integration/server/test_serve.py::test_error_when_terminal_config_invalid PASSED [ 92%]
+tests/integration/server/test_serve.py::test_error_when_timeouts_invalid PASSED [ 92%]
+tests/integration/server/test_serve.py::test_error_when_port_in_use PASSED [ 93%]
+tests/integration/server/test_serve.py::test_error_when_started_twice PASSED [ 94%]
+tests/integration/server/test_serve.py::test_normal_when_mcp_path_without_slash PASSED [ 94%]
+tests/integration/server/test_serve.py::test_normal_when_xdg_dirs_set PASSED [ 95%]
+tests/integration/server/test_serve.py::test_normal_when_mcp_text_from_prompts PASSED [ 96%]
+tests/integration/server/test_serve.py::test_error_when_prompt_invalid PASSED [ 96%]
+tests/integration/server/test_serve.py::test_normal_when_source_loading PASSED [ 97%]
+tests/integration/server/test_serve.py::test_normal_when_stopped_with_pending_request PASSED [ 98%]
+tests/integration/server/test_restart.py::test_normal PASSED             [ 98%]
+tests/integration/server/test_restart.py::test_error_when_restart_in_progress PASSED [ 99%]
+tests/integration/server/test_restart.py::test_normal_when_client_subscribes PASSED [100%]
+
+======================= 153 passed in 253.40s (0:04:13) ========================
+終了コード 0
+
+## 2 回目
+
+$ uv run pytest tests/integration/server/test_get_document.py tests/integration/server/test_get_file.py tests/integration/server/test_get_metadata.py tests/integration/server/test_post_preview.py tests/integration/server/test_search_page.py tests/integration/server/test_post_commits.py tests/integration/server/test_put_settings_sources.py tests/integration/server/test_get_status.py tests/integration/server/test_migrate.py tests/integration/server/test_serve.py tests/integration/server/test_restart.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-server-unclosed-connections-and-code-block-values/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-server-unclosed-connections-and-code-block-values
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 153 items
+
+tests/integration/server/test_get_document.py::test_normal PASSED        [  0%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_missing PASSED [  1%]
+tests/integration/server/test_get_document.py::test_normal_when_ref_given PASSED [  1%]
+tests/integration/server/test_get_document.py::test_normal_when_diff_given PASSED [  2%]
+tests/integration/server/test_get_document.py::test_normal_when_custom_converter PASSED [  3%]
+tests/integration/server/test_get_document.py::test_normal_when_custom_converter_link_resolved PASSED [  3%]
+tests/integration/server/test_get_document.py::test_normal_when_item_anchors_returned PASSED [  4%]
+tests/integration/server/test_get_document.py::test_normal_when_conversion_failed PASSED [  5%]
+tests/integration/server/test_get_document.py::test_normal_when_not_in_nav PASSED [  5%]
+tests/integration/server/test_get_document.py::test_error_when_not_found PASSED [  6%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_filtered_by_tags PASSED [  7%]
+tests/integration/server/test_get_document.py::test_normal_when_aliases_returned PASSED [  7%]
+tests/integration/server/test_get_document.py::test_normal_when_body_path_given PASSED [  8%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_folder PASSED [  9%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_files_index_grouped_by_folder PASSED [  9%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_folder_depth_limited PASSED [ 10%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_common_keys PASSED [ 11%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_main_tag_path PASSED [ 11%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_tag_prefix PASSED [ 12%]
+tests/integration/server/test_get_document.py::test_normal_when_schema_document_drawn PASSED [ 13%]
+tests/integration/server/test_get_document.py::test_normal_when_mermaid_not_mappable PASSED [ 13%]
+tests/integration/server/test_get_document.py::test_normal_when_er_diagram_drawn PASSED [ 14%]
+tests/integration/server/test_get_document.py::test_normal_when_diagrams_checked PASSED [ 15%]
+tests/integration/server/test_get_document.py::test_normal_when_id_link_resolved PASSED [ 15%]
+tests/integration/server/test_get_document.py::test_normal_when_diagram_node_id_link_resolved PASSED [ 16%]
+tests/integration/server/test_get_document.py::test_normal_when_mermaid_click_id_resolved PASSED [ 16%]
+tests/integration/server/test_get_document.py::test_normal_when_decision_linked PASSED [ 17%]
+tests/integration/server/test_get_document.py::test_normal_when_decision_document_returned PASSED [ 18%]
+tests/integration/server/test_get_document.py::test_error_when_project_index_unreachable PASSED [ 18%]
+tests/integration/server/test_get_document.py::test_error_when_project_index_disconnected PASSED [ 19%]
+tests/integration/server/test_get_document.py::test_error_when_source_loading PASSED [ 20%]
+tests/integration/server/test_get_document.py::test_error_when_project_index_timed_out PASSED [ 20%]
+tests/integration/server/test_get_document.py::test_normal_when_requests_sent_concurrently PASSED [ 21%]
+tests/integration/server/test_get_document.py::test_normal_when_document_list_reused PASSED [ 22%]
+tests/integration/server/test_get_document.py::test_normal_when_document_list_shared PASSED [ 22%]
+tests/integration/server/test_get_document.py::test_normal_when_revision_or_config_changed PASSED [ 23%]
+tests/integration/server/test_get_document.py::test_normal_when_cache_limit_exceeded PASSED [ 24%]
+tests/integration/server/test_get_document.py::test_normal_when_document_list_not_cacheable PASSED [ 24%]
+tests/integration/server/test_get_document.py::test_normal_when_gzip_accepted PASSED [ 25%]
+tests/integration/server/test_get_document.py::test_error_when_project_index_failed PASSED [ 26%]
+tests/integration/server/test_get_document.py::test_normal_when_search_excluded PASSED [ 26%]
+tests/integration/server/test_get_document.py::test_normal_when_edit_returned PASSED [ 27%]
+tests/integration/server/test_get_document.py::test_normal_when_not_editable PASSED [ 28%]
+tests/integration/server/test_get_document.py::test_normal_when_cross_source_id_link_resolved PASSED [ 28%]
+tests/integration/server/test_get_document.py::test_normal_when_image_path_resolved PASSED [ 29%]
+tests/integration/server/test_get_document.py::test_normal_when_image_path_resolved_without_git PASSED [ 30%]
+tests/integration/server/test_get_document.py::test_normal_when_link_ref_returned PASSED [ 30%]
+tests/integration/server/test_get_document.py::test_normal_when_unserved_link_rewritten_to_github PASSED [ 31%]
+tests/integration/server/test_get_document.py::test_normal_when_unserved_link_kept_without_github PASSED [ 32%]
+tests/integration/server/test_get_document.py::test_normal_when_generated_link_kept PASSED [ 32%]
+tests/integration/server/test_get_document.py::test_normal_when_cell_link_and_image_rewritten PASSED [ 33%]
+tests/integration/server/test_get_document.py::test_normal_when_embedded_link_and_image_rewritten[markdown-body] PASSED [ 33%]
+tests/integration/server/test_get_document.py::test_normal_when_embedded_link_and_image_rewritten[schema] PASSED [ 34%]
+tests/integration/server/test_get_document.py::test_normal_when_embedded_link_and_image_rewritten[converter] PASSED [ 35%]
+tests/integration/server/test_get_document.py::test_normal_when_angle_brackets_in_value PASSED [ 35%]
+tests/integration/server/test_get_document.py::test_normal_when_symbols_in_value PASSED [ 36%]
+tests/integration/server/test_get_document.py::test_normal_when_config_defaults_added PASSED [ 37%]
+tests/integration/server/test_get_document.py::test_normal_when_config_default_unavailable PASSED [ 37%]
+tests/integration/server/test_get_document.py::test_normal_when_config_defaults_in_document PASSED [ 38%]
+tests/integration/server/test_get_document.py::test_normal_when_code_block_in_value PASSED [ 39%]
+tests/integration/server/test_get_document.py::test_normal_when_request_canceled_while_connecting PASSED [ 39%]
+tests/integration/server/test_get_file.py::test_normal PASSED            [ 40%]
+tests/integration/server/test_get_file.py::test_error_when_not_found PASSED [ 41%]
+tests/integration/server/test_get_file.py::test_error_when_too_large PASSED [ 41%]
+tests/integration/server/test_get_file.py::test_error_when_project_index_unavailable PASSED [ 42%]
+tests/integration/server/test_get_file.py::test_normal_when_source_not_git PASSED [ 43%]
+tests/integration/server/test_get_metadata.py::test_normal PASSED        [ 43%]
+tests/integration/server/test_get_metadata.py::test_normal_when_rule_index_not_served PASSED [ 44%]
+tests/integration/server/test_get_metadata.py::test_error_when_source_missing PASSED [ 45%]
+tests/integration/server/test_get_metadata.py::test_error_when_project_index_unreachable PASSED [ 45%]
+tests/integration/server/test_post_preview.py::test_normal PASSED        [ 46%]
+tests/integration/server/test_post_preview.py::test_normal_when_yaml_invalid PASSED [ 47%]
+tests/integration/server/test_post_preview.py::test_normal_when_custom_converter PASSED [ 47%]
+tests/integration/server/test_post_preview.py::test_normal_when_config_defaults_added PASSED [ 48%]
+tests/integration/server/test_post_preview.py::test_error_when_not_found PASSED [ 49%]
+tests/integration/server/test_search_page.py::test_normal PASSED         [ 49%]
+tests/integration/server/test_search_page.py::test_error_when_query_invalid PASSED [ 50%]
+tests/integration/server/test_search_page.py::test_error_when_not_found PASSED [ 50%]
+tests/integration/server/test_search_page.py::test_normal_when_search_excluded PASSED [ 51%]
+tests/integration/server/test_search_page.py::test_normal_when_match_count PASSED [ 52%]
+tests/integration/server/test_search_page.py::test_normal_when_match_count_from_real_index PASSED [ 52%]
+tests/integration/server/test_post_commits.py::test_normal PASSED        [ 53%]
+tests/integration/server/test_post_commits.py::test_normal_when_rules_edited PASSED [ 54%]
+tests/integration/server/test_post_commits.py::test_normal_when_dry_run PASSED [ 54%]
+tests/integration/server/test_post_commits.py::test_error_when_cross_origin PASSED [ 55%]
+tests/integration/server/test_post_commits.py::test_error_when_body_invalid PASSED [ 56%]
+tests/integration/server/test_post_commits.py::test_error_when_validation_failed PASSED [ 56%]
+tests/integration/server/test_post_commits.py::test_error_when_base_commit_unusable PASSED [ 57%]
+tests/integration/server/test_post_commits.py::test_error_when_direct_commit_not_permitted PASSED [ 58%]
+tests/integration/server/test_post_commits.py::test_error_when_read_only_kind PASSED [ 58%]
+tests/integration/server/test_post_commits.py::test_error_when_remote_unreachable PASSED [ 59%]
+tests/integration/server/test_post_commits.py::test_error_when_write_timed_out PASSED [ 60%]
+tests/integration/server/test_post_commits.py::test_error_when_write_disconnected PASSED [ 60%]
+tests/integration/server/test_post_commits.py::test_error_when_source_loading PASSED [ 61%]
+tests/integration/server/test_post_commits.py::test_error_when_outcome_unknown PASSED [ 62%]
+tests/integration/server/test_post_commits.py::test_error_when_write_deadline_exceeded PASSED [ 62%]
+tests/integration/server/test_post_commits.py::test_normal_when_tags_mapped PASSED [ 63%]
+tests/integration/server/test_post_commits.py::test_normal_when_other_item_changed PASSED [ 64%]
+tests/integration/server/test_post_commits.py::test_normal_when_conflict_kept_on_branch PASSED [ 64%]
+tests/integration/server/test_post_commits.py::test_normal_when_conflict_script_not_configured PASSED [ 65%]
+tests/integration/server/test_post_commits.py::test_normal_when_conflict_script_failed PASSED [ 66%]
+tests/integration/server/test_post_commits.py::test_normal_when_dry_run_conflicted PASSED [ 66%]
+tests/integration/server/test_post_commits.py::test_normal_when_document_body_edited PASSED [ 67%]
+tests/integration/server/test_post_commits.py::test_normal_when_whole_file_edit_conflicted PASSED [ 67%]
+tests/integration/server/test_post_commits.py::test_normal_when_whole_file_has_non_json_value PASSED [ 68%]
+tests/integration/server/test_post_commits.py::test_error_when_whole_file_unparsable PASSED [ 69%]
+tests/integration/server/test_post_commits.py::test_error_when_whole_file_not_json_value PASSED [ 69%]
+tests/integration/server/test_post_commits.py::test_error_when_document_body_invalid PASSED [ 70%]
+tests/integration/server/test_post_commits.py::test_error_when_whole_file_and_item_edits_mixed PASSED [ 71%]
+tests/integration/server/test_put_settings_sources.py::test_normal PASSED [ 71%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_source_disabled PASSED [ 72%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_source_deleted PASSED [ 73%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_added_source_invalid PASSED [ 73%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_cross_origin PASSED [ 74%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_body_invalid PASSED [ 75%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_project_index_rejects PASSED [ 75%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_version_conflict PASSED [ 76%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_storage_sent PASSED [ 77%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_save_unconfirmed PASSED [ 77%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_save_not_applied PASSED [ 78%]
+tests/integration/server/test_get_status.py::test_normal PASSED          [ 79%]
+tests/integration/server/test_get_status.py::test_normal_when_project_index_unreachable PASSED [ 79%]
+tests/integration/server/test_get_status.py::test_normal_when_leftover_sources PASSED [ 80%]
+tests/integration/server/test_get_status.py::test_normal_when_source_loading PASSED [ 81%]
+tests/integration/server/test_migrate.py::test_normal PASSED             [ 81%]
+tests/integration/server/test_migrate.py::test_normal_when_record_only PASSED [ 82%]
+tests/integration/server/test_migrate.py::test_error_when_config_invalid PASSED [ 83%]
+tests/integration/server/test_migrate.py::test_error_when_step_fails PASSED [ 83%]
+tests/integration/server/test_migrate.py::test_error_when_destructive_step_blocked PASSED [ 84%]
+tests/integration/server/test_migrate.py::test_error_when_config_newer PASSED [ 84%]
+tests/integration/server/test_migrate.py::test_normal_when_sources_moved_to_project_index PASSED [ 85%]
+tests/integration/server/test_migrate.py::test_normal_when_save_response_exceeds_timeout PASSED [ 86%]
+tests/integration/server/test_migrate.py::test_error_when_project_index_rejects_save PASSED [ 86%]
+tests/integration/server/test_migrate.py::test_error_when_save_unconfirmed_after_timeout PASSED [ 87%]
+tests/integration/server/test_migrate.py::test_error_when_project_index_unreachable PASSED [ 88%]
+tests/integration/server/test_migrate.py::test_error_when_source_loading PASSED [ 88%]
+tests/integration/server/test_migrate.py::test_error_when_refetch_source_loading PASSED [ 89%]
+tests/integration/server/test_migrate.py::test_normal_when_sources_moved_to_real_project_index PASSED [ 90%]
+tests/integration/server/test_serve.py::test_normal PASSED               [ 90%]
+tests/integration/server/test_serve.py::test_normal_when_project_index_unreachable PASSED [ 91%]
+tests/integration/server/test_serve.py::test_error_when_terminal_config_invalid PASSED [ 92%]
+tests/integration/server/test_serve.py::test_error_when_timeouts_invalid PASSED [ 92%]
+tests/integration/server/test_serve.py::test_error_when_port_in_use PASSED [ 93%]
+tests/integration/server/test_serve.py::test_error_when_started_twice PASSED [ 94%]
+tests/integration/server/test_serve.py::test_normal_when_mcp_path_without_slash PASSED [ 94%]
+tests/integration/server/test_serve.py::test_normal_when_xdg_dirs_set PASSED [ 95%]
+tests/integration/server/test_serve.py::test_normal_when_mcp_text_from_prompts PASSED [ 96%]
+tests/integration/server/test_serve.py::test_error_when_prompt_invalid PASSED [ 96%]
+tests/integration/server/test_serve.py::test_normal_when_source_loading PASSED [ 97%]
+tests/integration/server/test_serve.py::test_normal_when_stopped_with_pending_request PASSED [ 98%]
+tests/integration/server/test_restart.py::test_normal PASSED             [ 98%]
+tests/integration/server/test_restart.py::test_error_when_restart_in_progress PASSED [ 99%]
+tests/integration/server/test_restart.py::test_normal_when_client_subscribes PASSED [100%]
+
+======================= 153 passed in 231.58s (0:03:51) ========================
+終了コード 0
+
+## 修正前の動作での失敗の確認
+
+# 作業ブランチのコピーで、client.py の _exchange のみを、呼び出し元のタスクで直接通信する修正前の処理に戻して実行した
+
+$ uv run pytest tests/integration/server/test_get_document.py tests/integration/server/test_serve.py -v -k "canceled_while or pending_request"
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/fix-server-unclosed-connections-and-code-block-values/.venv/bin/python
+rootdir: /tmp/dev-docs-573/red
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 73 items / 71 deselected / 2 selected
+
+tests/integration/server/test_get_document.py::test_normal_when_request_canceled_while_connecting FAILED [ 50%]
+tests/integration/server/test_serve.py::test_normal_when_stopped_with_pending_request FAILED [100%]
+
+=================================== FAILURES ===================================
+______________ test_normal_when_request_canceled_while_connecting ______________
+
+sample_index = <tests.integration.server.conftest.MockIndex object at 0x7da1228d9160>
+write_settings = <function write_settings.<locals>._write at 0x7da1228652d0>
+
+    def test_normal_when_request_canceled_while_connecting(
+        sample_index: MockIndex, write_settings: Callable[..., Path]
+    ) -> None:
+        """接続の確立の途中で文書の取得を打ち切っても、project-index への接続を残さない（正常系）。"""
+        # 準備
+        sample_index.delay_sec = 0.02
+        settings = write_settings(sample_index.address)
+        # 実行
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", ResourceWarning)
+            status, remaining = asyncio.run(_cancel_while_connecting(settings, sample_index))
+            gc.collect()
+        # 検証
+        assert status == 200
+>       assert remaining == 0
+E       assert 2 == 0
+
+tests/integration/server/test_get_document.py:3487: AssertionError
+________________ test_normal_when_stopped_with_pending_request _________________
+
+tmp_path = PosixPath('/tmp/dev-docs-573/pytest-of-shuhei2441/pytest-0/test_normal_when_stopped_with_0')
+sample_index = <tests.integration.server.conftest.MockIndex object at 0x7da1229765d0>
+write_settings = <function write_settings.<locals>._write at 0x7da12385eb90>
+free_port = <function free_port.<locals>._find at 0x7da12385e8d0>
+start_serve = <function start_serve.<locals>._start at 0x7da12385f480>
+wait_until_serving = <function wait_until_serving.<locals>._wait at 0x7da12385e980>
+
+    def test_normal_when_stopped_with_pending_request(
+        tmp_path: Path,
+        sample_index: MockIndex,
+        write_settings: Callable[..., Path],
+        free_port: Callable[[], int],
+        start_serve: Callable[..., subprocess.Popen[str]],
+        wait_until_serving: Callable[..., None],
+    ) -> None:
+        """project-index への通信が残ったまま停止の合図を受けても、上限まで待って接続を閉じ、終了する（正常系）。"""
+        # 準備（配信元の設定に 500 を返却し、リビジョンの一覧に応答しない偽物）
+        sample_index.failing.add("/sources/sample/config")
+        held = threading.Event()
+        sample_index.path_holds["/sources/sample/refs"] = held
+        settings = write_settings(
+            sample_index.address, extra="timeouts:\n  project_index:\n    close_sec: 10\n"
+        )
+        port = free_port()
+        process = start_serve(settings, port, extra_env={"PYTHONWARNINGS": "always::ResourceWarning"})
+        wait_until_serving(process, port)
+        docs = httpx.get(f"http://127.0.0.1:{port}/_api/sources/sample/docs", timeout=HTTP_WAIT_SEC)
+        # 実行
+        started = time.monotonic()
+        process.terminate()
+        process.wait(timeout=SERVE_WAIT_SEC)
+        elapsed = time.monotonic() - started
+        # 偽物の応答の保留を解き、閉じられた接続を偽物のサーバーにも閉じさせる
+        held.set()
+        remaining = sample_index.remaining_connections()
+        error = process.stderr.read() if process.stderr else ""
+        log = (tmp_path / "state" / "logs" / "dev-docs.log").read_text(encoding="utf-8")
+        # 検証
+        assert docs.status_code == 502
+>       assert 10 <= elapsed <= 20
+E       assert 10 <= 0.21454344899939315
+
+tests/integration/server/test_serve.py:476: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_get_document.py::test_normal_when_request_canceled_while_connecting
+FAILED tests/integration/server/test_serve.py::test_normal_when_stopped_with_pending_request
+======================= 2 failed, 71 deselected in 9.60s =======================
+終了コード 1
