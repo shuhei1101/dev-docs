@@ -1,0 +1,66 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: run_only
+    detail: 文書の参照・編集・配信元の管理の流れは変わらない。コードブロックの表示と、終了時の処理の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: changed
+    detail: コードブロックを持つ項目が、表の中の文字ではなく、項目名の下のコードブロックで表示される
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-15.yaml
+    impact: run_only
+    detail: 編集とコミットの流れは変わらない。本文のプレビューの表示と、書き込みの通信の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-6.yaml
+    impact: run_only
+    detail: コメントを送信する流れは変わらない。コメントを付ける本文の表示の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-14.yaml
+    impact: run_only
+    detail: メタデータを参照する流れは変わらない。project-index との通信の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-12.yaml
+    impact: run_only
+    detail: 配信元を追加する流れは変わらない。project-index との通信の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-11.yaml
+    impact: run_only
+    detail: 配信元を除外する流れは変わらない。project-index との通信の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-10.yaml
+    impact: run_only
+    detail: 起動と再起動の流れは変わらない。終了時の処理の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: run_only
+    detail: 更新の流れは変わらない。再起動に含まれる終了時の処理の変更の影響を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-2.yaml
+    impact: run_only
+    detail: 導入の流れは変わらない。project-index につながることの確認への影響を確認する
+    depends_on: []
+docs:
+  - page: docs/library/LIB-155-32.yaml
+    new: false
+    change: 接続の確立の途中で通信を取り消すと、接続プールが保持しない接続が残り、`aclose` で閉じられないことの実測を記録する
+    status: todo
+scope_out:
+  - item: httpx・httpcore の、取り消しで接続が残る動作の修正
+    reason: 外部ライブラリの動作で、project-index の呼び出しの側で接続を残さないようにできるため
+    plan: none
+  - item: knowledge の設計書のスキーマで、コードブロックを持つ項目に表し方を指定する変更
+    reason: '#570 で、変換を修正する案を採用したため。変換の修正で、スキーマを変更せずに全リポジトリの表示に適用される'
+    plan: none
+  - item: '`test_post_commits.py` の通信の失敗（#552）の原因の特定'
+    reason: '#552 は完了しており、残る接続と原因が同じかを確認できる記録が無い。再発した場合は、出力される理由から特定できる'
+    plan: none
