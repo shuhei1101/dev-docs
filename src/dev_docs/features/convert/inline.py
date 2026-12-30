@@ -157,6 +157,11 @@ def _split_code_blocks(text: str) -> Iterator[tuple[str, bool]]:
     yield "".join(part), fence is not None
 
 
+def has_code_block(text: str) -> bool:
+    """本文が、コードブロックを開く行を持つかを返却する。"""
+    raise NotImplementedError
+
+
 def _outside_blocks(text: str, rewrite: Callable[[str], str]) -> str:
     """コードブロックの外の部分だけを `rewrite` で書き換える。"""
     return "".join(part if is_code else rewrite(part) for part, is_code in _split_code_blocks(text))

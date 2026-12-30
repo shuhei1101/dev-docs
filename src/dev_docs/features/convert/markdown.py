@@ -150,6 +150,32 @@ def _cell(value: PlainValue, context: RenderContext | None, node: SchemaNode) ->
     return _cell_text(_scalar(value), context, is_markdown=node.is_markdown)
 
 
+def _holds_code_block(value: PlainValue) -> bool:
+    """値の文字列か、オブジェクト・配列に含まれる文字列のどれかが、コードブロックを持つかを返却する。"""
+    raise NotImplementedError
+
+
+def _code_cell(value: PlainValue, context: RenderContext | None, node: SchemaNode) -> str:
+    """コードブロックを持つ値のセルを、最初の行と `…` にする（最初の行に文章が無ければ `…` のみ）。"""
+    raise NotImplementedError
+
+
+def _full_text(
+    value: PlainValue, context: RenderContext | None, head: DiagramHead | None, node: SchemaNode
+) -> str:
+    """コードブロックを持つ値の全文を、行の詳細に配置する Markdown にする。
+
+    オブジェクトは子ごとに `**{キー}**` の行と値、配列は要素を記載順に並べる。
+    `context` と `head` が無い値（埋め込みの表）は、書き換えずにエスケープのみを適用する。
+    """
+    raise NotImplementedError
+
+
+def _row_detail(position: int, body: str) -> str:
+    """`position` 行目（見出し行を除いて 1 から）の行の詳細を、mdmark のマーカーで囲んだ Markdown にする。"""
+    raise NotImplementedError
+
+
 def _table_marker(args: PlainMapping) -> str:
     """mdmark の表のマーカーを、JSON の引数の 1 行で返す。"""
     return f"<!-- table: {json.dumps(args, ensure_ascii=False)} -->"
@@ -161,11 +187,12 @@ def render_table(
     *,
     table_key: str,
     context: RenderContext | None = None,
+    head: DiagramHead | None = None,
     closed: bool = False,
     first: str | None = None,
     hidden: Sequence[str] = (),
 ) -> str:
-    """オブジェクトのリストを、mdmark の表のマーカーつきの Markdown の表にする。"""
+    """オブジェクトのリストを mdmark の表のマーカーつきの Markdown の表にし、コードブロックを持つ値は行の詳細に入れる。"""
     properties = item_schema.properties
     keys = list(properties)
     keys.extend(key for row in rows for key in row if key not in keys)
@@ -220,7 +247,10 @@ def render_table(
 def render_attributes(
     pairs: Sequence[tuple[str, PlainValue, SchemaNode]], context: RenderContext, head: DiagramHead
 ) -> str:
-    """名前・値・値のスキーマの定義の組を「項目 / 値」の 2 列の表にし、長い値は行の詳細に入れる。"""
+    """名前・値・値のスキーマの定義の組を「項目 / 値」の 2 列の表にする。
+
+    長い値は行の詳細に入れ、コードブロックを持つ値は表から除外して、表の後に `**{名前}**` の行と値で並べる。
+    """
     rows: list[str] = []
     details: list[str] = []
     for position, (name, value, node) in enumerate(pairs, start=1):

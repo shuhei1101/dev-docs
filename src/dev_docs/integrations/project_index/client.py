@@ -60,6 +60,8 @@ from dev_docs.shared.plain_value import PlainDict, PlainValue, mapping_of
 READ_TIMEOUT_KEY = "timeouts.project_index.read_sec"
 # 直コミットの書き込みの応答を待つ上限を変更する端末の設定のキー
 WRITE_TIMEOUT_KEY = "timeouts.project_index.write_sec"
+# 閉じるときに残る通信を待つ上限を変更する端末の設定のキー
+CLOSE_TIMEOUT_KEY = "timeouts.project_index.close_sec"
 SUMMARY_CHARS = 200
 REFUSED_REASON = "接続を拒否されました（Connection refused）"
 HTTP_CONFLICT = 409
@@ -177,6 +179,7 @@ class ProjectIndexClient:
         *,
         timeout: float,
         write_timeout: float,
+        close_timeout: float,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.address = address.rstrip("/")
@@ -187,8 +190,20 @@ class ProjectIndexClient:
         )
 
     async def aclose(self) -> None:
-        """HTTP のクライアントを閉じる。"""
+        """残る通信の終了を `close_timeout` まで待ち、超えた通信を取り消してから、HTTP のクライアントを閉じる。"""
         await self._client.aclose()
+
+    async def _exchange(
+        self,
+        method: str,
+        path: str,
+        *,
+        limit: float,
+        params: Mapping[str, str | int] | None = None,
+        body: PlainValue = None,
+    ) -> httpx.Response:
+        """呼び出し元の取り消しから切り離したタスクで 1 回通信し、本文まで受け取った応答を `limit` 秒まで待つ。"""
+        raise NotImplementedError
 
     def _validate[M: BaseModel](self, model: type[M], response: httpx.Response) -> M:
         """応答の本文を生成したモデルで検証し、契約と違えば `ProjectIndexResponseError` にする。"""
