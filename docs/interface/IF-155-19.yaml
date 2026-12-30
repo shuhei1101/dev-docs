@@ -8,7 +8,8 @@ flows:
     summary: 配信元を追加して保存し、再起動せずに配信する
     setup:
       - name: Mock
-        description: 'テストの中で起動した project-index（shuhei1101/project-index の develop の `2588d67`（外部 API の設計書 [project-index](id:API-155-1) の `api_version`）。一時フォルダの端末の設定を `PROJECT_INDEX_CONFIG` で指し、空きポートで子プロセスとして起動する）が、端末の設定の行と配信元の状態を返却し、保存を受ける。dev-docs のアプリを HTTP のテストのクライアントで呼ぶ'
+        description: 'テストの中で起動した project-index が、端末の設定の行と配信元の状態を返却し、保存を受ける'
+        notes: shuhei1101/project-index の `2588d67` を、一時フォルダの端末の設定と空きポートで子プロセスとして起動する
       - name: 端末の設定
         description: project-index の端末の設定の `sources` に sample の 1 行
       - name: 追加する配信元
@@ -188,8 +189,8 @@ flows:
     summary: 取得した後に他のプロセスが端末の設定を書き換えていたら、保存せずに 409 を返却する
     setup:
       - name: Mock
-        description: '`expectedVersion` が `v1` の保存に 409（`current`: `v2`）を、`v2` の保存に 200（`version`: `v3`）を返却する project-index の端末の設定の API のモック。受けた本文を記録する'
-        notes: 他のプロセスの書き換えの代わり
+        description: '`v1` の保存に 409、`v2` の保存に 200 を返却する project-index の端末の設定の API のモック'
+        notes: 409 の `current` は `v2`、200 の `version` は `v3`。受けた本文を記録する
       - name: 入力
         description: '画面と同じ `Origin` で、sample と extra の 2 行と `expectedVersion`: `v1`'
     flow: |-
@@ -215,9 +216,10 @@ flows:
       - name: Mock
         description: なし（テストの中で起動した project-index）
       - name: 端末の設定
-        description: 'project-index の端末の設定の `sources` に sample（`storage` なし）と local（`storage.type: disk`）の 2 行'
+        description: 'project-index の `sources` に sample（`storage` なし）と local（`disk`）の 2 行'
       - name: 入力
-        description: 'sample（`storage` なし）・local（`storage.type: disk`）・scratch（`storage.type: disk`）の 3 行と、取得した `version` の `expectedVersion`'
+        description: 'sample（`storage` なし）・local（`disk`）・scratch（`disk`）の 3 行'
+        notes: '`expectedVersion` には、取得した `version` を指定する'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -238,8 +240,8 @@ flows:
     summary: 保存の送信後の切断・時間切れと、保存に成功した後の再取得の失敗で、保存されたかが分からないことを返却する
     setup:
       - name: Mock
-        description: 1 回目は保存の要求を受けた後に応答せずに接続をリセットし、2 回目は保存の応答を制限時間より長く遅らせ、3 回目は保存に 200 を返却した後の端末の設定の取得に 503 の `SourceLoadingError` を返却する project-index の端末の設定の API のモック
-        notes: 制限時間はテストの中で 1 秒にする
+        description: 保存の応答か再取得を 3 回とも失敗させる、project-index の端末の設定の API のモック
+        notes: 接続のリセット・応答の遅延・保存の成功後の再取得への `SourceLoadingError` の順
       - name: 入力
         description: 画面と同じ `Origin` で、sample と extra の 2 行
     flow: |-
@@ -273,7 +275,8 @@ flows:
     summary: 接続の拒否と、保存の要求への配信元を読み込み中の応答では、保存されたかが分からないことを返却しない
     setup:
       - name: Mock
-        description: 1 回目は待ち受けていないアドレス、2 回目は保存の要求に 503 の `SourceLoadingError` を返却する project-index の端末の設定の API のモック
+        description: 1 回目は待ち受けていないアドレス、2 回目は端末の設定の API のモック
+        notes: モックは、保存の要求に 503 の `SourceLoadingError` を返却する
       - name: 入力
         description: 画面と同じ `Origin` で、sample と extra の 2 行
     flow: |-
@@ -351,21 +354,23 @@ request:
     default: '`true`'
     location: body
     description: '`scope` に該当しない作業場所からも `outside_scope: true` で作業範囲の外（参考）として読み込めるか'
-    notes: '`false` の配信元は `scope` の外から一切読めない'
+    constraints: '`false` の配信元は `scope` の外から一切読めない'
   - name: expectedVersion
     type: str
     required: false
     default: なし（照合せずに保存する）
     location: body
-    description: 画面が端末の設定の取得か前の保存で受け取った内容のバージョン。project-index の PUT `/settings/sources` の `expectedVersion` に指定する
+    description: 画面が端末の設定の取得か前の保存で受け取った、内容のバージョン
+    constraints: project-index の PUT `/settings/sources` の `expectedVersion` に指定する
   - name: sources[].storage.type
     type: Literal['git', 'disk']
     required: false
     default: なし（`storage` を含めずに送信する。project-index がファイルの同じ配信元の行の今の値で埋め、同じ配信元の行が無ければ記載しない）
     location: body
     description: 配信元の読み書きの方法。`git` は `default_ref` から参照し、`disk` は Git を参照せずにフォルダのファイルを参照する
-    constraints: '`git`・`disk` 以外は 400'
-    notes: 送信しなかった行の `storage` は project-index が残すため、保存済みの値を省略に戻す手段は無い
+    constraints: |-
+      `git`・`disk` 以外は 400。
+      送信しなかった行の `storage` は project-index が残すため、保存済みの値を省略に戻す手段は無い
 request_example: |-
   ```json
   {"sources": [
@@ -383,11 +388,11 @@ response:
   - name: sources[].errors
     type: 'list[{path: str, reason: str}]'
     description: 検証で除外した理由
-    notes: '`not_served` のときだけ'
+    constraints: '`not_served` のときだけ'
   - name: version
     type: str
     description: 保存した後の端末の設定の内容のバージョン
-    notes: 続けて保存するときの `expectedVersion` に指定する
+    constraints: 続けて保存するときの `expectedVersion` に指定する
 response_example: |-
   ```json
   {"sources": [
@@ -395,56 +400,77 @@ response_example: |-
     {"id": "extra", "status": "serving"}
   ]}
   ```
-response_notes: 配信元の設定が検証に通らない配信元も、端末の設定がスキーマに通れば保存し、`not_served` として返却する。
+response_notes: |-
+  配信元の設定が検証に通らない配信元も、端末の設定がスキーマに通れば保存し、`not_served` として返却する。
+  スキーマに通ったときだけ project-index の端末の設定の API へ保存を依頼し、再読み込みした後の配信元の状態を返却する。
 status_codes:
   - code: '503'
-    condition: project-index につながらない、または project-index が配信元を読み込み中
-    notes: 'つながらなかった project-index のアドレスと理由（`projectIndex.address`・`projectIndex.reason`）。理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う。配信元を読み込み中の場合の応答は、文書の取得の制約 [配信元を読み込み中の応答](id:IF-155-10#constraints[配信元を読み込み中の応答]) に従う。保存されたかが分からない場合は `outcomeUnknown` を加える（制約「保存されたかが分からない場合」）。つながらない場合の `detail` は `project-index（{address}）に接続できませんでした。{reason}`'
+    condition: |-
+      project-index につながらない、または project-index が配信元を読み込み中。
+      返却する内容: つながらなかった project-index のアドレスと理由（`projectIndex.address`・`projectIndex.reason`）。
+      理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う。
+      配信元を読み込み中の場合の応答は、文書の取得の制約 [配信元を読み込み中の応答](id:IF-155-10#constraints[配信元を読み込み中の応答]) に従う。
+      保存されたかが分からない場合は `outcomeUnknown` を加える（制約「保存されたかが分からない場合」）。
+      つながらない場合の `detail` は `project-index（{address}）に接続できませんでした。{reason}`
   - code: '200'
     condition: 保存して配信元を再読み込みした（再読み込みで除外した配信元があっても 200）
   - code: '403'
     condition: 画面と別のオリジンからの要求
   - code: '400'
-    condition: 要求の本文の型が合わない
-    notes: '`errors[]` に違反したキーのパスと理由を全て並べる'
+    condition: |-
+      要求の本文の型が合わない。
+      返却する内容: `errors[]` に違反したキーのパスと理由を全て並べる
   - code: '422'
-    condition: project-index が 422 を返却した（`id` の形・`scope` の空の文字列など、行の値の検証は project-index が行う）
-    notes: project-index の `errors[]` をそのまま返却する
+    condition: |-
+      project-index が 422 を返却した（`id` の形・`scope` の空の文字列など、行の値の検証は project-index が行う）。
+      返却する内容: project-index の `errors[]` をそのまま返却する
   - code: '502'
-    condition: project-index が 200・422 と、配信元を読み込み中の 503 以外を返却した
-    notes: project-index の応答のステータスと要約。保存に成功した後の再取得の失敗の場合は、`outcomeUnknown` を加える（制約「保存されたかが分からない場合」）
+    condition: |-
+      project-index が 200・422 と、配信元を読み込み中の 503 以外を返却した。
+      返却する内容: project-index の応答のステータスと要約。保存に成功した後の再取得の失敗の場合は、`outcomeUnknown` を加える（制約「保存されたかが分からない場合」）
   - code: '409'
-    condition: '`expectedVersion` が project-index の今の端末の設定の内容のバージョンと違う（project-index が 409 を返却した）'
-    notes: project-index の今の内容のバージョンを `current` で返却する。端末の設定は変わらない
-error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`・`projectIndex`・`outcomeUnknown`）。検証の違反は `errors[]` に `{path, reason}` で並べる（`path` は `sources[1].id` の形式）
+    condition: |-
+      `expectedVersion` が project-index の今の端末の設定の内容のバージョンと違う（project-index が 409 を返却した）。
+      返却する内容: project-index の今の内容のバージョンを `current` で返却する。端末の設定は変わらない
+error_format: |-
+  RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`・`projectIndex`・`outcomeUnknown`）。
+  検証の違反は `errors[]` に `{path, reason}` で並べる（`path` は `sources[1].id` の形式）
 constraints:
   - item: オリジンの確認
     constraint: '`Origin` が画面のオリジンと同じか、`Origin` が無く `Sec-Fetch-Site` が `same-origin` のときだけ受ける'
   - item: 保存の依頼先
-    constraint: 保存と再読み込みは project-index の端末の設定の API が行う。dev-docs は送信された行を project-index へ送信し、200 のときは返った配信元の状態をそのまま返却する。422 は project-index の `errors[]` を 422 で、配信元を読み込み中の 503 は 503 で、それ以外の 200 以外は 502 で返却する
+    constraint: |-
+      保存と再読み込みは project-index の端末の設定の API が行う。dev-docs は送信された行を project-index へ送信し、200 のときは返った配信元の状態をそのまま返却する。
+      422 は project-index の `errors[]` を 422 で、配信元を読み込み中の 503 は 503 で、それ以外の 200 以外は 502 で返却する
   - item: project-index につながらないとき
     constraint: 503 と、つながらなかった project-index のアドレス・理由を返却する。接続に失敗した場合は、端末の設定は変わらない
   - item: 認可
     constraint: 制限なし（`127.0.0.1` でだけ待ち受ける）
   - item: タイムアウト
-    constraint: project-index への問い合わせを制限時間で打ち切り、打ち切ったら project-index につながらないときと同じ 503 と理由を返却する。理由に、上限の秒数と、上限を変更する端末の設定のキー `timeouts.project_index.read_sec` を含める
+    constraint: |-
+      project-index への問い合わせを制限時間で打ち切り、打ち切ったら project-index につながらないときと同じ 503 と理由を返却する。
+      理由に、上限の秒数と、上限を変更する端末の設定のキー `timeouts.project_index.read_sec` を含める
     decided_by: NFR-155-1#requirements[project-index への問い合わせの制限時間]
   - item: JSON のキー
     constraint: リクエストの本文とレスポンスのキーは camelCase
   - item: operationId
     constraint: '`{tag}-{関数名}` の `settings-put_settings_sources`'
   - item: 内容のバージョンの照合
-    constraint: '`expectedVersion` を受けたときだけ project-index の PUT `/settings/sources` に指定し、照合は project-index が行う。dev-docs は内容のバージョンを記録しない。project-index の 409 は 409 と `current` で返却する'
-    notes: '`expectedVersion` を指定しない保存は照合せずに保存する'
+    constraint: |-
+      `expectedVersion` を受けたときだけ project-index の PUT `/settings/sources` に指定し、照合は project-index が行う。
+      dev-docs は内容のバージョンを記録しない。project-index の 409 は 409 と `current` で返却する。
+      `expectedVersion` を指定しない保存は照合せずに保存する
   - item: 持ち回すキー
     constraint: 送信された行の `id`・`config`・`enabled`・`scope`・`outside_read`・`storage` を、値を変えずに project-index へ送信する。行に無いキーは送信しない
   - item: 保存されたかが分からない場合
-    constraint: '保存の要求で接続の失敗以外の通信の失敗が発生した場合、保存の要求を制限時間で打ち切った場合、保存に成功した後の端末の設定の再取得に失敗した場合（失敗の種類を問わない）は、problem+json に `outcomeUnknown: true` を加える。状態コード・`detail`・`projectIndex` は、それぞれの失敗のものから変えない。接続の失敗と、保存の要求に失敗の応答（400・409・422・5xx）が返却された場合は加えない'
-    notes: 画面は `outcomeUnknown` で、保存できなかった場合と、保存されたかを確認できなかった場合の文を分ける。接続の失敗は、httpx の `ConnectError`（要求の送信前の失敗）を指す。保存の要求に配信元を読み込み中の 503 を返却した project-index は、何も書き込まない
+    constraint: |-
+      保存の要求で接続の失敗以外の通信の失敗が発生した場合、保存の要求を制限時間で打ち切った場合、保存に成功した後の端末の設定の再取得に失敗した場合（失敗の種類を問わない）は、
+      problem+json に `outcomeUnknown: true` を加える。
+      状態コード・`detail`・`projectIndex` は、それぞれの失敗のものから変えない。接続の失敗と、保存の要求に失敗の応答（400・409・422・5xx）が返却された場合は加えない。
+      画面は `outcomeUnknown` で、保存できなかった場合と、保存されたかを確認できなかった場合の文を分ける。接続の失敗は、httpx の `ConnectError`（要求の送信前の失敗）を指す。
+      保存の要求に配信元を読み込み中の 503 を返却した project-index は、何も書き込まない
     decided_by: LIB-155-32#
 test_file: tests/integration/server/test_put_settings_sources.py
-notes:
-  補足: スキーマに通ったときだけ project-index の端末の設定の API へ保存を依頼し、再読み込みした後の配信元の状態を返却する。
 tags:
   - name: topic:端末の設定
     main: true

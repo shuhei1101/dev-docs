@@ -1,0 +1,161 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-155-10.yaml
+    impact: run_only
+    detail: 起動の流れは変わらない。端末の設定に記載の無い項目に、これまでと同じ既定値が適用されることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-2.yaml
+    impact: run_only
+    detail: 導入の流れは変わらない。導入直後の設定で起動できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-3.yaml
+    impact: run_only
+    detail: 更新の流れは変わらない。更新の後に既定値の変更も反映されることと、移し替えの接続先と問い合わせの制限時間に、これまでと同じ既定値が適用されることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-155-7.yaml
+    impact: run_only
+    detail: 文書の参照の流れは変わらない。端末の設定のページの既定値の取得元が、設計書から設定ファイルに変わる
+    depends_on: []
+docs:
+  - page: docs/module
+    new: false
+    change: 設計書を機能単位のものも含めて全て削除し、理由・制約をコードのコメントか関係する設計書へ移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: docs/interface
+    new: false
+    change: 廃止された項目・長文・文字数の超過を修正する。IF-155-10 の「モジュール構成設計で決める」の記載を修正する。IF-155-22（移し替え）と IF-155-25（起動）に、既定値のファイルの読み込みと、読み込めない場合の動作を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: docs/scenario
+    new: false
+    change: 廃止された項目・長文・文字数の超過を修正する。期待値を左右する前提は残す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: docs/library
+    new: false
+    change: 廃止された項目・長文・文字数の超過を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: docs/screen
+    new: false
+    change: 廃止された項目・長文・文字数の超過を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: docs/component
+    new: false
+    change: 廃止された項目・長文・文字数の超過を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: docs/external-api/API-155-1.yaml
+    new: false
+    change: 廃止された項目・長文・文字数の超過を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: docs/nonfunctional/NFR-155-1.yaml
+    new: false
+    change: 廃止された項目・長文・文字数の超過を修正し、モジュール構成への参照を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: docs/config/CFG-155-2.yaml
+    new: false
+    change: default と廃止された項目・モジュール構成への参照を削除し、settings[].file を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T08:24:53.962315+00:00'
+  - page: docs/architecture/ARCH-155-1.yaml
+    new: false
+    change: 廃止された項目・文字数の超過を修正し、モジュール構成への参照を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: docs/dev-command/CMD-155-1.yaml
+    new: false
+    change: 廃止された項目・長文・文字数の超過と、MOD-548-5 への参照を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: docs/layout/LAY-275-1.yaml
+    new: false
+    change: 文字数の超過と、削除する設計書への参照を修正し、設定の既定値のフォルダを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T08:24:53.962315+00:00'
+  - page: docs/test-procedure/TP-155-1.yaml
+    new: false
+    change: 長文・文字数の超過を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: project-index.yaml
+    new: false
+    change: '設計書のスキーマの ref 23 か所を v17.0.0 に変更し、nav のモジュール構成のグループを削除する。id: module の行は残す'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: files.yaml
+    new: false
+    change: 先頭の $schema のタグと、削除する設計書を指す implements 4 件を修正し、config/defaults.yaml の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: src/files.yaml
+    new: false
+    change: 先頭の $schema のタグと、削除する設計書を指す implements 71 件を修正し、既定値のスキーマの行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: frontend/files.yaml
+    new: false
+    change: 先頭の $schema のタグと、削除する設計書を指す implements 141 件を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: tests/files.yaml
+    new: false
+    change: 先頭の $schema のタグを変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: CLAUDE.md
+    new: false
+    change: 画面の構成をモジュール構成の設計書に従うとしている記載を削除し、2 つの画面で共有するものの配置先を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:40:30.059786+00:00'
+  - page: docs/index.yaml
+    new: false
+    change: 目次から module/ の行を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T08:04:05.227636+00:00'
+scope_out:
+  - item: '停止中の PR #543 が変更・新設するモジュール構成 13 件の整理'
+    reason: 'PR #543 の再開時に、develop の取り込みで planner が 13 件を削除する。モジュール構成の設計書は、機能単位のものも作成しない'
+    plan: '#542'
+  - item: ルール索引の 40 エントリへの projects.exclude の追加
+    reason: knowledge#815 で扱う。本件では exclude・exclude_args による除外のみを追加する
+    plan: none
+  - item: ルール索引と AI Monitor の手順にある design-schemas/v16.0.2 の指定の削除
+    reason: 全リポジトリの移行後に、knowledge#816 と ai-monitor#4266 で扱う
+    plan: none
+  - item: 設計書の default・value を優先して表示する処理の削除
+    reason: 未移行の配信元の表示に必要で、要望に含まれない
+    plan: none
+  - item: docs/pr/ と変更履歴にある、削除する設計書への参照の修正
+    reason: 過去の作業の記録のため変更しない
+    plan: none
+  - item: 閉じられずに残った接続により、無関係の結合テストが ResourceWarning で失敗することがある不具合の修正
+    reason: 接続の処理は変更しておらず、要望に含まれない。同じ範囲の再実行では合格した
+    plan: '#571'

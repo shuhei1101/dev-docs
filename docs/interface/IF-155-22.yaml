@@ -8,7 +8,8 @@ flows:
     summary: 古い端末の設定に手順を適用し、バックアップを残して `version` を上げる
     setup:
       - name: Mock
-        description: 手順の配置先をテスト用のフォルダに、`SETTINGS_VERSION`・`SOURCE_CONFIG_VERSION` を `2` に monkeypatch で差し替え、`main(["migrate", ...])` を同じプロセスで呼ぶ。端末の設定は一時フォルダに配置し `DEV_DOCS_CONFIG` で指す
+        description: 手順の配置先と 2 つのバージョンの定数を差し替え、`main(["migrate", ...])` を呼ぶ
+        notes: バージョンは `2`。端末の設定は一時フォルダに配置し、`DEV_DOCS_CONFIG` で指す
       - name: 移し替えの手順
         description: テスト用の手順のフォルダに、`version` 1 → 2 でキーを改名する手順を 1 つ配置する
       - name: 端末の設定
@@ -140,12 +141,13 @@ flows:
       - 端末の設定が変わらない
     test: test_error_when_config_newer
   - name: 正常系（端末の設定の sources を project-index へ移す）
-    summary: 前のバージョンの端末の設定の `sources` の行を、project-index の端末の設定の今の行に加えて 1 回で保存し、dev-docs の端末の設定から除いて `project_index` を追記する
+    summary: 前のバージョンの `sources` の行を project-index の今の行に加えて 1 回で保存し、dev-docs から除く
     setup:
       - name: Mock
-        description: project-index の端末の設定の API のモック（shuhei1101/project-index の develop の `2588d67` の入出力で、端末の設定の取得と保存を受け、extra の行を既に持つ）
+        description: project-index の端末の設定の API のモック。取得と保存を受け、extra の行を既に持つ
+        notes: 入出力は shuhei1101/project-index の `2588d67`
       - name: 端末の設定
-        description: '`sources` に sample・notes・extra の 3 行を持ち、`project_index` を持たない前のバージョンの `settings.yaml`'
+        description: 'sample・notes・extra の `sources` を持ち、`project_index` を持たない前のバージョンの設定'
       - name: 入力
         description: '`--project-index` にモックのアドレス'
     flow: |-
@@ -167,10 +169,15 @@ flows:
         M-->>C: 当てた手順と、移さなかった行の id（終了コード 0）
       ```
     expected:
-      - モックが端末の設定の取得を 1 回と保存を 1 回受け、保存の `sources` がモックの持っていた extra の行と sample・notes の 3 行で、各行のキーが `id`・`config`・`enabled`・`scope`・`outside_read`・`storage` のうちにあり、`expectedVersion` が取得で返却した内容のバージョンになる。extra は同じ id で内容が違うため、dev-docs の行を送信しない
+      - |-
+        モックが端末の設定の取得を 1 回と保存を 1 回受け、保存の `sources` がモックの持っていた extra の行と sample・notes の 3 行で、
+        各行のキーが `id`・`config`・`enabled`・`scope`・`outside_read`・`storage` のうちにあり、`expectedVersion` が取得で返却した内容のバージョンになる。
+        extra は同じ id で内容が違うため、dev-docs の行を送信しない
       - 端末の設定の `sources` が extra の 1 行だけになり、`project_index` が `--project-index` のアドレス、`version` が新しいバージョンになる
       - stdout に、extra を移さずに残したことと、project-index で行を修正する案内がある
-      - '`--project-index` を省くと `PROJECT_INDEX_PORT`（無ければ 8786）から組んだ `http://127.0.0.1:{ポート}` へ保存する'
+      - |-
+        `--project-index` を省くと `PROJECT_INDEX_PORT` から組んだ `http://127.0.0.1:{ポート}` へ保存する。
+        `PROJECT_INDEX_PORT` も無ければ、`config/defaults.yaml` の `project_index` へ保存する
     test: test_normal_when_sources_moved_to_project_index
   - name: 異常系（project-index につながらない・ProjectIndexUnreachable）
     summary: project-index につながらないと、端末の設定を書き換えずに終了コード 7 で止める
@@ -201,7 +208,8 @@ flows:
     summary: project-index が保存した後の応答が制限時間を超えても、再取得して保存を確認し、移し替えを終える
     setup:
       - name: Mock
-        description: 正常系（端末の設定の sources を project-index へ移す）と同じモックで、保存を受けたら行を保存してから制限時間より長く応答を遅らせる。制限時間は monkeypatch で 1 秒にし、応答は 3 秒遅らせる
+        description: 端末の設定の sources を project-index へ移す正常系と同じモック
+        notes: 保存を受けたら行を保存し、応答を 3 秒遅らせる。制限時間は monkeypatch で 1 秒にする
       - name: 端末の設定
         description: 正常系（端末の設定の sources を project-index へ移す）と同じ前のバージョンの `settings.yaml`
     flow: |-
@@ -228,9 +236,10 @@ flows:
     summary: project-index が sources の保存を断ると、どちらの端末の設定も書き換えずに終了コード 4 で止める
     setup:
       - name: Mock
-        description: 正常系（端末の設定の sources を project-index へ移す）と同じモックで、保存を 400 の problem+json（`errors[]` に broken の行の位置の `sources[{n}].enabled` を 1 件）で断り、行を保存しない
+        description: 端末の設定の sources を project-index へ移す正常系と同じモック
+        notes: 保存を 400 で断り、行を保存しない。`errors[]` は broken の行の `enabled` の 1 件
       - name: 端末の設定
-        description: '`sources` に sample と broken の 2 行を持ち、`project_index` を持たない前のバージョンの `settings.yaml`'
+        description: 'sample と broken の `sources` を持ち、`project_index` を持たない前のバージョンの設定'
         notes: broken は `enabled` に `"maybe"` を持つ
     flow: |-
       ```mermaid
@@ -255,7 +264,8 @@ flows:
     summary: 保存の応答が制限時間を超え、再取得しても移す行が無ければ、端末の設定を書き換えずに終了コード 7 で止める
     setup:
       - name: Mock
-        description: 正常系（端末の設定の sources を project-index へ移す）と同じモックで、保存を受けても行を保存せず、制限時間より長く応答を遅らせる。制限時間は monkeypatch で 1 秒にし、応答は 3 秒遅らせる
+        description: 端末の設定の sources を project-index へ移す正常系と同じモック
+        notes: 行を保存せずに、応答を 3 秒遅らせる。制限時間は monkeypatch で 1 秒にする
       - name: 端末の設定
         description: 正常系（端末の設定の sources を project-index へ移す）と同じ前のバージョンの `settings.yaml`
     flow: |-
@@ -280,10 +290,11 @@ flows:
     summary: 本物の project-index が、移す行を外部の読み取りを含めて保存する
     setup:
       - name: Mock
-        description: テストの中で起動した project-index（結合テストで固定する shuhei1101/project-index の develop の commit。保存の `expectedVersion` を受け付ける `7177d39` 以降。一時フォルダの端末の設定を `PROJECT_INDEX_CONFIG` で指し、空きポートで子プロセスとして起動する）が、端末の設定の取得と保存を受ける
+        description: テストの中で起動した project-index が、端末の設定の取得と保存を受ける
+        notes: '`expectedVersion` を受け付ける `7177d39` 以降を、一時フォルダの端末の設定で起動する'
       - name: 端末の設定
-        description: '`sources` に sample・notes の 2 行を持ち、`project_index` を持たない前のバージョンの `settings.yaml`。project-index の端末の設定の `sources` は空'
-        notes: 'notes は `outside_read: false` を持つ'
+        description: sample と notes の `sources` を持ち、`project_index` を持たない前のバージョンの設定
+        notes: 'notes は `outside_read: false` を持つ。project-index の `sources` は空'
       - name: 入力
         description: '`--project-index` に起動した project-index のアドレス'
     flow: |-
@@ -310,7 +321,8 @@ flows:
     summary: project-index が保存に読み込み中の応答を返却すると、端末の設定を書き換えずに終了コード 7 で止め、読み込みの終了後の再実行を案内する
     setup:
       - name: Mock
-        description: 正常系（端末の設定の sources を project-index へ移す）と同じモックで、保存に 503 の `SourceLoadingError` を返却し、行を保存しない
+        description: 端末の設定の sources を project-index へ移す正常系と同じモック
+        notes: 保存に 503 の `SourceLoadingError` を返却し、行を保存しない
       - name: 端末の設定
         description: 正常系（端末の設定の sources を project-index へ移す）と同じ前のバージョンの `settings.yaml`
     flow: |-
@@ -335,7 +347,8 @@ flows:
     summary: 保存の送信後に接続が切れ、再取得に読み込み中の応答が返却されると、端末の設定を書き換えずに終了コード 7 で止め、保存を確認できないことも案内する
     setup:
       - name: Mock
-        description: 正常系（端末の設定の sources を project-index へ移す）と同じモックで、保存の要求を受けた後に応答せずに接続をリセットし、2 回目の端末の設定の取得に 503 の `SourceLoadingError` を返却する
+        description: 端末の設定の sources を project-index へ移す正常系と同じモック
+        notes: 保存の要求の後に接続をリセットし、2 回目の取得に 503 の `SourceLoadingError` を返却する
       - name: 端末の設定
         description: 正常系（端末の設定の sources を project-index へ移す）と同じ前のバージョンの `settings.yaml`
     flow: |-
@@ -361,7 +374,11 @@ lead: 端末の設定の `version` を比べて移し替えの手順を古い順
 identifier: migrate
 permissions: 対象の設定ファイルを書き換えられる利用者
 idempotent: true
-side_effects: 適用では端末の設定を書き換え、同じフォルダに `{ファイル名}.bak-{時刻}` を残す。`sources` を移す手順では、project-index の端末の設定の `sources` を 1 回の保存で書き換え、移す行を加える。この保存で project-index は全ての配信元を再読み込みしてキャッシュを破棄し、`sources` の既存の行も送信したキーで書き換える（行に付いたコメントは消え、文字列の `config` は配列になり、`id` を省いた配信中の行には `id` が追記される）。`--plan` は書き換えない
+side_effects: |-
+  適用では端末の設定を書き換え、同じフォルダに `{ファイル名}.bak-{時刻}` を残す。`sources` を移す手順では、project-index の端末の設定の `sources` を 1 回の保存で書き換え、移す行を加える。
+  この保存で project-index は全ての配信元を再読み込みしてキャッシュを破棄し、
+  `sources` の既存の行も送信したキーで書き換える（行に付いたコメントは消え、文字列の `config` は配列になり、`id` を省いた配信中の行には `id` が追記される）。
+  `--plan` は書き換えない
 callers:
   - SC-155-3#scenarios[正常シナリオ（端末の設定が古くなる）]
   - SC-155-3#scenarios[正常シナリオ（端末の設定の sources を project-index へ移す）]
@@ -381,11 +398,11 @@ request:
     default: なし
     location: argument
     description: 手順を適用せず、`version` だけを今のバージョンに書き換える
-    notes: 利用者が手で移し替えたときに使用する。`--plan` とは併用しない
+    constraints: 利用者が手で移し替えたときに使用する。`--plan` とは併用しない
   - name: --project-index
     type: str
     required: false
-    default: '`http://127.0.0.1:{PROJECT_INDEX_PORT}`（`PROJECT_INDEX_PORT` が無ければ 8786）'
+    default: '`http://127.0.0.1:{PROJECT_INDEX_PORT}`（`PROJECT_INDEX_PORT` が無ければ `config/defaults.yaml` の `project_index`）'
     location: argument
     description: '`sources` を移す先の project-index のアドレス。端末の設定の `project_index` にも記載する'
   - name: --allow-destructive
@@ -402,31 +419,58 @@ request_example: |-
 response:
   - name: 標準出力
     type: str
-    description: '`--plan` は適用する手順を 1 行ずつ（`{バージョン}: {手順の説明}`。破壊的な手順には `[destructive]`）。適用は適用した手順とバックアップのパス'
+    description: '適用する手順（`--plan`）か、適用した手順とバックアップのパス'
+    constraints: '`--plan` は 1 行ずつ `{バージョン}: {手順の説明}` を出す。破壊的な手順には `[destructive]` を付ける'
   - name: 終了コード
     type: int
-    description: 0 正常（適用する手順が無いときも 0）・2 設定の違反・4 失敗して書き換えなかった・5 破壊的な手順で止めた・6 設定のバージョンが dev-docs より新しい・7 `sources` を移す先の project-index につながらない
-    notes: 2 は `dev-docs serve` の EXIT_CONFIG_INVALID と同じ値。3 は `serve` のポートが使用中に使用しているため使用しない
+    description: 結果を表す終了コード
+    constraints: |-
+      - 0: 正常（適用する手順が無い場合も含む）
+      - 2: 設定の違反（`dev-docs serve` と同じ値）
+      - 4: 失敗して書き換えなかった
+      - 5: 破壊的な手順で止めた
+      - 6: 設定のバージョンが dev-docs より新しい
+      - 7: `sources` を移す先の project-index につながらない
+      3 は、`serve` のポートが使用中の場合に使用しているため使用しない
 exceptions:
   - name: なし（正常終了）
     condition: 手順を当て終えた、または適用する手順が無い（終了コード 0）
   - name: ConfigInvalid
-    condition: 対象の設定が無い・YAML として読み込めない・`version` が無い（終了コード 2）
+    condition: |-
+      対象の設定が無い・YAML として読み込めない・`version` が無い（終了コード 2）。
+      クローンの `config/defaults.yaml` が無い・読み込めない・スキーマに違反する場合も、起動と同じ書式で違反を stderr に出し、終了コード 2 で終わる
   - name: MigrationFailed
-    condition: 手順の途中で失敗した、適用した結果が新しいバージョンのスキーマに違反した、または project-index が `sources` の保存を受け付けなかった（終了コード 4）
-    notes: 全ての手順を適用して新しいスキーマで検証してから書き込むため、ファイルには触らない。失敗した手順と理由を stderr に出す
+    condition: |-
+      手順の途中で失敗した、適用した結果が新しいバージョンのスキーマに違反した、または project-index が `sources` の保存を受け付けなかった（終了コード 4）。
+      全ての手順を適用して新しいスキーマで検証してから書き込むため、ファイルには触らない。失敗した手順と理由を stderr に出す
   - name: DestructiveStepBlocked
-    condition: 適用する手順に破壊的なものがあり、`--allow-destructive` が無い（終了コード 5）
-    notes: ファイルに触らず、破壊的な手順を stderr に出す
+    condition: |-
+      適用する手順に破壊的なものがあり、`--allow-destructive` が無い（終了コード 5）。
+      ファイルに触らず、破壊的な手順を stderr に出す
   - name: ProjectIndexUnreachable
-    condition: '`sources` を移す手順で、project-index の端末の設定の API につながらない、project-index が配信元を読み込み中、または保存の応答が制限時間を超えて保存を確認できない（終了コード 7）'
-    notes: 全ての手順を適用してから書き込むため、端末の設定には触らない（バックアップも作らない）。つながらなかったアドレスと案内を stderr に出す
+    condition: |-
+      `sources` を移す手順で、project-index の端末の設定の API につながらない、project-index が配信元を読み込み中、または保存の応答が制限時間を超えて保存を確認できない（終了コード 7）。
+      全ての手順を適用してから書き込むため、端末の設定には触らない（バックアップも作らない）。つながらなかったアドレスと案内を stderr に出す
   - name: ConfigNewer
-    condition: 対象の `version` が dev-docs が参照できるバージョンより新しい（終了コード 6）
-    notes: dev-docs の更新を案内する
+    condition: |-
+      対象の `version` が dev-docs が参照できるバージョンより新しい（終了コード 6）。
+      dev-docs の更新を案内する
 constraints:
+  - item: 既定値のファイルの読み込み
+    constraint: |-
+      対象の設定を参照する前に、起動と同じ処理で `config/defaults.yaml` を読み込んで検証する（`--plan`・`--record` も同じ）。
+      読み込めない場合は、端末の設定を書き換えず、バックアップも作らず、project-index へ問い合わせずに止める。
+      取得した値は、次の 2 つに使用する。
+
+      - 問い合わせの制限時間: 対象の設定に `timeouts.project_index.read_sec` が無いか、数値でない場合の値
+      - 接続先: `--project-index` と `PROJECT_INDEX_PORT` がどちらも無い場合の `project_index`
+
+      ファイルはリポジトリに同梱するため、違反は結合テストではなく単体テストで確認する
+    decided_by: CFG-155-2#
   - item: 手順の配置先
-    constraint: '`src/dev_docs/migrations/settings/{バージョン}/steps.yaml`。パッケージに同梱し、`importlib.resources` で参照する。配信元の設定の手順は project-index へ移した'
+    constraint: |-
+      `src/dev_docs/migrations/settings/{バージョン}/steps.yaml`。パッケージに同梱し、`importlib.resources` で参照する。
+      配信元の設定の手順は project-index へ移した
   - item: 適用する順
     constraint: 対象の `version` より新しく、dev-docs が参照できるバージョン以下の手順を古い順に全て適用する。途中で止めず、全て適用してから 1 回だけ書き込む
   - item: バックアップ
@@ -434,24 +478,49 @@ constraints:
   - item: 反映
     constraint: 動いているサーバーには反映しない。利用者が続けて `restart` を呼ぶ
   - item: タイムアウト
-    constraint: project-index への要求は 1 回ずつ制限時間で打ち切る。保存を打ち切ったら、端末の設定をもう一度取得し、移す行が全て同じ内容であれば保存したとして続ける。無ければ、つながらないときと同じく端末の設定を書き換えずに終了コード 7 で止め、保存が後から反映されうることと、再実行すれば保存済みの行を移した行として扱う案内を stderr に出す
+    constraint: |-
+      project-index への要求は 1 回ずつ制限時間で打ち切る。保存を打ち切ったら、端末の設定をもう一度取得し、移す行が全て同じ内容であれば保存したとして続ける。
+      無ければ、つながらないときと同じく端末の設定を書き換えずに終了コード 7 で止め、保存が後から反映されうることと、再実行すれば保存済みの行を移した行として扱う案内を stderr に出す
     decided_by: NFR-155-1#requirements[project-index への問い合わせの制限時間]
   - item: project-index が保存を受け付けないとき
-    constraint: 取得・保存の応答が 200 以外（保存の 400・409・422 を含む）のとき、端末の設定を書き換えず、project-index の応答のステータスと要約を stderr に出して終了コード 4（MigrationFailed）で止める。保存の 400・422 の `errors[].path` が `sources[{n}]` で始まる違反は、送信した n 番目の行の配信元の ID と `reason` を並べて出す。409 は取得の後に project-index の端末の設定が変わったことを示し、再実行する案内を添える
+    constraint: |-
+      取得・保存の応答が 200 以外（保存の 400・409・422 を含む）のとき、端末の設定を書き換えず、
+      project-index の応答のステータスと要約を stderr に出して終了コード 4（MigrationFailed）で止める。
+      保存の 400・422 の `errors[].path` が `sources[{n}]` で始まる違反は、送信した n 番目の行の配信元の ID と `reason` を並べて出す。
+      409 は取得の後に project-index の端末の設定が変わったことを示し、再実行する案内を添える
   - item: sources を移す手順
-    constraint: 'project-index の端末の設定を取得し、dev-docs の端末の設定の `sources` の行を、取得した行の `id` と配信元の ID で照らす。配信元の ID は `id`、省いた行は `config` の配信元の設定を重ねた `name` にする（project-index と同じ求め方）。`name` を求められない行は送信せずに `sources` に残し、`config` を stdout に出す。同じ ID の行があれば、内容も同じなら移した行として扱い、内容が違えば送信せずに `sources` に残して ID を stdout に出す。残りの行を project-index の今の行の後ろに加え、取得で返却された内容のバージョンを添えて 1 回で保存する（加える行が無ければ保存しない）。送信する行は、今の行も加える行も `id`・`config`・`enabled`・`scope`・`outside_read`・`storage` のキーだけにする（取得の応答の `storage` は値を変えずに送信する）（取得で返却される `status`・`errors`・`configVersion` を付けると 400 で断られる。取得の応答の外部の読み取りは `outsideRead` だが、保存は `outside_read` だけを受け付け、`outsideRead` を付けると 400 で断られる）。移した行を `sources` から除き、`project_index` を追記する。破壊的な手順ではない'
-    notes: 取得・保存は project-index の端末の設定の API（shuhei1101/project-index の IF-30・IF-31）。project-index は保存した直後に書き込み、配信元の再読み込みが終わるまで端末の設定の排他ロックを持ち続け、取得はそのロックを待たない。保存を 1 回にするので、project-index が受け付けないときは何も書き込まれず、取り除く行が生じない
+    constraint: |-
+      project-index の端末の設定を取得し、dev-docs の端末の設定の `sources` の行を、取得した行の `id` と配信元の ID で照らす。
+      配信元の ID は `id`、省いた行は `config` の配信元の設定を重ねた `name` にする（project-index と同じ求め方）。
+      `name` を求められない行は送信せずに `sources` に残し、`config` を stdout に出す。
+      同じ ID の行があれば、内容も同じなら移した行として扱い、内容が違えば送信せずに `sources` に残して ID を stdout に出す。
+      残りの行を project-index の今の行の後ろに加え、取得で返却された内容のバージョンを添えて 1 回で保存する（加える行が無ければ保存しない）。
+      送信する行は、今の行も加える行も `id`・`config`・`enabled`・`scope`・`outside_read`・`storage` のキーだけにする（取得の応答の `storage` は値を変えずに送信する）
+      （取得で返却される `status`・`errors`・`configVersion` を付けると 400 で断られる。取得の応答の外部の読み取りは `outsideRead` だが、
+      保存は `outside_read` だけを受け付け、`outsideRead` を付けると 400 で断られる）。
+      移した行を `sources` から除き、`project_index` を追記する。破壊的な手順ではない。
+      取得・保存は project-index の端末の設定の API（shuhei1101/project-index の IF-30・IF-31）。
+      project-index は保存した直後に書き込み、配信元の再読み込みが終わるまで端末の設定の排他ロックを持ち続け、取得はそのロックを待たない。
+      保存を 1 回にするので、project-index が受け付けないときは何も書き込まれず、取り除く行が生じない
   - item: project-index が配信元を読み込み中の場合
-    constraint: 最初の取得か保存の要求に 503 の `SourceLoadingError` が返却された場合は、端末の設定を書き換えずに終了コード 7 で止める。stderr に `project-index（{address}）が配信元を読み込み中です。{project-index の detail}` と `読み込みが終わってから、dev-docs migrate を再実行してください。` を出す。保存の要求の場合も、保存を確認する再取得はしない。再取得に返却された場合は、制約「保存を確認する再取得の失敗」に従う
-    notes: 保存の要求にこの応答を返却した project-index は、何も書き込まない
+    constraint: |-
+      最初の取得か保存の要求に 503 の `SourceLoadingError` が返却された場合は、端末の設定を書き換えずに終了コード 7 で止める。
+
+      - stderr に、`project-index（{address}）が配信元を読み込み中です。{project-index の detail}` を出す
+      - 続けて、`読み込みが終わってから、dev-docs migrate を再実行してください。` を出す
+      - 保存の要求の場合も、保存を確認する再取得はしない
+      - 再取得に返却された場合は、制約「保存を確認する再取得の失敗」に従う
+      保存の要求にこの応答を返却した project-index は、何も書き込まない
     decided_by: API-155-1#
   - item: 保存を確認する再取得の失敗
-    constraint: 保存の要求の送信後の切断か時間切れの後の再取得で、project-index につながらないか、503 の `SourceLoadingError` が返却された場合は、端末の設定を書き換えずに終了コード 7 で止める。stderr に、再取得の失敗の種類ごとの案内（つながらない場合か、配信元を読み込み中の場合）と、制約「タイムアウト」と同じ、保存が後から反映されうることと、再実行すれば保存済みの行を移した行として扱う案内を出す。再取得にほかの失敗の応答（5xx など）が返却された場合は、終了コード 4 で止め、応答のステータスと要約に、後者の案内を加える。保存の要求が接続の失敗（httpx の `ConnectError`）の場合は、保存されないため、後者の案内を出さない
-    notes: 再取得の失敗からは、先に送信した保存が書き込まれたかが分からない
+    constraint: |-
+      保存の要求の送信後の切断か時間切れの後の再取得で、project-index につながらないか、503 の `SourceLoadingError` が返却された場合は、端末の設定を書き換えずに終了コード 7 で止める。
+      stderr に、再取得の失敗の種類ごとの案内（つながらない場合か、配信元を読み込み中の場合）と、制約「タイムアウト」と同じ、保存が後から反映されうることと、再実行すれば保存済みの行を移した行として扱う案内を出す。
+      再取得にほかの失敗の応答（5xx など）が返却された場合は、終了コード 4 で止め、応答のステータスと要約に、後者の案内を加える。
+      保存の要求が接続の失敗（httpx の `ConnectError`）の場合は、保存されないため、後者の案内を出さない。
+      再取得の失敗からは、先に送信した保存が書き込まれたかが分からない
     decided_by: LIB-155-32#
 test_file: tests/integration/server/test_migrate.py
-notes:
-  補足: 前のバージョンの `sources` は project-index の端末の設定へ移す。
 tags:
   - name: topic:移行
     main: true
@@ -461,3 +530,4 @@ tags:
   - name: topic:端末
   - name: topic:設定
   - name: topic:エラー
+response_notes: 前のバージョンの `sources` は project-index の端末の設定へ移す。

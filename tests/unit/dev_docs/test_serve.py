@@ -19,7 +19,12 @@ import pytest
 import uvicorn
 
 from dev_docs import main as main_module
-from dev_docs.features.settings.types import TerminalConfig, resolve_timeouts
+from dev_docs.features.settings.types import (
+    TerminalConfig,
+    TerminalConfigInvalidError,
+    TerminalDefaults,
+    resolve_timeouts,
+)
 from dev_docs.features.view.document_lists import DOCUMENT_LIST_CACHE_SIZE
 from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.main import (
@@ -31,10 +36,11 @@ from dev_docs.main import (
     run_migrate,
     run_serve,
 )
+from dev_docs.shared.errors import Violation
 from dev_docs.shared.plain_value import as_mapping
 from dev_docs.shared.yaml_io import load_yaml
 
-from .conftest import FakeIndex
+from .conftest import DEFAULT_TIMEOUTS, FakeIndex
 
 SETTINGS_V1 = 'version: "1"\nclone: /x\nlog_dir: /logs\n'
 SOURCES_V1 = (
@@ -42,6 +48,13 @@ SOURCES_V1 = (
     "  - id: sample\n    config: /s/dev-docs.yaml\n"
     "  - id: notes\n    config: /n/dev-docs.yaml\n"
 )
+
+
+def _terminal_defaults(project_index: str = "http://127.0.0.1:8786") -> TerminalDefaults:
+    """接続先を指定した既定値を作る。"""
+    return TerminalDefaults(
+        port=8781, bind="127.0.0.1", project_index=project_index, timeouts=DEFAULT_TIMEOUTS
+    )
 
 
 def _free_port() -> int:
@@ -445,7 +458,9 @@ def test_build_handlers_when_timeouts(
 ) -> None:
     """問い合わせの制限時間を端末の設定から決める（正常系）。"""
     # 準備
-    timeouts = resolve_timeouts({"project_index": {"read_sec": 20, "write_sec": 30}})
+    timeouts = resolve_timeouts(
+        {"project_index": {"read_sec": 20, "write_sec": 30}}, defaults=DEFAULT_TIMEOUTS
+    )
     terminal = make_terminal_config(timeouts=timeouts)
     # 実行
     handlers = build_handlers(terminal)
@@ -743,17 +758,78 @@ def test_run_migrate_when_timeouts(
         "2",
         [{"op": "export_sources", "path": "sources", "description": "移す"}],
     )
-    used: list[float] = []
+    used: list[tuple[float, float]] = []
 
-    def _recording_client(address: str, *, timeout: float) -> ProjectIndexClient:
-        used.append(timeout)
-        return ProjectIndexClient(address, timeout=timeout)
+    def _recording_client(
+        address: str, *, timeout: float, write_timeout: float
+    ) -> ProjectIndexClient:
+        used.append((timeout, write_timeout))
+        return ProjectIndexClient(address, timeout=timeout, write_timeout=write_timeout)
 
     monkeypatch.setattr(main_module, "ProjectIndexClient", _recording_client)
+    monkeypatch.setattr(main_module, "load_terminal_defaults", _terminal_defaults)
     # 実行
     run_migrate(_migrate_args(project_index=_closed_address()))
     # 検証
-    assert used == [expected]
+    assert used == [(expected, 90)]
+
+
+def test_run_migrate_when_default_address(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, write_steps: Callable[..., None]
+) -> None:
+    """接続先の指定が無ければ既定値のファイルの接続先を記録する（正常系）。"""
+    # 準備
+    settings = _write_settings(tmp_path, monkeypatch, SOURCES_V1)
+    write_steps(
+        "settings",
+        "2",
+        [{"op": "export_sources", "path": "sources", "description": "移す"}],
+    )
+    monkeypatch.delenv("PROJECT_INDEX_PORT", raising=False)
+    with _http_index(FakeIndex()) as address:
+        monkeypatch.setattr(
+            main_module, "load_terminal_defaults", lambda: _terminal_defaults(address)
+        )
+        # 実行
+        code = run_migrate(_migrate_args())
+    # 検証
+    written = as_mapping(load_yaml(settings.read_text(encoding="utf-8")))
+    assert code == 0
+    assert written["project_index"] == address
+
+
+@pytest.mark.parametrize(
+    "option",
+    [
+        pytest.param({}, id="apply"),
+        pytest.param({"plan": True}, id="plan"),
+        pytest.param({"record": True}, id="record"),
+    ],
+)
+def test_run_migrate_when_defaults_invalid(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    option: dict[str, bool],
+) -> None:
+    """既定値のファイルに違反があると、対象を書き換えない（異常系）。"""
+    # 準備
+    settings = _write_settings(tmp_path, monkeypatch, SETTINGS_V1)
+    file = tmp_path / "defaults.yaml"
+
+    def _fail() -> TerminalDefaults:
+        raise TerminalConfigInvalidError(
+            file=file, violations=[Violation(path="port", rule="必須のキーが無い")]
+        )
+
+    monkeypatch.setattr(main_module, "load_terminal_defaults", _fail)
+    # 実行
+    code = run_migrate(_migrate_args(**option))
+    # 検証
+    assert code == 2
+    assert f"{file}: port: 必須のキーが無い" in capsys.readouterr().err
+    assert settings.read_text(encoding="utf-8") == SETTINGS_V1
+    assert list(tmp_path.glob("*.bak-*")) == []
 
 
 def test_run_migrate_when_no_export(

@@ -8,7 +8,8 @@ flows:
     summary: ブランチ・タグ・最近の commit を返却する
     setup:
       - name: Mock
-        description: 'テストの中で起動した project-index（shuhei1101/project-index の develop の `2588d67`（外部 API の設計書 [project-index](id:API-155-1) の `api_version`）。一時フォルダの端末の設定を `PROJECT_INDEX_CONFIG` で指し、空きポートで子プロセスとして起動する）が、setup の配信元を配信する。dev-docs のアプリを HTTP のテストのクライアントで呼ぶ'
+        description: 'テストの中で起動した project-index が、setup の配信元を配信する。アプリを HTTP のテストのクライアントで呼ぶ'
+        notes: shuhei1101/project-index の `2588d67` を、一時フォルダの端末の設定と空きポートで子プロセスとして起動する
       - name: サンプルの配信元
         description: commit 2 つ・タグ 1 つ・ワークツリーのブランチ 1 つを持つ sample
     flow: |-
@@ -93,7 +94,7 @@ response:
   - name: git
     type: bool
     description: Git の配信元か
-    notes: '`false` のときは他の配列が空'
+    constraints: '`false` のときは他の配列が空'
   - name: defaultRef
     type: str
     description: 配信元の `default_ref`
@@ -128,8 +129,12 @@ response_example: |-
   ```
 status_codes:
   - code: '503'
-    condition: project-index につながらない、または project-index が配信元を読み込み中
-    notes: 'つながらなかった project-index のアドレスと理由（`projectIndex.address`・`projectIndex.reason`）。理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う。配信元を読み込み中の場合の応答は、文書の取得の制約 [配信元を読み込み中の応答](id:IF-155-10#constraints[配信元を読み込み中の応答]) に従う。つながらない場合の `detail` は `project-index（{address}）に接続できませんでした。{reason}`'
+    condition: |-
+      project-index につながらない、または project-index が配信元を読み込み中。
+      返却する内容: つながらなかった project-index のアドレスと理由（`projectIndex.address`・`projectIndex.reason`）。
+      理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う。
+      配信元を読み込み中の場合の応答は、文書の取得の制約 [配信元を読み込み中の応答](id:IF-155-10#constraints[配信元を読み込み中の応答]) に従う。
+      つながらない場合の `detail` は `project-index（{address}）に接続できませんでした。{reason}`
   - code: '200'
     condition: '返却した（Git 管理外の配信元は `git: false` で 200）'
   - code: '404'
@@ -141,7 +146,9 @@ constraints:
   - item: 認可
     constraint: 制限なし（`127.0.0.1` でだけ待ち受ける）
   - item: タイムアウト
-    constraint: project-index への問い合わせを制限時間で打ち切り、打ち切ったら project-index につながらないときと同じ 503 と理由を返却する。理由に、上限の秒数と、上限を変更する端末の設定のキー `timeouts.project_index.read_sec` を含める
+    constraint: |-
+      project-index への問い合わせを制限時間で打ち切り、打ち切ったら project-index につながらないときと同じ 503 と理由を返却する。
+      理由に、上限の秒数と、上限を変更する端末の設定のキー `timeouts.project_index.read_sec` を含める
     decided_by: NFR-155-1#requirements[project-index への問い合わせの制限時間]
   - item: JSON のキー
     constraint: レスポンスのキーは camelCase。パス・クエリのパラメータ名は変えない

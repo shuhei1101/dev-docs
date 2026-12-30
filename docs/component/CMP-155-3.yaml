@@ -13,7 +13,7 @@ states:
       - name: ref
         value: develop
   - name: Results
-    description: 2 件に一致し、1 件目を選んだ状態。選んだ結果は薄い塗りで示す。結果は区切り線で区切った行で、名前・`一致 N 行`・パス・一致した箇所を出し、一致した単語を強調する
+    description: 2 件に一致し、1 件目を選んだ状態。選んだ結果を薄い塗りで示し、一致した単語を強調する
     args:
       - name: open
         value: 'true'
@@ -133,7 +133,7 @@ states:
       - name: sources
         value: '`["sample", "notes"]`'
   - name: AllSourcesSearchFailed
-    description: 全ての配信元で、配信中の配信元の 1 つで画面の検索が 503 を返却した。ほかの配信元の結果を出し、「検索できなかった配信元」にその配信元の ID と `detail` を並べる
+    description: 配信元の 1 つの検索が 503 の状態。ほかの結果と、検索できなかった配信元の ID と `detail` を出す
     args:
       - name: open
         value: 'true'
@@ -142,7 +142,7 @@ states:
       - name: sources
         value: '`["sample", "notes"]`'
   - name: SourceLoading
-    description: project-index が配信元を読み込み中で画面の検索が 503 を返却し、`detail`（`project-index が配信元を読み込み中です。しばらく待ってから、もう一度お試しください。`）を件数の文言に出す
+    description: 配信元の読み込み中で検索が 503 を返却し、読み込み中の `detail` を件数の文言に出す
     args:
       - name: open
         value: 'true'
@@ -188,8 +188,17 @@ refs:
     when: 検索のダイアログに出す件数と一致した箇所を変えるときに、画面の検索の応答と突き合わせる。
 notes:
   モック: '`docs/mock/pages/doc-view/36/default/index.html` の `検索`・`結果` の状態'
-  補足: 入力のたびに画面の検索を呼び、件数と、一致した文書の名前・一致した行の数・パス・一致した箇所を並べる。返却する件数は画面の検索の `limit` の上限（100）で、総件数が上回るときは件数の文言に `{件数} 件のうち {表示件数} 件を表示` を出す。全ての配信元では配信中の配信元へ同時に呼び、返却された配信元から順に一覧へ加え、全ての応答がそろうまで件数の文言に検索中であることを出す（非機能要件『配信元の横断の検索の問い合わせ』）。「検索できなかった配信元」には、引数 `unavailable` の配信していない配信元と、画面の検索が失敗した配信元（Problem Details の `detail` を理由にする）の両方を並べる。スイッチを入れると、画面の検索に `include_excluded=true` を指定してもう一度呼ぶ。
-  部品の構成: Mantine の `Modal` の中に `Combobox`（`useCombobox`）を配置し、検索欄を `Combobox.EventsTarget`、結果の一覧を `Combobox.Options` と `Combobox.Option` で組む。検索の範囲の切り替え・並び順・「配信元の設定で検索から除外した文書も含める」のスイッチ・件数の文言・「検索できなかった配信元」は、結果の一覧とは別の要素として同じ `Modal` に配置する。`@mantine/spotlight` は、一覧以外の要素を差し込めないため使用しない
+  補足: |-
+    入力のたびに画面の検索を呼び、件数と、一致した文書の名前・一致した行の数・パス・一致した箇所を並べる。
+    返却する件数は画面の検索の `limit` の上限（100）で、総件数が上回るときは件数の文言に `{件数} 件のうち {表示件数} 件を表示` を出す。
+    全ての配信元では配信中の配信元へ同時に呼び、返却された配信元から順に一覧へ加え、全ての応答がそろうまで件数の文言に検索中であることを出す（非機能要件『配信元の横断の検索の問い合わせ』）。
+    「検索できなかった配信元」には、引数 `unavailable` の配信していない配信元と、画面の検索が失敗した配信元（Problem Details の `detail` を理由にする）の両方を並べる。
+    スイッチを入れると、画面の検索に `include_excluded=true` を指定してもう一度呼ぶ。
+  部品の構成: |-
+    Mantine の `Modal` の中に `Combobox`（`useCombobox`）を配置し、検索欄を `Combobox.EventsTarget`、
+    結果の一覧を `Combobox.Options` と `Combobox.Option` で組む。
+    検索の範囲の切り替え・並び順・「配信元の設定で検索から除外した文書も含める」のスイッチ・件数の文言・「検索できなかった配信元」は、結果の一覧とは別の要素として同じ `Modal` に配置する。
+    `@mantine/spotlight` は、一覧以外の要素を差し込めないため使用しない
 test_file: tests/integration/frontend/search-dialog.spec.ts
 tags:
   - name: action:検索

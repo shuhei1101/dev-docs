@@ -5,7 +5,9 @@ const COLOR_SCHEME_ATTRIBUTE = "data-mantine-color-scheme";
 
 /**
  * 印刷・PDF 保存の間のみ、画面をライトの配色にする。
- * 紙面は `beforeprint` の処理の直後に作成されるため、再描画を待たずに属性を書き換える
+ * 紙面は `beforeprint` の処理の直後に作成されるため、再描画を待たずに属性を書き換える。
+ * `setColorScheme` は、利用者の設定を保存するため使用しない。
+ * mdmark の明暗のクラスは変えない。変えると図が非同期で再描画され、紙面の作成に間に合わない
  */
 export const usePrintLightScheme = (): void => {
   useEffect(() => {

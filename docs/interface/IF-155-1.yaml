@@ -62,8 +62,11 @@ flows:
       - name: Mock
         description: '`{clone}/.venv/bin/python` を、受けた引数をファイルに書き込んで終わるスクリプトに差し替える'
       - name: 端末の設定
-        description: '`clone:` にその一時フォルダを持つ `settings.yaml` を `$XDG_CONFIG_HOME/dev-docs/` に配置し、`DEV_DOCS_CONFIG` を除外する'
-        notes: 2 回目は `XDG_CONFIG_HOME` に相対パスを入れ、`HOME` の下の `.config/dev-docs/settings.yaml` に別の `clone:` を配置する
+        description: '`clone:` にその一時フォルダを持つ `settings.yaml` を `$XDG_CONFIG_HOME/dev-docs/` に配置する'
+        notes: '`DEV_DOCS_CONFIG` は除外する'
+      - name: 2 回目の端末の設定
+        description: '`HOME` の下の `.config/dev-docs/settings.yaml` に、別の `clone:` を記載する'
+        notes: '`XDG_CONFIG_HOME` には相対パスを入れる'
       - name: ポート
         description: 空いているポートを `DEV_DOCS_PORT` に指定する。`DEV_DOCS_UNIT` は空の文字列
     flow: |-
@@ -112,7 +115,8 @@ flows:
     summary: つながらなければ unit を起動し、切り離しては起動しない
     setup:
       - name: Mock
-        description: '`PATH` の先頭に、受けた引数をファイルに追記して終了コード 0 で終わる `systemctl` を配置する。`{clone}/.venv/bin/python` は、受けた引数を別のファイルに書き込んで終わるスクリプト'
+        description: '`PATH` の先頭に、受けた引数をファイルに追記して終了コード 0 で終わる `systemctl` を配置する'
+        notes: '`{clone}/.venv/bin/python` は、受けた引数を別のファイルに書き込んで終わるスクリプト'
       - name: 端末の設定
         description: '`clone:` にその一時フォルダを持つ `settings.yaml` を `DEV_DOCS_CONFIG` で指す'
       - name: ポート
@@ -140,7 +144,8 @@ flows:
     summary: unit の起動が失敗したら、理由を文脈に入れ、切り離しては起動しない
     setup:
       - name: Mock
-        description: '`PATH` の先頭に、`cat` では終了コード 0、`start` では標準エラーに `Failed to start` を出して終了コード 1 で終わる `systemctl` を配置する。`{clone}/.venv/bin/python` は正常系（unit がある）と同じ'
+        description: '`PATH` の先頭に、`cat` では終了コード 0、`start` では 1 で終わる `systemctl` を配置する'
+        notes: '`start` は標準エラーに `Failed to start` を出す。`python` は正常系（unit がある）と同じ'
       - name: 端末の設定・ポート
         description: 正常系（unit がある）と同じ
     flow: |-
@@ -164,8 +169,8 @@ flows:
     summary: '`systemctl --user cat` が打ち切られたら、理由を文脈に入れ、切り離しては起動しない'
     setup:
       - name: Mock
-        description: '`PATH` の先頭に、`cat` では 30 秒待ってから終わる `systemctl` を配置する。`{clone}/.venv/bin/python` は正常系（unit がある）と同じ'
-        notes: 30 秒は打ち切りの既定値の 10 秒を超える値
+        description: '`PATH` の先頭に、`cat` では 30 秒待ってから終わる `systemctl` を配置する'
+        notes: 30 秒は打ち切りの既定値の 10 秒を超える値。`python` は正常系（unit がある）と同じ
       - name: 端末の設定・ポート
         description: 正常系（unit がある）と同じ
     flow: |-
@@ -181,7 +186,9 @@ flows:
         H-->>C: additionalContext（unit の名前と理由）
       ```
     expected:
-      - '`additionalContext` に unit の名前と、`systemctl --user cat` が打ち切られたこと・上限の 10 秒・`DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC` があり、終了コード 0'
+      - |-
+        `additionalContext` に unit の名前と、
+        `systemctl --user cat` が打ち切られたこと・上限の 10 秒・`DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC` があり、終了コード 0
       - '`systemctl` が `start` を受けていない'
       - '`{clone}/.venv/bin/python` が呼ばれていない'
     test: test_normal_when_unit_check_times_out
@@ -193,7 +200,8 @@ flows:
       - name: 端末の設定・ポート
         description: 正常系（落ちている）と同じ。2 回目は `DEV_DOCS_PORT` に、待ち受けている Mock のポートを指定する
       - name: 環境変数
-        description: '`DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC` に `5`、`DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC` に `abc`'
+        description: '`DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC` に、範囲の外の `5` を入れる'
+        notes: '`DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC` に、数値でない `abc` を入れる'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -228,64 +236,68 @@ callers:
   - SC-155-10#scenarios[正常シナリオ（SessionStart で XDG_CONFIG_HOME の下の端末の設定から起動する）]
   - SC-155-10#scenarios[正常シナリオ（SessionStart で unit を起動する）]
   - SC-155-10#scenarios[正常シナリオ（unit を起動し直す）]
-exclusivity: 同時に開いた複数のセッションがどれも起動してもよい。unit があるときは systemd が unit のプロセスを 1 つに保つ（再起動の途中の `start` もプロセスを増やさない）。unit が無いときは、後から起動した `dev-docs serve` がポートの使用中（終了コード 3）で止まり、待ち受けるのは 1 つだけ
+exclusivity: |-
+  同時に開いた複数のセッションがどれも起動してもよい。unit があるときは systemd が unit のプロセスを 1 つに保つ（再起動の途中の `start` もプロセスを増やさない）。
+  unit が無いときは、後から起動した `dev-docs serve` がポートの使用中（終了コード 3）で止まり、待ち受けるのは 1 つだけ
 request:
   - name: session_id
     type: str
     required: true
     location: argument
     description: Claude Code のセッション ID
-    notes: stdin の JSON
+    constraints: stdin の JSON で受け取る
   - name: cwd
     type: str
     required: true
     location: argument
     description: セッションの作業場所
-    notes: stdin の JSON
+    constraints: stdin の JSON で受け取る
   - name: source
     type: Literal['startup', 'resume', 'clear', 'compact', 'fork']
     required: true
     location: argument
     description: セッションが始まった理由。どの値でも同じ流れ
-    notes: stdin の JSON
+    constraints: stdin の JSON で受け取る
   - name: DEV_DOCS_PORT
     type: int
     required: false
     default: '`8781`'
     description: サーバーのポート
-    notes: 環境変数
+    constraints: 環境変数で指定する
   - name: DEV_DOCS_CONFIG
     type: str
     required: false
     default: '`${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml`'
     description: 端末の設定のパス
-    notes: 環境変数
+    constraints: 環境変数で指定する
   - name: XDG_CONFIG_HOME
     type: str
     required: false
     default: '`~/.config`'
     description: '`DEV_DOCS_CONFIG` が無いときに端末の設定を探すフォルダの親'
-    notes: 環境変数。空の文字列か相対パスは未設定として扱う
+    constraints: 環境変数。空の文字列か相対パスは未設定として扱う
   - name: DEV_DOCS_UNIT
     type: str
     required: false
     default: '`dev-docs.service`'
     description: 起動に使用する systemd --user の unit の名前。空の文字列は unit を使用しない
-    notes: 環境変数
+    constraints: 環境変数で指定する
   - name: DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC
     type: float
     required: false
     default: '`10`'
     description: ポートへの接続を待つ上限の秒数
-    constraints: 10〜30
-    notes: 環境変数
+    constraints: |-
+      10〜30。
+      環境変数で指定する
   - name: DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC
     type: float
     required: false
     default: '`10`'
     description: '`systemctl --user` の 1 回の終了を待つ上限の秒数'
-    constraints: 10〜30
-    notes: 環境変数
+    constraints: |-
+      10〜30。
+      環境変数で指定する
 request_example: |-
   ```json
   {"session_id": "8f1c...", "cwd": "/home/u/repo/sample/.claude/worktrees/x", "source": "startup", "hook_event_name": "SessionStart"}
@@ -296,7 +308,10 @@ response:
     description: 常に `SessionStart`
   - name: hookSpecificOutput.additionalContext
     type: str
-    description: 起動したときは `/mcp` の再接続の案内。起動できないときは理由と次の手。範囲の外の環境変数がある場合は、その名前と範囲も入れる。つながったときは、範囲の外の環境変数が無ければ出力しない
+    description: 次の行動の案内（起動できた場合は `/mcp` の再接続、できない場合は理由と次の手）
+    constraints: |-
+      - 範囲の外の環境変数がある場合は、その名前と範囲も入れる
+      - つながった場合は、範囲の外の環境変数が無ければ出力しない
   - name: 終了コード
     type: int
     description: 常に 0
@@ -308,42 +323,51 @@ exceptions:
   - name: なし（正常終了）
     condition: 文脈を入れずに戻った、範囲の外の環境変数の名前と範囲を文脈に入れて戻った、または起動して再接続を案内した
   - name: なし（起動できない）
-    condition: 端末の設定が無い・`clone` が無い・`{clone}/.venv/bin/python` が無い
-    notes: 終了コード 0 で、理由と `/dev-docs:global-setup` の案内を文脈に入れる
+    condition: |-
+      端末の設定が無い・`clone` が無い・`{clone}/.venv/bin/python` が無い。
+      終了コード 0 で、理由と `/dev-docs:global-setup` の案内を文脈に入れる
   - name: なし（unit を起動できない）
-    condition: unit はあるが `systemctl --user start` が 0 以外で終わるか打ち切られる。または `systemctl --user cat` が打ち切られる
-    notes: 終了コード 0 で、unit の名前と systemctl の標準エラーを文脈に入れる。切り離して起動する経路へは切り替えない
+    condition: |-
+      unit はあるが `systemctl --user start` が 0 以外で終わるか打ち切られる。または `systemctl --user cat` が打ち切られる。
+      終了コード 0 で、unit の名前と systemctl の標準エラーを文脈に入れる。切り離して起動する経路へは切り替えない
 constraints:
   - item: 言語
     constraint: Python 3.14 の標準ライブラリだけ。`uv` を前提にしない
   - item: 接続の確認
-    constraint: '`127.0.0.1:${DEV_DOCS_PORT}` への TCP 接続を 10 秒で打ち切る。`DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC` で変更できる'
-    notes: 規約『資源値の決め方』の、条件の成立時に終了する待機の下限値。待ち受けていないポートへの接続はすぐに断られるため、上限まで待つのは、待ち受けたまま接続を受け付けない場合のみ。打ち切った場合は、つながらない場合と同じく扱う
+    constraint: |-
+      `127.0.0.1:${DEV_DOCS_PORT}` への TCP 接続を 10 秒で打ち切る。`DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC` で変更できる。
+      規約『資源値の決め方』の、条件の成立時に終了する待機の下限値。待ち受けていないポートへの接続はすぐに断られるため、上限まで待つのは、待ち受けたまま接続を受け付けない場合のみ。打ち切った場合は、つながらない場合と同じく扱う
   - item: 端末の設定のパス
-    constraint: '`DEV_DOCS_CONFIG`、無ければ `${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml`。`XDG_CONFIG_HOME` が空の文字列か相対パスなら未設定として扱う'
-    notes: docs/interface/開発ドキュメントサーバー/起動 の `端末の設定と状態の配置先` と同じ規則。フックはサーバーのパッケージを import しないため、同じ規則を持つ
+    constraint: |-
+      `DEV_DOCS_CONFIG`、無ければ `${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml`。`XDG_CONFIG_HOME` が空の文字列か相対パスなら未設定として扱う。
+      docs/interface/開発ドキュメントサーバー/起動 の `端末の設定と状態の配置先` と同じ規則。フックはサーバーのパッケージを import しないため、同じ規則を持つ
   - item: 端末の設定の読み方
     constraint: トップレベルの `clone:` の行だけを参照する（`~` を展開し、引用符を除外する）
-    notes: 標準ライブラリに YAML のパーサーが無いため
   - item: 起動
-    constraint: 'unit があるときは `systemctl --user start --no-block {unit}` を呼ぶ。unit が無いときは `{clone}/.venv/bin/python -m dev_docs serve` を `start_new_session=True`・入出力を `DEVNULL` で起動し、待たずに戻る'
-    notes: '[PoC: SessionStart のフックが起動したサーバーに直後のセッションでつながる](https://github.com/shuhei1101/dev-docs/pull/9) のとおり'
+    constraint: |-
+      unit があるときは `systemctl --user start --no-block {unit}` を呼ぶ。
+      unit が無いときは `{clone}/.venv/bin/python -m dev_docs serve` を `start_new_session=True`・入出力を `DEVNULL` で起動し、待たずに戻る
   - item: タイムアウト
-    constraint: '`hooks.json` の `timeout` は 120 秒'
-    notes: 接続の確認・`cat`・`start` の 3 つの待ちが、どれも環境変数の範囲の上限の 30 秒である場合の合計 90 秒に、余裕の 30 秒を加えた値（規約『資源値の決め方』の入れ子の待ち）。既定値で待つのは最大 30 秒。待ち以外の処理は、サーバーの停止中のフック全体の実測で最大 0.70 秒（2026-11-12）
+    constraint: |-
+      `hooks.json` の `timeout` は 120 秒。
+      接続の確認・`cat`・`start` の 3 つの待ちが、どれも環境変数の範囲の上限の 30 秒である場合の合計 90 秒に、余裕の 30 秒を加えた値（規約『資源値の決め方』の入れ子の待ち）。既定値で待つのは最大 30 秒。
+      待ち以外の処理は、サーバーの停止中のフック全体の実測で最大 0.70 秒（2026-11-12）
   - item: 失敗の扱い
     constraint: どの失敗でも終了コード 0 で戻り、セッションを止めない
   - item: unit の有無
-    constraint: '`DEV_DOCS_UNIT`（既定 `dev-docs.service`）が空でなく、`systemctl --user cat {unit}` が終了コード 0 なら unit がある。`DEV_DOCS_UNIT` が空・`systemctl` が無い・`cat` が 0 以外で終わったときは unit が無い。`cat` が打ち切られたときは、unit を起動できないときと同じく扱う'
+    constraint: |-
+      `DEV_DOCS_UNIT`（既定 `dev-docs.service`）が空でなく、`systemctl --user cat {unit}` が終了コード 0 なら unit がある。
+      `DEV_DOCS_UNIT` が空・`systemctl` が無い・`cat` が 0 以外で終わったときは unit が無い。`cat` が打ち切られたときは、unit を起動できないときと同じく扱う
   - item: systemctl の打ち切り
-    constraint: '`systemctl --user` の呼び出しをそれぞれ 10 秒で打ち切る。`DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC` で変更できる。打ち切った場合の理由に、上限の秒数と環境変数の名前を含める'
-    notes: '`cat` と `start --no-block` を 5 回ずつ測って 0.01〜0.04 秒（2026-11-16）。最大の 10 倍の 0.4 秒と 10 秒の長い方（規約『資源値の決め方』の、条件の成立時に終了する待機）'
+    constraint: |-
+      `systemctl --user` の呼び出しをそれぞれ 10 秒で打ち切る。`DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC` で変更できる。打ち切った場合の理由に、上限の秒数と環境変数の名前を含める。
+      `cat` と `start --no-block` を 5 回ずつ測って 0.01〜0.04 秒（2026-11-16）。最大の 10 倍の 0.4 秒と 10 秒の長い方（規約『資源値の決め方』の、条件の成立時に終了する待機）
   - item: 制限時間の環境変数の検証
-    constraint: '`DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC`・`DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC` は 10〜30 の数値。範囲の外か数値でない場合は、その変数のみ既定値で動作し、名前と範囲を文脈に入れる。待ち受けているサーバーにつながった場合も入れる'
+    constraint: |-
+      `DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC`・`DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC` は 10〜30 の数値。
+      範囲の外か数値でない場合は、その変数のみ既定値で動作し、名前と範囲を文脈に入れる。待ち受けているサーバーにつながった場合も入れる
     decided_by: CFG-155-2#
 test_file: tests/integration/plugin/test_session_start.py
-notes:
-  補足: つながったときは何も依頼せず、範囲の外の環境変数が無ければ、文脈を入れずに戻る。範囲の外の環境変数がある場合は、その名前と範囲のみを文脈に入れる。入力は stdin の JSON と環境変数。
 tags:
   - name: topic:フック
     main: true
@@ -351,3 +375,4 @@ tags:
   - name: topic:起動
   - name: tool:claude-code
   - name: tool:systemd
+response_notes: つながったときは何も依頼せず、範囲の外の環境変数が無ければ、文脈を入れずに戻る。範囲の外の環境変数がある場合は、その名前と範囲のみを文脈に入れる。入力は stdin の JSON と環境変数。

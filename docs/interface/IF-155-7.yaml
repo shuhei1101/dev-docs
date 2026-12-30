@@ -8,7 +8,8 @@ flows:
     summary: 応答を返却した後に再起動、同じプロセス ID で待ち受ける
     setup:
       - name: Mock
-        description: project-index の読み取り API のモック（sample を配信中として返却する）。一時フォルダの端末の設定で `dev-docs serve` を子プロセスとして起動する
+        description: sample を配信中として返却する、project-index の読み取り API のモック
+        notes: 一時フォルダの端末の設定で `dev-docs serve` を子プロセスとして起動する
       - name: 端末の設定
         description: '`project_index` にモックのアドレス'
     flow: |-
@@ -60,7 +61,8 @@ flows:
       - name: Mock
         description: 正常系と同じ
       - name: 購読を要求するクライアント
-        description: '`/_admin/mcp` へ、プロトコルのバージョン `2026-07-28` の `subscriptions/listen` を送信し、応答を受けた後も接続を開いたままにする'
+        description: '`/_admin/mcp` へ `subscriptions/listen` を送信し、応答の後も接続を開いたままにする'
+        notes: プロトコルのバージョンは `2026-07-28`
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -110,28 +112,36 @@ exceptions:
   - name: なし（正常終了）
     condition: 再起動を始めた
   - name: RestartInProgressError
-    condition: 前の `restart`・`update` の再起動がまだ終わっていない
-    notes: '`isError: true`'
+    condition: |-
+      前の `restart`・`update` の再起動がまだ終わっていない。
+      `isError: true`
 constraints:
   - item: 停止の待ち
-    constraint: 処理中の要求を待つ上限は、端末の設定の `timeouts.shutdown.wait_sec`（既定は、画面の API の処理のうち最も長いものの上限 + 60 秒）。過ぎたら残りの要求を切って止める。処理中の要求が無ければ、待たずに止める
-    notes: 既定値は、画面の API の処理の上限 90 秒 + 60 秒の 150 秒。`update` のコマンドは含めない
+    constraint: |-
+      処理中の要求を待つ上限は、端末の設定の `timeouts.shutdown.wait_sec`（既定は、画面の API の処理のうち最も長いものの上限 + 60 秒）。過ぎたら残りの要求を切って止める。
+      処理中の要求が無ければ、待たずに止める。
+      既定値は、画面の API の処理の上限 90 秒 + 60 秒の 150 秒。`update` のコマンドは含めない
     decided_by: CFG-155-2#settings[timeouts.shutdown.wait_sec]
   - item: 再起動する方法
-    constraint: uvicorn の停止の後、`os.execv(sys.executable, [sys.executable, "-m", "dev_docs", "serve"])` で同じプロセスを置き換える
-    notes: SessionStart のフックで切り離して起動したプロセスのまま続くため、親を持たないまま残らない。systemd --user の unit で動作している場合も同じプロセス ID のまま続き、unit の `MainPID` は変わらない。再起動した後は『起動』の待ち受けまでの順番に従い、配信元を参照する前に待ち受ける
+    constraint: |-
+      uvicorn の停止の後、`os.execv(sys.executable, [sys.executable, "-m", "dev_docs", "serve"])` で同じプロセスを置き換える。
+      SessionStart のフックで切り離して起動したプロセスのまま続くため、親を持たないまま残らない。
+      systemd --user の unit で動作している場合も同じプロセス ID のまま続き、unit の `MainPID` は変わらない。再起動した後は『起動』の待ち受けまでの順番に従い、配信元を参照する前に待ち受ける
   - item: 起動に失敗したとき
-    constraint: '`dev-docs serve` の終了コードで止まり、次のセッションの SessionStart のフックが再起動する'
-    notes: unit がある端末では、終了コード 3 を除いて systemd が再起動し、停止したままの場合はフックが unit を起動する
+    constraint: |-
+      `dev-docs serve` の終了コードで止まり、次のセッションの SessionStart のフックが再起動する。
+      unit がある端末では、終了コード 3 を除いて systemd が再起動し、停止したままの場合はフックが unit を起動する
   - item: タイムアウト
     constraint: 制限なし
   - item: 接続できない時間
-    constraint: 応答を返却してから接続の受け付けを再開するまでを、非機能要件の決定値以内にする
+    constraint: |-
+      応答を返却してから接続の受け付けを再開するまでを、非機能要件の決定値以内にする。
+      停止の待ち（処理中の要求）は含めない
     decided_by: NFR-155-1#requirements[起動から接続を受け付けるまでの時間]
-    notes: 停止の待ち（処理中の要求）は含めない
   - item: 変更の通知の購読
-    constraint: 管理の MCP は、変更の通知の購読（`subscriptions/listen`）を受け付けず、機能の一覧で `listChanged` を `false` にする
-    notes: ツールの一覧は動作中に変わらず、通知を送信しないため。受け付けると、Claude Code が応答を開いたまま待ち続け、停止のたびに停止の待ちの上限の近くまで待つ（変更前のログの再起動 26 回のうち 22 回が 60〜67 秒）
+    constraint: |-
+      管理の MCP は、変更の通知の購読（`subscriptions/listen`）を受け付けず、機能の一覧で `listChanged` を `false` にする。
+      ツールの一覧は動作中に変わらず、通知を送信しないため。受け付けると、Claude Code が応答を開いたまま待ち続け、停止のたびに停止の待ちの上限の近くまで待つ（変更前のログの再起動 26 回のうち 22 回が 60〜67 秒）
 test_file: tests/integration/server/test_restart.py
 tags:
   - name: topic:再起動

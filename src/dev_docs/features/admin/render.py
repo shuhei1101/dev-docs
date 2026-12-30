@@ -1,4 +1,7 @@
-"""管理の MCP の `format: markdown` の応答の文。"""
+"""管理の MCP の `format: markdown` の応答の文。
+
+`get_status` が取得した値をそのまま使用し、ここでは計算しない。
+"""
 
 from __future__ import annotations
 

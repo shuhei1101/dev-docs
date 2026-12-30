@@ -8,7 +8,8 @@ flows:
     summary: project-index から取得した配信元ごとの状態を返却する
     setup:
       - name: Mock
-        description: project-index の読み取り API のモック（shuhei1101/project-index の develop の `2588d67` の入出力で、sample を配信中、broken を配信していない配信元として返却する）。dev-docs のアプリをテストのクライアントで呼ぶ
+        description: sample を配信中、broken を配信していない配信元として返却する、project-index のモック
+        notes: 入出力は shuhei1101/project-index の `2588d67`。アプリはテストのクライアントで呼ぶ
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -71,7 +72,8 @@ flows:
     summary: project-index が読み込みを終えていない配信元を `loading` で返却する
     setup:
       - name: Mock
-        description: project-index の読み取り API のモック。GET `/sources?include_loading=true` に sample を `serving`、slow を `loading` で返却し、`include_loading` の無い GET `/sources` には応答しない
+        description: sample を `serving`、slow を `loading` で返却する project-index の読み取り API のモック
+        notes: '`include_loading` の無い GET `/sources` には応答しない'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -123,7 +125,7 @@ response:
   - name: terminal.version_state
     type: Literal['current', 'old', 'newer']
     description: 端末の設定の `version` と dev-docs が参照できるバージョンの比較
-    notes: '`newer` は返却されない（`newer` の設定では `dev-docs serve` が終了コード 2 で終わり、待ち受けない）'
+    constraints: '`newer` は返却されない（`newer` の設定では `dev-docs serve` が終了コード 2 で終わり、待ち受けない）'
   - name: project_index.address
     type: str
     description: 端末の設定の `project_index`
@@ -133,26 +135,26 @@ response:
   - name: project_index.error
     type: str | None
     description: つながらなかった理由
-    notes: '`reachable` が `false` のとき。理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う'
+    constraints: '`reachable` が `false` のとき。理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う'
   - name: sources[].id
     type: str
     description: 配信元の ID
-    notes: 配信元が 0 件の場合は、`sources` を空の並びにする
+    constraints: 配信元が 0 件の場合は、`sources` を空の並びにする
   - name: sources[].status
     type: Literal['serving', 'not_served', 'disabled', 'loading']
     description: project-index が返却した配信元の状態。`loading` は project-index が読み込みを終えていない配信元
   - name: sources[].errors[]
     type: str
     description: 'project-index が返却した配信しない理由（`{キーのパス}: {理由}`）'
-    notes: '`not_served` のとき'
+    constraints: '`not_served` のとき'
   - name: leftover_sources
     type: list[str]
     description: 端末の設定に前のバージョンから残った `sources` の行の ID
-    notes: 無ければ空の並び
+    constraints: 無ければ空の並び
   - name: timeouts.shutdown_wait_sec
     type: float
     description: 動作中のサーバーの停止の待ちの上限の秒数（端末の設定の値、無ければ計算した値）
-    notes: '`/dev-docs:global-setup` が systemd の unit の `TimeoutStopSec` に、再起動を依頼する側が待ち受けを待つ上限に使用する'
+    constraints: '`/dev-docs:global-setup` が systemd の unit の `TimeoutStopSec` に、再起動を依頼する側が待ち受けを待つ上限に使用する'
 response_example: |
   ```markdown
   http://127.0.0.1:8781/ dev-docs 0.3.0（pid 4242）
@@ -171,15 +173,23 @@ constraints:
   - item: 注釈
     constraint: '`readOnlyHint: true`'
   - item: 配信元の状態の取得
-    constraint: 呼ばれるたびに project-index の読み取り API の GET `/sources?include_loading=true` から取得し、dev-docs の中に記録しない。全ての配信元の読み込みを待たず、読み込みが終わっていない配信元を `loading` で返却する
+    constraint: |-
+      呼ばれるたびに project-index の読み取り API の GET `/sources?include_loading=true` から取得し、dev-docs の中に記録しない。
+      全ての配信元の読み込みを待たず、読み込みが終わっていない配信元を `loading` で返却する
   - item: 権限
     constraint: 作業場所で絞らず、全ての配信元を返却する
   - item: タイムアウト
     constraint: project-index への問い合わせを制限時間で打ち切り、打ち切ったら `reachable` を `false` にして返却する
     decided_by: NFR-155-1#requirements[project-index への問い合わせの制限時間]
   - item: 停止の待ちの使用先
-    constraint: '`/dev-docs:global-setup` は、返却された値に 60 秒を加えた値を unit の `TimeoutStopSec` に記載し、`systemctl --user daemon-reload` を実行する。サーバーは再起動しない。再起動を依頼する側は、依頼の前にこの値を取得し、90 秒（起動の時間 30 秒 + 余裕 60 秒）を加えた値を `scripts/dev-docs-server-wait.sh listening` の 2 つ目の引数に指定する。2 つ目の引数も `DEV_DOCS_LISTENING_TIMEOUT_SEC` も無い場合、スクリプトは既定の停止の待ちから計算した 240 秒を使用する'
-    notes: 2026-12-28 に systemd 255 で、実行中の unit の `TimeoutStopSec` を 2 秒から 20 秒に変更して `daemon-reload` のみを実行し、停止に 6 秒かかるプロセスが強制終了されずに終わることを確認した。変更しない場合は 2 秒で強制終了された
+    constraint: |-
+      `/dev-docs:global-setup` は、返却された値に 60 秒を加えた値を unit の `TimeoutStopSec` に記載し、`systemctl --user daemon-reload` を実行する。
+      サーバーは再起動しない。
+      再起動を依頼する側は、依頼の前にこの値を取得し、90 秒（起動の時間 30 秒 + 余裕 60 秒）を加えた値を `scripts/dev-docs-server-wait.sh listening` の 2 つ目の引数に指定する。
+      2 つ目の引数も `DEV_DOCS_LISTENING_TIMEOUT_SEC` も無い場合、スクリプトは既定の停止の待ちから計算した 240 秒を使用する。
+      2026-12-28 に systemd 255 で、実行中の unit の `TimeoutStopSec` を 2 秒から 20 秒に変更して `daemon-reload` のみを実行し、
+      停止に 6 秒かかるプロセスが強制終了されずに終わることを確認した。
+      変更しない場合は 2 秒で強制終了された
     decided_by: CFG-155-2#settings[timeouts.shutdown.wait_sec]
 test_file: tests/integration/server/test_get_status.py
 tags:

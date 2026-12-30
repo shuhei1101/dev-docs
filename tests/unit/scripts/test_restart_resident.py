@@ -175,11 +175,20 @@ def test_main_when_runtime_unchanged(resident_repo: ResidentRepo) -> None:
     assert resident_repo.record() == head
 
 
-def test_main_when_mdmark_version_changed(resident_repo: ResidentRepo) -> None:
-    """追従している mdmark のタグだけが変わったときは依存をそろえて起動し直す（正常系）。"""
+@pytest.mark.parametrize(
+    ("file", "before", "after"),
+    [
+        pytest.param("mdmark-version.ini", "v0.16.0\n", "v0.17.0\n", id="mdmark-version"),
+        pytest.param("config/defaults.yaml", "port: 1\n", "port: 2\n", id="defaults"),
+    ],
+)
+def test_main_when_runtime_file_changed(
+    resident_repo: ResidentRepo, file: str, before: str, after: str
+) -> None:
+    """実行時に参照するファイルだけが変わったときは依存をそろえて起動し直す（正常系）。"""
     # 準備
-    previous = resident_repo.commit({"mdmark-version.ini": "v0.16.0\n"})
-    head = resident_repo.commit({"mdmark-version.ini": "v0.17.0\n"})
+    previous = resident_repo.commit({file: before})
+    head = resident_repo.commit({file: after})
     resident_repo.write_record(previous)
 
     # 実行

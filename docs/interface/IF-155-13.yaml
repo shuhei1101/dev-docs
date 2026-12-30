@@ -105,8 +105,8 @@ flows:
       - name: Mock
         description: なし
       - name: 処理中の要求
-        description: 応答を返却せずに待つ project-index の読み取り API のモックを `project_index` に向け、文書の取得を呼んでおく。続けて `restart` を呼んでおく
-        notes: 停止の待ちを長くするため
+        description: 応答を返却しない project-index のモックへ、文書の取得を呼んでおく
+        notes: '`project_index` をモックに向ける。続けて `restart` を呼んでおく'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -141,14 +141,14 @@ response:
   - name: version
     type: str
     description: 更新した後のクローンのバージョン
-    notes: '`updated: false` のときは `previous_version` と同じ'
+    constraints: '`updated: false` のときは `previous_version` と同じ'
   - name: updated
     type: bool
     description: 新しい commit を取り込んだか
   - name: migration_needed
     type: bool
     description: 新しいバージョンで端末の設定の移し替えが要るか（新しいコードの `dev-docs migrate --plan` で判定する）
-    notes: '`true` のときは再起動しない'
+    constraints: '`true` のときは再起動しない'
   - name: restarting
     type: bool
     description: 応答の後に再起動するか
@@ -156,34 +156,48 @@ response_example: |-
   ```json
   {"previous_version": "0.2.0", "version": "0.3.0", "updated": true, "migration_needed": false, "restarting": true}
   ```
-response_notes: 'project-index への接続と配信元の状態は、再起動した後の `status` で確認する。`migration_needed: true` のときは、利用者が `dev-docs migrate` を実行してから `restart` を呼ぶ。'
+response_notes: |-
+  project-index への接続と配信元の状態は、再起動した後の `status` で確認する。
+  `migration_needed: true` のときは、利用者が `dev-docs migrate` を実行してから `restart` を呼ぶ。
 exceptions:
   - name: なし（正常終了）
     condition: 新しい commit が無い、または取り込んで依存を再インストールできた
   - name: UpdateFailedError
-    condition: '更新で実行するコマンド（`git`・`uv sync`・`migrate --plan`）のどれかが見つからない、0 以外で終わった、または打ち切った'
-    notes: '`isError: true` で失敗したコマンドと stderr を返却する。再起動しない'
+    condition: |-
+      更新で実行するコマンド（`git`・`uv sync`・`migrate --plan`）のどれかが見つからない、0 以外で終わった、または打ち切った。
+      `isError: true` で失敗したコマンドと stderr を返却する。再起動しない
   - name: RestartInProgressError
-    condition: 再起動か更新がまだ終わっていない
-    notes: '`isError: true`'
+    condition: |-
+      再起動か更新がまだ終わっていない。
+      `isError: true`
 constraints:
   - item: クローンの場所
     constraint: 端末の設定の `clone`
   - item: 移し替えの要否
-    constraint: '`uv sync` の後に `{clone}/.venv/bin/python -m dev_docs migrate --plan` を実行し、適用する手順があれば要るとする'
-    notes: 新しいバージョンのコードで判定するため、動いているプロセスでは判定しない
+    constraint: |-
+      `uv sync` の後に `{clone}/.venv/bin/python -m dev_docs migrate --plan` を実行し、適用する手順があれば要るとする。
+      新しいバージョンのコードで判定するため、動いているプロセスでは判定しない
   - item: コマンドのタイムアウト
-    constraint: '`git pull`・`uv sync`・`migrate --plan` はそれぞれ 600 秒で打ち切り、`UpdateFailedError` にする。上限は端末の設定の `timeouts.update.command_sec` で変更できる。例外の本文に、上限の秒数と設定のキーを含める'
-    notes: 規約『資源値の決め方』の、長い処理の完了を待つタイムアウトの下限値。2026-12-28 に一時のクローンで、端末の負荷が高い状態（load average 68）で計測した所要時間は、`git pull` が 1.8 秒、依存を全て取得する `uv sync` が 24.3 秒、`migrate --plan` が 14.9 秒で、10 倍しても下限値に収まる
+    constraint: |-
+      `git pull`・`uv sync`・`migrate --plan` はそれぞれ 600 秒で打ち切り、`UpdateFailedError` にする。
+      上限は端末の設定の `timeouts.update.command_sec` で変更できる。例外の本文に、上限の秒数と設定のキーを含める。
+      規約『資源値の決め方』の、長い処理の完了を待つタイムアウトの下限値。
+      2026-12-28 に一時のクローンで、端末の負荷が高い状態（load average 68）で計測した所要時間は、`git pull` が 1.8 秒、依存を全て取得する `uv sync` が 24.3 秒、
+      `migrate --plan` が 14.9 秒で、10 倍しても下限値に収まる
     decided_by: CFG-155-2#settings[timeouts.update.command_sec]
   - item: 作業ツリーの変更
     constraint: クローンに commit していない変更があって `git pull --ff-only` が失敗したときも、変更に触らず `UpdateFailedError` を返却する
   - item: クライアントの待ち
-    constraint: プラグインの `.mcp.json` の管理の MCP の行に、`timeout` を 2,400,000 ミリ秒（40 分）で記載する
-    notes: 3 つのコマンドが、どれも設定の範囲の上限の 780 秒である場合の合計 2,340 秒に、余裕の 60 秒を加えた値。指定が無い場合、Claude Code は 60 秒で打ち切る（[公式ドキュメント](https://code.claude.com/docs/en/mcp)）。対話セッションでは、120 秒を超えた呼び出しがバックグラウンドへ移り、完了後に結果が届く（[project-index の PoC](https://github.com/shuhei1101/project-index/pull/461)）
+    constraint: |-
+      プラグインの `.mcp.json` の管理の MCP の行に、`timeout` を 2,400,000 ミリ秒（40 分）で記載する。
+      3 つのコマンドが、どれも設定の範囲の上限の 780 秒である場合の合計 2,340 秒に、余裕の 60 秒を加えた値。
+      指定が無い場合、Claude Code は 60 秒で打ち切る（[公式ドキュメント](https://code.claude.com/docs/en/mcp)）。
+      対話セッションでは、120 秒を超えた呼び出しがバックグラウンドへ移り、
+      完了後に結果が届く（[project-index の PoC](https://github.com/shuhei1101/project-index/pull/461)）
   - item: 実行中の停止
-    constraint: コマンドの実行中にサーバーを外部から停止した場合は、停止の待ちの上限で打ち切る
-    notes: '`update` は冪等のため、起動した後に再実行する'
+    constraint: |-
+      コマンドの実行中にサーバーを外部から停止した場合は、停止の待ちの上限で打ち切る。
+      `update` は冪等のため、起動した後に再実行する
 test_file: tests/integration/server/test_update.py
 tags:
   - name: topic:更新

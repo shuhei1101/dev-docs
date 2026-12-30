@@ -1,4 +1,7 @@
-"""project-index の読み取り API・書き込みの API・端末の設定の API の呼び出し。"""
+"""project-index の読み取り API・書き込みの API・端末の設定の API の呼び出し。
+
+入出力の原本は、`schemas/project-index.openapi.json`。
+"""
 
 from __future__ import annotations
 
@@ -53,12 +56,9 @@ from dev_docs.shared.errors import (
 )
 from dev_docs.shared.plain_value import PlainDict, PlainValue, mapping_of
 
-PROJECT_INDEX_DEFAULT = "http://127.0.0.1:8786"
-# 1 回の要求の応答を待つ上限の既定値（秒）と、上限を変更する端末の設定のキー
-PROJECT_INDEX_TIMEOUT_SEC = 60.0
+# 1 回の要求の応答を待つ上限を変更する端末の設定のキー
 READ_TIMEOUT_KEY = "timeouts.project_index.read_sec"
-# 直コミットの書き込みの応答を待つ上限の既定値（秒）と、上限を変更する端末の設定のキー
-PROJECT_INDEX_WRITE_TIMEOUT_SEC = 90.0
+# 直コミットの書き込みの応答を待つ上限を変更する端末の設定のキー
 WRITE_TIMEOUT_KEY = "timeouts.project_index.write_sec"
 SUMMARY_CHARS = 200
 REFUSED_REASON = "接続を拒否されました（Connection refused）"
@@ -175,8 +175,8 @@ class ProjectIndexClient:
         self,
         address: str,
         *,
-        timeout: float = PROJECT_INDEX_TIMEOUT_SEC,
-        write_timeout: float = PROJECT_INDEX_WRITE_TIMEOUT_SEC,
+        timeout: float,
+        write_timeout: float,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.address = address.rstrip("/")

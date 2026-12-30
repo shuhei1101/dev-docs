@@ -12,7 +12,7 @@ from dev_docs.features.view.files import IMMUTABLE_CACHE, get_file
 from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.shared.errors import DocumentNotFoundError, ProjectIndexUnreachableError
 
-from ...conftest import FakeIndex, config_json
+from ...conftest import DEFAULT_TIMEOUTS, FakeIndex, config_json
 
 if TYPE_CHECKING:
     from dev_docs.features.settings.types import TerminalConfig
@@ -145,14 +145,16 @@ def test_get_file_when_total_timeout(
     """制限時間を超える（異常系）。"""
     # 準備
     _serve(fake_index)
-    terminal = make_terminal_config(timeouts=resolve_timeouts({"document": {"fetch_sec": 0.1}}))
+    terminal = make_terminal_config(
+        timeouts=resolve_timeouts({"document": {"fetch_sec": 0.1}}, defaults=DEFAULT_TIMEOUTS)
+    )
 
     async def handle(request: httpx.Request) -> httpx.Response:
         await asyncio.sleep(0.3)
         return fake_index.handle(request)
 
     client = ProjectIndexClient(
-        "http://127.0.0.1:8786", timeout=60, transport=httpx.MockTransport(handle)
+        "http://127.0.0.1:8786", timeout=60, write_timeout=90, transport=httpx.MockTransport(handle)
     )
     handlers = make_handlers(project_index=client, terminal=terminal)
     # 実行

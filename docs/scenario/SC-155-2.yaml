@@ -11,10 +11,10 @@ scenarios:
         notes: '`settings.json` の env に `DEV_DOCS_CONFIG` が無い'
       - name: dev-docs のクローン
         description: テスト用の一時フォルダにクローンした dev-docs
-        notes: 引数にこのパスを指定する。ポート 8781 が空き。`claude -p` を動かす環境の `DEV_DOCS_UNIT` が空の文字列（unit を使用しない端末）
+        notes: 引数にこのパスを指定する。ポート 8781 が空き、`DEV_DOCS_UNIT` は空の文字列（unit を使用しない）
       - name: 端末の設定の場所
         description: テスト用の一時フォルダの `settings.yaml`
-        notes: ファイルは無い。場所の質問にこのパスを回答する（既定の `${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml` と違う場所）
+        notes: ファイルは無い。場所の質問に、既定と違うこのパスを回答する
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -38,7 +38,9 @@ scenarios:
         SK-->>U: 作ったもの・つながった結果・mdmark の CLI の入れ方と、配信元は project-index で追加する案内を出す
       ```
     expected:
-      - '端末の設定の `settings.yaml` が、`version` に dev-docs のバージョン、`clone` に引数のパス、`project_index` に回答したアドレスを持ち、`sources` を持たず、端末の設定のスキーマの検証に通る'
+      - |-
+        端末の設定の `settings.yaml` が、`version` に dev-docs のバージョン、`clone` に引数のパス、`project_index` に回答したアドレスを持ち、`sources` を持たず、
+        端末の設定のスキーマの検証に通る
       - Claude Code の設定の場所の `settings.json` の env の `DEV_DOCS_CONFIG` が、その `settings.yaml` の絶対パスを指す。env のほかのキーは変わらない
       - '`127.0.0.1:8781` を待ち受ける dev-docs のプロセスが 1 つだけあり、`/_admin/mcp` のツールが 3 つ返る'
       - 画面の API の配信元の一覧に、project-index が配信している配信元が並ぶ
@@ -210,7 +212,10 @@ preconditions:
   - 端末に uv・git・Claude Code がある
   - プラグイン `dev-docs` をユーザースコープで入れてある
   - project-index を入れて起動してある
-success_guarantee: 端末の設定が dev-docs のバージョンの `version`・クローンの場所 `clone`・project-index のアドレス `project_index` を持ち、Claude Code の env の `DEV_DOCS_CONFIG` がその設定を指す。dev-docs が待ち受け、project-index の配信元を画面の API で返却する。
+success_guarantee: |-
+  端末の設定が dev-docs のバージョンの `version`・クローンの場所 `clone`・project-index のアドレス `project_index` を持ち、
+  Claude Code の env の `DEV_DOCS_CONFIG` がその設定を指す。
+  dev-docs が待ち受け、project-index の配信元を画面の API で返却する。
 minimal_guarantee: 端末の設定が dev-docs より新しいときと、移し替えを断ったときは、端末の設定も env も書き換えない。既にある設定のキーは消えない。
 frequency: 端末ごとに 1 回。再インストール・端末の移行・dev-docs の更新のとき
 priority: 高

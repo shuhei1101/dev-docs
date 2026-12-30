@@ -34,6 +34,7 @@ from dev_docs.features.settings.query import (
     config_path,
     validate_terminal_config,
 )
+from dev_docs.features.settings.types import DefaultTimeouts
 from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.types import OUTSIDE_READ_DEFAULT, SettingsSourcesView
 from dev_docs.shared.errors import (
@@ -323,6 +324,7 @@ def apply_migration(
     allow_destructive: bool,
     sources_port: SourcesPort | None,
     project_index: str,
+    defaults: DefaultTimeouts,
     now: datetime,
 ) -> MigrationOutcome:
     """手順を全て適用して新しいスキーマで検証し、バックアップを取ってから 1 回だけ書き込む。"""
@@ -349,7 +351,7 @@ def apply_migration(
     previous_version = str(entries["version"])
     entries["version"] = DoubleQuotedScalarString(target.current)
     text = dump_roundtrip(data)
-    violations = validate_terminal_config(load_yaml(text))
+    violations = validate_terminal_config(load_yaml(text), defaults=defaults)
     # 適用した結果が新しいスキーマに違反するときは書き込まない
     if violations:
         raise MigrationFailedError("\n".join(f"{v.path}: {v.rule}" for v in violations))

@@ -187,7 +187,7 @@ def test_with_config_defaults_when_concurrent(
         return httpx.Response(200, content=b"port: 8080\n")
 
     client = ProjectIndexClient(
-        "http://127.0.0.1:8786", timeout=5, transport=httpx.MockTransport(handle)
+        "http://127.0.0.1:8786", timeout=5, write_timeout=90, transport=httpx.MockTransport(handle)
     )
     data: PlainDict = {"settings": [_setting("port", f"config/{n}.yaml") for n in range(10)]}
     # 実行

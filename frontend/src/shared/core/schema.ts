@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+// API の型と zod は orval の生成物を使用し、ここには生成されないもののみを配置する
+
 /** problem+json の本文（他のキーは passthrough） */
 export const ProblemSchema = z
   .object({

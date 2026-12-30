@@ -8,8 +8,8 @@
 # uv sync の終了を待つ上限は、環境変数 DEV_DOCS_RESIDENT_SYNC_TIMEOUT_SEC（10〜3600 秒。既定は 600 秒）で変更できる。
 set -euo pipefail
 
-# 変わったら依存をそろえて起動し直す、サーバーが実行時に参照するファイル
-RUNTIME_PATHS=(src content templates pyproject.toml uv.lock .python-version mdmark-version.ini)
+# 変わったら依存をそろえて起動し直す、サーバーが実行時に参照するファイル（画面のビルドの成果物は commit されるため、npm は実行しない）
+RUNTIME_PATHS=(src config content templates pyproject.toml uv.lock .python-version mdmark-version.ini)
 # 起動し直す systemd --user の unit
 UNIT=dev-docs.service
 # 状態のフォルダ（dev-docs-server-wait.sh の LOG_DIR と同じ規則。XDG_STATE_HOME は絶対パスでなければ未設定として扱う）

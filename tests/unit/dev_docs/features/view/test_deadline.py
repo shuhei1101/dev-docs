@@ -11,6 +11,8 @@ from dev_docs.features.settings.types import resolve_timeouts
 from dev_docs.features.view.deadline import fetch_deadline
 from dev_docs.shared.errors import ProjectIndexUnreachableError
 
+from ...conftest import DEFAULT_TIMEOUTS
+
 if TYPE_CHECKING:
     from dev_docs.main import Handlers
 
@@ -20,7 +22,7 @@ READ_REASON = "待つ上限の 60 秒を超えました。timeouts.project_index
 
 def _handlers(fetch_sec: float) -> Handlers:
     """文書の取得の制限時間と project-index のアドレスのみを持つ偽物を作る。"""
-    timeouts = resolve_timeouts({"document": {"fetch_sec": fetch_sec}})
+    timeouts = resolve_timeouts({"document": {"fetch_sec": fetch_sec}}, defaults=DEFAULT_TIMEOUTS)
     return cast(
         "Handlers",
         SimpleNamespace(

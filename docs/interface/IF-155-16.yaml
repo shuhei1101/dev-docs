@@ -8,7 +8,8 @@ flows:
     summary: 単語を含む文書だけを一致した箇所つきで返却する
     setup:
       - name: Mock
-        description: 'テストの中で起動した project-index（shuhei1101/project-index の develop の `2588d67`（外部 API の設計書 [project-index](id:API-155-1) の `api_version`）。一時フォルダの端末の設定を `PROJECT_INDEX_CONFIG` で指し、空きポートで子プロセスとして起動する）が、setup の配信元を配信する。dev-docs のアプリを HTTP のテストのクライアントで呼ぶ'
+        description: 'テストの中で起動した project-index が、setup の配信元を配信する。アプリを HTTP のテストのクライアントで呼ぶ'
+        notes: shuhei1101/project-index の `2588d67` を、一時フォルダの端末の設定と空きポートで子プロセスとして起動する
       - name: サンプルの配信元
         description: 文書 2 の本文だけが含む単語を持つ sample
     flow: |-
@@ -52,7 +53,7 @@ flows:
       - name: Mock
         description: なし
       - name: 入力
-        description: '`/_api/sources/unknown/search?q=a` と `/_api/sources/sample/search?q=a&ref=no-such-branch`'
+        description: '無い配信元 `unknown` の検索と、無いリビジョン `no-such-branch` を指す sample の検索'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -70,7 +71,8 @@ flows:
     summary: 検索から除外される文書を既定の結果から除き、除いた件数を返却する。`include_excluded=true` のときは含めて返却する
     setup:
       - name: Mock
-        description: 正常系と同じテストの中で起動した project-index。`search_exclude` を扱うバージョン（[shuhei1101/project-index#265](https://github.com/shuhei1101/project-index/pull/265) をマージした commit 以降）にする
+        description: 正常系と同じ、テストの中で起動した project-index
+        notes: '`search_exclude` を扱うバージョン（shuhei1101/project-index#265 以降）にする'
       - name: 検索から除外する文書を持つ配信元
         description: sample の `project-index.yaml` の文書の行に、文書 2 に該当する `search_exclude` を記載する
         notes: 文書 1 と文書 2 の本文がどちらも含む単語で検索する
@@ -96,7 +98,8 @@ flows:
     summary: project-index が返却した一致した行の数を文書ごとに返却する
     setup:
       - name: Mock
-        description: project-index のクライアントを、[語での検索の結果の文書ごとに、一致した行の数を返却する](https://github.com/shuhei1101/project-index/issues/299) の入出力に沿って `items[].matchCount` を返却するスタブに差し替える
+        description: project-index のクライアントを、`items[].matchCount` を返却するスタブに差し替える
+        notes: 入出力は shuhei1101/project-index#299 に従う
       - name: サンプルの配信元
         description: 文書 1 と文書 2 がどちらも含む単語を持つ sample
     flow: |-
@@ -122,9 +125,13 @@ flows:
     summary: 本物の project-index が数えた本文の一致した行の数を、文書ごとに返却する
     setup:
       - name: Mock
-        description: テストの中で起動した project-index（shuhei1101/project-index の develop の `2588d67`（[語での検索の結果の文書ごとに、一致した行の数を返却する](https://github.com/shuhei1101/project-index/pull/300) をマージした commit））が、setup の配信元を配信する
+        description: テストの中で起動した project-index が、setup の配信元を配信する
+        notes: 一致した行の数を返却するバージョン（`2588d67`。shuhei1101/project-index#300）にする
       - name: 本文のファイルを持つ配信元
-        description: 管理用の YAML の行の文書 3 件。本文が単語を含む行を 4 行（1 行に 2 回含む行を含む）持つ文書、1 行持つ文書、本文は含まず文書のパスだけが含む文書。パスの順・名前の順と、一致した行の数の多い順が違う並びになる名前にする（1 行の文書を `a-one`、4 行の文書を `z-many`）
+        description: 管理用の YAML の行の文書 3 件。本文の 4 行・1 行・文書のパスのみが単語を含む
+        notes: 名前の順と一致した行の数の順を変える（1 行は `a-one`、4 行は `z-many`）
+      - name: 4 行の文書の本文
+        description: 単語を 2 回含む行を 1 行持つ
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -157,8 +164,9 @@ request:
     required: true
     location: query
     description: 検索する単語。空白で区切った単語を全て含む文書に該当する
-    constraints: 1〜200 文字
-    notes: 大文字小文字と全角半角（NFKC）を区別しない
+    constraints: |-
+      1〜200 文字。
+      大文字小文字と全角半角（NFKC）を区別しない
   - name: ref
     type: str
     required: false
@@ -178,7 +186,7 @@ request:
     default: '`false`'
     location: query
     description: 検索から除外される文書（配信元の設定の `documents[].search_exclude` に該当する文書）も結果に含めるか
-    notes: project-index の語での検索の `include_excluded` にそのまま指定する
+    constraints: project-index の語での検索の `include_excluded` にそのまま指定する
 request_example: |-
   ```text
   GET /_api/sources/sample/search?q=%E3%83%9A%E3%83%BC%E3%82%B8%E3%83%B3%E3%82%B0
@@ -200,15 +208,15 @@ response:
   - name: excludedCount
     type: int
     description: 単語を含む文書のうち、検索から除外される文書で、結果から除いた件数
-    notes: '`include_excluded` が `true` のときと、除いた文書が無いときは `0`'
+    constraints: '`include_excluded` が `true` のときと、除いた文書が無いときは `0`'
   - name: items[].excluded
     type: bool
     description: 検索から除外される文書か
-    notes: '`include_excluded` が `true` で該当する文書だけ `true`、それ以外は `false`'
+    constraints: '`include_excluded` が `true` で該当する文書だけ `true`、それ以外は `false`'
   - name: items[].matchCount
     type: int
     description: 文書の本文のうち、単語に一致した行の数
-    notes: project-index の語での検索が返却する `items[].matchCount` をそのまま返却する。全ての `items` が持ち、本文以外の項目だけで一致した文書は `0`
+    constraints: project-index の語での検索が返却する `items[].matchCount` をそのまま返却する。全ての `items` が持ち、本文以外の項目だけで一致した文書は `0`
 response_example: |-
   ```json
   {"totalCount": 1, "excludedCount": 0, "items": [
@@ -217,31 +225,44 @@ response_example: |-
   ```
 status_codes:
   - code: '503'
-    condition: project-index につながらない、または project-index が配信元を読み込み中
-    notes: 'つながらなかった project-index のアドレスと理由（`projectIndex.address`・`projectIndex.reason`）。理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う。配信元を読み込み中の場合の応答は、文書の取得の制約 [配信元を読み込み中の応答](id:IF-155-10#constraints[配信元を読み込み中の応答]) に従う。つながらない場合の `detail` は `project-index（{address}）に接続できませんでした。{reason}`'
+    condition: |-
+      project-index につながらない、または project-index が配信元を読み込み中。
+      返却する内容: つながらなかった project-index のアドレスと理由（`projectIndex.address`・`projectIndex.reason`）。
+      理由の内容は、文書の取得の制約 [通信の失敗の理由](id:IF-155-10#constraints[通信の失敗の理由]) に従う。
+      配信元を読み込み中の場合の応答は、文書の取得の制約 [配信元を読み込み中の応答](id:IF-155-10#constraints[配信元を読み込み中の応答]) に従う。
+      つながらない場合の `detail` は `project-index（{address}）に接続できませんでした。{reason}`
   - code: '200'
     condition: 検索した（一致が 0 件のときも 200）
   - code: '400'
     condition: '`q` が空か 200 文字を超える'
   - code: '404'
     condition: 配信元が無い・配信していない、または `ref` を解決できない
-error_format: RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）。拡張メンバーは camelCase（`nextSteps`・`errors[]`）。検証の違反は `errors[]` に `{path, reason}` で並べる
+error_format: |-
+  RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）。拡張メンバーは camelCase（`nextSteps`・`errors[]`）。
+  検証の違反は `errors[]` に `{path, reason}` で並べる
 constraints:
   - item: 件数
     constraint: '`limit` は最大 100'
   - item: 認可
     constraint: 制限なし（`127.0.0.1` でだけ待ち受ける）
   - item: タイムアウト
-    constraint: project-index への問い合わせを制限時間で打ち切り、打ち切ったら project-index につながらないときと同じ 503 と理由を返却する。理由に、上限の秒数と、上限を変更する端末の設定のキー `timeouts.project_index.read_sec` を含める
+    constraint: |-
+      project-index への問い合わせを制限時間で打ち切り、打ち切ったら project-index につながらないときと同じ 503 と理由を返却する。
+      理由に、上限の秒数と、上限を変更する端末の設定のキー `timeouts.project_index.read_sec` を含める
     decided_by: NFR-155-1#requirements[project-index への問い合わせの制限時間]
   - item: JSON のキー
     constraint: レスポンスのキーは camelCase。パス・クエリのパラメータ名は変えない
   - item: operationId
     constraint: '`{tag}-{関数名}` の `view-search_page`'
   - item: 検索から除外される文書
-    constraint: project-index の語での検索が返却する `excludedCount`（無いときは `0`）と `items[].excluded`（無いときは `false`）をそのまま返却する。除外するかの判定は project-index に任せる
+    constraint: |-
+      project-index の語での検索が返却する `excludedCount`（無いときは `0`）と `items[].excluded`（無いときは `false`）をそのまま返却する。
+      除外するかの判定は project-index に任せる
   - item: 一致した行の数
-    constraint: 数えるのは project-index で、dev-docs では数えない。契約は [語での検索の結果の文書ごとに、一致した行の数を返却する](https://github.com/shuhei1101/project-index/issues/299) の入出力で、本物につなぐ作業は [画面の検索の一致した行の数を、project-index の本物の応答につなぐ](https://github.com/shuhei1101/dev-docs/issues/341)
+    constraint: |-
+      数えるのは project-index で、dev-docs では数えない。
+      契約は [語での検索の結果の文書ごとに、一致した行の数を返却する](https://github.com/shuhei1101/project-index/issues/299) の入出力で、
+      本物につなぐ作業は [画面の検索の一致した行の数を、project-index の本物の応答につなぐ](https://github.com/shuhei1101/dev-docs/issues/341)
   - item: 配信元の横断
     constraint: 画面は配信元を横断するとき、配信中の配信元ごとにこのエンドポイントを `ref` を指定せずに呼び、結果をまとめる。横断のエンドポイントは持たない
     decided_by: NFR-155-1#requirements[配信元の横断の検索の問い合わせ]

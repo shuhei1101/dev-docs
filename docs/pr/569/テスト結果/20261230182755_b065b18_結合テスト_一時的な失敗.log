@@ -1,0 +1,276 @@
+# b065b18 での 1 回目の実行。138 件のうち 1 件が ResourceWarning で失敗した
+$ uv run pytest tests/integration/server/test_migrate.py tests/integration/server/test_serve.py tests/integration/server/test_get_status.py tests/integration/server/test_serve_screen.py tests/integration/server/test_update.py tests/integration/server/test_get_document.py tests/integration/server/test_post_commits.py tests/integration/server/test_put_settings_sources.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 138 items
+
+tests/integration/server/test_migrate.py::test_normal PASSED             [  0%]
+tests/integration/server/test_migrate.py::test_normal_when_record_only PASSED [  1%]
+tests/integration/server/test_migrate.py::test_error_when_config_invalid PASSED [  2%]
+tests/integration/server/test_migrate.py::test_error_when_step_fails PASSED [  2%]
+tests/integration/server/test_migrate.py::test_error_when_destructive_step_blocked PASSED [  3%]
+tests/integration/server/test_migrate.py::test_error_when_config_newer PASSED [  4%]
+tests/integration/server/test_migrate.py::test_normal_when_sources_moved_to_project_index PASSED [  5%]
+tests/integration/server/test_migrate.py::test_normal_when_save_response_exceeds_timeout PASSED [  5%]
+tests/integration/server/test_migrate.py::test_error_when_project_index_rejects_save PASSED [  6%]
+tests/integration/server/test_migrate.py::test_error_when_save_unconfirmed_after_timeout PASSED [  7%]
+tests/integration/server/test_migrate.py::test_error_when_project_index_unreachable PASSED [  7%]
+tests/integration/server/test_migrate.py::test_error_when_source_loading PASSED [  8%]
+tests/integration/server/test_migrate.py::test_error_when_refetch_source_loading PASSED [  9%]
+tests/integration/server/test_migrate.py::test_normal_when_sources_moved_to_real_project_index PASSED [ 10%]
+tests/integration/server/test_serve.py::test_normal PASSED               [ 10%]
+tests/integration/server/test_serve.py::test_normal_when_project_index_unreachable PASSED [ 11%]
+tests/integration/server/test_serve.py::test_error_when_terminal_config_invalid PASSED [ 12%]
+tests/integration/server/test_serve.py::test_error_when_timeouts_invalid PASSED [ 13%]
+tests/integration/server/test_serve.py::test_error_when_port_in_use PASSED [ 13%]
+tests/integration/server/test_serve.py::test_error_when_started_twice PASSED [ 14%]
+tests/integration/server/test_serve.py::test_normal_when_mcp_path_without_slash PASSED [ 15%]
+tests/integration/server/test_serve.py::test_normal_when_xdg_dirs_set PASSED [ 15%]
+tests/integration/server/test_serve.py::test_normal_when_mcp_text_from_prompts PASSED [ 16%]
+tests/integration/server/test_serve.py::test_error_when_prompt_invalid PASSED [ 17%]
+tests/integration/server/test_serve.py::test_normal_when_source_loading PASSED [ 18%]
+tests/integration/server/test_get_status.py::test_normal PASSED          [ 18%]
+tests/integration/server/test_get_status.py::test_normal_when_project_index_unreachable PASSED [ 19%]
+tests/integration/server/test_get_status.py::test_normal_when_leftover_sources PASSED [ 20%]
+tests/integration/server/test_get_status.py::test_normal_when_source_loading PASSED [ 21%]
+tests/integration/server/test_serve_screen.py::test_normal PASSED        [ 21%]
+tests/integration/server/test_serve_screen.py::test_normal_when_mdmark_version_pinned PASSED [ 22%]
+tests/integration/server/test_serve_screen.py::test_normal_when_timeouts_configured PASSED [ 23%]
+tests/integration/server/test_serve_screen.py::test_error_when_not_found PASSED [ 23%]
+tests/integration/server/test_serve_screen.py::test_error_when_excluded_not_get PASSED [ 24%]
+tests/integration/server/test_serve_screen.py::test_error_when_build_missing PASSED [ 25%]
+tests/integration/server/test_update.py::test_normal PASSED              [ 26%]
+tests/integration/server/test_update.py::test_normal_when_up_to_date PASSED [ 26%]
+tests/integration/server/test_update.py::test_normal_when_migration_needed PASSED [ 27%]
+tests/integration/server/test_update.py::test_error_when_pull_fails PASSED [ 28%]
+tests/integration/server/test_update.py::test_error_when_restart_in_progress PASSED [ 28%]
+tests/integration/server/test_get_document.py::test_normal PASSED        [ 29%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_missing PASSED [ 30%]
+tests/integration/server/test_get_document.py::test_normal_when_ref_given PASSED [ 31%]
+tests/integration/server/test_get_document.py::test_normal_when_diff_given PASSED [ 31%]
+tests/integration/server/test_get_document.py::test_normal_when_custom_converter PASSED [ 32%]
+tests/integration/server/test_get_document.py::test_normal_when_custom_converter_link_resolved PASSED [ 33%]
+tests/integration/server/test_get_document.py::test_normal_when_item_anchors_returned PASSED [ 34%]
+tests/integration/server/test_get_document.py::test_normal_when_conversion_failed PASSED [ 34%]
+tests/integration/server/test_get_document.py::test_normal_when_not_in_nav PASSED [ 35%]
+tests/integration/server/test_get_document.py::test_error_when_not_found PASSED [ 36%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_filtered_by_tags PASSED [ 36%]
+tests/integration/server/test_get_document.py::test_normal_when_aliases_returned PASSED [ 37%]
+tests/integration/server/test_get_document.py::test_normal_when_body_path_given PASSED [ 38%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_folder PASSED [ 39%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_files_index_grouped_by_folder PASSED [ 39%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_folder_depth_limited PASSED [ 40%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_common_keys PASSED [ 41%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_main_tag_path PASSED [ 42%]
+tests/integration/server/test_get_document.py::test_normal_when_nav_grouped_by_tag_prefix PASSED [ 42%]
+tests/integration/server/test_get_document.py::test_normal_when_schema_document_drawn PASSED [ 43%]
+tests/integration/server/test_get_document.py::test_normal_when_mermaid_not_mappable PASSED [ 44%]
+tests/integration/server/test_get_document.py::test_normal_when_er_diagram_drawn PASSED [ 44%]
+tests/integration/server/test_get_document.py::test_normal_when_diagrams_checked PASSED [ 45%]
+tests/integration/server/test_get_document.py::test_normal_when_id_link_resolved PASSED [ 46%]
+tests/integration/server/test_get_document.py::test_normal_when_diagram_node_id_link_resolved PASSED [ 47%]
+tests/integration/server/test_get_document.py::test_normal_when_mermaid_click_id_resolved PASSED [ 47%]
+tests/integration/server/test_get_document.py::test_normal_when_decision_linked PASSED [ 48%]
+tests/integration/server/test_get_document.py::test_normal_when_decision_document_returned PASSED [ 49%]
+tests/integration/server/test_get_document.py::test_error_when_project_index_unreachable PASSED [ 50%]
+tests/integration/server/test_get_document.py::test_error_when_project_index_disconnected PASSED [ 50%]
+tests/integration/server/test_get_document.py::test_error_when_source_loading PASSED [ 51%]
+tests/integration/server/test_get_document.py::test_error_when_project_index_timed_out PASSED [ 52%]
+tests/integration/server/test_get_document.py::test_normal_when_requests_sent_concurrently PASSED [ 52%]
+tests/integration/server/test_get_document.py::test_normal_when_document_list_reused PASSED [ 53%]
+tests/integration/server/test_get_document.py::test_normal_when_document_list_shared PASSED [ 54%]
+tests/integration/server/test_get_document.py::test_normal_when_revision_or_config_changed PASSED [ 55%]
+tests/integration/server/test_get_document.py::test_normal_when_cache_limit_exceeded PASSED [ 55%]
+tests/integration/server/test_get_document.py::test_normal_when_document_list_not_cacheable PASSED [ 56%]
+tests/integration/server/test_get_document.py::test_normal_when_gzip_accepted PASSED [ 57%]
+tests/integration/server/test_get_document.py::test_error_when_project_index_failed PASSED [ 57%]
+tests/integration/server/test_get_document.py::test_normal_when_search_excluded PASSED [ 58%]
+tests/integration/server/test_get_document.py::test_normal_when_edit_returned PASSED [ 59%]
+tests/integration/server/test_get_document.py::test_normal_when_not_editable PASSED [ 60%]
+tests/integration/server/test_get_document.py::test_normal_when_cross_source_id_link_resolved PASSED [ 60%]
+tests/integration/server/test_get_document.py::test_normal_when_image_path_resolved FAILED [ 61%]
+tests/integration/server/test_get_document.py::test_normal_when_image_path_resolved_without_git PASSED [ 62%]
+tests/integration/server/test_get_document.py::test_normal_when_link_ref_returned PASSED [ 63%]
+tests/integration/server/test_get_document.py::test_normal_when_unserved_link_rewritten_to_github PASSED [ 63%]
+tests/integration/server/test_get_document.py::test_normal_when_unserved_link_kept_without_github PASSED [ 64%]
+tests/integration/server/test_get_document.py::test_normal_when_generated_link_kept PASSED [ 65%]
+tests/integration/server/test_get_document.py::test_normal_when_cell_link_and_image_rewritten PASSED [ 65%]
+tests/integration/server/test_get_document.py::test_normal_when_embedded_link_and_image_rewritten[markdown-body] PASSED [ 66%]
+tests/integration/server/test_get_document.py::test_normal_when_embedded_link_and_image_rewritten[schema] PASSED [ 67%]
+tests/integration/server/test_get_document.py::test_normal_when_embedded_link_and_image_rewritten[converter] PASSED [ 68%]
+tests/integration/server/test_get_document.py::test_normal_when_angle_brackets_in_value PASSED [ 68%]
+tests/integration/server/test_get_document.py::test_normal_when_symbols_in_value PASSED [ 69%]
+tests/integration/server/test_get_document.py::test_normal_when_config_defaults_added PASSED [ 70%]
+tests/integration/server/test_get_document.py::test_normal_when_config_default_unavailable PASSED [ 71%]
+tests/integration/server/test_get_document.py::test_normal_when_config_defaults_in_document PASSED [ 71%]
+tests/integration/server/test_post_commits.py::test_normal PASSED        [ 72%]
+tests/integration/server/test_post_commits.py::test_normal_when_rules_edited PASSED [ 73%]
+tests/integration/server/test_post_commits.py::test_normal_when_dry_run PASSED [ 73%]
+tests/integration/server/test_post_commits.py::test_error_when_cross_origin PASSED [ 74%]
+tests/integration/server/test_post_commits.py::test_error_when_body_invalid PASSED [ 75%]
+tests/integration/server/test_post_commits.py::test_error_when_validation_failed PASSED [ 76%]
+tests/integration/server/test_post_commits.py::test_error_when_base_commit_unusable PASSED [ 76%]
+tests/integration/server/test_post_commits.py::test_error_when_direct_commit_not_permitted PASSED [ 77%]
+tests/integration/server/test_post_commits.py::test_error_when_read_only_kind PASSED [ 78%]
+tests/integration/server/test_post_commits.py::test_error_when_remote_unreachable PASSED [ 78%]
+tests/integration/server/test_post_commits.py::test_error_when_write_timed_out PASSED [ 79%]
+tests/integration/server/test_post_commits.py::test_error_when_write_disconnected PASSED [ 80%]
+tests/integration/server/test_post_commits.py::test_error_when_source_loading PASSED [ 81%]
+tests/integration/server/test_post_commits.py::test_error_when_outcome_unknown PASSED [ 81%]
+tests/integration/server/test_post_commits.py::test_error_when_write_deadline_exceeded PASSED [ 82%]
+tests/integration/server/test_post_commits.py::test_normal_when_tags_mapped PASSED [ 83%]
+tests/integration/server/test_post_commits.py::test_normal_when_other_item_changed PASSED [ 84%]
+tests/integration/server/test_post_commits.py::test_normal_when_conflict_kept_on_branch PASSED [ 84%]
+tests/integration/server/test_post_commits.py::test_normal_when_conflict_script_not_configured PASSED [ 85%]
+tests/integration/server/test_post_commits.py::test_normal_when_conflict_script_failed PASSED [ 86%]
+tests/integration/server/test_post_commits.py::test_normal_when_dry_run_conflicted PASSED [ 86%]
+tests/integration/server/test_post_commits.py::test_normal_when_document_body_edited PASSED [ 87%]
+tests/integration/server/test_post_commits.py::test_normal_when_whole_file_edit_conflicted PASSED [ 88%]
+tests/integration/server/test_post_commits.py::test_normal_when_whole_file_has_non_json_value PASSED [ 89%]
+tests/integration/server/test_post_commits.py::test_error_when_whole_file_unparsable PASSED [ 89%]
+tests/integration/server/test_post_commits.py::test_error_when_whole_file_not_json_value PASSED [ 90%]
+tests/integration/server/test_post_commits.py::test_error_when_document_body_invalid PASSED [ 91%]
+tests/integration/server/test_post_commits.py::test_error_when_whole_file_and_item_edits_mixed PASSED [ 92%]
+tests/integration/server/test_put_settings_sources.py::test_normal PASSED [ 92%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_source_disabled PASSED [ 93%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_source_deleted PASSED [ 94%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_added_source_invalid PASSED [ 94%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_cross_origin PASSED [ 95%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_body_invalid PASSED [ 96%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_project_index_rejects PASSED [ 97%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_version_conflict PASSED [ 97%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_storage_sent PASSED [ 98%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_save_unconfirmed PASSED [ 99%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_save_not_applied PASSED [100%]
+
+=================================== FAILURES ===================================
+_____________________ test_normal_when_image_path_resolved _____________________
+  + Exception Group Traceback (most recent call last):
+  |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/_pytest/runner.py", line 361, in from_call
+  |     result: TResult | None = func()
+  |                              ~~~~^^
+  |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/_pytest/runner.py", line 250, in <lambda>
+  |     lambda: runtest_hook(item=item, **kwds),
+  |             ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/pluggy/_caller.py", line 197, in __call__
+  |     return self._hookexec(
+  |            ~~~~~~~~~~~~~~^
+  |         self.name, self._hookimpls.copy(), call_kwargs, firstresult
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |     )
+  |     ^
+  |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/pluggy/_manager.py", line 183, in _hookexec
+  |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  |            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/pluggy/_execution.py", line 195, in _multicall
+  |     raise exception
+  |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/pluggy/_execution.py", line 167, in _multicall
+  |     teardown.throw(exception)
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/_pytest/logging.py", line 865, in pytest_runtest_call
+  |     yield
+  |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/pluggy/_execution.py", line 167, in _multicall
+  |     teardown.throw(exception)
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/_pytest/capture.py", line 900, in pytest_runtest_call
+  |     return (yield)
+  |             ^^^^^
+  |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/pluggy/_execution.py", line 167, in _multicall
+  |     teardown.throw(exception)
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/_pytest/skipping.py", line 268, in pytest_runtest_call
+  |     return (yield)
+  |             ^^^^^
+  |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/pluggy/_execution.py", line 147, in _multicall
+  |     res = hook_impl.function(*args)
+  |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/_pytest/unraisableexception.py", line 183, in pytest_runtest_call
+  |     collect_unraisable(item.config)
+  |     ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/_pytest/unraisableexception.py", line 81, in collect_unraisable
+  |     raise ExceptionGroup("multiple unraisable exception warnings", errors)
+  | ExceptionGroup: multiple unraisable exception warnings (4 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/selector_events.py", line 873, in __del__
+    |     _warn(f"unclosed transport {self!r}", ResourceWarning, source=self)
+    |     ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    | ResourceWarning: unclosed transport <_SelectorSocketTransport fd=18>
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/_pytest/unraisableexception.py", line 67, in collect_unraisable
+    |     warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+    |     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    | pytest.PytestUnraisableExceptionWarning: Exception ignored while calling deallocator <function _SelectorTransport.__del__ at 0x755d3fb2a140>: None
+    | 
+    +---------------- 2 ----------------
+    | Traceback (most recent call last):
+    |   File "/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/selector_events.py", line 873, in __del__
+    |     _warn(f"unclosed transport {self!r}", ResourceWarning, source=self)
+    |     ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    | ResourceWarning: unclosed transport <_SelectorSocketTransport fd=16>
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/_pytest/unraisableexception.py", line 67, in collect_unraisable
+    |     warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+    |     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    | pytest.PytestUnraisableExceptionWarning: Exception ignored while calling deallocator <function _SelectorTransport.__del__ at 0x755d3fb2a140>: None
+    | 
+    +---------------- 3 ----------------
+    | Traceback (most recent call last):
+    |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/pydantic/_internal/_generate_schema.py", line 2449, in _get_wrapped_inner_schema
+    |     def _get_wrapped_inner_schema(
+    |     
+    | ResourceWarning: unclosed <socket.socket fd=18, family=2, type=1, proto=6, laddr=('127.0.0.1', 32944), raddr=('127.0.0.1', 31831)>
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/_pytest/unraisableexception.py", line 67, in collect_unraisable
+    |     warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+    |     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    | pytest.PytestUnraisableExceptionWarning: Exception ignored while finalizing socket <socket.socket fd=18, family=2, type=1, proto=6, laddr=('127.0.0.1', 32944), raddr=('127.0.0.1', 31831)>: None
+    | 
+    +---------------- 4 ----------------
+    | Traceback (most recent call last):
+    |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/pydantic/type_adapter.py", line 251, in _init_core_attrs
+    |     self.core_schema = _getattr_no_parents(self._type, '__pydantic_core_schema__')
+    |                        ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/pydantic/type_adapter.py", line 55, in _getattr_no_parents
+    |     raise AttributeError(attribute)
+    | AttributeError: __pydantic_core_schema__
+    | 
+    | During handling of the above exception, another exception occurred:
+    | 
+    | Traceback (most recent call last):
+    |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/pydantic/_internal/_generate_schema.py", line 2449, in _get_wrapped_inner_schema
+    |     def _get_wrapped_inner_schema(
+    |     
+    | ResourceWarning: unclosed <socket.socket fd=16, family=2, type=1, proto=6, laddr=('127.0.0.1', 32930), raddr=('127.0.0.1', 31831)>
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-docs-remove-file-level-module-docs/.venv/lib/python3.14/site-packages/_pytest/unraisableexception.py", line 67, in collect_unraisable
+    |     warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+    |     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    | pytest.PytestUnraisableExceptionWarning: Exception ignored while finalizing socket <socket.socket fd=16, family=2, type=1, proto=6, laddr=('127.0.0.1', 32930), raddr=('127.0.0.1', 31831)>: None
+    | 
+    +------------------------------------
+============================= slowest 5 durations ==============================
+15.47s call     tests/integration/server/test_get_document.py::test_normal_when_diagrams_checked
+8.27s call     tests/integration/server/test_update.py::test_normal_when_migration_needed
+6.52s call     tests/integration/server/test_get_document.py::test_normal_when_search_excluded
+6.33s call     tests/integration/server/test_update.py::test_error_when_pull_fails
+5.81s call     tests/integration/server/test_update.py::test_normal
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_get_document.py::test_normal_when_image_path_resolved
+================== 1 failed, 137 passed in 345.90s (0:05:45) ===================
+終了コード: 1

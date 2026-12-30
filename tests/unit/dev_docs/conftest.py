@@ -10,7 +10,11 @@ from urllib.parse import unquote
 import httpx
 import pytest
 
-from dev_docs.features.settings.types import TerminalConfig
+from dev_docs.features.settings.types import (
+    DefaultTimeouts,
+    TerminalConfig,
+    resolve_timeouts,
+)
 from dev_docs.integrations.project_index.client import ProjectIndexClient
 from dev_docs.integrations.project_index.types import DocumentRow, IndexedDocument, SourceView
 from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_mapping, as_sequence
@@ -18,6 +22,16 @@ from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_
 if TYPE_CHECKING:
     from dev_docs.features.prompt_doc.runtime import PromptSet
     from dev_docs.main import Handlers
+
+# テストで使用する制限時間の既定値（秒）
+DEFAULT_TIMEOUTS = DefaultTimeouts.model_validate(
+    {
+        "project_index": {"read_sec": 60, "write_sec": 90},
+        "document": {"fetch_sec": 60},
+        "update": {"command_sec": 600},
+        "screen": {"mdmark_sec": 15},
+    }
+)
 
 RULE_SCHEMA: PlainDict = {
     "title": "rule",
@@ -426,6 +440,7 @@ def make_client(fake_index: FakeIndex) -> Callable[..., ProjectIndexClient]:
         return ProjectIndexClient(
             "http://127.0.0.1:8786",
             timeout=timeout,
+            write_timeout=90,
             transport=httpx.MockTransport(fake_index.handle),
         )
 
@@ -447,6 +462,10 @@ def make_terminal_config(tmp_path: Path) -> Callable[..., TerminalConfig]:
             "state_dir": state_dir,
             "log_dir": state_dir / "logs",
             "mdmark_version": "v0.16.0",
+            "port": 8781,
+            "bind": "127.0.0.1",
+            "project_index": "http://127.0.0.1:8786",
+            "timeouts": resolve_timeouts({}, defaults=DEFAULT_TIMEOUTS),
         }
         values.update(overrides)
         return TerminalConfig.model_validate(values)

@@ -24,7 +24,14 @@ from dev_docs.shared.errors import (
 )
 from dev_docs.shared.plain_value import PlainDict, PlainValue
 
-from ...conftest import RULE_SCHEMA, FakeIndex, config_json, doc_json, problem_json
+from ...conftest import (
+    DEFAULT_TIMEOUTS,
+    RULE_SCHEMA,
+    FakeIndex,
+    config_json,
+    doc_json,
+    problem_json,
+)
 
 if TYPE_CHECKING:
     from dev_docs.features.settings.types import TerminalConfig
@@ -429,7 +436,9 @@ def test_get_document_when_requests_concurrent(
     # 準備
     _rules_source(fake_index)
     # 直列に問い合わせると終わらないため、テストの待ちを短くする
-    terminal = make_terminal_config(timeouts=resolve_timeouts({"document": {"fetch_sec": 10}}))
+    terminal = make_terminal_config(
+        timeouts=resolve_timeouts({"document": {"fetch_sec": 10}}, defaults=DEFAULT_TIMEOUTS)
+    )
     waiting = {"refs", "docs"}
     arrived: set[str] = set()
     gate = asyncio.Event()
@@ -445,7 +454,7 @@ def test_get_document_when_requests_concurrent(
         return fake_index.handle(request)
 
     client = ProjectIndexClient(
-        "http://127.0.0.1:8786", timeout=60, transport=httpx.MockTransport(handle)
+        "http://127.0.0.1:8786", timeout=60, write_timeout=90, transport=httpx.MockTransport(handle)
     )
     # 実行
     response = _get(make_handlers(project_index=client, terminal=terminal), None)
@@ -462,7 +471,9 @@ def test_get_document_when_total_timeout(
     """文書の取得の制限時間（異常系）。"""
     # 準備
     _rules_source(fake_index)
-    terminal = make_terminal_config(timeouts=resolve_timeouts({"document": {"fetch_sec": 0.2}}))
+    terminal = make_terminal_config(
+        timeouts=resolve_timeouts({"document": {"fetch_sec": 0.2}}, defaults=DEFAULT_TIMEOUTS)
+    )
 
     async def handle(request: httpx.Request) -> httpx.Response:
         if request.url.path.endswith("/docs/docs/a.yaml"):
@@ -471,7 +482,7 @@ def test_get_document_when_total_timeout(
         return fake_index.handle(request)
 
     client = ProjectIndexClient(
-        "http://127.0.0.1:8786", timeout=60, transport=httpx.MockTransport(handle)
+        "http://127.0.0.1:8786", timeout=60, write_timeout=90, transport=httpx.MockTransport(handle)
     )
     # 実行
     with pytest.raises(ProjectIndexUnreachableError) as caught:
@@ -740,7 +751,7 @@ def test_get_document_when_config_defaults_unreachable(
         return fake_index.handle(request)
 
     client = ProjectIndexClient(
-        "http://127.0.0.1:8786", timeout=60, transport=httpx.MockTransport(handle)
+        "http://127.0.0.1:8786", timeout=60, write_timeout=90, transport=httpx.MockTransport(handle)
     )
     # 実行・検証
     with pytest.raises(ProjectIndexUnreachableError, match="refused"):

@@ -25,6 +25,7 @@ from dev_docs.features.migrate.types import (
     ProjectIndexUnreachableMigrationError,
     SourcesPort,
 )
+from dev_docs.features.settings.types import DefaultTimeouts
 from dev_docs.integrations.project_index import models
 from dev_docs.integrations.project_index.types import SettingsSourcesView, SourceState
 from dev_docs.shared.errors import (
@@ -35,6 +36,8 @@ from dev_docs.shared.errors import (
 )
 from dev_docs.shared.plain_value import PlainDict, PlainMapping, PlainValue, as_mapping, as_sequence
 from dev_docs.shared.yaml_io import load_roundtrip, load_yaml
+
+from ...conftest import DEFAULT_TIMEOUTS
 
 SETTINGS_V1 = 'version: "1"\nclone: /x\nlog_dir: /logs\n'
 SOURCES_V1 = (
@@ -55,10 +58,16 @@ class _Options(TypedDict):
 
     sources_port: SourcesPort | None
     project_index: str
+    defaults: DefaultTimeouts
     now: datetime
 
 
-OPTIONS: _Options = {"sources_port": None, "project_index": PROJECT_INDEX, "now": NOW}
+OPTIONS: _Options = {
+    "sources_port": None,
+    "project_index": PROJECT_INDEX,
+    "defaults": DEFAULT_TIMEOUTS,
+    "now": NOW,
+}
 
 
 def _step(op: str, path: str, **overrides: object) -> MigrationStep:
@@ -213,6 +222,18 @@ def test_apply_migration_when_changed(settings_file: Path) -> None:
     assert settings_file.read_text(encoding="utf-8") == changed
 
 
+def test_apply_migration_when_default_exceeds_outer(tmp_path: Path) -> None:
+    """外側の待ちが既定値の内側の待ちを下回る設定に書き込まない（異常系）。"""
+    # 準備
+    text = 'version: "1"\nclone: /x\ntimeouts:\n  shutdown:\n    wait_sec: 30\n'
+    path = tmp_path / "settings.yaml"
+    path.write_text(text, encoding="utf-8")
+    # 実行・検証
+    with pytest.raises(MigrationFailedError, match="内側の待ちの 90 秒以上"):
+        apply_migration(_target(path), load_roundtrip(text), [], allow_destructive=False, **OPTIONS)
+    assert path.read_text(encoding="utf-8") == text
+
+
 def _export_step() -> MigrationStep:
     """`sources` を project-index へ書き出す手順を作る。"""
     return _step("export_sources", "sources")
@@ -314,6 +335,7 @@ def test_apply_migration_when_export_sources(tmp_path: Path) -> None:
         allow_destructive=False,
         sources_port=fake.port(),
         project_index=PROJECT_INDEX,
+        defaults=DEFAULT_TIMEOUTS,
         now=NOW,
     )
     # 検証
@@ -339,6 +361,7 @@ def test_apply_migration_when_export_unreachable(tmp_path: Path) -> None:
             allow_destructive=False,
             sources_port=fake.port(),
             project_index=PROJECT_INDEX,
+            defaults=DEFAULT_TIMEOUTS,
             now=NOW,
         )
     # 検証
@@ -364,6 +387,7 @@ def test_apply_migration_when_export_unexpected_status(tmp_path: Path) -> None:
             allow_destructive=False,
             sources_port=fake.port(),
             project_index=PROJECT_INDEX,
+            defaults=DEFAULT_TIMEOUTS,
             now=NOW,
         )
     # 検証

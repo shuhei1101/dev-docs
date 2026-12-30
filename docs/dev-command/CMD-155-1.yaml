@@ -10,7 +10,9 @@ categories:
     verification:
       state: 済
       date: '2026-10-30'
-      detail: worktree で `npm ci` を実行し、終了コード 0 で `package-lock.json` どおりに依存が入り、lefthook のフックが入ることを確認した。`uv sync --frozen` は『取り込み後の追従（pull 後）』で確認している。
+      detail: |-
+        worktree で `npm ci` を実行し、終了コード 0 で `package-lock.json` どおりに依存が入り、lefthook のフックが入ることを確認した。
+        `uv sync --frozen` は『取り込み後の追従（pull 後）』で確認している。
   - name: 取り込み後の追従（pull 後）
     commands: |-
       ```bash
@@ -51,7 +53,8 @@ categories:
       uv run dev-docs serve
       ```
 
-      2. 画面を書き換えながら確認するときは、Vite の開発サーバーを起動する（`/_api` を `http://127.0.0.1:8781` へ転送する。転送先は `DEV_DOCS_PORT` を確認せずに 8781 で固定なので、先に 1 を既定のポートで起動しておく）
+      2. 画面を書き換えながら確認するときは、Vite の開発サーバーを起動する。
+         `/_api` は `http://127.0.0.1:8781` へ転送する。転送先は固定のため、先に 1 を既定のポートで起動する
 
       ```bash
       npm run dev
@@ -62,11 +65,22 @@ categories:
       ```bash
       npm run storybook
       ```
-    effects: '`uv run dev-docs serve` は 127.0.0.1 の `DEV_DOCS_PORT`（既定 8781）で待ち受け、止めるまで終わらない。実行している端末で Ctrl+C を押すと止まる。ポートが使用中のときは終了コード 3、端末の設定が無いか違反するときは終了コード 2 で終わる。project-index につながらないときは、標準エラーに接続先と理由を出して待ち受けを続ける。`npm run dev`（既定のポート 5173）と `npm run storybook` も、止めるまで終わらず Ctrl+C で止まる'
+    effects: |-
+      `uv run dev-docs serve` は 127.0.0.1 の `DEV_DOCS_PORT`（既定 8781）で待ち受け、止めるまで終わらない。実行している端末で Ctrl+C を押すと止まる。
+      ポートが使用中のときは終了コード 3、端末の設定が無いか違反するときは終了コード 2 で終わる。project-index につながらないときは、標準エラーに接続先と理由を出して待ち受けを続ける。
+      `npm run dev`（既定のポート 5173）と `npm run storybook` も、止めるまで終わらず Ctrl+C で止まる
     verification:
       state: 済
       date: '2026-11-12'
-      detail: '`DEV_DOCS_CONFIG` に `project_index` が待ち受けていないアドレスを指す端末の設定を入れて `uv run dev-docs serve` を走らせ、127.0.0.1 の `DEV_DOCS_PORT` で待ち受けて標準出力に URL を出し、標準エラーに project-index の接続先・理由と起動の案内を出すことを確認した。画面の API が 503 の problem+json、`/_admin/mcp` の `status` が project-index につながらない旨を返却し、`/mcp` が 404 で、SIGTERM で止まった（2026-11-12）。ポートの使用中（終了コード 3）と設定の違反（終了コード 2）は単体テストで確認した。`npm run dev` を走らせ、`/` が 200 を返却し、`/_api/settings/sources` が 8781 で動いているサーバーへ転送されて 200 を返却することを確認した（2026-10-31）。`storybook dev -c frontend/.storybook`（`npm run storybook` と同じ設定）を走らせ、`index.json` にストーリー 19 件が載り、各ストーリーが描かれることを確認した（2026-10-30）'
+      detail: |-
+        `DEV_DOCS_CONFIG` に `project_index` が待ち受けていないアドレスを指す端末の設定を入れて `uv run dev-docs serve` を走らせ、
+        127.0.0.1 の `DEV_DOCS_PORT` で待ち受けて標準出力に URL を出し、標準エラーに project-index の接続先・理由と起動の案内を出すことを確認した。
+        画面の API が 503 の problem+json、`/_admin/mcp` の `status` が project-index につながらない旨を返却し、`/mcp` が 404 で、
+        SIGTERM で止まった（2026-11-12）。
+        ポートの使用中（終了コード 3）と設定の違反（終了コード 2）は単体テストで確認した。
+        `npm run dev` を走らせ、`/` が 200 を返却し、`/_api/settings/sources` が 8781 で動いているサーバーへ転送されて 200 を返却することを確認した（2026-10-31）。
+        `storybook dev -c frontend/.storybook`（`npm run storybook` と同じ設定）を走らせ、`index.json` にストーリー 19 件が載り、
+        各ストーリーが描かれることを確認した（2026-10-30）
   - name: テスト
     refs:
       - to: TP-155-1
@@ -81,33 +95,48 @@ categories:
   - name: ビルド・生成
     commands: |-
       1. 画面をビルドする（出力先は `src/dev_docs/screen/`。commit する成果物）
-         ```bash
-         npm run build
-         ```
+
+      ```bash
+      npm run build
+      ```
+
       2. 画面の API の OpenAPI を書き出し、orval で API クライアントを生成する（サーバーの画面の API を変えたとき）
-         ```bash
-         npm run api:generate
-         ```
+
+      ```bash
+      npm run api:generate
+      ```
+
       3. Storybook をビルドする（`tmp/storybook-static/`。開発中は `npm run storybook`）
-         ```bash
-         npm run build-storybook
-         ```
-      4. project-index の応答のモデルを再生成する（取り込む project-index の commit を変えたとき。設定は `pyproject.toml` の `[tool.datamodel-codegen]`）。project-index のクローンから、取り込む commit の `schemas/openapi.json` を手を加えずに `src/dev_docs/schemas/project-index.openapi.json` へ複製し、`src/dev_docs/integrations/project_index/models.py` へ生成する
-         ```bash
-         git -C {project-index のクローン} show {commit}:schemas/openapi.json > src/dev_docs/schemas/project-index.openapi.json
-         uv run datamodel-codegen
-         ```
+
+      ```bash
+      npm run build-storybook
+      ```
+
+      4. project-index の応答のモデルを再生成する（取り込む commit を変えたとき。設定は `pyproject.toml` の `[tool.datamodel-codegen]`）。
+         取り込む commit の OpenAPI を手を加えずに複製し、`src/dev_docs/integrations/project_index/models.py` へ生成する
+
+      ```bash
+      git -C {project-index のクローン} show {commit}:schemas/openapi.json > src/dev_docs/schemas/project-index.openapi.json
+      uv run datamodel-codegen
+      ```
     verification:
       state: 未確認
       date: '2026-12-29'
-      detail: worktree で `npm run build`・`npm run api:generate`・`npm run build-storybook` を実行し、終了コード 0 で成果物ができることを確認した（2026-10-30）。Storybook は、ビルドだけを確認し、ブラウザで開いて描画することは確認していない。worktree で project-index のクローンから commit 5b38203（書き込みの API を含む）の `schemas/openapi.json` を `src/dev_docs/schemas/project-index.openapi.json` へ複製して `uv run datamodel-codegen` を実行し、終了コード 0 で `src/dev_docs/integrations/project_index/models.py` に書き込みの API の応答のモデル（`CommitDocumentsResponse` など）が生成され、続けて `uv run datamodel-codegen --check` が終了コード 0 を返却することを確認した（2026-12-11）。同じ手順で commit 9c4e5e9 の `schemas/openapi.json` を複製して `uv run datamodel-codegen` を実行し、終了コード 0 で例外ごとのモデル（`ValidationFailedErrorProblem` など）と、それを `type` で判別する型の別名 `ProblemDetail` が生成され、続けて `uv run datamodel-codegen --check` が終了コード 0 を返却することを確認した（2026-12-11）。同じ手順で commit b8af890 の `schemas/openapi.json` を複製して `uv run datamodel-codegen` を実行し、終了コード 0 で `SourceNavAuto` に `folder_depth` が追加され、続けて `uv run datamodel-codegen --check` が終了コード 0 を返却することを確認した（2026-12-22）。同じ手順で commit 8ec88e7 の `schemas/openapi.json` を複製して `uv run datamodel-codegen` を実行し、終了コード 0 で `SourceLoadingErrorProblem` と `JsonColumn` が追加され、続けて `uv run datamodel-codegen --check` が終了コード 0 を返却することを確認した（2026-12-29）
+      detail: |-
+        - worktree で 1〜3 を実行し、終了コード 0 で成果物ができることを確認した（2026-10-30）。Storybook の描画は確認していない
+        - 4 を実行し、終了コード 0 でモデルが生成され、続けて `uv run datamodel-codegen --check` が終了コード 0 を返却することを確認した。
+          確認した commit は、5b38203・9c4e5e9（2026-12-11）、b8af890（2026-12-22）、8ec88e7（2026-12-29）
   - name: 取り込み前の検査
     commands: |-
       `frontend/` か `mdmark-version.ini` を変えた commit では、lefthook の pre-commit が画面を再ビルドして `src/dev_docs/screen/` をステージへ戻す。
     verification:
       state: 済
       date: '2026-12-22'
-      detail: worktree で `frontend/` の変更をステージして `npx lefthook run pre-commit` を実行し、`frontend-build` だけが実行されて終了コード 0 になり、lint・型検査が実行されないことを確認した（2026-11-08）。`mdmark-version.ini` のみをステージして同じコマンドを実行し、`frontend-build` が実行されて終了コード 0 になり、`src/dev_docs/screen/` の成果物がステージに追加されることを確認した（2026-12-22）。
+      detail: |-
+        worktree で `frontend/` の変更をステージして `npx lefthook run pre-commit` を実行し、`frontend-build` だけが実行されて終了コード 0 になり、
+        lint・型検査が実行されないことを確認した（2026-11-08）。
+        `mdmark-version.ini` のみをステージして同じコマンドを実行し、`frontend-build` が実行されて終了コード 0 になり、
+        `src/dev_docs/screen/` の成果物がステージに追加されることを確認した（2026-12-22）。
   - name: 管理作業
     prerequisites:
       - 1・2 は、127.0.0.1:8781 で dev-docs のサーバーが待ち受けている
@@ -120,7 +149,8 @@ categories:
       sh scripts/dev-docs-server-wait.sh listening "$requested"
       ```
 
-      2. 修正したファイルの更新より後にサーバーが再起動したかを判定するときは、サーバーが最後に起動した時刻（UNIX 時刻）を取得する。再起動は `os.execv` で同じプロセスを置き換え、PID と `ps` の起動時刻が変わらないため、ログの uvicorn が待ち受けを始めた行の時刻を出す
+      2. 修正したファイルの更新より後にサーバーが再起動したかを判定するときは、サーバーが最後に起動した時刻（UNIX 時刻）を取得する。
+         再起動は `os.execv` で同じプロセスを置き換え、PID と `ps` の起動時刻が変わらないため、ログの uvicorn が待ち受けを始めた行の時刻を出す
 
       ```bash
       started=$(sh scripts/dev-docs-server-wait.sh started)
@@ -131,10 +161,27 @@ categories:
       ```bash
       bash scripts/dev-docs-restart-resident.sh
       ```
-    effects: '`listening` は既定で最長 240 秒待つ。上限は、2 つ目の引数か環境変数 `DEV_DOCS_LISTENING_TIMEOUT_SEC` で変更する（優先順位と導き方は [dev-docs-server-wait.sh](id:MOD-548-5)）。待ちきれなければ `failed` の行を出して終了コード 1 で終わる。`started` は待ち受けていないか、ログ（端末の設定の `log_dir` の既定 `${XDG_STATE_HOME:-~/.local/state}/dev-docs/logs/`）に待ち受けを始めた行が無ければ、標準エラーに `failed` の行を出して終了コード 1 で終わる。サーバーの状態は変えない。`dev-docs-restart-resident.sh` は、前回起動し直した commit からサーバーが実行時に参照するファイル（`src/`・`content/`・`templates/`・`pyproject.toml`・`uv.lock`・`.python-version`）が変わっていれば、`uv sync --frozen`（待つ上限は既定で 600 秒。環境変数 `DEV_DOCS_RESIDENT_SYNC_TIMEOUT_SEC` で変更する）の後に `systemctl --user restart dev-docs.service` を実行し、起動し直した commit を状態のフォルダ（既定 `${XDG_STATE_HOME:-~/.local/state}/dev-docs/`）の `restarted-commit` に記録する。変わっていなければ起動し直さずに記録だけを進める。成功は終了コード 0 で、`uv sync`・`systemctl` が失敗するとその終了コードで終わり、記録を進めない。待ち受けは待たない（呼び出し元が `health_url` で確認する）'
+    effects: |-
+      サーバーの待ち（`dev-docs-server-wait.sh`）は、サーバーの状態を変えない。
+
+      - `listening` は既定で最長 240 秒待ち、待ちきれなければ `failed` の行を出して終了コード 1 で終わる
+      - 上限は、2 つ目の引数か環境変数 `DEV_DOCS_LISTENING_TIMEOUT_SEC` で変更する（決め方は設定の設計書の補足「サーバーの外の待ち」）
+      - `started` は、待ち受けていないか、ログに待ち受けを始めた行が無ければ、終了コード 1 で終わる
+
+      常駐サーバーの起動し直し（`dev-docs-restart-resident.sh`）は、前回起動し直した commit から、サーバーが実行時に参照するファイルが変わっている場合のみ再起動する。
+
+      - `uv sync --frozen` の後に `systemctl --user restart dev-docs.service` を実行し、commit を状態のフォルダの `restarted-commit` に記録する
+      - `uv sync` を待つ上限は、環境変数 `DEV_DOCS_RESIDENT_SYNC_TIMEOUT_SEC` で変更する
+      - 変わっていなければ、再起動せずに記録のみを進める
+      - 失敗した場合は、そのコマンドの終了コードで終わり、記録を進めない
+      - 待ち受けは待たない（呼び出し元が `health_url` で確認する）
     verification:
       state: 済
-      detail: '`started`・`listening` は [再起動の後にも新しいサーバーを見分けられるようにする](https://github.com/shuhei1101/dev-docs/pull/138) で稼働中のサーバーへ走らせて確認した（2026-11-09）。`dev-docs-restart-resident.sh` は、作業ブランチの worktree で `DEV_DOCS_STATE_DIR` に一時フォルダを指定して走らせ、記録が無いときは `uv sync --frozen` の後に `dev-docs.service` が起動し直され（`ActiveEnterTimestamp` が更新され、`/health` が 200）、終了コード 0 で記録が `HEAD` になることと、続けて走らせると起動し直さずに終了コード 0 で終わることを確認した（2026-11-17）。失敗の経路は単体テストで確認した'
+      detail: |-
+        - `started`・`listening` は、稼働中のサーバーへ実行して確認した（2026-11-09。[#138](https://github.com/shuhei1101/dev-docs/pull/138)）
+        - `dev-docs-restart-resident.sh` は、`DEV_DOCS_STATE_DIR` に一時フォルダを指定して実行した（2026-11-17）。
+          記録が無い場合は再起動して記録が `HEAD` になり、続けて実行すると再起動せずに終了コード 0 で終わる
+        - 失敗の経路は単体テストで確認した
       date: '2026-11-17'
 lead: dev-docs の開発で使用するコマンドを分類ごとの前提と順序とともに定め、開発のコマンドを実行・追加するときに参照する。
 tags:

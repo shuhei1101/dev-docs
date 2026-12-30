@@ -99,34 +99,26 @@ external_systems:
     direction: 受信のみ
     protocol: MCP（Streamable HTTP）
     status: planned
-    notes:
-      事前確認: '要否: 不要（受ける側で、こちらから到達を確認する相手ではない）'
+    reason: '事前確認: 不要（受ける側で、こちらから到達を確認する相手ではない）'
   - name: git
     purpose: '`update` のクローンの更新（`git pull --ff-only`）'
     direction: 双方向
     protocol: CLI（子プロセス）
     status: planned
-    notes:
-      事前確認: '要否: 要。時点: `update` の前に `git` が実行できるかを確認し、無ければ git のエラーを返却する'
+    reason: '事前確認: 要（`update` の前に、`git` が実行できるかを確認し、無ければ git のエラーを返却する）'
   - name: project-index
-    purpose: 配信元の一覧と状態・文書の一覧と値・`converters[]` の変換の結果・検索・リビジョンの一覧・本文の画像と設定ファイルの中身を読み取り API で取得し、端末の設定の配信元の行を端末の設定の API で保存する。メタデータの画面と文書の画面で編集中の変更（メタデータの行と文書の本文）を、書き込みの API（`POST /sources/{source}/commits`）で 1 つのコミットにして直コミットする
+    purpose: 文書・検索・リビジョン・ファイルの中身を取得し、端末の設定の保存と、編集中の変更の直コミットを依頼する
     direction: 双方向
     protocol: HTTP（REST）
     detail: API-155-1#
     status: planned
-    notes:
-      事前確認: '要否: 要。時点: 起動時と要求ごとに問い合わせ、つながらなければ 503 と理由を返却する（待ち受けは止めない）'
+    reason: '事前確認: 要（起動時と要求ごとに、問い合わせて確認する。つながらなければ 503 と理由を返却し、待ち受けは止めない）'
   - name: jsDelivr
     purpose: 画面が mdmark（`dist/index.js`・`dist/index.css`）を実行時に読み込む
     direction: 受信のみ
     protocol: HTTPS（ES モジュールの `import`）
     detail: LIB-155-9#
     status: planned
-    refs:
-      - to: MOD-155-239
-        item: functions[mdmarkUrls]
-        type: references
-        when: jsDelivr から読み込む mdmark の URL の組み立てを確認するとき。
 tags:
   - name: topic:サブシステム
     main: true

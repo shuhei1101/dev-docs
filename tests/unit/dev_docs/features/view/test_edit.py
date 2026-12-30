@@ -34,7 +34,7 @@ from dev_docs.shared.errors import DocumentNotFoundError, ProjectIndexUnreachabl
 from dev_docs.shared.plain_value import PlainDict, PlainValue
 from dev_docs.shared.yaml_io import load_yaml
 
-from ...conftest import FakeIndex, config_json, doc_json
+from ...conftest import DEFAULT_TIMEOUTS, FakeIndex, config_json, doc_json
 
 if TYPE_CHECKING:
     from dev_docs.features.settings.types import TerminalConfig
@@ -794,9 +794,11 @@ def test_preview_document_when_total_timeout(
         return fake_index.handle(request)
 
     client = ProjectIndexClient(
-        "http://127.0.0.1:8786", timeout=60, transport=httpx.MockTransport(hang)
+        "http://127.0.0.1:8786", timeout=60, write_timeout=90, transport=httpx.MockTransport(hang)
     )
-    terminal = make_terminal_config(timeouts=resolve_timeouts({"document": {"fetch_sec": 0.1}}))
+    terminal = make_terminal_config(
+        timeouts=resolve_timeouts({"document": {"fetch_sec": 0.1}}, defaults=DEFAULT_TIMEOUTS)
+    )
     handlers = make_handlers(project_index=client, terminal=terminal)
     # 実行
     with pytest.raises(ProjectIndexUnreachableError) as caught:

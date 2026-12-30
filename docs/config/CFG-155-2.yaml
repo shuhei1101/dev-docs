@@ -2,13 +2,20 @@ id: CFG-155-2
 title: "設定: 端末の設定"
 lead: dev-docs の端末の設定 `settings.yaml` のキーと環境変数の一覧を定め、端末の設定のキーや環境変数を追加・修正するときに参照する。
 files:
-  - file: settings.yaml
-    manages: dev-docs の待ち受け・クローン・project-index の接続先・状態の配置先
-    notes: '`DEV_DOCS_CONFIG`、無ければ `${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml`'
+  - file: config/defaults.yaml
+    manages: |-
+      固定の既定値と、値の理由。`src/dev_docs/schemas/defaults.schema.yaml` が、全てのキーを必須にして検証する。
+      読み込めないか、違反がある場合は、起動と `dev-docs migrate` が終了コード 2 で終わる。
+      サーバーのコードは、この値に端末の設定、環境変数の順に重ね、同じ既定値を持たない。
+      YAML を読み込まないフック・スクリプト・画面・設定ファイルが持つ同じ値は、単体テストで一致を確認する
+  - file: ${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml
+    manages: |-
+      端末ごとに変更する値（環境変数 `DEV_DOCS_CONFIG` でパスを変更できる）。
+      `version` と `clone` 以外は省略できる。省略したキーは、既定値か「欠落時の挙動」の値にする
 settings:
   - key: version
     title: 設定のバージョン
-    file: settings.yaml
+    file: ${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml
     type: str
     required: true
     description: 設定を記載したときのスキーマのバージョン。古ければ `dev-docs migrate` で移し替える
@@ -17,7 +24,7 @@ settings:
     allowed: 整数の文字列。`SETTINGS_VERSION`（`"2"`）以下
   - key: clone
     title: クローンの場所
-    file: settings.yaml
+    file: ${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml
     type: str
     required: true
     description: dev-docs のクローン。管理用プラグインのフックが `dev-docs serve` を起動し、`update` が更新する
@@ -25,63 +32,63 @@ settings:
     reload: restart
   - key: port
     title: 待ち受けのポート
-    file: settings.yaml
+    file: config/defaults.yaml
     type: int
-    default: '8781'
     env_var: DEV_DOCS_PORT
     description: 画面・画面の API・管理の MCP を待ち受ける 1 つのポート
     reload: restart
     allowed: 1〜65535
   - key: bind
     title: 待ち受けのアドレス
-    file: settings.yaml
+    file: config/defaults.yaml
     type: str
-    default: 127.0.0.1
     description: 待ち受けのアドレス
     reload: restart
   - key: project_index
     title: project-index の接続先
-    file: settings.yaml
+    file: config/defaults.yaml
     type: str
-    default: http://127.0.0.1:8786
     description: 文書・検索・リビジョン・配信元の状態を問い合わせ、`sources[]` の保存を依頼する project-index のアドレス
     reload: restart
     allowed: '`http://`・`https://` で始まる URL'
   - key: state_dir
     title: 状態の配置先
-    file: settings.yaml
+    file: ${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml
     type: str
-    default: '`${XDG_STATE_HOME:-~/.local/state}/dev-docs`'
     env_var: DEV_DOCS_STATE_DIR
     description: 表の列の設定を配置するフォルダ
     reload: restart
+    missing: '`${XDG_STATE_HOME:-~/.local/state}/dev-docs` を使用する'
   - key: log_dir
     title: ログの配置先
-    file: settings.yaml
+    file: ${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml
     type: str
-    default: '`{state_dir}/logs`'
     description: project-index につながらないことと警告のログを書き込むフォルダ
     reload: restart
+    missing: '`{state_dir}/logs` を使用する'
   - key: mdmark_version
     title: mdmark のバージョン
-    file: settings.yaml
+    file: ${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml
     type: str
-    default: '`mdmark-version.ini` の 1 行目のタグ'
-    description: 画面が jsDelivr から読み込む mdmark のバージョン。既定は dev-docs が追従している mdmark のタグで、別のバージョンを使用する場合に記載する。タグは npm のパッケージ `@shuhei_nishikawa/mdmark`、`develop` と commit の SHA は GitHub のリポジトリの配布物を読み込む
+    description: 画面が jsDelivr から読み込む mdmark のバージョン
     missing: リポジトリの直下の `mdmark-version.ini` の 1 行目のタグを使用する。ファイルが無いか、1 行目がタグの形式（`v{x}.{y}.{z}`）でない場合は、起動が終了コード 2 で終わる
     reload: restart
-    allowed: '`develop`・タグ（`v{x}.{y}.{z}`）・commit の SHA（7〜40 桁の 16 進数）'
+    allowed: |-
+      - タグ（`v{x}.{y}.{z}`）: npm のパッケージ `@shuhei_nishikawa/mdmark` の配布物を読み込む
+      - `develop`・commit の SHA（7〜40 桁の 16 進数）: GitHub のリポジトリの配布物を読み込む
   - key: sources
     title: 前のバージョンから残った配信元
-    file: settings.yaml
+    file: ${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml
     type: list
-    description: 'version 1 の端末の設定の配信元の行。`dev-docs migrate` が project-index へ移し、同じ id で内容の違う行だけが残る。配信には使用せず、スキーマの違反にもせず、起動と `status` が行の ID を通知する'
+    description: 'version 1 の端末の設定から残った、配信元の行。配信には使用しない'
     reload: restart
+    allowed: |-
+      `dev-docs migrate` が project-index へ移し、同じ id で内容の違う行だけが残る。
+      スキーマの違反にせず、起動と `status` が行の ID を通知する
   - key: timeouts.project_index.read_sec
     title: project-index への問い合わせの制限時間
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float
-    default: 非機能要件『project-index への問い合わせの制限時間』の値
     description: project-index へ 1 回問い合わせ、応答を受けるまで待つ上限の秒数
     reload: restart
     allowed: 補足「制限時間の範囲」
@@ -92,9 +99,8 @@ settings:
         when: 既定値と、その導き方を確認するとき。
   - key: timeouts.project_index.write_sec
     title: project-index の書き込みの API の待ち
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float
-    default: 非機能要件『project-index の書き込みの API の待ち』の値
     description: 画面の編集中の変更の直コミットで、project-index の書き込みの API の応答を待つ上限の秒数
     reload: restart
     allowed: 補足「制限時間の範囲」
@@ -105,9 +111,8 @@ settings:
         when: 既定値と、その導き方を確認するとき。
   - key: timeouts.document.fetch_sec
     title: 文書の取得の制限時間
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float
-    default: 非機能要件『文書の取得の制限時間』の値
     description: 文書の取得・本文のプレビュー・本文の画像の取得の、それぞれ全体を待つ上限の秒数
     reload: restart
     allowed: 補足「制限時間の範囲」
@@ -118,9 +123,8 @@ settings:
         when: 既定値と、その導き方を確認するとき。
   - key: timeouts.update.command_sec
     title: 更新のコマンドの打ち切り
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float
-    default: モジュール構成『再起動と更新 / types.py』の値
     description: 管理の MCP の `update` が実行する `git pull`・`uv sync`・`migrate --plan` の、それぞれの終了を待つ上限の秒数
     reload: restart
     allowed: 補足「制限時間の範囲」
@@ -130,9 +134,8 @@ settings:
         when: 打ち切ったときの応答を確認するとき。
   - key: timeouts.shutdown.wait_sec
     title: 停止の待ち
-    file: settings.yaml
+    file: ${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml
     type: float
-    default: 補足「入れ子の待ち」の計算
     description: 停止と再起動のときに、処理中の要求が終わるまで待つ上限の秒数。過ぎたら残りの要求を切って止める
     reload: restart
     allowed: 補足「制限時間の範囲」と「入れ子の待ち」
@@ -140,59 +143,42 @@ settings:
       - to: IF-155-7
         type: references
         when: 停止を待った後の再起動の流れを確認するとき。
+    missing: 補足「入れ子の待ち」のとおり計算する
   - key: timeouts.screen.api_sec
     title: 画面の API の応答を待つ上限
-    file: settings.yaml
+    file: ${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml
     type: float
-    default: 補足「入れ子の待ち」の計算
     description: 画面が画面の API へ 1 回要求し、応答を受けるまで待つ上限の秒数
     reload: restart
     allowed: 補足「制限時間の範囲」と「入れ子の待ち」
+    missing: 補足「入れ子の待ち」のとおり計算する
   - key: timeouts.screen.mdmark_sec
     title: mdmark の読み込みを待つ上限
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float
-    default: モジュール構成『端末の設定 / types.py』の値
     description: 画面が jsDelivr から mdmark の CSS と JS を読み込み終えるまで、合わせて待つ上限の秒数
     reload: restart
     allowed: 補足「制限時間の範囲」
-    refs:
-      - to: MOD-155-239
-        type: references
-        when: 既定値の導き方と、過ぎたときの扱いを確認するとき。
-refs:
-  - to: MOD-155-146
-    type: references
-    when: 端末の設定の場所・読み込みと検証の処理を確認するとき。
-  - to: MOD-155-149
-    type: references
-    when: 端末の設定のキーを追加するときに、端末の設定の型を確認する。
 notes:
-  補足: 原本のスキーマは `src/dev_docs/schemas/settings.schema.yaml`、雛形は `templates/settings.yaml`。配信元の設定（`project-index.yaml`）と端末の設定の `sources[]` は project-index が持つ。
-  環境変数: |
-    環境変数のみで指定する値は次のとおり。`settings[]` のキーを上書きする環境変数は、キーの `env_var` に記載する。空の文字列は、`DEV_DOCS_UNIT` を除いて未設定として扱う
+  環境変数: |-
+    次の値は、環境変数のみで指定する。空の文字列は、`DEV_DOCS_UNIT` を除いて未設定として扱い、相対パスの `XDG_*` も未設定として扱う。
 
-    | 環境変数 | 既定 | 説明 |
+    | 環境変数 | 説明 |
+    | --- | --- |
+    | `DEV_DOCS_CONFIG` | 端末の設定のパス |
+    | `XDG_CONFIG_HOME`・`XDG_STATE_HOME` | 端末の設定と、状態の配置先の親 |
+    | `DEV_DOCS_PROMPTS_DIR` | 管理の MCP のツールの description を読み込むフォルダ |
+    | `DEV_DOCS_UNIT` | フックと `/dev-docs:global-setup` が使用する unit の名前。空の文字列は unit を使用しない |
+    | `DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC`・`DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC` | フックの 2 つの待ち（IF-155-1） |
+    | `DEV_DOCS_LISTENING_TIMEOUT_SEC` | 再起動の後のサーバーの待ち |
+    | `DEV_DOCS_RESIDENT_SYNC_TIMEOUT_SEC` | 常駐サーバーの起動し直しの `uv sync` の待ち |
+    | `PROJECT_INDEX_PORT` | `dev-docs migrate` で `sources` を移す先のポート |
+  バージョンの比較: |-
+    | `version` の比較の結果 | 起動 | 対応 |
     | --- | --- | --- |
-    | `DEV_DOCS_CONFIG` | `${XDG_CONFIG_HOME:-~/.config}/dev-docs/settings.yaml` | 端末の設定のパス |
-    | `XDG_CONFIG_HOME` | `~/.config` | `DEV_DOCS_CONFIG` が無い場合に端末の設定を探すフォルダの親。相対パスは未設定として扱う |
-    | `XDG_STATE_HOME` | `~/.local/state` | `DEV_DOCS_STATE_DIR` と `state_dir` が無い場合の状態の配置先の親。相対パスは未設定として扱う |
-    | `DEV_DOCS_PROMPTS_DIR` | クローンの直下の `content/prompts/` | 管理の MCP のツールの description のプロンプトの YAML を読み込むフォルダ |
-    | `DEV_DOCS_UNIT` | `dev-docs.service` | 管理用プラグインのフックと `/dev-docs:global-setup` が使用する systemd --user の unit の名前。空の文字列は unit を使用しない |
-    | `DEV_DOCS_HOOK_CONNECT_TIMEOUT_SEC` | インターフェース定義『セッション開始のフック』の値 | 管理用プラグインのフックが、待ち受けのポートへの接続を待つ上限の秒数 |
-    | `DEV_DOCS_HOOK_SYSTEMCTL_TIMEOUT_SEC` | インターフェース定義『セッション開始のフック』の値 | 管理用プラグインのフックが、`systemctl --user` の 1 回の終了を待つ上限の秒数 |
-    | `DEV_DOCS_LISTENING_TIMEOUT_SEC` | 補足「入れ子の待ち」の計算 | 再起動の後のサーバーの待ちのスクリプトが、新しいサーバーの待ち受けを待つ上限の秒数 |
-    | `DEV_DOCS_RESIDENT_SYNC_TIMEOUT_SEC` | `600` | 常駐サーバーを起動し直すスクリプト（`scripts/dev-docs-restart-resident.sh`）が、`uv sync --frozen` の終了を待つ上限の秒数 |
-    | `PROJECT_INDEX_PORT` | `8786` | `dev-docs migrate` で `--project-index` を省いた場合に、`sources` を移す先の project-index のポート |
-  バージョンの比較: |
-    端末の設定の `version` を dev-docs が参照できるバージョンと比べ、結果ごとに次のとおり動作する。配信元の設定の `version` の移し替えは project-index で行う
-
-    | 比較の結果 | 起動 | 対応 |
-    | --- | --- | --- |
-    | `current`（同じ） | 起動する | - |
-    | `old`（古い） | 起動し、管理の MCP の `status` に `old` を出す | `dev-docs migrate` で移し替える |
-    | `newer`（新しい） | スキーマの違反と同じく、終了コード 2 で終わる | dev-docs を更新する。`dev-docs migrate` は終了コード 6 で終わる |
-  雛形の用途: 雛形は `/dev-docs:global-setup` が端末の設定の元にし、原本のスキーマの検証に通る。配信元の設定・管理用の YAML・プロンプトの雛形とスキーマは project-index が持つ
+    | 同じ（`current`） | 起動する | - |
+    | 古い（`old`） | 起動し、管理の MCP の `status` に出す | `dev-docs migrate` で移し替える |
+    | 新しい（`newer`） | 終了コード 2 で終わる | dev-docs を更新する。`dev-docs migrate` は終了コード 6 で終わる |
   制限時間の範囲: |-
     名前が `_sec` で終わるキーと、名前が `_TIMEOUT_SEC` で終わる環境変数は、秒数の数値を受ける。下限の 10 は、規約『資源値の決め方』の下限値のうち最も短い値
 
@@ -204,35 +190,25 @@ notes:
     | フック（`DEV_DOCS_HOOK_` で始まる環境変数） | 変数ごとに 10〜30 | その変数のみ既定値で動作し、名前と範囲を文脈に入れる。フックは終了コード 0 で戻る決まりのため、起動を止めない |
     | 再起動の後のサーバーの待ちのスクリプト（`DEV_DOCS_LISTENING_TIMEOUT_SEC` と引数） | 10〜3,600 | 名前と範囲を標準エラーに出し、終了コード 1 で終わる |
     | 常駐サーバーを起動し直すスクリプト（`DEV_DOCS_RESIDENT_SYNC_TIMEOUT_SEC`） | 10〜3,600 | 同上。サーバーは起動し直さない |
-  制限時間の配置先: |-
-    利用者が変更する値は、端末の設定に配置する。サーバーの停止中か再起動中に動作し、標準の手段で YAML を読み込めないフックとスクリプトの値のみ、環境変数に配置する
-
-    | 使用する側 | 値の取得方法 |
-    | --- | --- |
-    | サーバー | 起動時に端末の設定を参照する |
-    | 画面 | サーバーが、`index.html` の配信時に計算済みの値を引き渡す（mdmark のバージョンと同じ方法）。引き渡しが無い Vite の開発サーバーでは既定値を使用する |
-    | フック | 環境変数を参照する。サーバーが停止しているときに動作し、標準ライブラリに YAML のパーサーが無い |
-    | 再起動の後のサーバーの待ちのスクリプト | 環境変数、無ければ、再起動の前に取得した停止の待ちから計算した値を引数で受ける。引数も無ければ、既定の停止の待ちから計算した 240 秒を使用する。サーバーが再起動している間に動作する |
-    | 常駐サーバーを起動し直すスクリプト | 環境変数、無ければ既定値を使用する。サーバーを停止する前後に動作する |
   入れ子の待ち: |-
-    内側の待ちを含む外側の待ちは、キーの指定が無い場合に、次の表のとおり計算する。指定した値が内側の値を下回る場合は、外側が先に打ち切るため、起動が終了コード 2 で終わる
+    `timeouts.shutdown.wait_sec` と `timeouts.screen.api_sec` の指定が無い場合は、画面の API の処理の最も長い上限に 60 秒を加える。
+    対象は、`timeouts.document.fetch_sec` と `timeouts.project_index` の 2 つのキー。
+    指定した値が内側の値を下回る場合は、起動が終了コード 2 で終わる。
 
-    | 外側のキー | 内側の待ち | 計算 |
-    | --- | --- | --- |
-    | `timeouts.shutdown.wait_sec` | 画面の API の処理（`timeouts.document.fetch_sec`・`timeouts.project_index.read_sec`・`timeouts.project_index.write_sec`） | 最も長い内側の値 + 60 秒。既定値では 150 秒 |
-    | `timeouts.screen.api_sec` | 同上 | 同上 |
+    - 続けて実行する問い合わせの上限は合計しない。文書の取得では、問い合わせごとの上限を、全体の残り時間以下にする
+    - `update` のコマンドは、停止の待ちに含めない。停止した場合は打ち切り、`update` を再実行する
+  サーバーの外の待ち: |-
+    サーバーの外の待ちは、内側の待ちに余裕を加えた値にする。
 
-    続けて実行する問い合わせの上限は合計しない。応答が無い場合は最初の問い合わせが打ち切られ、応答がある場合の所要時間は余裕の 60 秒に収まる。文書の取得では、問い合わせごとの制限時間を、`timeouts.document.fetch_sec` の残り時間以下にする。`update` のコマンドは、停止の待ちに含めない。実行中に停止した場合は打ち切り、`update` を再実行する
+    | 外側の待ち | 決め方 |
+    | --- | --- |
+    | `hooks.json` の `timeout` | フックの環境変数が全て範囲の上限の場合の合計 + 余裕 |
+    | プラグインの `.mcp.json` の `timeout` | `timeouts.update.command_sec` の上限の 3 回分 + 余裕 |
+    | unit の `TimeoutStopSec` | `status` が返却する停止の待ち + 60 秒。停止の待ちを延ばしたら `/dev-docs:global-setup` を再実行する |
+    | 再起動の後のサーバーの待ち | 停止の待ち + 起動の 30 秒 + 余裕の 60 秒 |
+    | AI Monitor の `restart_timeout_sec` | `uv sync` の待ち + 強制終了の 30 秒 + `TimeoutStopSec` + 起動の 30 秒。既定の 1,000 秒を超える場合のみ指定する |
 
-    次の外側の待ちは、サーバーの外で使用するため、上の計算に含まれない。扱いは次のとおり
-
-    | 外側の待ち | 内側の待ち | 扱い |
-    | --- | --- | --- |
-    | `hooks.json` の `timeout` | フックの環境変数 | Claude Code に値を上書きする手段が無いため、全ての待ちが環境変数の範囲の上限である場合の合計に余裕を加えた値にする |
-    | プラグインの `.mcp.json` の `timeout` | 管理の MCP のツールの処理。最も長いのは `update` の `timeouts.update.command_sec` の 3 回分 | `timeouts.update.command_sec` が範囲の上限である場合の合計に余裕を加えた値にする。指定が無い場合の Claude Code の既定値は 60 秒 |
-    | systemd の unit の `TimeoutStopSec` | `timeouts.shutdown.wait_sec` | `status` が返却する停止の待ちの計算済みの値に 60 秒を加えて、`/dev-docs:global-setup` が記載する。停止の待ちが延びる変更をした場合は、`/dev-docs:global-setup` を再実行する |
-    | 再起動の後のサーバーの待ち | `timeouts.shutdown.wait_sec` と起動の時間 | 再起動を依頼する側が、依頼の前に `status` から停止の待ちの計算済みの値を取得し、起動の時間の 30 秒（実測の最大 3.0 秒の 10 倍）と余裕の 60 秒を加えて待つ上限にする。`DEV_DOCS_LISTENING_TIMEOUT_SEC` がある場合は、計算した値に代えて使用する |
-    | AI Monitor の設定の `projects[].resident_servers[].restart_timeout_sec`（起動し直しのコマンドの開始から、応答の確認まで） | `DEV_DOCS_RESIDENT_SYNC_TIMEOUT_SEC` + 打ち切りの後の強制終了までの 30 秒 + unit の `TimeoutStopSec` + 起動の時間の 30 秒 | 既定値の合計は 870 秒で、AI Monitor の既定値の 1,000 秒に収まる。内側の値を延ばして、合計に余裕の 60 秒を加えた値が 1,000 秒を超える場合のみ、端末の設定で指定する |
+    フックとスクリプトは、サーバーの停止中か再起動中に動作し、標準の手段で YAML を読み込めないため、環境変数を使用する
 tags:
   - name: topic:端末の設定
     main: true

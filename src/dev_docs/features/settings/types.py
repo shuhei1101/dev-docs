@@ -8,12 +8,6 @@ from typing import TYPE_CHECKING, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from dev_docs.features.lifecycle.types import COMMAND_TIMEOUT_SEC
-from dev_docs.integrations.project_index.client import (
-    PROJECT_INDEX_DEFAULT,
-    PROJECT_INDEX_TIMEOUT_SEC,
-    PROJECT_INDEX_WRITE_TIMEOUT_SEC,
-)
 from dev_docs.integrations.project_index.types import OUTSIDE_READ_DEFAULT
 from dev_docs.shared.api_model import ApiModel
 from dev_docs.shared.errors import DevDocsError, Violation
@@ -26,10 +20,6 @@ if TYPE_CHECKING:
     from dev_docs.integrations.project_index.types import SourceState, SourceStateKind
 
 
-# 文書の取得全体を待つ上限の既定値（秒）
-DOCUMENT_FETCH_TIMEOUT_SEC = 60.0
-# 画面が mdmark の読み込みを待つ上限の既定値（秒）。画面の screen-timeouts.ts の既定値と同じ値にする
-MDMARK_LOAD_TIMEOUT_SEC = 15.0
 # 最も長い内側の待ちに加えて、停止の待ちと画面の API の待ちの既定値にする秒数
 OUTER_MARGIN_SEC = 60.0
 
@@ -84,8 +74,8 @@ class ProjectIndexTimeouts(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    read_sec: float = PROJECT_INDEX_TIMEOUT_SEC
-    write_sec: float = PROJECT_INDEX_WRITE_TIMEOUT_SEC
+    read_sec: float
+    write_sec: float
 
 
 class DocumentTimeouts(BaseModel):
@@ -93,7 +83,7 @@ class DocumentTimeouts(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    fetch_sec: float = DOCUMENT_FETCH_TIMEOUT_SEC
+    fetch_sec: float
 
 
 class UpdateTimeouts(BaseModel):
@@ -101,7 +91,7 @@ class UpdateTimeouts(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    command_sec: float = COMMAND_TIMEOUT_SEC
+    command_sec: float
 
 
 class ShutdownTimeouts(BaseModel):
@@ -118,7 +108,37 @@ class ScreenTimeouts(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     api_sec: float
-    mdmark_sec: float = MDMARK_LOAD_TIMEOUT_SEC
+    mdmark_sec: float
+
+
+class DefaultScreenTimeouts(BaseModel):
+    """既定値のファイルが持つ、画面が待つ上限（秒）。`api_sec` は計算で決まるため持たない。"""
+
+    model_config = ConfigDict(frozen=True)
+
+    mdmark_sec: float
+
+
+class DefaultTimeouts(BaseModel):
+    """既定値のファイルの `timeouts`。"""
+
+    model_config = ConfigDict(frozen=True)
+
+    project_index: ProjectIndexTimeouts
+    document: DocumentTimeouts
+    update: UpdateTimeouts
+    screen: DefaultScreenTimeouts
+
+
+class TerminalDefaults(BaseModel):
+    """検証に合格した既定値のファイル（`config/defaults.yaml`）。"""
+
+    model_config = ConfigDict(frozen=True)
+
+    port: int
+    bind: str
+    project_index: str
+    timeouts: DefaultTimeouts
 
 
 def _longest_inner(project_index: ProjectIndexTimeouts, document: DocumentTimeouts) -> float:
@@ -142,20 +162,30 @@ class TerminalTimeouts(BaseModel):
         return _longest_inner(self.project_index, self.document)
 
 
-def resolve_timeouts(value: PlainMapping) -> TerminalTimeouts:
+def resolve_timeouts(value: PlainMapping, *, defaults: DefaultTimeouts) -> TerminalTimeouts:
     """端末の設定の `timeouts` の値に、既定値と計算した外側の値を埋める。"""
-    # 1. 内側の値: 指定が無ければ既定値にする
-    project_index = ProjectIndexTimeouts.model_validate(mapping_of(value.get("project_index")))
-    document = DocumentTimeouts.model_validate(mapping_of(value.get("document")))
+    # 1. 内側の値: 既定値に、指定された値を重ねる
+    project_index = ProjectIndexTimeouts.model_validate(
+        {**defaults.project_index.model_dump(), **mapping_of(value.get("project_index"))}
+    )
+    document = DocumentTimeouts.model_validate(
+        {**defaults.document.model_dump(), **mapping_of(value.get("document"))}
+    )
     # 2. 外側の値の既定値: 最も長い内側の待ちに余裕を加える
     outer = _longest_inner(project_index, document) + OUTER_MARGIN_SEC
     shutdown: PlainDict = {"wait_sec": outer, **mapping_of(value.get("shutdown"))}
-    screen: PlainDict = {"api_sec": outer, **mapping_of(value.get("screen"))}
+    screen: PlainDict = {
+        "api_sec": outer,
+        "mdmark_sec": defaults.screen.mdmark_sec,
+        **mapping_of(value.get("screen")),
+    }
     # 3. 指定された外側の値は、計算した値より優先する
     return TerminalTimeouts(
         project_index=project_index,
         document=document,
-        update=UpdateTimeouts.model_validate(mapping_of(value.get("update"))),
+        update=UpdateTimeouts.model_validate(
+            {**defaults.update.model_dump(), **mapping_of(value.get("update"))}
+        ),
         shutdown=ShutdownTimeouts.model_validate(shutdown),
         screen=ScreenTimeouts.model_validate(screen),
     )
@@ -173,11 +203,11 @@ class TerminalConfig(BaseModel):
     log_dir: Path
     # 画面が読み込む mdmark のバージョン（develop・タグ・commit の SHA）
     mdmark_version: str
-    port: int = 8781
-    bind: str = "127.0.0.1"
-    project_index: str = PROJECT_INDEX_DEFAULT
+    port: int
+    bind: str
+    project_index: str
     leftover_sources: list[str] = Field(default_factory=list)
-    timeouts: TerminalTimeouts = Field(default_factory=lambda: resolve_timeouts({}))
+    timeouts: TerminalTimeouts
 
 
 class SettingsSourcesRequest(ApiModel):

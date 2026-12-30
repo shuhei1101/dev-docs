@@ -146,7 +146,9 @@ status_codes:
     condition: 画面と別のオリジンからの要求
   - code: '404'
     condition: 配信元が無い・配信していない
-error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`）。検証の違反は `errors[]` に `{path, reason}` で並べる
+error_format: |-
+  RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`）。
+  検証の違反は `errors[]` に `{path, reason}` で並べる
 constraints:
   - item: オリジンの確認
     constraint: '`Origin` が画面のオリジンと同じか、`Origin` が無く `Sec-Fetch-Site` が `same-origin` のときだけ受ける'

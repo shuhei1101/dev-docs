@@ -32,7 +32,9 @@ scenarios:
     expected:
       - '`nav` の 2 つのタブが出て、一番左のタブを選んだ状態になる'
       - タブに文書の件数を出さない
-      - 本文に文書 1 が、スキーマの `x-heading` の項目が見出し、`x-key` の配列が表になった形式で出て、本文の右端に mdmark の右側の目次の線が出る。目次はこの 1 つだけで、本文の右の列に別の目次を出さない。線を指すと、目次が本文に重なって出て、その見出しが並ぶ
+      - |-
+        本文に文書 1 が、スキーマの `x-heading` の項目が見出し、`x-key` の配列が表になった形式で出て、本文の右端に mdmark の右側の目次の線が出る。目次はこの 1 つだけで、本文の右の列に別の目次を出さない。
+        線を指すと、目次が本文に重なって出て、その見出しが並ぶ
       - 本文の要素が mdmark の描画の要素でできている
       - 本文を下までスクロールしても、種類のタブとサイドバーが画面に残る
       - 文書 2 を選ぶと URL が文書 2 を指すものに変わり、文書 2 の本文と右端の目次の線が出る
@@ -48,8 +50,8 @@ scenarios:
         description: 文書の種類を 2 つ持ち、`project-index.yaml` に `nav` を持たない配信元
         notes: id `plain`
       - name: サブフォルダの文書
-        description: 1 つ目の種類の行の `paths` を `docs/**/*.yaml` にし、`docs/` の直下に 1 件、`docs/lang/` に 2 件、`docs/lang/py/` に 1 件の文書を配置する。`docs/lang/` の 2 件のうち 1 件は `docs/lang/index.yaml`
-        notes: 2 つ目の種類の行の `paths` はサブフォルダを含まない glob にする
+        description: 1 つ目の種類の行の `paths` を `docs/**/*.yaml` にし、3 つの階層に文書を配置する
+        notes: '`docs/` に 1 件、`docs/lang/` に `index.yaml` を含む 2 件、`docs/lang/py/` に 1 件'
       - name: dev-docs
         description: plain を配信している dev-docs
         notes: '-'
@@ -172,7 +174,10 @@ scenarios:
         notes: '-'
       - name: dev-docs
         description: 正常シナリオと同じ sample を配信している dev-docs
-        notes: 'sample に、列の表示・非表示の機能を持たない表の後に、列の表示・非表示の機能を付ける JSON のマーカー（`<!-- table: {"kind": "data", "features": {"columns": {}}} -->`）を付けた 3 列の表と、3 列目を最初から隠す JSON のマーカー（`<!-- table: {"kind": "data", "columns": {"{3 列目の列名}": {"hidden": true}}} -->`）を付けた 3 列の表を持つ Markdown の文書 5 がある（スキーマから作る表のうち列の表示・非表示の機能を持つのは図の元データの表だけ）'
+        notes: '文書 5 は、列の切り替えを持たない表・持つ 3 列の表・3 列目を最初から隠す 3 列の表の順に並べる'
+      - name: 文書 5 の表のマーカー
+        description: '切り替えを持つ表は `features.columns`、隠す表は `columns.{列名}.hidden: true` を指定する'
+        notes: どちらも `kind` は `data`
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -332,8 +337,8 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: プロンプトを配信する配信元
-        description: '`project-index.yaml` に `content/prompts/` の `documents` の行を持つ sample。例 2（`kind: llm`、`lang: en`、本文は `en`・`ja`、組 `no-logs`）と例 1（`kind: hook`）を持つ'
-        notes: id `sample`
+        description: '`content/prompts/` のプロンプトを配信する sample'
+        notes: '例 2（`llm`・`lang: en`。本文は `en`・`ja`、組 `no-logs`）と例 1（`hook`）を持つ'
       - name: dev-docs
         description: sample を配信している dev-docs
     flow: |-
@@ -363,8 +368,12 @@ scenarios:
       - サイドバーに、`llm`・`hook` の見出しの下にそれぞれのプロンプトが並ぶ
       - 本文の頭に `name` の見出し、`kind`・`lang` のバッジ、`description` が出る
       - 変数の表に `character.display_name`・`traits[].name` のようなパスの行が並び、型・必須・例・説明・出典の列を持つ
-      - 「テンプレート」に部品ごとのセクション（`role`・`when` つき）があり、本文は Jinja2 のまま出て、`{{ character.display_name }}` にフォーカスすると「表示名」・`string`・「ひな」のツールチップが開く
-      - 「例」に「既定の例」と「ログが無い」のセクションがあり、「ログが無い」は閉じた状態で始まる。各組は `system`・`user` のメッセージに分かれ、使用しなかった部品（既定の例は `no-logs`、ログが無いは `logs`）と字数が出る
+      - |-
+        「テンプレート」に部品ごとのセクション（`role`・`when` つき）があり、本文は Jinja2 のまま出て、
+        `{{ character.display_name }}` にフォーカスすると「表示名」・`string`・「ひな」のツールチップが開く
+      - |-
+        「例」に「既定の例」と「ログが無い」のセクションがあり、「ログが無い」は閉じた状態で始まる。
+        各組は `system`・`user` のメッセージに分かれ、使用しなかった部品（既定の例は `no-logs`、ログが無いは `logs`）と字数が出る
       - 言語のタブは `en`・`ja` の順で並び、`ja` を選ぶと全てのセクションが `ja` の本文になり、文書を再度開いても `ja` のまま残る
       - 画面幅 1280 と 390 で、本文が横にはみ出さない
     test: test_normal_when_prompt_document
@@ -410,8 +419,10 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
       - name: nav の auto のタグの式
-        description: sample の `project-index.yaml` の `nav` に、`auto` の `filter` が `tags が mcp かつ tags が 設計 でない` のタブ `mcp` を配置する
-        notes: 文書 1 の `tags` は `[mcp]`、文書 2 は `[mcp, 設計]`、文書 3 は `[設計]`
+        description: sample の `nav` に、`filter` を持つ `auto` のタブ `mcp` を配置する
+        notes: '`filter` は `tags が mcp かつ tags が 設計 でない`'
+      - name: 文書のタグ
+        description: 文書 1 は `mcp`、文書 2 は `mcp` と `設計`、文書 3 は `設計` のタグを持つ
       - name: filter を書かない auto
         description: 同じ `nav` に、`auto` が `document` だけを記載し `filter` を記載しないタブ `すべて` を配置する
       - name: dev-docs
@@ -476,12 +487,13 @@ scenarios:
         description: 正常シナリオと同じ sample に、下の管理用の YAML・文書の行・`nav` のタブを加える
         notes: 管理用の YAML と本文のファイルは、既存の行 `sample` の `paths`（`docs/*.yaml`）に該当しない `notes/` に配置する
       - name: 管理用の YAML
-        description: sample の `notes/files.yaml`。`files[]` に `a.md` と `b.md` の 2 行。`notes/a.md` の本文に相対リンク `[B](./b.md)` を配置し、`notes/b.md` を配置する
-        notes: スキーマは `templates/files.schema.yaml`
+        description: sample の `notes/files.yaml` の `files[]` に `a.md` と `b.md` の 2 行を記載し、本文を配置する
+        notes: '`a.md` の本文に、相対リンク `[B](./b.md)` を記載する'
       - name: 文書の行
-        description: 'sample の `project-index.yaml` の行 `notes`（`paths: [notes/files.yaml]`・`records: files`・`body_file: path`）'
+        description: 'sample の `project-index.yaml` の行 `notes`'
+        notes: '`paths: [notes/files.yaml]`・`records: files`・`body_file: path`'
       - name: nav のタブ
-        description: 'sample の `nav.tabs[]` に、行 `notes` を並べるタブ（`items: [{auto: {document: notes}}]`）を加える'
+        description: 'sample の `nav.tabs[]` に、行 `notes` を `auto` で並べるタブを加える'
         notes: サイドバーに a と b が出る
       - name: dev-docs
         description: sample を配信している dev-docs
@@ -512,11 +524,11 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: フォルダごとの文書
-        description: 'sample の `project-index.yaml` に、`paths: [rules/**/*.yaml]`・`schema: schemas/sample.schema.yaml` の行 `rules` を追加し、`rules/` の直下に `common.yaml`、`rules/lang/` に `index.yaml`・`ts.yaml`、`rules/lang/py/` に `style.yaml` を配置する'
-        notes: '-'
+        description: 'sample に `paths: [rules/**/*.yaml]` の行 `rules` を追加し、3 つの階層に 4 件を配置する'
+        notes: '`common.yaml`、`lang/` に `index.yaml`・`ts.yaml`、`lang/py/` に `style.yaml`'
       - name: nav のフォルダのグループ化
-        description: 'sample の `project-index.yaml` の `nav` にタブ `ルール` を追加し、手で記載した `page`（`rules/common.yaml` の文書）と、`document: rules` の `auto` の `group_by` にフォルダの指定を書き込んだ項目を、この順で配置する'
-        notes: フォルダの指定の記載方法はインターフェース定義『文書の取得』が決める
+        description: 'sample の `nav` にタブ `ルール` を追加し、`page` と `auto` をこの順で配置する'
+        notes: '`page` は `rules/common.yaml` の文書。`auto` の `group_by` はフォルダの指定'
       - name: dev-docs
         description: sample を配信している dev-docs
         notes: '-'
@@ -546,11 +558,20 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: 図と属性を持つ文書
-        description: 'sample に、`x-shape: diagram`・`x-diagram: flowchart` の項目（ノード 2 つ・辺 1 つ）、`x-shape: diagram`・`x-diagram: state` の項目、`sequenceDiagram` を記載した Mermaid の文字列の項目、スカラーが 3 つ以上並ぶオブジェクト、改行を含む値、`x-hidden: true` の項目を持つスキーマと、その文書 6 を配置する'
-        notes: 文書 6 の `title`・`lead` は見出しとリードに使用する
+        description: 'スキーマの表示のキーワードを使用するスキーマと、その文書 6 を sample に配置する'
+        notes: フロー図・状態遷移図・シーケンス図・属性の表・改行を含む値・`x-hidden` の項目を持つ
+      - name: 図と属性の項目
+        description: シーケンス図は、`sequenceDiagram` の Mermaid を文字列の項目に記載する
+        notes: 属性の表は、3 つ以上のスカラーが並ぶオブジェクトにする
       - name: フローチャートと状態遷移
-        description: 'flowchart の項目は、`kind: question`・`hint` を持つノードと `kind: result` のノード、`label`・`line: read`・`tip` を持つ辺、2 つのノードを囲む `frame` を持つ。state の項目は `initial` と `final` を持つ'
-        notes: 構造は AI Monitor の設計書のスキーマ（`共通.schema.yaml` の `flowchart`・`state_transitions`）と同じ
+        description: 'フロー図は 2 つのノードと辺と `frame`、状態遷移図は `initial` と `final` を持つ'
+        notes: ノードに `kind`・`hint`、辺に `label`・`line`・`tip` を指定する
+      - name: フロー図のノード
+        description: '`kind: question` のノードは `hint` を持ち、もう 1 つは `kind: result`'
+        notes: 2 つのノードを、`label` を持つ `frame` で囲む
+      - name: 隠す項目と見出し
+        description: '`x-hidden: true` の項目は値を持つ'
+        notes: '`title` と `lead` は、見出しとリードに使用する'
       - name: dev-docs
         description: sample を配信している dev-docs
         notes: '-'
@@ -573,7 +594,9 @@ scenarios:
       ```
     expected:
       - flowchart と state の項目と `sequenceDiagram` の項目が mdmark の map で描かれ、Mermaid のコードブロックが本文に出ず、記載方法の警告が出ない
-      - 'flowchart の map で、`kind: question` のノードが質問の種類、`kind: result` のノードが結果の種類で出て、`frame` の 2 つのノードが `label` のグループに入り、`hint` がノードの、`tip` が線のツールチップに出る'
+      - |-
+        flowchart の map で、`kind: question` のノードが質問の種類、`kind: result` のノードが結果の種類で出て、`frame` の 2 つのノードが `label` のグループに入り、
+        `hint` がノードの、`tip` が線のツールチップに出る
       - state の map が状態遷移図で、開始から初期状態への線と、終了状態から終了への線が出て、帯の次へを押すと遷移が記載順に 1 本ずつ強調される
       - 図の下の元データの表は閉じた状態で出て、開くとノードの表の先頭の列が `表示` で、ID の列が隠れている
       - 元データの表に、列名が表に無い・先頭の列を隠せないという mdmark の警告が出ない
@@ -587,14 +610,19 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: ER 図を持つ文書
-        description: 'sample に、`x-shape: diagram`・`x-diagram: er` の項目 `er`（実体 3 つと関連 2 つ）と、`tables[]` を持つスキーマと、その文書 7 を配置する'
-        notes: '`er` と `tables` の構造は AI Monitor の ER 図のテンプレート（`schemas/er.schema.yaml`）と同じ'
+        description: 'ER 図の項目 `er` と `tables[]` を持つスキーマと、その文書 7 を sample に配置する'
+        notes: '実体 3 つと関連 2 つ'
       - name: 実体とテーブル
-        description: '実体 `顧客` は `columns` を持たず、`tables[]` に `name` が `customers`・`title` が `顧客` のテーブル（列 `id`（`primary_key: true`）と `email`）がある。実体 `注文` は `columns` に列 `id` と、`key: FK`・`comment: 参照: 顧客.id` の列 `customer_id` を持つ。実体 `商品` は他の分類のテーブルとして名前だけを持つ'
-        notes: '-'
+        description: '実体 `顧客` は列を `tables[]` に、`注文` は `columns` に持ち、`商品` は名前だけを持つ'
+        notes: '`注文` の `customer_id` は、`参照: 顧客.id` のコメントの FK'
+      - name: 実体の列
+        description: '`顧客` は `id`（主キー）と `email`、`注文` は `id` と `customer_id` を持つ'
+        notes: '`顧客` の列は、`title` が `顧客` のテーブルから取得する'
       - name: 関連
-        description: '`顧客` の `id`（多重度 `1`）から `注文` の `customer_id`（多重度 `0..n`）への関連と、`注文` の `product_id`（多重度 `0..n`）から `商品` の `id`（多重度 `1`）への関連'
-        notes: '`注文` から `商品` への関連は、端の列が実体の列に無い関連'
+        description: '`顧客` から `注文` への関連と、`注文` から `商品` への関連'
+        notes: '多重度は、`顧客` と `商品` が `1`、`注文` が `0..n`'
+      - name: 図に出さない関連
+        description: '`注文` の `product_id` から `商品` の `id` への関連は、端の列が実体の列に無い'
       - name: dev-docs
         description: sample を配信している dev-docs
         notes: '-'
@@ -623,16 +651,16 @@ scenarios:
       - 図の下の元データの表は閉じた状態で出る
       - 顧客のテーブルを押すと、顧客のテーブルと顧客から注文への線のほかが薄くなる
     test: test_normal_when_er_diagram_drawn
-    notes:
-      mdmark のバージョン: map の ER 図・状態遷移図（mdmark#465）は、mdmark の v0.13.0 から入っている。画面は、mdmark のバージョンの設定（既定は dev-docs が追従している mdmark のタグ）の mdmark を読み込む。
   - name: 正常シナリオ（本文の id のリンクを開く）
     setup:
       - name: Mock
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: id のリンクを持つ文書
-        description: 'sample の文書 1 の Markdown の文字列の値に、`[文書 2](id:{文書 2 の ID})`・`[項目](id:{文書 6 の ID}#flow)`・`[無い文書](id:no-such-doc)` のリンクと、行内のコード `` `[コード](id:{文書 2 の ID})` `` を配置する'
-        notes: '文書 6 は正常シナリオ（スキーマ駆動の文書を図と表で参照する）の文書。`flow` は文書 6 の `x-diagram: flowchart` の項目のパスで、スキーマでその項目に `x-heading: 処理の流れ` を持たせる'
+        description: 'sample の文書 1 の Markdown の値に、3 種類の `id:` のリンクと、行内のコードのリンクを配置する'
+        notes: '文書 2・文書 6 の見出し `処理の流れ` の項目 `flow`・無い文書を指す'
+      - name: リンクの文字
+        description: '`文書 2`・`項目`・`無い文書` と、行内のコードの `コード`'
       - name: dev-docs
         description: sample を配信している dev-docs
         notes: '-'
@@ -664,14 +692,14 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: 話し合いの記録のフォルダ
-        description: 'sample の `tmp/` の下に、話し合い a（`.mindstella/docs/D-1.md`・`D-2.md`）と話し合い b（`.mindstella/docs/D-2.md`）のフォルダを配置する'
-        notes: '`D-2` は 2 つの話し合いにある ID。`D-3` はどちらにも無い ID'
+        description: 'sample の `tmp/` の下に、話し合い a と b のフォルダを配置する'
+        notes: '`.mindstella/docs/` に、a は `D-1.md`・`D-2.md`、b は `D-2.md`'
       - name: 検討事項の参照先
         description: sample の `project-index.yaml` の `decisions.folders` に、話し合い a・b のフォルダを記載する
         notes: plain の `project-index.yaml` には記載しない
       - name: decisions を持つ文書
-        description: 'sample の文書 6 の表の行と、「項目 / 値」の表を持つ見出しのセクションに、`decisions: [D-1, D-2, D-3]` を持たせる。plain の文書にも `decisions: [D-1]` を持たせる'
-        notes: 文書 6 は正常シナリオ（スキーマ駆動の文書を図と表で参照する）の文書
+        description: 'sample の文書 6 の表の行と属性の表のセクションに、`decisions` を持たせる'
+        notes: '`[D-1, D-2, D-3]`。plain の文書にも `[D-1]` を持たせる'
       - name: dev-docs
         description: sample と plain を配信している dev-docs
         notes: '-'
@@ -702,8 +730,13 @@ scenarios:
   - name: 正常シナリオ（配信元を再度開く）
     setup:
       - name: Mock
-        description: project-index の代わりに、sample と plain を配信する project-index の応答を、配信元の設定・文書の一覧・文書・リビジョンの一覧の問い合わせごとに一定の時間だけ待ってから返却し、問い合わせの種類（リビジョンの解決・配信元の設定・文書の一覧・文書）ごとに届いた回数を数える HTTP サーバー
-        notes: 待つ時間は、計測した 2 回目の応答の時間。問い合わせを順に待つと合計が非機能要件の最初の文書の表示の時間を超える値にする。dev-docs の端末の設定の `project_index` がこのサーバーを指す
+        description: project-index の代わりに、一定の時間だけ待ってから応答し、種類ごとの回数を数える HTTP サーバー
+        notes: 待つ時間は計測した 2 回目の応答の時間。順に待つと、非機能要件の表示の時間を超える値にする
+      - name: 配信する配信元
+        description: sample と plain
+      - name: 問い合わせの種類
+        description: リビジョンの解決・配信元の設定・文書の一覧・文書ごとに、届いた回数を数える
+        notes: dev-docs の端末の設定の `project_index` が、このサーバーを指す
       - name: dev-docs
         description: 偽の project-index につないで起動した dev-docs
     flow: |-
@@ -770,11 +803,15 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: データの図のリンク
-        description: '文書 6 の `x-diagram: flowchart` の項目に、`kind: question` のノードへ `href` が `id:{文書 2 の ID}` の `clicks` の要素と、`kind: result` のノードへ `href` が `id:no-such-doc` の `clicks` の要素を持たせる'
+        description: '文書 6 のフロー図の `clicks` に、文書 2 を指す要素と、無い文書を指す要素を持たせる'
         notes: 文書 6 は正常シナリオ（スキーマ駆動の文書を図と表で参照する）の文書
+      - name: ノードごとのリンク先
+        description: '`kind: question` のノードは文書 2、`kind: result` のノードは無い文書を指す'
       - name: 手で記載したフローチャートのリンク
-        description: 文書 1 の Markdown の文字列の値に、手で記載した Mermaid のフローチャート（`flowchart`）を配置し、ノード A に `click A "id:{文書 6 の ID}#flow"`、ノード B に `click B href "id:{文書 2 の ID}"` を記載する
-        notes: '`flow` は `x-heading: 処理の流れ` を持つ文書 6 の項目'
+        description: 文書 1 の Markdown の値に、`id:` の `click` を持つフローチャートを配置する
+        notes: 'ノード A は文書 6 の `flow`、ノード B は文書 2（`href` あり）を指す'
+      - name: 参照先の見出し
+        description: '文書 6 のスキーマの `flow` の項目は、`x-heading: 処理の流れ` を持つ'
       - name: dev-docs
         description: sample を配信している dev-docs
         notes: '-'
@@ -810,8 +847,13 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: クラス図の文書
-        description: sample のスキーマ駆動の YAML の文書 8。Markdown の文字列の項目に、手で記載した Mermaid のクラス図（`classDiagram`）を配置する
-        notes: 'ノード A に `click A href "id:{文書 6 の ID}#flow"`、ノード B に `href` を持たない `click B "id:{文書 6 の ID}#flow"`、ノード C にどの文書の ID にも該当しない `click C href "id:NO-SUCH-1#"`。文書 6 は正常シナリオ（スキーマ駆動の文書を図と表で参照する）の文書で、`flow` は `x-heading: 処理の流れ` を持つ項目'
+        description: Markdown の項目に、手で記載した Mermaid のクラス図を持つ文書 8
+        notes: '`click` は、文書 6 の `flow`（`href` ありと無し）と、無い文書を指す'
+      - name: ノードごとの `click`
+        description: ノード A は `href` あり、ノード B は `href` 無しで、文書 6 の `flow` を指す
+        notes: ノード C は、`href` ありで `id:NO-SUCH-1#` を指す
+      - name: 参照先の見出し
+        description: '文書 6 のスキーマの `flow` の項目は、`x-heading: 処理の流れ` を持つ'
       - name: dev-docs
         description: 正常シナリオと同じ sample を配信している dev-docs
     flow: |-
@@ -838,8 +880,13 @@ scenarios:
   - name: 正常シナリオ（差分つきの文書を続けて開く）
     setup:
       - name: Mock
-        description: project-index の代わりに、sample の 3 つの commit（比較元・比較先のブランチが指す commit・進めた後の commit）を配信し、比較先のブランチの指す commit を途中で切り替えられ、問い合わせの種類（リビジョンの解決・文書の一覧・文書）ごとに届いた回数を数える HTTP サーバー
-        notes: dev-docs の端末の設定の `project_index` がこのサーバーを指す
+        description: project-index の代わりに、sample の 3 つの commit を配信する HTTP サーバー
+        notes: 比較先のブランチの commit を途中で切り替え、問い合わせの種類ごとの回数を数える
+      - name: 問い合わせの種類
+        description: リビジョンの解決・文書の一覧・文書ごとに、届いた回数を数える
+        notes: dev-docs の端末の設定の `project_index` が、このサーバーを指す
+      - name: 3 つの commit
+        description: 比較元・比較先のブランチが指す commit・ブランチを進めた後の commit
       - name: 比較元の commit
         description: sample の文書 1・文書 2 がある commit
       - name: 比較先のブランチ
@@ -890,7 +937,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: 検索から除外する文書を持つ配信元
-        description: 正常シナリオと同じ sample の `project-index.yaml` の `documents[]` の行に、文書 2 に該当する `search_exclude` を記載する
+        description: 正常シナリオと同じ sample に、文書 2 に該当する `search_exclude` を記載する
         notes: 文書 1 と文書 2 の本文がどちらも含む単語を検索する
       - name: dev-docs
         description: sample を配信している dev-docs
@@ -972,8 +1019,10 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: 画面幅は 1280px、高さは 800px
       - name: 一致する文書の多い配信元
-        description: 正常シナリオと同じ sample に、同じ単語を本文に含む文書を 30 件追加する。単語を含む行の数は文書ごとに変え、名前の順と一致した行の数の順が食い違う並びにする
-        notes: 一致した行の数が最も多い文書を、名前の順で最後になる名前にする
+        description: 正常シナリオと同じ sample に、同じ単語を本文に含む文書を 30 件追加する
+        notes: 名前の順と、一致した行の数の順が食い違う並びにする
+      - name: 最も多く一致する文書
+        description: 名前の順で最後になる名前にする
       - name: dev-docs
         description: sample を配信している dev-docs
     flow: |-
@@ -1083,14 +1132,14 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: 配信元をまたぐリンクを持つ文書
-        description: sample の文書 1 の Markdown の文字列の値に、`[plain の文書](id:plain/{plain の文書の ID})`・`[plain の項目](id:plain/{plain の文書の ID}#{項目のパス})`・`[無い配信元](id:no-such-source/{plain の文書の ID})`・`[無い文書](id:plain/no-such-doc)` のリンクを配置する
-        notes: plain は正常シナリオ（nav が無い）の配信元。項目のパスは、plain の文書の見出しを持つ項目
+        description: sample の文書 1 の Markdown の値に、配信元 plain を指す 4 種類の `id:` のリンクを配置する
+        notes: '`plain の文書`・`plain の項目`・`無い配信元`・`無い文書` の順に、リンクの文字にする'
       - name: 配信元をまたぐ図のリンク
-        description: sample の文書 1 の Markdown の文字列の値に、手で記載した Mermaid のフローチャートを配置し、ノード A に `click A href "id:plain/{plain の文書の ID}"` を記載する
-        notes: '-'
+        description: 文書 1 の Markdown の値に、plain の文書を指す `click` を持つフローチャートを配置する
+        notes: '`click` は、ノード A に `href` ありで記載する'
       - name: 配信元をまたぐデータの図のリンク
-        description: 'sample に、文書 6 と同じスキーマの文書 9 を追加し、その `x-diagram: flowchart` の項目の `kind: question` のノードへ `href` が `id:plain/{plain の文書の ID}` の `clicks` の要素を持たせる'
-        notes: 文書 6 は正常シナリオ（スキーマ駆動の文書を図と表で参照する）の文書。文書 6 の `clicks`（正常シナリオ（フロー図のノードから文書へ移る））は変えない
+        description: 文書 6 と同じスキーマの文書 9 を追加し、`clicks` に plain の文書を指す要素を持たせる
+        notes: '`kind: question` のノードに付ける。文書 6 の `clicks` は変えない'
       - name: 旧 commit
         description: 正常シナリオ（リビジョンを切り替える）の『古い commit』と同じ sample の commit
         notes: 旧 commit にも、配信元をまたぐリンクを持つ文書 1 がある
@@ -1131,7 +1180,9 @@ scenarios:
       - フローチャートのノード A を押すと、URL が配信元 plain の文書を指すものに変わり、plain の文書の本文が出る
       - 文書 9 のフロー図の質問のノードを押すと、URL が配信元 plain の文書を指すものに変わり、plain の文書の本文が出る
       - '`無い配信元` と `無い文書` の文字は出て、文書へのリンクにならず、文書 1 の他のリンクと本文は描かれる'
-      - 旧 commit の sample の文書 1 からリンク `plain の文書` を押すと、URL に sample の旧 commit が入らず、トップバーに plain の `default_ref` が出て、plain の `default_ref` の文書の本文が出る
+      - |-
+        旧 commit の sample の文書 1 からリンク `plain の文書` を押すと、URL に sample の旧 commit が入らず、トップバーに plain の `default_ref` が出て、
+        plain の `default_ref` の文書の本文が出る
       - 同じ配信元の `id:` のリンク（正常シナリオ（本文の id のリンクを開く））の動きは変わらない
     test: test_normal_when_cross_source_link_opened
   - name: 正常シナリオ（本文の画像を参照する）
@@ -1140,14 +1191,16 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: 本文の横の画像
-        description: sample の `docs/assets/{文書 1 の ID}/` に、本文の幅より横に長い PNG の画像 `wide.png` と SVG の画像 `figure.svg` を配置する
-        notes: '-'
+        description: sample の `docs/assets/{文書 1 の ID}/` に、`wide.png` と `figure.svg` を配置する
+        notes: '`wide.png` は、本文の幅より横に長い画像'
       - name: 画像を指す文書
-        description: sample の文書 1 の Markdown の文字列の値に、`![構成図](./assets/{文書 1 の ID}/wide.png)` と `![図](./assets/{文書 1 の ID}/figure.svg)` を配置する。管理用の YAML の行の文書 a（正常シナリオ（管理用の YAML の行の文書の本文のリンクを開く）の文書）の本文に、`notes/assets/a/fig.png` を指す `![図](./assets/a/fig.png)` を配置する
-        notes: '-'
+        description: 文書 1 の Markdown の値と、管理用の YAML の行の文書 a の本文に、相対パスの画像を配置する
+        notes: '文書 1 は `wide.png` と `figure.svg`、文書 a は `notes/assets/a/fig.png` を指す'
+      - name: 代替テキスト
+        description: '`wide.png` は `構成図`、`figure.svg` と `fig.png` は `図`'
       - name: 旧 commit
         description: '`wide.png` を別の画像に差し替える前の sample の commit'
-        notes: 今の `default_ref` の `wide.png` と、旧 commit の `wide.png` は画像が違う。旧 commit の文書 1 も `wide.png` と `figure.svg` を指す
+        notes: 今の `default_ref` と旧 commit で `wide.png` の画像が違う。旧 commit の文書 1 も画像を指す
       - name: dev-docs
         description: sample を配信している dev-docs
         notes: '-'
@@ -1187,8 +1240,8 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: 無い画像を指す文書
-        description: sample の文書 1 の Markdown の文字列の値に、配信元に無いファイルを指す `![無い画像](./assets/{文書 1 の ID}/no-such.png)` と、正常シナリオ（本文の画像を参照する）の `![構成図](./assets/{文書 1 の ID}/wide.png)` を配置する
-        notes: '-'
+        description: 文書 1 の Markdown の値に、無いファイルを指す画像と、正常シナリオの `wide.png` を配置する
+        notes: 無い画像は `no-such.png` を指し、代替テキストを `無い画像` にする
       - name: dev-docs
         description: sample を配信している dev-docs
         notes: '-'
@@ -1220,11 +1273,17 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: リポジトリ直下の README
-        description: 'sample の直下に `README.md` と管理用の YAML `files.yaml`（`files[]` に `README.md` の 1 行）を配置し、`project-index.yaml` に行 `root`（`paths: [files.yaml]`・`records: files`・`body_file: path`）を追加し、`nav` の最初のタブの先頭に `{page: root/README.md, title: 概要}` を配置する'
-        notes: スキーマは `templates/files.schema.yaml`
+        description: 'sample の直下の `README.md` を管理用の YAML で配信し、`nav` の最初のタブの先頭に配置する'
+        notes: 行 `root` の `paths` は `[files.yaml]`。`page` の題名は `概要`
+      - name: 管理用の YAML の行
+        description: '`files.yaml` に `README.md` の 1 行を記載する'
+        notes: '行 `root` は `records: files`・`body_file: path` を持つ'
       - name: README の本文
-        description: '`README.md` の本文に、配信している文書 2 を指す `[文書 2](docs/{文書 2 のファイル名})`、配信していないファイルを指す `[設定](project-index.yaml)`、フォルダを指す `[フォルダ](docs/)`、`#` で始まるアンカー `[見出し](#{README の見出し})`、画像 `![図](docs/assets/readme/fig.png)` を配置し、`docs/assets/readme/fig.png` を配置する'
-        notes: リンクと画像は、GitHub で開いて解決できるリポジトリ直下からの相対パスで記載する
+        description: '`README.md` の本文に、4 種類の相対リンクと画像を配置する'
+        notes: 配信中の文書 2・配信していないファイル・フォルダ・見出しを指す
+      - name: リンクの文字と先
+        description: '`文書 2` は配信中の文書、`設定` は `project-index.yaml`、`フォルダ` は `docs/` を指す'
+        notes: '`見出し` は README の見出し、画像は `docs/assets/readme/fig.png` を指す'
       - name: GitHub のリポジトリ
         description: sample の `project-index.yaml` の `github.repository` に `example/sample` を記載する
         notes: '-'
@@ -1260,7 +1319,9 @@ scenarios:
     expected:
       - README の本文の、画像を記載した位置に `fig.png` が画像として出る
       - リンク `文書 2` を押すと、画面を再読み込みせず、URL が文書 2 を指すものに変わり、文書 2 の本文が出る
-      - リンク `設定` の移る先が `https://github.com/example/sample/blob/{表示中のリビジョンの commit の SHA}/project-index.yaml` で、押すと別のタブで開き、文書の画面は README のまま「文書が見つかりません」にならない
+      - |-
+        リンク `設定` の移る先が `https://github.com/example/sample/blob/{表示中のリビジョンの commit の SHA}/project-index.yaml` で、押すと別のタブで開き、
+        文書の画面は README のまま「文書が見つかりません」にならない
       - リンク `フォルダ` の移る先が `https://github.com/example/sample/tree/{表示中のリビジョンの commit の SHA}/docs` で、押すと別のタブで開く
       - 旧 commit を選択した後は、リンク `設定` の移る先の SHA が旧 commit の SHA になる
       - アンカー `見出し` を押すと、README の見出しへ移り、別のタブを開かない
@@ -1272,7 +1333,7 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: 配信していない先を指す文書
-        description: plain の `docs/` 直下の文書の Markdown の文字列の値に、配信していないファイルを指す相対リンク `[設定](../project-index.yaml)` を配置する
+        description: plain の `docs/` 直下の文書の Markdown の値に、`[設定](../project-index.yaml)` を配置する
         notes: plain は正常シナリオ（nav が無い）の配信元で、`project-index.yaml` に `github` を持たない
       - name: dev-docs
         description: plain を配信している dev-docs
@@ -1301,13 +1362,13 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: 管理用の YAML
-        description: sample の `code/files.yaml`。`files[]` に `top.py`・`app/main.py`・`app/api/route.py`・`lib/util.py` の 4 行を記載し、`code/` の下に本文のファイルを配置する
-        notes: スキーマは `templates/files.schema.yaml`
+        description: sample の `code/files.yaml` に 4 行を記載し、`code/` の下に本文のファイルを配置する
+        notes: '`top.py`・`app/main.py`・`app/api/route.py`・`lib/util.py`'
       - name: 文書の行
-        description: 'sample の `project-index.yaml` の行 `code`（`paths: [code/files.yaml]`・`records: files`・`body_file: path`）'
-        notes: '-'
+        description: 'sample の `project-index.yaml` の行 `code`'
+        notes: '`paths: [code/files.yaml]`・`records: files`・`body_file: path`'
       - name: nav のフォルダのグループ化
-        description: 'sample の `project-index.yaml` の `nav` にタブ `コード` を追加し、`document: code` の `auto` の `group_by` にフォルダの指定を記載した項目を配置する'
+        description: 'sample の `nav` に、行 `code` をフォルダごとに分ける `auto` のタブ `コード` を追加する'
         notes: フォルダの指定の記載方法はインターフェース定義『文書の取得』が決める
       - name: dev-docs
         description: sample を配信している dev-docs
@@ -1342,17 +1403,27 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: 項目を見出しにする変換を持つ配信元
-        description: 正常シナリオ（配信元の変換を使う）の custom の `converters[]` に、文書の `items[]` の `group` と `name` を見出し、`body` を本文にし（続く項目の `group` が同じなら、`group` の見出しは最初の 1 回のみ）、`related[]` の文書の ID を `[{ID}](id:{ID})` のリンクの一覧にするスクリプトを追加し、文書の種類の 1 つがそれを指す。`project-index.yaml` の `github.repository` に `example/custom` を記載する
-        notes: '`items[]` の要素は `id`・`group`・`name`・`body` を持つ。種類のスキーマの `group` は `x-hidden: true`'
+        description: custom に、`items[]` を見出しと本文に、`related[]` を `id:` のリンクにするスクリプトを追加する
+        notes: '続く項目の `group` が同じなら見出しは 1 回。`github.repository` は `example/custom`'
+      - name: '`items[]` の項目'
+        description: '`id`・`group`・`name`・`body` を持ち、`group` は `x-hidden: true` にする'
       - name: 変換を使用する文書
-        description: 追加した種類の文書 10 と文書 11 を `docs/` 直下に配置する。文書 11 は、`group` が `詳細の手順`・`name` が `準備` で本文が画面の高さを超える長さの項目と、その後に、`id` が `detail-01`・`group` と `name` がどちらも `詳細の手順` の項目を持つ
-        notes: '見出し `詳細の手順` が、`group` と項目 `detail-01` の 2 か所に出る'
+        description: 追加した種類の文書 10 と文書 11 を、`docs/` 直下に配置する
+        notes: '文書 11 は、画面の高さを超える項目と、その後の `detail-01` を持つ。見出しの名前は重なる'
+      - name: 文書 11 の項目
+        description: 1 つ目は `group` が `詳細の手順`、`name` が `準備`
+        notes: 2 つ目の `detail-01` は、`group` と `name` がどちらも `詳細の手順`
+      - name: 重なる見出し
+        description: '`詳細の手順` が、`group` と項目 `detail-01` の 2 か所に出る'
       - name: 文書 10 の本文
-        description: '`items[]` の `body` に、`[文書 11](id:{文書 11 の ID})`・`[項目](id:{文書 11 の ID}#detail-01)`・`[無い文書](id:no-such-doc)`・`[設定](../project-index.yaml)` のリンクと、画像 `![図](./assets/fig.png)` を配置し、`docs/assets/fig.png` を配置する。`related[]` に `plain/{plain の文書の ID}` を記載する'
-        notes: plain は正常シナリオ（nav が無い）の配信元。`related[]` の値は `id:` を持たず、リンクはスクリプトが組み立てる
+        description: '文書 10 の `body` に、文書・項目・無い文書・ファイルを指すリンクと画像を配置する'
+        notes: '`related[]` には plain の文書の ID を記載する'
+      - name: リンクの文字と先
+        description: '`文書 11`・`項目`・`無い文書`・`設定` と、画像 `./assets/fig.png`'
+        notes: '`項目` は文書 11 の `detail-01`、`設定` は `../project-index.yaml` を指す'
       - name: 記述例のコード
-        description: 文書 10 の `body` に、行内のコード `` `[コード](id:{文書 11 の ID})` `` と、`[ブロック](id:{文書 11 の ID})` を記載した 3 つのバッククォートのコードブロックを中に持つ、4 つのバッククォートのコードブロックを配置する
-        notes: '-'
+        description: 文書 10 の `body` に、行内のコードと、入れ子のコードブロックの中のリンクも配置する
+        notes: 4 つのバッククォートのコードブロックの中に、3 つのバッククォートのコードブロックを持つ
       - name: dev-docs
         description: custom と plain を配信している dev-docs
         notes: '-'
@@ -1437,13 +1508,18 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: 山括弧を持つ文書
-        description: sample に、`converters[]` を持たない種類の文書を配置する。表のセル・「項目 / 値」の表・100 文字を超える値・Markdown の文字列の値・箇条書きの要素・要素の見出しになる値のそれぞれに、`<cmd>+<alt>+q` か `Promise<void>` を記載する
-        notes: HTML に実在するタグと同じ文字列 `<table>` を表のセルに、`<mdmark-table>` を要素の見出しになる値に記載する
+        description: 表のセル・属性の表・Markdown の値・箇条書き・見出しに、山括弧を持つ値を記載した文書を配置する
+        notes: '`<cmd>+<alt>+q` か `Promise<void>`。`converters[]` を持たない種類にする'
+      - name: タグと同じ文字列
+        description: 表のセルに `<table>`、見出しになる値に `<mdmark-table>` を記載する
+        notes: 100 文字を超える値にも、山括弧を持つ値を記載する
       - name: 表示を変えない記載
-        description: 同じ文書の Markdown の文字列の値に、`前<br>後`・`<https://example.com/>`・行内のコードの `<ctrl>`・コードブロックの中の `<shift>`・mdmark の表のマーカーで囲んだ表を記載する
-        notes: '-'
+        description: 同じ文書の Markdown の値に、`<br>`・自動リンク・コードの中の山括弧を記載する
+        notes: 'mdmark の表のマーカーで囲んだ表も記載する'
+      - name: 変えない値
+        description: '`前<br>後`・`<https://example.com/>`・コードの中の `<ctrl>` と `<shift>`'
       - name: 見出しを指すリンク
-        description: sample の別の文書の Markdown の文字列の値に、見出しが `<mdmark-table>` になる要素を指す `id:` のリンクを記載し、型 `ref` の項目に、同じ要素を指す `{文書の ID}#{項目のパス}` を記載する
+        description: 別の文書に、`<mdmark-table>` の要素を指す `id:` のリンクと、型 `ref` の値を記載する
         notes: '-'
       - name: dev-docs
         description: sample を配信している dev-docs
@@ -1484,13 +1560,21 @@ scenarios:
         description: なし（実環境で実行。ブラウザは Playwright で操作する）
         notes: '-'
       - name: 記号を持つ文書
-        description: sample に、`converters[]` を持たない種類の文書を配置する。スキーマが Markdown と定めていない値に、glob `**/frontend/src/**/*.test.{ts,tsx}`・識別子 `__main__.py`・正規表現 `re:^[^/]+/(app\|lib)/page\.tsx$`・打ち消し線の記号を持つ `~~old~~.log`・強調表示の記号を持つ `a==b and c==d` を、場所ごとに決めて記載する
-        notes: 表のセルと箇条書きの要素には、5 つを 1 行・1 要素に 1 つずつ記載する。箇条書きの要素には、`*` のみの値も 1 つ記載する。「項目 / 値」の表には正規表現、本文の段落には glob、要素の見出しになる値には識別子を記載する。100 文字を超える値には 5 つを空白で区切って並べ、後ろに文を続ける
+        description: Markdown と定めていない値に、glob・識別子・正規表現・`~~`・`==` を記載した文書を配置する
+        notes: 場所ごとに決めた値を記載する。箇条書きには `*` のみの値も記載する
+      - name: 表と箇条書きの値
+        description: '`**/frontend/src/**/*.test.{ts,tsx}`・`__main__.py`・`~~old~~.log`'
+        notes: '`a==b and c==d` と `re:^[^/]+/(app\|lib)/page\.tsx$` も記載する'
+      - name: ほかの場所の値
+        description: 属性の表は正規表現、段落は glob、見出しは `__main__.py`
+        notes: 100 文字を超える値は、5 つの値を並べた後ろに文を続ける
       - name: 書式を使用する記載
-        description: 同じ文書の、スキーマが Markdown と定めた文字列の値に、`**重要**`・行内のコードの `**/*.md`・コードブロックの中の `__init__`・`https://example.com/` を開くリンクを記載する
-        notes: リンクは、スキーマが Markdown と定めていない値にも 1 つ記載する。同じくスキーマが Markdown と定めていない別の値に、`https://example.com/a_b_c` をそのまま記載する
+        description: 同じ文書の Markdown の値に、太字・コードの中の記号・リンクを記載する
+        notes: Markdown と定めていない値にも、リンクと `https://example.com/a_b_c` を記載する
+      - name: Markdown の値
+        description: '`**重要**`・行内のコードの `**/*.md`・コードブロックの `__init__`・リンク'
       - name: 見出しを指すリンク
-        description: sample の別の文書の Markdown の文字列の値に、見出しが `__main__.py` になる要素を指す `id:` のリンクを記載し、型 `ref` の項目に、同じ要素を指す `{文書の ID}#{項目のパス}` を記載する
+        description: 別の文書に、`__main__.py` の要素を指す `id:` のリンクと、型 `ref` の値を記載する
         notes: '-'
       - name: dev-docs
         description: sample を配信している dev-docs
@@ -1535,11 +1619,13 @@ scenarios:
         description: 'sample に、`x-kind: config` のスキーマを使用する種類と、その文書 1 件を配置する'
         notes: キー一覧の `file` は全て `config/defaults.yaml`。文書は `default` を持たない
       - name: 設定ファイル
-        description: sample の `config/defaults.yaml` に、`server` の下の `port`（`8000`）と `debug`（`false`）を記載する
-        notes: '`project-index.yaml` の `documents[].paths` に該当しない場所に配置する'
+        description: sample の `config/defaults.yaml` に、`server` の `port` と `debug` を記載する
+        notes: '`port` は `8000`、`debug` は `false`'
+      - name: 設定ファイルの場所
+        description: '`documents[].paths` に該当しない場所に配置する'
       - name: 秘密の値
-        description: 同じファイルに、`auth` の下の `token`（`dummy-secret`）と、`notifies` の要素の `webhook_url`（`dummy-webhook`）を記載する
-        notes: '`notifies` は、オブジェクトを要素に持つ配列'
+        description: 同じファイルに、秘密の値の `auth.token` と `notifies` の `webhook_url` を記載する
+        notes: '`dummy-secret` と `dummy-webhook`'
       - name: 秘密のキー
         description: 'キー一覧に、`secret: true` を持つ `auth.token` と `notifies[].webhook_url` を記載する'
       - name: 秘密のキーの親
@@ -1628,8 +1714,10 @@ scenarios:
   - name: 異常シナリオ（配信元の読み込みが上限までに終わらない）
     setup:
       - name: Mock
-        description: dev-docs と project-index の間に配置し、テストが合図を出すまでは、配信元の一覧以外の読み取りに 503 の `SourceLoadingError`（`application/problem+json`）を返却し、合図の後は本物の project-index へ中継する HTTP サーバー
-        notes: dev-docs の端末の設定の `project_index` がこのサーバーを指す。`SourceLoadingError` の `detail` は、読み込み中の配信元の ID `sample`・上限の秒数・設定のキー `timeouts.source_load_sec` を含む
+        description: テストが合図を出すまでは 503 を返却し、合図の後は project-index へ中継する HTTP サーバー
+        notes: 503 は `SourceLoadingError`。配信元の一覧は中継する。`project_index` がこのサーバーを指す
+      - name: 503 の `detail`
+        description: 配信元の ID `sample`・上限の秒数・設定のキー `timeouts.source_load_sec` を含む
       - name: サンプルの配信元
         description: 正常シナリオと同じ sample
       - name: dev-docs
@@ -1678,7 +1766,10 @@ preconditions:
   - dev-docs が起動し、画面のビルドを配信している
   - dev-docs がつながる project-index が、配信元を配信している
 success_guarantee: 開いた配信元・リビジョンの文書が、変換した Markdown を mdmark で描いた本文で出る。
-minimal_guarantee: 無い配信元・文書・リビジョンは見つからない画面で、何が無いかを出す。変換に失敗した文書は、失敗したことと原因を出し、他の文書は参照できる。project-index から応答が無いときは、文書の取得の制限時間の中で読み込み中の表示をやめ、制限時間の値と、それを変更する設定のキーを含む理由を出す。project-index が配信元を読み込み中の場合は、接続できない場合と区別して、読み込み中であることと、時間を空けて再実行することを出す。
+minimal_guarantee: |-
+  無い配信元・文書・リビジョンは見つからない画面で、何が無いかを出す。変換に失敗した文書は、失敗したことと原因を出し、他の文書は参照できる。
+  project-index から応答が無いときは、文書の取得の制限時間の中で読み込み中の表示をやめ、制限時間の値と、それを変更する設定のキーを含む理由を出す。
+  project-index が配信元を読み込み中の場合は、接続できない場合と区別して、読み込み中であることと、時間を空けて再実行することを出す。
 frequency: 作業のたび
 priority: 高
 refs:
@@ -1714,3 +1805,5 @@ tags:
   - name: topic:既定値
   - name: topic:エラー
   - name: tool:project-index
+notes:
+  mdmark のバージョン: ER 図と状態遷移図の map は、mdmark の v0.13.0 以降で描く

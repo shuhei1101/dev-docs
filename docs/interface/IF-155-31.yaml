@@ -36,15 +36,15 @@ response:
   - name: markdown
     type: str | None
     description: 書き換えた YAML を変換した Markdown
-    notes: 読み込めないときは `null`
+    constraints: 読み込めないときは `null`
   - name: conversionError
     type: ConversionError | None
     description: YAML として読み込めないときの行と列と理由（文書の取得の `conversionError` と同じ構造）
-    notes: 変換できたときは `null`。使用できない制御文字や無い日付など、位置が分からない失敗は、行と列が `null`
+    constraints: 変換できたときは `null`。使用できない制御文字や無い日付など、位置が分からない失敗は、行と列が `null`
   - name: fallback
     type: bool
     description: '`converters[]` を指す種類を、スキーマ駆動の変換で描いたか'
-    notes: 画面は `true` のとき、配信の表示と異なることを出す
+    constraints: 画面は `true` のとき、配信の表示と異なることを出す
 response_example: |-
   ```json
   {"markdown": "# n1\n\n修正後の概要\n", "conversionError": null, "fallback": false}
@@ -55,21 +55,32 @@ status_codes:
   - code: '400'
     condition: 本文の型の検証に通らない、`path` の文書が YAML の文書でない
   - code: '404'
-    condition: 配信元が無い・配信していない、文書が無い
-    notes: 文書の取得と同じ `missing` と値
+    condition: |-
+      配信元が無い・配信していない、文書が無い。
+      返却する内容: 文書の取得と同じ `missing` と値
   - code: '502'
-    condition: project-index が 5xx（配信元を読み込み中の 503 を除く）を返却した
-    notes: 文書の取得と同じ `projectIndex`
+    condition: |-
+      project-index が 5xx（配信元を読み込み中の 503 を除く）を返却した。
+      返却する内容: 文書の取得と同じ `projectIndex`
   - code: '503'
-    condition: project-index につながらない、制限時間の中で応答が無い、または project-index が配信元を読み込み中
-    notes: 文書の取得と同じ `projectIndex`
-error_format: RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）。拡張メンバーは camelCase（`nextSteps`・`missing`・`errors[]` の `{path, reason}`）
+    condition: |-
+      project-index につながらない、制限時間の中で応答が無い、または project-index が配信元を読み込み中。
+      返却する内容: 文書の取得と同じ `projectIndex`
+error_format: |-
+  RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）。
+  拡張メンバーは camelCase（`nextSteps`・`missing`・`errors[]` の `{path, reason}`）
 constraints:
   - item: 変換
-    constraint: '`path` の文書の種類のスキーマで、`content` を読み込んだ値を、文書の取得のスキーマ駆動の変換（図・表・本文の id のリンク・配信元をまたぐ id のリンク・本文の画像）と同じ規則で Markdown にする。`converters[]` を指す種類も、スキーマ駆動の変換で描いて `fallback: true` を返却する。本文の画像の URL には `?ref=` を付けない'
-    notes: '`converters[]` のスクリプトは project-index が配信元のファイルに対して実行し、書き換えた内容を指定できないため。プレビューは既定のブランチの文書を書き換えた内容で、本文の画像の取得は `ref` を省くと既定のブランチのファイルを `no-cache` で返却するため、プレビューの間に画像を差し替えても取り直す。配信元をまたぐ id のリンクのリンク先の文書の一覧は、文書の取得と同じくリンク先の配信元の `default_ref` のものを使用する'
+    constraint: |-
+      `path` の文書の種類のスキーマで、`content` を読み込んだ値を、文書の取得のスキーマ駆動の変換（図・表・本文の id のリンク・配信元をまたぐ id のリンク・本文の画像）と同じ規則で Markdown にする。
+      `converters[]` を指す種類も、スキーマ駆動の変換で描いて `fallback: true` を返却する。本文の画像の URL には `?ref=` を付けない。
+      `converters[]` のスクリプトは project-index が配信元のファイルに対して実行し、書き換えた内容を指定できないため。
+      プレビューは既定のブランチの文書を書き換えた内容で、本文の画像の取得は `ref` を省くと既定のブランチのファイルを `no-cache` で返却するため、プレビューの間に画像を差し替えても取り直す。
+      配信元をまたぐ id のリンクのリンク先の文書の一覧は、文書の取得と同じくリンク先の配信元の `default_ref` のものを使用する
   - item: project-index への問い合わせ
-    constraint: 配信元の設定（`schemas=true`）と、既定のブランチの `path` の文書（種類と文書の ID）を同時に問い合わせる。設定の設計書では、`content` を読み込んだ後に、既定のブランチの設定ファイルを取得する。それ以外では、配信元のファイルを参照しない
+    constraint: |-
+      配信元の設定（`schemas=true`）と、既定のブランチの `path` の文書（種類と文書の ID）を同時に問い合わせる。設定の設計書では、`content` を読み込んだ後に、既定のブランチの設定ファイルを取得する。
+      それ以外では、配信元のファイルを参照しない
   - item: タイムアウト
     constraint: 文書の取得と同じ制限時間で打ち切り、503 を返却する。打ち切った場合の理由に含める値と設定のキーも、文書の取得と同じにする
     decided_by: NFR-155-1#requirements[文書の取得の制限時間]
@@ -83,18 +94,22 @@ constraints:
   - item: operationId
     constraint: '`{tag}-{関数名}` の `view-post_preview`'
   - item: 設定の設計書の既定値
-    constraint: 書き換えた `content` の `file` と `key` から、文書の取得の制約「設定の設計書の既定値」「設定ファイルの取得」「既定値の特定」「既定値の文字列」「設定ファイルを使用できない場合のログ」と同じ規則で、既定値を加える
-    notes: 設定ファイルの編集中の内容は対象に含めない
+    constraint: |-
+      書き換えた `content` の `file` と `key` から、文書の取得の制約「設定の設計書の既定値」「設定ファイルの取得」「既定値の特定」「既定値の文字列」「設定ファイルを使用できない場合のログ」と同じ規則で、既定値を加える。
+      設定ファイルの編集中の内容は対象に含めない
 flows:
   - name: 正常系
     summary: 書き換えた YAML を、文書の取得と同じ変換で Markdown にして返却する
     setup:
       - name: Mock
-        description: テストの中で起動した project-index（一時フォルダの端末の設定を `PROJECT_INDEX_CONFIG` で指し、空きポートで子プロセスとして起動する）。dev-docs のアプリを HTTP のテストのクライアントで呼ぶ
+        description: テストの中で起動した project-index が、setup の配信元を配信する。アプリを HTTP のテストのクライアントで呼ぶ
+        notes: 一時フォルダの端末の設定と空きポートで、子プロセスとして起動する
       - name: 配信元
-        description: 文書の取得の正常系（本文の編集の情報を返す）と同じ sample の n1。配信元をまたぐリンクのリンク先に、文書の取得の正常系（nav が無い）の plain も配信する
+        description: 文書の取得の正常系（本文の編集の情報を返す）と同じ sample の n1
+        notes: リンク先に、文書の取得の正常系（nav が無い）の plain も配信する
       - name: 入力
-        description: n1 の `edit.source` の `summary` を `修正後の概要` に書き換え、Markdown の文字列の値に `![図](./assets/n1/fig.png)` と `[plain の文書](id:plain/{plain の文書の ID})` を加えた `content`
+        description: n1 の `edit.source` の `summary` を書き換え、画像と plain へのリンクを加えた `content`
+        notes: '`summary` は `修正後の概要`。画像は `![図](./assets/n1/fig.png)`、リンクは `[plain の文書]`'
     flow: |-
       <!-- map -->
 

@@ -1,4 +1,8 @@
-"""図のノードと線の種類の定義（`diagram_kinds.json`）の読み込みと整合の検査。"""
+"""図のノードと線の種類の定義（`diagram_kinds.json`）の読み込みと整合の検査。
+
+種類は、`diagram_kinds.json` に追加してから、knowledge の設計書のスキーマの `enum` に追加する。
+knowledge のテストが、commit で固定したこの JSON と `enum` を照合するため（shuhei1101/knowledge#645）。
+"""
 
 from __future__ import annotations
 

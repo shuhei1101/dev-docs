@@ -1,0 +1,16 @@
+ルール索引の切り替え:
+  説明: "knowledge の `rules.yaml` で、`design-schemas/v16.0.2` を指定するエントリから dev-docs を除外し、変更後の設計書のスキーマと規約『V字モデル』を dev-docs にも案内する状態にして（廃止するモジュール構成のスキーマ `module.schema.yaml` は追加せず、`dev-v-model` に追加する dev-docs のパスにも `module` を含めない。`dev-v-model` の種類と文書 ID の条件は、ほかのリポジトリと共通のため変更しない）、knowledge の develop へ直コミットする。設計書のスキーマと案内される規約の食い違いを最小にするため、作業 PR のマージの直前に実施する。変更する本物の対象は、origin の knowledge の develop の `rules.yaml` と、端末の rule-inject が参照する `/home/shuhei2441/repo/knowledge/.claude/worktrees/develop`。索引はほかのリポジトリの移行などの反映作業の外でも更新されるため、dev-docs の操作に案内される文書のみを必ず満たす値とし、ほかの追加・変更は許容する。knowledge#815 が先に完了している場合は、`projects.exclude` にも dev-docs を追加する。Git の履歴から戻せるため、バックアップは取得しない。切り戻しは、dev-docs の分の条件のみを取り除く"
+  タグ: [ルール索引, スキーマ]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: ルール索引の切り替え/疎通確認.py
+  実行: ルール索引の切り替え/実行.py
+  確認: ルール索引の切り替え/確認.py
+  切り戻し: ルール索引の切り替え/切り戻し.py
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: "端末が参照する `rules.yaml` を、設計書の種類ごとの編集・`write_docs` と、Python・TypeScript・CSS の実装ファイルの編集の操作と照合する。dev-docs の操作には `ref` の指定が無い変更後の文書のみ、ほかのリポジトリの操作に案内される文書は、dev-docs の条件の有無で変わらない。dev-docs の操作には、knowledge#819 の完了の前後によらず、モジュール構成のスキーマが案内されない。エントリの件数は合格の条件にしない。origin の develop の `rules.yaml` も、同じ照合に合格する"
+  事前の実行: 対象外
+  確認の範囲: 目的の全て
+  状態: done
