@@ -1419,7 +1419,9 @@ class _SlowIndex:
         self.finished += 1
         if self.error is not None:
             raise self.error
-        return httpx.Response(200, json={"applied": True, "results": [], "unlinked": []})
+        return httpx.Response(
+            200, json={"applied": True, "results": [], "unlinked": [], "commit": None}
+        )
 
 
 @pytest.mark.parametrize("send", SEND)
@@ -1498,7 +1500,9 @@ def test_exchange_when_httpx_timeout(send: Send, limit: float) -> None:
 
     def record(request: httpx.Request) -> httpx.Response:
         timeouts.append(request.extensions["timeout"])
-        return httpx.Response(200, json={"applied": True, "results": [], "unlinked": []})
+        return httpx.Response(
+            200, json={"applied": True, "results": [], "unlinked": [], "commit": None}
+        )
 
     client = _client(record, timeout=5, write_timeout=7)
 
