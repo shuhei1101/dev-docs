@@ -135,5 +135,8 @@ export const useConfirmDialog = (): Confirm => {
   return (request) => open({ owner, request });
 };
 
-/** `useConfirmDialog` の確認のダイアログを開いているか */
+/**
+ * `useConfirmDialog` の確認のダイアログを開いているか。
+ * Mantine の `Modal.Stack` は、重ねた下のダイアログを隠すため使用しない
+ */
 export const useIsConfirmDialogOpen = (): boolean => useConfirmContext().isOpen;

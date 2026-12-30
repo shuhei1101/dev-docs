@@ -104,7 +104,10 @@ def _section_items(value: PlainValue, x_key: str) -> list[tuple[str, str]]:
 
 
 def _common_lengths(values: Sequence[str], headings: Sequence[Heading]) -> list[list[int]]:
-    """要素の `i` 番目以降と見出しの `j` 番目以降で、順番を保って一致する組の最大の数の表を作る。"""
+    """要素の `i` 番目以降と見出しの `j` 番目以降で、順番を保って一致する組の最大の数の表を作る。
+
+    `difflib.SequenceMatcher` は、一致する数が最大の組み合わせを保証しないため使用しない。
+    """
     lengths = [[0] * (len(headings) + 1) for _ in range(len(values) + 1)]
     for i in range(len(values) - 1, -1, -1):
         for j in range(len(headings) - 1, -1, -1):

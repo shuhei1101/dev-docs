@@ -175,6 +175,9 @@ scenarios:
       - name: dev-docs
         description: 正常シナリオと同じ sample を配信している dev-docs
         notes: '文書 5 は、列の切り替えを持たない表・持つ 3 列の表・3 列目を最初から隠す 3 列の表の順に並べる'
+      - name: 文書 5 の表のマーカー
+        description: '切り替えを持つ表は `features.columns`、隠す表は `columns.{列名}.hidden: true` を指定する'
+        notes: どちらも `kind` は `data`
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -557,6 +560,9 @@ scenarios:
       - name: 図と属性を持つ文書
         description: 'スキーマの表示のキーワードを使用するスキーマと、その文書 6 を sample に配置する'
         notes: フロー図・状態遷移図・シーケンス図・属性の表・改行を含む値・`x-hidden` の項目を持つ
+      - name: 図と属性の項目
+        description: シーケンス図は、`sequenceDiagram` の Mermaid を文字列の項目に記載する
+        notes: 属性の表は、3 つ以上のスカラーが並ぶオブジェクトにする
       - name: フローチャートと状態遷移
         description: 'フロー図は 2 つのノードと辺と `frame`、状態遷移図は `initial` と `final` を持つ'
         notes: ノードに `kind`・`hint`、辺に `label`・`line`・`tip` を指定する
@@ -726,6 +732,11 @@ scenarios:
       - name: Mock
         description: project-index の代わりに、一定の時間だけ待ってから応答し、種類ごとの回数を数える HTTP サーバー
         notes: 待つ時間は計測した 2 回目の応答の時間。順に待つと、非機能要件の表示の時間を超える値にする
+      - name: 配信する配信元
+        description: sample と plain
+      - name: 問い合わせの種類
+        description: リビジョンの解決・配信元の設定・文書の一覧・文書ごとに、届いた回数を数える
+        notes: dev-docs の端末の設定の `project_index` が、このサーバーを指す
       - name: dev-docs
         description: 偽の project-index につないで起動した dev-docs
     flow: |-
@@ -871,6 +882,9 @@ scenarios:
       - name: Mock
         description: project-index の代わりに、sample の 3 つの commit を配信する HTTP サーバー
         notes: 比較先のブランチの commit を途中で切り替え、問い合わせの種類ごとの回数を数える
+      - name: 問い合わせの種類
+        description: リビジョンの解決・文書の一覧・文書ごとに、届いた回数を数える
+        notes: dev-docs の端末の設定の `project_index` が、このサーバーを指す
       - name: 3 つの commit
         description: 比較元・比較先のブランチが指す commit・ブランチを進めた後の commit
       - name: 比較元の commit
@@ -1261,6 +1275,9 @@ scenarios:
       - name: リポジトリ直下の README
         description: 'sample の直下の `README.md` を管理用の YAML で配信し、`nav` の最初のタブの先頭に配置する'
         notes: 行 `root` の `paths` は `[files.yaml]`。`page` の題名は `概要`
+      - name: 管理用の YAML の行
+        description: '`files.yaml` に `README.md` の 1 行を記載する'
+        notes: '行 `root` は `records: files`・`body_file: path` を持つ'
       - name: README の本文
         description: '`README.md` の本文に、4 種類の相対リンクと画像を配置する'
         notes: 配信中の文書 2・配信していないファイル・フォルダ・見出しを指す
@@ -1388,9 +1405,14 @@ scenarios:
       - name: 項目を見出しにする変換を持つ配信元
         description: custom に、`items[]` を見出しと本文に、`related[]` を `id:` のリンクにするスクリプトを追加する
         notes: '続く項目の `group` が同じなら見出しは 1 回。`github.repository` は `example/custom`'
+      - name: '`items[]` の項目'
+        description: '`id`・`group`・`name`・`body` を持ち、`group` は `x-hidden: true` にする'
       - name: 変換を使用する文書
         description: 追加した種類の文書 10 と文書 11 を、`docs/` 直下に配置する
         notes: '文書 11 は、画面の高さを超える項目と、その後の `detail-01` を持つ。見出しの名前は重なる'
+      - name: 文書 11 の項目
+        description: 1 つ目は `group` が `詳細の手順`、`name` が `準備`
+        notes: 2 つ目の `detail-01` は、`group` と `name` がどちらも `詳細の手順`
       - name: 重なる見出し
         description: '`詳細の手順` が、`group` と項目 `detail-01` の 2 か所に出る'
       - name: 文書 10 の本文
@@ -1401,7 +1423,7 @@ scenarios:
         notes: '`項目` は文書 11 の `detail-01`、`設定` は `../project-index.yaml` を指す'
       - name: 記述例のコード
         description: 文書 10 の `body` に、行内のコードと、入れ子のコードブロックの中のリンクも配置する
-        notes: '-'
+        notes: 4 つのバッククォートのコードブロックの中に、3 つのバッククォートのコードブロックを持つ
       - name: dev-docs
         description: custom と plain を配信している dev-docs
         notes: '-'
@@ -1599,6 +1621,8 @@ scenarios:
       - name: 設定ファイル
         description: sample の `config/defaults.yaml` に、`server` の `port` と `debug` を記載する
         notes: '`port` は `8000`、`debug` は `false`'
+      - name: 設定ファイルの場所
+        description: '`documents[].paths` に該当しない場所に配置する'
       - name: 秘密の値
         description: 同じファイルに、秘密の値の `auth.token` と `notifies` の `webhook_url` を記載する
         notes: '`dummy-secret` と `dummy-webhook`'
