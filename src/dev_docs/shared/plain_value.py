@@ -6,7 +6,7 @@ YAML・JSON の値を受け渡す引数・戻り値・フィールドは、`Any`
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from datetime import date, datetime
 from typing import cast
 
@@ -64,6 +64,11 @@ def mapping_of(value: PlainValue) -> PlainMapping:
     if isinstance(value, Mapping):
         return value
     return {}
+
+
+def strings_of(value: PlainValue) -> Iterator[str]:
+    """素の値と、辞書の値・配列の要素を再帰でたどり、含まれる文字列を出る順に返却する。"""
+    raise NotImplementedError
 
 
 def object_items(value: object) -> list[object]:
