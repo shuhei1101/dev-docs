@@ -286,6 +286,37 @@ flows:
       - '範囲の外の設定では、標準エラーに `{ファイル}: timeouts.project_index.read_sec` の違反がある'
       - '入れ子の関係を満たさない設定では、標準エラーに `{ファイル}: timeouts.shutdown.wait_sec` の違反と、内側の値の 90 秒がある'
     test: test_error_when_timeouts_invalid
+  - name: 正常系（通信が残ったまま停止する）
+    summary: project-index への通信が残ったまま停止の合図を受けても、上限まで待って接続を閉じ、終了する
+    setup:
+      - name: Mock
+        description: 配信元の設定に 500 を返却し、リビジョンの一覧に応答しない、project-index の読み取り API のモック
+        notes: '`serve` は子プロセスで起動し、`PYTHONWARNINGS` で `ResourceWarning` を表示させる'
+      - name: 端末の設定
+        description: '`project_index` にモックのアドレス、`timeouts.project_index.close_sec` に 10'
+      - name: 残る通信
+        description: 文書の取得が 502 を返却した後も、リビジョンの一覧の通信が続いている状態
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant U as クライアント
+        participant T as dev-docs serve
+        participant PI as project-index（モック）
+
+        U->>T: GET /_api/sources/sample/docs
+        T->>PI: 配信元の設定・リビジョンの一覧
+        PI-->>T: 配信元の設定に 500
+        T-->>U: 502
+        U->>T: 停止の合図（SIGTERM）
+        T->>T: リビジョンの一覧の通信を、上限まで待つ
+        T->>PI: 通信を取り消し、接続を閉じる
+        T-->>U: 終了する
+      ```
+    expected:
+      - 停止の合図から 10 秒以上、20 秒以内にプロセスが終了する
+      - モックで開いたままの接続が 0 件
+      - 標準エラーに `unclosed transport` の `ResourceWarning` が無い
+    test: test_normal_when_stopped_with_pending_request
 lead: 端末の設定を読み込み、配信元を 1 プロセス・1 ポートで画面の API と管理の MCP に配信する `dev-docs serve` の入出力を定め、起動を修正するときに参照する。
 identifier: serve
 permissions: なし
@@ -423,11 +454,23 @@ constraints:
     constraint: |-
       `dev-docs` のサブコマンドは `serve` と `migrate`。`dev-docs --version` は dev-docs のバージョンを表示する。
       `files`・`prompt-doc` と、配信元の設定の移し替えは project-index のコマンドが持つ
+  - item: 終了時に残る通信
+    constraint: |-
+      処理中の要求が終わった後も、応答が不要になった project-index への通信が残っている場合は、終了を待ってから接続を閉じる。
+      残っていなければ、待たずに閉じる。
+
+      待つ上限は、端末の設定の `timeouts.project_index.close_sec` にする。上限を超えた通信は、取り消してから接続を閉じる。
+      確立した後の通信は取り消しても接続が残らないため、上限は、応答までの時間ではなく、接続の確立に要する時間を基準に決める
+    decided_by: CFG-155-2#settings[timeouts.project_index.close_sec]
 refs:
   - to: SC-155-10
     item: scenarios[正常シナリオ]
     type: references
     when: 起動の入出力やフローを変えるときに、起動のシナリオの正常系と突き合わせる。
+  - to: IF-155-10
+    item: constraints[打ち切った問い合わせの通信]
+    type: references
+    when: 終了時に残る通信が発生する条件を確認する場合。
 test_file: tests/integration/server/test_serve.py
 tags:
   - name: topic:起動
@@ -436,3 +479,5 @@ tags:
   - name: topic:cli
   - name: tool:mcp
   - name: topic:配信元
+  - name: topic:通信
+  - name: action:終了

@@ -159,6 +159,18 @@ settings:
     description: 画面が jsDelivr から mdmark の CSS と JS を読み込み終えるまで、合わせて待つ上限の秒数
     reload: restart
     allowed: 補足「制限時間の範囲」
+  - key: timeouts.project_index.close_sec
+    title: 終了時に残る通信の待ち
+    file: config/defaults.yaml
+    type: float
+    description: 終了時に、project-index への残る通信が終わるまで待つ上限の秒数。過ぎたら取り消す
+    reload: restart
+    allowed: 補足「制限時間の範囲」
+    refs:
+      - to: IF-155-25
+        item: constraints[終了時に残る通信]
+        type: references
+        when: 上限を超えた通信の扱いを確認する場合。
 notes:
   環境変数: |-
     次の値は、環境変数のみで指定する。空の文字列は、`DEV_DOCS_UNIT` を除いて未設定として扱い、相対パスの `XDG_*` も未設定として扱う。
@@ -184,7 +196,8 @@ notes:
 
     | 使用する側 | 範囲 | 範囲の外か数値でない場合 |
     | --- | --- | --- |
-    | `timeouts.project_index`・`timeouts.document`・`timeouts.screen.mdmark_sec` | 10〜600 | スキーマの違反として、起動が終了コード 2 で終わる |
+    | `timeouts.project_index`（`close_sec` を除く）・`timeouts.document`・`timeouts.screen.mdmark_sec` | 10〜600 | スキーマの違反として、起動が終了コード 2 で終わる |
+    | `timeouts.project_index.close_sec` | 10〜30 | 同上 |
     | `timeouts.shutdown.wait_sec`・`timeouts.screen.api_sec` | 10〜1,800 | 同上 |
     | `timeouts.update.command_sec` | 10〜780。3 回分がプラグインの `.mcp.json` の `timeout` に収まる値 | 同上 |
     | フック（`DEV_DOCS_HOOK_` で始まる環境変数） | 変数ごとに 10〜30 | その変数のみ既定値で動作し、名前と範囲を文脈に入れる。フックは終了コード 0 で戻る決まりのため、起動を止めない |
@@ -192,7 +205,7 @@ notes:
     | 常駐サーバーを起動し直すスクリプト（`DEV_DOCS_RESIDENT_SYNC_TIMEOUT_SEC`） | 10〜3,600 | 同上。サーバーは起動し直さない |
   入れ子の待ち: |-
     `timeouts.shutdown.wait_sec` と `timeouts.screen.api_sec` の指定が無い場合は、画面の API の処理の最も長い上限に 60 秒を加える。
-    対象は、`timeouts.document.fetch_sec` と `timeouts.project_index` の 2 つのキー。
+    対象は、`timeouts.document.fetch_sec` と `timeouts.project_index` の `read_sec`・`write_sec`。
     指定した値が内側の値を下回る場合は、起動が終了コード 2 で終わる。
 
     - 続けて実行する問い合わせの上限は合計しない。文書の取得では、問い合わせごとの上限を、全体の残り時間以下にする
@@ -204,7 +217,7 @@ notes:
     | --- | --- |
     | `hooks.json` の `timeout` | フックの環境変数が全て範囲の上限の場合の合計 + 余裕 |
     | プラグインの `.mcp.json` の `timeout` | `timeouts.update.command_sec` の上限の 3 回分 + 余裕 |
-    | unit の `TimeoutStopSec` | `status` が返却する停止の待ち + 60 秒。停止の待ちを延ばしたら `/dev-docs:global-setup` を再実行する |
+    | unit の `TimeoutStopSec` | `status` が返却する停止の待ち + 60 秒。`timeouts.project_index.close_sec` の上限は、この 60 秒に収める。停止の待ちを延ばしたら `/dev-docs:global-setup` を再実行する |
     | 再起動の後のサーバーの待ち | 停止の待ち + 起動の 30 秒 + 余裕の 60 秒 |
     | AI Monitor の `restart_timeout_sec` | `uv sync` の待ち + 強制終了の 30 秒 + `TimeoutStopSec` + 起動の 30 秒。既定の 1,000 秒を超える場合のみ指定する |
 
@@ -218,3 +231,4 @@ tags:
   - name: topic:バージョン
   - name: topic:移行
   - name: topic:タイムアウト
+  - name: topic:通信
