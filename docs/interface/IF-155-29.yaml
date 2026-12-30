@@ -64,12 +64,9 @@ request:
     default: なし（`update`・`delete` は使用しない）
     description: '対象の文書の種類（`documents[].id`）'
     constraints: |-
-      | 変更 | 値 |
-      | --- | --- |
-      | `update`・`delete` | メタデータの取得の `rows[].docKind` |
-      | `add` | メタデータの取得の `kinds[].createKind` |
-      | `body` | 文書の取得の `edit.kind` |
-
+      - `update`・`delete`: メタデータの取得の `rows[].docKind`
+      - `add`: メタデータの取得の `kinds[].createKind`
+      - `body`: 文書の取得の `edit.kind`
       列と文書のキーの対応を引く種類と、403 の `kinds` を変更の `key` へ戻すのに使用する。取り違えた種類は project-index の検査と `expected_version` の照合で断られる
   - name: edits[].expectedVersion
     type: str | None
@@ -241,17 +238,13 @@ constraints:
   - item: 書き込みと削除への変換
     constraint: |-
       変更は、`edits` の並び順で次の操作に変換し、`writes`・`deletes` に入れる。
-
-      | 変更 | 操作 |
-      | --- | --- |
-      | `update` | `update`（`id`・`expected_version`・`set`） |
-      | `add` | `create`（`id`・`kind`・`data`）。`rules` は `id` を入れず、project-index が配列の末尾へ追加して `{パス}#{要素の番号}` の ID を付ける |
-      | `delete` | `deletes[]`（`id`・`expectedVersion`） |
-      | `body`（項目） | `update` の `set`。キーは項目のパスのままにし、`table` は行の配列にする |
-      | `body`（1 ファイル 1 文書の YAML の `@file`） | `replace`（`content`）。書き換えた文字列のまま送信する |
-      | `body`（`records` の行の文書の `@file`） | `replace`（`data`）。YAML を読み込んだ値を送信する |
-      | `body`（Markdown の `@file`） | `update` の `set` の `@body` |
-
+      - `update`: `update`（`id`・`expected_version`・`set`）
+      - `add`: `create`（`id`・`kind`・`data`）。`rules` は `id` を入れず、project-index が配列の末尾へ追加して `{パス}#{要素の番号}` の ID を付ける
+      - `delete`: `deletes[]`（`id`・`expectedVersion`）
+      - `body`（項目）: `update` の `set`。キーは項目のパスのままにし、`table` は行の配列にする
+      - `body`（1 ファイル 1 文書の YAML の `@file`）: `replace`（`content`）。書き換えた文字列のまま送信する
+      - `body`（`records` の行の文書の `@file`）: `replace`（`data`）。YAML を読み込んだ値を送信する
+      - `body`（Markdown の `@file`）: `update` の `set` の `@body`
       - 列のキーは共通のキー（IF-155-28 の制約「列と文書のキーの対応」）のまま送信し、project-index が文書の実際のキーへ戻す
       - 元のキーへ戻せない列（入れ子のパス・絞り込み）は、送信せずに 400 にする
       - YAML の `@file` の 2 つの操作は、編集を始めたときの文書の取得の `content` が文字列か `null` かで選ぶ
@@ -278,14 +271,10 @@ constraints:
   - item: 項目ごとのバージョン
     constraint: |-
       編集を始めたときの文書の取得（`baseCommit`）の `itemVersions` から、変更ごとに照合するバージョンを決める。
-
-      | 変更 | 送信するバージョン |
-      | --- | --- |
-      | `update` | `set` の列が戻る最上位のキーのみのバージョンの辞書 |
-      | `body` の項目 | 項目のパスの最上位のキー（`#items[i1].body` は `items`）のバージョンの辞書 |
-      | `@file`・`delete` | 要求の `expectedVersion`（文書の全体のバージョン） |
-      | `add` | 使用しない |
-
+      - `update`: `set` の列が戻る最上位のキーのみのバージョンの辞書
+      - `body` の項目: 項目のパスの最上位のキー（`#items[i1].body` は `items`）のバージョンの辞書
+      - `@file`・`delete`: 要求の `expectedVersion`（文書の全体のバージョン）
+      - `add`: 使用しない
       - `update` のキーのどれかが `itemVersions` に無い場合は、`expectedVersion` を送信する。空の辞書は常に一致し、衝突を検出できないため
       - 文書の取得が 404 の変更は、project-index へ送信せずに 404 の `errors[]` に入れる
     decided_by: NFR-155-1#requirements[project-index への問い合わせの制限時間]
@@ -312,17 +301,14 @@ constraints:
   - item: コミットされたかの判別
     constraint: |-
       コミットの要求（`dryRun` が `false`）が失敗した場合の、コミットされたかの判別は次のとおり
-
-      | 失敗 | 状態コード | コミットされたか |
-      | --- | --- | --- |
-      | 待ちの上限で打ち切った | 504 | 分からない |
-      | 送信後に接続が切れた | 503 | 分からない |
-      | 応答が書き込みの API の応答の型に合わない | 502 | 分からない |
-      | JSON でない本文の 5xx | 502 | 分からない |
-      | プッシュの結果が不明（`PushFailedError` の `unknown` が `true`） | 502 | 分からない |
-      | 書き込みの期限を過ぎた（`WriteDeadlineExceededError`） | 504 | されていない |
-      | 接続の失敗・配信元を読み込み中 | 503 | されていない |
-      | リモートからの取得・プッシュ・生成の失敗（プッシュの結果が不明な場合を除く） | 502 | されていない |
+      - 待ちの上限で打ち切った: 504。コミットされたかは分からない
+      - 送信後に接続が切れた: 503。コミットされたかは分からない
+      - 応答が書き込みの API の応答の型に合わない: 502。コミットされたかは分からない
+      - JSON でない本文の 5xx: 502。コミットされたかは分からない
+      - プッシュの結果が不明（`PushFailedError` の `unknown` が `true`）: 502。コミットされたかは分からない
+      - 書き込みの期限を過ぎた（`WriteDeadlineExceededError`）: 504。コミットされていない
+      - 接続の失敗・配信元を読み込み中: 503。コミットされていない
+      - リモートからの取得・プッシュ・生成の失敗（プッシュの結果が不明な場合を除く）: 502。コミットされていない
 flows:
   - name: 正常系
     summary: 変更を 1 つのコミットにしてプッシュし、変更ごとの結果とコミットを返却する

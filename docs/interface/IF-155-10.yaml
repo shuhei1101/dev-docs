@@ -2057,22 +2057,16 @@ constraints:
   - item: nav の auto のフォルダのグループ化
     constraint: |-
       `auto` の `group_by` が `'@folder'` の場合は、次のとおりフォルダごとの group にする。
-
       - 起点は、文書が該当した行の `paths` の glob（複数の場合は先に並ぶ glob）の、ワイルドカードより前のフォルダにする
       - 入れ子のフォルダは入れ子の group にし、起点の直下の文書は group に入れない
       - 各階層で、page（`index.yaml` が先頭、残りはページのパスの順）を先に、group をフォルダ名の順に後に並べる
       - 管理用の YAML の行の文書は、本文のファイルのパスで分け、同じ行の文書の全てに共通する最も深いフォルダを起点にする
       - 本文のファイルを持たない文書は、起点の決定に含めず、group にも入れない
       - `nav` が無い配信元は、種類ごとのタブを `'@folder'` の `auto` として組み立てる
-
       ほかの `group_by` は、値（配列は要素ごと、無ければ `その他`）ごとの group にする。
-
-      | `group_by` | 値 |
-      | --- | --- |
-      | 共通のキー（`main_tags`・`tags` 等） | 文書のメタデータ |
-      | 行の `metadata` で対応付けたキー（`category` 等） | 対応付けた列 |
-      | それ以外（`kind`・`tags.lang` 等） | 文書の YAML の項目のパスの値 |
-
+      - 共通のキー（`main_tags`・`tags` 等）: 文書のメタデータ
+      - 行の `metadata` で対応付けたキー（`category` 等）: 対応付けた列
+      - それ以外（`kind`・`tags.lang` 等）: 文書の YAML の項目のパスの値
       - 主題のタグを指す場合の group の名前は、制約「nav の auto の主題のタグの見出し」に従う
       - `tags.{接頭辞}` の値が無い場合は、`{接頭辞}:` で始まるタグの、最初の `:` より後ろの値にする（`pr:3930` と `tags.pr` なら `3930`）
   - item: スキーマ駆動の Markdown の表し方
@@ -2369,16 +2363,14 @@ constraints:
     constraint: |-
       `converters[]` を持たない種類の文書は、種類のスキーマの項目に記載した次のキーワードに沿って `markdown` にする。
       表し方の詳細は制約「スキーマ駆動の Markdown の表し方」「データの図のフロー図」「ER 図」が定める
-
-      | キーワード | 値 | 説明 |
-      | --- | --- | --- |
-      | `title` | str | 見出し・表の列名・項目の名前 |
-      | `x-heading` | str | 項目の前に配置する見出し |
-      | `x-shape` | `body` / `table` / `sections` / `list` / `diagram` / `attributes` | 項目の表し方。`sections` は要素か子ごとの見出し、`diagram` は図と閉じた元データの表、`attributes` は「項目 / 値」の表 |
-      | `x-key` | str | `sections` の要素の見出しにするキー |
-      | `x-diagram` | `flowchart` / `dataflow` / `architecture` / `state` / `er` | `x-shape: diagram` の図の種類 |
-      | `x-hidden` | bool | `true` の項目と表の列を本文に出さない |
-      | `contentMediaType` | `text/markdown` | 値を Markdown の本文として扱い、記号を書式として表示する。記載の無い項目の値は、記号を記載どおりの文字で表示する |
+      - `title`: 値は str。見出し・表の列名・項目の名前
+      - `x-heading`: 値は str。項目の前に配置する見出し
+      - `x-shape`: 値は `body` / `table` / `sections` / `list` / `diagram` / `attributes`。項目の表し方。
+        `sections` は要素か子ごとの見出し、`diagram` は図と閉じた元データの表、`attributes` は「項目 / 値」の表
+      - `x-key`: 値は str。`sections` の要素の見出しにするキー
+      - `x-diagram`: 値は `flowchart` / `dataflow` / `architecture` / `state` / `er`。`x-shape: diagram` の図の種類
+      - `x-hidden`: 値は bool。`true` の項目と表の列を本文に出さない
+      - `contentMediaType`: 値は `text/markdown`。値を Markdown の本文として扱い、記号を書式として表示する。記載の無い項目の値は、記号を記載どおりの文字で表示する
 refs:
   - to: SC-155-10
     item: scenarios[異常シナリオ（project-index につながらない）]

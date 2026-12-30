@@ -26,13 +26,10 @@ request:
     description: 全件を回す層
     constraints: |-
       `on.workflow_dispatch.inputs.layer` の `options`
-
-      | 値 | 層 |
-      | --- | --- |
-      | `backend-unit` | 単体テスト（バック） |
-      | `backend-integration` | 結合テスト（バック） |
-      | `frontend-unit` | 単体テスト（フロント） |
-      | `frontend-integration` | 結合テスト（フロント） |
+      - `backend-unit`: 単体テスト（バック）
+      - `backend-integration`: 結合テスト（バック）
+      - `frontend-unit`: 単体テスト（フロント）
+      - `frontend-integration`: 結合テスト（フロント）
   - name: paths
     type: string
     required: false
@@ -85,14 +82,11 @@ constraints:
   - item: キャッシュ
     constraint: |-
       `actions/cache` で、次のフォルダを保存・復元する。ジョブ `test` とジョブ `cache` は、同じパス・キーにする。
-
-      | 層 | パス | キー |
-      | --- | --- | --- |
-      | `backend-` | `.venv`・`uv cache dir`・`uv python dir` のフォルダ | `python-uv-deps-{runner.os}-{uv.lock と .python-version のハッシュ}` |
-      | `backend-integration` | `~/.npm/_npx` | `mdmark-npx-{runner.os}-node24-{mdmark-version.ini のハッシュ}` |
-      | `frontend-` | `node_modules` | `npm-deps-{runner.os}-node24-{package-lock.json のハッシュ}` |
-      | `frontend-integration` | `~/.cache/ms-playwright` | `chromium-{runner.os}-{package-lock.json のハッシュ}` |
-
+      - `backend-`: パスは `.venv`・`uv cache dir`・`uv python dir` のフォルダ、
+        キーは `python-uv-deps-{runner.os}-{uv.lock と .python-version のハッシュ}`
+      - `backend-integration`: パスは `~/.npm/_npx`、キーは `mdmark-npx-{runner.os}-node24-{mdmark-version.ini のハッシュ}`
+      - `frontend-`: パスは `node_modules`、キーは `npm-deps-{runner.os}-node24-{package-lock.json のハッシュ}`
+      - `frontend-integration`: パスは `~/.cache/ms-playwright`、キーは `chromium-{runner.os}-{package-lock.json のハッシュ}`
       - mdmark のキャッシュは `restore-keys` を指定しない。`npx` は前のタグのキャッシュを使用しないため
       - `astral-sh/setup-uv` は `enable-cache: false` を指定し、uv のキャッシュを別に保存しない
   - item: 復元できたとき
@@ -119,24 +113,28 @@ constraints:
     constraint: |-
       ジョブ `cache` は、ジョブ `test` の「ブランチを取得する」から「Chromium を入れる」までと同じ名前・同じパスとキーの step を、層によらず全て持つ（「Chromium の OS の依存を入れる」は持たない）。
       ジョブ `cache` だけが「mdmark を取得する」を持つ。
-
-      | step | 中身 |
-      | --- | --- |
-      | ブランチを取得する | `actions/checkout` で起動したブランチを取得する |
-      | Node.js を入れる | `actions/setup-node` で Node.js 24 を入れる |
-      | uv を入れる | `astral-sh/setup-uv` で uv を入れる。`enable-cache: false` で、uv のキャッシュを setup-uv では保存・復元しない |
-      | uv のフォルダを取得する | `uv cache dir` で uv のキャッシュのフォルダを、`uv python dir` で uv が Python を入れるフォルダを取得し、step の出力にする |
-      | Python と依存のキャッシュを復元する | `actions/cache` で `.venv` と、「uv のフォルダを取得する」が出力した 2 つのフォルダを保存・復元する |
-      | Python の依存を入れる | 復元できなかったとき、`uv sync --frozen` で、`.python-version` の Python と依存を入れる |
-      | mdmark のキャッシュを復元する | `actions/cache` で `~/.npm/_npx` を保存・復元する。`restore-keys` は指定しない |
-      | mdmark を取得する | ジョブ `cache` で復元できなかったとき、`npx -y github:shuhei1101/mdmark#{mdmark-version.ini の 1 行目のタグ} --version` で mdmark の CLI を取得する（結合テスト（バック）と同じ指定の文字列にする）。1 行目がタグの形式（`v{x}.{y}.{z}`）でない場合は、取得せずに失敗で終える |
-      | npm の依存のキャッシュを復元する | `actions/cache` で `node_modules` を保存・復元する |
-      | npm の依存を入れる | 復元できなかったとき、`npm ci` で直下の依存を入れる |
-      | Chromium のキャッシュを復元する | `actions/cache` で `~/.cache/ms-playwright` を保存・復元する |
-      | Chromium を入れる | 復元できなかったとき、ジョブ `test` は `npx playwright install --with-deps chromium` で Chromium と OS の依存を入れ、ジョブ `cache` は `npx playwright install chromium` で Chromium だけを入れる |
-      | Chromium の OS の依存を入れる | ジョブ `test` で復元できたとき、`npx playwright install-deps chromium` で OS の依存だけを入れる |
-      | 層の全件を回す | `layer`・`paths` を `env:` の環境変数で受け取り（`run:` に `${{ inputs.* }}` を直接埋め込まない）、層のコマンドを裏で起動して出力を `tee` で `test.log` と step の標準出力の両方に出し（`gh run view --log` で手元に出るジョブのログにも、テストの名前と集計の行が出る）、`test.log` の大きさを 1 秒ごとに確認し、無出力の時間の上限を超えたらテストを止め、止めた旨を `test.log` に記録して失敗で終える。止めなかったときはコマンドの終了コードを step の成否にする |
-      | ログを成果物に上げる | `if: always()` で `actions/upload-artifact` により `test.log` を成果物 `test-log` に上げる |
+      - ブランチを取得する: `actions/checkout` で起動したブランチを取得する
+      - Node.js を入れる: `actions/setup-node` で Node.js 24 を入れる
+      - uv を入れる: `astral-sh/setup-uv` で uv を入れる。`enable-cache: false` で、uv のキャッシュを setup-uv では保存・復元しない
+      - uv のフォルダを取得する: `uv cache dir` で uv のキャッシュのフォルダを、`uv python dir` で uv が Python を入れるフォルダを取得し、step の出力にする
+      - Python と依存のキャッシュを復元する: `actions/cache` で `.venv` と、「uv のフォルダを取得する」が出力した 2 つのフォルダを保存・復元する
+      - Python の依存を入れる: 復元できなかったとき、`uv sync --frozen` で、`.python-version` の Python と依存を入れる
+      - mdmark のキャッシュを復元する: `actions/cache` で `~/.npm/_npx` を保存・復元する。`restore-keys` は指定しない
+      - mdmark を取得する: ジョブ `cache` で復元できなかったとき、
+        `npx -y github:shuhei1101/mdmark#{mdmark-version.ini の 1 行目のタグ} --version` で mdmark の CLI を取得する。
+        指定の文字列は、結合テスト（バック）と同じにする。
+        1 行目がタグの形式（`v{x}.{y}.{z}`）でない場合は、取得せずに失敗で終える
+      - npm の依存のキャッシュを復元する: `actions/cache` で `node_modules` を保存・復元する
+      - npm の依存を入れる: 復元できなかったとき、`npm ci` で直下の依存を入れる
+      - Chromium のキャッシュを復元する: `actions/cache` で `~/.cache/ms-playwright` を保存・復元する
+      - Chromium を入れる: 復元できなかったとき、ジョブ `test` は `npx playwright install --with-deps chromium` で Chromium と OS の依存を入れ、
+        ジョブ `cache` は `npx playwright install chromium` で Chromium だけを入れる
+      - Chromium の OS の依存を入れる: ジョブ `test` で復元できたとき、`npx playwright install-deps chromium` で OS の依存だけを入れる
+      - 層の全件を回す: `layer`・`paths` を `env:` の環境変数で受け取り（`run:` に `${{ inputs.* }}` を直接埋め込まない）、
+        層のコマンドを裏で起動して出力を `tee` で `test.log` と step の標準出力の両方に出し（`gh run view --log` で手元に出るジョブのログにも、テストの名前と集計の行が出る）、
+        `test.log` の大きさを 1 秒ごとに確認し、無出力の時間の上限を超えたらテストを止め、止めた旨を `test.log` に記録して失敗で終える。
+        止めなかったときはコマンドの終了コードを step の成否にする
+      - ログを成果物に上げる: `if: always()` で `actions/upload-artifact` により `test.log` を成果物 `test-log` に上げる
   - item: キャッシュの無いブランチ
     constraint: |-
       キャッシュのキーの元の `uv.lock` と `package-lock.json` の末尾に、空行を 1 つ追加したブランチ。
