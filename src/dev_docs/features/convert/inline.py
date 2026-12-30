@@ -6,6 +6,7 @@ import posixpath
 import re
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import replace
+from itertools import pairwise
 from urllib.parse import quote, unquote
 
 from dev_docs.features.convert.decisions import DECISION_PAGE_PREFIX
@@ -22,12 +23,18 @@ TREE_MIN_LINES = 2
 MERMAID_BLOCK = re.compile(r"```mermaid\n(.*?)\n```", re.S)
 PLAIN_BLOCK = re.compile(r"^```\n(.*?)\n```$", re.S | re.M)
 STEP_LINE = re.compile(r"^\d+\. ")
+# コードブロックと表の最初の行の前に持てる、字下げと引用・箇条書き・番号の記号
+BLOCK_PREFIX = r"^(?:[ \t]|>|[-*+][ \t]|\d{1,9}[.)][ \t])*"
+# コードブロックと表の続きの行の前に持てる、字下げと引用の記号
+BLOCK_NEXT_PREFIX = r"^(?:[ \t]|>)*"
 # 書き換えないコードブロックを開く行。字下げの桁数によらず、引用・箇条書き・番号の記号の後ろの囲みも含める
-CODE_FENCE = re.compile(
-    r"^(?:[ \t]|>|[-*+][ \t]|\d{1,9}[.)][ \t])*(?P<mark>`{3,}|~{3,})(?P<info>.*)$"
-)
+CODE_FENCE = re.compile(rf"{BLOCK_PREFIX}(?P<mark>`{{3,}}|~{{3,}})(?P<info>.*)$")
 # 書き換えないコードブロックを閉じる行。前に持てるのは字下げと引用の記号だけで、後ろは空白だけ
-CODE_FENCE_END = re.compile(r"^(?:[ \t]|>)*(?P<mark>`{3,}|~{3,})[ \t]*$")
+CODE_FENCE_END = re.compile(rf"{BLOCK_NEXT_PREFIX}(?P<mark>`{{3,}}|~{{3,}})[ \t]*$")
+# 表のセルの区切り（エスケープした `|` は区切らない）
+CELL_SEPARATOR = re.compile(r"(?<!\\)\|")
+# 表の区切りの行のセル
+DELIMITER_CELL = re.compile(r"[ \t]*:?-+:?[ \t]*")
 # 書き換えない行内のコード。開きと同じ数のバッククォートまでを 1 つにする
 INLINE_CODE = re.compile(r"(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`)")
 # 書き換える間だけ行内のコード 1 つの代わりに配置する文字。Markdown の本文には現れない
@@ -162,9 +169,35 @@ def has_code_block(text: str) -> bool:
     return any(_opening_mark(line) is not None for line in text.splitlines())
 
 
+def _table_cells(line: str) -> list[str]:
+    """字下げと記号を除いた行を、表のセルに分ける（両端の `|` は省ける）。"""
+    cells = CELL_SEPARATOR.split(line.strip())
+    # 両端の `|`: 外側の空の文字列を除く
+    if len(cells) > 1 and not cells[0]:
+        cells = cells[1:]
+    if len(cells) > 1 and not cells[-1]:
+        cells = cells[:-1]
+    return cells
+
+
+def _is_table_start(header: str, delimiter: str) -> bool:
+    """続けて並ぶ 2 行が、表の見出しの行と区切りの行かを返却する。"""
+    if "|" not in header:
+        return False
+    cells = _table_cells(re.sub(BLOCK_NEXT_PREFIX, "", delimiter))
+    return all(DELIMITER_CELL.fullmatch(cell) for cell in cells) and len(cells) == len(
+        _table_cells(re.sub(BLOCK_PREFIX, "", header))
+    )
+
+
 def has_table(text: str) -> bool:
     """本文が、コードブロックの外に Markdown の表を持つかを返却する。"""
-    raise NotImplementedError
+    return any(
+        _is_table_start(header, delimiter)
+        for part, is_code in _split_code_blocks(text)
+        if not is_code
+        for header, delimiter in pairwise(part.splitlines())
+    )
 
 
 def _outside_blocks(text: str, rewrite: Callable[[str], str]) -> str:
