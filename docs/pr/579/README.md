@@ -1,0 +1,1 @@
+# node_modules の無い worktree の commit で、Git フックが pnpm の依存のインストールを起動しないようにする
