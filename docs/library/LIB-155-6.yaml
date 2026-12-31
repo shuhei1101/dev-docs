@@ -10,9 +10,16 @@ catalogs:
   - name: 設定
     version: 2.2.2
     entries:
+      - name: lefthook
+        kind: 設定
+        purpose: フックが lefthook を起動するコマンドを指定する
+        description: |-
+          フックは、実行ファイルの探索より先に、指定したコマンドを実行する。
+          `node_modules/.bin/lefthook` がある場合は、それを実行する。
+          無い場合は、`pre-commit.jobs` の対象のファイルがステージにあれば commit を止め、無ければ何もせずに成功させる
       - name: pre-commit.jobs
         kind: 設定
-        purpose: '`frontend/**` の変更でビルドを実行する'
+        purpose: '`frontend/**` か `mdmark-version.ini` の変更でビルドを実行する'
       - name: glob / stage_fixed
         kind: 設定
         purpose: 該当するファイルの絞り込みと、再作成したファイルをステージへ戻す
@@ -25,8 +32,15 @@ used_in:
 upstream: evilmartians/lefthook
 verification:
   state: 済
-  date: '2026-11-08'
-  detail: '`npx lefthook validate` と、`frontend/` の変更をステージした pre-commit の実行（`frontend-build` だけが実行される）を確認した。'
+  date: '2027-01-01'
+  detail: |-
+    `npx lefthook validate` と、`frontend/` の変更をステージした pre-commit の実行（`frontend-build` だけが実行される）を確認した（2026-11-08）。
+
+    一時の Git リポジトリで、フックが持つ lefthook のパスを存在しないものに置き換え、次を確認した（2027-01-01）。
+
+    - `node_modules/` がある場合は、ジョブが実行され、ジョブの失敗で commit が止まった
+    - `node_modules/` が無い場合は、ジョブの対象を含む commit が止まり、含まない commit が成功した
+    - `lefthook` を指定しない場合と、`"` か `$@` を含むコマンドを指定した場合は、実行ファイルの探索へ進んだ
 license: MIT（商用利用可）
 official_url: https://lefthook.dev/
 docs_url: https://lefthook.dev/configuration/
@@ -36,3 +50,17 @@ tags:
   - name: topic:ライブラリ
   - name: tool:git
   - name: topic:フック
+limitations:
+  - item: フックによる実行ファイルの探索
+    content: |-
+      `lefthook` の指定が無い場合、フックが持つ lefthook のパスに実行ファイルが無ければ、フックは複数のコマンドで探索する。
+      `node_modules/` の無い worktree では、探索の `pnpm lefthook -h` で pnpm が依存をインストールする。
+      この際に `node_modules/` と `pnpm-lock.yaml` が生成される
+  - item: '`lefthook` に指定するコマンド'
+    content: |-
+      フックの `test -n "{コマンド}"` にも埋め込まれるため、`"` と `$@` を含めない。
+      含めると、コマンドの内容によって `test` がエラーになり、実行ファイルの探索へ進む
+  - item: フックの再生成
+    content: |-
+      lefthook は、実行時に `lefthook.yml` の変更を検出すると、共有のフックをその worktree の内容で再生成する。
+      `lefthook.yml` の内容が異なる worktree で commit すると、ほかの worktree の commit にもそのフックが使用される

@@ -129,14 +129,18 @@ categories:
   - name: 取り込み前の検査
     commands: |-
       `frontend/` か `mdmark-version.ini` を変えた commit では、lefthook の pre-commit が画面を再ビルドして `src/dev_docs/screen/` をステージへ戻す。
+      `node_modules/` の無い worktree では、この 2 つを変えた commit は止まるため、`npm ci` を実行してから commit する。
+      それ以外の commit は、何も実行せずに成功する。
     verification:
       state: 済
-      date: '2026-12-22'
+      date: '2027-01-01'
       detail: |-
         worktree で `frontend/` の変更をステージして `npx lefthook run pre-commit` を実行し、`frontend-build` だけが実行されて終了コード 0 になり、
         lint・型検査が実行されないことを確認した（2026-11-08）。
         `mdmark-version.ini` のみをステージして同じコマンドを実行し、`frontend-build` が実行されて終了コード 0 になり、
         `src/dev_docs/screen/` の成果物がステージに追加されることを確認した（2026-12-22）。
+        `node_modules/` の無い worktree で、`frontend/` か `mdmark-version.ini` を変えた commit が終了コード 1 で止まることを確認した（2027-01-01）。
+        同じ worktree で、それ以外の commit が成功し、`node_modules/` と `pnpm-lock.yaml` が生成されないことを確認した（2027-01-01）。
   - name: 管理作業
     prerequisites:
       - 1・2 は、127.0.0.1:8781 で dev-docs のサーバーが待ち受けている
