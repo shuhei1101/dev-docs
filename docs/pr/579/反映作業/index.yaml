@@ -1,15 +1,16 @@
 共有 Git フックの再生成:
-  説明: "develop の worktree で lefthook の `install` を実行し、クローンの全ての worktree が共有する `.git/hooks/pre-commit` を、変更後の `lefthook.yml` の内容で再生成する。変更する本物の対象は、`/home/shuhei2441/repo/dev-docs/.git/hooks/pre-commit`。対象は commit と `npm ci` でも再生成され、変更前の `lefthook.yml` を持つ worktree で実行されると、変更前の内容に戻る。必ず満たす値は、`lefthook.yml` の `lefthook` に指定したコマンドが、実行ファイルの探索より前にあること。許容する範囲は、フックが持つ lefthook のパスの違いと、必ず満たす値に影響しない記述の違い。フックは `lefthook.yml` から再生成できるため、バックアップは取得しない。戻す場合は、`lefthook.yml` の変更を取り消した後に、同じコマンドで再生成する"
+  説明: "develop の worktree の `node_modules/.bin/lefthook install` を実行し、クローンの全ての worktree が共有する `.git/hooks/pre-commit` を、変更後の `lefthook.yml` の内容で再生成する。変更する本物の対象は、`/home/shuhei2441/repo/dev-docs/.git/hooks/pre-commit`。対象は commit と `npm ci` でも再生成され、変更前の `lefthook.yml` を持つ worktree で実行されると、変更前の内容に戻る。必ず満たす値は、`lefthook.yml` の `lefthook` に指定したコマンドが、実行ファイルの探索より前にあること。許容する範囲は、フックが持つ lefthook のパスの違いと、必ず満たす値に影響しない記述の違い。フックは `lefthook.yml` から再生成できるため、バックアップは取得しない。戻す場合は、`lefthook.yml` の変更を取り消した後に、同じコマンドで再生成する"
   タグ: [Git フック]
   実行者: planner
   時期: マージの後
   回数: 1 回限り
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
+  疎通確認: 共有 Git フックの再生成/疎通確認.py
+  実行: 共有 Git フックの再生成/実行.py
+  確認: 共有 Git フックの再生成/確認.py
   切り戻し: null
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
   確認方法: "`.git/hooks/pre-commit` に、develop の `lefthook.yml` の `lefthook` に指定したコマンドが含まれ、実行ファイルの探索より前にある"
+  事前の実行: 対象外
   確認の範囲: 目的の全て
   状態: skipped
