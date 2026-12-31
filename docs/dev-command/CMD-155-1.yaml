@@ -129,6 +129,8 @@ categories:
   - name: 取り込み前の検査
     commands: |-
       `frontend/` か `mdmark-version.ini` を変えた commit では、lefthook の pre-commit が画面を再ビルドして `src/dev_docs/screen/` をステージへ戻す。
+      `node_modules/` の無い worktree では、この 2 つを変えた commit は止まるため、`npm ci` を実行してから commit する。
+      それ以外の commit は、何も実行せずに成功する。
     verification:
       state: 済
       date: '2026-12-22'
