@@ -26,10 +26,12 @@ print("前提確認: ok", flush=True)
 
 # 計画（--dry-run もここを通る）
 if state == "applied":
+    # 適用済み: 何もしない
     print(f"フックの再生成: skipped（{observed}）", flush=True)
     sys.exit(0)
 print(f"対象: {HOOK}（{observed}）\n追加されるコマンド: {COMMAND}", flush=True)
 if args == ["--dry-run"]:
+    # 計画まで出して、フックを変更せずに終える
     print("フックの再生成: changed", flush=True)
     sys.exit(0)
 

@@ -12,12 +12,13 @@ COMMAND = (
     "git diff --cached --quiet -- frontend mdmark-version.ini || "
     "{ echo npm ci を実行してから commit してください >&2; exit 1; }'"
 )
-# lefthook の応答を待つ上限（秒）。実測は 1 秒未満のため、下限値の 60 秒にする
-TIMEOUT = 60
+# lefthook の終了を待つ上限（秒）。実測の最大値（1 秒未満）の 10 倍と、10 秒の長い方
+TIMEOUT = 10
 
 
 def config_error() -> str | None:
     """develop の設定が再生成の前提を満たさない場合に、理由を返す。"""
+    # 変更後の lefthook.yml が develop の worktree に入っているか
     config = DEVELOP / "lefthook.yml"
     if not config.is_file():
         return f"{config} が無い"
@@ -28,6 +29,7 @@ def config_error() -> str | None:
 
 def hook_state() -> tuple[str, str]:
     """共有フックの状態（applied / before / unknown）と、観測した値を返す。"""
+    # フックが無い場合も、再生成の対象にする
     if not HOOK.is_file():
         return "before", "フックが無い"
     text = HOOK.read_text(encoding="utf-8")
@@ -36,6 +38,7 @@ def hook_state() -> tuple[str, str]:
         return "unknown", "lefthook が生成したフックではない"
     command = text.find(f'test -n "{COMMAND}"')
     lookup = text.find("lefthook -h")
+    # コマンドの有無と、探索（lefthook -h）との前後で状態を決める
     if command == -1:
         return "before", "指定したコマンドが無い"
     if lookup != -1 and lookup < command:
@@ -61,8 +64,10 @@ def run_lefthook(*args: str) -> tuple[bool, str]:
 def version_error() -> str | None:
     """develop の lefthook が起動しないか、確認済みのバージョンでない場合に、理由を返す。"""
     ok, output = run_lefthook("version")
+    # 起動しない場合は、実行したコマンドと出力を理由にする
     if not ok:
         return output
+    # 動作を確認したバージョン以外では、再生成しない
     if output.split()[0] != VERSION:
         return f"lefthook が {VERSION} でない（{output}）"
     return None
