@@ -79,6 +79,7 @@ beforeEach(() => {
   localStorage.clear();
 });
 
+// セルを書き換えると、行の変更と、編集を始めた時点のコミットを保存する（正常系）
 test("test_metadata_table_when_edited", async () => {
   renderTable(kindOf("tags"));
   const table = await drawnTable();
@@ -97,6 +98,7 @@ test("test_metadata_table_when_edited", async () => {
   expect(usePendingEditsStore.getState().baseCommitBySource["sample"]).toBe("aaa1111");
 });
 
+// 編集できない列は、セルの編集と行の追加の入力の対象にしない（正常系）
 test("test_metadata_table_when_readonly", async () => {
   renderTable(kindOf("tags"));
   const table = await drawnTable();
@@ -105,6 +107,7 @@ test("test_metadata_table_when_readonly", async () => {
   expect(columns.find((column) => column.key === "path")).toMatchObject({ editable: false, addInput: false });
 });
 
+// 変更したセルと削除した行を専用の表示にし、削除した行と編集できない行を編集不可にし、配列の値をカンマ区切りで出す（正常系）
 test("test_metadata_table_when_rows", async () => {
   const listed = metadataRow(
     "t4",
@@ -129,6 +132,7 @@ test("test_metadata_table_when_rows", async () => {
   });
 });
 
+// 追加する行の ID が、絞り込みで隠れた行か追加中の行と重複する場合、エラーを返却する（異常系）
 test("test_metadata_table_when_add_duplicate", async () => {
   renderTable(termsWith([termRow("source", "配信元"), termRow("kind", "種類")]), "種類");
   const table = await drawnTable();
@@ -142,6 +146,7 @@ test("test_metadata_table_when_add_duplicate", async () => {
   expect(validateKey({ key: "new-term", values: {} })).toBe("この ID は使用されています。別の ID を入力してください");
 });
 
+// 追加する行の ID に使用できない文字がある場合、エラーを返却する（異常系）
 test("test_metadata_table_when_add_invalid", async () => {
   renderTable(kindOf("terms"));
   const table = await drawnTable();
@@ -151,6 +156,7 @@ test("test_metadata_table_when_add_invalid", async () => {
   expect(validateKey({ key: "Foo_1", values: {} })).toBe("ID は英小文字・数字・ハイフンで入力してください");
 });
 
+// 行を追加すると、空の項目を除き、配列の項目を分けて変更に保存する（正常系）
 test("test_metadata_table_when_added", async () => {
   renderTable(kindOf("terms"));
   const table = await drawnTable();
@@ -248,6 +254,7 @@ test("test_metadata_table_when_rule_blank", async () => {
   expect(validateKey({ key: "docs/rule/c.yaml", values: {} })).toBeNull();
 });
 
+// 名前を持たない行を書き換えた場合、変更のラベルに文書のパスを使用する（正常系）
 test("test_metadata_table_when_edited_label", async () => {
   renderTable(kindOf("tags"));
   const table = await drawnTable();
@@ -259,6 +266,7 @@ test("test_metadata_table_when_edited_label", async () => {
   expect(editsOf()[0]?.label).toBe("タグ: notes/n1.yaml");
 });
 
+// 絞り込むと、該当した行のみを出し、該当した件数と全体の件数を出す（正常系）
 test("test_metadata_table_when_filtered_count", async () => {
   renderTable(termsWith([termRow("t1", "りんご"), termRow("t2", "みかん"), termRow("t3", "ぶどう")]), "みかん");
   const table = await drawnTable();
@@ -267,6 +275,7 @@ test("test_metadata_table_when_filtered_count", async () => {
   expect(screen.getByRole("status")).toHaveTextContent("1 / 3 件");
 });
 
+// 移動先の行が指定された場合、その行へ 1 回移動し、その行のみを移動先の表示にする（正常系）
 test("test_metadata_table_when_locate", async () => {
   renderTable(termsWith([termRow("a", "あ"), termRow("b", "い")]), "", { docId: "b", count: 1 });
   const table = await drawnTable();
@@ -391,6 +400,7 @@ test("test_metadata_table_when_locate_before_load", async () => {
   }
 });
 
+// 保存した表の状態を最初に適用し、表の状態が変わると、要素に再度指定せずに保存する（正常系）
 test("test_metadata_table_when_state", async () => {
   const saved = { sort: null, filters: {}, pinned: [], hidden: ["description"], order: [], widths: {} };
   localStorage.setItem(STATE_KEY, JSON.stringify({ state: { states: { terms: saved } }, version: 1 }));
@@ -410,6 +420,7 @@ test("test_metadata_table_when_state", async () => {
   expect(table.valueOf("state")).toEqual(saved);
 });
 
+// 削除のボタンにフォーカスすると、操作の名前をツールチップに出す（正常系）
 test("test_metadata_table_when_tooltip", async () => {
   renderTable(kindOf("terms"));
   const button = await screen.findByRole("button", { name: "配信元 を削除" });
@@ -419,6 +430,7 @@ test("test_metadata_table_when_tooltip", async () => {
   expect(await screen.findByRole("tooltip")).toHaveTextContent("配信元 を削除");
 });
 
+// 文書のパスのセルを、その文書へのリンクにする（正常系）
 test("test_metadata_table_when_doc_link", async () => {
   renderTable(kindOf("tags"));
   const table = await drawnTable();
@@ -431,6 +443,7 @@ test("test_metadata_table_when_doc_link", async () => {
   expect(within(cell).getByRole("link", { name: "notes/n1.yaml" })).toHaveAttribute("href", expect.stringContaining("notes/n1.yaml"));
 });
 
+// 編集できるセルのカーソルの位置を、押した位置にする設定を指定する（正常系）
 test("test_metadata_table_when_caret", async () => {
   renderTable(kindOf("tags"));
   const table = await drawnTable();
@@ -438,6 +451,7 @@ test("test_metadata_table_when_caret", async () => {
   expect(table.valueOf("editCaret")).toBe("pointer");
 });
 
+// ほかの種類の変更で再描画しても、列と機能の設定を表に再度指定しない（正常系）
 test("test_metadata_table_when_rerendered", async () => {
   const kind = metadataKind("tags", "タグ", {
     columns: [metadataColumn("path", "文書", { editable: false }), metadataColumn("tags", "タグ", { type: "list" })],
@@ -470,6 +484,7 @@ test("test_metadata_table_when_rerendered", async () => {
   expect(table.countOf("features")).toBe(1);
 });
 
+// mdmark を読み込めない場合、表と件数の代わりに、原因と再読み込みのボタンを出す（異常系）
 test("test_metadata_table_when_load_failed", async () => {
   const { message } = failMdmarkLoad();
   renderTable(kindOf("terms"));
@@ -482,6 +497,7 @@ test("test_metadata_table_when_load_failed", async () => {
   expect(screen.queryByRole("status")).toBeNull();
 });
 
+// mdmark を読み込めない場合も、行の無い種類には、失敗の代わりに行が無い旨を出す（異常系）
 test("test_metadata_table_when_load_failed_empty", async () => {
   const { message } = failMdmarkLoad();
   renderInRouter(

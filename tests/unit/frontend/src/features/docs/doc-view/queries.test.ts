@@ -20,6 +20,7 @@ const run = (options: { queryFn?: unknown }, queryClient = createTestQueryClient
     meta: undefined,
   });
 
+// パスの有無に応じた URL へ、リビジョンと比較元を付けて要求する（正常系）
 test("test_document_query_options", async () => {
   const urls: string[] = [];
   server.use(
@@ -67,6 +68,7 @@ test("test_document_query_options_when_path_has_hash", async () => {
   expect(url.searchParams.get("diff")).toBe("v1");
 });
 
+// 比較元のリビジョンの本文・表のキー・リンクのリビジョンを返却する（正常系）
 test("test_base_markdown_query_options", async () => {
   server.use(
     http.get("/_api/sources/s/docs/a.md", ({ request }) =>
@@ -83,6 +85,7 @@ test("test_base_markdown_query_options", async () => {
   });
 });
 
+// 比較元に文書が無い場合、エラーにせず `null` を返却する（正常系）
 test("test_base_markdown_query_options_when_added", async () => {
   server.use(
     http.get("/_api/sources/s/docs/a.md", () =>
@@ -118,6 +121,7 @@ test("test_base_markdown_query_options_when_path_has_hash", async () => {
   expect(result).toEqual({ markdown: "# A", tableKeys: ["t1"], linkRef: "c1" });
 });
 
+// 文書が無い場合、無いものの種類を持つ、見つからないエラーを送出する（異常系）
 test("test_load_document_when_not_found", async () => {
   server.use(
     http.get("/_api/sources/s/docs/a.md", () =>

@@ -15,6 +15,7 @@ const redirectOf = async () => {
   return caught as { options: { to: string; params?: Record<string, string> } };
 };
 
+// 配信中の配信元のうち、先頭のものへ移動する（正常系）
 test("test_redirect_to_first_source", async () => {
   server.use(
     http.get("/_api/settings/sources", () =>
@@ -33,6 +34,7 @@ test("test_redirect_to_first_source", async () => {
   expect(redirect.options.params).toEqual({ source: "b" });
 });
 
+// 配信中の配信元が無い場合、設定画面へ移動する（正常系）
 test("test_redirect_to_first_source_when_none", async () => {
   server.use(http.get("/_api/settings/sources", () => HttpResponse.json(settingsView([]))));
 

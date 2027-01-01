@@ -24,6 +24,7 @@ beforeEach(() => {
   usePendingEditsStore.setState({ bySource: {}, baseCommitBySource: {} });
 });
 
+// 画面用の項目と、追加の expectedVersion、更新以外の docPath を省いて、送信用の変更に変換する（正常系）
 test("test_to_commit_edits", () => {
   const edits = [
     edit(),
@@ -40,6 +41,7 @@ test("test_to_commit_edits", () => {
   ]);
 });
 
+// 同じ行の変更を 1 件にまとめ、元の値に戻すと変更を取り除く（正常系）
 test("test_upsert", () => {
   const { upsert } = usePendingEditsStore.getState();
 
@@ -53,6 +55,7 @@ test("test_upsert", () => {
   expect(usePendingEditsStore.getState().bySource["sample"] ?? []).toHaveLength(0);
 });
 
+// 基準のコミットは最初の変更のものを保ち、変更が無くなると取り除く（正常系）
 test("test_upsert_when_base_commit", () => {
   const { upsert, remove } = usePendingEditsStore.getState();
 
@@ -66,6 +69,7 @@ test("test_upsert_when_base_commit", () => {
   expect(usePendingEditsStore.getState().baseCommitBySource["sample"]).toBeUndefined();
 });
 
+// 最新の値が編集前と同じ場合、全ての変更を残して基準のコミットを更新する（正常系）
 test("test_rebase", () => {
   const { upsert, rebase } = usePendingEditsStore.getState();
   upsert("sample", edit(), "aaa1111");
@@ -83,6 +87,7 @@ test("test_rebase", () => {
   expect(usePendingEditsStore.getState().baseCommitBySource["sample"]).toBe("ccc3333");
 });
 
+// 最新の値が編集前と異なる変更のみを取り除いて返却し、追加の変更を残す（正常系）
 test("test_rebase_when_latest_changed", () => {
   const { upsert, rebase } = usePendingEditsStore.getState();
   upsert("sample", edit(), "aaa1111");
@@ -99,6 +104,7 @@ test("test_rebase_when_latest_changed", () => {
   expect(usePendingEditsStore.getState().baseCommitBySource["sample"]).toBe("ccc3333");
 });
 
+// 本文の項目のうち、最新の値が編集前と異なるものの変更のみを取り除いて返却する（正常系）
 test("test_rebase_when_body_changed", () => {
   const { upsert, rebase } = usePendingEditsStore.getState();
   const body = (path: string, before: string, value: string) =>

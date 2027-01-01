@@ -64,6 +64,7 @@ const preview = (body: Record<string, unknown>, calls: unknown[] = []) =>
     }),
   );
 
+// ファイル全体を書き換えると、変更を 1 件にまとめ、プレビューを 1 回のみ取得して描く（正常系）
 test("test_whole_file_editor", async () => {
   const calls: unknown[] = [];
   preview({ markdown: "# n1\n\n修正後の概要" }, calls);
@@ -82,6 +83,7 @@ test("test_whole_file_editor", async () => {
   expect(calls).toHaveLength(1);
 });
 
+// YAML として解析できない場合、失敗した場所と理由を出し、直前のプレビューを残す（異常系）
 test("test_whole_file_editor_when_invalid", async () => {
   preview({
     conversionError: {
@@ -105,6 +107,7 @@ test("test_whole_file_editor_when_invalid", async () => {
   expect(lastMarkdown()).toBe("# n1");
 });
 
+// 解析に失敗した場所が不明な場合、行と列を省いて理由のみを出す（異常系）
 test("test_whole_file_editor_when_invalid_position_unknown", async () => {
   preview({
     conversionError: {
@@ -130,6 +133,7 @@ test("test_whole_file_editor_when_invalid_position_unknown", async () => {
   expect(alert).not.toHaveTextContent(/行|列/);
 });
 
+// 配信元の変換を使用できない場合、標準の変換で表示している旨を出す（正常系）
 test("test_whole_file_editor_when_fallback", async () => {
   preview({ markdown: "# n1", fallback: true });
   renderEditor();
@@ -146,6 +150,7 @@ test("test_whole_file_editor_when_fallback", async () => {
   ).toBeInTheDocument();
 });
 
+// Markdown の文書の場合、プレビューの API を呼ばずに、エディタの内容をそのまま描く（正常系）
 test("test_whole_file_editor_when_markdown", async () => {
   const calls: unknown[] = [];
   preview({}, calls);
@@ -166,6 +171,7 @@ test("test_whole_file_editor_when_markdown", async () => {
   expect(calls).toHaveLength(0);
 });
 
+// mdmark を読み込めない場合、原因と再読み込みのボタンを出し、エディタの変更は追加する（異常系）
 test("test_whole_file_editor_when_load_failed", async () => {
   const { message } = failMdmarkLoad();
   preview({ markdown: "# n1" });

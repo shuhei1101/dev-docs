@@ -4,6 +4,7 @@ import { expect, test, vi } from "vitest";
 import { ConversionErrorAlert } from "@/features/docs/doc-view/components/conversion-error-alert";
 import { renderWithTheme } from "@tests/helpers/render";
 
+// 変換のスクリプトが制限時間を超えた場合、対処方法と、種類・スクリプト・原因の項目を出す（異常系）
 test("test_conversion_error_alert", () => {
   renderWithTheme(
     <ConversionErrorAlert
@@ -26,6 +27,7 @@ test("test_conversion_error_alert", () => {
   expect(screen.getByText("原因")).toBeInTheDocument();
 });
 
+// YAML の解析に失敗した場合、失敗した場所の行と列を出す（異常系）
 test("test_conversion_error_alert_when_yaml", () => {
   renderWithTheme(
     <ConversionErrorAlert

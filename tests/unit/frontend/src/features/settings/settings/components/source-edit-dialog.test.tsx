@@ -34,6 +34,7 @@ const renderDialog = async (
 /** 入力欄のラベルに出る文字（必須のマーカーを含む） */
 const labelTextOf = (input: HTMLElement) => document.querySelector(`label[for="${input.id}"]`)?.textContent;
 
+// 必須の項目のみに必須のマーカーを付け、「追加」を押すと、配信元を末尾に加えて保存し、ダイアログを閉じる（正常系）
 test("test_source_edit_dialog", async () => {
   let body: { sources: { id: string }[] } | null = null;
   server.use(
@@ -66,6 +67,7 @@ test("test_source_edit_dialog", async () => {
   await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
 });
 
+// 編集の場合、ID の入力欄の代わりに、対象の配信元の ID を出す（正常系）
 test("test_source_edit_dialog_when_edit", async () => {
   await renderDialog(0);
 
@@ -73,6 +75,7 @@ test("test_source_edit_dialog_when_edit", async () => {
   expect(screen.getByText("配信元 a")).toBeInTheDocument();
 });
 
+// 必須の項目が空の場合、項目ごとのエラーを出し、保存しない（異常系）
 test("test_source_edit_dialog_when_invalid", async () => {
   const save = vi.fn(() => HttpResponse.json({ sources: [] }));
   server.use(http.put("/_api/settings/sources", save));
@@ -86,6 +89,7 @@ test("test_source_edit_dialog_when_invalid", async () => {
   expect(save).not.toHaveBeenCalled();
 });
 
+// 範囲の外からの参照を無効にして保存すると、`outside_read` に `false` を送信する（正常系）
 test("test_source_edit_dialog_when_outside_read", async () => {
   let body: { sources: Record<string, unknown>[] } | null = null;
   server.use(
@@ -104,6 +108,7 @@ test("test_source_edit_dialog_when_outside_read", async () => {
   await waitFor(() => expect(body?.sources[0]).toMatchObject({ id: "a", outside_read: false }));
 });
 
+// ほかの変更と競合した場合、保存できなかった旨を出し、入力した内容を残して閉じない（異常系）
 test("test_source_edit_dialog_when_conflict", async () => {
   server.use(
     http.put("/_api/settings/sources", () =>
@@ -119,6 +124,7 @@ test("test_source_edit_dialog_when_conflict", async () => {
   expect(screen.getByLabelText(/設定ファイル/)).toHaveValue("/home/me/a/dev-docs.yaml");
 });
 
+// 「読み書きの方法」を選んで保存すると、選んだ方法を送信する（正常系）
 test("test_source_edit_dialog_when_storage", async () => {
   let body: { sources: Record<string, unknown>[] } | null = null;
   server.use(
@@ -138,6 +144,7 @@ test("test_source_edit_dialog_when_storage", async () => {
   await waitFor(() => expect(body?.sources[0]).toMatchObject({ id: "a", storage: { type: "disk" } }));
 });
 
+// 「読み書きの方法」を保存済みの場合、選択肢から「自動」を除き、戻せない旨を出す（正常系）
 test("test_storage_field", async () => {
   const stored = [{ ...settingsSource("local"), storage: { type: "disk" } }];
   await renderDialog(0, vi.fn(), stored);
@@ -154,6 +161,7 @@ test("test_storage_field", async () => {
   expect(screen.queryByRole("option", { name: "自動" })).toBeNull();
 });
 
+// 「読み書きの方法」を保存していない場合、「自動」を含む全ての選択肢と、自動の判定の説明を出す（正常系）
 test("test_storage_field_when_not_stored", async () => {
   await renderDialog(null);
   const storage = screen.getByRole("combobox", { name: /読み書きの方法/ });
@@ -185,6 +193,7 @@ const DISCARD_TITLE = "入力した内容を破棄して閉じますか?";
 
 const editDialog = () => screen.getByRole("dialog", { name: /^配信元を(追加|編集)$/ });
 
+// 未入力で外側をクリックすると、破棄を確認せずに閉じる（正常系）
 test("test_source_edit_dialog_when_outside_click", async () => {
   const { onOpenChange } = await renderDialog(null);
 
@@ -195,6 +204,7 @@ test("test_source_edit_dialog_when_outside_click", async () => {
   expect(screen.queryByRole("dialog", { name: DISCARD_TITLE })).not.toBeInTheDocument();
 });
 
+// 入力後に外側のクリック・Esc・「閉じる」・「キャンセル」で破棄を確認し、取り消すと、入力した内容を残して閉じない（正常系）
 test("test_source_edit_dialog_when_discard_cancelled", async () => {
   const { onOpenChange } = await renderDialog(null);
   await userEvent.type(await screen.findByLabelText(/配信元の ID/), "extra");
@@ -217,6 +227,7 @@ test("test_source_edit_dialog_when_discard_cancelled", async () => {
   expect(onOpenChange).not.toHaveBeenCalled();
 });
 
+// 入力後に破棄を確定すると、ダイアログを閉じる（正常系）
 test("test_source_edit_dialog_when_discard_confirmed", async () => {
   const { onOpenChange } = await renderDialog(null);
   await userEvent.type(await screen.findByLabelText(/配信元の ID/), "extra");
@@ -227,6 +238,7 @@ test("test_source_edit_dialog_when_discard_confirmed", async () => {
   await waitFor(() => { expect(onOpenChange).toHaveBeenCalledWith(false); });
 });
 
+// 入力した内容を元に戻した場合、破棄を確認せずに閉じる（正常系）
 test("test_source_edit_dialog_when_reverted", async () => {
   const { onOpenChange } = await renderDialog(0);
   const config = await screen.findByLabelText(/設定ファイル/);
@@ -240,6 +252,7 @@ test("test_source_edit_dialog_when_reverted", async () => {
   expect(screen.queryByRole("dialog", { name: DISCARD_TITLE })).not.toBeInTheDocument();
 });
 
+// 保存中は全てのボタンを無効にし、外側のクリックと Esc で、閉じる操作も破棄の確認も行わない（正常系）
 test("test_source_edit_dialog_when_saving", async () => {
   pendingSave();
   const { onOpenChange } = await renderDialog(null);
@@ -261,6 +274,7 @@ test("test_source_edit_dialog_when_saving", async () => {
   expect(onOpenChange).not.toHaveBeenCalled();
 });
 
+// 入力した内容がある場合のみ、ページを離れる前の確認を出す（正常系）
 test("test_source_edit_dialog_when_leave_guard", async () => {
   await renderDialog(null, vi.fn(), sources, true);
   const input = await screen.findByLabelText(/配信元の ID/);
@@ -294,6 +308,7 @@ const openLeaveConfirm = async () => {
   return { router, onOpenChange, confirm: await screen.findByRole("dialog", { name: LEAVE_TITLE }) };
 };
 
+// 入力後にブラウザの戻るを押し、確認を取り消すと、画面を移動せずに入力した内容を残す（正常系）
 test("test_source_edit_dialog_when_navigation_blocked", async () => {
   const { router, confirm } = await openLeaveConfirm();
 
@@ -304,6 +319,7 @@ test("test_source_edit_dialog_when_navigation_blocked", async () => {
   expect(screen.getByLabelText(/配信元の ID/)).toHaveValue("extra");
 });
 
+// 移動の確認を Esc で取り消した場合、配信元のダイアログを閉じず、破棄の確認も出さない（正常系）
 test("test_source_edit_dialog_when_navigation_escaped", async () => {
   const { router, onOpenChange } = await openLeaveConfirm();
 
@@ -330,6 +346,7 @@ const DialogOpener = () => {
   );
 };
 
+// 開くと ID の入力欄にフォーカスし、閉じると開いたボタンにフォーカスを戻す（正常系）
 test("test_source_edit_dialog_when_closed", async () => {
   renderInRouter(
     <ConfirmDialogProvider>

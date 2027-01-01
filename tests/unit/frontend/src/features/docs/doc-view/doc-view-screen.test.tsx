@@ -35,6 +35,7 @@ beforeEach(() => {
   mount.mockReturnValue({ update: vi.fn(), destroy: vi.fn() });
 });
 
+// 文書を開くと、見出し・パンくず・サイドバー・画面のタイトルを出し、先頭の見出しを除いた本文を描く（正常系）
 test("test_doc_view_screen", async () => {
   useHandlers(documentResponse());
 
@@ -48,6 +49,7 @@ test("test_doc_view_screen", async () => {
   expect((mount.mock.calls[0]?.[0] as { markdown: string }).markdown).not.toContain("# A");
 });
 
+// 文書の無いタブを押すと、URL を変えずに、文書が無い旨を出す（正常系）
 test("test_doc_view_screen_when_empty_tab", async () => {
   useHandlers(documentResponse());
   const { router } = renderApp("/s/a.md");
@@ -59,6 +61,7 @@ test("test_doc_view_screen_when_empty_tab", async () => {
   expect(router.state.location.pathname).toBe("/s/a.md");
 });
 
+// どのタブにも無い文書を開くと、タブを選んだ状態にせず、文書の名前を見出しと画面のタイトルに出す（正常系）
 test("test_doc_view_screen_when_unlisted", async () => {
   useHandlers(
     documentResponse({
@@ -82,6 +85,7 @@ test("test_doc_view_screen_when_unlisted", async () => {
   await waitFor(() => expect(document.title).toBe("メモ 1 | s | dev-docs"));
 });
 
+// 本文の変換に失敗した場合、変換の失敗を出し、本文を描かない（異常系）
 test("test_doc_view_screen_when_conversion_error", async () => {
   useHandlers(
     documentResponse({
@@ -97,6 +101,7 @@ test("test_doc_view_screen_when_conversion_error", async () => {
   expect(mount).not.toHaveBeenCalled();
 });
 
+// サイドバーを閉じると一覧と境目を隠して状態を保存し、再度開くと元の幅に戻す（正常系）
 test("test_doc_view_screen_when_sidebar_closed", async () => {
   useHandlers(documentResponse());
   renderApp("/s/a.md");
@@ -117,6 +122,7 @@ test("test_doc_view_screen_when_sidebar_closed", async () => {
   expect(sidebarWidth()).toBe(width);
 });
 
+// URL で表示した場所での修正を指定すると、その方式を選び、項目ごとの編集のボタンを出す（正常系）
 test("test_doc_view_screen_when_edit_fields", async () => {
   useHandlers(documentResponse({ path: "notes/n1", edit: docEdit() }));
 
@@ -126,6 +132,7 @@ test("test_doc_view_screen_when_edit_fields", async () => {
   expect(screen.getByRole("button", { name: "概要 を編集" })).toBeInTheDocument();
 });
 
+// 編集できない文書では、URL で編集を指定しても編集のボタンを出さず、本文を描く（正常系）
 test("test_doc_view_screen_when_not_editable", async () => {
   useHandlers(documentResponse({ edit: null }));
 
@@ -136,6 +143,7 @@ test("test_doc_view_screen_when_not_editable", async () => {
   await waitFor(() => expect(mount).toHaveBeenCalled());
 });
 
+// レビュー中のパネルの変更を押すと、その文書をファイル全体の編集で開く（正常系）
 test("test_doc_view_screen_when_pending_panel", async () => {
   useHandlers(documentResponse({ path: "notes/n1", edit: docEdit() }));
   usePendingEditsStore.setState({
@@ -168,6 +176,7 @@ test("test_doc_view_screen_when_pending_panel", async () => {
   expect(router.state.location.pathname).toBe("/s/notes/n1.yaml");
 });
 
+// 本文をスクロールの領域に配置し、サイドバーを `sticky` にしない（正常系）
 test("test_doc_view_screen_when_layout", async () => {
   useHandlers(documentResponse());
 
@@ -203,6 +212,7 @@ const pendingEdit = {
   label: "ファイル全体（notes/n1.yaml）",
 } as const;
 
+// コメントとレビュー中のパネルの開閉を、履歴を増やさずに URL に反映し、同時に 1 つのみ開く（正常系）
 test("test_doc_view_screen_when_comment_panel_in_url", async () => {
   useHandlers(documentResponse());
   const { router } = renderApp("/s/a.md");
@@ -221,6 +231,7 @@ test("test_doc_view_screen_when_comment_panel_in_url", async () => {
   expect(window.history.length).toBe(length);
 });
 
+// 編集中の変更がある場合のみ、ページを離れる前の確認を出す（正常系）
 test("test_doc_view_screen_when_leave_guard", async () => {
   useHandlers(documentResponse());
   usePendingEditsStore.setState({ bySource: { s: [] }, baseCommitBySource: {} });
@@ -249,6 +260,7 @@ test("test_doc_view_screen_when_print", async () => {
   expect(scheme()).toBe("dark");
 });
 
+// 別の文書へ移動すると本文の先頭を表示し、履歴で戻ると元のスクロール位置に戻す（正常系）
 test("test_doc_view_screen_when_scroll_restored", async () => {
   // jsdom は配置を計算せず `scrollTop` の書き込みを捨てるので、要素ごとに書き込んだ値を保つ
   const positions = new WeakMap<Element, number>();
@@ -294,6 +306,7 @@ test("test_doc_view_screen_when_scroll_restored", async () => {
   }
 });
 
+// 項目の ID を指すリンクを開くと、履歴を 1 件のみ増やし、ハッシュを見出しの ID に置き換える（正常系）
 test("test_doc_view_screen_when_item_link_opened", async () => {
   mount.mockImplementation(({ el, docId }: { el: HTMLElement; docId: string }) => {
     el.innerHTML = docId.endsWith(":a.md") ? '<a href="./c.yaml#step-01">C へ</a>' : "<h2 id=\"手順\">手順</h2>";
@@ -322,6 +335,7 @@ test("test_doc_view_screen_when_item_link_opened", async () => {
   expect(router.history.length).toBe(length + 1);
 });
 
+// mdmark を読み込めない場合、本文とコメントの一覧のうち、失敗の通知を 1 つのみ出す（異常系）
 test("test_doc_view_screen_when_load_failed", async () => {
   const LIST_FAILED = "コメントの一覧を表示できませんでした";
   const conversionError = { reason: "timeout", kind: "rules", script: "scripts/convert.py", detail: "x" };

@@ -14,6 +14,7 @@ beforeEach(() => {
   usePreferencesStore.setState({ singleKeyShortcuts: true });
 });
 
+// ショートカットのキーを押すと、処理を 1 回呼ぶ（正常系）
 test("test_use_shortcut", async () => {
   const handler = vi.fn();
   render(<Probe handler={handler} />);
@@ -23,6 +24,7 @@ test("test_use_shortcut", async () => {
   expect(handler).toHaveBeenCalledTimes(1);
 });
 
+// 入力欄にフォーカスがある場合、1 文字のキーでは呼ばず、修飾キーを使用するキーでは呼ぶ（正常系）
 test("test_use_shortcut_when_input_focused", async () => {
   const handler = vi.fn();
   const view = render(<Probe handler={handler} />);
@@ -35,6 +37,7 @@ test("test_use_shortcut_when_input_focused", async () => {
   expect(handler).toHaveBeenCalledTimes(1);
 });
 
+// 1 文字のショートカットが無効の場合、1 文字のキーを押しても処理を呼ばない（正常系）
 test("test_use_shortcut_when_single_key_off", async () => {
   usePreferencesStore.setState({ singleKeyShortcuts: false });
   const handler = vi.fn();

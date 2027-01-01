@@ -24,6 +24,7 @@ beforeEach(() => {
   vi.doUnmock("@/shared/lib/logger");
 });
 
+// 再描画では、変わった値のみを要素に再度指定する（正常系）
 test("test_use_mdmark_element", async () => {
   const { useMdmarkElement } = await loadHooks(resolved);
   const ref = tableRef();
@@ -41,6 +42,7 @@ test("test_use_mdmark_element", async () => {
   expect(ref.current.valueOf("rows")).toBe(rowsC);
 });
 
+// イベントの処理が変わった場合、再登録せずに、変更後の処理のみを呼ぶ（正常系）
 test("test_use_mdmark_element_when_event", async () => {
   const { useMdmarkElement } = await loadHooks(resolved);
   const ref = tableRef();
@@ -59,6 +61,7 @@ test("test_use_mdmark_element_when_event", async () => {
   expect(addListener.mock.calls.filter(([type]) => type === "mdmark-cell-edit")).toHaveLength(1);
 });
 
+// アンマウントの後に発生したイベントでは、処理を呼ばない（正常系）
 test("test_use_mdmark_element_when_unmounted", async () => {
   const { useMdmarkElement } = await loadHooks(resolved);
   const ref = tableRef();
@@ -71,6 +74,7 @@ test("test_use_mdmark_element_when_unmounted", async () => {
   expect(onEdit).not.toHaveBeenCalled();
 });
 
+// mdmark の読み込みに失敗した場合、エラーを返却し、`mdmark_load_failed` をログに記録する（異常系）
 test("test_use_mdmark_element_when_load_failed", async () => {
   const errorLog = vi.fn();
   vi.doMock("@/shared/lib/logger", () => ({
@@ -85,6 +89,7 @@ test("test_use_mdmark_element_when_load_failed", async () => {
   expect(errorLog.mock.calls[0]?.[0]).toBe("mdmark_load_failed");
 });
 
+// 読み込みの失敗の後に読み込めると、要素を再描画し、全ての値を指定する（正常系）
 test("test_use_mdmark_element_when_recovered", async () => {
   vi.doMock("@/shared/lib/logger", () => ({
     logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -116,6 +121,7 @@ test("test_use_mdmark_element_when_recovered", async () => {
   expect(table.valueOf("rows")).toBe(rows);
 });
 
+// 同じセルには再描画の後も同じ要素を返却し、別のセルには別の要素を返却する（正常系）
 test("test_use_cell_containers", async () => {
   const { useCellContainers } = await loadHooks(resolved);
 

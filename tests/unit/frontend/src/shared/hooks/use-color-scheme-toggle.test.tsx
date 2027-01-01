@@ -12,6 +12,7 @@ beforeEach(() => {
   usePreferencesStore.getState().setColorScheme("auto");
 });
 
+// 切り替えるたびに、自動・ライト・ダークの順に配色を変えて保存する（正常系）
 test("test_use_color_scheme_toggle", () => {
   const { result } = renderHook(() => useColorSchemeToggle(), { wrapper });
   expect(result.current.colorScheme).toBe("auto");

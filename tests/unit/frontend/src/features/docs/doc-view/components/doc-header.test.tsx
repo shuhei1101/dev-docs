@@ -5,6 +5,7 @@ import { DocHeader } from "@/features/docs/doc-view/components/doc-header";
 import classes from "@/features/docs/doc-view/components/doc-header.module.css";
 import { renderWithTheme } from "@tests/helpers/render";
 
+// タイトルを見出しにし、更新日時を日本時間で出す（正常系）
 test("test_doc_header", () => {
   const { container } = renderWithTheme(
     <DocHeader title="A" kind="設計書" path="docs/a" updatedAt="2026-10-26T14:40:00Z" />,
@@ -15,6 +16,7 @@ test("test_doc_header", () => {
   expect(container.querySelector("time")).toHaveAttribute("datetime", "2026-10-26T14:40:00Z");
 });
 
+// 種類が無い場合、種類のバッジを省いて、パスと更新日時を出す（正常系）
 test("test_doc_header_when_no_kind", () => {
   const { container } = renderWithTheme(
     <DocHeader title="D-1" path="_decisions/D-1" updatedAt="2026-10-26T14:40:00Z" />,
@@ -26,6 +28,7 @@ test("test_doc_header_when_no_kind", () => {
   expect(screen.getByText("更新 10/26 23:40 JST")).toBeInTheDocument();
 });
 
+// タイトルのみの場合、パスと更新日時を出さない（正常系）
 test("test_doc_header_when_title_only", () => {
   const { container } = renderWithTheme(<DocHeader title="空" />);
 
@@ -34,6 +37,7 @@ test("test_doc_header_when_title_only", () => {
   expect(container.querySelector("time")).toBeNull();
 });
 
+// 編集中は、タイトルの行に編集中の属性を付け、操作のボタンを同じ行に配置する（正常系）
 test("test_doc_header_when_editing", () => {
   renderWithTheme(<DocHeader title="A" editing actions={<button type="button">編集を終了</button>} />);
 

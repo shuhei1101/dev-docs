@@ -17,6 +17,7 @@ const failure = (status: number, detail: string, kind?: string, outcomeUnknown?:
     ...(outcomeUnknown === undefined ? {} : { outcomeUnknown }),
   });
 
+// エラーのパスのうち、対象の配信元のもののみを項目に対応させ、全てのエラーを全体の一覧に含める（正常系）
 test("test_to_field_errors", () => {
   const errors = [
     { path: "sources[1].config[0]", reason: "ファイルがありません" },

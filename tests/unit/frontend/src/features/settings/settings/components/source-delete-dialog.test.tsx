@@ -24,6 +24,7 @@ const renderDialog = (onOpenChange = vi.fn()) => {
   return onOpenChange;
 };
 
+// 「削除」を押すと、対象を除いた配信元を保存し、ダイアログを閉じる（正常系）
 test("test_source_delete_dialog", async () => {
   let body: { sources: { id: string }[] } | null = null;
   server.use(
@@ -40,6 +41,7 @@ test("test_source_delete_dialog", async () => {
   await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
 });
 
+// 保存に失敗した場合、ダイアログを閉じずに、その中に失敗を出す（異常系）
 test("test_source_delete_dialog_when_failed", async () => {
   server.use(
     http.put("/_api/settings/sources", () =>
@@ -61,6 +63,7 @@ test("test_source_delete_dialog_when_failed", async () => {
   expect(screen.getByRole("dialog")).toBeInTheDocument();
 });
 
+// ほかの変更と競合した場合、削除できなかった旨を出し、ダイアログを閉じない（異常系）
 test("test_source_delete_dialog_when_conflict", async () => {
   server.use(
     http.put("/_api/settings/sources", () =>
@@ -75,6 +78,7 @@ test("test_source_delete_dialog_when_conflict", async () => {
   expect(onOpenChange).not.toHaveBeenCalledWith(false);
 });
 
+// 開いている間に対象の配信元が無くなった場合、その旨を出し、「削除」を無効にする（異常系）
 test("test_source_delete_dialog_when_gone", () => {
   const client = createTestQueryClient();
   const view = renderWithTheme(
@@ -94,6 +98,7 @@ test("test_source_delete_dialog_when_gone", () => {
   expect(screen.getByText("b を削除しますか?")).toBeInTheDocument();
 });
 
+// 保存中は「削除」を無効にして読み込み中の表示を出し、外側のクリックと Esc で閉じない（正常系）
 test("test_source_delete_dialog_when_saving", async () => {
   server.use(http.put("/_api/settings/sources", () => new Promise<never>(() => {})));
   const onOpenChange = renderDialog();
@@ -109,6 +114,7 @@ test("test_source_delete_dialog_when_saving", async () => {
   expect(onOpenChange).not.toHaveBeenCalled();
 });
 
+// 外側をクリックすると、保存せずにダイアログを閉じる（正常系）
 test("test_source_delete_dialog_when_outside_click", async () => {
   const save = vi.fn(() => HttpResponse.json({ sources: [] }));
   server.use(http.put("/_api/settings/sources", save));
@@ -120,6 +126,7 @@ test("test_source_delete_dialog_when_outside_click", async () => {
   expect(save).not.toHaveBeenCalled();
 });
 
+// ダイアログを閉じると、開く前にフォーカスしていた要素へフォーカスを戻す（正常系）
 test("test_source_delete_dialog_when_closed", async () => {
   const view = (dialog: boolean) => (
     <QueryClientProvider client={createTestQueryClient()}>

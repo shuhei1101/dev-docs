@@ -9,6 +9,7 @@ import { group, page } from "@tests/helpers/fixtures";
 import { renderInRouter } from "@tests/helpers/render";
 import { defined } from "@tests/helpers/defined";
 
+// グループの文書をリンクで並べ、開いている文書のみを現在のページにする（正常系）
 test("test_doc_sidebar", async () => {
   const tab = {
     title: "設計書",
@@ -33,6 +34,7 @@ test("test_doc_sidebar", async () => {
   );
 });
 
+// 差分で削除された文書は、「削除」のマーカーを出し、リンク先を比較元のリビジョンにする（正常系）
 test("test_doc_sidebar_when_deleted", async () => {
   const tab = {
     title: "設計書",
@@ -54,6 +56,7 @@ test("test_doc_sidebar_when_deleted", async () => {
   expect(screen.getByLabelText("削除")).toBeInTheDocument();
 });
 
+// 検索から除外した文書のみに、除外のアイコンを出す（正常系）
 test("test_doc_sidebar_when_excluded", async () => {
   const excludedPage = { ...page("B", "b.md"), excluded: true };
   const tab = {
@@ -93,6 +96,7 @@ const Moving = ({ tab, from, to }: { tab: unknown; from: string; to: string }) =
   );
 };
 
+// 開いている文書を持たないグループは閉じておき、押すと開いて文書を出す（正常系）
 test("test_doc_sidebar_when_group_toggled", async () => {
   renderInRouter(
     <DocSidebar tab={twoGroups([page("B1", "b.md")]) as never} source="s" currentPath="a.md" search={{}} />,
@@ -109,6 +113,7 @@ test("test_doc_sidebar_when_group_toggled", async () => {
   expect(await screen.findByRole("link", { name: "B1" })).toBeInTheDocument();
 });
 
+// 閉じているグループの文書へ移動すると、そのグループを開く（正常系）
 test("test_doc_sidebar_when_current_changed", async () => {
   renderInRouter(<Moving tab={twoGroups([page("C", "c.md")])} from="a.md" to="c.md" />);
   const b = await screen.findByRole("button", { name: "B" });
@@ -120,6 +125,7 @@ test("test_doc_sidebar_when_current_changed", async () => {
   expect(await screen.findByRole("link", { name: "C" })).toHaveAttribute("aria-current", "page");
 });
 
+// 差分で変わった文書を持つグループは、開いている文書が無くても開いておく（正常系）
 test("test_doc_sidebar_when_changed_in_group", async () => {
   renderInRouter(
     <DocSidebar tab={twoGroups([page("C", "c.md", "modified")]) as never} source="s" currentPath="a.md" search={{}} />,
@@ -129,6 +135,7 @@ test("test_doc_sidebar_when_changed_in_group", async () => {
   expect(screen.getByLabelText("変更")).toBeInTheDocument();
 });
 
+// 4 階層のグループの文書を開いている場合、全ての階層を開く（正常系）
 test("test_doc_sidebar_when_nested", async () => {
   const nested = (titles: string[]): unknown =>
     titles.length === 0
@@ -144,6 +151,7 @@ test("test_doc_sidebar_when_nested", async () => {
   expect(screen.getByRole("link", { name: "Deep" })).toHaveAttribute("aria-current", "page");
 });
 
+// 利用者が閉じたグループは、ほかのグループの文書へ移動しても閉じたままにする（正常系）
 test("test_doc_sidebar_when_moved_keeps_closed", async () => {
   renderInRouter(<Moving tab={twoGroups([page("C", "c.md", "modified")])} from="a.md" to="a2.md" />);
   const b = await screen.findByRole("button", { name: "B" });
@@ -168,6 +176,7 @@ const ChangeAppearing = () => {
   );
 };
 
+// 閉じているグループの文書に差分が現れると、そのグループを開く（正常系）
 test("test_doc_sidebar_when_change_appeared", async () => {
   renderInRouter(<ChangeAppearing />);
   const b = await screen.findByRole("button", { name: "B" });
@@ -179,6 +188,7 @@ test("test_doc_sidebar_when_change_appeared", async () => {
   expect(screen.getByLabelText("変更")).toBeInTheDocument();
 });
 
+// 長いグループ名と文書名は、省略用のクラスを付け、全文を `title` に持たせる（正常系）
 test("test_doc_sidebar_when_long_name", async () => {
   const longGroup = "設計".repeat(50);
   const longPage = "文書".repeat(50);

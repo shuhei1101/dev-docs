@@ -47,6 +47,7 @@ const renderPanel = (onClose = vi.fn()) =>
     />,
   );
 
+// エディタを書き換えると、変更を追加し、プレビューと「変更あり」「元に戻す」を出す（正常系）
 test("test_markdown_field_panel", async () => {
   renderPanel();
   const editor = screen.getByRole("textbox", { name: "本文" });
@@ -64,6 +65,7 @@ test("test_markdown_field_panel", async () => {
   expect(screen.getByRole("button", { name: "元に戻す" })).toBeInTheDocument();
 });
 
+// 「元に戻す」を押すと、エディタを元の値に戻し、変更を取り除く（正常系）
 test("test_markdown_field_panel_when_reverted", async () => {
   renderPanel();
   const editor = screen.getByRole("textbox", { name: "本文" });
@@ -75,6 +77,7 @@ test("test_markdown_field_panel_when_reverted", async () => {
   expect(usePendingEditsStore.getState().bySource["s"] ?? []).toHaveLength(0);
 });
 
+// 書き換えた後に Esc を押すと、変更を残したままパネルを閉じる（正常系）
 test("test_markdown_field_panel_when_closed", async () => {
   const onClose = vi.fn();
   renderPanel(onClose);
@@ -87,6 +90,7 @@ test("test_markdown_field_panel_when_closed", async () => {
   expect(usePendingEditsStore.getState().bySource["s"] ?? []).toHaveLength(1);
 });
 
+// mdmark を読み込めない場合、プレビューの代わりに失敗の案内を出し、エディタの変更は追加する（異常系）
 test("test_markdown_field_panel_when_load_failed", async () => {
   failMdmarkLoad();
   renderPanel();

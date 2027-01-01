@@ -40,6 +40,7 @@ const renderGuard = (dirty: boolean) => {
 
 const requestClose = () => userEvent.click(screen.getByRole("button", { name: "閉じる操作" }));
 
+// 変更が無い場合、破棄を確認せずに 1 回閉じる（正常系）
 test("test_use_discard_guard_when_clean", async () => {
   const onClose = renderGuard(false);
 
@@ -50,6 +51,7 @@ test("test_use_discard_guard_when_clean", async () => {
   expect(screen.queryByRole("dialog", { name: DISCARD.title })).not.toBeInTheDocument();
 });
 
+// 変更がある場合は破棄を確認し、取り消すと閉じない（正常系）
 test("test_use_discard_guard_when_cancelled", async () => {
   const onClose = renderGuard(true);
 
@@ -63,6 +65,7 @@ test("test_use_discard_guard_when_cancelled", async () => {
   expect(onClose).not.toHaveBeenCalled();
 });
 
+// 破棄を確定すると、1 回閉じる（正常系）
 test("test_use_discard_guard_when_confirmed", async () => {
   const onClose = renderGuard(true);
 
@@ -73,6 +76,7 @@ test("test_use_discard_guard_when_confirmed", async () => {
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
+// 破棄の確認中に Esc を押すと、確認のみを閉じ、元のダイアログを残す（正常系）
 test("test_use_discard_guard_when_confirm_open", async () => {
   const onClose = renderGuard(true);
   await requestClose();
@@ -87,6 +91,7 @@ test("test_use_discard_guard_when_confirm_open", async () => {
   expect(onClose).not.toHaveBeenCalled();
 });
 
+// 外側を押して出した破棄の確認を取り消すと、入力欄にフォーカスを戻す（正常系）
 test("test_use_discard_guard_when_overlay_pressed", async () => {
   renderGuard(true);
   const input = screen.getByRole("textbox", { name: "名前" });

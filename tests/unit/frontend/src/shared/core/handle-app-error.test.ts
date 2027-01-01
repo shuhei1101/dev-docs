@@ -28,6 +28,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+// サーバーのエラーの場合、詳細を 1 回通知し、`app_error` をログに記録する（異常系）
 test("test_handle_app_error", async () => {
   handleAppError(await serverError());
 
@@ -37,12 +38,14 @@ test("test_handle_app_error", async () => {
   expect(vi.mocked(logger.error).mock.calls[0]?.[0]).toBe("app_error");
 });
 
+// 文を指定した場合、エラーの詳細の代わりに、その文を通知する（異常系）
 test("test_handle_app_error_when_message", async () => {
   handleAppError(await serverError(), { message: "列の表示を保存できませんでした。" });
 
   expect(toast.error).toHaveBeenCalledWith("列の表示を保存できませんでした。");
 });
 
+// 想定していない例外の場合、予期しないエラーとして通知する（異常系）
 test("test_handle_app_error_when_unknown", () => {
   handleAppError(new TypeError("y"));
 

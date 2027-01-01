@@ -34,6 +34,7 @@ const setup = (onSaved = vi.fn()) => {
   return { ...view, onSaved };
 };
 
+// 送信すると、既存の配信元の後ろに追加して保存し、完了を 1 回通知する（正常系）
 test("test_use_source_form", async () => {
   let body = null as { sources: { id: string }[] } | null;
   server.use(
@@ -50,6 +51,7 @@ test("test_use_source_form", async () => {
   expect(onSaved).toHaveBeenCalledTimes(1);
 });
 
+// 検証に合格しない場合、該当する項目と全体にエラーを設定し、完了を通知しない（異常系）
 test("test_use_source_form_when_422", async () => {
   server.use(
     http.put("/_api/settings/sources", () =>
@@ -79,6 +81,7 @@ const renderForm = (initial: unknown[], index: number) => {
   );
 };
 
+// ほかの変更と競合した場合、競合を返却し、入力した内容を残して完了を通知しない（異常系）
 test("test_use_source_form_when_conflict", async () => {
   server.use(
     http.put("/_api/settings/sources", () =>
@@ -94,6 +97,7 @@ test("test_use_source_form_when_conflict", async () => {
   expect(result.current.form.getValues("id")).toBe("extra");
 });
 
+// 編集中に対象の行の位置が変わった場合も、対象の配信元のみを書き換えて保存する（正常系）
 test("test_use_source_form_when_row_moved", async () => {
   let body = null as { sources: { id: string; config: string[] }[] } | null;
   server.use(
@@ -113,6 +117,7 @@ test("test_use_source_form_when_row_moved", async () => {
   expect(body?.sources[0]?.config).toEqual(["/home/me/c/dev-docs.yaml"]);
 });
 
+// 編集中に対象の配信元が無くなった場合、無くなったことを返却し、保存しない（異常系）
 test("test_use_source_form_when_gone", async () => {
   const save = vi.fn(() => HttpResponse.json({ sources: [] }));
   server.use(http.put("/_api/settings/sources", save));

@@ -18,6 +18,7 @@ beforeEach(() => {
   mount.mockReturnValue({ update, destroy: vi.fn() });
 });
 
+// 値が変わるとプレビューを更新し、コメントを読み込まない（正常系）
 test("test_markdown_preview", async () => {
   const { rerender } = render(
     <MarkdownPreview markdown="# A" docId="s@main:a" />,

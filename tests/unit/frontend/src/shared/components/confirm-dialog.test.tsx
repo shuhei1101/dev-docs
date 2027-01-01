@@ -38,6 +38,7 @@ const open = async () => {
   await screen.findByRole("dialog");
 };
 
+// 確定のボタンを押すと、`true` を返却してダイアログを閉じる（正常系）
 test("test_use_confirm_dialog", async () => {
   await open();
 
@@ -47,6 +48,7 @@ test("test_use_confirm_dialog", async () => {
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
+// Esc を押すと、`false` を返却する（正常系）
 test("test_use_confirm_dialog_when_cancel", async () => {
   await open();
 
@@ -55,6 +57,7 @@ test("test_use_confirm_dialog_when_cancel", async () => {
   await waitFor(() => expect(result).toBe(false));
 });
 
+// 外側をクリックすると、`false` を返却してダイアログを閉じる（正常系）
 test("test_use_confirm_dialog_when_outside_click", async () => {
   await open();
 
@@ -98,6 +101,7 @@ const renderOpeners = (names: string[]) => {
 // 開いている確認のダイアログの外側のボタンも押すため、フォーカスと重なりを見ない fireEvent を使用する
 const press = (name: string) => fireEvent.click(screen.getByText(`${name}を開く`));
 
+// 確認中に別の確認を開くと、前の確認に `false` を返却し、後の確認のみを出す（正常系）
 test("test_use_confirm_dialog_when_replaced", async () => {
   const { results } = renderOpeners(["一つ目", "二つ目"]);
   press("一つ目");
@@ -112,6 +116,7 @@ test("test_use_confirm_dialog_when_replaced", async () => {
   await waitFor(() => { expect(results).toEqual({ 一つ目: false, 二つ目: true }); });
 });
 
+// 呼び出した部品をアンマウントした場合、確認を開いた後でも開く前でも、`false` を返却して確認を出さない（正常系）
 test("test_use_confirm_dialog_when_unmounted", async () => {
   // 開いたままの場合
   const opened = renderOpeners(["開いた後"]);
@@ -130,6 +135,7 @@ test("test_use_confirm_dialog_when_unmounted", async () => {
   expect(scheduled.results).toEqual({ 開く前: false });
 });
 
+// 別の部品をアンマウントしても、開いている確認を閉じない（正常系）
 test("test_use_confirm_dialog_when_other_unmounted", async () => {
   const { results, show } = renderOpeners(["残る側", "除く側"]);
   press("残る側");
@@ -144,6 +150,7 @@ test("test_use_confirm_dialog_when_other_unmounted", async () => {
 
 const OpenState = () => <output>{useIsConfirmDialogOpen() ? "開いている" : "閉じている"}</output>;
 
+// 確認のダイアログの開閉に合わせて、開いているかを返却する（正常系）
 test("test_use_is_confirm_dialog_open", async () => {
   renderWithTheme(
     <ConfirmDialogProvider>

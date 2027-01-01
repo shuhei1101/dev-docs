@@ -35,6 +35,7 @@ afterEach(() => {
   });
 });
 
+// 成功の通知を出すと、文を画面に表示する（正常系）
 test("test_toast_success", async () => {
   renderNotifications();
 
@@ -111,6 +112,7 @@ test("test_announced_text_when_action", () => {
   expect(undo).toHaveFocus();
 });
 
+// 通知の操作のボタンを押すと、操作を 1 回呼び、通知を閉じる（正常系）
 test("test_toast_when_action", async () => {
   renderNotifications();
   const onClick = vi.fn();

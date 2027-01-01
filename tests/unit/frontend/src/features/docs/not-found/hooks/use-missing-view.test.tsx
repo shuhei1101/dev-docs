@@ -33,6 +33,7 @@ const renderMissingView = async (data: unknown, path: string) => {
   return holder as Required<typeof holder>;
 };
 
+// 文書が無い場合、URL の配信元とリビジョンの一覧を取得して返却する（正常系）
 test("test_use_missing_view", async () => {
   const refs = useHandlers();
 
@@ -46,6 +47,7 @@ test("test_use_missing_view", async () => {
   expect(refs).toHaveBeenCalled();
 });
 
+// 配信元が無い場合、URL の配信元の ID を返却し、リビジョンの一覧を要求しない（正常系）
 test("test_use_missing_view_when_source_missing", async () => {
   const refs = useHandlers();
 

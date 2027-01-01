@@ -8,6 +8,7 @@ import { renderWithTheme } from "@tests/helpers/render";
 const DESCRIPTION = "ネットワークの接続を確認してから、再読み込みしてください。";
 const LIST_TITLE = "コメントの一覧を表示できませんでした";
 
+// 読み込みに失敗した場合、見出し・対処方法・原因を `alert` で出す（異常系）
 test("test_mdmark_load_failed_alert", () => {
   renderWithTheme(<MdmarkLoadFailedAlert title="表を表示できませんでした" error={new Error("x")} />);
 
@@ -17,6 +18,7 @@ test("test_mdmark_load_failed_alert", () => {
   expect(alert.getByText("原因: x")).toBeInTheDocument();
 });
 
+// 「再読み込み」を押すと、指定した処理を 1 回呼ぶ（正常系）
 test("test_mdmark_load_failed_alert_when_reload", async () => {
   const onReload = vi.fn();
   renderWithTheme(
@@ -28,6 +30,7 @@ test("test_mdmark_load_failed_alert_when_reload", async () => {
   expect(onReload).toHaveBeenCalledTimes(1);
 });
 
+// 通知を担当しない場合、見出しと対処方法のみを `note` で出す（異常系）
 test("test_mdmark_load_failed_notice", () => {
   renderWithTheme(<MdmarkLoadFailedNotice title={LIST_TITLE} announce={false} />);
 
@@ -39,6 +42,7 @@ test("test_mdmark_load_failed_notice", () => {
   expect(screen.queryByRole("button")).toBeNull();
 });
 
+// 通知を担当する場合、見出しと対処方法のみを `alert` で出す（異常系）
 test("test_mdmark_load_failed_notice_when_announced", () => {
   renderWithTheme(<MdmarkLoadFailedNotice title={LIST_TITLE} announce />);
 

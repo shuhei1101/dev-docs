@@ -31,12 +31,14 @@ afterEach(() => {
   document.head.querySelector(`meta[name="${TIMEOUTS_META}"]`)?.remove();
 });
 
+// 成功の応答の場合、JSON の本文を返却する（正常系）
 test("test_api_client", async () => {
   server.use(http.get("/_api/x", () => HttpResponse.json({ a: 1 })));
 
   expect(await apiClient("/_api/x")).toEqual({ a: 1 });
 });
 
+// ステータスが 409 の problem+json の応答の場合、競合のエラーを送出する（異常系）
 test("test_api_client_when_problem", async () => {
   server.use(
     http.get("/_api/x", () =>
@@ -47,6 +49,7 @@ test("test_api_client_when_problem", async () => {
   await expect(apiClient("/_api/x")).rejects.toBeInstanceOf(VersionConflictError);
 });
 
+// 通信に失敗した場合、ステータスを 0 にした、応答が無いことのエラーを送出する（異常系）
 test("test_api_client_when_network_error", async () => {
   server.use(http.get("/_api/x", () => HttpResponse.error()));
 

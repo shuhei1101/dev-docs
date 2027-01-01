@@ -56,6 +56,7 @@ const fireBeforeUnload = () => {
   return event;
 };
 
+// 有効な場合、ページを離れる前の確認を出す（正常系）
 test("test_use_leave_guard_when_active", async () => {
   renderGuard(true);
   await screen.findByRole("link", { name: "別の画面" });
@@ -63,6 +64,7 @@ test("test_use_leave_guard_when_active", async () => {
   expect(fireBeforeUnload().defaultPrevented).toBe(true);
 });
 
+// 無効な場合、ページを離れる場合も画面を移動する場合も確認を出さない（正常系）
 test("test_use_leave_guard_when_inactive", async () => {
   const router = renderGuard(false, NAVIGATION);
   await screen.findByRole("link", { name: "別の画面" });
@@ -74,6 +76,7 @@ test("test_use_leave_guard_when_inactive", async () => {
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
+// 画面の移動の確認を取り消すと、元の画面に留まる（正常系）
 test("test_use_leave_guard_when_navigation_cancelled", async () => {
   const router = renderGuard(true, NAVIGATION);
   await userEvent.click(await screen.findByRole("link", { name: "別の画面" }));
@@ -87,6 +90,7 @@ test("test_use_leave_guard_when_navigation_cancelled", async () => {
   expect(router.state.location.pathname).toBe("/");
 });
 
+// 画面の移動の確認を確定すると、移動先の画面を開く（正常系）
 test("test_use_leave_guard_when_navigation_confirmed", async () => {
   const router = renderGuard(true, NAVIGATION);
   await userEvent.click(await screen.findByRole("link", { name: "別の画面" }));
@@ -96,6 +100,7 @@ test("test_use_leave_guard_when_navigation_confirmed", async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe("/_settings"));
 });
 
+// 離れる対象でないと判定した移動の場合、移動先の情報で判定し、確認せずに移動する（正常系）
 test("test_use_leave_guard_when_not_leaving", async () => {
   const leaves = vi.fn<(next: LeaveTarget) => boolean>(() => false);
   const router = renderGuard(true, NAVIGATION, { leaves });
@@ -108,6 +113,7 @@ test("test_use_leave_guard_when_not_leaving", async () => {
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
+// 移動を取り消すと、移動の前にフォーカスしていた要素を 1 回通知する（正常系）
 test("test_use_leave_guard_when_stayed", async () => {
   const onStay = vi.fn<(from: Element | null) => void>();
   renderGuard(true, NAVIGATION, { onStay });

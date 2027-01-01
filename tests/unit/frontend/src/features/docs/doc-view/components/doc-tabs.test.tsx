@@ -6,6 +6,7 @@ import { DocTabs } from "@/features/docs/doc-view/components/doc-tabs";
 import { page } from "@tests/helpers/fixtures";
 import { renderInRouter } from "@tests/helpers/render";
 
+// 選んでいないタブのリンク先を、先頭の文書とタブの番号にする（正常系）
 test("test_doc_tabs", async () => {
   const tabs = [
     { title: "設計書", active: true, items: [page("A", "a.md")] },
@@ -20,6 +21,7 @@ test("test_doc_tabs", async () => {
   expect(link.getAttribute("href")).toBe("/s/b.md?tab=1");
 });
 
+// 文書の無いタブを押すと、そのタブを 1 回通知する（正常系）
 test("test_doc_tabs_when_empty", async () => {
   const onEmptyTab = vi.fn();
   const empty = { title: "空", active: false, items: [] };
@@ -34,6 +36,7 @@ test("test_doc_tabs_when_empty", async () => {
   expect(onEmptyTab).toHaveBeenCalledWith(empty);
 });
 
+// 選んでいるタブが無い場合、どのタブも現在のページにしない（正常系）
 test("test_doc_tabs_when_no_current", async () => {
   const tabs = [
     { title: "設計書", active: false, items: [page("A", "a.md")] },

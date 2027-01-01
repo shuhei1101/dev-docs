@@ -1026,8 +1026,8 @@ test.describe("取得の失敗", () => {
 });
 
 test.describe("キャンセル", () => {
-  // 追加の行はキャンセルか Esc で閉じ、変更を作らずに行追加ボタンへフォーカスを戻す（正常系）
   for (const how of ["button", "escape"] as const) {
+    // 追加の行はキャンセルか Esc で閉じ、変更を作らずに行追加ボタンへフォーカスを戻す（正常系）
     test(`cancel_new_row_${how}`, async ({ page }) => {
       await open(page);
       await page.getByRole("button", { name: "行追加" }).click();
@@ -1040,8 +1040,8 @@ test.describe("キャンセル", () => {
     });
   }
 
-  // 未入力のコミットの確認はキャンセルか Esc で閉じ、送信せずにコミットボタンへフォーカスを戻す（正常系）
   for (const how of ["button", "escape"] as const) {
+    // 未入力のコミットの確認はキャンセルか Esc で閉じ、送信せずにコミットボタンへフォーカスを戻す（正常系）
     test(`cancel_commit_${how}`, async ({ page }) => {
       const api = await open(page);
       await editTag(page, "topic:b");
@@ -1278,8 +1278,8 @@ test.describe("行の値の入力位置", () => {
     expect(await input.evaluate((element: HTMLInputElement) => element.selectionStart)).toBe("topic:a".length);
   });
 
-  // 値のセルにフォーカスして Enter か F2 で始めると、末尾に入力位置を配置する（正常系）
   for (const key of ["Enter", "F2"]) {
+    // 値のセルにフォーカスして Enter か F2 で始めると、末尾に入力位置を配置する（正常系）
     test(`row_value_caret_on_${key.toLowerCase()}`, async ({ page }) => {
       await open(page, { url: `/${SOURCE}/_metadata?tab=tags` });
       await tagCell(page).focus();
@@ -1490,11 +1490,11 @@ test.describe("画面の下に重なるパネルと変更の行へ移動", () =>
         expect(await scrollYOf(page)).toBe(before);
       });
 
-      // 見出しの行とパネルの間に収まる高い行は全体を、収まらない行はその間を埋めて表示する（正常系）
       for (const { name, extra } of [
         { name: "fits", extra: -20 },
         { name: "exceeds", extra: 200 },
       ]) {
+        // 見出しの行とパネルの間に収まる高い行は全体を、収まらない行はその間を埋めて表示する（正常系）
         test(`locate_tall_row_${name}`, async ({ page }) => {
           // 準備
           await openDeletedTerms(page, [40]);
@@ -1925,8 +1925,8 @@ test.describe("表の部品の読み込みの失敗", () => {
     await expectLoadFailedPrinted(alertOf(page), "表を表示できませんでした");
   });
 
-  // 別の種類のタブに切り替えると再取得し、失敗しない場合と同じ列幅の表を描いて、元のタブも表に戻す（正常系）
   for (const file of ["css", "js"] as const) {
+    // 別の種類のタブに切り替えると再取得し、失敗しない場合と同じ列幅の表を描いて、元のタブも表に戻す（正常系）
     test(`table_load_failed_recovered_by_tab_${file}`, async ({ page }) => {
       // 準備
       await open(page);

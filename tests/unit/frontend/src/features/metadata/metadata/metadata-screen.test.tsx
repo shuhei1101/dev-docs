@@ -39,6 +39,7 @@ beforeEach(() => {
   usePendingEditsStore.setState({ bySource: {}, baseCommitBySource: {} });
 });
 
+// 画面を開くと、種類のタブを並べ、先頭の用語集を選んで行を出す（正常系）
 test("test_metadata_screen", async () => {
   useMetadata(() => HttpResponse.json(metadataResponse()));
 
@@ -50,6 +51,7 @@ test("test_metadata_screen", async () => {
   expect(await screen.findByText("配信元")).toBeInTheDocument();
 });
 
+// レビュー中のパネルの変更を押すと、その種類のタブを選んで行へ移動し、移動したことを通知する。フォーカスはボタンに残す（正常系）
 test("test_metadata_screen_when_locate", async () => {
   useMetadata(() => HttpResponse.json(metadataResponse()));
   usePendingEditsStore.setState({
@@ -166,6 +168,7 @@ test.each([
   expect(status).toBeEmptyDOMElement();
 });
 
+// レビュー中のパネルの本文の変更を押すと、パネルを開いたまま、その文書を変更した方式の編集で開く（正常系）
 test.each([
   ["summary", "fields"],
   ["@file", "file"],
@@ -201,6 +204,7 @@ test.each([
   expect(router.state.location.search).toMatchObject({ edit: mode, panel: "edits" });
 });
 
+// 配信元が無い場合、URL を変えずに、見つからない画面を出す（異常系）
 test("test_metadata_screen_when_not_found", async () => {
   useMetadata(() =>
     HttpResponse.json(problem(404, { title: "UnknownSourceError", missing: "source", value: "sample" }), {
@@ -215,6 +219,7 @@ test("test_metadata_screen_when_not_found", async () => {
   expect(router.state.location.pathname).toBe("/sample/_metadata");
 });
 
+// project-index に接続できない場合、接続先・理由・再読み込みのボタンを出す（異常系）
 test("test_metadata_screen_when_unreachable", async () => {
   useMetadata(() =>
     HttpResponse.json(
@@ -233,6 +238,7 @@ test("test_metadata_screen_when_unreachable", async () => {
   expect(screen.getByRole("button", { name: "再読み込み" })).toBeInTheDocument();
 });
 
+// 編集中の変更がある場合、編集を始めた時点のコミットのメタデータを取得する（正常系）
 test("test_metadata_screen_when_pending", async () => {
   const refs: (string | null)[] = [];
   useMetadata(() => HttpResponse.json(metadataResponse()));
@@ -268,6 +274,7 @@ test("test_metadata_screen_when_pending", async () => {
   expect(refs[0]).toBe("aaa1111");
 });
 
+// 編集中の変更が無い場合、リビジョンを指定せずにメタデータを取得する（正常系）
 test("test_metadata_screen_when_not_pending", async () => {
   const refs: (string | null)[] = [];
   useMetadata(() => HttpResponse.json(metadataResponse()));
@@ -292,6 +299,7 @@ const fireBeforeUnload = () => {
   return event;
 };
 
+// URL の単語で行を絞り込み、書き換えた単語を、履歴を増やさずに URL へ反映する（正常系）
 test("test_metadata_screen_when_query_in_url", async () => {
   useMetadata(() => HttpResponse.json(metadataResponse()));
   const { router } = renderApp("/sample/_metadata?q=%E9%85%8D%E4%BF%A1");
@@ -307,6 +315,7 @@ test("test_metadata_screen_when_query_in_url", async () => {
   expect(window.history.length).toBe(length);
 });
 
+// 検索をボタンと Ctrl+K で開き、ショートカットの一覧を「?」で開く（正常系）
 test("test_metadata_screen_when_search", async () => {
   useMetadata(() => HttpResponse.json(metadataResponse()));
   renderApp("/sample/_metadata");
@@ -327,6 +336,7 @@ test("test_metadata_screen_when_search", async () => {
   expect(await screen.findByRole("heading", { name: "キーボードのショートカット" })).toBeInTheDocument();
 });
 
+// 編集中の変更がある場合のみ、ページを離れる前の確認を出す（正常系）
 test("test_metadata_screen_when_leave_guard", async () => {
   useMetadata(() => HttpResponse.json(metadataResponse()));
   renderApp("/sample/_metadata");
@@ -341,6 +351,7 @@ test("test_metadata_screen_when_leave_guard", async () => {
 /** 要素の左端・右端を差し替える（jsdom は配置を計算しないため） */
 const rectOf = (left: number, right: number) => ({ left, right, top: 0, bottom: 0, width: right - left, height: 0 }) as DOMRect;
 
+// 選んだタブが隠れている場合のみ、タブの並びを横にスクロールし、ページをスクロールしない（正常系）
 test("test_metadata_screen_when_tab_selected", async () => {
   useMetadata(() => HttpResponse.json(metadataResponse()));
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
@@ -376,6 +387,7 @@ test("test_metadata_screen_when_tab_selected", async () => {
   }
 });
 
+// レビュー中のパネルを開いている間のみ、画面の要素にパネルを開いている属性を付ける（正常系）
 test("test_metadata_screen_when_panel_open", async () => {
   useMetadata(() => HttpResponse.json(metadataResponse()));
   renderApp("/sample/_metadata?panel=edits");

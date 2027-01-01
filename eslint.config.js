@@ -44,6 +44,42 @@ const MANTINE_STYLE_RESTRICTIONS = [
   },
 ];
 
+/** `test`・`it` に続けて、テストを定義するメソッド */
+const TEST_METHODS = ["each", "for", "only", "skip", "fixme"];
+
+/** 呼び出しの対象が `test`・`it` か、そのテストを定義するメソッドか */
+const isTestCallee = (callee) => {
+  if (callee.type === "CallExpression") return isTestCallee(callee.callee);
+  if (callee.type === "TaggedTemplateExpression") return isTestCallee(callee.tag);
+  if (callee.type === "MemberExpression") {
+    return TEST_METHODS.includes(callee.property.name) && isTestCallee(callee.object);
+  }
+  return callee.type === "Identifier" && ["test", "it"].includes(callee.name);
+};
+
+/** テストの定義か（`test.skip(条件, 理由)` のように、テストの関数を持たない呼び出しは含めない） */
+const isTestDefinition = (node) =>
+  node.type === "CallExpression" &&
+  isTestCallee(node.callee) &&
+  node.arguments.slice(1).some(({ type }) => type === "ArrowFunctionExpression" || type === "FunctionExpression");
+
+/** 直前の行に、（正常系）か（異常系）で終わるコメントが無いテストを止める規則 */
+const testComment = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: { missing: "テストの直前に、条件と期待する結果を含み（正常系）か（異常系）で終わるコメントを記載する" },
+  },
+  create: (context) => ({
+    ExpressionStatement: (node) => {
+      if (!isTestDefinition(node.expression)) return;
+      const comment = context.sourceCode.getCommentsBefore(node).at(-1);
+      if (comment?.loc.end.line === node.loc.start.line - 1 && /（(正常系|異常系)）\s*$/.test(comment.value)) return;
+      context.report({ node, messageId: "missing" });
+    },
+  }),
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -153,6 +189,11 @@ export default tseslint.config(
     // 単体テストは記載方法を変えずに合格させる（func-style は frontend の実装コードにだけ適用する）
     files: ["tests/unit/frontend/**/*.{ts,tsx}"],
     rules: { "func-style": "off" },
+  },
+  {
+    files: ["tests/unit/frontend/**/*.{ts,tsx}", "tests/integration/frontend/**/*.ts"],
+    plugins: { local: { rules: { "test-comment": testComment } } },
+    rules: { "local/test-comment": "error" },
   },
   {
     files: ["frontend/*.ts", "tests/integration/frontend/*.ts", "eslint.config.js"],
