@@ -6,6 +6,7 @@ import { backgroundOf, cursorAt } from "./support/cursor";
 import { CLOSE_OPERATIONS, DISMISS_OPERATIONS, closeBy, discardConfirm, focusedBefore, settle } from "./support/dialog";
 import { boxOf, viewportOf } from "./support/geometry";
 import { columnWidths, expectLoadFailedAlert, expectLoadFailedPrinted, expectLoadTimedOut, failMdmarkFile, holdStylesheet } from "./support/mdmark-files";
+import { closeMenuByEscape } from "./support/menu";
 import { NO_RESPONSES, dropResponse, setScreenTimeouts } from "./support/no-response";
 import { blankPdfPages, pdfLinks, pdfPageContents } from "./support/pdf";
 import type { Handler, Operation } from "./support/api-mock";
@@ -2963,11 +2964,13 @@ test.describe("通知", () => {
     await openStory(page, "docs-docviewscreen--comment-panel-narrow-undo-over-errors");
     const info = statusOf(page, "コメントを削除しました。");
     await expect(info).toBeInViewport({ ratio: 1 });
-    const error = toastOf(page, "の一覧を取得できませんでした。").last();
+    // 表示の上限の 5 件のうち 1 件を案内が使用し、超えたエラー 1 件は、閉じるアニメーションの後に消える
+    const errors = toastOf(page, "の一覧を取得できませんでした。");
+    await expect(errors).toHaveCount(4);
     const remaining = panel(page).getByRole("listitem");
     await expect(remaining).toHaveCount(2);
     // 実行・検証（案内が閉じる前に、位置を確認してから押す）
-    expect((await boxOf(info)).y).toBeGreaterThan((await boxOf(error)).y);
+    expect((await boxOf(info)).y).toBeGreaterThan((await boxOf(errors.last())).y);
     await page.getByRole("button", { name: "元に戻す", exact: true }).click();
     await expect(remaining).toHaveCount(3);
   });
@@ -3418,7 +3421,7 @@ test.describe("その他の操作のメニュー", () => {
       "設定",
       "明暗: OS に従う（押すとライト）",
     ]);
-    await page.keyboard.press("Escape");
+    await closeMenuByEscape(page);
     await expect(banner.getByRole("button", { name: "文書の一覧を開く" })).toBeVisible();
     await expect(banner.getByRole("button", { name: /^検索/ })).toBeVisible();
     await expect(banner.getByRole("button", { name: /^コメント/ })).toBeVisible();

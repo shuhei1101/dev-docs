@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { boxOf, viewportOf } from "./support/geometry";
+import { closeMenuByEscape } from "./support/menu";
 import { axeViolations, openStory } from "./support/storybook";
 import { expect, test } from "./support/test";
 
@@ -63,8 +64,7 @@ const expectMenuFitsOnOneLine = async (page: Page, buttonName: RegExp) => {
         .map((item) => Math.round(item.getBoundingClientRect().height)),
     );
   expect(new Set(heights).size).toBe(1);
-  await page.keyboard.press("Escape");
-  await expect(menu).toHaveCount(0);
+  await closeMenuByEscape(page);
 };
 
 test.describe("DocView", () => {
@@ -114,8 +114,7 @@ test.describe("DocView", () => {
     await button.focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("menu")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("menu")).toHaveCount(0);
+    await closeMenuByEscape(page);
     await expect(button).toBeFocused();
   });
 });
@@ -408,8 +407,7 @@ test.describe("OverflowMenu", () => {
     const menu = page.getByRole("menu");
     await expect(menu).toBeVisible();
     // 実行・検証
-    await page.keyboard.press("Escape");
-    await expect(menu).toHaveCount(0);
+    await closeMenuByEscape(page);
     await expect(overflowButton(page)).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("menuitem", { name: "メタデータ" })).toBeFocused();
