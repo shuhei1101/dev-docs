@@ -1,0 +1,20 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: テストの待ち方と開発用の部品カタログの設定の変更で、利用者が画面で文書を参照する流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/library/LIB-155-20.yaml
+    new: false
+    change: 設定のカタログに、起動時に全ての依存を事前バンドルするための走査の起点の指定（viteFinal の optimizeDeps.entries）と、動作確認の記録を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T11:02:00.475425+00:00'
+scope_out:
+  - item: メニューを開いた直後、フォーカスの移動の前に押した Esc でメニューが閉じない動作の変更
+    reason: Mantine のメニューの動作で、フォーカスは表示の直後に移動する。利用者は Esc を再度押すと閉じられるため対応しない
+    plan: none
+  - item: pre-commit の frontend-build での、node_modules の依存と package-lock.json の一致の確認
+    reason: 実装の commit で見つけた不具合で、要望に含まれない。develop の画面の成果物が、package-lock.json と異なる依存で作成されている
+    plan: '#586'
