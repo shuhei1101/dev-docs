@@ -75,4 +75,3 @@ $ uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.11.0.1 actionlint
 
 $ rc=0; for u in $(grep -hoE "^[[:space:]-]*uses:[[:space:]]*[^./][^[:space:]#]*@[^[:space:]#]+" .github/workflows/*.y*ml | sed -E "s/.*uses:[[:space:]]*//" | grep -v "^docker://" | sort -u); do gh api "repos/$(echo "${u%@*}" | cut -d/ -f1-2)/commits/${u##*@}" --silent || { echo "uses のバージョンがありません: $u"; rc=1; }; done; exit $rc
 終了コード: 0
-
