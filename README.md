@@ -27,5 +27,5 @@ dev-docs が持つ MCP は、[状態の取得](docs/interface/IF-155-14.yaml)・
 画面は `frontend/` の React（Vite）の SPA です。
 ビルドの成果物は `src/dev_docs/screen/` に置いて commit します。
 開発のコマンドは、直下の `package.json` の npm scripts にあります（[開発コマンド](docs/dev-command/)）。
-lefthook の pre-commit が、`frontend/**` か `mdmark-version.ini` の変更で画面をビルドし直して `src/dev_docs/screen/` をステージへ戻します。
-`node_modules/` が無いとこの 2 つの変更は commit できないため、先に `npm ci` を実行してください。
+lefthook の pre-commit が、`frontend/**`・`mdmark-version.ini`・`package-lock.json` のどれかの変更で画面をビルドし直して `src/dev_docs/screen/` をステージへ戻します。
+`node_modules/` が無いか、依存が `package-lock.json` と一致しないとこれらの変更は commit できないため、先に `npm ci` を実行してください。

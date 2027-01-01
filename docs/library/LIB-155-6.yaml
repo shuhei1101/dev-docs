@@ -19,7 +19,8 @@ catalogs:
           無い場合は、`pre-commit.jobs` の対象のファイルがステージにあれば commit を止め、無ければ何もせずに成功させる
       - name: pre-commit.jobs
         kind: 設定
-        purpose: '`frontend/**` か `mdmark-version.ini` の変更でビルドを実行する'
+        purpose: '`frontend/**`・`mdmark-version.ini`・`package-lock.json` の変更でビルドを実行する'
+        description: ビルドの前に、`node_modules/` の依存が `package-lock.json` と一致するかを確認し、一致しない場合は commit を止める
       - name: glob / stage_fixed
         kind: 設定
         purpose: 該当するファイルの絞り込みと、再作成したファイルをステージへ戻す
@@ -41,6 +42,9 @@ verification:
     - `node_modules/` がある場合は、ジョブが実行され、ジョブの失敗で commit が止まった
     - `node_modules/` が無い場合は、ジョブの対象を含む commit が止まり、含まない commit が成功した
     - `lefthook` を指定しない場合と、`"` か `$@` を含むコマンドを指定した場合は、実行ファイルの探索へ進んだ
+
+    一時のクローン（npm 11.9.0）で、依存が `package-lock.json` と一致する場合のみ commit が成功し、
+    一致しない場合は再試行しても止まることを確認した（2027-01-01）。
 license: MIT（商用利用可）
 official_url: https://lefthook.dev/
 docs_url: https://lefthook.dev/configuration/
