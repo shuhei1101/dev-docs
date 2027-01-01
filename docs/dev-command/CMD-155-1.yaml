@@ -128,8 +128,11 @@ categories:
           確認した commit は、5b38203・9c4e5e9（2026-12-11）、b8af890（2026-12-22）、8ec88e7（2026-12-29）
   - name: 取り込み前の検査
     commands: |-
-      `frontend/` か `mdmark-version.ini` を変えた commit では、lefthook の pre-commit が画面を再ビルドして `src/dev_docs/screen/` をステージへ戻す。
-      `node_modules/` の無い worktree では、この 2 つを変えた commit は止まるため、`npm ci` を実行してから commit する。
+      `frontend/`・`mdmark-version.ini`・`package-lock.json` のどれかを変えた commit では、
+      lefthook の pre-commit が画面を再ビルドして `src/dev_docs/screen/` をステージへ戻す。
+      `node_modules/` が無いか、依存が `package-lock.json` と一致しない worktree では、この commit は止まるため、
+      `npm ci` を実行してから commit する。
+      `package-lock.json` にステージしていない変更がある場合も止まるため、ステージするか取り消してから commit する。
       それ以外の commit は、何も実行せずに成功する。
     verification:
       state: 済
@@ -141,6 +144,9 @@ categories:
         `src/dev_docs/screen/` の成果物がステージに追加されることを確認した（2026-12-22）。
         `node_modules/` の無い worktree で、`frontend/` か `mdmark-version.ini` を変えた commit が終了コード 1 で止まることを確認した（2027-01-01）。
         同じ worktree で、それ以外の commit が成功し、`node_modules/` と `pnpm-lock.yaml` が生成されないことを確認した（2027-01-01）。
+        一時のクローンで、`package-lock.json` のみを変えた commit でも再ビルドが実行されることと、
+        依存が `package-lock.json` と一致しない場合と、`package-lock.json` にステージしていない変更がある場合に、
+        終了コード 1 で止まることを確認した（2027-01-01）。
   - name: 管理作業
     prerequisites:
       - 1・2 は、127.0.0.1:8781 で dev-docs のサーバーが待ち受けている

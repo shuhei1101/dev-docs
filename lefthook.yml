@@ -1,14 +1,23 @@
-# frontend/ か、画面のビルドが取り込む mdmark-version.ini が変わった commit で、画面を再ビルドして成果物をステージへ戻す
+# frontend/ か、画面のビルドが取り込む mdmark-version.ini・package-lock.json が変わった commit で、画面を再ビルドして成果物をステージへ戻す
 # フックに実行ファイルを探索させると、node_modules/ の無い worktree で pnpm が依存をインストールする
 # node_modules/ が無い場合、ビルドの対象を含む commit は、成果物が更新されないため止める
 # jobs の glob を変更する場合は、git diff に指定するパスも変更する
 # コマンドはフックの test -n "{コマンド}" にも埋め込まれるため、" と $@ を含めない
-lefthook: sh -c '[ ! -x node_modules/.bin/lefthook ] || exec node_modules/.bin/lefthook $0 $1; git diff --cached --quiet -- frontend mdmark-version.ini || { echo npm ci を実行してから commit してください >&2; exit 1; }'
+lefthook: sh -c '[ ! -x node_modules/.bin/lefthook ] || exec node_modules/.bin/lefthook $0 $1; git diff --cached --quiet -- frontend mdmark-version.ini package-lock.json || { echo npm ci を実行してから commit してください >&2; exit 1; }'
 pre-commit:
   jobs:
     - name: frontend-build
       glob:
         - "frontend/**"
         - "mdmark-version.ini"
-      run: npm run build && git add --all src/dev_docs/screen
+        - "package-lock.json"
+      # 成果物を commit に含まれる package-lock.json の依存で作成するため、ビルドの前提条件として依存の一致を確認する
+      # npm ci --dry-run は node_modules/.package-lock.json を package-lock.json の内容で書き換え、次の実行ではこのファイルを参照して一致と判定する
+      # 実物と比較させるため確認の前に、書き換えた内容を残さないため不一致の場合の後に、このファイルを削除する
+      # npm ci --dry-run は不一致でも終了コードが 0 のため、出力で判定する
+      run: |
+        git diff --quiet -- package-lock.json || { echo 'package-lock.json にステージしていない変更があります。ステージするか取り消してから commit してください' >&2; exit 1; }
+        rm -f node_modules/.package-lock.json
+        npm ci --dry-run --ignore-scripts --offline --no-fund --loglevel=error | grep -q '^up to date' || { rm -f node_modules/.package-lock.json; echo 'node_modules/ の依存が package-lock.json と一致しません。npm ci を実行してから commit してください' >&2; exit 1; }
+        npm run build && git add --all src/dev_docs/screen
       stage_fixed: true
