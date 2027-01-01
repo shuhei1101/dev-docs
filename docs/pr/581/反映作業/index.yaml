@@ -1,0 +1,14 @@
+develop のキャッシュの作成:
+  説明: マージの commit が test.yml を変更するため develop への push で起動する、test.yml のジョブ cache の成功を待つ。作業ブランチの実行が復元できる、setup-uv の uv のキャッシュと uv が入れた Python のキャッシュを develop に作成する。変更する本物の対象は、GitHub Actions の develop のキャッシュ
+  タグ: [キャッシュ, ci]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 実行の結論が failure の場合は同じ起動を 1 回再実行し、2 回連続で失敗したら依頼元へ返却する
+  確認方法: gh cache list --ref refs/heads/develop に、マージの後に作成された setup-uv- と uv-python- で始まるキーのキャッシュが並ぶ
+  状態: skipped

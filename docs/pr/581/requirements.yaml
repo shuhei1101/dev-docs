@@ -1,0 +1,26 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-155-13.yaml
+    impact: none
+    detail: テストの準備で使用するキャッシュの変更で、利用者が画面で文書を参照する流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/interface/IF-155-26.yaml
+    new: false
+    change: キャッシュ・復元できたとき・step ごとの中身の制約と関係するフローを、uv のキャッシュを setup-uv、uv が入れた Python を actions/cache で保存・復元し、uv sync を毎回実行する構成に修正する
+    status: todo
+  - page: docs/library/LIB-155-39.yaml
+    new: false
+    change: 確認の記録を、uv が入れた Python のみを保存・復元する構成に合わせる
+    status: todo
+  - page: docs/library/LIB-155-40.yaml
+    new: false
+    change: 選定の結果と確認の記録を、enable-cache・prune-cache・cache-dependency-glob を指定する構成に合わせる
+    status: todo
+scope_out:
+  - item: npm・mdmark・Chromium のキャッシュの構成
+    reason: 規約 cache-01 の変更は uv の依存のみを対象とし、現在の構成は変更後の規約にも合っている
+    plan: none
+  - item: setup-uv のバージョンの更新
+    reason: 使用する入力は現在の v10.3.3 が全て持つ
+    plan: none
