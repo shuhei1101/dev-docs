@@ -36,13 +36,17 @@ upstream: astral-sh/setup-uv
 verification:
   state: 済
   detail: |-
-    作業ブランチで `enable-cache: false` を指定し、`layer: backend-unit` の後に `layer: backend-integration` を起動した。
-    setup-uv は uv のキャッシュを保存・復元せず、`actions/cache` で復元した uv のキャッシュから `UV_OFFLINE=1` の `uv sync` が通り、
-    `tests/integration/server/test_update.py` の 5 件が pass した（actions/runs/48756048843 → 48756171546）。
+    検証用のブランチで `enable-cache: true`・`prune-cache: false`・`cache-dependency-glob`（`uv.lock`・`.python-version`）を指定し、
+    ジョブ `cache` の後に、ジョブ `test` の 3 つの層を起動した（actions/runs/53116276247 → 53116578533・53116581446・53116584415）。
+    ジョブ `cache` が保存した uv のキャッシュを、`backend-unit`・`backend-integration` が同じキー（`setup-uv-2-` で始まる）で復元した。
+    復元した後の `uv sync --frozen` は 0.5 秒以内に終わり、依存を取得しなかった。
+    `UV_OFFLINE=1` で `uv sync` する `tests/integration/server/test_update.py` の 5 件が pass した。
+    setup-uv の step を飛ばす `frontend-unit` は、uv のキャッシュを保存しなかった。
+    キーの Python のバージョンの部分は `unknown` になり、`.python-version` の変更は `cache-dependency-glob` のハッシュのみに反映される。
     `ubuntu-latest`（Ubuntu 26.04）は `/usr/bin/python3.14` を持ち、
     `UV_PYTHON_PREFERENCE` が無いと uv はシステムの Python を使用する（actions/runs/48641103896）。
     `uv python dir` のフォルダは、uv が管理する Python を入れたときだけ中身を持つ
-  date: '2026-12-11'
+  date: '2027-01-01'
 license: MIT（CI で動かすだけで配布しない）
 official_url: https://github.com/astral-sh/setup-uv
 docs_url: https://github.com/astral-sh/setup-uv/blob/v10.3.3/docs/caching.md
@@ -50,11 +54,12 @@ selection:
   candidates: astral-sh/setup-uv
   decision: uv の公式の Action で、uv のキャッシュの保存・復元を持つ
   consequences: |-
-    `enable-cache: false` を指定し、uv のキャッシュのフォルダ（`uv cache dir`）も `.venv` と同じキーで `actions/cache` に保存する。
-    `enable-cache` は `.venv` を復元して `uv sync` を飛ばしたジョブでも wheel の無い uv のキャッシュを保存し、
-    `UV_OFFLINE=1` で `uv sync` を実行する結合テストが失敗するため。
-    uv が入れた Python も `cache-python` を使用せず、
-    `.venv` と同じキーで `actions/cache` に保存する（規約『Git フックと CI で動かすもの』が `actions/cache` でのキャッシュを定めるため）。
+    `enable-cache: true`・`prune-cache: false` を指定し、uv のキャッシュを setup-uv で保存・復元する。
+    既定の対象に `.python-version` が含まれないため、`cache-dependency-glob` に `uv.lock`・`.python-version` を指定する。
+    `.venv` は保存せず、`uv sync` を毎回実行する。
+    `uv sync` を飛ばしたジョブは wheel の無い uv のキャッシュを保存し、`UV_OFFLINE=1` で `uv sync` を実行する結合テストが失敗するため。
+    uv が入れた Python は `cache-python` を使用せず、
+    `actions/cache` に保存する（規約『Git フックと CI で動かすもの』が `actions/cache` でのキャッシュを定めるため）。
     フォルダは `uv python dir` で実行時に取得する。
     ジョブの `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定し、ランナーのイメージの Python を使用させずに、そのフォルダへ Python を入れさせる
 install: 'workflow の step に `uses: astral-sh/setup-uv@v10.3.3` と、`with` の入力を記載する。'
