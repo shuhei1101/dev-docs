@@ -1,16 +1,15 @@
-develop のキャッシュの作成:
-  説明: マージの commit が test.yml を変更するため develop への push で起動する、test.yml のジョブ cache の成功を待つ。作業ブランチの実行が復元できる、setup-uv の uv のキャッシュと uv が入れた Python のキャッシュが develop に作成される。変更する本物の対象は、GitHub Actions の develop のキャッシュ。スクリプトは完了を待つのみで、書き込みの API を呼ばない。切り戻しは不要で、作成されたキャッシュは gh cache delete で削除でき、次の push・schedule の起動で再作成される
+develop のキャッシュの確認:
+  説明: マージの commit の push で起動する test.yml のジョブ cache が現れて完了するまで待ち、成功と、作業ブランチの実行が復元できる uv と Python のキャッシュが develop にあることを確認する。待ちの上限は 1200 秒（キャッシュが無い場合の実測 約 120 秒の 10 倍）。確認のスクリプトは、読み取りの余裕を加えた 2400 秒をコマンドの待ちの上限にして、バックグラウンドの実行で起動する。GitHub の状態を変更しないため、実行と切り戻しのスクリプトは持たない
   タグ: [キャッシュ, ci]
   実行者: planner
   時期: マージの後
   回数: 1 回限り
   可逆: true
-  疎通確認: develop のキャッシュの作成/疎通確認.sh
-  実行: develop のキャッシュの作成/実行.sh
-  確認: develop のキャッシュの作成/確認.sh
+  疎通確認: develop のキャッシュの確認/疎通確認.py
+  実行: null
+  確認: develop のキャッシュの確認/確認.py
   切り戻し: null
-  失敗時: 実行の結論が failure の場合は同じ起動を 1 回再実行し、2 回連続で失敗したら依頼元へ返却する
-  確認方法: gh cache list --ref refs/heads/develop に、setup-uv-2- と uv-python- で始まるキーのキャッシュが並ぶ
-  事前の実行: 対象外
+  失敗時: 実行の結論が success 以外の場合は原因を調べて同じ実行を 1 回再実行し、2 回連続で失敗したら依頼元へ返却する
+  確認方法: マージの commit の push で起動した test.yml の実行が success で終わり、gh cache list --ref refs/heads/develop に、setup-uv-2- と uv-python- で始まるキーのキャッシュが並ぶ
   確認の範囲: 目的の全て
   状態: skipped
