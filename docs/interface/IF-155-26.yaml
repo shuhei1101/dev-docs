@@ -87,6 +87,7 @@ constraints:
       - `frontend-`: パスは `node_modules`、キーは `npm-deps-{runner.os}-node24-{package-lock.json のハッシュ}`
       - `frontend-integration`: パスは `~/.cache/ms-playwright`、キーは `chromium-{runner.os}-{package-lock.json のハッシュ}`
       - mdmark のキャッシュは `restore-keys` を指定しない。`npx` は前のタグのキャッシュを使用しないため
+
       uv のキャッシュは、`backend-` の層とジョブ `cache` で、`astral-sh/setup-uv` が保存・復元する。
       - `enable-cache: true`・`prune-cache: false` と、`cache-dependency-glob` に `uv.lock`・`.python-version` を指定する。
         キーは setup-uv が決め、`setup-uv-` で始まる
@@ -120,8 +121,8 @@ constraints:
       - ブランチを取得する: `actions/checkout` で起動したブランチを取得する
       - Node.js を入れる: `actions/setup-node` で Node.js 24 を入れる
       - uv を入れる: `astral-sh/setup-uv` で uv を入れる。uv のキャッシュを保存・復元する
-      - uv の Python のフォルダを取得する: `uv python dir` で uv が Python を入れるフォルダを取得し、step の出力にする
-      - uv の Python のキャッシュを復元する: `actions/cache` で、「uv の Python のフォルダを取得する」が出力したフォルダを保存・復元する
+      - uv の Python フォルダを取得する: `uv python dir` で uv が Python を入れるフォルダを取得し、step の出力にする
+      - uv の Python キャッシュを復元する: `actions/cache` で、「uv の Python フォルダを取得する」が出力したフォルダを保存・復元する
       - Python の依存を入れる: キャッシュを復元できたかによらず、`uv sync --frozen` で、`.python-version` の Python と依存を入れる
       - mdmark のキャッシュを復元する: `actions/cache` で `~/.npm/_npx` を保存・復元する。`restore-keys` は指定しない
       - mdmark を取得する: ジョブ `cache` で復元できなかったとき、
@@ -157,8 +158,8 @@ overall_flow: |-
     subgraph test
       a[ブランチを取得する] -- 成功 --> n[Node.js を入れる]
       n -->|"成功・layer が backend-（if）"| u[uv を入れる]
-      u -- 成功 --> upd[uv の Python のフォルダを取得する]
-      upd -- 成功 --> pc[uv の Python のキャッシュを復元する]
+      u -- 成功 --> upd[uv の Python フォルダを取得する]
+      upd -- 成功 --> pc[uv の Python キャッシュを復元する]
       pc -- 成功 --> p[Python の依存を入れる]
       p -->|"成功・layer が backend-unit"| c[層の全件を回す]
       p -->|"成功・layer が backend-integration（if）"| mk[mdmark のキャッシュを復元する]
@@ -179,8 +180,8 @@ overall_flow: |-
     subgraph cache
       ka[ブランチを取得する] -- 成功 --> kn[Node.js を入れる]
       kn -- 成功 --> ku[uv を入れる]
-      ku -- 成功 --> kupd[uv の Python のフォルダを取得する]
-      kupd -- 成功 --> kpc[uv の Python のキャッシュを復元する]
+      ku -- 成功 --> kupd[uv の Python フォルダを取得する]
+      kupd -- 成功 --> kpc[uv の Python キャッシュを復元する]
       kpc -- 成功 --> kp[Python の依存を入れる]
       kp -- 成功 --> kmk[mdmark のキャッシュを復元する]
       kmk -->|"成功・復元できなかった（if）"| kmg[mdmark を取得する]
@@ -213,7 +214,7 @@ flows:
 
       ```mermaid
       flowchart TD
-        s([layer: backend-unit で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv の Python のフォルダを取得する] --> pc[uv の Python のキャッシュを復元する] --> p[Python の依存を入れる] --> c[層の全件を回す]
+        s([layer: backend-unit で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv の Python フォルダを取得する] --> pc[uv の Python キャッシュを復元する] --> p[Python の依存を入れる] --> c[層の全件を回す]
         c -- 全件 pass --> d[ログを成果物に上げる] --> e([成功])
       ```
 
@@ -236,7 +237,7 @@ flows:
 
       ```mermaid
       flowchart TD
-        s([layer: backend-integration で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv の Python のフォルダを取得する] --> pc[uv の Python のキャッシュを復元する] --> p[Python の依存を入れる] --> mk[mdmark のキャッシュを復元する] --> c[層の全件を回す]
+        s([layer: backend-integration で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv の Python フォルダを取得する] --> pc[uv の Python キャッシュを復元する] --> p[Python の依存を入れる] --> mk[mdmark のキャッシュを復元する] --> c[層の全件を回す]
         c -- 全件 pass --> d[ログを成果物に上げる] --> e([成功])
       ```
 
@@ -303,7 +304,7 @@ flows:
 
       ```mermaid
       flowchart TD
-        s([layer: backend-integration・paths で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv の Python のフォルダを取得する] --> pc[uv の Python のキャッシュを復元する] --> p[Python の依存を入れる] --> mk[mdmark のキャッシュを復元する] --> c[層の全件を回す]
+        s([layer: backend-integration・paths で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv の Python フォルダを取得する] --> pc[uv の Python キャッシュを復元する] --> p[Python の依存を入れる] --> mk[mdmark のキャッシュを復元する] --> c[層の全件を回す]
         c -- pass --> d[ログを成果物に上げる] --> e([成功])
       ```
 
@@ -336,7 +337,7 @@ flows:
       - step「Chromium の OS の依存を入れる」の結論が `success`
       - 成果物 `test-log` があり、Playwright の集計の行を持ち、skip の件数が手元の全件実行と同じ
       - |-
-        `layer: backend-unit` の 2 回目の実行で、step「Python の依存を入れる」の結論が `success` で、uv が Python と依存を取得しない
+        2 回目の `layer: backend-unit` 実行で、step「Python の依存を入れる」の結論が `success` で、uv が Python と依存を取得しない
       - |-
         `layer: backend-unit` の後に起動した `layer: backend-integration` の実行で、step「Python の依存を入れる」の結論が `success` で、
         成果物 `test-log` の `tests/integration/server/test_update.py` が error なしで pass する
@@ -354,7 +355,7 @@ flows:
 
       ```mermaid
       flowchart TD
-        s([push で起動]) --> ka[ブランチを取得する] --> kn[Node.js を入れる] --> ku[uv を入れる] --> kupd[uv の Python のフォルダを取得する] --> kpc[uv の Python のキャッシュを復元する] --> kp[Python の依存を入れる] --> kmk[mdmark のキャッシュを復元する] -->|"復元できなかった（if）"| kmg[mdmark を取得する] --> kmc[npm の依存のキャッシュを復元する] -->|"復元できなかった（if）"| km[npm の依存を入れる] --> kbc[Chromium のキャッシュを復元する] -->|"復元できなかった（if）"| kb[Chromium を入れる] --> e([成功])
+        s([push で起動]) --> ka[ブランチを取得する] --> kn[Node.js を入れる] --> ku[uv を入れる] --> kupd[uv の Python フォルダを取得する] --> kpc[uv の Python キャッシュを復元する] --> kp[Python の依存を入れる] --> kmk[mdmark のキャッシュを復元する] -->|"復元できなかった（if）"| kmg[mdmark を取得する] --> kmc[npm の依存のキャッシュを復元する] -->|"復元できなかった（if）"| km[npm の依存を入れる] --> kbc[Chromium のキャッシュを復元する] -->|"復元できなかった（if）"| kb[Chromium を入れる] --> e([成功])
       ```
 
       <!-- /map -->
@@ -378,7 +379,7 @@ flows:
 
       ```mermaid
       flowchart TD
-        s([layer: backend-unit で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv の Python のフォルダを取得する] --> pc[uv の Python のキャッシュを復元する] --> p[Python の依存を入れる] --> c[層の全件を回す]
+        s([layer: backend-unit で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv の Python フォルダを取得する] --> pc[uv の Python キャッシュを復元する] --> p[Python の依存を入れる] --> c[層の全件を回す]
         c -->|"失敗（if: always()）"| d[ログを成果物に上げる] --> e([失敗])
       ```
 
@@ -402,7 +403,7 @@ flows:
 
       ```mermaid
       flowchart TD
-        s([layer: backend-unit で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv の Python のフォルダを取得する] --> pc[uv の Python のキャッシュを復元する] --> p[Python の依存を入れる] --> c[層の全件を回す]
+        s([layer: backend-unit で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv の Python フォルダを取得する] --> pc[uv の Python キャッシュを復元する] --> p[Python の依存を入れる] --> c[層の全件を回す]
         c -->|"失敗（if: always()）"| d[ログを成果物に上げる] --> e([失敗])
       ```
 
@@ -451,7 +452,7 @@ flows:
 
       ```mermaid
       flowchart TD
-        s([layer: backend-integration・paths: tests/integration/frontend/ で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv の Python のフォルダを取得する] --> pc[uv の Python のキャッシュを復元する] --> p[Python の依存を入れる] --> mk[mdmark のキャッシュを復元する] --> c[層の全件を回す]
+        s([layer: backend-integration・paths: tests/integration/frontend/ で起動]) --> a[ブランチを取得する] --> n[Node.js を入れる] --> u[uv を入れる] --> upd[uv の Python フォルダを取得する] --> pc[uv の Python キャッシュを復元する] --> p[Python の依存を入れる] --> mk[mdmark のキャッシュを復元する] --> c[層の全件を回す]
         c -->|"失敗（if: always()）"| d[ログを成果物に上げる] --> e([失敗])
       ```
 
