@@ -170,7 +170,7 @@ test("test_pending_panel_when_conflict_script_failed", async () => {
   expect(screen.queryByRole("link", { name: "PR を開く" })).toBeNull();
 });
 
-// 衝突の後のスクリプトが登録されていない場合、PR を作成していない旨を出す（正常系）
+// 衝突の後のスクリプトが登録されていない場合、PR を作成していない旨を出す（異常系）
 test("test_pending_panel_when_conflict_script_not_configured", async () => {
   server.use(http.post("/_api/sources/sample/commits", () => HttpResponse.json(conflicted(null))));
   renderPanel();

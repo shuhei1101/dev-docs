@@ -24,7 +24,7 @@ beforeEach(() => {
   usePendingEditsStore.setState({ bySource: {}, baseCommitBySource: {} });
 });
 
-// 画面用の項目を除き、値の無い項目と、追加以外の変更に不要な項目を省いて、送信用の変更に変換する（正常系）
+// 画面用の項目と、追加の expectedVersion、更新以外の docPath を省いて、送信用の変更に変換する（正常系）
 test("test_to_commit_edits", () => {
   const edits = [
     edit(),
