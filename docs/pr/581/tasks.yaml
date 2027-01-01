@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書 IF-155-26・LIB-155-39・LIB-155-40 があるため対象外
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: setup-uv による uv のキャッシュの保存・復元は公式の機能で、未検証の機構に依存しない。復元後の動作は作業ブランチのランナーで確認する
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 利用者の業務フローは変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を変更しない
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を変更しない
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 開発者がテストを実行する workflow のキャッシュの変更で、利用者の操作は変わらない
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を変更しない
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアを変更しない
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-155-26 の constraints・overall_flow・関係するフローを、setup-uv が uv のキャッシュを保存・復元し、uv sync を毎回実行する構成に修正する
+    updated_by: planner
+    updated_at: '2027-01-01T09:04:39.943037+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを変更しない
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを変更しない
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用する処理が無い
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を変更しない
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を変更しない
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: スクリプト・関数を作成しない。workflow のファイルは IF-155-26 が設計する
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: LIB-155-40 の選定の結果と確認の記録、LIB-155-39 の確認の記録
+    updated_by: planner
+    updated_at: '2027-01-01T09:04:39.943037+00:00'
+  - process: 単体テスト作成
+    status: skipped
+    reason: スクリプト・関数を作成せず、単体テストの対象が無い
+    updated_by: planner
+    updated_at: '2027-01-01T08:57:28.269998+00:00'
+  - process: 実装
+    status: done
+    note: .github/workflows/test.yml のジョブ test・cache の Python の依存に関する step
+    updated_by: planner
+    updated_at: '2027-01-01T09:18:49.530726+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: tests/e2e/workflow/test_test_yml.py を IF-155-26 のフローに合わせる。無出力の上限の期待値（7 秒 → 60 秒）も修正する。キャッシュを復元した backend-integration で test_update.py が pass することをランナーで確認する
+    updated_by: planner
+    updated_at: '2027-01-01T10:39:16.986089+00:00'

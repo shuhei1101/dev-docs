@@ -1,0 +1,301 @@
+==> 1 回目（テスト関数ごとに分けて並行実行）
+$ uv run pytest tests/e2e/workflow/test_test_yml.py::test_normal -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 1 item
+
+tests/e2e/workflow/test_test_yml.py::test_normal PASSED                  [100%]
+
+========================= 1 passed in 76.73s (0:01:16) =========================
+終了コード: 0
+
+$ uv run pytest tests/e2e/workflow/test_test_yml.py::test_normal_when_backend_integration -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 1 item
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_backend_integration PASSED [100%]
+
+======================== 1 passed in 325.80s (0:05:25) =========================
+終了コード: 0
+
+$ uv run pytest tests/e2e/workflow/test_test_yml.py::test_normal_when_frontend_unit -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 1 item
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_frontend_unit PASSED [100%]
+
+======================== 1 passed in 199.77s (0:03:19) =========================
+終了コード: 0
+
+$ uv run pytest tests/e2e/workflow/test_test_yml.py::test_normal_when_frontend_integration -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 1 item
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_frontend_integration FAILED [100%]
+
+=================================== FAILURES ===================================
+____________________ test_normal_when_frontend_integration _____________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x705005c1eb90>
+workflow_runner = <function workflow_runner.<locals>._start at 0x705005c1ecf0>
+artifact_reader = <function artifact_reader.<locals>._read at 0x705005c1ef00>
+
+    def test_normal_when_frontend_integration(
+        branch_factory: BranchFactory, workflow_runner: WorkflowRunner, artifact_reader: ArtifactReader
+    ) -> None:
+        """結合テスト（フロント）の層の全件が pass して成功で終わる（正常系）。"""
+        # 準備
+        branch = branch_factory(_drop_caches)
+    
+        # 実行
+        run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "frontend-integration"})
+    
+        # 検証
+>       assert conclusion == "success"
+E       AssertionError: assert 'failure' == 'success'
+E         
+E         - success
+E         + failure
+
+tests/e2e/workflow/test_test_yml.py:297: AssertionError
+=========================== short test summary info ============================
+FAILED tests/e2e/workflow/test_test_yml.py::test_normal_when_frontend_integration
+======================== 1 failed in 727.27s (0:12:07) =========================
+終了コード: 1
+
+$ uv run pytest tests/e2e/workflow/test_test_yml.py::test_normal_when_paths_given -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 1 item
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_paths_given PASSED [100%]
+
+========================= 1 passed in 75.94s (0:01:15) =========================
+終了コード: 0
+
+$ uv run pytest tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_restored -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 1 item
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_restored FAILED [100%]
+
+=================================== FAILURES ===================================
+_______________________ test_normal_when_cache_restored ________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x7d3d83c56b90>
+workflow_runner = <function workflow_runner.<locals>._start at 0x7d3d83c56cf0>
+artifact_reader = <function artifact_reader.<locals>._read at 0x7d3d83c56f00>
+job_log_reader = <function job_log_reader.<locals>._read at 0x7d3d83c57110>
+
+    def test_normal_when_cache_restored(
+        branch_factory: BranchFactory,
+        workflow_runner: WorkflowRunner,
+        artifact_reader: ArtifactReader,
+        job_log_reader: JobLogReader,
+    ) -> None:
+        """同じブランチの 2 回目の実行で依存とブラウザのキャッシュを復元し、npm の依存と Chromium を入れる step を飛ばして成功で終わる（正常系）。"""
+        # 準備（同じ層を 1 回成功させ、ブランチのキャッシュを作る）
+        branch = branch_factory(_drop_caches)
+        _, first, _ = workflow_runner(WORKFLOW, branch, {"layer": "frontend-integration"})
+        assert first == "success"
+        _, first_backend, _ = workflow_runner(WORKFLOW, branch, {"layer": "backend-unit"})
+        assert first_backend == "success"
+    
+        # 実行
+        run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "frontend-integration"})
+        backend_id, backend_conclusion, backend_steps = workflow_runner(
+            WORKFLOW, branch, {"layer": "backend-unit"}
+        )
+    
+        # 検証
+>       assert conclusion == "success"
+E       AssertionError: assert 'failure' == 'success'
+E         
+E         - success
+E         + failure
+
+tests/e2e/workflow/test_test_yml.py:366: AssertionError
+=========================== short test summary info ============================
+FAILED tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_restored
+======================== 1 failed in 1620.63s (0:27:00) ========================
+終了コード: 1
+
+$ uv run pytest tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_runs -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 1 item
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_job_runs PASSED [100%]
+
+======================== 1 passed in 136.65s (0:02:16) =========================
+終了コード: 0
+
+$ uv run pytest tests/e2e/workflow/test_test_yml.py::test_error_when_tests_fail -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 1 item
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_tests_fail PASSED   [100%]
+
+========================= 1 passed in 76.64s (0:01:16) =========================
+終了コード: 0
+
+$ uv run pytest tests/e2e/workflow/test_test_yml.py::test_error_when_output_stalls -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 1 item
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_output_stalls PASSED [100%]
+
+======================== 1 passed in 137.15s (0:02:17) =========================
+終了コード: 0
+
+$ uv run pytest tests/e2e/workflow/test_test_yml.py::test_error_when_setup_fails -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 1 item
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_setup_fails PASSED  [100%]
+
+============================== 1 passed in 42.59s ==============================
+終了コード: 0
+
+$ uv run pytest tests/e2e/workflow/test_test_yml.py::test_error_when_paths_outside_layer -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 4 items
+
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_outside_layer[other-layer-folder] PASSED [ 25%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_outside_layer[not-integration-layer] PASSED [ 50%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_outside_layer[parent-directory] PASSED [ 75%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_paths_outside_layer[forbidden-character] PASSED [100%]
+
+======================== 4 passed in 278.50s (0:04:38) =========================
+終了コード: 0
+
+==> 2 回目（失敗した 2 件の再実行）
+$ uv run pytest tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_restored -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 1 item
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_restored FAILED [100%]
+
+=================================== FAILURES ===================================
+_______________________ test_normal_when_cache_restored ________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x777143d56b90>
+workflow_runner = <function workflow_runner.<locals>._start at 0x777143d56cf0>
+artifact_reader = <function artifact_reader.<locals>._read at 0x777143d56f00>
+job_log_reader = <function job_log_reader.<locals>._read at 0x777143d57110>
+
+    def test_normal_when_cache_restored(
+        branch_factory: BranchFactory,
+        workflow_runner: WorkflowRunner,
+        artifact_reader: ArtifactReader,
+        job_log_reader: JobLogReader,
+    ) -> None:
+        """同じブランチの 2 回目の実行で依存とブラウザのキャッシュを復元し、npm の依存と Chromium を入れる step を飛ばして成功で終わる（正常系）。"""
+        # 準備（同じ層を 1 回成功させ、ブランチのキャッシュを作る）
+        branch = branch_factory(_drop_caches)
+        _, first, _ = workflow_runner(WORKFLOW, branch, {"layer": "frontend-integration"})
+>       assert first == "success"
+E       AssertionError: assert 'failure' == 'success'
+E         
+E         - success
+E         + failure
+
+tests/e2e/workflow/test_test_yml.py:355: AssertionError
+=========================== short test summary info ============================
+FAILED tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_restored
+======================== 1 failed in 789.83s (0:13:09) =========================
+終了コード: 1
+
+$ uv run pytest tests/e2e/workflow/test_test_yml.py::test_normal_when_frontend_integration -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 1 item
+
+tests/e2e/workflow/test_test_yml.py::test_normal_when_frontend_integration PASSED [100%]
+
+======================== 1 passed in 819.97s (0:13:39) =========================
+終了コード: 0
+
+==> test_normal_when_cache_restored の代わりの確認（リポジトリに入れない一時のコピー。原本との差分は次の 2 行）
+2c2
+<     _, first, _ = workflow_runner(WORKFLOW, branch, {"layer": "frontend-integration"})
+---
+>     _, first, _ = workflow_runner(WORKFLOW, branch, {"layer": "frontend-integration", "paths": "tests/integration/frontend/shortcut-dialog.spec.ts"})
+4c4
+<     run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "frontend-integration"})
+---
+>     run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "frontend-integration", "paths": "tests/integration/frontend/shortcut-dialog.spec.ts"})
+$ uv run pytest tests/e2e/workflow/test_tmp_cache_restored.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/dev-docs/.claude/worktrees/chore-ci-uv-cache-by-setup-uv
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.14.9, typeguard-4.7.0
+collecting ... collected 1 item
+
+tests/e2e/workflow/test_tmp_cache_restored.py::test_normal_when_cache_restored PASSED [100%]
+
+======================== 1 passed in 446.05s (0:07:26) =========================
+終了コード: 0

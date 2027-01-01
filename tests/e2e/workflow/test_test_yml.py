@@ -20,8 +20,8 @@ STEPS = (
     "ブランチを取得する",
     "Node.js を入れる",
     "uv を入れる",
-    "uv のフォルダを取得する",
-    "Python と依存のキャッシュを復元する",
+    "uv の Python フォルダを取得する",
+    "uv の Python キャッシュを復元する",
     "Python の依存を入れる",
     "mdmark のキャッシュを復元する",
     "npm の依存のキャッシュを復元する",
@@ -38,8 +38,8 @@ CACHE_JOB_STEPS = (
     "ブランチを取得する",
     "Node.js を入れる",
     "uv を入れる",
-    "uv のフォルダを取得する",
-    "Python と依存のキャッシュを復元する",
+    "uv の Python フォルダを取得する",
+    "uv の Python キャッシュを復元する",
     "Python の依存を入れる",
     "mdmark のキャッシュを復元する",
     "mdmark を取得する",
@@ -52,8 +52,8 @@ CACHE_JOB_STEPS = (
 # backend- の層のキャッシュが無いときに通る step
 BACKEND_STEPS = {
     "uv を入れる": "success",
-    "uv のフォルダを取得する": "success",
-    "Python と依存のキャッシュを復元する": "success",
+    "uv の Python フォルダを取得する": "success",
+    "uv の Python キャッシュを復元する": "success",
     "Python の依存を入れる": "success",
 }
 
@@ -74,11 +74,11 @@ CHROMIUM_STEPS = {
     "Chromium を入れる": "success",
 }
 
-# ジョブ cache が保存するキャッシュのキーの接頭辞（uv のキャッシュは python-uv-deps- に含む）
-CACHE_KEY_PREFIXES = ("python-uv-deps-", "mdmark-npx-", "npm-deps-", "chromium-")
+# ジョブ cache が保存するキャッシュのキーの接頭辞（setup-uv- は astral-sh/setup-uv が保存する uv のキャッシュ）
+CACHE_KEY_PREFIXES = ("setup-uv-", "uv-python-", "mdmark-npx-", "npm-deps-", "chromium-")
 
-# astral-sh/setup-uv が uv のキャッシュを保存するときのキーの接頭辞（enable-cache: false のため並ばない）
-SETUP_UV_KEY_PREFIX = "setup-uv-"
+# uv が Python か依存を取得するときの出力の行（uv 本体を取得する行は、名前の後に括弧が続かないため該当しない）
+UV_DOWNLOAD = re.compile(r"Downloading \S+ \(")
 
 # 復元した uv のキャッシュから UV_OFFLINE=1 で依存をインストールする結合テスト（fixture dev_docs_clone）
 OFFLINE_SYNC_TEST = "tests/integration/server/test_update.py"
@@ -134,8 +134,8 @@ def _assert_steps(
 
 
 def _drop_caches(worktree: Path) -> None:
-    """uv.lock と package-lock.json の末尾に空行を 1 つ追加し、依存の中身を変えずにキャッシュのキーを変える（補足『キャッシュの無いブランチ』）。"""
-    for name in ("uv.lock", "package-lock.json"):
+    """uv.lock・.python-version・package-lock.json の末尾に空行を 1 つ追加し、依存の中身を変えずにキャッシュのキーを変える（補足『キャッシュの無いブランチ』）。"""
+    for name in ("uv.lock", ".python-version", "package-lock.json"):
         path = worktree / name
         path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
 
@@ -348,7 +348,7 @@ def test_normal_when_cache_restored(
     artifact_reader: ArtifactReader,
     job_log_reader: JobLogReader,
 ) -> None:
-    """同じブランチの 2 回目の実行で依存とブラウザのキャッシュを復元し、入れる step を飛ばして成功で終わる（正常系）。"""
+    """同じブランチの 2 回目の実行で依存とブラウザのキャッシュを復元し、npm の依存と Chromium を入れる step を飛ばして成功で終わる（正常系）。"""
     # 準備（同じ層を 1 回成功させ、ブランチのキャッシュを作る）
     branch = branch_factory(_drop_caches)
     _, first, _ = workflow_runner(WORKFLOW, branch, {"layer": "frontend-integration"})
@@ -380,16 +380,16 @@ def test_normal_when_cache_restored(
     assert PLAYWRIGHT_SUMMARY.search(log) is not None
     # 手元の全件実行の skip は 0 件（2026-11-17 の計測）
     assert re.search(r"^\s*\d+ skipped$", log, re.MULTILINE) is None
-    # 同じ結論になる例: backend-unit の 2 回目は Python の依存を入れず、uv が Python を取得しない
+    # backend-unit の 2 回目は Python の依存を入れる step を飛ばさず、uv が Python と依存を取得しない
     assert backend_conclusion == "success"
-    assert backend_steps["Python の依存を入れる"] == "skipped"
-    assert "Downloading cpython" not in job_log_reader(backend_id)
-    # backend-integration も Python の依存を入れず、復元した uv のキャッシュで dev_docs_clone の uv sync が通る
+    assert backend_steps["Python の依存を入れる"] == "success"
+    assert UV_DOWNLOAD.search(job_log_reader(backend_id)) is None
+    # backend-integration も Python の依存を入れる step を飛ばさず、復元した uv のキャッシュで dev_docs_clone の uv sync が通る
     integration_id, integration_conclusion, integration_steps = workflow_runner(
         WORKFLOW, branch, {"layer": "backend-integration", "paths": OFFLINE_SYNC_TEST}
     )
     assert integration_conclusion == "success"
-    assert integration_steps["Python の依存を入れる"] == "skipped"
+    assert integration_steps["Python の依存を入れる"] == "success"
     integration_log = _read_log(artifact_reader, integration_id)
     integration_summary = PYTEST_SUMMARY.search(integration_log)
     assert integration_summary is not None
@@ -428,7 +428,6 @@ def test_normal_when_cache_job_runs(
     keys = cache_key_lister(branch)
     for prefix in CACHE_KEY_PREFIXES:
         assert any(key.startswith(prefix) for key in keys), prefix
-    assert not any(key.startswith(SETUP_UV_KEY_PREFIX) for key in keys)
 
 
 def test_error_when_tests_fail(
@@ -483,7 +482,7 @@ def test_error_when_output_stalls(
         },
     )
     log = _read_log(artifact_reader, run_id)
-    assert "出力が 7 秒変わらなかったため、テストを止めた" in log
+    assert "出力が 60 秒変わらなかったため、テストを止めた" in log
 
 
 def test_error_when_setup_fails(
