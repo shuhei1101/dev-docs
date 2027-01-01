@@ -29,6 +29,7 @@ def check_workflow() -> str | None:
     except ReadError as error:
         report("develop の test.yml", f"failed（{error}）")
         return None
+    # マージの変更が develop に入っていない: 実行を待たない
     if MARKER not in text:
         report("develop の test.yml", f"failed（変更前。最後の変更: {commit}）")
         return None
@@ -47,12 +48,14 @@ def wait_run(commit: str) -> bool:
             # 読み取りの失敗では終了せず、上限まで待つ
             seen = str(error)
         else:
+            # 実行が現れた: 完了していれば結論で判定する
             if run is not None:
                 seen = f"{run['html_url']} {run['status']}/{run['conclusion']}"
                 if run["status"] == "completed":
                     ok = run["conclusion"] == "success"
                     report("ジョブ cache の実行", f"{'ok' if ok else 'failed'}（{seen}）")
                     return ok
+        # 次の確認が上限を超える: 最後に観測した状態を出力して終える
         if time.monotonic() + POLL_SEC > end:
             report(
                 "ジョブ cache の実行", f"failed（{WAIT_SEC} 秒で完了しない。最後の状態: {seen}）"

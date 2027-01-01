@@ -50,6 +50,7 @@ def _wait_rate_limit() -> None:
     if not ok:
         raise ReadError(f"レートリミットの回復の時刻を参照できない（{out}）")
     wait = max(0.0, int(out) - time.time()) + random.uniform(0, JITTER_SEC)
+    # 全体の上限までに回復しない: 待たずに終える
     if time.monotonic() + wait > _DEADLINE:
         raise ReadError(
             f"レートリミットの回復が {datetime.fromtimestamp(int(out)).astimezone()} になる"
@@ -64,11 +65,14 @@ def read(path: str, *options: str) -> str:
         ok, out = _gh([f"{REPO}/{path}", *options])
         if ok:
             return out
+        # 回数の上限に達した: 再試行せずに終える
         if attempt + 1 == TRIES:
             break
         if "rate limit" in out.lower():
+            # レートリミット: 回復の時刻まで待つ
             _wait_rate_limit()
         else:
+            # それ以外の失敗: 間隔を延ばしながら再試行する
             time.sleep(BACKOFF_SEC * 2**attempt + random.uniform(0, JITTER_SEC))
     raise ReadError(f"gh api {REPO}/{path} が {TRIES} 回失敗: {out}")
 
