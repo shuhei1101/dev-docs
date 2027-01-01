@@ -1,10 +1,10 @@
 import type { StorybookConfig } from "@storybook/react-vite";
 
-/** 依存の事前バンドルで、起動時に走査するストーリー（Vite の root からの glob） */
-const STORY_ENTRIES = "src/**/*.stories.@(ts|tsx)";
+/** カタログに載せ、起動時に依存を走査するストーリー（Vite の root からの glob） */
+const STORY_GLOB = "src/**/*.stories.@(ts|tsx)";
 
 const config: StorybookConfig = {
-  stories: ["../src/**/*.stories.@(ts|tsx)"],
+  stories: [`../${STORY_GLOB}`],
   addons: [
     "@storybook/addon-a11y",
     "msw-storybook-addon",
@@ -17,7 +17,7 @@ const config: StorybookConfig = {
     // 起動時に見つからない依存は、ストーリーを初めて開いた時点で追加され、開いている全ての画面が再読み込みされる
     optimizeDeps: {
       ...viteConfig.optimizeDeps,
-      entries: [STORY_ENTRIES, viteConfig.optimizeDeps?.entries ?? []].flat(),
+      entries: [STORY_GLOB, viteConfig.optimizeDeps?.entries ?? []].flat(),
     },
     // 画面の配信用のビルド設定（出力先・ルート生成）は Storybook に持ち込まない
     plugins: (viteConfig.plugins ?? []).filter(
