@@ -1,0 +1,16 @@
+develop の依存の更新と共有 Git フックの再生成:
+  説明: "develop の worktree で `npm ci` を実行し、`node_modules/` を `package-lock.json` と一致させ、`prepare` の `lefthook install` で、クローンの全ての worktree が共有する `.git/hooks/pre-commit` を変更後の `lefthook.yml` の内容で再生成する。変更する本物の対象は、`/home/shuhei2441/repo/dev-docs/.claude/worktrees/develop/node_modules/` と `/home/shuhei2441/repo/dev-docs/.git/hooks/pre-commit`。フックは commit と `npm ci` でも再生成され、変更前の `lefthook.yml` を持つ worktree で実行されると、変更前の内容に戻る。必ず満たす値は、`lefthook.yml` の `lefthook` に指定したコマンドが、実行ファイルの探索より前にあること。許容する範囲は、フックが持つ lefthook のパスの違いと、必ず満たす値に影響しない記述の違い。どちらの対象も Git 管理下のファイルから再作成できるため、バックアップは取得しない。戻す場合は、変更を取り消した後に同じコマンドを実行する"
+  タグ: [Git フック, npm の依存]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: "develop の worktree で `npm ci --dry-run --ignore-scripts --offline` が `up to date` を出力し、`.git/hooks/pre-commit` に、develop の `lefthook.yml` の `lefthook` に指定したコマンドが含まれ、実行ファイルの探索より前にある"
+  事前の実行: 対象外
+  確認の範囲: 目的の全て
+  状態: skipped
