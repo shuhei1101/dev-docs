@@ -16,6 +16,8 @@ COMMAND = (
 INSTALL_TIMEOUT = 540
 # npm のバージョンの出力を待つ上限（秒）。実測（1 秒未満）の 10 倍と、10 秒の長い方
 VERSION_TIMEOUT = 10
+# npm のレジストリの応答を待つ上限（秒）。実測が 1,000 回に満たないため、外部の応答待ちの下限値にする
+REGISTRY_TIMEOUT = 60
 
 
 def config_error() -> str | None:

@@ -1,4 +1,4 @@
-"""develop の worktree・npm・共有フックの配置先を参照できるかを確認する。"""
+"""develop の worktree・npm・npm のレジストリ・共有フックの配置先を参照できるかを確認する。"""
 
 import sys
 
@@ -6,7 +6,7 @@ sys.dont_write_bytecode = True
 
 import os
 
-from common import DEVELOP, HOOK, VERSION_TIMEOUT, run_npm
+from common import DEVELOP, HOOK, REGISTRY_TIMEOUT, VERSION_TIMEOUT, run_npm
 
 failed = False
 
@@ -30,6 +30,14 @@ if ok:
     print(f"npm の起動: ok（{output}）", flush=True)
 else:
     print(f"npm の起動: failed\n{output}", flush=True)
+    failed = True
+
+# npm ci は、インストールの前に node_modules を削除するため、先に接続を確認する
+ok, output = run_npm("ping", timeout=REGISTRY_TIMEOUT)
+if ok:
+    print("npm のレジストリ: ok", flush=True)
+else:
+    print(f"npm のレジストリ: failed\n{output}", flush=True)
     failed = True
 
 sys.exit(1 if failed else 0)
