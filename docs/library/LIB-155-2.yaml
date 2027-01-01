@@ -44,6 +44,14 @@ catalogs:
           値の直書きの禁止は、規約がテーマファイルを除外しているため記載しない
         verification_state: verified
         verified_at: '2026-12-25T18:40:00+09:00'
+      - name: local/test-comment
+        kind: 規則
+        purpose: 直前に（正常系）か（異常系）で終わるコメントが無いテストを止める
+        description: |-
+          組み込みの規則と採用済みのプラグインでは検査できないため、ESLint の設定ファイルに自作する。
+          画面の単体テストと結合テストに適用する。
+          対象は、関数を引数に持つ `test`・`it` と、その `each`・`for`・`only`・`skip`・`fixme`。
+          `for` 文の中のテストも、`for` 文の前ではなく `test` の直前にコメントを記載する
   - name: コマンド
     version: 10.13.0
     entries:
