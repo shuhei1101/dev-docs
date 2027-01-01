@@ -1,0 +1,1 @@
+# package-lock.json と異なる依存で画面をビルドする commit を、Git フックで停止する
