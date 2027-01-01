@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 
 import { SkipLink } from "@/shared/components/skip-link";
 
+// 「本文へスキップ」を押すと、本文の領域にフォーカスを移す（正常系）
 test("test_skip_link", async () => {
   render(
     <>

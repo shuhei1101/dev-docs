@@ -372,7 +372,7 @@ test.describe("Narrow", () => {
     expect(await insidePanel(page, "コミット", "button")).toBe(true);
   });
 
-  // 切り替えの境界のすぐ上では、タイトルとボタンの行を残す（境界値）
+  // 切り替えの境界のすぐ上では、タイトルとボタンの行を残す（正常系）
   test("narrow_above_switch_height", async ({ page }) => {
     // 準備
     const height = (await switchHeight(page)) + 1;
@@ -385,7 +385,7 @@ test.describe("Narrow", () => {
     expect(await insidePanel(page, "コミット", "button")).toBe(true);
   });
 
-  // タイトルとボタンの行が 25% に収まらない高さでは、パネル全体のスクロールでボタンへ届く（境界値）
+  // タイトルとボタンの行が 25% に収まらない高さでは、パネル全体のスクロールでボタンへ届く（正常系）
   test("narrow_below_switch_height", async ({ page }) => {
     // 準備
     await page.setViewportSize({ width: 390, height: (await switchHeight(page)) - 10 });

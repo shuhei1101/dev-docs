@@ -1270,8 +1270,8 @@ test.describe("本文", () => {
     await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveCount(1);
   });
 
-  // 本文の幅は画面の幅から左右の余白・サイドバー・間隔を除いた幅で、広い画面でも上限を持たない（正常系）
   for (const width of [1920, 2880]) {
+    // 本文の幅は画面の幅から左右の余白・サイドバー・間隔を除いた幅で、広い画面でも上限を持たない（正常系）
     test(`body_width_without_upper_limit_${width}`, async ({ page }) => {
       // 準備
       await page.setViewportSize({ width, height: 1080 });
@@ -1286,9 +1286,9 @@ test.describe("本文", () => {
     });
   }
 
-  // 本文の表の横スクロールの範囲の右端は、mdmark がコメントの余白の列を描かない狭い幅では本文の右端に、
-  // 描く広い幅では mdmark の本文の列の右端にそろい、列の合計が超える表は表の中で横にスクロールする（正常系）
   for (const [width, height] of [[390, 844], [768, 1024], [1280, 800]] as const) {
+    // 本文の表の横スクロールの範囲の右端は、mdmark がコメントの余白の列を描かない狭い幅では本文の右端に、
+    // 描く広い幅では mdmark の本文の列の右端にそろい、列の合計が超える表は表の中で横にスクロールする（正常系）
     test(`body_table_right_edge_${width}`, async ({ page }) => {
       // 準備（余白のマーカーを出すコメント 1 件と、横にはみ出す 12 列の表）
       await seed(page, [TWO_COMMENTS[0]]);
@@ -1337,9 +1337,9 @@ test.describe("本文", () => {
     });
   }
 
-  // 表のメニューのボタンを持つ表がはみ出す場合は、横スクロールの範囲の右にボタンの場所を取り、
-  // ボタンの右端を、mdmark がコメントの余白の列を描かない狭い幅では本文の右端に、描く広い幅では mdmark の本文の列の右端にそろえる（正常系）
   for (const [width, height] of [[390, 844], [768, 1024], [1280, 800]] as const) {
+    // 表のメニューのボタンを持つ表がはみ出す場合は、横スクロールの範囲の右にボタンの場所を取り、
+    // ボタンの右端を、mdmark がコメントの余白の列を描かない狭い幅では本文の右端に、描く広い幅では mdmark の本文の列の右端にそろえる（正常系）
     test(`body_table_menu_button_right_edge_${String(width)}`, async ({ page }) => {
       // 準備（余白のマーカーを出すコメント 1 件と、表のメニューのボタンを持ち横にはみ出す 12 列の表）
       await seed(page, [TWO_COMMENTS[0]]);
@@ -2192,8 +2192,8 @@ test.describe("目次", () => {
       return rects;
     });
 
-  // 画面幅が 48rem 未満では、本文の最初のブロックが見出し・段落・表のどれでも、目次を出すボタンを本文の文字に重ねない（正常系）
   for (const [kind, first] of Object.entries(FIRST_BLOCKS)) {
+    // 画面幅が 48rem 未満では、本文の最初のブロックが見出し・段落・表のどれでも、目次を出すボタンを本文の文字に重ねない（正常系）
     test(`toc_toggle_not_over_text_when_narrow_${kind}`, async ({ page }) => {
       // 準備
       await page.setViewportSize({ width: 390, height: 844 });
@@ -2272,12 +2272,12 @@ test.describe("コメントのパネルの位置", () => {
     expect(box.y).toBeGreaterThan(200);
   });
 
-  // 画面幅が 48rem 未満では画面の高さの 75% 以内で、見出しとフッターを残して一覧をスクロールする（正常系）
   for (const [width, height] of [
     [390, 844],
     [360, 640],
     [390, 307],
   ] as const) {
+    // 画面幅が 48rem 未満では画面の高さの 75% 以内で、見出しとフッターを残して一覧をスクロールする（正常系）
     test(`panel_height_when_narrow_${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await seed(page, TWO_COMMENTS);
@@ -2299,7 +2299,7 @@ test.describe("コメントのパネルの位置", () => {
     });
   }
 
-  // 見出しとフッターを残すと一覧にコメント 1 件分を残せない高さでは、パネル全体をスクロールしてフッターのボタンへ届く（境界値）
+  // 見出しとフッターを残すと一覧にコメント 1 件分を残せない高さでは、パネル全体をスクロールしてフッターのボタンへ届く（正常系）
   test("panel_height_below_switch", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 305 });
     await seed(page, TWO_COMMENTS);
@@ -2943,7 +2943,7 @@ test.describe("通知", () => {
     await expect(toastOf(page, REFS_FAILED)).toHaveCount(1);
   });
 
-  // 同時に 5 件まで出し、超えた分は、表示中の通知を閉じた後に出す（境界値）
+  // 同時に 5 件まで出し、超えた分は、表示中の通知を閉じた後に出す（正常系）
   test("toast_limit", async ({ page }) => {
     // 準備（ストーリーの play が、文の異なるエラーを 7 件出す）
     await openStory(page, "shared-toast--over-limit");
@@ -3922,11 +3922,11 @@ test.describe("Markdown の項目のパネル", () => {
     expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   });
 
-  // コードブロックを持つ長い値をプレビューしても、見出しの下の領域だけをスクロールし、パネル全体の縦のスクロールバーを出さない（正常系）
   for (const viewport of [
     { width: 1280, height: 800 },
     { width: 390, height: 844 },
   ]) {
+    // コードブロックを持つ長い値をプレビューしても、見出しの下の領域だけをスクロールし、パネル全体の縦のスクロールバーを出さない（正常系）
     test(`markdown_field_panel_scroll_${String(viewport.width)}`, async ({ page }) => {
       // 準備
       await page.setViewportSize(viewport);
@@ -3945,7 +3945,7 @@ test.describe("Markdown の項目のパネル", () => {
     });
   }
 
-  // 見出しが 75% に収まる最も低い高さでは、パネル全体をスクロールせずに見出しを残す（境界値）
+  // 見出しが 75% に収まる最も低い高さでは、パネル全体をスクロールせずに見出しを残す（正常系）
   test("markdown_field_panel_above_switch", async ({ page }) => {
     await openEditable(page, `${RULE_URL}?edit=fields`);
     const height = (await fieldPanelSwitchHeight(page)) + 1;
@@ -3962,7 +3962,7 @@ test.describe("Markdown の項目のパネル", () => {
     expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   });
 
-  // 見出しだけで 75% に収まらない高さでは、パネル全体をスクロールしてエディタへ届く（境界値）
+  // 見出しだけで 75% に収まらない高さでは、パネル全体をスクロールしてエディタへ届く（正常系）
   test("markdown_field_panel_below_switch", async ({ page }) => {
     await openEditable(page, `${RULE_URL}?edit=fields`);
     await page.setViewportSize({ width: 390, height: (await fieldPanelSwitchHeight(page)) - 2 });
@@ -4256,11 +4256,11 @@ test.describe("本文のスクロール", () => {
     return last;
   };
 
-  // 画面を表示領域の高さに収め、本文を末尾までスクロールしても画面全体の縦のスクロールバーを出さない（正常系）
   for (const viewport of [
     { width: 1280, height: 800 },
     { width: 390, height: 844 },
   ]) {
+    // 画面を表示領域の高さに収め、本文を末尾までスクロールしても画面全体の縦のスクロールバーを出さない（正常系）
     test(`body_scroll_without_page_scrollbar_${viewport.width}`, async ({
       page,
     }) => {
@@ -4633,8 +4633,8 @@ test.describe("文書のタイトル（狭い幅と長い値）", () => {
     await expectTitleRowOneLine(page);
   });
 
-  // 見出しの幅が 36rem 未満の編集中は、タイトルの行の下に操作の行を分け、操作を 1 行に並べる（正常系）
   for (const mode of ["fields", "file"] as const) {
+    // 見出しの幅が 36rem 未満の編集中は、タイトルの行の下に操作の行を分け、操作を 1 行に並べる（正常系）
     test(`doc_title_row_when_narrow_editing_${mode}`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await openEditable(page, `${RULE_URL}?edit=${mode}`);
@@ -4764,11 +4764,11 @@ test.describe("印刷", () => {
   const lastLink = (page: Page) => page.getByRole("link", { name: "末尾のリンク" });
   const schemeOf = (page: Page) => page.locator("html").getAttribute("data-mantine-color-scheme");
 
-  // 1 ページに収まらない本文を、骨格で切り取らずに末尾まで複数のページへ出力し、空白のページを出さない（正常系）
   for (const viewport of [
     { width: 1280, height: 800 },
     { width: 390, height: 844 },
   ]) {
+    // 1 ページに収まらない本文を、骨格で切り取らずに末尾まで複数のページへ出力し、空白のページを出さない（正常系）
     test(`print_body_to_end_${String(viewport.width)}`, async ({ page }) => {
       // 準備
       await page.setViewportSize(viewport);
@@ -4846,7 +4846,6 @@ test.describe("印刷", () => {
     await expect(add).toBeHidden();
   });
 
-  // 開いているパネル・ドロワー・ダイアログを出力せず、本文を出力する（正常系）
   const overlays: { name: string; width?: number; dialog: string | RegExp; open: (page: Page) => Promise<unknown> }[] = [
     { name: "comments", dialog: /^コメント/, open: (page) => page.getByRole("button", { name: /^コメント/ }).click() },
     { name: "pending", dialog: "レビュー中", open: (page) => pendingButton(page, 0).click() },
@@ -4865,6 +4864,7 @@ test.describe("印刷", () => {
     },
   ];
   for (const { name, width = 1280, dialog, open } of overlays) {
+    // 開いているパネル・ドロワー・ダイアログを出力せず、本文を出力する（正常系）
     test(`print_without_overlay_${name}`, async ({ page }) => {
       // 準備
       await page.setViewportSize({ width, height: 844 });
@@ -5404,8 +5404,8 @@ test.describe("コメントの入力欄の閉じ方", () => {
     return messages;
   };
 
-  // 空か空白のみの場合は、外側を押すと確認なしで閉じ、押した対象の操作を実行する（正常系）
   for (const [name, value] of [["empty", ""], ["blank", "  "]] as const) {
+    // 空か空白のみの場合は、外側を押すと確認なしで閉じ、押した対象の操作を実行する（正常系）
     test(`comment_input_closes_when_${name}`, async ({ page }) => {
       // 準備
       const confirms = answerConfirms(page, false);
@@ -5436,7 +5436,6 @@ test.describe("コメントの入力欄の閉じ方", () => {
     expect(confirms).toEqual([CONFIRM]);
   });
 
-  // 確認でキャンセルすると、入力欄と本文を残し、押した対象の操作を実行しない（正常系）
   const outsides: { name: string; press: (page: Page) => Promise<void> }[] = [
     { name: "topbar", press: (page) => commentToggle(page).click() },
     { name: "sidebar", press: (page) => page.getByRole("button", { name: "サイドバーを閉じる" }).click() },
@@ -5447,6 +5446,7 @@ test.describe("コメントの入力欄の閉じ方", () => {
     { name: "body_link", press: (page) => page.getByRole("main").getByRole("link", { name: "文書 2" }).click() },
   ];
   for (const { name, press } of outsides) {
+    // 確認でキャンセルすると、入力欄と本文を残し、押した対象の操作を実行しない（正常系）
     test(`comment_input_confirm_dismissed_${name}`, async ({ page }) => {
       // 準備
       const confirms = answerConfirms(page, false);
@@ -5464,7 +5464,6 @@ test.describe("コメントの入力欄の閉じ方", () => {
     });
   }
 
-  // キャンセルと Esc でも、本文がある場合は確認を 1 回出してから閉じる（正常系）
   const closers: { name: string; close: (page: Page) => Promise<void> }[] = [
     {
       name: "cancel",
@@ -5473,6 +5472,7 @@ test.describe("コメントの入力欄の閉じ方", () => {
     { name: "escape", close: (page) => page.keyboard.press("Escape") },
   ];
   for (const { name, close } of closers) {
+    // キャンセルと Esc でも、本文がある場合は確認を 1 回出してから閉じる（正常系）
     test(`comment_input_confirm_by_${name}`, async ({ page }) => {
       // 準備
       const confirms = answerConfirms(page, true);
@@ -5511,7 +5511,6 @@ test.describe("コメントの入力欄の閉じ方", () => {
     expect(confirms).toEqual([]);
   });
 
-  // 吹き出しの編集欄は、本文を書き換えた場合、確認でキャンセルすると編集欄と本文を残す（正常系）
   const editorClosers: { name: string; close: (page: Page, popover: Locator) => Promise<void> }[] = [
     { name: "outside", close: (page) => page.getByRole("button", { name: "サイドバーを閉じる" }).click() },
     { name: "cancel", close: (_, popover) => popover.getByRole("button", { name: "キャンセル" }).click() },
@@ -5519,6 +5518,7 @@ test.describe("コメントの入力欄の閉じ方", () => {
     { name: "close_button", close: (_, popover) => popover.getByRole("button", { name: "閉じる" }).click() },
   ];
   for (const { name, close } of editorClosers) {
+    // 吹き出しの編集欄は、本文を書き換えた場合、確認でキャンセルすると編集欄と本文を残す（正常系）
     test(`comment_editor_confirm_dismissed_${name}`, async ({ page }) => {
       // 準備
       const confirms = answerConfirms(page, false);

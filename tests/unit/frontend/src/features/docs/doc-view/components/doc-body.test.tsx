@@ -54,6 +54,7 @@ beforeEach(() => {
   useCommentStore.setState({ comments: [] });
 });
 
+// 先頭の見出しを除いた本文を、列を隠す設定をマーカーに加えて mdmark に指定する（正常系）
 test("test_doc_body", async () => {
   const document = documentResponse({
     markdown:
@@ -72,6 +73,7 @@ test("test_doc_body", async () => {
   expect(options.markdown).toContain('"columns":{"備考":{"hidden":true}}');
 });
 
+// 本文の文書へのリンクを押すと、リビジョンを保ったまま、その文書へ移動する（正常系）
 test("test_doc_body_when_internal_link", async () => {
   mount.mockImplementation(({ el }: { el: HTMLElement }) => {
     el.innerHTML = '<a href="./b.md">B</a>';
@@ -90,6 +92,7 @@ test("test_doc_body_when_internal_link", async () => {
   expect(router.state.location.search).toMatchObject({ rev: "v1" });
 });
 
+// 本文のファイルのパスが文書のパスと異なる場合、本文のファイルを基準に相対リンクを解決する（正常系）
 test("test_doc_body_when_body_path", async () => {
   mount.mockImplementation(({ el }: { el: HTMLElement }) => {
     el.innerHTML = '<a href="./b.md">B</a>';
@@ -109,6 +112,7 @@ test("test_doc_body_when_body_path", async () => {
   expect(router.state.location.search).toMatchObject({ rev: "v1" });
 });
 
+// 別の配信元へのリンクを押すと、リビジョンと比較元を引き継がずに移動する（正常系）
 test("test_doc_body_when_foreign_link", async () => {
   mount.mockImplementation(({ el }: { el: HTMLElement }) => {
     el.innerHTML = '<a href="/plain/docs/p1.yaml">P</a>';
@@ -127,6 +131,7 @@ test("test_doc_body_when_foreign_link", async () => {
   expect(router.state.location.search).toEqual({});
 });
 
+// 画面の API を指すリンクを押しても、画面を移動しない（正常系）
 test("test_doc_body_when_api_link", async () => {
   mount.mockImplementation(({ el }: { el: HTMLElement }) => {
     el.innerHTML = '<a href="/_api/sources/s/files/a.png">画像</a>';
@@ -144,6 +149,7 @@ test("test_doc_body_when_api_link", async () => {
   expect(router.state.location.pathname).toBe("/s/a.md");
 });
 
+// `#` 以降を URL エンコードしたリンクを押すと、復号した値をハッシュにして移動する（正常系）
 test("test_doc_body_when_link_hash", async () => {
   mount.mockImplementation(({ el }: { el: HTMLElement }) => {
     el.innerHTML = '<a href="./c.yaml#items%5B%E6%89%8B%E9%A0%86%5D">C</a>';
@@ -165,6 +171,7 @@ test("test_doc_body_when_link_hash", async () => {
   expect(router.state.location.hash).toBe("items[手順]");
 });
 
+// `#` 以降を復号できないリンクを押した場合、元の文字列のままハッシュにして移動する（異常系）
 test("test_doc_body_when_link_hash_malformed", async () => {
   mount.mockImplementation(({ el }: { el: HTMLElement }) => {
     el.innerHTML = '<a href="./c.yaml#100%">C</a>';
@@ -185,6 +192,7 @@ test("test_doc_body_when_link_hash_malformed", async () => {
   expect(router.state.location.hash).toBe("100%");
 });
 
+// 比較元がある場合、比較元の本文にも、先頭の見出しの除去と列を隠す設定を適用する（正常系）
 test("test_doc_body_when_base", async () => {
   const document = documentResponse({ tableKeys: ["t1"], columns: { t1: ["備考"] } });
   const baseMarkdown = {
@@ -231,6 +239,7 @@ test("test_doc_body_when_base_link_ref", async () => {
   expect(options.baseMarkdown).toBe(options.markdown);
 });
 
+// コメントを削除すると、本文のコメントを 1 回再読み込みする（正常系）
 test("test_doc_body_when_comments_changed", async () => {
   const document = documentResponse();
   const docId = docIdOf(document as never);
@@ -248,6 +257,7 @@ test("test_doc_body_when_comments_changed", async () => {
   await waitFor(() => expect(current.reloadComments).toHaveBeenCalledTimes(1));
 });
 
+// 位置を示すコメントがある場合、コメントの再読み込みの後に 1 回フォーカスし、完了を 1 回通知する（正常系）
 test("test_doc_body_when_locating", async () => {
   const document = documentResponse();
   const docId = docIdOf(document as never);
@@ -267,6 +277,7 @@ test("test_doc_body_when_locating", async () => {
   await waitFor(() => expect(onLocated).toHaveBeenCalledTimes(1));
 });
 
+// 保存したスクロール位置がある場合、本文の描画の後にその位置へ戻す（正常系）
 test("test_doc_body_when_scroll_restored", async () => {
   savedScroll.mockReturnValue({ scrollX: 0, scrollY: 400 });
   // jsdom は配置を計算せず `scrollTop` の書き込みを捨てるので、書き込んだ値を保つ
@@ -295,6 +306,7 @@ test("test_doc_body_when_scroll_restored", async () => {
   }
 });
 
+// mdmark を読み込めない場合は原因を出して本文を描かず、読み込めるようになった後に別の文書を開くと本文を描く（異常系）
 test("test_doc_body_when_load_failed", async () => {
   const { message, allow } = failMdmarkLoad();
   const Switcher = () => {

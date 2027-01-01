@@ -12,6 +12,7 @@ import { toast } from "@/shared/lib/toast";
 
 vi.mock("@/shared/lib/toast", () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
+// 保存に成功すると、設定を再取得し、保存したことを 1 回通知する（正常系）
 test("test_use_save_sources", async () => {
   const queryClient = createTestQueryClient();
   const get = vi.fn(() => HttpResponse.json(settingsView([settingsSource("a")])));
@@ -37,6 +38,7 @@ test("test_use_save_sources", async () => {
   expect(toast.success).toHaveBeenCalledWith("端末の設定を保存し、配信元を再読み込みしました。");
 });
 
+// 参照した時点のバージョンを付けて保存し、バージョンが無い場合はキーを省く（正常系）
 test("test_use_save_sources_when_expected_version", async () => {
   const bodies: unknown[] = [];
   server.use(

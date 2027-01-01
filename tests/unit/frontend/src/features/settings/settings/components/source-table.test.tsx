@@ -33,6 +33,7 @@ beforeEach(() => {
   localStorage.clear();
 });
 
+// 配信中の配信元のみを、文書の画面へのリンクにする（正常系）
 test("test_source_table", async () => {
   renderInRouter(<SourceTable sources={sources as never} onEdit={vi.fn()} onRemove={vi.fn()} />, "/_settings");
 
@@ -40,6 +41,7 @@ test("test_source_table", async () => {
   expect(screen.queryByRole("link", { name: "b" })).toBeNull();
 });
 
+// 編集のボタンを押すと、その行の番号を 1 回通知する（正常系）
 test("test_source_table_when_edit", async () => {
   const onEdit = vi.fn();
   renderInRouter(<SourceTable sources={sources as never} onEdit={onEdit} onRemove={vi.fn()} />, "/_settings");
@@ -50,6 +52,7 @@ test("test_source_table_when_edit", async () => {
   expect(onEdit).toHaveBeenCalledWith(1);
 });
 
+// 範囲の外から参照できない配信元の行のみに、その旨を出す（正常系）
 test("test_source_table_when_outside_read_disabled", async () => {
   const rows = [settingsSource("a", { outsideRead: false }), settingsSource("b")];
   renderInRouter(<SourceTable sources={rows as never} onEdit={vi.fn()} onRemove={vi.fn()} />, "/_settings");
@@ -60,6 +63,7 @@ test("test_source_table_when_outside_read_disabled", async () => {
   expect(notes[0]?.closest("[data-row-key]")).toHaveAttribute("data-row-key", "0");
 });
 
+// 編集のボタンにフォーカスすると、操作の名前をツールチップに出す（正常系）
 test("test_source_table_when_tooltip", async () => {
   renderInRouter(
     <SourceTable sources={sources as never} onEdit={vi.fn()} onRemove={vi.fn()} />,
@@ -72,6 +76,7 @@ test("test_source_table_when_tooltip", async () => {
   expect(await screen.findByRole("tooltip")).toHaveTextContent("a を編集");
 });
 
+// 保存した表の状態を最初に適用し、表の状態が変わると、要素に再度指定せずに保存する（正常系）
 test("test_source_table_when_state", async () => {
   const saved = { sort: null, filters: {}, pinned: [], hidden: ["config"], order: [], widths: {} };
   localStorage.setItem(STATE_KEY, JSON.stringify({ state: { states: { sources: saved } }, version: 1 }));
@@ -91,6 +96,7 @@ test("test_source_table_when_state", async () => {
   expect(table.valueOf("state")).toEqual(saved);
 });
 
+// 親の部品が再描画されても、列と機能の設定を表に再度指定しない（正常系）
 test("test_source_table_when_rerendered", async () => {
   const Parent = () => {
     const [count, setCount] = useState(0);
@@ -123,6 +129,7 @@ test("test_source_table_when_rowpress", async () => {
   expect(table.valueOf("features")).toMatchObject({ rowpress: { enabled: false } });
 });
 
+// mdmark を読み込めない場合、表の代わりに、原因と再読み込みのボタンを出す（異常系）
 test("test_source_table_when_load_failed", async () => {
   const { message } = failMdmarkLoad();
   renderInRouter(<SourceTable sources={sources as never} onEdit={vi.fn()} onRemove={vi.fn()} />, "/_settings");

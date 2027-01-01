@@ -10,6 +10,7 @@ vi.mock("@/shared/lib/logger", () => ({
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
+// 描画中に例外が発生した場合、表示できない旨と再読み込みのボタンを出し、`render_failed` をログに記録する（異常系）
 test("test_error_fallback", () => {
   renderWithTheme(<ErrorFallback error={new Error("x")} reset={() => {}} />);
 
@@ -21,6 +22,7 @@ test("test_error_fallback", () => {
   expect(vi.mocked(logger.error).mock.calls[0]?.[0]).toBe("render_failed");
 });
 
+// project-index が要求を処理できない場合、見出しと理由を出し、`project_index_unreachable` をログに記録する（異常系）
 test("test_error_fallback_when_project_index_failed", () => {
   vi.mocked(logger.error).mockClear();
   const error = new AppError(

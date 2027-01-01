@@ -6,6 +6,7 @@ import { expect, test } from "vitest";
 import { AnchorLink, ButtonLink, MenuItemLink, NavLinkLink } from "@/shared/components/router-link/router-link";
 import { renderInRouter } from "@tests/helpers/render";
 
+// どの種類のリンクも、移動先の URL を持ち、押すとその画面へ移動する（正常系）
 test.each(["文中のリンク", "ボタンのリンク", "項目のリンク"])("test_router_links %s", async (name) => {
   const { router } = renderInRouter(
     <>

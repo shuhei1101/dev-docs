@@ -20,10 +20,12 @@ beforeEach(() => {
   usePendingEditsStore.setState({ bySource: {}, baseCommitBySource: {} });
 });
 
+// 編集のキーを、文書の ID と項目のパスから作る（正常系）
 test("test_body_edit_key", () => {
   expect(bodyEditKey(edit, "summary")).toBe("body:n1:summary");
 });
 
+// 値を変えると変更と基準のコミットを保存し、元の値に戻すと変更を取り除く（正常系）
 test("test_upsert_body_edit", () => {
   upsertBodyEdit("s", edit, {
     path: "summary",
@@ -58,6 +60,7 @@ test("test_upsert_body_edit", () => {
   expect(usePendingEditsStore.getState().bySource["s"] ?? []).toHaveLength(0);
 });
 
+// 開いている文書の変更のみを参照し、変更がある編集の方式を返却する（正常系）
 test("test_use_pending_body_mode", () => {
   const other = docEdit({
     docId: "n2",
@@ -81,6 +84,7 @@ test("test_use_pending_body_mode", () => {
   expect(result.current).toEqual({ fields: true, file: false });
 });
 
+// パスと編集中の内容を送信して結果を返却し、内容を含むキーでキャッシュする（正常系）
 test("test_preview_query_options", async () => {
   const bodies: unknown[] = [];
   server.use(

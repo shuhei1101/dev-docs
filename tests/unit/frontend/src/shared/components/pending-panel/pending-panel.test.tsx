@@ -48,6 +48,7 @@ beforeEach(() => {
   });
 });
 
+// 「差分確認」を押すと、変更ごとの差分を出し、編集中の変更を残す（正常系）
 test("test_pending_panel_when_dry_run", async () => {
   server.use(
     http.post("/_api/sources/sample/commits", () =>
@@ -70,6 +71,7 @@ test("test_pending_panel_when_dry_run", async () => {
   expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
 });
 
+// 検査に合格しない場合、変更ごとの理由と「再試行」を出し、編集中の変更が残る旨を出す（異常系）
 test("test_pending_panel_when_rejected", async () => {
   server.use(
     http.post("/_api/sources/sample/commits", () =>
@@ -96,6 +98,7 @@ test("test_pending_panel_when_rejected", async () => {
   expect(screen.getByText(/編集中の変更はそのままです。/)).toBeInTheDocument();
 });
 
+// コミットの説明が空の場合、「コミット」を無効にし、送信しない（正常系）
 test("test_pending_panel_when_message_empty", async () => {
   const post = vi.fn(() => HttpResponse.json({ applied: true, results: [], commit: null }));
   server.use(http.post("/_api/sources/sample/commits", post));
@@ -131,6 +134,7 @@ const commitWith = async (message = "タグを修正する") => {
   await userEvent.click(within(dialog).getByRole("button", { name: "コミット" }));
 };
 
+// コミットが衝突した場合、ブランチ・PR へのリンク・理由を出し、編集中の変更を空にする（異常系）
 test("test_pending_panel_when_conflict", async () => {
   server.use(
     http.post("/_api/sources/sample/commits", () =>
@@ -150,6 +154,7 @@ test("test_pending_panel_when_conflict", async () => {
   expect(usePendingEditsStore.getState().bySource["sample"] ?? []).toHaveLength(0);
 });
 
+// 衝突の後のスクリプトが失敗した場合、終了コードとエラー出力を出し、PR へのリンクを出さない（異常系）
 test("test_pending_panel_when_conflict_script_failed", async () => {
   server.use(
     http.post("/_api/sources/sample/commits", () =>
@@ -165,6 +170,7 @@ test("test_pending_panel_when_conflict_script_failed", async () => {
   expect(screen.queryByRole("link", { name: "PR を開く" })).toBeNull();
 });
 
+// 衝突の後のスクリプトが登録されていない場合、PR を作成していない旨を出す（正常系）
 test("test_pending_panel_when_conflict_script_not_configured", async () => {
   server.use(http.post("/_api/sources/sample/commits", () => HttpResponse.json(conflicted(null))));
   renderPanel();
@@ -174,6 +180,7 @@ test("test_pending_panel_when_conflict_script_not_configured", async () => {
   expect(await screen.findByText(/衝突したときのスクリプトが登録されていないため、PR は作成していません。/)).toBeInTheDocument();
 });
 
+// 差分確認で衝突を検出した場合、コミットすると衝突する旨と理由を出し、編集中の変更を残す（異常系）
 test("test_pending_panel_when_dry_run_conflict", async () => {
   server.use(
     http.post("/_api/sources/sample/commits", () =>
@@ -189,6 +196,7 @@ test("test_pending_panel_when_dry_run_conflict", async () => {
   expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
 });
 
+// 基準のコミットを使用できない場合、「最新の内容で続ける」を押すと、変更を残して基準のコミットを更新する（異常系）
 test("test_pending_panel_when_base_commit_unusable", async () => {
   server.use(
     http.post("/_api/sources/sample/commits", () =>
@@ -221,6 +229,7 @@ test("test_pending_panel_when_base_commit_unusable", async () => {
   expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
 });
 
+// 最新の内容で続ける際に値が食い違う変更がある場合、その変更のみを取り消し、取り消したことを出す（異常系）
 test("test_pending_panel_when_restart_dropped", async () => {
   server.use(
     http.post("/_api/sources/sample/commits", () =>
@@ -252,6 +261,7 @@ test("test_pending_panel_when_restart_dropped", async () => {
   expect((usePendingEditsStore.getState().bySource["sample"] ?? []).map((item) => item.key)).toEqual(["tags:n2:update"]);
 });
 
+// 本文の変更は修正前後の値を、ファイル全体の変更は差分確認の案内を出し、押した変更を通知する（正常系）
 test("test_pending_panel_when_body", async () => {
   const onLocate = vi.fn();
   const body = (path: string, before: string, value: string): PendingEdit => ({
@@ -290,6 +300,7 @@ const openCommitConfirm = async (name = "コミット") => {
 
 const messageInput = (dialog: HTMLElement) => within(dialog).getByRole("textbox", { name: /^コミットの説明/ });
 
+// コミットの確認を開くと、空の必須の入力欄にフォーカスし、入力するとコミットできる旨を出す（正常系）
 test("test_commit_confirm", async () => {
   renderPanel();
 
@@ -303,6 +314,7 @@ test("test_commit_confirm", async () => {
   await waitFor(() => expect(input).toHaveFocus());
 });
 
+// 説明が空か空白のみの場合、外側をクリックすると、破棄を確認せずに閉じる（正常系）
 test("test_commit_confirm_when_outside_click", async () => {
   renderPanel();
 
@@ -316,6 +328,7 @@ test("test_commit_confirm_when_outside_click", async () => {
   }
 });
 
+// 説明の入力後に外側のクリック・Esc・「閉じる」・「キャンセル」で破棄を確認し、取り消すと説明を残す（正常系）
 test("test_commit_confirm_when_discard_cancelled", async () => {
   renderPanel();
   const dialog = await openCommitConfirm();
@@ -346,6 +359,7 @@ const openDiscardConfirm = async () => {
   return screen.findByRole("dialog", { name: DISCARD_TITLE });
 };
 
+// 破棄して閉じた後と、コミットに失敗した後に再度開くと、説明を空にする（正常系）
 test("test_commit_confirm_when_reopened", async () => {
   server.use(
     http.post("/_api/sources/sample/commits", () =>
@@ -369,6 +383,7 @@ test("test_commit_confirm_when_reopened", async () => {
   expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
 });
 
+// 破棄を確定すると、2 つのダイアログを閉じ、「コミット」にフォーカスを戻す（正常系）
 test("test_commit_confirm_when_discard_confirmed", async () => {
   renderPanel();
   await openDiscardConfirm();
@@ -380,6 +395,7 @@ test("test_commit_confirm_when_discard_confirmed", async () => {
   await waitFor(() => expect(screen.getByRole("button", { name: "コミット" })).toHaveFocus());
 });
 
+// パネルをアンマウントすると、破棄の確認を閉じる（正常系）
 test("test_commit_confirm_when_unmounted", async () => {
   const { show } = renderPanel();
   await openDiscardConfirm();

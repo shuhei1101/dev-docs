@@ -98,6 +98,7 @@ const renderPosition = async ({
   return { router, area, length, go };
 };
 
+// 保存したスクロール位置がある場合、ハッシュの見出しへ移動せずに、その位置へ戻す（正常系）
 test("test_use_body_position_when_saved", async () => {
   keepScrollTop(900);
   savedScroll.mockReturnValue({ scrollX: 0, scrollY: 400 });
@@ -108,6 +109,7 @@ test("test_use_body_position_when_saved", async () => {
   expect(onHashChange).not.toHaveBeenCalled();
 });
 
+// ハッシュが項目の ID の場合、履歴を増やさずに見出しの ID へ置き換え、ハッシュの変更を 1 回通知する（正常系）
 test("test_use_body_position_when_item_id", async () => {
   keepScrollTop();
 
@@ -121,6 +123,7 @@ test("test_use_body_position_when_item_id", async () => {
   expect(router.history.length).toBe(length);
 });
 
+// 置き換えた見出しの ID がほかの項目の ID と同じ場合も、置き換えを 1 回で終える（正常系）
 test("test_use_body_position_when_anchor_is_other_id", async () => {
   keepScrollTop();
 
@@ -133,6 +136,7 @@ test("test_use_body_position_when_anchor_is_other_id", async () => {
   expect(router.state.location.hash).toBe("b");
 });
 
+// ハッシュが見出しの ID の場合、置き換えずに、ハッシュの変更を 1 回通知する（正常系）
 test("test_use_body_position_when_heading_id", async () => {
   keepScrollTop();
 
@@ -142,6 +146,7 @@ test("test_use_body_position_when_heading_id", async () => {
   expect(router.state.location.hash).toBe("手順");
 });
 
+// 同じ文書の項目へ移動した場合、ハッシュを見出しの ID に置き換え、スクロール位置を先頭に戻さない（正常系）
 test("test_use_body_position_when_same_document", async () => {
   keepScrollTop();
   const { router, area, go } = await renderPosition({
@@ -157,6 +162,7 @@ test("test_use_body_position_when_same_document", async () => {
   expect(area.scrollTop).toBe(300);
 });
 
+// 対応する項目が無いハッシュで別の文書へ移動した場合、本文の先頭を表示する（正常系）
 test("test_use_body_position_when_unknown_hash", async () => {
   keepScrollTop();
   const { area, go } = await renderPosition({ path: "/s/c.yaml" });
@@ -168,6 +174,7 @@ test("test_use_body_position_when_unknown_hash", async () => {
   await waitFor(() => { expect(area.scrollTop).toBe(0); });
 });
 
+// 移動先の文書の読み込み中は位置とハッシュを変えず、読み込み後に移動先の対応でハッシュを置き換える（正常系）
 test("test_use_body_position_when_loading", async () => {
   keepScrollTop();
   let finish = () => {};

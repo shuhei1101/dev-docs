@@ -25,6 +25,7 @@ beforeEach(() => {
   vi.doUnmock("@/shared/lib/logger");
 });
 
+// 本文が変わると描画先を再作成せずに更新し、アンマウントすると破棄する（正常系）
 test("test_use_mdmark", async () => {
   const { handle, mount } = fake();
   vi.doMock(MDMARK_URL, () => ({ mount }));
@@ -43,6 +44,7 @@ test("test_use_mdmark", async () => {
   expect(mount).toHaveBeenCalledTimes(1);
 });
 
+// 文書が変わると、前の描画を破棄してから再描画する（正常系）
 test("test_use_mdmark_when_doc_changes", async () => {
   const { handle, mount } = fake();
   vi.doMock(MDMARK_URL, () => ({ mount }));
@@ -59,6 +61,7 @@ test("test_use_mdmark_when_doc_changes", async () => {
   expect(handle.destroy.mock.invocationCallOrder[0]).toBeLessThan(defined(mount.mock.invocationCallOrder[1]));
 });
 
+// 文書が変わると描画の完了を取り消し、再描画した後に完了にする（正常系）
 test("test_use_mdmark_when_doc_changes_ready", async () => {
   const { mount } = fake();
   vi.doMock(MDMARK_URL, () => ({ mount }));
@@ -76,6 +79,7 @@ test("test_use_mdmark_when_doc_changes_ready", async () => {
   expect(mount).toHaveBeenCalledTimes(2);
 });
 
+// mdmark の読み込みに失敗した場合、エラーを返却し、`mdmark_load_failed` をログに記録する（異常系）
 test("test_use_mdmark_when_load_failed", async () => {
   vi.doMock("@/shared/adapters/mdmark", async (importOriginal) => ({
     ...(await importOriginal<Record<string, unknown>>()),
@@ -94,6 +98,7 @@ test("test_use_mdmark_when_load_failed", async () => {
   expect(errorLog.mock.calls[0]?.[0]).toBe("mdmark_load_failed");
 });
 
+// 用語がある場合、mdmark の索引に用語を指定する（正常系）
 test("test_use_mdmark_when_aliases", async () => {
   const { mount } = fake();
   vi.doMock(MDMARK_URL, () => ({ mount }));
@@ -110,6 +115,7 @@ test("test_use_mdmark_when_aliases", async () => {
   expect(opts.index.terms).toHaveLength(1);
 });
 
+// 比較元の本文を追加・削除すると、再描画せずに、比較元を含めて更新する（正常系）
 test("test_use_mdmark_when_base_changes", async () => {
   const { handle, mount } = fake();
   vi.doMock(MDMARK_URL, () => ({ mount }));
@@ -133,6 +139,7 @@ test("test_use_mdmark_when_base_changes", async () => {
   ]);
 });
 
+// コールバックが変わった場合、再描画せずに、変更後のコールバックを呼ぶ（正常系）
 test("test_use_mdmark_when_callbacks_change", async () => {
   const { mount } = fake();
   vi.doMock(MDMARK_URL, () => ({ mount }));
@@ -165,6 +172,7 @@ test("test_use_mdmark_when_callbacks_change", async () => {
   expect(mount).toHaveBeenCalledTimes(1);
 });
 
+// エイリアスを用語と文書に分けて索引に変換し、コマンドを含めない（正常系）
 test("test_to_mdmark_index", async () => {
   const { toMdmarkIndex } = await import("@/features/docs/doc-view/hooks/use-mdmark");
   const aliases = [
@@ -208,6 +216,7 @@ test("test_to_mdmark_index", async () => {
   ]);
 });
 
+// 地図の部品に、ノードの種類と線の見た目を指定する（正常系）
 test("test_use_mdmark_when_map_config", async () => {
   const { mount } = fake();
   vi.doMock(MDMARK_URL, () => ({ mount }));
@@ -226,6 +235,7 @@ test("test_use_mdmark_when_map_config", async () => {
   expect(opts.config.map.lines["==>"]).toMatchObject({ width: "thick" });
 });
 
+// mdmark の描画に失敗した場合、エラーを返却して `mdmark_mount_failed` を記録し、読み込みの失敗にはしない（異常系）
 test("test_use_mdmark_when_mount_failed", async () => {
   const failure = new Error("mount failed");
   vi.doMock(MDMARK_URL, () => ({
@@ -250,6 +260,7 @@ test("test_use_mdmark_when_mount_failed", async () => {
   expect(renderHook(() => useMdmarkLoadError()).result.current).toBeNull();
 });
 
+// 読み込みに失敗した後に文書が変わった場合、再度読み込み、変更後の文書を描く（正常系）
 test("test_use_mdmark_when_recovered", async () => {
   const { mount } = fake();
   const load = vi.fn(() => Promise.resolve({ mount }));
@@ -280,6 +291,7 @@ test("test_use_mdmark_when_recovered", async () => {
   expect((mount.mock.calls[0] as unknown[])[0]).toMatchObject({ docId: "s@main:b.md" });
 });
 
+// 読み込みに失敗した後に別の箇所で読み込めた場合、エラーを解消して本文を描く（正常系）
 test("test_use_mdmark_when_other_recovered", async () => {
   const { mount } = fake();
   const load = vi.fn(() => Promise.resolve({ mount }));
@@ -312,6 +324,7 @@ test("test_use_mdmark_when_other_recovered", async () => {
   expect(mount).toHaveBeenCalledTimes(1);
 });
 
+// 読み込みの失敗の後にアンマウントした場合、別の箇所で読み込めても本文を描かない（正常系）
 test("test_use_mdmark_when_unmounted_before_recovered", async () => {
   const { mount } = fake();
   const load = vi.fn(() => Promise.resolve({ mount }));

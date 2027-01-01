@@ -6,6 +6,7 @@ import { DiffBanner } from "@/features/docs/doc-view/components/diff-banner";
 import { refsResponse } from "@tests/helpers/fixtures";
 import { renderWithTheme } from "@tests/helpers/render";
 
+// リビジョンの一覧に無いコミットと比較している場合、そのコミットを比較元の選択肢の先頭に出す（正常系）
 test("test_diff_banner", async () => {
   renderWithTheme(
     <DiffBanner
@@ -23,6 +24,7 @@ test("test_diff_banner", async () => {
   expect(options[0]).toHaveTextContent("deadbee");
 });
 
+// 「差分の強調を解除」のどちらのボタンを押しても、解除を通知する（正常系）
 test("test_diff_banner_when_clear", async () => {
   const onClear = vi.fn();
   renderWithTheme(

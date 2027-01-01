@@ -27,6 +27,7 @@ beforeEach(() => {
   errorLog.mockReset();
 });
 
+// 読み込みに成功した場合、モジュールを返却し、エラーを持たない（正常系）
 test("test_request_mdmark", async () => {
   const module = { mount: vi.fn() };
   const { requestMdmark, useMdmarkLoadError } = await loadStore(() => Promise.resolve(module));
@@ -35,6 +36,7 @@ test("test_request_mdmark", async () => {
   expect(renderHook(() => useMdmarkLoadError()).result.current).toBeNull();
 });
 
+// 同時に呼んだ読み込みに失敗した場合、どちらにも `null` を返却してエラーを保持し、ログを 1 回のみ記録する（異常系）
 test("test_request_mdmark_when_failed", async () => {
   const error = new Error("load failed");
   const { requestMdmark, useMdmarkLoadError } = await loadStore(() => Promise.reject(error));
@@ -47,6 +49,7 @@ test("test_request_mdmark_when_failed", async () => {
   expect(errorLog).toHaveBeenCalledWith("mdmark_load_failed", { error });
 });
 
+// 失敗の後の読み込みでは、終わるまでエラーを残し、成功するとエラーを取り除く（正常系）
 test("test_request_mdmark_when_recovered", async () => {
   const error = new Error("load failed");
   let deliver = () => {};
@@ -78,6 +81,7 @@ test("test_request_mdmark_when_recovered", async () => {
   expect(result.current).toBeNull();
 });
 
+// エラーを参照するのみでは、読み込みを始めない（正常系）
 test("test_use_mdmark_load_error", async () => {
   const { loadMdmark, useMdmarkLoadError } = await loadStore(() => Promise.resolve({ mount: vi.fn() }));
 
@@ -85,6 +89,7 @@ test("test_use_mdmark_load_error", async () => {
   expect(loadMdmark).not.toHaveBeenCalled();
 });
 
+// 読み込みに失敗した後に文書が変わると、再度読み込み、成功するとエラーを取り除く（正常系）
 test("test_use_mdmark_load", async () => {
   const error = new Error("load failed");
   const { useMdmarkLoad } = await loadStore(failingOnce(error));
@@ -102,6 +107,7 @@ test("test_use_mdmark_load", async () => {
   });
 });
 
+// 別の箇所で読み込みに成功すると、読み込みを要求していない箇所のエラーも取り除く（正常系）
 test("test_use_mdmark_load_when_other_recovered", async () => {
   const error = new Error("load failed");
   let failing = true;
@@ -124,6 +130,7 @@ test("test_use_mdmark_load_when_other_recovered", async () => {
   expect(panel.result.current).toBeNull();
 });
 
+// 失敗の後に読み込めた場合、登録した処理を 1 回のみ呼び、登録を解除した処理を呼ばない（正常系）
 test("test_on_mdmark_recovered", async () => {
   const { onMdmarkRecovered, requestMdmark } = await loadStore(failingOnce(new Error("load failed")));
   await requestMdmark();
@@ -140,6 +147,7 @@ test("test_on_mdmark_recovered", async () => {
   expect(released).not.toHaveBeenCalled();
 });
 
+// 読み込みに失敗していない場合、登録した処理をすぐに 1 回呼ぶ（正常系）
 test("test_on_mdmark_recovered_when_not_failed", async () => {
   const { onMdmarkRecovered } = await loadStore(() => Promise.resolve({ mount: vi.fn() }));
   const listener = vi.fn();

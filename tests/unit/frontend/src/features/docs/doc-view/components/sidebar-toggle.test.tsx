@@ -5,6 +5,7 @@ import { expect, test, vi } from "vitest";
 import { SidebarToggle } from "@/features/docs/doc-view/components/sidebar-toggle";
 import { renderWithTheme } from "@tests/helpers/render";
 
+// サイドバーを開いている場合、閉じるボタンを出し、押すと閉じることを通知する（正常系）
 test("test_sidebar_toggle", async () => {
   const onOpenChange = vi.fn();
   renderWithTheme(<SidebarToggle open onOpenChange={onOpenChange} />);
@@ -17,6 +18,7 @@ test("test_sidebar_toggle", async () => {
   expect(onOpenChange).toHaveBeenCalledWith(false);
 });
 
+// サイドバーを閉じている場合、開くボタンを出し、制御する対象を指さず、押すと開くことを通知する（正常系）
 test("test_sidebar_toggle_when_closed", async () => {
   const onOpenChange = vi.fn();
   renderWithTheme(<SidebarToggle open={false} onOpenChange={onOpenChange} />);

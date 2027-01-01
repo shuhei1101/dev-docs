@@ -52,6 +52,7 @@ afterEach(() => {
   document.head.replaceChildren();
 });
 
+// バージョンがタグの場合、npm の配布物の URL を返却する（正常系）
 test("test_mdmark_urls", async () => {
   const { mdmarkUrls } = await loadAdapter();
 
@@ -61,6 +62,7 @@ test("test_mdmark_urls", async () => {
   });
 });
 
+// バージョンがブランチかコミットの場合、GitHub の配布物の URL を返却する（正常系）
 test("test_mdmark_urls_when_not_tag", async () => {
   const { mdmarkUrls } = await loadAdapter();
 
@@ -70,6 +72,7 @@ test("test_mdmark_urls_when_not_tag", async () => {
   );
 });
 
+// ページにバージョンの指定が無い場合、バージョンのファイルの値を使用する（正常系）
 test("test_mdmark_urls_when_meta_missing", async () => {
   vi.doMock(VERSION_FILE, () => ({ default: "v1.2.3\n" }));
   const { mdmarkUrls } = await loadAdapter();
@@ -79,6 +82,7 @@ test("test_mdmark_urls_when_meta_missing", async () => {
   );
 });
 
+// 2 回読み込んでも、スクリプトの取得と CSS の配置は 1 回のみで、同じモジュールを返却する（正常系）
 test("test_load_mdmark", async () => {
   const mount = vi.fn();
   const factory = vi.fn(() => ({ mount }));
@@ -95,6 +99,7 @@ test("test_load_mdmark", async () => {
   expect(first["mount"]).toBe(mount);
 });
 
+// スクリプトの読み込みに失敗した場合、URL を含むエラーを送出し、次の呼び出しで再度読み込む（異常系）
 test("test_load_mdmark_when_failed", async () => {
   const mount = vi.fn();
   let calls = 0;
@@ -113,6 +118,7 @@ test("test_load_mdmark_when_failed", async () => {
   expect(stylesheets()).toHaveLength(1);
 });
 
+// CSS の読み込みが終わるまで、スクリプトを先読みのみにし、終わった後に実行する（正常系）
 test("test_load_mdmark_when_stylesheet_pending", async () => {
   holdStylesheets();
   const mount = vi.fn();
@@ -133,6 +139,7 @@ test("test_load_mdmark_when_stylesheet_pending", async () => {
   expect(factory).toHaveBeenCalledTimes(1);
 });
 
+// CSS の読み込みに失敗した場合、スクリプトを実行せずに CSS を取り除き、次の呼び出しで再度読み込む（異常系）
 test("test_load_mdmark_when_stylesheet_failed", async () => {
   holdStylesheets();
   const mount = vi.fn();
@@ -154,6 +161,7 @@ test("test_load_mdmark_when_stylesheet_failed", async () => {
   expect(stylesheets()).toHaveLength(1);
 });
 
+// CSS の読み込みが上限を超えた場合、URL・上限・設定のキーを含むエラーを送出し、後から読み込めてもスクリプトを実行しない（異常系）
 test("test_load_mdmark_when_stylesheet_timeout", async () => {
   vi.useFakeTimers();
   holdStylesheets();
@@ -189,6 +197,7 @@ test("test_load_mdmark_when_stylesheet_timeout", async () => {
   expect(factory).not.toHaveBeenCalled();
 });
 
+// スクリプトの読み込みが上限を超えた場合、URL を含むエラーを送出し、読み込めた後の呼び出しではモジュールを返却する（異常系）
 test("test_load_mdmark_when_script_timeout", async () => {
   vi.useFakeTimers();
   const mount = vi.fn();
@@ -214,6 +223,7 @@ test("test_load_mdmark_when_script_timeout", async () => {
   expect((await loadMdmark())["mount"]).toBe(mount);
 });
 
+// 読み込み中の CSS がページにある場合、CSS を追加せずに、読み込みが終わるまで待つ（正常系）
 test("test_load_mdmark_when_stylesheet_exists", async () => {
   holdStylesheets();
   const factory = vi.fn(() => ({ mount: vi.fn() }));
@@ -236,6 +246,7 @@ test("test_load_mdmark_when_stylesheet_exists", async () => {
   expect(stylesheets()).toHaveLength(1);
 });
 
+// 読み込み済みの CSS がページにある場合、待たずにスクリプトを実行する（正常系）
 test("test_load_mdmark_when_stylesheet_loaded", async () => {
   holdStylesheets();
   const mount = vi.fn();

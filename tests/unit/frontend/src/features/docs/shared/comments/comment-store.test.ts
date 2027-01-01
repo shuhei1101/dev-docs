@@ -20,6 +20,7 @@ beforeEach(() => {
   useCommentStore.setState({ comments: [] });
 });
 
+// 指定した文書のコメントのみを、追加した順に返却する（正常系）
 test("test_comments_of", () => {
   const { add } = useCommentStore.getState();
   add(input("s@main:a.md", "1"));
@@ -40,6 +41,7 @@ const addThree = () => {
   return useCommentStore.getState().comments;
 };
 
+// コメントを削除し、削除したコメントと位置を返却する（正常系）
 test("test_remove", () => {
   const before = addThree();
 
@@ -49,6 +51,7 @@ test("test_remove", () => {
   expect(removed).toEqual({ comment: before[1], index: 1 });
 });
 
+// 無い ID を指定した場合、コメントを変えずに `null` を返却する（正常系）
 test("test_remove_when_missing", () => {
   const before = addThree();
 
@@ -58,6 +61,7 @@ test("test_remove_when_missing", () => {
   expect(removed).toBeNull();
 });
 
+// 削除したコメントを元の位置に戻す（正常系）
 test("test_restore", () => {
   const before = addThree();
   const removed = useCommentStore.getState().remove(defined(before[1]).id);
@@ -67,6 +71,7 @@ test("test_restore", () => {
   expect(useCommentStore.getState().comments).toEqual(before);
 });
 
+// 同じコメントを 2 回戻しても、重複させない（正常系）
 test("test_restore_when_exists", () => {
   const before = addThree();
   const removed = useCommentStore.getState().remove(defined(before[1]).id);
@@ -79,6 +84,7 @@ test("test_restore_when_exists", () => {
   expect(useCommentStore.getState().comments.filter((item) => item.id === before[1]?.id)).toHaveLength(1);
 });
 
+// 指定した ID のコメントのみを選択し、無い ID を無視する（正常系）
 test("test_set_selected_ids", () => {
   const before = addThree();
 

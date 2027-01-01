@@ -8,6 +8,7 @@ const problemResponse = (status: number, body: Record<string, unknown>) =>
     headers: { "Content-Type": "application/problem+json" },
   });
 
+// ステータスが 422 の problem+json の応答の場合、項目ごとのエラーを持つ、入力の誤りのエラーに変換する（異常系）
 test("test_from_response", async () => {
   const errors = [
     { path: "sources[1].config[0]", reason: "ファイルがありません" },
@@ -29,6 +30,7 @@ test("test_from_response", async () => {
   expect(error.problem?.errors).toEqual(errors);
 });
 
+// ステータスが 404 の problem+json の応答の場合、無いものの情報を持つ、見つからないエラーに変換する（異常系）
 test("test_from_response_when_not_found", async () => {
     const response = problemResponse(404, {
     type: "urn:dev-docs:error:DocumentNotFoundError",
@@ -46,6 +48,7 @@ test("test_from_response_when_not_found", async () => {
   expect(error.problem).toMatchObject({ missing: "doc", value: "a.md" });
 });
 
+// problem+json でない応答の場合、ステータスのみを持つエラーに変換する（異常系）
 test("test_from_response_when_not_problem", async () => {
   const response = new Response("<html>Bad Gateway</html>", {
     status: 502,

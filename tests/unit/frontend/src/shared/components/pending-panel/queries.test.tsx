@@ -48,6 +48,7 @@ beforeEach(() => {
   });
 });
 
+// コミットに成功すると、編集中の変更を空にし、メタデータを再取得する（正常系）
 test("test_use_commit_edits", async () => {
   const get = vi.fn(() => HttpResponse.json(metadataResponse()));
   server.use(
@@ -70,6 +71,7 @@ test("test_use_commit_edits", async () => {
   await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
 });
 
+// 差分確認のみの場合、編集中の変更を残す（正常系）
 test("test_use_commit_edits_when_dry_run", async () => {
   server.use(http.post("/_api/sources/sample/commits", () => HttpResponse.json(committed(false))));
   const { result } = renderCommit();
@@ -79,6 +81,7 @@ test("test_use_commit_edits_when_dry_run", async () => {
   expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
 });
 
+// 検査に合格しない場合、エラーを返却し、編集中の変更を残す（異常系）
 test("test_use_commit_edits_when_rejected", async () => {
   server.use(
     http.post("/_api/sources/sample/commits", () =>
@@ -96,6 +99,7 @@ test("test_use_commit_edits_when_rejected", async () => {
   expect(usePendingEditsStore.getState().bySource["sample"]).toHaveLength(2);
 });
 
+// コミットが衝突した場合、基準のコミットを付けて送信し、衝突の結果を返却して、編集中の変更を空にする（異常系）
 test("test_use_commit_edits_when_conflict", async () => {
   const conflict = {
     branch: "project-index/conflict/20261123-103000-aaa1111",
@@ -119,6 +123,7 @@ test("test_use_commit_edits_when_conflict", async () => {
   expect(response.conflict).toEqual(conflict);
 });
 
+// 最新のメタデータを取得し、変更を残して基準のコミットを更新する（正常系）
 test("test_use_restart_from_latest", async () => {
   const urls: string[] = [];
   server.use(
@@ -173,6 +178,7 @@ const renderRestart = () => {
 const latestDoc = (docId: string) =>
   HttpResponse.json(documentResponse({ source: "sample", path: `docs/${docId}`, edit: docEdit({ docId, baseCommit: "ccc3333" }) }));
 
+// 本文の変更のみの場合、メタデータの代わりに最新の文書を取得し、基準のコミットを更新する（正常系）
 test("test_use_restart_from_latest_when_body", async () => {
   usePendingEditsStore.setState({
     bySource: { sample: [bodyEdit("n1", "summary", "概要")] },
@@ -197,6 +203,7 @@ test("test_use_restart_from_latest_when_body", async () => {
   expect(usePendingEditsStore.getState().baseCommitBySource["sample"]).toBe("ccc3333");
 });
 
+// 本文を変更した文書が最新の内容に無い場合、その変更のみを取り消して返却する（異常系）
 test("test_use_restart_from_latest_when_body_doc_missing", async () => {
   usePendingEditsStore.setState({
     bySource: { sample: [bodyEdit("n1", "summary", "概要"), bodyEdit("n2", "summary", "概要")] },

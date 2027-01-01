@@ -8,6 +8,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
+// 表の状態を保存し、ストアを再作成した後も同じ状態を返却する（正常系）
 test("test_create_table_state_store", () => {
   const state = { sort: { column: "id", direction: "asc" }, hidden: ["tags"] };
   createTableStateStore(NAME).getState().save("terms", state as never);

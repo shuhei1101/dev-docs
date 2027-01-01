@@ -15,6 +15,7 @@ beforeEach(() => {
   usePendingEditsStore.setState({ bySource: {}, baseCommitBySource: {} });
 });
 
+// YAML の文書で「編集」を押すと、表示した場所での修正を始める（正常系）
 test("test_doc_edit_bar", async () => {
   const onModeChange = vi.fn();
   renderWithTheme(
@@ -31,6 +32,7 @@ test("test_doc_edit_bar", async () => {
   expect(onModeChange).toHaveBeenCalledWith("fields");
 });
 
+// Markdown の文書で「編集」を押すと、方式の切り替えを出さずに、ファイル全体の編集を始める（正常系）
 test("test_doc_edit_bar_when_markdown", async () => {
   const onModeChange = vi.fn();
   const markdownEdit = docEdit({
@@ -66,6 +68,7 @@ test("test_doc_edit_bar_when_markdown", async () => {
   ).toBeInTheDocument();
 });
 
+// 表示した場所での修正の変更が残っている場合、ファイル全体への切り替えを無効にし、切り替える方法を出す（正常系）
 test("test_doc_edit_bar_when_other_mode_pending", () => {
   upsertBodyEdit("s", yamlEdit, {
     path: "summary",

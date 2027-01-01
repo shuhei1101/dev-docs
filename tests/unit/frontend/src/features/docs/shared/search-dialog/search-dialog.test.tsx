@@ -44,6 +44,7 @@ const searchAllSources = async () => {
   await userEvent.click(screen.getByRole("radio", { name: "全ての配信元" }));
 };
 
+// 単語を入力して Enter を押すと、先頭の結果の文書と配信元を 1 回通知する（正常系）
 test("test_search_dialog", async () => {
   const search = vi.fn(() => HttpResponse.json({ totalCount: 2, items }));
   server.use(http.get("/_api/sources/s/search", search));
@@ -58,6 +59,7 @@ test("test_search_dialog", async () => {
   expect(search).toHaveBeenCalled();
 });
 
+// 単語が空の場合、検索を要求しない（正常系）
 test("test_search_dialog_when_empty_query", async () => {
   const search = vi.fn(() => HttpResponse.json({ totalCount: 0, items: [] }));
   server.use(http.get("/_api/sources/s/search", search));
@@ -68,6 +70,7 @@ test("test_search_dialog_when_empty_query", async () => {
   expect(search).not.toHaveBeenCalled();
 });
 
+// 検索から除外した文書がある場合、件数に除外した件数を添える（正常系）
 test("test_search_dialog_when_excluded_count", async () => {
   server.use(
     http.get("/_api/sources/s/search", () =>
@@ -83,6 +86,7 @@ test("test_search_dialog_when_excluded_count", async () => {
   ).toBeInTheDocument();
 });
 
+// 除外した文書のみが該当する場合、該当が無い旨と、含めた場合の件数を出す（正常系）
 test("test_search_dialog_when_only_excluded", async () => {
   server.use(
     http.get("/_api/sources/s/search", () =>
@@ -100,6 +104,7 @@ test("test_search_dialog_when_only_excluded", async () => {
   ).toBeInTheDocument();
 });
 
+// 除外した文書を含める切り替えを有効にすると、条件を付けて再検索し、除外した文書にマーカーを付ける（正常系）
 test("test_search_dialog_when_include_excluded", async () => {
   const queries: URLSearchParams[] = [];
   server.use(
@@ -132,6 +137,7 @@ test("test_search_dialog_when_include_excluded", async () => {
   expect(queries[0]?.get("include_excluded")).toBeNull();
 });
 
+// 全ての配信元を検索すると、件数を合計し、別の配信元にはリビジョンを付けずに要求する（正常系）
 test("test_search_dialog_when_all_sources", async () => {
   const queries: { source: string; params: URLSearchParams }[] = [];
   server.use(
@@ -168,6 +174,7 @@ test("test_search_dialog_when_all_sources", async () => {
   ).toBe(true);
 });
 
+// 結果を一致した行の多い順に並べ、「名前」を選ぶと名前の順に並べる（正常系）
 test("test_search_dialog_when_sorted", async () => {
   server.use(
     http.get("/_api/sources/s/search", () =>
@@ -203,6 +210,7 @@ test("test_search_dialog_when_sorted", async () => {
   ]);
 });
 
+// 一部の配信元を検索できない場合、配信元ごとの理由を出し、ほかの配信元の結果を出す（異常系）
 test("test_search_dialog_when_source_failed", async () => {
   const requested: string[] = [];
   server.use(
@@ -248,6 +256,7 @@ test("test_search_dialog_when_source_failed", async () => {
   expect(requested).not.toContain("broken");
 });
 
+// 応答を待っている配信元がある場合、取得済みの結果と、検索中の配信元の件数を出す（正常系）
 test("test_search_dialog_when_pending_source", async () => {
   server.use(
     http.get("/_api/sources/:source/search", async ({ params }) => {
@@ -265,6 +274,7 @@ test("test_search_dialog_when_pending_source", async () => {
   expect(screen.getByText("文書 A")).toBeInTheDocument();
 });
 
+// 該当が上限を超える場合、100 件を要求し、全体の件数と表示した件数を出す（正常系）
 test("test_search_dialog_when_over_limit", async () => {
   const queries: URLSearchParams[] = [];
   const many = Array.from({ length: 100 }, (_, index) => ({
@@ -288,6 +298,7 @@ test("test_search_dialog_when_over_limit", async () => {
   expect(queries.at(-1)?.get("limit")).toBe("100");
 });
 
+// 先頭の結果を選択した状態にし、下矢印で次の結果へ移す（正常系）
 test("test_search_dialog_when_active_option", async () => {
   server.use(http.get("/_api/sources/s/search", () => HttpResponse.json({ totalCount: 2, items })));
   renderDialog();

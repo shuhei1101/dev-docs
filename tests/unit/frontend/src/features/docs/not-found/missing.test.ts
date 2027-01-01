@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 
 import { describeMissing } from "@/features/docs/not-found/missing";
 
+// 文書が無い場合、種類と、開こうとしたパスを返却する（正常系）
 test("test_describe_missing", () => {
   const result = describeMissing({ missing: "doc", value: "a.md" });
 
@@ -9,6 +10,7 @@ test("test_describe_missing", () => {
   expect(result.details).toEqual([{ label: "開こうとしたパス", value: "a.md" }]);
 });
 
+// 配信元が検証で除外された場合、除外した理由と設定ファイルを返却する（正常系）
 test("test_describe_missing_when_not_served", () => {
   const result = describeMissing(
     {
@@ -24,10 +26,12 @@ test("test_describe_missing_when_not_served", () => {
   expect(result.details).toContainEqual({ label: "設定ファイル", value: "/r/dev-docs.yaml" });
 });
 
+// 見つからないものの情報が無い場合、種類を画面の URL の誤りにする（正常系）
 test("test_describe_missing_when_route", () => {
   expect(describeMissing(undefined).kind).toBe("route");
 });
 
+// リビジョンが無い場合、開こうとしたリビジョンと既定のリビジョンを返却する（正常系）
 test("test_describe_missing_when_ref", () => {
   const result = describeMissing({ missing: "ref", value: "nope" }, { defaultRef: "main" });
 

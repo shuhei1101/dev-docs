@@ -12,6 +12,7 @@ const SERVING = [
 
 const missing = (kind: MissingDescription["kind"]) => ({ kind }) as MissingDescription;
 
+// 文書が無い場合、リビジョンを保った配信元のトップと設定へのリンクを出し、配信元の一覧を出さない（正常系）
 test("test_missing_links", async () => {
   renderInRouter(<MissingLinks missing={missing("doc")} source="s" rev="v1" serving={SERVING} />);
 
@@ -20,6 +21,7 @@ test("test_missing_links", async () => {
   expect(screen.queryByRole("list", { name: "配信中の配信元" })).toBeNull();
 });
 
+// 配信元が無い場合、配信元のトップへのリンクの代わりに、配信中の配信元の一覧を出す（正常系）
 test("test_missing_links_when_source_missing", async () => {
   renderInRouter(<MissingLinks missing={missing("source")} serving={SERVING} />, "/unknown/a.md");
 
@@ -29,6 +31,7 @@ test("test_missing_links_when_source_missing", async () => {
   expect(list.querySelectorAll("a")).toHaveLength(2);
 });
 
+// 配信中の配信元が無い場合、設定へのリンクのみを出し、配信元の一覧を出さない（正常系）
 test("test_missing_links_when_no_serving", async () => {
   renderInRouter(<MissingLinks missing={missing("not_served")} serving={[]} />, "/broken/a.md");
 

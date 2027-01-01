@@ -44,6 +44,7 @@ const renderPanel = (narrowHeight: "tall" | "short", onClose = vi.fn()) =>
     </SidePanel>,
   );
 
+// 広い幅では、パネルを右に出し、フッターのボタンを本文の領域に含める（正常系）
 test("test_side_panel", async () => {
   mockWidth(true);
   renderPanel("tall");
@@ -55,6 +56,7 @@ test("test_side_panel", async () => {
   expect(body).toContainElement(screen.getByRole("button", { name: "コピー" }));
 });
 
+// 狭い幅では、パネルを下に出し、フッターのボタンを本文の領域の外に固定する（正常系）
 test("test_side_panel_when_narrow", async () => {
   mockWidth(false);
   renderPanel("short");
@@ -69,6 +71,7 @@ test("test_side_panel_when_narrow", async () => {
   expect(panel).toContainElement(button);
 });
 
+// 外側のボタンを押すとパネルを閉じずにボタンを動作させ、Esc を押すとパネルを閉じる（正常系）
 test("test_side_panel_when_outside_click", async () => {
   mockWidth(true);
   const onClose = vi.fn();
@@ -95,6 +98,7 @@ test("test_side_panel_when_outside_click", async () => {
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
+// パネルを閉じると、開く前にフォーカスしていた要素へフォーカスを戻す（正常系）
 test("test_side_panel_when_closed", async () => {
   mockWidth(true);
   const panel = (opened: boolean) => (
@@ -116,6 +120,7 @@ test("test_side_panel_when_closed", async () => {
   await waitFor(() => expect(screen.getByRole("button", { name: "外部のボタン" })).toHaveFocus());
 });
 
+// 閉じる動きの間にパネルの中へフォーカスが移った場合、開く前にフォーカスしていた要素へ戻す（正常系）
 test("test_side_panel_when_focused_while_closing", async () => {
   mockWidth(true);
   // 閉じる途中のパネルが残るよう、動きを止めない Provider で描く
@@ -142,6 +147,7 @@ test("test_side_panel_when_focused_while_closing", async () => {
   expect(outside).toHaveFocus();
 });
 
+// 別のダイアログにフォーカスがある場合、Esc を押してもパネルを閉じない（正常系）
 test("test_side_panel_when_escape_in_dialog", async () => {
   mockWidth(true);
   const onClose = vi.fn();
@@ -172,6 +178,7 @@ const LabelProbe = ({ onRecord }: { onRecord: (labelledBy: string | null) => voi
   return <span ref={ref}>本文</span>;
 };
 
+// パネルを描画した直後から、ダイアログのアクセシブルネームに見出しを使用する（正常系）
 test("test_side_panel_when_opening", () => {
   mockWidth(true);
   const recorded: (string | null)[] = [];
@@ -190,6 +197,7 @@ test("test_side_panel_when_opening", () => {
 /** `keydown` の伝播の後に動くタイマーを全て終わらせる */
 const waitTimers = () => new Promise((resolve) => setTimeout(resolve, 10));
 
+// ツールチップが出ている場合も、Esc を 1 回押すとパネルを閉じる（正常系）
 test("test_side_panel_when_tooltip_opened", async () => {
   mockWidth(true);
   const onClose = vi.fn();
@@ -212,6 +220,7 @@ test("test_side_panel_when_tooltip_opened", async () => {
   await waitFor(() => { expect(onClose).toHaveBeenCalledTimes(1); });
 });
 
+// ほかの処理が Esc の既定の動作を止めた場合、パネルを閉じない（正常系）
 test("test_side_panel_when_default_prevented", async () => {
   mockWidth(true);
   const onClose = vi.fn();
@@ -235,6 +244,7 @@ test("test_side_panel_when_default_prevented", async () => {
   expect(onClose).not.toHaveBeenCalled();
 });
 
+// 伝播を止める属性を持つ入力欄で Esc を押した場合、パネルを閉じない（正常系）
 test("test_side_panel_when_stop_propagation_attribute", async () => {
   mockWidth(true);
   const onClose = vi.fn();
@@ -251,6 +261,7 @@ test("test_side_panel_when_stop_propagation_attribute", async () => {
   expect(onClose).not.toHaveBeenCalled();
 });
 
+// 日本語の変換中に Esc を押した場合、パネルを閉じない（正常系）
 test("test_side_panel_when_composing", async () => {
   mockWidth(true);
   const onClose = vi.fn();
@@ -319,6 +330,7 @@ const shortPanel = (opened: boolean) => (
   </SidePanel>
 );
 
+// 狭い幅では、パネルの高さを CSS 変数に公開して高さの変化に合わせ、閉じると削除する（正常系）
 test("test_side_panel_when_bottom_height", async () => {
   mockWidth(false);
   const setPanelHeight = mockPanelHeight(211);
@@ -387,6 +399,7 @@ const mockWidening = () => {
   };
 };
 
+// 狭い幅から広い幅に変わると、CSS 変数を、下のパネルの高さから右のパネルの幅に切り替える（正常系）
 test("test_side_panel_when_bottom_height_widened", async () => {
   const widen = mockWidening();
   mockPanelHeight(211);
@@ -404,6 +417,7 @@ test("test_side_panel_when_bottom_height_widened", async () => {
   expect(sideWidth()).toBe("380px");
 });
 
+// パネルをアンマウントすると、高さの CSS 変数を削除する（正常系）
 test("test_side_panel_when_bottom_height_unmounted", async () => {
   mockWidth(false);
   mockPanelHeight(211);

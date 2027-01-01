@@ -24,6 +24,7 @@ const renderBreadcrumb = (emptyTab: unknown, groups: string[] = ["設計"]) =>
 const crumbLabels = (nav: HTMLElement) =>
   Array.from(nav.querySelectorAll(`.${breadcrumbClasses["item"]}`), (item) => item.textContent);
 
+// 配信元・タブ・グループ・文書の順に並べ、配信元とタブをリンクに、文書を現在のページにする（正常系）
 test("test_doc_breadcrumb", async () => {
   renderBreadcrumb(null);
 
@@ -34,6 +35,7 @@ test("test_doc_breadcrumb", async () => {
   expect(within(nav).getByText("A")).toHaveAttribute("aria-current", "page");
 });
 
+// 入れ子のグループを外側から順に並べ、グループをリンクにしない（正常系）
 test("test_doc_breadcrumb_when_nested_group", async () => {
   renderBreadcrumb(null, ["設計書", "画面"]);
 
@@ -44,6 +46,7 @@ test("test_doc_breadcrumb_when_nested_group", async () => {
   expect(within(nav).getByText("A")).toHaveAttribute("aria-current", "page");
 });
 
+// 文書の無いタブを選んだ場合、配信元とタブのみを並べ、タブを現在のページにする（正常系）
 test("test_doc_breadcrumb_when_empty_tab", async () => {
   renderBreadcrumb(emptyRuleTab);
 
@@ -69,6 +72,7 @@ const renderUnlisted = (kindTitle: string | null, docName: string) =>
     />,
   );
 
+// どのタブにも無い文書の場合、タブの代わりに種類の名前をリンクにせずに並べる（正常系）
 test("test_doc_breadcrumb_when_unlisted", async () => {
   renderUnlisted("メモ", "メモ 1");
 
@@ -79,6 +83,7 @@ test("test_doc_breadcrumb_when_unlisted", async () => {
   expect(within(nav).queryByText("はじめに")).toBeNull();
 });
 
+// どのタブにも無く、種類の名前も無い文書の場合、配信元と文書のみを並べる（正常系）
 test("test_doc_breadcrumb_when_no_kind_title", async () => {
   renderUnlisted(null, "D-1");
 

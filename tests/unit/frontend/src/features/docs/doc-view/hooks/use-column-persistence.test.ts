@@ -19,6 +19,7 @@ beforeEach(() => {
   toastError.mockReset();
 });
 
+// 表の列を隠すと、表のキーと隠した列を保存する（正常系）
 test("test_use_column_persistence", async () => {
   viewPutColumns.mockResolvedValue({});
   const { result } = renderHook(
@@ -32,6 +33,7 @@ test("test_use_column_persistence", async () => {
   expect(viewPutColumns).toHaveBeenCalledWith("s", { table: "t2", hidden: ["備考"] });
 });
 
+// 列の表示の保存に失敗した場合、失敗を通知する（異常系）
 test("test_use_column_persistence_when_failed", async () => {
   viewPutColumns.mockRejectedValue(new Error("failed"));
   const { result } = renderHook(

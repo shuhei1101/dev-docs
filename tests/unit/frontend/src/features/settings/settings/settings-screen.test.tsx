@@ -29,6 +29,7 @@ beforeEach(() => {
   usePreferencesStore.setState({ singleKeyShortcuts: true });
 });
 
+// 設定画面を開くと、配信元の表と、追加のボタンを出す（正常系）
 test("test_settings_screen", async () => {
   useSources([settingsSource("a"), settingsSource("b", { status: "disabled", enabled: false })]);
 
@@ -40,6 +41,7 @@ test("test_settings_screen", async () => {
   expect(screen.getByRole("button", { name: "配信元を追加" })).toBeInTheDocument();
 });
 
+// 配信元が無い場合、表の代わりに、配信元が無い旨を出す（正常系）
 test("test_settings_screen_when_empty", async () => {
   useSources([]);
 
@@ -49,6 +51,7 @@ test("test_settings_screen_when_empty", async () => {
   expect(document.querySelector("mdmark-table")).toBeNull();
 });
 
+// 1 文字のショートカットを無効にした場合、「?」を押してもショートカットの一覧を開かない（正常系）
 test("test_settings_screen_when_single_key_off", async () => {
   useSources([settingsSource("a")]);
   renderApp("/_settings");
@@ -60,6 +63,7 @@ test("test_settings_screen_when_single_key_off", async () => {
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+// project-index が処理できない場合と応答しない場合、原因ごとの見出しを出し、起動の案内を出さない（異常系）
 test("test_settings_screen_when_project_index_failed", async () => {
   const cases = [
     { status: 502, kind: "failed", title: "project-index が要求を処理できませんでした" },

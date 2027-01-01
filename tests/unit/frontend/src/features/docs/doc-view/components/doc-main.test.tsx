@@ -41,6 +41,7 @@ const renderDocMain = (
     />,
   );
 
+// パンくず・タイトル・本文を、`main` の領域に出す（正常系）
 test("test_doc_main", async () => {
   renderDocMain(documentResponse());
 
@@ -50,6 +51,7 @@ test("test_doc_main", async () => {
   expect(screen.getByRole("main")).toHaveAttribute("id", "main");
 });
 
+// 文書の無いタブを選んだ場合、本文の代わりに、文書が無い旨とタブまでのパンくずを出す（正常系）
 test("test_doc_main_when_empty_tab", async () => {
   const doc = documentResponse();
 
@@ -65,6 +67,7 @@ test("test_doc_main_when_empty_tab", async () => {
   expect(crumbs).toEqual(["s", "規約"]);
 });
 
+// 本文の変換に失敗した場合、本文の代わりに変換の失敗を出す（異常系）
 test("test_doc_main_when_conversion_error", async () => {
   renderDocMain(
     documentResponse({
@@ -76,12 +79,14 @@ test("test_doc_main_when_conversion_error", async () => {
   expect(screen.queryByTestId("doc-body")).toBeNull();
 });
 
+// 比較元がある場合、差分の案内を出す（正常系）
 test("test_doc_main_when_diff", async () => {
   renderDocMain(documentResponse({ diff: { base: "7c0aa11" } }));
 
   expect(await screen.findByRole("region", { name: "差分" })).toBeInTheDocument();
 });
 
+// どのタブにも無い文書の場合、文書の名前を見出しにし、種類の名前をバッジとパンくずに出す（正常系）
 test("test_doc_main_when_unlisted", async () => {
   const doc = documentResponse({ path: "memo/m1", name: "メモ 1", kindTitle: "メモ" });
 

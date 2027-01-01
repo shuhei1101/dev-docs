@@ -2,6 +2,7 @@ import { expect, test, vi } from "vitest";
 
 import { createLogger } from "@/shared/lib/logger";
 
+// レベル・イベント名・属性・例外の内容を、1 行の JSON で出力する（正常系）
 test("test_create_logger", () => {
   const sink = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const logger = createLogger(sink);

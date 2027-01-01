@@ -31,6 +31,7 @@ const MARKDOWN = [
   "",
 ].join("\n");
 
+// 表ごとにキー・マーカー・列の切り替えの有無を返却し、コードブロックの中の表を含めない（正常系）
 test("test_find_tables", () => {
   const tables = findTables({ markdown: MARKDOWN, tableKeys: ["t1", "t2"] });
 
@@ -44,6 +45,7 @@ test("test_find_tables", () => {
   ]);
 });
 
+// 列の切り替えを持つ表のみに隠す列を加え、マーカーの無い表を変更しない（正常系）
 test("test_apply_hidden_columns", () => {
   const result = applyHiddenColumns({
     markdown: MARKDOWN,
@@ -70,6 +72,7 @@ const LEGACY_MARKDOWN = [
   "",
 ].join("\n");
 
+// 以前の書式のマーカーは、列の切り替えを持たない表として返却する（正常系）
 test("test_find_tables_when_legacy_marker", () => {
   const tables = findTables({ markdown: LEGACY_MARKDOWN, tableKeys: ["t1"] });
 
@@ -82,6 +85,7 @@ test("test_find_tables_when_legacy_marker", () => {
   ]);
 });
 
+// 以前の書式のマーカーの表には、隠す列を加えない（正常系）
 test("test_apply_hidden_columns_when_legacy_marker", () => {
   const result = applyHiddenColumns({
     markdown: LEGACY_MARKDOWN,
@@ -92,6 +96,7 @@ test("test_apply_hidden_columns_when_legacy_marker", () => {
   expect(result).toBe(LEGACY_MARKDOWN);
 });
 
+// 列の切り替えを持つ表のキーのみを返却する（正常系）
 test("test_column_table_keys", () => {
   expect(columnTableKeys({ markdown: MARKDOWN, tableKeys: ["t1", "t2"] })).toEqual(["t2"]);
 });
@@ -133,6 +138,7 @@ const JSON_MARKDOWN = [
   "",
 ].join("\n");
 
+// 列の切り替えの指定か隠した列を持つ表を切り替えの対象にし、無効にした表を除外する。複数行のマーカーの範囲も返却する（正常系）
 test("test_find_tables_when_json_marker", () => {
   const tables = findTables({
     markdown: JSON_MARKDOWN,
@@ -144,6 +150,7 @@ test("test_find_tables_when_json_marker", () => {
   expect(tables[1]?.marker?.end).toBe(10);
 });
 
+// 隠す列を保存した内容に置き換え、列のほかの設定を残す。隠す列が無くなる表には、列の切り替えを加える（正常系）
 test("test_apply_hidden_columns_when_json_marker", () => {
   const markdown = [
     "<!-- table: {",

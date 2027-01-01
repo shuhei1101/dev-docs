@@ -1247,12 +1247,12 @@ test.describe("project-index から受け取れないときの表示", () => {
     await expect.poll(() => api.callsOf("settings").length).toBeGreaterThan(before);
   });
 
-  // 端末の設定の取得が 502・503 の timeout ・loading のとき、理由の種類ごとの見出しを出し、起動の案内を出さない（異常系）
   for (const { status, kind, title } of [
     { status: 502, kind: "failed", title: "project-index が要求を処理できませんでした" },
     { status: 503, kind: "timeout", title: "project-index から応答がありませんでした" },
     { status: 503, kind: "loading", title: "project-index が配信元を読み込み中です" },
   ]) {
+    // 端末の設定の取得が 502・503 の timeout ・loading のとき、理由の種類ごとの見出しを出し、起動の案内を出さない（異常系）
     test(`project_index_${kind}_alert`, async ({ page }) => {
       // 準備
       await mockApi(page, {
@@ -1386,7 +1386,6 @@ test.describe("保存の失敗の表示", () => {
     });
   }
 
-  // 保存の送信後の切断と、保存の後の再取得の失敗のとき、保存されたかを確認できなかったことと、理由・再読み込みでの確認を出す（異常系）
   for (const { name, status, kind, detail } of [
     {
       name: "disconnected",
@@ -1401,6 +1400,7 @@ test.describe("保存の失敗の表示", () => {
       detail: "project-index（http://127.0.0.1:8786）が要求を処理できませんでした。失敗しました。",
     },
   ]) {
+    // 保存の送信後の切断と、保存の後の再取得の失敗のとき、保存されたかを確認できなかったことと、理由・再読み込みでの確認を出す（異常系）
     test(`save_unconfirmed_alert_when_${name}`, async ({ page }) => {
       // 準備
       await open(page, {

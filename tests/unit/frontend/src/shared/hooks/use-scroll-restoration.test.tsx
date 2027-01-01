@@ -39,6 +39,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// キーが変わると、切り替え先の保存した位置に移し、元のキーに戻すと元の位置に戻す（正常系）
 test("test_use_scroll_restoration_when_key_changed", () => {
   sessionStorage.setItem(KEY_B, "120");
   const { rerender } = renderScroll(KEY_A);
@@ -52,6 +53,7 @@ test("test_use_scroll_restoration_when_key_changed", () => {
   expect(element.scrollTop).toBe(300);
 });
 
+// 最初の描画では、保存した位置があってもスクロール位置を変えない（正常系）
 test("test_use_scroll_restoration_when_first_render", () => {
   sessionStorage.setItem(KEY_A, "480");
 
@@ -60,6 +62,7 @@ test("test_use_scroll_restoration_when_first_render", () => {
   expect(setScrollTop).not.toHaveBeenCalled();
 });
 
+// 保存した位置が無いキーに変わると、先頭に戻す（正常系）
 test("test_use_scroll_restoration_when_new_key", () => {
   const { rerender } = renderScroll(KEY_A);
   scrollTop = 300;

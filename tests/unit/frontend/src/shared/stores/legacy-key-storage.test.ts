@@ -9,6 +9,7 @@ beforeEach(() => {
   localStorage.clear();
 });
 
+// 以前のキーの値のみがある場合、値を返却して今のキーへ移し、以前のキーを削除する（正常系）
 test("test_legacy_key_storage_when_legacy", () => {
   localStorage.setItem(LEGACY, '{"state":{"colorScheme":"dark"},"version":1}');
 
@@ -19,6 +20,7 @@ test("test_legacy_key_storage_when_legacy", () => {
   expect(localStorage.getItem(LEGACY)).toBeNull();
 });
 
+// 両方のキーに値がある場合、今のキーの値を返却し、以前のキーの値を残す（正常系）
 test("test_legacy_key_storage_when_both", () => {
   localStorage.setItem(NAME, "new");
   localStorage.setItem(LEGACY, "old");
@@ -29,6 +31,7 @@ test("test_legacy_key_storage_when_both", () => {
   expect(localStorage.getItem(LEGACY)).toBe("old");
 });
 
+// どちらのキーにも値が無い場合、`null` を返却する（正常系）
 test("test_legacy_key_storage_when_empty", () => {
   const value = legacyKeyStorage(() => localStorage, LEGACY).getItem(NAME);
 

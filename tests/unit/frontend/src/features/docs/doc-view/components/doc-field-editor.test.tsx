@@ -54,6 +54,7 @@ const renderEditor = (target: DocumentEdit = edit, onMarkdownOpen = vi.fn()) =>
 const pendingValues = () =>
   (usePendingEditsStore.getState().bySource["s"] ?? []).map((item) => item.values);
 
+// 入力欄を書き換えて Enter を押すと、欄を閉じて変更を追加し、本文に修正後の値と「変更あり」を出す（正常系）
 test("test_doc_field_editor", async () => {
   renderEditor();
 
@@ -70,6 +71,7 @@ test("test_doc_field_editor", async () => {
   expect(screen.getByText("変更あり")).toBeInTheDocument();
 });
 
+// 選択肢を持つ項目は、選択した値を変更に追加する（正常系）
 test("test_doc_field_editor_when_enum", async () => {
   renderEditor();
 
@@ -80,6 +82,7 @@ test("test_doc_field_editor_when_enum", async () => {
   expect(pendingValues()).toEqual([{ status: "current" }]);
 });
 
+// 表の項目のセルを書き換えると、表全体の値を変更に追加する。行の追加と選択は無効にし、表を再描画しない（正常系）
 test("test_doc_field_editor_when_table", async () => {
   renderEditor();
 
@@ -106,6 +109,7 @@ test("test_doc_field_editor_when_table", async () => {
   expect(table.countOf("rows")).toBe(1);
 });
 
+// 日本語の変換を確定する Enter では、入力欄を閉じない（正常系）
 test("test_doc_field_editor_when_composing", async () => {
   renderEditor();
   await userEvent.click(screen.getByRole("button", { name: "概要 を編集" }));
@@ -122,6 +126,7 @@ test("test_doc_field_editor_when_composing", async () => {
   expect(screen.getByRole("textbox", { name: "概要" })).toBeInTheDocument();
 });
 
+// Markdown の項目の編集を押すと、その場に入力欄を出さずに、対象の項目を通知する（正常系）
 test("test_doc_field_editor_when_markdown", async () => {
   const onMarkdownOpen = vi.fn();
   renderEditor(edit, onMarkdownOpen);
@@ -138,6 +143,7 @@ test("test_doc_field_editor_when_markdown", async () => {
   ).not.toBeInTheDocument();
 });
 
+// 変更した値が表示用の Markdown に無い場合、項目の本文を修正後の値のみで描く（正常系）
 test("test_doc_field_editor_when_value_not_in_markdown", async () => {
   const linked = docEdit({
     blocks: [
@@ -172,6 +178,7 @@ test("test_doc_field_editor_when_value_not_in_markdown", async () => {
   expect(screen.getByText("変更あり")).toBeInTheDocument();
 });
 
+// ラベルと値が同じ文字列の場合も、項目の本文を修正後の値のみで描く（正常系）
 test("test_doc_field_editor_when_value_repeated", async () => {
   const repeated = docEdit({
     blocks: [
@@ -192,6 +199,7 @@ test("test_doc_field_editor_when_value_repeated", async () => {
   await waitFor(() => expect(lastMarkdown()).toBe("修正後"));
 });
 
+// 値に `$&` などの置換の記号が含まれる場合、記号を展開せずにそのまま描く（正常系）
 test("test_doc_field_editor_when_value_has_dollar", async () => {
   renderEditor();
 
@@ -203,6 +211,7 @@ test("test_doc_field_editor_when_value_has_dollar", async () => {
   await waitFor(() => expect(lastMarkdown()).toContain("$& と $$ と $'"));
 });
 
+// タイトルを書き換えて Esc を押すと、見出しを修正後の値にして変更を追加する（正常系）
 test("test_editable_title", async () => {
   renderWithTheme(
     <EditableTitle
@@ -225,6 +234,7 @@ test("test_editable_title", async () => {
   expect(pendingValues()).toEqual([{ title: "新規のタイトル" }]);
 });
 
+// mdmark を読み込めない場合、項目が複数あっても失敗の表示を 1 つのみ出し、編集のボタンを出さない（異常系）
 test("test_doc_field_editor_when_load_failed", async () => {
   failMdmarkLoad();
 
@@ -236,6 +246,7 @@ test("test_doc_field_editor_when_load_failed", async () => {
   expect(screen.queryByRole("button", { name: / を編集$/ })).toBeNull();
 });
 
+// mdmark を読み込めるようになった後に別の文書を開くと、失敗の表示を削除し、全ての項目を描く（正常系）
 test("test_doc_field_editor_when_recovered", async () => {
   const { allow } = failMdmarkLoad();
   const view = renderEditor();

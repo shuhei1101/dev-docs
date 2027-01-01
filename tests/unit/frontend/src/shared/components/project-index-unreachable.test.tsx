@@ -21,6 +21,7 @@ const problemOf = (status: number, projectIndex: Record<string, string>) =>
     projectIndex,
   });
 
+// project-index の失敗の情報を持つエラーから、接続先・理由・種類を返却する（正常系）
 test("test_to_project_index_unreachable", () => {
   const error = problemOf(502, {
     address: ADDRESS,
@@ -35,12 +36,14 @@ test("test_to_project_index_unreachable", () => {
   });
 });
 
+// 失敗の種類が無い場合、種類を「接続できない」にする（正常系）
 test("test_to_project_index_unreachable_when_kind_missing", () => {
   const error = problemOf(503, { address: ADDRESS, reason: "r" });
 
   expect(toProjectIndexUnreachable(error)?.kind).toBe("unreachable");
 });
 
+// project-index の失敗の情報を持たないエラーの場合、`null` を返却する（正常系）
 test("test_to_project_index_unreachable_when_other", () => {
   const notFound = new AppError("x", 404, null);
 
@@ -48,6 +51,7 @@ test("test_to_project_index_unreachable_when_other", () => {
   expect(toProjectIndexUnreachable(new Error("x"))).toBeNull();
 });
 
+// 失敗の種類ごとの見出しと、接続先・理由を出す（異常系）
 test.each([
   ["unreachable", "project-index に接続できませんでした"],
   ["timeout", "project-index から応答がありませんでした"],
@@ -68,6 +72,7 @@ test.each([
   expect(screen.getByText("理由の本文")).toBeInTheDocument();
 });
 
+// 「再読み込み」を押すと、指定した処理を 1 回呼ぶ（正常系）
 test("test_project_index_unreachable_alert_when_reload", async () => {
   const onReload = vi.fn();
   renderWithTheme(

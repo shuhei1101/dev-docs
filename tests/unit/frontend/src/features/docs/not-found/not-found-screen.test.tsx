@@ -18,6 +18,7 @@ const useHandlers = (refs = vi.fn(() => HttpResponse.json(refsResponse()))) => {
   return refs;
 };
 
+// 文書が無い場合、URL を変えずに、見つからないパスと配信元のトップへのリンクを出す（正常系）
 test("test_not_found_screen", async () => {
   useHandlers();
 
@@ -33,6 +34,7 @@ test("test_not_found_screen", async () => {
   expect(router.state.location.pathname).toBe("/s/a.md");
 });
 
+// 配信元が無い場合、配信中の配信元の一覧を出し、リビジョンの一覧を要求しない（正常系）
 test("test_not_found_screen_when_source_missing", async () => {
   const refs = useHandlers();
 
@@ -46,6 +48,7 @@ test("test_not_found_screen_when_source_missing", async () => {
   expect(refs).not.toHaveBeenCalled();
 });
 
+// 全ての配信元を検索し、別の配信元の結果を選ぶと、リビジョンを指定せずにその文書を開く（正常系）
 test("test_not_found_screen_when_search_other_source", async () => {
   useHandlers();
   server.use(

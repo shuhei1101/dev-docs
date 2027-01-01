@@ -31,10 +31,12 @@ const values = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+// 全ての項目が正しい場合、検証に合格する（正常系）
 test("test_source_form_schema", () => {
   expect(sourceFormSchema([]).safeParse(values()).success).toBe(true);
 });
 
+// 使用済みの ID の場合、別の ID の入力を求めるエラーを返却する（異常系）
 test("test_source_form_schema_when_duplicate_id", () => {
   const result = sourceFormSchema(["extra"]).safeParse(values());
 
@@ -45,6 +47,7 @@ test("test_source_form_schema_when_duplicate_id", () => {
   );
 });
 
+// 読み取りの範囲に空の行がある場合、空の行の削除を求めるエラーを返却する（異常系）
 test("test_source_form_schema_when_blank_line", () => {
   const result = sourceFormSchema([]).safeParse(
     values({ read: "~/repo/**\n\n~/work/**" }),
@@ -56,6 +59,7 @@ test("test_source_form_schema_when_blank_line", () => {
   );
 });
 
+// 設定ファイルの配列を改行区切りにし、書き込みの範囲が無い場合は空にする（正常系）
 test("test_to_form_values", () => {
   const result = toFormValues(
     row("a", { config: ["/a.yaml", "/b.yaml"] }) as never,
@@ -65,6 +69,7 @@ test("test_to_form_values", () => {
   expect(result.write).toBe("");
 });
 
+// 配信元を末尾に追加し、設定ファイルを行ごとに分け、既存の配信元から状態などの表示用の項目を除く（正常系）
 test("test_apply_source", () => {
   const sources = [row("a")] as never;
 
@@ -82,6 +87,7 @@ test("test_apply_source", () => {
   expect(result[0]).not.toHaveProperty("status");
 });
 
+// 書き込みの範囲を空にして編集した場合、書き込みの範囲のキーを除く（正常系）
 test("test_apply_source_when_edit", () => {
   const sources = [
     row("a", { scope: { read: ["/x/**"], write: ["/x"] } }),
@@ -92,12 +98,14 @@ test("test_apply_source_when_edit", () => {
   expect(result[0]?.scope).not.toHaveProperty("write");
 });
 
+// 指定した番号の配信元のみを除いて返却する（正常系）
 test("test_remove_source", () => {
   const result = removeSource([row("a"), row("b")] as never, 0);
 
   expect(result.map((item) => item.id)).toEqual(["b"]);
 });
 
+// 範囲の外からの参照は、保存済みの値を使用し、追加の場合は有効にする（正常系）
 test("test_to_form_values_when_outside_read", () => {
   const disabled = toFormValues(row("a", { outsideRead: false }) as never);
   const added = toFormValues(null);
@@ -106,6 +114,7 @@ test("test_to_form_values_when_outside_read", () => {
   expect(added.outsideRead).toBe(true);
 });
 
+// 範囲の外からの参照が無効の配信元のみに、`outside_read` を付ける（正常系）
 test("test_apply_source_when_outside_read", () => {
   const sources = [
     row("a", { outsideRead: false }),
@@ -123,6 +132,7 @@ test("test_apply_source_when_outside_read", () => {
   expect(result[2]).toMatchObject({ id: "extra", outside_read: false });
 });
 
+// ID をキーにし、ID が無い場合は設定ファイルのパスをつないでキーにする（正常系）
 test("test_source_key", () => {
   const withId = sourceKey(row("a") as never);
   const withoutId = sourceKey(
@@ -133,6 +143,7 @@ test("test_source_key", () => {
   expect(withoutId).toBe("/p/a.yaml\n/p/b.yaml");
 });
 
+// キーが一致する配信元の番号を返却し、無い場合は -1 を返却する（正常系）
 test("test_find_source", () => {
   const sources = [row("c"), row("a"), row("b")] as never;
 
@@ -140,6 +151,7 @@ test("test_find_source", () => {
   expect(findSource(sources, "z")).toBe(-1);
 });
 
+// 保存済みの「読み書きの方法」を返却し、保存していない場合と追加の場合は `null` を返却する（正常系）
 test("test_stored_storage", () => {
   expect(
     storedStorage(row("local", { storage: { type: "disk" } }) as never),
@@ -148,6 +160,7 @@ test("test_stored_storage", () => {
   expect(storedStorage(null)).toBeNull();
 });
 
+// 「読み書きの方法」は、保存済みの値を使用し、保存していない場合と追加の場合は「自動」にする（正常系）
 test("test_to_form_values_when_storage", () => {
   expect(
     toFormValues(row("local", { storage: { type: "disk" } }) as never).storage,
@@ -156,6 +169,7 @@ test("test_to_form_values_when_storage", () => {
   expect(toFormValues(null).storage).toBe("auto");
 });
 
+// 「読み書きの方法」を選んだ配信元のみに `storage` を付け、「自動」の配信元には付けない（正常系）
 test("test_apply_source_when_storage", () => {
   const sources = [
     row("local", { storage: { type: "disk" } }),
