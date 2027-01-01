@@ -30,6 +30,13 @@ catalogs:
         kind: 設定
         purpose: ツールバーに明暗（`light`・`dark`）の切り替えを表示する
         description: デコレーターが `context.globals.theme` を参照し、画面と同じ Mantine の Provider の `forceColorScheme` に指定する。ストーリーの `globals` でも明暗を指定できる
+      - name: viteFinal の optimizeDeps.entries
+        kind: 設定
+        purpose: ストーリーが使用する全ての依存を、起動時に事前バンドルする
+        description: |-
+          ストーリーの glob を、Vite の `root` からのパスで指定する。
+          Storybook が指定する走査の起点は実行したフォルダからのパスで、`root` が異なる場合は見つからない。
+          起動時に見つからない依存は、ストーリーを初めて開いた時点で追加され、開いている全ての画面が再読み込みされる。
 lead: UI の部品を状態ごとのストーリーとして描く storybook の利用方法を定め、部品のストーリーを追加・修正するときに参照する。
 purl: pkg:npm/storybook
 dependency_scope: 開発のみ
@@ -38,7 +45,9 @@ upstream: storybookjs/storybook
 verification:
   state: 済
   date: '2026-12-16'
-  detail: '`npm run build-storybook` でビルドが通ることを確認した。ツールバーの明暗でストーリーの明暗が切り替わることは、モック作成の工程でストーリーを撮影して確認した'
+  detail: '`npm run build-storybook` でビルドが通ることを確認した。ツールバーの明暗でストーリーの明暗が切り替わることは、モック作成の工程でストーリーを撮影して確認した。
+
+    `optimizeDeps.entries` の指定で、依存のキャッシュが無い起動でも全ての依存が起動時に見つかることを確認した（2027-01-01）'
 license: MIT（商用利用可）
 official_url: https://storybook.js.org/
 docs_url: https://storybook.js.org/docs
